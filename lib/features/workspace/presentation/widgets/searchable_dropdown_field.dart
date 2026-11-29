@@ -34,11 +34,13 @@ class SearchableDropdownField<T> extends StatefulWidget {
 class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>> {
   bool _isOpen = false;
   final TextEditingController _searchCtrl = TextEditingController();
+  final ScrollController _listScrollCtrl = ScrollController();
   String _searchQuery = '';
 
   @override
   void dispose() {
     _searchCtrl.dispose();
+    _listScrollCtrl.dispose();
     super.dispose();
   }
 
@@ -220,8 +222,10 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
                           ),
                         )
                       : Scrollbar(
+                          controller: _listScrollCtrl,
                           thumbVisibility: true,
                           child: ListView.builder(
+                            controller: _listScrollCtrl,
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             shrinkWrap: true,
                             itemCount: filteredItems.length,
