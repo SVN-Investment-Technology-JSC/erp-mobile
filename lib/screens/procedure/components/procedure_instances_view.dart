@@ -1,7 +1,22 @@
 import 'package:flutter/material.dart';
 import '../../../models/procedure_models.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../theme/colors.dart';
 import '../../../core/i18n/app_i18n.dart';
+
+class _TabDef {
+  final String label;
+  final String value;
+  final int count;
+  final bool isSlaRisk;
+
+  const _TabDef({
+    required this.label,
+    required this.value,
+    required this.count,
+    this.isSlaRisk = false,
+  });
+}
 
 // Thanh tìm kiếm và bộ lọc trạng thái (Đồng bộ 100% với Web)
 class ProcedureSearchFilterControls extends StatelessWidget {
@@ -30,16 +45,30 @@ class ProcedureSearchFilterControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final runningCount = instances.where((i) => i.isRunning).length;
+    final currentUserId = AuthProvider.instance?.userId ?? '';
+    final myTurnCount = instances.where((i) => i.isMyActive(currentUserId)).length;
     final slaRiskCount = instances.where((i) =>
-        i.isSlaWarning ||
-        i.isSlaBreached ||
-        i.slaStatus == 'AT_RISK' ||
-        i.slaStatus == 'BREACHED').length;
+        i.isMyActive(currentUserId) &&
+        (i.isSlaWarning || i.isSlaBreached || i.slaStatus == 'AT_RISK' || i.slaStatus == 'BREACHED')).length;
+    final watchingCount = instances.where((i) => i.status == 'running' && !i.isMyActive(currentUserId)).length;
+    final myDoneCount = instances.where((i) => i.isMyDone(currentUserId)).length;
     final completedCount = instances.where((i) => i.isCompleted).length;
     final rejectedCount = instances.where((i) => i.status == 'rejected').length;
     final cancelledCount = instances.where((i) => i.status == 'cancelled').length;
     final reversedCount = instances.where((i) => i.status == 'reversed').length;
+    final allCount = instances.length;
+
+    final tabs = [
+      _TabDef(label: 'procedure.status.running'.tr(), value: 'RUNNING', count: myTurnCount),
+      _TabDef(label: 'procedure.status.sla_risk'.tr(), value: 'SLA_RISK', count: slaRiskCount, isSlaRisk: true),
+      _TabDef(label: 'procedure.status.watching'.tr(), value: 'WATCHING', count: watchingCount),
+      _TabDef(label: 'procedure.status.mine_done'.tr(), value: 'MINE_DONE', count: myDoneCount),
+      _TabDef(label: 'procedure.status.completed'.tr(), value: 'COMPLETED', count: completedCount),
+      _TabDef(label: 'procedure.status.rejected'.tr(), value: 'REJECTED', count: rejectedCount),
+      _TabDef(label: 'procedure.status.cancelled'.tr(), value: 'CANCELLED', count: cancelledCount),
+      _TabDef(label: 'procedure.status.reversed'.tr(), value: 'REVERSED', count: reversedCount),
+      _TabDef(label: 'procedure.status.all'.tr(), value: 'ALL', count: allCount),
+    ];
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -58,19 +87,18 @@ class ProcedureSearchFilterControls extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Dải tabs trạng thái ngang giống Web
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _buildStatusTab('procedure.status.running'.tr(), 'RUNNING', runningCount),
-                _buildStatusTab('procedure.status.sla_risk'.tr(), 'SLA_RISK', slaRiskCount, isSlaRisk: true),
-                _buildStatusTab('procedure.status.completed'.tr(), 'COMPLETED', completedCount),
-                _buildStatusTab('procedure.status.rejected'.tr(), 'REJECTED', rejectedCount),
-                _buildStatusTab('procedure.status.cancelled'.tr(), 'CANCELLED', cancelledCount),
-                _buildStatusTab('procedure.status.reversed'.tr(), 'REVERSED', reversedCount),
-                _buildStatusTab('procedure.status.all'.tr(), 'ALL', instances.length),
-              ],
+          // 1. Dải tabs trạng thái ngang giống Web (Sleek, responsive pills, no text truncation)
+          SizedBox(
+            height: 38,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: tabs.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final tab = tabs[index];
+                return _buildStatusTab(tab.label, tab.value, tab.count, isSlaRisk: tab.isSlaRisk);
+              },
             ),
           ),
           const SizedBox(height: 12),
@@ -144,53 +172,55 @@ class ProcedureSearchFilterControls extends StatelessWidget {
 
   Widget _buildStatusTab(String label, String value, int count, {bool isSlaRisk = false}) {
     final isSelected = selectedStatusFilter == value;
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => onStatusFilterChanged(value),
-          borderRadius: BorderRadius.circular(20),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFFFBBF24) : Colors.transparent,
-              borderRadius: BorderRadius.circular(20),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => onStatusFilterChanged(value),
+        borderRadius: BorderRadius.circular(10),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFFFBBF24) : const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isSelected ? const Color(0xFFF59E0B) : const Color(0xFFE2E8F0),
+              width: isSelected ? 1.2 : 1,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                  color: isSelected ? const Color(0xFF78350F) : const Color(0xFF475569),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? const Color(0xFFF59E0B)
+                      : (isSlaRisk && count > 0 ? const Color(0xFFFEE2E2) : const Color(0xFFE2E8F0)),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '$count',
                   style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                    color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF334155),
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                  decoration: BoxDecoration(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.bold,
                     color: isSelected
-                        ? const Color(0xFFF59E0B)
-                        : (isSlaRisk ? const Color(0xFFFEE2E2) : const Color(0xFFF1F5F9)),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    '$count',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: isSelected
-                          ? const Color(0xFF78350F)
-                          : (isSlaRisk ? const Color(0xFFDC2626) : const Color(0xFF64748B)),
-                    ),
+                        ? Colors.white
+                        : (isSlaRisk && count > 0 ? const Color(0xFFDC2626) : const Color(0xFF64748B)),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -272,15 +302,31 @@ class ProcedureSearchFilterControls extends StatelessWidget {
 class ProcedureInstanceCard extends StatelessWidget {
   final ProcedureInstance item;
   final VoidCallback onTap;
+  final bool isBulkMode;
+  final bool isSelected;
+  final VoidCallback? onToggleSelect;
+  final Future<void> Function(String action)? onQuickAction;
 
   const ProcedureInstanceCard({
     super.key,
     required this.item,
     required this.onTap,
+    this.isBulkMode = false,
+    this.isSelected = false,
+    this.onToggleSelect,
+    this.onQuickAction,
   });
 
   @override
   Widget build(BuildContext context) {
+    final currentUserId = AuthProvider.instance?.userId ?? '';
+    final isMyTurn = item.isMyActive(currentUserId);
+    final auth = item.authorization;
+    final hasEditableAttrs = (auth?.editableAttributeKeys ?? const []).isNotEmpty;
+    final canQuickApprove = isMyTurn && auth?.canApprove == true && !hasEditableAttrs && onQuickAction != null;
+    final canQuickComplete = isMyTurn && !canQuickApprove && auth?.canComplete == true && !hasEditableAttrs && onQuickAction != null;
+    final canQuickWithdraw = !isMyTurn && item.isRunning && auth?.canWithdraw == true && onQuickAction != null;
+
     Color statusBg = const Color(0xFFEFF6FF);
     Color statusColor = const Color(0xFF2563EB);
     String statusText = 'procedure.status.running'.tr();
@@ -327,16 +373,18 @@ class ProcedureInstanceCard extends StatelessWidget {
     }
 
     return InkWell(
-      onTap: onTap,
+      onTap: isBulkMode ? onToggleSelect : onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: item.isActionable ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0),
-            width: item.isActionable ? 1.5 : 1.0,
+            color: isSelected
+                ? const Color(0xFF2563EB)
+                : (isMyTurn ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0)),
+            width: (isSelected || isMyTurn) ? 1.5 : 1.0,
           ),
           boxShadow: [
             BoxShadow(
@@ -349,9 +397,17 @@ class ProcedureInstanceCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Code + Status + SLA
+            // (Bulk checkbox) + Code + Status + SLA
             Row(
               children: [
+                if (isBulkMode) ...[
+                  Icon(
+                    isSelected ? Icons.check_box : Icons.check_box_outline_blank,
+                    size: 18,
+                    color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF94A3B8),
+                  ),
+                  const SizedBox(width: 6),
+                ],
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
@@ -472,7 +528,7 @@ class ProcedureInstanceCard extends StatelessWidget {
               ],
             ),
 
-            if (item.isActionable) ...[
+            if (isMyTurn) ...[
               const SizedBox(height: 10),
               const Divider(height: 1, color: Color(0xFFE2E8F0)),
               const SizedBox(height: 8),
@@ -498,17 +554,69 @@ class ProcedureInstanceCard extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  TextButton.icon(
-                    onPressed: onTap,
-                    icon: const Icon(Icons.touch_app_outlined, size: 14),
-                    label: Text('procedure.card.process_now'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFF2563EB),
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  if (canQuickApprove || canQuickComplete)
+                    ElevatedButton(
+                      onPressed: () => onQuickAction!(canQuickApprove ? 'approve' : 'complete'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: canQuickApprove ? const Color(0xFF16A34A) : const Color(0xFFFBBF24),
+                        foregroundColor: canQuickApprove ? Colors.white : const Color(0xFF78350F),
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                      ),
+                      child: Text(
+                        canQuickApprove ? 'common.approve'.tr() : 'procedure.action.complete'.tr(),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                      ),
+                    )
+                  else
+                    TextButton.icon(
+                      onPressed: onTap,
+                      icon: const Icon(Icons.touch_app_outlined, size: 14),
+                      label: Text('procedure.card.process_now'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFF2563EB),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                ],
+              ),
+            ] else if (item.isRunning) ...[
+              const SizedBox(height: 10),
+              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(Icons.schedule, size: 13, color: Color(0xFF64748B)),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      item.waitingSummaryLabel != null
+                          ? 'procedure.card.waiting_for'.tr(args: {'name': item.waitingSummaryLabel!})
+                          : 'procedure.status.running'.tr(),
+                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  if (canQuickWithdraw)
+                    OutlinedButton(
+                      onPressed: () => onQuickAction!('withdraw'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFB45309),
+                        side: const BorderSide(color: Color(0xFFF59E0B)),
+                        backgroundColor: const Color(0xFFFFFBEB),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                      ),
+                      child: Text('procedure.action.withdraw'.tr(), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                    ),
                 ],
               ),
             ],

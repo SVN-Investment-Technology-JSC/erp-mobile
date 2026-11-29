@@ -88,6 +88,9 @@ class ModuleBusinessService {
     return null;
   }
 
+  Dio get dio => _dio;
+  String? lastProcedureError;
+
   // Create new instance
   Future<ProcedureInstance?> createProcedureInstance({
     required String definitionId,
@@ -95,7 +98,11 @@ class ModuleBusinessService {
     Map<String, dynamic>? processAttributeValues,
     String? startDueAt,
     String? endDueAt,
+    Map<String, dynamic>? workspaceLink,
+    String? submitterUserId,
+    String? submitterName,
   }) async {
+    lastProcedureError = null;
     final endpoints = [
       '/api/procedure/v1/instances',
       '/procedure/v1/instances',
@@ -107,6 +114,9 @@ class ModuleBusinessService {
       'startDueAt': ?startDueAt,
       'endDueAt': ?endDueAt,
       if (startDueAt != null || endDueAt != null) 'isHourlyScheduling': true,
+      'workspaceLink': ?workspaceLink,
+      'submitterUserId': ?submitterUserId,
+      'submitterName': ?submitterName,
       ...?processAttributeValues != null ? {'processAttributeValues': processAttributeValues} : null,
     };
     for (final ep in endpoints) {
@@ -117,6 +127,18 @@ class ModuleBusinessService {
           if (data != null) {
             return ProcedureInstance.fromJson(data as Map<String, dynamic>);
           }
+        }
+      } on DioException catch (e) {
+        final resData = e.response?.data;
+        if (resData is Map) {
+          final msg = resData['message']?.toString();
+          if (msg != null && msg.isNotEmpty) {
+            lastProcedureError = msg;
+            break;
+          }
+        } else if (resData is String && resData.isNotEmpty) {
+          lastProcedureError = resData;
+          break;
         }
       } catch (_) {}
     }

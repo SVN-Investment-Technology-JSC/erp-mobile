@@ -22,6 +22,15 @@ class ProcedureRuntimeAuthorization {
   final bool isOverride;
   final List<String> returnTargetStepIds;
   final List<String> editableAttributeKeys;
+  final bool canWithdraw;
+  final String? withdrawStepName;
+  final String? withdrawStepId;
+  final String? currentStepPart;
+  final bool isDelegated;
+  final bool isEscalated;
+  final bool canManageSubtasks;
+  final bool canRelinkWorkspace;
+  final List<String> mySubtaskIds;
 
   ProcedureRuntimeAuthorization({
     this.myRoles = const [],
@@ -33,6 +42,15 @@ class ProcedureRuntimeAuthorization {
     this.isOverride = false,
     this.returnTargetStepIds = const [],
     this.editableAttributeKeys = const [],
+    this.canWithdraw = false,
+    this.withdrawStepName,
+    this.withdrawStepId,
+    this.currentStepPart,
+    this.isDelegated = false,
+    this.isEscalated = false,
+    this.canManageSubtasks = false,
+    this.canRelinkWorkspace = false,
+    this.mySubtaskIds = const [],
   });
 
   factory ProcedureRuntimeAuthorization.fromJson(Map<String, dynamic> json) {
@@ -46,6 +64,15 @@ class ProcedureRuntimeAuthorization {
       isOverride: json['isOverride'] == true,
       returnTargetStepIds: (json['returnTargetStepIds'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
       editableAttributeKeys: (json['editableAttributeKeys'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+      canWithdraw: json['canWithdraw'] == true,
+      withdrawStepName: json['withdrawStepName']?.toString(),
+      withdrawStepId: json['withdrawStepId']?.toString(),
+      currentStepPart: json['currentStepPart']?.toString(),
+      isDelegated: json['isDelegated'] == true,
+      isEscalated: json['isEscalated'] == true,
+      canManageSubtasks: json['canManageSubtasks'] == true,
+      canRelinkWorkspace: json['canRelinkWorkspace'] == true,
+      mySubtaskIds: (json['mySubtaskIds'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
     );
   }
 
@@ -71,6 +98,7 @@ class ProcedureInstanceStep {
   final String? completedAt;
   final ProcedureStepIntegration? integration;
   final ProcedureStepFinanceVoucher? financeVoucher;
+  final List<ProcedureAttributeDefinition> attributes;
 
   ProcedureInstanceStep({
     required this.id,
@@ -86,10 +114,12 @@ class ProcedureInstanceStep {
     this.completedAt,
     this.integration,
     this.financeVoucher,
+    this.attributes = const [],
   });
 
   factory ProcedureInstanceStep.fromJson(Map<String, dynamic> json) {
     final rawAssignments = json['assignments'] as List<dynamic>? ?? [];
+    final rawAttrs = json['attributes'] as List<dynamic>? ?? [];
     return ProcedureInstanceStep(
       id: json['id']?.toString() ?? '',
       definitionStepId: json['definitionStepId']?.toString() ?? '',
@@ -108,6 +138,10 @@ class ProcedureInstanceStep {
       financeVoucher: json['financeVoucher'] is Map<String, dynamic>
           ? ProcedureStepFinanceVoucher.fromJson(json['financeVoucher'] as Map<String, dynamic>)
           : null,
+      attributes: rawAttrs
+          .whereType<Map>()
+          .map((e) => ProcedureAttributeDefinition.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
     );
   }
 
@@ -125,20 +159,26 @@ class ProcedureStepIntegration {
   final String action;
   final String voucherKind;
   final String? returnToStepId;
+  final Map<String, String> mapping;
 
   ProcedureStepIntegration({
     required this.module,
     required this.action,
     required this.voucherKind,
     this.returnToStepId,
+    this.mapping = const {},
   });
 
   factory ProcedureStepIntegration.fromJson(Map<String, dynamic> json) {
+    final rawMapping = json['mapping'] as Map<dynamic, dynamic>? ?? {};
+    final map = <String, String>{};
+    rawMapping.forEach((k, v) => map[k.toString()] = v.toString());
     return ProcedureStepIntegration(
       module: json['module']?.toString() ?? '',
       action: json['action']?.toString() ?? '',
       voucherKind: json['voucherKind']?.toString() ?? 'PAYMENT',
       returnToStepId: json['returnToStepId']?.toString(),
+      mapping: map,
     );
   }
 
@@ -276,6 +316,13 @@ class ProcedureInstance {
   final List<ProcedureInstanceStep> steps;
   final List<ProcedureActivity> activity;
   final ProcedureRuntimeAuthorization? authorization;
+  final Map<String, ProcedureAttributeValueRecord> attributeValues;
+  final ProcedureFlowSnapshot? flow;
+  final ProcedureWorkspaceLinkInfo? workspaceLink;
+  final String? workspaceProjectId;
+  final String? workspaceProjectName;
+  final List<ProcedureSubtaskItem> subtasks;
+  final List<ProcedureGatewayDecision> decisions;
   final String category;
   final String stage;
   final String priority;
@@ -302,6 +349,13 @@ class ProcedureInstance {
     this.steps = const [],
     this.activity = const [],
     this.authorization,
+    this.attributeValues = const {},
+    this.flow,
+    this.workspaceLink,
+    this.workspaceProjectId,
+    this.workspaceProjectName,
+    this.subtasks = const [],
+    this.decisions = const [],
     String? category,
     this.stage = 'IN_PROGRESS',
     this.priority = 'MEDIUM',
@@ -333,6 +387,17 @@ class ProcedureInstance {
 
     final authJson = json['authorization'] is Map ? Map<String, dynamic>.from(json['authorization'] as Map) : null;
     final authorization = authJson != null ? ProcedureRuntimeAuthorization.fromJson(authJson) : null;
+
+    final rawVals = json['attributeValues'] as Map<dynamic, dynamic>? ?? {};
+    final Map<String, ProcedureAttributeValueRecord> attrVals = {};
+    rawVals.forEach((k, v) {
+      if (v is Map) {
+        attrVals[k.toString()] = ProcedureAttributeValueRecord.fromJson(Map<String, dynamic>.from(v));
+      }
+    });
+
+    final flowJson = json['flow'] is Map ? Map<String, dynamic>.from(json['flow'] as Map) : null;
+    final flow = flowJson != null ? ProcedureFlowSnapshot.fromJson(flowJson) : null;
 
     final rawStatus = (json['status'] ?? json['stage'])?.toString().toLowerCase() ?? 'running';
     String normStatus = 'running';
@@ -396,6 +461,25 @@ class ProcedureInstance {
       steps: stepsList,
       activity: activityList,
       authorization: authorization,
+      attributeValues: attrVals,
+      flow: flow,
+      workspaceLink: json['workspaceLink'] is Map
+          ? ProcedureWorkspaceLinkInfo.fromJson(Map<String, dynamic>.from(json['workspaceLink'] as Map))
+          : null,
+      workspaceProjectId: json['workspaceProject'] is Map
+          ? (json['workspaceProject']['projectId'] ?? json['workspaceProject']['id'])?.toString()
+          : null,
+      workspaceProjectName: json['workspaceProject'] is Map
+          ? (json['workspaceProject']['projectName'] ?? json['workspaceProject']['name'])?.toString()
+          : null,
+      subtasks: (json['subtasks'] as List<dynamic>? ?? [])
+          .whereType<Map>()
+          .map((e) => ProcedureSubtaskItem.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+      decisions: (json['decisions'] as List<dynamic>? ?? [])
+          .whereType<Map>()
+          .map((e) => ProcedureGatewayDecision.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
       category: json['category']?.toString() ?? json['definitionName']?.toString() ?? 'models.procedure.default_category'.tr(),
       stage: normStatus == 'completed' ? 'COMPLETED' : 'IN_PROGRESS',
       priority: json['priority']?.toString().toUpperCase() ?? 'MEDIUM',
@@ -413,14 +497,68 @@ class ProcedureInstance {
   bool get isCompleted => status == 'completed';
   bool get isRejected => status == 'rejected';
   bool get isCancelled => status == 'cancelled';
-  bool get isActionable {
-    if (!isRunning) return false;
-    if (authorization != null) {
-      if (authorization!.isActionable) return true;
-      if (authorization!.isOverride) return true;
-      if (authorization!.myRoles.isNotEmpty) return true;
+  bool get isReversed => status == 'reversed';
+
+  /// Kiểm tra xem hồ sơ có đang tới lượt người dùng hiện tại xử lý hay không (đồng bộ 1:1 với Web `isMyActive`)
+  bool isMyActive([String? currentUserId]) {
+    if (status != 'running') return false;
+    if (authorization != null && authorization!.availableActions.any((a) => a != 'comment')) return true;
+    return authorization?.currentStepPart == 'act';
+  }
+
+  /// Kiểm tra xem người dùng hiện tại đã từng thao tác trên hồ sơ này hay chưa
+  bool hasUserActed(String? currentUserId) {
+    if (currentUserId == null || currentUserId.isEmpty) return false;
+    const actedActions = {'complete', 'approve', 'reject', 'return', 'withdraw', 'start'};
+    return activity.any((a) => a.actorId == currentUserId && actedActions.contains(a.action));
+  }
+
+  /// Kiểm tra xem người dùng đã hoàn thành phần việc của mình trên hồ sơ hay chưa (tab "Bạn đã xử lý" - `isMyDone`)
+  bool isMyDone([String? currentUserId]) {
+    if (isMyActive(currentUserId)) return false;
+    final part = authorization?.currentStepPart;
+    return part == 'done' || hasUserActed(currentUserId);
+  }
+
+  /// Đồng bộ với Web: chỉ actionable khi thực sự tới lượt người dùng hiện tại.
+  bool get isActionable => isMyActive();
+
+  /// Khoá gom nhóm theo Dự án (đồng bộ Web `NO_PROJECT_KEY`).
+  String get projectGroupKey {
+    final pid = workspaceLink?.projectId.isNotEmpty == true
+        ? workspaceLink!.projectId
+        : (workspaceProjectId?.isNotEmpty == true ? workspaceProjectId! : '');
+    return pid.isNotEmpty ? pid : '__no_project__';
+  }
+
+  /// Tên hiển thị nhóm Dự án trên danh sách hồ sơ.
+  String get projectGroupLabel {
+    final name = workspaceLink?.projectName?.trim().isNotEmpty == true
+        ? workspaceLink!.projectName!.trim()
+        : (workspaceProjectName?.trim().isNotEmpty == true
+            ? workspaceProjectName!.trim()
+            : (workspaceLink?.projectCode.trim().isNotEmpty == true ? workspaceLink!.projectCode.trim() : ''));
+    return name.isNotEmpty ? name : 'procedure.group.no_project'.tr();
+  }
+
+  /// Nhãn ngắn gọn người đang chờ xử lý ở bước hiện tại (đồng bộ Web `overviewWaitingLabel`).
+  String? get waitingSummaryLabel {
+    if (!isRunning) return null;
+    final step = currentStep;
+    if (step == null) return null;
+    if (step.integration?.module == 'finance') return 'Tài chính';
+    final stage = authorization?.currentRoleStage ?? step.currentRoleStage;
+    if (stage == 'S') return submitterDisplayName;
+    final names = <String>[];
+    for (final a in step.assignments) {
+      if (stage != null && a.role != stage) continue;
+      final label = a.subjectLabel?.trim();
+      if (label != null && label.isNotEmpty) names.add(label);
     }
-    return true;
+    final unique = names.toSet().toList();
+    if (unique.isEmpty) return stage != null ? 'vai $stage' : null;
+    if (unique.length <= 2) return unique.join(', ');
+    return '${unique.take(2).join(', ')} +${unique.length - 2}';
   }
 
   String get currentStepOnlyName {
@@ -708,3 +846,270 @@ class ProcedureWorkspaceData {
     );
   }
 }
+
+/// Dự án Workspace liên quan khi tạo hồ sơ/đơn quy trình (khớp web `RelatedProject`).
+class ProcedureRelatedProject {
+  final String id;
+  final String code;
+  final String name;
+  final bool canAssignOthers;
+  final bool canManageMembers;
+
+  const ProcedureRelatedProject({
+    required this.id,
+    required this.code,
+    required this.name,
+    this.canAssignOthers = false,
+    this.canManageMembers = false,
+  });
+
+  String get displayName => '$code · $name';
+}
+
+/// Công việc trong dự án cho ô "Công việc cha" (khớp web `ProjectWorkItemOption`).
+class ProcedureProjectWorkItemOption {
+  final String id;
+  final String code;
+  final String title;
+  final int depth;
+
+  const ProcedureProjectWorkItemOption({
+    required this.id,
+    required this.code,
+    required this.title,
+    this.depth = 0,
+  });
+
+  String get indentedTitle => '${'— ' * (depth > 6 ? 6 : depth)}$code · $title';
+}
+
+/// Thành viên dự án cho ô "Người phụ trách" (khớp web `ProjectPerson`).
+class ProcedureProjectPerson {
+  final String userId;
+  final String displayName;
+
+  const ProcedureProjectPerson({
+    required this.userId,
+    required this.displayName,
+  });
+}
+
+/// Người submit cho ô "Người submit" (khớp web `SubmitterOption`).
+class ProcedureSubmitterOption {
+  final String userId;
+  final String name;
+  final String? hint;
+
+  const ProcedureSubmitterOption({
+    required this.userId,
+    required this.name,
+    this.hint,
+  });
+}
+
+class ProcedureAttributeOption {
+  final String code;
+  final String label;
+
+  const ProcedureAttributeOption({required this.code, required this.label});
+
+  factory ProcedureAttributeOption.fromJson(Map<String, dynamic> json) => ProcedureAttributeOption(
+        code: json['code']?.toString() ?? '',
+        label: json['label']?.toString() ?? '',
+      );
+}
+
+class ProcedureAttributeDefinition {
+  final String id;
+  final String code;
+  final String name;
+  final String type; // 'text' | 'number' | 'money' | 'percent' | 'date' | 'select' | 'boolean' | 'user' | 'file'
+  final bool required;
+  final List<ProcedureAttributeOption> options;
+  final List<String> entryStepKeys;
+
+  const ProcedureAttributeDefinition({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.type,
+    this.required = false,
+    this.options = const [],
+    this.entryStepKeys = const [],
+  });
+
+  factory ProcedureAttributeDefinition.fromJson(Map<String, dynamic> json) {
+    final rawOptions = json['options'] as List<dynamic>? ?? [];
+    final rawKeys = json['entryStepKeys'] as List<dynamic>? ?? [];
+    return ProcedureAttributeDefinition(
+      id: json['id']?.toString() ?? '',
+      code: json['code']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      type: json['type']?.toString() ?? 'text',
+      required: json['required'] == true,
+      options: rawOptions
+          .whereType<Map>()
+          .map((e) => ProcedureAttributeOption.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+      entryStepKeys: rawKeys.map((e) => e.toString()).toList(),
+    );
+  }
+}
+
+class ProcedureAttributeValueRecord {
+  final String type;
+  final dynamic value;
+  final String? label;
+  final String enteredBy;
+  final String enteredAt;
+
+  const ProcedureAttributeValueRecord({
+    required this.type,
+    required this.value,
+    this.label,
+    this.enteredBy = '',
+    this.enteredAt = '',
+  });
+
+  factory ProcedureAttributeValueRecord.fromJson(Map<String, dynamic> json) {
+    final valMap = json['value'] is Map ? json['value'] as Map : json;
+    return ProcedureAttributeValueRecord(
+      type: valMap['type']?.toString() ?? 'text',
+      value: valMap['value'],
+      label: valMap['label']?.toString(),
+      enteredBy: json['enteredBy']?.toString() ?? '',
+      enteredAt: json['enteredAt']?.toString() ?? '',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'type': type,
+        'value': value,
+        if (label != null) 'label': label,
+      };
+}
+
+class ProcedureFlowSnapshot {
+  final List<ProcedureAttributeDefinition> attributes;
+
+  const ProcedureFlowSnapshot({this.attributes = const []});
+
+  factory ProcedureFlowSnapshot.fromJson(Map<String, dynamic> json) {
+    final raw = json['attributes'] as List<dynamic>? ?? [];
+    return ProcedureFlowSnapshot(
+      attributes: raw
+          .whereType<Map>()
+          .map((e) => ProcedureAttributeDefinition.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+  }
+}
+
+class ProcedureWorkspaceLinkInfo {
+  final String status;
+  final String projectId;
+  final String projectCode;
+  final String? projectName;
+  final String? workItemId;
+  final String? workItemCode;
+
+  const ProcedureWorkspaceLinkInfo({
+    this.status = 'linked',
+    this.projectId = '',
+    this.projectCode = '',
+    this.projectName,
+    this.workItemId,
+    this.workItemCode,
+  });
+
+  factory ProcedureWorkspaceLinkInfo.fromJson(Map<String, dynamic> json) {
+    return ProcedureWorkspaceLinkInfo(
+      status: json['status']?.toString() ?? 'linked',
+      projectId: json['projectId']?.toString() ?? '',
+      projectCode: json['projectCode']?.toString() ?? '',
+      projectName: json['projectName']?.toString(),
+      workItemId: json['workItemId']?.toString(),
+      workItemCode: json['workItemCode']?.toString(),
+    );
+  }
+}
+
+class ProcedureSubtaskItem {
+  final String id;
+  final String instanceId;
+  final String? stepInstanceId;
+  final String title;
+  final int order;
+  final String? assigneeId;
+  final String? assigneeName;
+  final double weight;
+  final String status; // 'open' | 'in_progress' | 'completed' | 'cancelled'
+  final String? dueAt;
+  final String? completedAt;
+
+  const ProcedureSubtaskItem({
+    required this.id,
+    this.instanceId = '',
+    this.stepInstanceId,
+    required this.title,
+    this.order = 1,
+    this.assigneeId,
+    this.assigneeName,
+    this.weight = 0,
+    this.status = 'open',
+    this.dueAt,
+    this.completedAt,
+  });
+
+  factory ProcedureSubtaskItem.fromJson(Map<String, dynamic> json) {
+    return ProcedureSubtaskItem(
+      id: json['id']?.toString() ?? '',
+      instanceId: json['instanceId']?.toString() ?? '',
+      stepInstanceId: json['stepInstanceId']?.toString(),
+      title: json['title']?.toString() ?? '',
+      order: (json['order'] as num?)?.toInt() ?? 1,
+      assigneeId: json['assigneeId']?.toString(),
+      assigneeName: json['assigneeName']?.toString(),
+      weight: (json['weight'] as num?)?.toDouble() ?? 0,
+      status: json['status']?.toString() ?? 'open',
+      dueAt: json['dueAt']?.toString(),
+      completedAt: json['completedAt']?.toString(),
+    );
+  }
+
+  bool get isCompleted => status == 'completed';
+  bool get isCancelled => status == 'cancelled';
+}
+
+class ProcedureGatewayDecision {
+  final String id;
+  final String gatewayId;
+  final String gatewayName;
+  final String chosenBranchLabel;
+  final String? reason;
+  final String createdAt;
+  final String? afterStepInstanceId;
+
+  const ProcedureGatewayDecision({
+    required this.id,
+    this.gatewayId = '',
+    this.gatewayName = '',
+    this.chosenBranchLabel = '',
+    this.reason,
+    this.createdAt = '',
+    this.afterStepInstanceId,
+  });
+
+  factory ProcedureGatewayDecision.fromJson(Map<String, dynamic> json) {
+    return ProcedureGatewayDecision(
+      id: json['id']?.toString() ?? '',
+      gatewayId: json['gatewayId']?.toString() ?? '',
+      gatewayName: (json['gatewayName'] ?? json['name'] ?? '').toString(),
+      chosenBranchLabel: (json['chosenBranchLabel'] ?? json['branchLabel'] ?? json['chosenBranchName'] ?? '').toString(),
+      reason: json['reason']?.toString() ?? json['summary']?.toString(),
+      createdAt: (json['decidedAt'] ?? json['createdAt'] ?? '').toString(),
+      afterStepInstanceId: (json['afterStepInstanceId'] ?? json['stepInstanceId'])?.toString(),
+    );
+  }
+}
+
