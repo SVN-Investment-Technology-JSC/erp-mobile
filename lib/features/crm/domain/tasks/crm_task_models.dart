@@ -49,6 +49,17 @@ class CrmTaskApprovalTarget {
 
 class CrmTask {
   final String kind;
+  final String? subjectType;
+  final String? subjectId;
+  final String? subjectCode;
+  final String? subjectTitle;
+  final double? amount;
+  final int? revision;
+  final String? orderId;
+  final String? orderCode;
+  final String? opportunityId;
+  final String? adjustmentDirection;
+  final String? receiptId;
   final String quoteId;
   final String quoteCode;
   final String? quoteName;
@@ -68,6 +79,17 @@ class CrmTask {
 
   const CrmTask({
     required this.kind,
+    this.subjectType,
+    this.subjectId,
+    this.subjectCode,
+    this.subjectTitle,
+    this.amount,
+    this.revision,
+    this.orderId,
+    this.orderCode,
+    this.opportunityId,
+    this.adjustmentDirection,
+    this.receiptId,
     required this.quoteId,
     required this.quoteCode,
     this.quoteName,
@@ -88,6 +110,17 @@ class CrmTask {
 
   factory CrmTask.fromJson(Map<String, dynamic> json) => CrmTask(
         kind: CrmJson.str(json['kind']),
+        subjectType: CrmJson.strOrNull(json['subjectType']),
+        subjectId: CrmJson.strOrNull(json['subjectId']),
+        subjectCode: CrmJson.strOrNull(json['subjectCode']),
+        subjectTitle: CrmJson.strOrNull(json['subjectTitle']),
+        amount: CrmJson.numOrNull(json['amount']),
+        revision: CrmJson.intOrNull(json['revision']),
+        orderId: CrmJson.strOrNull(json['orderId']),
+        orderCode: CrmJson.strOrNull(json['orderCode']),
+        opportunityId: CrmJson.strOrNull(json['opportunityId']),
+        adjustmentDirection: CrmJson.strOrNull(json['adjustmentDirection']),
+        receiptId: CrmJson.strOrNull(json['receiptId']),
         quoteId: CrmJson.str(json['quoteId']),
         quoteCode: CrmJson.str(json['quoteCode']),
         quoteName: CrmJson.strOrNull(json['quoteName']),
@@ -106,21 +139,54 @@ class CrmTask {
         waitingOn: CrmJson.strOrNull(json['waitingOn']),
       );
 
-  String get rowKey => '$kind:$quoteId:$versionNo';
+  /// Web `crmTaskSubject`: QUOTE | BUSINESS_PLAN | ORDER_CREDIT | ADJUSTMENT | TENDER_PLAN | RECEIPT.
+  String get subject {
+    if (subjectType != null && subjectType!.isNotEmpty) return subjectType!;
+    if (kind.startsWith('BUSINESS_PLAN_')) return 'BUSINESS_PLAN';
+    if (kind.startsWith('ORDER_CREDIT_')) return 'ORDER_CREDIT';
+    if (kind.startsWith('ADJUSTMENT_')) return 'ADJUSTMENT';
+    if (kind.startsWith('TENDER_PLAN_')) return 'TENDER_PLAN';
+    if (kind.startsWith('RECEIPT_')) return 'RECEIPT';
+    return 'QUOTE';
+  }
+
+  String get effectiveSubjectId => (subjectId != null && subjectId!.isNotEmpty) ? subjectId! : quoteId;
+
+  String get rowKey => '$kind:$effectiveSubjectId:$versionNo';
 
   /// Web `isBusinessPlanTask`.
-  bool get isBusinessPlan =>
-      kind == 'BUSINESS_PLAN_APPROVAL' || kind == 'BUSINESS_PLAN_REJECTED' || kind == 'BUSINESS_PLAN_PENDING';
+  bool get isBusinessPlan => subject == 'BUSINESS_PLAN';
 
-  /// Web `isWaitingTask`: chỉ theo dõi, luôn mở báo giá trong CRM.
-  bool get isWaiting => kind == 'QUOTE_PENDING' || kind == 'BUSINESS_PLAN_PENDING';
+  /// Web `isQuoteTask`: chỉ báo giá & phương án kinh doanh (dùng lọc khối trên trang Báo giá).
+  bool get isQuoteTask => subject == 'QUOTE' || subject == 'BUSINESS_PLAN';
 
-  /// Hồ sơ Quy trình cần mở (web `taskTarget` kind `procedure`); null → mở báo giá.
+  /// Web `isWaitingTask`: chỉ theo dõi, luôn mở hồ sơ trong CRM.
+  bool get isWaiting => kind.endsWith('_PENDING');
+
+  /// Hồ sơ Quy trình cần mở (web `taskTarget` kind `procedure`); null → mở hồ sơ CRM.
   String? get procedureTarget => isWaiting ? null : approval?.procedureId;
 
-  /// Web `taskQuoteLabel`: "BG2600001 - Báo giá bơm (v2)".
-  String get quoteLabel =>
-      '$quoteCode${(quoteName != null && quoteName!.isNotEmpty) ? ' - $quoteName' : ''} (v$versionNo)';
+  /// Có thể duyệt/từ chối trực tiếp ngay trên trang Việc cần xử lý (web `decideTask`).
+  bool get canDecideInline => !isWaiting && subject != 'RECEIPT' && procedureTarget == null;
+
+  String get displayCode {
+    if (subjectCode != null && subjectCode!.isNotEmpty) return subjectCode!;
+    if (orderCode != null && orderCode!.isNotEmpty) return orderCode!;
+    return quoteCode;
+  }
+
+  double get displayAmount => amount ?? totalAmount;
+
+  /// Web `taskQuoteLabel` / nhãn hồ sơ hiển thị.
+  String get quoteLabel {
+    if (isQuoteTask) {
+      return '$quoteCode${(quoteName != null && quoteName!.isNotEmpty) ? ' - $quoteName' : ''} (v$versionNo)';
+    }
+    final code = displayCode;
+    final title = subjectTitle ?? quoteName ?? '';
+    if (code.isNotEmpty && title.isNotEmpty) return '$code - $title';
+    return code.isNotEmpty ? code : title;
+  }
 }
 
 class CrmTaskList {

@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/platform_models.dart';
 import '../models/hrm_models.dart';
 import '../services/hrm_service.dart';
@@ -24,6 +26,9 @@ import './communication_hub_screen.dart';
 import '../providers/chat_provider.dart';
 import '../features/crm/presentation/crm_nav.dart';
 import '../features/crm/presentation/crm_routes.dart';
+import '../features/crm/presentation/utils/crm_scope.dart';
+import '../features/finance/presentation/utils/finance_scope.dart';
+import '../features/inventory/presentation/utils/inventory_scope.dart';
 import '../features/correspondence/presentation/screens/correspondence_overview_screen.dart';
 import '../features/correspondence/presentation/screens/correspondence_mine_screen.dart';
 import '../features/correspondence/presentation/screens/correspondence_tracking_screen.dart';
@@ -75,7 +80,38 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _hydrateCachedCoreData();
     _loadAllPlatformData();
+  }
+
+  /// Nạp nhanh dữ liệu đã cache trên máy để Trang chủ hiện ngay lập tức (0ms) trước khi đồng bộ mạng.
+  Future<void> _hydrateCachedCoreData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cachedModules = prefs.getString('cached_module_catalog_json');
+      final cachedUsers = prefs.getString('cached_tenant_users_json');
+      List<ModuleCatalogItem>? modules;
+      List<TenantUser>? users;
+      if (cachedModules != null && cachedModules.isNotEmpty) {
+        final raw = jsonDecode(cachedModules);
+        if (raw is List && raw.isNotEmpty) {
+          modules = raw.map((e) => ModuleCatalogItem.fromJson(e as Map<String, dynamic>)).toList();
+        }
+      }
+      if (cachedUsers != null && cachedUsers.isNotEmpty) {
+        final raw = jsonDecode(cachedUsers);
+        if (raw is List && raw.isNotEmpty) {
+          users = raw.map((e) => TenantUser.fromJson(e as Map<String, dynamic>)).toList();
+        }
+      }
+      if (!mounted) return;
+      if (modules != null || users != null) {
+        setState(() {
+          if (modules != null && _modules.isEmpty) _modules = modules;
+          if (users != null && _users.isEmpty) _users = users;
+        });
+      }
+    } catch (_) {}
   }
 
   @override
@@ -99,7 +135,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _resyncOnResume() async {
-    await AuthProvider.silentRelogin();
     if (mounted) {
       _loadAllPlatformData(silent: true);
     }
@@ -144,40 +179,120 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
   }
 
+  Future<void> _loadOrgSnapshotIfNeeded() async {
+    if (_orgSnapshot != null && _orgSnapshot!.nodes.isNotEmpty) return;
+    try {
+      final snap = await _platformService.getOrganizationSnapshot();
+      if (!mounted) return;
+      if (snap.nodes.isNotEmpty || _orgSnapshot == null) {
+        setState(() => _orgSnapshot = snap);
+      }
+    } catch (_) {}
+  }
+
   Future<void> _loadAllPlatformData({bool silent = false}) async {
     if (!silent && _modules.isEmpty) {
       setState(() => _isLoadingData = true);
     }
-    final results = await Future.wait([
-      _platformService.getTenantUsers(),
-      _platformService.getModuleCatalog(),
-      _platformService.getOrganizationSnapshot(),
-      HomeModuleStats.load(_businessService),
-      HrmCapabilities.instance.load(force: true),
-      _hrmService.getRequests(status: 'pending').catchError((_) => <HrmRequestItem>[]),
+
+    // 1. Chỉ chờ đúng 2 API chính nhẹ nhất của Trang chủ (danh mục phân hệ + người dùng)
+    await Future.wait([
+      _platformService.getModuleCatalog().then((newModules) {
+        if (!mounted) return;
+        if (newModules.isNotEmpty || _modules.isEmpty) {
+          setState(() => _modules = newModules);
+        }
+      }),
+      _platformService.getTenantUsers().then((newUsers) {
+        if (!mounted) return;
+        if (newUsers.isNotEmpty || _users.isEmpty) {
+          setState(() => _users = newUsers);
+        }
+      }),
     ]);
 
     if (mounted) {
       setState(() {
-        final newUsers = results[0] as List<TenantUser>;
-        if (newUsers.isNotEmpty || _users.isEmpty) {
-          _users = newUsers;
-        }
-        final newModules = results[1] as List<ModuleCatalogItem>;
-        if (newModules.isNotEmpty || _modules.isEmpty) {
-          _modules = newModules;
-        }
-        final newSnapshot = results[2] as OrganizationSnapshot;
-        if (newSnapshot.nodes.isNotEmpty || _orgSnapshot == null) {
-          _orgSnapshot = newSnapshot;
-        }
-        final newStats = results[3] as HomeModuleStats;
-        _moduleStats = newStats;
-        _pendingHrmRequests = (results[5] as List<HrmRequestItem>?) ?? _pendingHrmRequests;
         _isLoadingData = false;
         _lastDataLoadTime = DateTime.now();
       });
     }
+
+    // 2. Các API phụ phục vụ đúng các thẻ đang hiển thị trên Trang chủ chạy ngầm (không chặn spinner)
+    _loadHomeBackgroundStats();
+  }
+
+  /// Chạy ngầm các thống kê phụ theo đúng phân hệ đang bật; các API nặng không dùng trên Mobile Trang chủ
+  /// (materials?all=true, maintenance schedules, org snapshot) chỉ tải khi mở đúng mục đó hoặc ở chế độ Desktop.
+  void _loadHomeBackgroundStats() {
+    if (!mounted) return;
+    final isDesktop = MediaQuery.sizeOf(context).width >= 900;
+
+    if (_hasModule('hrm')) {
+      HrmCapabilities.instance.load(force: true).catchError((_) {});
+      _hrmService.getRequests(status: 'pending').catchError((_) => <HrmRequestItem>[]).then((reqs) {
+        if (!mounted) return;
+        setState(() => _pendingHrmRequests = reqs);
+      });
+    }
+
+    if (_hasModule('procedure') || _hasModule('procedure-engine')) {
+      _businessService.getProcedureWorkspace().then((ws) {
+        if (!mounted) return;
+        setState(() {
+          _moduleStats = (_moduleStats ?? const HomeModuleStats()).copyWith(
+            procedureInstances: ws.instances,
+            publishedDefinitions: ws.definitions.where((d) => d.status == 'published').length,
+          );
+        });
+      }).catchError((_) {});
+    }
+
+    if (_hasModule('maintenance')) {
+      _businessService.getMaintenanceIncidents().then((incidents) {
+        if (!mounted) return;
+        setState(() {
+          _moduleStats = (_moduleStats ?? const HomeModuleStats()).copyWith(incidents: incidents);
+        });
+      }).catchError((_) {});
+    }
+
+    // Desktop dashboard cần thêm sơ đồ tổ chức, lịch bảo trì và tồn kho; Mobile chỉ tải khi người dùng mở mục tương ứng.
+    if (isDesktop) {
+      _loadOrgSnapshotIfNeeded();
+      if (_hasModule('maintenance')) {
+        _businessService.getMaintenanceSchedules().then((schedules) {
+          if (!mounted) return;
+          setState(() {
+            _moduleStats = (_moduleStats ?? const HomeModuleStats()).copyWith(schedules: schedules);
+          });
+        }).catchError((_) {});
+      }
+      if (_hasModule('inventory')) {
+        _businessService.getInventoryMaterials().then((materials) {
+          if (!mounted) return;
+          setState(() {
+            _moduleStats = (_moduleStats ?? const HomeModuleStats()).copyWith(materials: materials);
+          });
+        }).catchError((_) {});
+      }
+    }
+
+    // Pre-warm nhẹ nhàng quyền & danh mục (CRM / Tài chính / Kho) sau 600ms để vào các mục con không phải chờ /status.
+    Future<void>.delayed(const Duration(milliseconds: 600), () {
+      if (!mounted) return;
+      if (_hasModule('crm') || _hasModule('sales')) {
+        CrmScope.instance.ensureStatus().then((s) {
+          if (s != null && s.tablesReady) CrmScope.instance.ensureDirectory();
+        }).catchError((_) {});
+      }
+      if (_hasModule('finance')) {
+        FinanceScope.instance.ensureCapabilities().catchError((_) => null);
+      }
+      if (_hasModule('inventory')) {
+        InventoryScope.instance.ensureCapabilities().catchError((_) => InventoryScope.instance.capabilities.value);
+      }
+    });
   }
 
 
@@ -677,6 +792,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             ),
                           );
                         } else {
+                          _loadOrgSnapshotIfNeeded();
                           Navigator.push(
                             context,
                             MaterialPageRoute(

@@ -9,6 +9,7 @@ import 'procedure/components/procedure_flow_diagram_card.dart';
 import 'procedure/components/procedure_instances_view.dart';
 import 'procedure/components/procedure_modals.dart';
 import 'procedure/services/procedure_runtime_api.dart';
+import '../shared/widgets/app_create_fab.dart';
 import '../core/i18n/app_i18n.dart';
 
 class ProcedureScreen extends StatefulWidget {
@@ -147,7 +148,20 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
 
   // Tải dữ liệu thật 100% từ API, không sử dụng dữ liệu mock
   Future<void> _loadData() async {
-    setState(() => _isLoading = true);
+    final cached = ModuleBusinessService.cachedProcedureWorkspace;
+    if (cached != null && _instances.isEmpty) {
+      setState(() {
+        _instances = cached.instances;
+        _definitions = cached.definitions;
+        final validDefs = _definitions.where((d) => d.steps.isNotEmpty).toList();
+        if (_selectedDefinitionId == null || !validDefs.any((d) => d.id == _selectedDefinitionId)) {
+          _selectedDefinitionId = validDefs.isNotEmpty ? validDefs.first.id : null;
+        }
+        _isLoading = false;
+      });
+    } else if (_instances.isEmpty) {
+      setState(() => _isLoading = true);
+    }
     try {
       final ws = await _service.getProcedureWorkspace();
       if (mounted) {
@@ -275,17 +289,6 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
           ],
         ),
         actions: [
-          if (_activeTab == 1)
-            IconButton(
-              icon: const Icon(Icons.add_circle_outline),
-              tooltip: 'procedure.screen.open_new'.tr(),
-              onPressed: () => showCreateProcedureInstanceDialog(
-                context: context,
-                definitions: _definitions,
-                service: _service,
-                onCreated: _loadData,
-              ),
-            ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'common.refresh'.tr(),
@@ -293,12 +296,24 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
           ),
         ],
       ),
+      floatingActionButton: _activeTab == 1
+          ? AppCreateFab(
+              heroTag: 'procedure_create_fab',
+              label: 'procedure.create.btn_submit'.tr(),
+              onPressed: () => showCreateProcedureInstanceDialog(
+                context: context,
+                definitions: _definitions,
+                service: _service,
+                onCreated: _loadData,
+              ),
+            )
+          : null,
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _loadData,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
                 physics: const AlwaysScrollableScrollPhysics(),
                 child: _activeTab == 0 ? _buildOverviewContent() : _buildInstancesContent(),
               ),

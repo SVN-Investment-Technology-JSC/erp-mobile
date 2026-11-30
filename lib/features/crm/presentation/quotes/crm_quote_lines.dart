@@ -385,6 +385,15 @@ class _LineSheetState extends State<_LineSheet> {
     }
     final parsedVat = !widget.lockVat && _vat.trim().isNotEmpty ? parseCrmVatRate(_vat) : null;
     if (parsedVat != null && !parsedVat.ok) return setState(() => _vatError = parsedVat.error);
+    final double? overridePrice = _price.trim().isEmpty ? null : parseCrmNumber(_price);
+    if (_price.trim().isNotEmpty && (overridePrice == null || overridePrice < 0)) {
+      return setState(() => _error = 'crm.quotes.lines.error_price'.tr());
+    }
+    final double? overrideDiscount =
+        !widget.lockDiscount && _discount.trim().isNotEmpty ? parseCrmNumber(_discount) : null;
+    if (!widget.lockDiscount && _discount.trim().isNotEmpty && (overrideDiscount == null || overrideDiscount < 0 || overrideDiscount > 100)) {
+      return setState(() => _error = 'crm.quotes.lines.error_discount'.tr());
+    }
     setState(() {
       _vatError = null;
       _error = null;
@@ -393,9 +402,8 @@ class _LineSheetState extends State<_LineSheet> {
     final done = await widget.onSave!({
       'quantity': amount,
       'unit': _unit.trim(),
-      // Web gửi `NaN` khi số sai; JSON.stringify đổi thành null. Dart jsonEncode ném lỗi với NaN nên gửi thẳng null.
-      'overrideUnitPrice': _price.trim().isEmpty ? null : parseCrmNumber(_price),
-      'overrideDiscountPercent': !widget.lockDiscount && _discount.trim().isNotEmpty ? parseCrmNumber(_discount) : null,
+      'overrideUnitPrice': overridePrice,
+      'overrideDiscountPercent': overrideDiscount,
       'overrideVatRate': widget.lockVat ? widget.line.overrideVatRate : parsedVat?.value,
     });
     if (!mounted) return;

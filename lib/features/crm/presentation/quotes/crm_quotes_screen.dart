@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/app_create_fab.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/quotes/crm_quotes_repository.dart';
 import '../../domain/common/crm_directory_models.dart';
@@ -83,27 +84,31 @@ class _CrmQuotesScreenState extends State<CrmQuotesScreen> {
     return Scaffold(
       backgroundColor: CrmColors.bg,
       appBar: crmAppBar(context, CrmView.quotes.label),
+      floatingActionButton: ValueListenableBuilder(
+        valueListenable: CrmScope.instance.status,
+        builder: (context, status, _) {
+          final caps = status?.capabilities;
+          final canWrite = caps != null && (caps.isTenantAdmin || caps.canWriteQuote);
+          return canWrite
+              ? AppCreateFab(heroTag: 'crm_quotes_fab', label: 'crm.quotes.create'.tr(), onPressed: _create)
+              : const SizedBox.shrink();
+        },
+      ),
       body: CrmPageGuard(
         view: CrmView.quotes,
         onAllowed: _list.reload,
         builder: (context, status) {
           final caps = status.capabilities;
-          final canWrite = caps.isTenantAdmin || caps.canWriteQuote;
           return RefreshIndicator(
             onRefresh: () async {
               setState(() => _awaitingRefresh++);
               await _list.reload();
             },
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
               children: [
                 CrmPriceListSyncBanner(canManage: caps.isTenantAdmin || caps.canManage),
                 _AwaitingBlock(key: ValueKey('aw-$_awaitingRefresh'), onOpenQuote: _open, onChanged: _list.reload),
-                if (canWrite)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: CrmButton(label: 'crm.quotes.create'.tr(), icon: Icons.add_rounded, onPressed: _create),
-                  ),
                 CrmSearchField(
                   hint: 'crm.quotes.search_hint'.tr(),
                   onChanged: (v) {
@@ -184,6 +189,9 @@ class _QuoteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final q = quote;
+    final openStatus = const ['DRAFT', 'PENDING', 'APPROVED', 'SENT'].contains(q.status);
+    final expired = openStatus && (q.validUntil ?? '').isNotEmpty && q.validUntil!.compareTo(crmTodayVn()) < 0;
+    final title = (q.quoteName ?? '').trim().isNotEmpty ? q.quoteName!.trim() : 'crm.quotes.unnamed'.tr();
     return CrmCard(
       onTap: onTap,
       padding: const EdgeInsets.all(12),
@@ -202,29 +210,47 @@ class _QuoteCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            '${q.customerCode} - ${q.customerName}',
+            title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontWeight: FontWeight.w700, color: CrmColors.text),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${q.customerCode} - ${q.customerName}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12.5, color: CrmColors.body),
           ),
           if ((q.opportunityName ?? '').isNotEmpty)
             Text(
               q.opportunityName!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12.5, color: CrmColors.muted),
+              style: const TextStyle(fontSize: 12, color: CrmColors.muted),
             ),
           const SizedBox(height: 6),
           Row(
             children: [
               Expanded(
-                child: Text(
-                  [
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 2,
+                  children: [
                     if ((q.validUntil ?? '').isNotEmpty)
-                      '${'crm.quotes.field.valid_until'.tr()}: ${formatCrmDay(q.validUntil)}',
-                    CrmScope.instance.personName(q.ownerUserId),
-                  ].where((s) => s.isNotEmpty).join(' · '),
-                  style: const TextStyle(fontSize: 12, color: CrmColors.muted),
+                      Text(
+                        '${'crm.quotes.field.valid_until'.tr()}: ${formatCrmDay(q.validUntil)}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: expired ? FontWeight.w700 : FontWeight.w400,
+                          color: expired ? CrmColors.danger : CrmColors.muted,
+                        ),
+                      ),
+                    Text(
+                      CrmScope.instance.personName(q.ownerUserId),
+                      style: const TextStyle(fontSize: 12, color: CrmColors.muted),
+                    ),
+                  ],
                 ),
               ),
               Text(

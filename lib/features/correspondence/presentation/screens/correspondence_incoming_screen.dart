@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/app_create_fab.dart';
 import 'package:flutter/rendering.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/repositories/correspondence_repository_impl.dart';
@@ -329,19 +330,19 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
               tooltip: 'correspondence.list.compose_outgoing'.tr(),
               onPressed: () => CorrespondenceOutgoingDialog.show(context, onCreated: _loadData),
             ),
-          // Tiếp nhận công văn đến button
-          if (canRegister)
-            IconButton(
-              icon: const Icon(Icons.add_circle_outline_rounded, size: 22, color: Color(0xFF0284C7)),
-              tooltip: 'correspondence.list.register_incoming'.tr(),
-              onPressed: () => CorrespondenceIntakeDialog.show(context, onCreated: _loadData),
-            ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded, color: Color(0xFF64748B)),
             onPressed: _loadData,
           ),
         ],
       ),
+      floatingActionButton: canRegister
+          ? AppCreateFab(
+              heroTag: 'correspondence_incoming_fab',
+              label: 'correspondence.list.register_incoming'.tr(),
+              onPressed: () => CorrespondenceIntakeDialog.show(context, onCreated: _loadData),
+            )
+          : null,
       body: _buildBody(kinds, books, filteredLetters),
     );
   }

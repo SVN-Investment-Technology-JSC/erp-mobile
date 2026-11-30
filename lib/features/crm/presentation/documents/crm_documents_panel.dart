@@ -49,6 +49,7 @@ class CrmDocumentsPanelState extends State<CrmDocumentsPanel> {
   String? _folderFilter;
   String? _typeFilter;
   String? _audienceFilter;
+  String _search = '';
   int _request = 0;
 
   List<CrmFolderOption> get _folderChoices => crmFolderOptions(_folders);
@@ -229,6 +230,14 @@ class CrmDocumentsPanelState extends State<CrmDocumentsPanel> {
             ),
           ),
         Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: CrmSearchField(
+            initialValue: _search,
+            hint: 'crm.documents.search_hint'.tr(),
+            onChanged: (v) => setState(() => _search = v),
+          ),
+        ),
+        Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: Wrap(
             spacing: 8,
@@ -264,13 +273,31 @@ class CrmDocumentsPanelState extends State<CrmDocumentsPanel> {
         if (_error != null) CrmBanner(message: _error!),
         if (docs == null)
           const CrmStateView(loading: true)
-        else if (docs.isEmpty)
-          CrmStateView(
-            emptyIcon: Icons.folder_open_outlined,
-            emptyText: canWrite ? 'crm.documents.empty_writable'.tr() : 'crm.documents.empty'.tr(),
-          )
-        else
-          for (final doc in docs) _documentCard(doc, caps, folderChoices),
+        else ...[
+          Builder(
+            builder: (context) {
+              final q = crmFold(_search.trim());
+              final filtered = q.isEmpty
+                  ? docs
+                  : docs.where((d) {
+                      final hay = crmFold(
+                        '${d.name} ${d.fileName ?? ''} ${d.description ?? ''} ${d.documentType?.name ?? ''}',
+                      );
+                      return hay.contains(q);
+                    }).toList();
+              if (filtered.isEmpty) {
+                return CrmStateView(
+                  emptyIcon: Icons.folder_open_outlined,
+                  emptyText: canWrite ? 'crm.documents.empty_writable'.tr() : 'crm.documents.empty'.tr(),
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [for (final doc in filtered) _documentCard(doc, caps, folderChoices)],
+              );
+            },
+          ),
+        ],
       ],
     );
   }

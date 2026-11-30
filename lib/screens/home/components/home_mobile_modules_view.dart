@@ -290,7 +290,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
           if (showApps) ...[
             // 1. CÔNG VIỆC
             _buildMenuSection(
-              title: 'CÔNG VIỆC',
+              title: 'home.modules.sec_workplace'.tr(),
               items: [
                 {
                   'title': 'Công việc của tôi',
@@ -351,7 +351,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
 
             // 2. QUẢN TRỊ NHÂN SỰ
             _buildMenuSection(
-              title: 'QUẢN TRỊ NHÂN SỰ',
+              title: 'home.modules.sec_hrm'.tr(),
               items: [
                 // Tổng quan
                 {
@@ -651,9 +651,9 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               ],
             ),
 
-            // 6. KHO & VẬT TƯ (TỒN KHO)
+            // 6. KHO & TÀI SẢN
             _buildMenuSection(
-              title: 'KHO & VẬT TƯ',
+              title: 'home.modules.sec_inventory'.tr(),
               items: [
                 {
                   'title': 'Tổng quan',
@@ -712,19 +712,20 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               ],
             ),
 
-            // 7. CRM
-            _buildMenuSection(
-              title: 'CRM',
-              items: [
-                for (final section in kCrmSections)
-                  for (final view in section.views)
-                    _crmItem(view),
-              ],
-            ),
+            // 7. KINH DOANH (KHÁCH HÀNG & BÁN HÀNG — 2 card theo kCrmSections)
+            for (final section in kCrmSections)
+              _buildMenuSection(
+                title: section.id == CrmSectionId.care
+                    ? 'home.modules.sec_crm_care'.tr()
+                    : 'home.modules.sec_crm_sales'.tr(),
+                items: [
+                  for (final view in section.views) _crmItem(view),
+                ],
+              ),
 
             // 8. BẢO TRÌ (BẢO TRÌ PHÒNG NGỪA)
             _buildMenuSection(
-              title: 'BẢO TRÌ',
+              title: 'home.modules.sec_maintenance'.tr(),
               items: [
                 {
                   'title': 'Tổng quan',

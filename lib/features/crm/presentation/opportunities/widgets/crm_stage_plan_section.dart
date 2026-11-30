@@ -72,13 +72,31 @@ class CrmStagePlanSection extends StatelessWidget {
     showCrmSnack(context, 'crm.opportunities.plan.skipped'.tr());
   }
 
+  Future<void> _bulkAssign(BuildContext context, List<CrmStagePlanItem> items) async {
+    final next = await showCrmSheet<CrmStagePlan>(
+      context,
+      builder: (_) => _BulkAssignSheet(opportunityId: opportunity.id, items: items),
+    );
+    if (next == null || !context.mounted) return;
+    onPlan(next);
+    showCrmSnack(context, 'crm.opportunities.plan.assignee_saved'.tr());
+  }
+
   @override
   Widget build(BuildContext context) {
     final open = opportunity.stageInfo.isOpen;
     final items = plan?.items ?? const <CrmStagePlanItem>[];
     final missing = items.where((i) => _warning(i).isNotEmpty && !i.finished).length;
+    final assignableCount = items.where((i) => !i.finished).length;
     return CrmCard(
       title: 'crm.opportunities.plan.title'.tr(),
+      trailing: canEdit && open && assignableCount > 1
+          ? TextButton.icon(
+              onPressed: () => _bulkAssign(context, items),
+              icon: const Icon(Icons.group_add_outlined, size: 16),
+              label: Text('crm.opportunities.plan.bulk_assign'.tr(), style: const TextStyle(fontSize: 12)),
+            )
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -217,6 +235,94 @@ class _AssigneeSheetState extends State<_AssigneeSheet> {
         CrmField(
           label: 'crm.opportunities.plan.due_date'.tr(),
           child: CrmOppDateField(value: _dueDate, onChanged: (v) => setState(() => _dueDate = v)),
+        ),
+      ],
+    );
+  }
+}
+
+/// Giao nhiều giai đoạn cùng lúc (web `StagePlanPanel` bulk assign).
+class _BulkAssignSheet extends StatefulWidget {
+  final String opportunityId;
+  final List<CrmStagePlanItem> items;
+  const _BulkAssignSheet({required this.opportunityId, required this.items});
+
+  @override
+  State<_BulkAssignSheet> createState() => _BulkAssignSheetState();
+}
+
+class _BulkAssignSheetState extends State<_BulkAssignSheet> {
+  String? _assignee;
+  bool _overwrite = false;
+  bool _saving = false;
+  String? _error;
+
+  List<CrmStagePlanItem> get _targets => widget.items
+      .where((i) => !i.finished && (_overwrite || i.assigneeUserId == null || i.assigneeUserId!.isEmpty))
+      .toList();
+
+  Future<void> _save() async {
+    if (_assignee == null || _assignee!.isEmpty) {
+      return setState(() => _error = 'crm.opportunities.plan.bulk_pick_person'.tr());
+    }
+    final targets = _targets;
+    if (targets.isEmpty) {
+      return setState(() => _error = 'crm.opportunities.plan.bulk_no_target'.tr());
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      CrmStagePlan? latest;
+      for (final item in targets) {
+        latest = await OpportunitiesRepository.instance.updateStageAssignee(
+          widget.opportunityId,
+          item.stage.id,
+          assigneeUserId: _assignee,
+          dueDate: item.dueDate,
+        );
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(latest);
+    } catch (e) {
+      CrmScope.instance.onError(e);
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = crmErrorMessage(e, 'crm.opportunities.plan.assignee_failed');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final count = _targets.length;
+    return CrmFormSheet(
+      title: 'crm.opportunities.plan.bulk_title'.tr(),
+      submitLabel: 'crm.opportunities.plan.bulk_submit'.tr(args: {'count': count}),
+      submitting: _saving,
+      error: _error,
+      onSubmit: count == 0 ? null : _save,
+      children: [
+        CrmField(
+          label: 'crm.opportunities.plan.assignee'.tr(),
+          required: true,
+          child: CrmPersonSelectField(
+            value: _assignee,
+            placeholder: 'crm.opportunities.plan.assignee_placeholder'.tr(),
+            onChanged: (v) => setState(() => _assignee = v),
+          ),
+        ),
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: _overwrite,
+          onChanged: _saving ? null : (v) => setState(() => _overwrite = v ?? false),
+          title: Text(
+            'crm.opportunities.plan.bulk_overwrite'.tr(),
+            style: const TextStyle(fontSize: 13.5, color: CrmColors.text),
+          ),
         ),
       ],
     );

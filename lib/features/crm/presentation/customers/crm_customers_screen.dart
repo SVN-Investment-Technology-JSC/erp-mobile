@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/app_create_fab.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/common/crm_directory_models.dart';
 import '../../domain/common/crm_page.dart';
@@ -92,25 +93,26 @@ class _CrmCustomersScreenState extends State<CrmCustomersScreen> {
     return Scaffold(
       backgroundColor: CrmColors.bg,
       appBar: crmAppBar(context, CrmView.customers.label),
+      floatingActionButton: ValueListenableBuilder(
+        valueListenable: CrmScope.instance.status,
+        builder: (context, status, _) => (status?.capabilities.canWrite ?? false)
+            ? AppCreateFab(heroTag: 'crm_customers_fab', label: 'crm.customers.add'.tr(), onPressed: _create)
+            : const SizedBox.shrink(),
+      ),
       body: CrmPageGuard(
         view: CrmView.customers,
         onAllowed: _list.reload,
-        builder: (context, status) => _body(status.capabilities.canWrite),
+        builder: (context, status) => _body(),
       ),
     );
   }
 
-  Widget _body(bool canWrite) {
+  Widget _body() {
     return RefreshIndicator(
       onRefresh: _list.reload,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
         children: [
-          if (canWrite)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: CrmButton(label: 'crm.customers.add'.tr(), icon: Icons.add_rounded, onPressed: _create),
-            ),
           CrmSearchField(
             key: ValueKey('search$_searchReset'),
             initialValue: _q,

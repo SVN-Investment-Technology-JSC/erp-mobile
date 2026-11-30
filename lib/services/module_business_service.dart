@@ -19,27 +19,35 @@ class ModuleBusinessService {
   }
 
   // Procedure Workspace
+  static ProcedureWorkspaceData? _cachedProcedureWorkspace;
+  static DateTime? _cachedProcedureAt;
+
+  /// Cache RAM gần nhất của Procedure Workspace (SWR: mở màn Quy trình hiện ngay 0ms rồi tải mới ngầm).
+  static ProcedureWorkspaceData? get cachedProcedureWorkspace {
+    final ws = _cachedProcedureWorkspace;
+    final at = _cachedProcedureAt;
+    if (ws == null || at == null) return null;
+    if (DateTime.now().difference(at) > const Duration(minutes: 3)) return null;
+    return ws;
+  }
+
   Future<ProcedureWorkspaceData> getProcedureWorkspace() async {
-    final endpoints = [
-      '/api/procedure/v1/workspace',
-      '/procedure/v1/workspace',
-    ];
-    for (final ep in endpoints) {
-      try {
-        final response = await _dio.get(ep);
-        if (response.statusCode == 200 && response.data != null) {
-          final Map<String, dynamic>? data = response.data is Map
-              ? Map<String, dynamic>.from(response.data as Map)
-              : null;
-          if (data != null) {
-            final ws = ProcedureWorkspaceData.fromJson(data);
-            debugPrint('[ModuleBusinessService] Procedure workspace ($ep) -> tenant: ${ws.tenantId}, instances: ${ws.instances.length}, defs: ${ws.definitions.length}');
-            return ws;
-          }
+    try {
+      final response = await _dio.get('/api/procedure/v1/workspace');
+      if (response.statusCode == 200 && response.data != null) {
+        final Map<String, dynamic>? data = response.data is Map
+            ? Map<String, dynamic>.from(response.data as Map)
+            : null;
+        if (data != null) {
+          final ws = ProcedureWorkspaceData.fromJson(data);
+          _cachedProcedureWorkspace = ws;
+          _cachedProcedureAt = DateTime.now();
+          debugPrint('[ModuleBusinessService] Procedure workspace -> tenant: ${ws.tenantId}, instances: ${ws.instances.length}, defs: ${ws.definitions.length}');
+          return ws;
         }
-      } catch (e) {
-        debugPrint('[ModuleBusinessService] Procedure workspace ($ep) error: $e');
       }
+    } catch (e) {
+      debugPrint('[ModuleBusinessService] Procedure workspace error: $e');
     }
     return ProcedureWorkspaceData(instances: [], definitions: []);
   }
@@ -251,18 +259,12 @@ class ModuleBusinessService {
 
 
   Future<dynamic> _inventoryGet(String path, {Map<String, dynamic>? queryParameters}) async {
-    final endpoints = [
-      '/api/inventory/v1$path',
-      '/inventory/v1$path',
-    ];
-    for (final ep in endpoints) {
-      try {
-        final response = await _dio.get(ep, queryParameters: queryParameters);
-        if (response.statusCode == 200 && response.data != null) {
-          return response.data;
-        }
-      } catch (_) {}
-    }
+    try {
+      final response = await _dio.get('/api/inventory/v1$path', queryParameters: queryParameters);
+      if (response.statusCode == 200 && response.data != null) {
+        return response.data;
+      }
+    } catch (_) {}
     return null;
   }
 

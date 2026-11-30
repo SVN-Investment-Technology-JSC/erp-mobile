@@ -164,50 +164,72 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
   }
 
   Future<void> _loadAllHrmData() async {
-    setState(() => _isLoading = true);
+    // Nạp ngay dữ liệu đã có trong RAM cache (SWR 0ms) để không hiện vòng xoay nếu vừa xem hoặc đã nạp ở Trang chủ
+    if (_employees.isEmpty && _hrmService.cachedEmployees.isNotEmpty) {
+      _employees = List.of(_hrmService.cachedEmployees);
+    }
+    if (_requests.isEmpty && _hrmService.cachedRequests.isNotEmpty) {
+      _requests = List.of(_hrmService.cachedRequests);
+    }
+    if (_employees.isEmpty && _requests.isEmpty) {
+      setState(() => _isLoading = true);
+    } else if (_isLoading) {
+      setState(() => _isLoading = false);
+    }
     try {
-      final results = await Future.wait([
-        _hrmService.getDashboardStats().catchError((e) => HrmDashboardStats.fromJson(const {})),
-        _hrmService.getRequests().catchError((e) => <HrmRequestItem>[]),
-        _hrmService.getEmployees(forceRefresh: true).catchError((e) => <HrmEmployeeItem>[]),
-        _hrmService.getPayslips().catchError((e) => <HrmPayslipItem>[]),
-        _hrmService.getShifts().catchError((e) => <HrmShift>[]),
-        _attendanceService.getTodayAttendance().catchError((e) => null),
-        _hrmService.getDependents().catchError((e) => <HrmDependentItem>[]),
-        _hrmService.getSalaryAdvances().catchError((e) => <HrmSalaryAdvanceItem>[]),
-        _attendanceService.getTimesheetBoard(month: _timesheetMonthKey, self: false, page: 1, pageSize: 100).catchError((e) => null),
-        _hrmService.getPolicyConfig().catchError((e) => const HrmPolicyConfig()),
-        _hrmService.getIntegrationDevices().catchError((e) => <HrmIntegrationDevice>[]),
-        _hrmService.getPositions(forceRefresh: true).catchError((e) => <HrmPositionItem>[]),
-        _hrmService.getAttendancePolicyVersions().catchError((e) => <Map<String, dynamic>>[]),
-        _attendanceService.getAttendanceContext().catchError((e) => null),
-        _hrmService.getWorkCalendarExceptions().catchError((e) => <Map<String, dynamic>>[]),
-        _hrmService.getGpsSites().catchError((e) => <Map<String, dynamic>>[]),
-        _hrmService.getPayrollPeriods().catchError((e) => <Map<String, dynamic>>[]),
-        _hrmService.getAnnualLeavePolicy().catchError((e) => null),
+      // 1. Chỉ chờ 3 API chính cho màn đầu tiên (Chấm công hôm nay, Đơn từ, Nhân viên) rồi tắt spinner ngay
+      await Future.wait([
+        _attendanceService.getTodayAttendance().catchError((_) => null).then((v) {
+          if (mounted) setState(() => _todayAttendance = v);
+        }),
+        _hrmService.getRequests().catchError((_) => <HrmRequestItem>[]).then((v) {
+          if (mounted) setState(() => _requests = v);
+        }),
+        _hrmService.getEmployees(forceRefresh: true).catchError((_) => <HrmEmployeeItem>[]).then((v) {
+          if (mounted) setState(() => _employees = v);
+        }),
       ]);
 
-      if (mounted) {
-        final board = results[8] as HrmTimesheetBoard?;
-        setState(() {
-          _requests = results[1] as List<HrmRequestItem>;
-          _employees = results[2] as List<HrmEmployeeItem>;
-          _shifts = results[4] as List<HrmShift>;
-          _todayAttendance = results[5] as AttendanceRecord?;
-          _dependents = results[6] as List<HrmDependentItem>;
-          _advances = results[7] as List<HrmSalaryAdvanceItem>;
-          _enterpriseTimesheetBoard = board;
-          _devices = results[10] as List<HrmIntegrationDevice>;
-          _positions = results[11] as List<HrmPositionItem>;
-          _policyVersions = results[12] as List<Map<String, dynamic>>;
-          _calendarExceptions = results[14] as List<Map<String, dynamic>>;
-          _gpsSites = results[15] as List<Map<String, dynamic>>;
-          _payrollPeriods = results[16] as List<Map<String, dynamic>>;
-          _isLoading = false;
-        });
-      }
+      if (mounted) setState(() => _isLoading = false);
+
+      // 2. Các API phụ cho các tab con chạy ngầm song song, xong phần nào cập nhật phần đó
+      Future.wait([
+        _hrmService.getShifts().catchError((_) => <HrmShift>[]).then((v) {
+          if (mounted) setState(() => _shifts = v);
+        }),
+        _hrmService.getDependents().catchError((_) => <HrmDependentItem>[]).then((v) {
+          if (mounted) setState(() => _dependents = v);
+        }),
+        _hrmService.getSalaryAdvances().catchError((_) => <HrmSalaryAdvanceItem>[]).then((v) {
+          if (mounted) setState(() => _advances = v);
+        }),
+        _attendanceService
+            .getTimesheetBoard(month: _timesheetMonthKey, self: false, page: 1, pageSize: 100)
+            .catchError((_) => null)
+            .then((board) {
+          if (mounted) setState(() => _enterpriseTimesheetBoard = board);
+        }),
+        _hrmService.getIntegrationDevices().catchError((_) => <HrmIntegrationDevice>[]).then((v) {
+          if (mounted) setState(() => _devices = v);
+        }),
+        _hrmService.getPositions(forceRefresh: true).catchError((_) => <HrmPositionItem>[]).then((v) {
+          if (mounted) setState(() => _positions = v);
+        }),
+        _hrmService.getAttendancePolicyVersions().catchError((_) => <Map<String, dynamic>>[]).then((v) {
+          if (mounted) setState(() => _policyVersions = v);
+        }),
+        _hrmService.getWorkCalendarExceptions().catchError((_) => <Map<String, dynamic>>[]).then((v) {
+          if (mounted) setState(() => _calendarExceptions = v);
+        }),
+        _hrmService.getGpsSites().catchError((_) => <Map<String, dynamic>>[]).then((v) {
+          if (mounted) setState(() => _gpsSites = v);
+        }),
+        _hrmService.getPayrollPeriods().catchError((_) => <Map<String, dynamic>>[]).then((v) {
+          if (mounted) setState(() => _payrollPeriods = v);
+        }),
+      ]).ignore();
     } catch (e) {
-      debugPrint('[HrmHubScreen] _loadAllHrmData unexpected error: ');
+      debugPrint('[HrmHubScreen] _loadAllHrmData unexpected error: $e');
       if (mounted) setState(() => _isLoading = false);
     }
   }

@@ -63,6 +63,9 @@ class HrmService {
   DateTime? _lastTimeSettingsFetch;
   Future<Map<String, dynamic>?>? _pendingTimeSettingsFuture;
 
+  List<HrmRequestItem> get cachedRequests => _cachedRequests ?? const [];
+  List<HrmEmployeeItem> get cachedEmployees => _cachedEmployees ?? const [];
+
   // Single source of truth for all HRM Time Settings (Policy Versions, Sites, Calendar, Holidays)
   Future<Map<String, dynamic>?> getTimeSettings({bool forceRefresh = false}) async {
     if (!forceRefresh &&
@@ -133,15 +136,6 @@ class HrmService {
   }) async {
     final List<HrmRequestItem> all = [];
 
-    // Ensure employees are cached so we can map employeeId -> Name / Code / Dept
-    final Map<String, HrmEmployeeItem> empMap = {};
-    try {
-      final emps = await getEmployees();
-      for (final e in emps) {
-        empMap[e.id] = e;
-      }
-    } catch (_) {}
-
     // Web 1:1 - Approvals list always specifies ?forApproval=1 so the backend limits to user's approval scope
     final q = forApproval ? '?forApproval=1' : '';
     final endpoints = [
@@ -154,66 +148,75 @@ class HrmService {
       {'path': '/hrm/v1/requests$q', 'type': null},
     ];
 
-    for (final ep in endpoints) {
+    // Chạy song song toàn bộ: nhân viên + 7 endpoint đơn từ + người duyệt trực tiếp (thay vì 9 bước tuần tự!)
+    final employeesFuture = getEmployees().catchError((_) => <HrmEmployeeItem>[]);
+    final approversFuture = getDirectApprovers().catchError((_) => <String, String>{});
+    final endpointFutures = endpoints.map((ep) async {
       try {
-        final path = ep['path'] as String;
-        final res = await _dio.get(path);
+        final res = await _dio.get(ep['path'] as String);
         if (res.statusCode == 200 && res.data != null) {
           final raw = res.data['data'] ?? res.data['items'] ?? res.data;
-          if (raw is List) {
-            for (final item in raw) {
-              if (item is Map<String, dynamic>) {
-                final id = item['id']?.toString() ?? '';
-                final rawStatus = item['status']?.toString().toUpperCase() ?? '';
-
-                // Web 1:1 - Đơn nhân viên đã rút/hủy (CANCELLED / DRAFT) không cần người quản lý xử lý: ẩn khỏi bảng Đơn từ cần xử lý
-                if (forApproval && (rawStatus == 'CANCELLED' || rawStatus == 'DRAFT')) {
-                  continue;
-                }
-
-                // Đơn nghỉ nhiều khoản: không hiện khoản bổ sung thành dòng riêng (khớp 1:1 với Web isLeaveGroupFollower)
-                if (ep['type'] == HrmRequestType.leave) {
-                  final grpId = item['groupId']?.toString() ?? item['group_id']?.toString();
-                  if (grpId != null && grpId.isNotEmpty && grpId != id) {
-                    continue;
-                  }
-                }
-                if (id.isNotEmpty && !all.any((r) => r.id == id)) {
-                  final empId = item['employeeId']?.toString() ?? item['employee_id']?.toString() ?? '';
-                  final emp = empMap[empId];
-                  all.add(HrmRequestItem.fromJson(
-                    item,
-                    forcedType: ep['type'] as HrmRequestType?,
-                    employeeNameFallback: emp?.fullName,
-                    employeeCodeFallback: emp?.code,
-                    departmentFallback: emp?.department,
-                  ));
-                }
-              }
-            }
-          }
+          if (raw is List) return (ep['type'] as HrmRequestType?, raw);
         }
       } catch (_) {}
-    }
+      return (ep['type'] as HrmRequestType?, const <dynamic>[]);
+    }).toList();
 
-    // Fetch direct approvers to enrich pending requests
-    try {
-      final approvers = await getDirectApprovers();
-      if (approvers.isNotEmpty) {
-        for (var i = 0; i < all.length; i++) {
-          final req = all[i];
-          final directApprover = approvers[req.id];
-          if (directApprover != null && directApprover.isNotEmpty) {
-            all[i] = req.copyWith(
-              currentAssigneeName: directApprover,
-              approverName: (req.approverName == null || req.approverName!.isEmpty || req.approverName == 'Cấp quản lý')
-                  ? directApprover
-                  : req.approverName,
+    final results = await Future.wait([
+      employeesFuture,
+      approversFuture,
+      Future.wait(endpointFutures),
+    ]);
+
+    final emps = results[0] as List<HrmEmployeeItem>;
+    final Map<String, HrmEmployeeItem> empMap = {for (final e in emps) e.id: e};
+    final approvers = results[1] as Map<String, String>;
+    final epResults = results[2] as List<(HrmRequestType?, List<dynamic>)>;
+
+    final seenIds = <String>{};
+    for (final (forcedType, raw) in epResults) {
+      for (final item in raw) {
+        if (item is Map<String, dynamic>) {
+          final id = item['id']?.toString() ?? '';
+          final rawStatus = item['status']?.toString().toUpperCase() ?? '';
+
+          // Web 1:1 - Đơn nhân viên đã rút/hủy (CANCELLED / DRAFT) không cần người quản lý xử lý: ẩn khỏi bảng Đơn từ cần xử lý
+          if (forApproval && (rawStatus == 'CANCELLED' || rawStatus == 'DRAFT')) {
+            continue;
+          }
+
+          // Đơn nghỉ nhiều khoản: không hiện khoản bổ sung thành dòng riêng (khớp 1:1 với Web isLeaveGroupFollower)
+          if (forcedType == HrmRequestType.leave) {
+            final grpId = item['groupId']?.toString() ?? item['group_id']?.toString();
+            if (grpId != null && grpId.isNotEmpty && grpId != id) {
+              continue;
+            }
+          }
+          if (id.isNotEmpty && seenIds.add(id)) {
+            final empId = item['employeeId']?.toString() ?? item['employee_id']?.toString() ?? '';
+            final emp = empMap[empId];
+            var req = HrmRequestItem.fromJson(
+              item,
+              forcedType: forcedType,
+              employeeNameFallback: emp?.fullName,
+              employeeCodeFallback: emp?.code,
+              departmentFallback: emp?.department,
             );
+            final directApprover = approvers[req.id];
+            if (directApprover != null && directApprover.isNotEmpty) {
+              req = req.copyWith(
+                currentAssigneeName: directApprover,
+                approverName:
+                    (req.approverName == null || req.approverName!.isEmpty || req.approverName == 'Cấp quản lý')
+                        ? directApprover
+                        : req.approverName,
+              );
+            }
+            all.add(req);
           }
         }
       }
-    } catch (_) {}
+    }
 
     if (all.isNotEmpty) {
       _cachedRequests = all;
@@ -316,23 +319,16 @@ class HrmService {
   // 6. Get Employees Directory (NhÃ¢n sá»±)
   Future<List<HrmEmployeeItem>> getEmployees({String? search, String? department, bool forceRefresh = false}) async {
     if (_cachedEmployees == null || forceRefresh) {
-      final endpoints = [
-        '/api/hrm/v1/employees',
-        '/hrm/v1/employees',
-      ];
-      for (final ep in endpoints) {
-        try {
-          final response = await _dio.get(
-            ep,
-            queryParameters: {'page_size': 100},
-          );
-          if (response.statusCode == 200 && response.data != null) {
-            final list = (response.data['data'] ?? response.data) as List;
-            _cachedEmployees = list.map((item) => HrmEmployeeItem.fromJson(item)).toList();
-            if (_cachedEmployees!.isNotEmpty) break;
-          }
-        } catch (_) {}
-      }
+      try {
+        final response = await _dio.get(
+          '/api/hrm/v1/employees',
+          queryParameters: {'page_size': 100},
+        );
+        if (response.statusCode == 200 && response.data != null) {
+          final list = (response.data['data'] ?? response.data) as List;
+          _cachedEmployees = list.map((item) => HrmEmployeeItem.fromJson(item)).toList();
+        }
+      } catch (_) {}
 
       _cachedEmployees ??= [];
     }

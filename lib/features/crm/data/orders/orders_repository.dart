@@ -33,9 +33,21 @@ class OrdersRepository {
   Future<CrmOrderDetail> saveInfoNote(String id, int revision, String? infoNote) async =>
       _detail(await _api.put('${_path(id)}/info-note', {'revision': revision, 'infoNote': infoNote}));
 
-  /// `POST /orders/:id/{confirm|cancel|close}` `{ revision, reason }`.
-  Future<CrmOrderDetail> orderAction(String id, String action, int revision, {String? reason}) async =>
-      _detail(await _api.post('${_path(id)}/$action', {'revision': revision, 'reason': reason}));
+  /// `POST /orders/:id/{confirm|cancel|close}` `{ revision, reason, confirmReturn? }`.
+  Future<CrmOrderDetail> orderAction(
+    String id,
+    String action,
+    int revision, {
+    String? reason,
+    bool? confirmReturn,
+  }) async =>
+      _detail(
+        await _api.post('${_path(id)}/$action', {
+          'revision': revision,
+          'reason': reason,
+          if (confirmReturn == true) 'confirmReturn': true,
+        }),
+      );
 
   /// `POST /orders/:id/deliveries` hoặc `PATCH /orders/:id/deliveries/:deliveryId` (contracts `SaveDeliveryPlanRequest`).
   Future<CrmOrderDetail> saveDelivery(String orderId, String? deliveryId, Map<String, dynamic> body) async =>
@@ -43,10 +55,35 @@ class OrdersRepository {
           ? _detail(await _api.post('${_path(orderId)}/deliveries', body))
           : _detail(await _api.patch('${_path(orderId)}/deliveries/${CrmApiClient.seg(deliveryId)}', body));
 
-  /// `POST /orders/:id/deliveries/:deliveryId/{request-issue|cancel}` `{ revision }`.
-  Future<CrmOrderDetail> deliveryAction(String orderId, String deliveryId, String action, int revision) async =>
-      _detail(await _api.post(
-          '${_path(orderId)}/deliveries/${CrmApiClient.seg(deliveryId)}/$action', {'revision': revision}));
+  /// `POST /orders/:id/deliveries/:deliveryId/{request-issue|cancel|cancel-issue|request-return}`.
+  Future<CrmOrderDetail> deliveryAction(
+    String orderId,
+    String deliveryId,
+    String action,
+    int revision, {
+    String? reason,
+  }) async =>
+      _detail(
+        await _api.post('${_path(orderId)}/deliveries/${CrmApiClient.seg(deliveryId)}/$action', {
+          'revision': revision,
+          if (reason != null && reason.isNotEmpty) 'reason': reason,
+        }),
+      );
+
+  /// `POST /orders/:id/request-issue-all` (yêu cầu xuất kho toàn bộ phần còn lại).
+  Future<CrmRequestIssueAllResult> requestIssueAll(
+    String orderId,
+    int revision, {
+    String? plannedDate,
+  }) async =>
+      CrmRequestIssueAllResult.fromJson(
+        CrmJson.map(
+          await _api.post('${_path(orderId)}/request-issue-all', {
+            'revision': revision,
+            if (plannedDate != null && plannedDate.isNotEmpty) 'plannedDate': plannedDate,
+          }),
+        ),
+      );
 
   /// `POST /orders/:id/credit-approval/{approve|reject}` `{ reason }`.
   Future<CrmOrderDetail> decideCredit(String orderId, String decision, {String? reason}) async =>

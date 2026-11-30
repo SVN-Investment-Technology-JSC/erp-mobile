@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import '../core/i18n/app_i18n.dart';
 import 'package:flutter/material.dart';
+import '../shared/widgets/app_create_fab.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/hrm_attendance_models.dart';
 import '../services/hrm_attendance_service.dart';
@@ -214,6 +215,11 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
+      floatingActionButton: AppCreateFab(
+        heroTag: 'my_requests_create_fab',
+        label: 'requests.form.create_new'.tr(),
+        onPressed: () => _openCorrectionFormDialog(),
+      ),
       appBar: AppBar(
         backgroundColor: const Color(0xFF0F172A), // Slate 900
         foregroundColor: Colors.white,
@@ -256,33 +262,14 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 88),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Header & Quick Actions
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'my_requests.header_title'.tr(),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-              ),
-              ElevatedButton.icon(
-                onPressed: () => _openCorrectionFormDialog(),
-                icon: const Icon(Icons.add, size: 14),
-                label: Text('requests.form.create_new'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  elevation: 0,
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-              ),
-            ],
+          // 1. Header
+          Text(
+            'my_requests.header_title'.tr(),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
           ),
           const SizedBox(height: 12),
 

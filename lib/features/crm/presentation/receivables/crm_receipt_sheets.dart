@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../data/crm_api_client.dart';
 import '../../data/receivables/receivables_repository.dart';
+import '../../domain/common/crm_json.dart';
 import '../../domain/receivables/crm_receivable_models.dart';
 import '../common/crm_dialogs.dart';
 import '../common/crm_format.dart';
@@ -126,7 +128,7 @@ class _CrmReceiptCreateSheetState extends State<CrmReceiptCreateSheet> {
   final TextEditingController _amount = TextEditingController();
   final TextEditingController _note = TextEditingController();
   String _method = 'BANK_TRANSFER';
-  String? _date;
+  String? _date = crmTodayVn();
   Map<String, double> _allocations = {};
   bool _saving = false;
   String? _error;
@@ -426,9 +428,26 @@ class _CrmReceiptDetailSheetState extends State<CrmReceiptDetailSheet> {
       onSubmit: _submit,
       children: [
         CrmInfoRow(label: 'crm.receivables.col.amount'.tr(), value: formatCrmMoney(receipt.amount)),
+        CrmInfoRow(label: 'crm.receivables.allocated_total'.tr(), value: formatCrmMoney(receipt.allocatedAmount)),
         CrmInfoRow(label: 'crm.receivables.col.method'.tr(), value: crmReceiptMethodLabel(receipt.method)),
         CrmInfoRow(label: 'crm.receivables.col.receipt_date'.tr(), value: formatCrmDay(receipt.receiptDate)),
         CrmInfoRow(label: 'crm.receivables.col.collector'.tr(), value: CrmScope.instance.personName(receipt.createdBy)),
+        if ((CrmScope.instance.status.value?.canViewFinanceVouchers ?? false) &&
+            (receipt.financeVoucherId ?? '').isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: CrmButton(
+                label: 'crm.receivables.view_finance_voucher'.tr(),
+                outlined: true,
+                onPressed: () => showCrmSheet<void>(
+                  context,
+                  builder: (_) => _FinanceVoucherSheet(voucherId: receipt.financeVoucherId!),
+                ),
+              ),
+            ),
+          ),
         if (receipt.returnReason != null)
           CrmInfoRow(
             label: 'crm.receivables.return_reason'.tr(),
@@ -448,8 +467,37 @@ class _CrmReceiptDetailSheetState extends State<CrmReceiptDetailSheet> {
             child: TextField(
               controller: _amount,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (_) => setState(() {}),
               decoration: crmInputDecoration(),
             ),
+          ),
+          Builder(
+            builder: (_) {
+              final val = parseCrmNumber(_amount.text) ?? 0;
+              final editableItems = _editable(receipt);
+              final allocated = _allocations.values.fold<double>(0, (s, v) => s + v);
+              final unallocated = val - allocated;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    OutlinedButton(
+                      onPressed: val <= 0
+                          ? null
+                          : () => setState(() => _allocations = crmAutoAllocate(editableItems, val)),
+                      child: Text('crm.receivables.auto_allocate'.tr()),
+                    ),
+                    Text(
+                      '${'crm.receivables.allocated_total'.tr()}: ${formatCrmMoney(allocated)} · ${'crm.receivables.unallocated_total'.tr()}: ${formatCrmMoney(unallocated < 0 ? 0 : unallocated)}',
+                      style: const TextStyle(fontSize: 12, color: CrmColors.muted),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
           CrmAllocationEditor(
             items: _editable(receipt),
@@ -658,6 +706,112 @@ class _CrmAdjustmentCreateSheetState extends State<CrmAdjustmentCreateSheet> {
             decoration: crmInputDecoration(),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Xem phiếu thu bên Tài chính (web `FinanceVoucherDialog`, chỉ đọc).
+class _FinanceVoucherSheet extends StatefulWidget {
+  final String voucherId;
+  const _FinanceVoucherSheet({required this.voucherId});
+
+  @override
+  State<_FinanceVoucherSheet> createState() => _FinanceVoucherSheetState();
+}
+
+class _FinanceVoucherSheetState extends State<_FinanceVoucherSheet> {
+  Map<String, dynamic>? _voucher;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final raw = await CrmApiClient.instance.getAbsolute(
+        '/api/finance/v1/vouchers/${CrmApiClient.seg(widget.voucherId)}',
+      );
+      if (!mounted) return;
+      setState(() {
+        _voucher = CrmJson.map(raw);
+        _error = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = crmErrorMessage(e, 'crm.receivables.voucher_load_error'));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final v = _voucher;
+    final lines = v == null ? const <Map<String, dynamic>>[] : CrmJson.maps(v['lines']);
+    return CrmFormSheet(
+      title: 'crm.receivables.finance_voucher_title'.tr(),
+      subtitle: v == null ? null : CrmJson.str(v['code']),
+      hideCancel: true,
+      submitLabel: 'crm.common.close'.tr(),
+      onSubmit: () => Navigator.of(context).pop(),
+      children: [
+        if (_error != null)
+          CrmBanner(message: _error!)
+        else if (v == null)
+          const CrmStateView(loading: true)
+        else ...[
+          CrmInfoRow(
+            label: 'crm.receivables.col.status'.tr(),
+            value: crmReceiptStatusLabel(CrmJson.str(v['status'])),
+          ),
+          CrmInfoRow(
+            label: 'crm.receivables.col.amount'.tr(),
+            value: formatCrmMoney(CrmJson.numOrNull(v['totalAmount'] ?? v['amount'])),
+          ),
+          CrmInfoRow(
+            label: 'crm.receivables.col.receipt_date'.tr(),
+            value: formatCrmDay(CrmJson.strOrNull(v['voucherDate'])),
+          ),
+          if (CrmJson.str(v['counterpartyName']).isNotEmpty)
+            CrmInfoRow(label: 'crm.receivables.voucher_counterparty'.tr(), value: CrmJson.str(v['counterpartyName'])),
+          if (CrmJson.str(v['content'], CrmJson.str(v['description'])).isNotEmpty)
+            CrmInfoRow(
+              label: 'crm.receivables.field.note'.tr(),
+              value: CrmJson.str(v['content'], CrmJson.str(v['description'])),
+            ),
+          if (CrmJson.str(v['decisionNote'], CrmJson.str(v['returnReason'])).isNotEmpty)
+            CrmInfoRow(
+              label: 'crm.receivables.return_reason'.tr(),
+              child: Text(
+                CrmJson.str(v['decisionNote'], CrmJson.str(v['returnReason'])),
+                style: const TextStyle(fontSize: 13, color: CrmColors.danger),
+              ),
+            ),
+          if (lines.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            CrmSectionTitle('crm.receivables.voucher_lines'.tr()),
+            for (final line in lines)
+              CrmCard(
+                margin: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      CrmJson.str(line['description'], CrmJson.str(line['accountCode'])),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                    CrmInfoRow(
+                      label: 'crm.receivables.col.amount'.tr(),
+                      value: formatCrmMoney(CrmJson.numOrNull(line['total'] ?? line['amount'])),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
       ],
     );
   }

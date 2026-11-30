@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/contracts/contracts_repository.dart';
-import '../../domain/common/crm_catalog_models.dart';
 import '../../domain/contracts/crm_contract_models.dart';
 import '../../domain/crm_capabilities.dart';
 import '../common/crm_dialogs.dart';
@@ -10,7 +9,6 @@ import '../common/crm_material_picker.dart';
 import '../common/crm_page_guard.dart';
 import '../common/crm_state_views.dart';
 import '../common/crm_ui.dart';
-import '../common/crm_warehouse_select.dart';
 import '../crm_nav.dart';
 import '../crm_routes.dart';
 import '../documents/crm_documents_panel.dart';
@@ -40,8 +38,6 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
   bool _busy = false;
   List<CrmTermDraft> _terms = [];
   String _termsBaseline = '';
-  List<CrmMaterialStock> _stock = const [];
-  String _stockKey = '';
 
   @override
   void dispose() {
@@ -64,13 +60,12 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
     }
   }
 
-  /// Nhận bản mới của hợp đồng: đặt lại lưới đợt thanh toán và tồn kho theo dòng (web `setDetail` + `setTerms`).
+  /// Nhận bản mới của hợp đồng: đặt lại lưới đợt thanh toán (web `setDetail` + `setTerms`).
   void _apply(CrmContractDetail next) {
     _disposeLater(_terms);
     _terms = next.paymentTerms.map(CrmTermDraft.fromTerm).toList();
     _termsBaseline = _signature(_terms);
     setState(() => _detail = next);
-    _loadStock(next);
   }
 
   /// Bỏ controller của lưới cũ sau khung hình kế (ô nhập còn gắn controller tới lúc dựng lại).
@@ -87,26 +82,6 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
   String _signature(List<CrmTermDraft> terms) => terms.map((t) => t.signature).join('\u0002');
 
   bool get _termsDirty => _signature(_terms) != _termsBaseline;
-
-  /// Tồn khả dụng theo kho của mặt hàng trong hợp đồng Nháp (chọn kho giữ hàng từng dòng, D3-37).
-  Future<void> _loadStock(CrmContractDetail detail) async {
-    final key = detail.status == 'DRAFT'
-        ? {for (final l in detail.lines.where((l) => !l.isService)) l.materialId}.join(',')
-        : '';
-    if (key == _stockKey) return;
-    _stockKey = key;
-    if (key.isEmpty) {
-      setState(() => _stock = const []);
-      return;
-    }
-    try {
-      final rows = await CrmScope.instance.repository.loadMaterialStock(key.split(','));
-      if (!mounted || key != _stockKey) return;
-      setState(() => _stock = rows);
-    } catch (_) {
-      if (mounted && key == _stockKey) setState(() => _stock = const []);
-    }
-  }
 
   /// Web `run`: thao tác ghi, nhận bản mới, báo kết quả.
   Future<bool> _run(Future<CrmContractDetail> Function() work, {String? success}) async {
@@ -129,19 +104,39 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
   Future<CrmContractDetail> _replaceLines(CrmContractDetail d, List<Map<String, dynamic>> lines) =>
       _repo.updateContract(d.id, {'revision': d.revision, 'lines': lines});
 
-  Future<bool> _act(CrmContractDetail d, String action, {String? reason}) => _run(
-    () => _repo.contractAction(d.id, action, d.revision, reason: reason),
+  Future<bool> _act(CrmContractDetail d, String action, {String? reason, String? signedDate}) => _run(
+    () => _repo.contractAction(d.id, action, d.revision, reason: reason, signedDate: signedDate),
     success: 'crm.contracts.done.$action'.tr(),
   );
 
   Future<void> _confirm(CrmContractDetail d) async {
-    final ok = await showCrmConfirm(
+    String signedDate = (d.signedDate != null && d.signedDate!.isNotEmpty) ? d.signedDate! : crmTodayVn();
+    final confirmed = await showCrmSheet<bool>(
       context,
-      title: 'crm.contracts.confirm_title'.tr(),
-      message: 'crm.contracts.confirm_message'.tr(),
-      confirmLabel: 'crm.contracts.confirm_ok'.tr(),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => CrmFormSheet(
+          title: 'crm.contracts.confirm_title'.tr(),
+          submitLabel: 'crm.contracts.confirm_ok'.tr(),
+          onSubmit: () => Navigator.of(ctx).pop(true),
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'crm.contracts.confirm_message'.tr(),
+                style: const TextStyle(fontSize: 13.5, color: CrmColors.body, height: 1.45),
+              ),
+            ),
+            CrmField(
+              label: 'crm.contracts.form.signed_date'.tr(),
+              child: CrmDateField(value: signedDate, onChanged: (v) => setSheet(() => signedDate = v)),
+            ),
+          ],
+        ),
+      ),
     );
-    if (ok && mounted) await _act(d, 'confirm');
+    if (confirmed == true && mounted) {
+      await _act(d, 'confirm', signedDate: signedDate.isEmpty ? null : signedDate);
+    }
   }
 
   Future<void> _askReason(CrmContractDetail d, String action) async {
@@ -168,7 +163,7 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
       context,
       title: 'crm.contracts.lines.add_title'.tr(),
       withPrice: true,
-      quantityOptional: d.type != 'SALE',
+      quantityOptional: true,
       onPick: (picked) async {
         // Lỗi ném lại để sheet giữ nguyên và hiện lời nhắn.
         final next = await _replaceLines(d, [
@@ -187,6 +182,33 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
     );
   }
 
+  Future<void> _replaceMissingMaterial(CrmContractDetail d, CrmContractLine line) async {
+    await showCrmMaterialPicker(
+      context,
+      title: 'crm.material_missing.replace_title'.tr(),
+      withPrice: true,
+      quantityOptional: true,
+      onPick: (picked) async {
+        final next = await _replaceLines(d, [
+          for (final l in d.lines)
+            l.id == line.id
+                ? l.toRequest(
+                    materialId: picked.material.id,
+                    unit: picked.material.unit,
+                    quantity: picked.quantity,
+                    replaceQuantity: true,
+                    unitPrice: picked.unitPrice,
+                    vatRate: picked.vatRate,
+                  )
+                : l.toRequest(),
+        ]);
+        if (!mounted) return;
+        _apply(next);
+        showCrmSnack(context, 'crm.material_missing.replaced'.tr());
+      },
+    );
+  }
+
   Future<void> _removeLine(CrmContractDetail d, CrmContractLine line) async {
     final ok = await showCrmConfirm(
       context,
@@ -200,14 +222,6 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
       success: 'crm.contracts.lines.removed'.tr(),
     );
   }
-
-  Future<void> _changeLineWarehouse(CrmContractDetail d, CrmContractLine line, String? code) => _run(
-    () => _replaceLines(d, [
-      for (final l in d.lines)
-        l.id == line.id ? l.toRequest(warehouseCode: code, replaceWarehouse: true) : l.toRequest(),
-    ]),
-    success: 'crm.contracts.lines.warehouse_changed'.tr(),
-  );
 
   void _addTerm() => setState(
     () => _terms = [
@@ -286,9 +300,33 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
   Widget _content(CrmContractDetail d, CrmCapabilities caps) {
     final actions = crmContractActions(d.status, caps);
     final editable = actions.contains(CrmContractAction.edit);
+    final missingLines = d.missingMaterialLines;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
       children: [
+        if (missingLines.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFFECACA)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFDC2626)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'crm.contracts.material_missing_warning'.tr(args: {'count': missingLines.length}),
+                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B), fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ],
+            ),
+          ),
         _infoCard(d, actions),
         _linesCard(d, editable),
         CrmContractTermsCard(
@@ -351,21 +389,16 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
               label: 'crm.contracts.f.warranty'.tr(),
               value: 'crm.contracts.f.months'.tr(args: {'n': d.warrantyMonths}),
             ),
-          CrmInfoRow(
-            label: 'crm.contracts.f.warehouse'.tr(),
-            value: d.warehouseCode ?? 'crm.contracts.not_chosen'.tr(),
-          ),
-          CrmInfoRow(
-            label: 'crm.contracts.f.reservation'.tr(),
-            value: reservation == null
-                ? 'crm.contracts.f.reservation_none'.tr()
-                : [
-                    reservation.reservationCode,
-                    crmReservationStatusLabel(reservation.status),
-                    if (reservation.expiresAt != null)
-                      'crm.contracts.f.reservation_until'.tr(args: {'at': formatCrmDateTime(reservation.expiresAt)}),
-                  ].join(' · '),
-          ),
+          if (reservation != null)
+            CrmInfoRow(
+              label: 'crm.contracts.f.reservation'.tr(),
+              value: [
+                reservation.reservationCode,
+                crmReservationStatusLabel(reservation.status),
+                if (reservation.expiresAt != null)
+                  'crm.contracts.f.reservation_until'.tr(args: {'at': formatCrmDateTime(reservation.expiresAt)}),
+              ].join(' · '),
+            ),
           CrmInfoRow(label: 'crm.contracts.f.owner'.tr(), value: scope.personName(d.ownerUserId)),
           if (d.note != null && d.note!.isNotEmpty) CrmInfoRow(label: 'crm.contracts.f.note'.tr(), value: d.note),
           if (actions.isNotEmpty) ...[
@@ -408,17 +441,11 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
     );
   }
 
-  List<CrmCatalogMaterialStock>? _stockOf(String materialId) {
-    for (final s in _stock) {
-      if (s.materialId == materialId) return s.byWarehouse;
-    }
-    return null;
-  }
-
   Widget _linesCard(CrmContractDetail d, bool editable) {
+    final linesEditable = editable && !d.isFromQuote;
     return CrmCard(
       title: 'crm.contracts.lines.title'.tr(),
-      trailing: editable
+      trailing: linesEditable
           ? TextButton.icon(
               onPressed: _busy ? null : () => _addLine(d),
               icon: const Icon(Icons.add_rounded, size: 18),
@@ -429,37 +456,22 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
           ? Text('crm.contracts.lines.empty'.tr(), style: const TextStyle(fontSize: 13, color: CrmColors.muted))
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [for (final line in d.lines) _lineTile(d, line, editable)],
+              children: [
+                if (d.isFromQuote && editable)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      'crm.contracts.lines.from_quote_locked'.tr(),
+                      style: const TextStyle(fontSize: 12, color: CrmColors.muted, fontStyle: FontStyle.italic),
+                    ),
+                  ),
+                for (final line in d.lines) _lineTile(d, line, linesEditable, canReplaceMissing: linesEditable),
+              ],
             ),
     );
   }
 
-  Widget _lineTile(CrmContractDetail d, CrmContractLine line, bool editable) {
-    final Widget warehouse;
-    if (line.isService) {
-      warehouse = Text(
-        'crm.contracts.lines.no_reserve'.tr(),
-        style: const TextStyle(fontSize: 13, color: CrmColors.muted),
-      );
-    } else if (editable) {
-      warehouse = CrmWarehouseSelect(
-        value: line.warehouseCode,
-        placeholder: d.warehouseCode != null
-            ? 'crm.contracts.lines.by_contract'.tr(args: {'code': d.warehouseCode})
-            : 'crm.warehouse.placeholder'.tr(),
-        stock: _stockOf(line.materialId),
-        enabled: !_busy,
-        onChanged: (code) => _changeLineWarehouse(d, line, code),
-      );
-    } else {
-      warehouse = Text(
-        line.warehouseCode ??
-            (d.warehouseCode != null
-                ? 'crm.contracts.lines.by_contract_suffix'.tr(args: {'code': d.warehouseCode})
-                : 'crm.contracts.not_chosen'.tr()),
-        style: const TextStyle(fontSize: 13, color: CrmColors.text),
-      );
-    }
+  Widget _lineTile(CrmContractDetail d, CrmContractLine line, bool editable, {bool canReplaceMissing = false}) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
@@ -477,9 +489,43 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
               CrmCodeBadge('#${line.lineNo}'),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  '${line.materialCode} ${line.materialName}',
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: CrmColors.text),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${line.materialCode} ${line.materialName}',
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: CrmColors.text),
+                    ),
+                    if (line.materialMissing) ...[
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          CrmStatusPill(label: 'crm.material_missing.label'.tr(), tone: CrmTone.danger, dense: true),
+                          if (canReplaceMissing)
+                            TextButton(
+                              onPressed: _busy ? null : () => _replaceMissingMaterial(d, line),
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: Text('crm.material_missing.replace'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            ),
+                        ],
+                      ),
+                      if (line.materialCodeInKho)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            'crm.material_missing.recreated_note'.tr(),
+                            style: const TextStyle(fontSize: 11, color: CrmColors.danger),
+                          ),
+                        ),
+                    ],
+                  ],
                 ),
               ),
               if (line.isService) CrmStatusPill(label: 'crm.contracts.lines.service'.tr(), dense: true),
@@ -505,7 +551,6 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
             label: 'crm.contracts.lines.amount'.tr(),
             value: line.lineAmount == null ? '' : formatCrmMoney(line.lineAmount),
           ),
-          CrmInfoRow(label: 'crm.contracts.lines.warehouse'.tr(), child: warehouse),
         ],
       ),
     );

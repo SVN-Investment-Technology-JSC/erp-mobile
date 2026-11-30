@@ -20,7 +20,8 @@ import 'crm_receivables_labels.dart';
 /// thu và trạng thái phiếu thu Tài chính; điều chỉnh; dòng sổ chỉ ghi thêm. Thu tiền phân bổ vào một hay nhiều khoản.
 class CrmCustomerLedgerScreen extends StatefulWidget {
   final String customerId;
-  const CrmCustomerLedgerScreen({super.key, required this.customerId});
+  final String? openReceiptId;
+  const CrmCustomerLedgerScreen({super.key, required this.customerId, this.openReceiptId});
 
   /// Màn đã dựng xong (chỉ để theo dõi; màn chi tiết không có ô Trang chủ).
   static const bool ready = true;
@@ -34,6 +35,7 @@ class _CrmCustomerLedgerScreenState extends State<CrmCustomerLedgerScreen> {
   String? _error;
   int _version = 0;
   int _entryPage = 1;
+  bool _openedReceipt = false;
 
   Future<void> _load() async {
     try {
@@ -43,11 +45,19 @@ class _CrmCustomerLedgerScreenState extends State<CrmCustomerLedgerScreen> {
         _ledger = next;
         _error = null;
       });
+      _maybeOpenReceipt(next);
     } catch (e) {
       CrmScope.instance.onError(e);
       if (!mounted) return;
       setState(() => _error = crmErrorMessage(e, 'crm.receivables.error.ledger'));
     }
+  }
+
+  Future<void> _maybeOpenReceipt(CrmCustomerLedger ledger) async {
+    final receiptId = widget.openReceiptId;
+    if (_openedReceipt || receiptId == null || receiptId.isEmpty) return;
+    _openedReceipt = true;
+    await _openSheet(CrmReceiptDetailSheet(ledger: ledger, receiptId: receiptId));
   }
 
   /// Web `refresh`: tải lại sổ và dựng lại danh sách lần thu, điều chỉnh.

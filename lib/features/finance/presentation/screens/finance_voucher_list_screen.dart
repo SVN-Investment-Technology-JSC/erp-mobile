@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/app_create_fab.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../utils/finance_csv_exporter.dart';
 import '../widgets/common/finance_export_button.dart';
@@ -476,12 +477,10 @@ class _FinanceVoucherListScreenState extends State<FinanceVoucherListScreen> {
               builder: (context, caps) => _body(caps, selecting),
             ),
             floatingActionButton: canCreate && !selecting && FinancePageAccess.ofKind(_kind).canOpen(caps)
-                ? FloatingActionButton.extended(
-                    backgroundColor: FinanceColors.primary,
-                    foregroundColor: Colors.white,
+                ? AppCreateFab(
+                    heroTag: 'finance_voucher_fab_${_kind.name}',
+                    label: 'finance.voucher_list.create'.tr(),
                     onPressed: _create,
-                    icon: const Icon(Icons.add_rounded),
-                    label: Text('finance.voucher_list.create'.tr()),
                   )
                 : null,
             bottomNavigationBar: selecting

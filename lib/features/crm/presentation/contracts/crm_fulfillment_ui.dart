@@ -194,7 +194,7 @@ class CrmHistoryCard extends StatelessWidget {
                               if (entry.reason != null && entry.reason!.isNotEmpty)
                                 Text(entry.reason!, style: const TextStyle(fontSize: 12.5, color: CrmColors.muted)),
                               Text(
-                                '${formatCrmDateTime(entry.at)} · ${entry.actorId != null ? scope.personName(entry.actorId) : 'crm.contracts.system'.tr()}',
+                                '${formatCrmDateTime(entry.at)} · ${(entry.actorName != null && entry.actorName!.isNotEmpty) ? entry.actorName! : (entry.actorId != null ? scope.personName(entry.actorId) : 'crm.contracts.system'.tr())}',
                                 style: const TextStyle(fontSize: 11.5, color: CrmColors.faint),
                               ),
                             ],
