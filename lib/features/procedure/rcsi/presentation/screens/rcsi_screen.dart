@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../shared/widgets/app_create_fab.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../../../../core/i18n/app_i18n.dart';
@@ -125,14 +126,15 @@ class _RcsiScreenState extends State<RcsiScreen> with SingleTickerProviderStateM
                   child: const Icon(Icons.inventory_2_outlined),
                 ),
               ),
-            if (_store.loaded && _store.canCreate)
-              IconButton(
-                tooltip: 'procedure.rcsi.list.add_tooltip'.tr(),
-                onPressed: _store.busy ? null : _create,
-                icon: const Icon(Icons.add_circle_outline_rounded),
-              ),
           ],
         ),
+        floatingActionButton: (_store.loaded && _store.canCreate)
+            ? AppCreateFab(
+                heroTag: 'rcsi_create_fab',
+                label: 'procedure.rcsi.list.add_tooltip'.tr(),
+                onPressed: _store.busy ? null : _create,
+              )
+            : null,
         body: _body(),
       ),
     );

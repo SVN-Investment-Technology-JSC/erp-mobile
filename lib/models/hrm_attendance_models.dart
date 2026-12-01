@@ -83,7 +83,10 @@ class HrmLeaveGroupRange {
   final String? fromAt;
   final String? toAt;
   final double duration;
+  final int? plannedMinutes;
   final String status;
+
+  double get hours => plannedMinutes != null ? plannedMinutes! / 60.0 : duration;
 
   String get displayPeriod {
     if (fromAt != null && toAt != null && fromAt!.isNotEmpty && toAt!.isNotEmpty) {
@@ -103,17 +106,20 @@ class HrmLeaveGroupRange {
     this.fromAt,
     this.toAt,
     required this.duration,
+    this.plannedMinutes,
     required this.status,
   });
 
   factory HrmLeaveGroupRange.fromJson(Map<String, dynamic> json) {
+    final pMin = (json['plannedMinutes'] ?? json['planned_minutes'] as num?)?.toInt();
     return HrmLeaveGroupRange(
       id: json['id']?.toString() ?? '',
       fromDate: json['fromDate']?.toString() ?? json['from_date']?.toString() ?? '',
       toDate: json['toDate']?.toString() ?? json['to_date']?.toString() ?? '',
       fromAt: json['fromAt']?.toString() ?? json['from_at']?.toString(),
       toAt: json['toAt']?.toString() ?? json['to_at']?.toString(),
-      duration: (json['duration'] as num?)?.toDouble() ?? 1.0,
+      duration: (json['duration'] as num?)?.toDouble() ?? (pMin != null ? pMin / 60.0 : 1.0),
+      plannedMinutes: pMin,
       status: json['status']?.toString() ?? 'PENDING',
     );
   }
@@ -159,7 +165,7 @@ class HrmShift {
     if (iso == null) return null;
     final dt = DateTime.tryParse(iso.toString());
     if (dt == null) return null;
-    final l = (dt.isUtc || iso.toString().endsWith('Z')) ? dt.add(const Duration(hours: 7)) : dt;
+    final l = (dt.isUtc || iso.toString().endsWith('Z')) ? dt.toLocal() : dt;
     return '${l.hour.toString().padLeft(2, '0')}:${l.minute.toString().padLeft(2, '0')}:00';
   }
 
@@ -477,8 +483,7 @@ class AttendanceCorrection {
   static String formatDateTimeStr(String iso) {
     final parsed = DateTime.tryParse(iso);
     if (parsed != null) {
-      // Đảm bảo luôn quy đổi chuẩn sang giờ Việt Nam (UTC+7)
-      final dt = (parsed.isUtc || iso.endsWith('Z')) ? parsed.add(const Duration(hours: 7)) : parsed;
+      final dt = (parsed.isUtc || iso.endsWith('Z')) ? parsed.toLocal() : parsed;
       final d = dt.day.toString().padLeft(2, '0');
       final m = dt.month.toString().padLeft(2, '0');
       final y = dt.year.toString();

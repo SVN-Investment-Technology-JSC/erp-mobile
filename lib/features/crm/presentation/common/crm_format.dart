@@ -51,7 +51,7 @@ String formatCrmDateTime(String? value) {
   if (value == null || value.isEmpty) return '';
   final d = DateTime.tryParse(value);
   if (d == null) return value;
-  return DateFormat('dd/MM/yyyy HH:mm').format(d.toUtc().add(const Duration(hours: 7)));
+  return DateFormat('dd/MM/yyyy HH:mm').format(d.toLocal());
 }
 
 /// DateTime → `YYYY-MM-DD` (định dạng ngày của API).

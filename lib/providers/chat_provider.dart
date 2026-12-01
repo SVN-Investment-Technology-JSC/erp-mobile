@@ -6,8 +6,14 @@ import '../services/chat_service.dart';
 class ChatProvider extends ChangeNotifier {
   final ChatService _chatService = ChatService();
 
+  static const Duration _peopleTtl = Duration(minutes: 5);
+
   List<ChatConversation> _conversations = [];
   List<ChatPerson> _people = [];
+  Map<String, ChatPerson> _peopleById = {};
+  DateTime? _peopleLoadedAt;
+  Future<void>? _peopleLoadingFuture;
+  final Map<String, ChatMessagePageData> _threadCache = {};
   PresenceSnapshot? _presence;
   int _unreadTotal = 0;
   bool _isLoading = false;
@@ -19,15 +25,41 @@ class ChatProvider extends ChangeNotifier {
   int get unreadTotal => _unreadTotal;
   bool get isLoading => _isLoading;
 
+  /// O(1) lookup for a person by userId (case-insensitive).
+  ChatPerson? personById(String? userId) {
+    if (userId == null || userId.isEmpty) return null;
+    return _peopleById[userId.toLowerCase()];
+  }
+
+  /// Cached message page for instant 0ms open when revisiting a thread.
+  ChatMessagePageData? getCachedThread(String conversationId) => _threadCache[conversationId];
+
+  void setCachedThread(String conversationId, ChatMessagePageData data) {
+    _threadCache[conversationId] = data;
+  }
+
+  void clearCache() {
+    _conversations = [];
+    _people = [];
+    _peopleById = {};
+    _peopleLoadedAt = null;
+    _threadCache.clear();
+    _presence = null;
+    _unreadTotal = 0;
+    notifyListeners();
+  }
+
   ChatProvider() {
     init();
   }
 
   void init() {
-    loadUnreadCount();
-    loadConversations();
-    loadPeople();
-    loadPresence();
+    unawaited(Future.wait([
+      loadUnreadCount(),
+      loadPeople(),
+      loadConversations(),
+      loadPresence(),
+    ]));
     _startPolling();
   }
 
@@ -78,10 +110,24 @@ class ChatProvider extends ChangeNotifier {
 
   Future<void> loadPresence({bool silent = false}) async {
     final snapshot = await _chatService.getPresence();
-    if (snapshot != null) {
+    if (snapshot == null) return;
+    if (_presenceChanged(_presence, snapshot)) {
       _presence = snapshot;
       notifyListeners();
     }
+  }
+
+  bool _presenceChanged(PresenceSnapshot? prev, PresenceSnapshot next) {
+    if (prev == null) return true;
+    if (prev.onlineUserIds.length != next.onlineUserIds.length ||
+        !prev.onlineUserIds.containsAll(next.onlineUserIds)) {
+      return true;
+    }
+    if (prev.lastSeen.length != next.lastSeen.length) return true;
+    for (final entry in next.lastSeen.entries) {
+      if (prev.lastSeen[entry.key] != entry.value) return true;
+    }
+    return false;
   }
 
   Future<void> loadUnreadCount({bool notify = true}) async {
@@ -98,25 +144,65 @@ class ChatProvider extends ChangeNotifier {
       notifyListeners();
     }
     if (_people.isEmpty) {
-      await loadPeople();
+      unawaited(loadPeople());
     }
     final items = await _chatService.getConversations();
+    final changed = _conversationsChanged(_conversations, items);
     _conversations = items;
     // Calculate unread sum if needed
     int sum = 0;
     for (final c in items) {
       sum += c.unreadCount;
     }
+    final prevUnread = _unreadTotal;
     if (sum > 0 || _unreadTotal == 0) {
       _unreadTotal = sum;
     }
+    final wasLoading = _isLoading;
     _isLoading = false;
-    notifyListeners();
+    if (!silent || wasLoading || changed || prevUnread != _unreadTotal) {
+      notifyListeners();
+    }
   }
 
-  Future<void> loadPeople() async {
+  bool _conversationsChanged(List<ChatConversation> prev, List<ChatConversation> next) {
+    if (prev.length != next.length) return true;
+    for (int i = 0; i < prev.length; i++) {
+      final a = prev[i];
+      final b = next[i];
+      if (a.id != b.id ||
+          a.unreadCount != b.unreadCount ||
+          a.lastMessageAt != b.lastMessageAt ||
+          a.lastMessage?.id != b.lastMessage?.id ||
+          a.lastMessage?.isDeleted != b.lastMessage?.isDeleted ||
+          a.title != b.title) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Future<void> loadPeople({bool force = false}) {
+    final loadedAt = _peopleLoadedAt;
+    if (!force &&
+        _people.isNotEmpty &&
+        loadedAt != null &&
+        DateTime.now().difference(loadedAt) < _peopleTtl) {
+      return Future.value();
+    }
+    return _peopleLoadingFuture ??= _fetchPeople().whenComplete(() {
+      _peopleLoadingFuture = null;
+    });
+  }
+
+  Future<void> _fetchPeople() async {
     final list = await _chatService.getPeopleDirectory();
+    if (list.isEmpty && _people.isNotEmpty) return;
     _people = list;
+    _peopleById = {
+      for (final p in list) p.id.toLowerCase(): p,
+    };
+    _peopleLoadedAt = DateTime.now();
     notifyListeners();
   }
 

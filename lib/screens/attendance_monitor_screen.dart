@@ -235,7 +235,7 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
     if (iso == null || iso.isEmpty) return '';
     try {
       final parsed = DateTime.parse(iso);
-      final dt = (parsed.isUtc || iso.endsWith('Z')) ? parsed.add(const Duration(hours: 7)) : parsed;
+      final dt = (parsed.isUtc || iso.endsWith('Z')) ? parsed.toLocal() : parsed;
       final h = dt.hour.toString().padLeft(2, '0');
       final min = dt.minute.toString().padLeft(2, '0');
       return '$h:$min';

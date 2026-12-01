@@ -112,29 +112,156 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
     }
   }
 
-  Future<bool> _act(CrmOrderDetail d, String action, {String? reason}) =>
-      _run(() => _repo.orderAction(d.id, action, d.revision, reason: reason), success: 'crm.orders.done.$action'.tr());
+  Future<bool> _act(CrmOrderDetail d, String action, {String? reason, bool? confirmReturn}) => _run(
+    () => _repo.orderAction(d.id, action, d.revision, reason: reason, confirmReturn: confirmReturn),
+    success: 'crm.orders.done.$action'.tr(),
+  );
 
   Future<void> _confirm(CrmOrderDetail d) async {
-    final ok = await showCrmConfirm(
+    if (d.missingMaterialLines.isNotEmpty) {
+      showCrmSnack(
+        context,
+        'crm.orders.material_missing_warning'.tr(args: {'count': d.missingMaterialLines.length}),
+        error: true,
+      );
+      return;
+    }
+    var issueAllNow = false;
+    final confirmed = await showCrmSheet<bool>(
       context,
-      title: 'crm.orders.confirm_title'.tr(),
-      message: 'crm.orders.confirm_message'.tr(),
-      confirmLabel: 'crm.orders.confirm_ok'.tr(),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => CrmFormSheet(
+          title: 'crm.orders.confirm_title'.tr(),
+          submitLabel: 'crm.orders.confirm_ok'.tr(),
+          onSubmit: () => Navigator.of(ctx).pop(true),
+          children: [
+            Text(
+              'crm.orders.confirm_message'.tr(),
+              style: const TextStyle(fontSize: 13.5, color: CrmColors.body, height: 1.45),
+            ),
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: issueAllNow,
+              onChanged: (v) => setSheet(() => issueAllNow = v ?? false),
+              title: Text(
+                'crm.orders.confirm_issue_all'.tr(),
+                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: CrmColors.text),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
-    if (ok && mounted) await _act(d, 'confirm');
+    if (confirmed != true || !mounted) return;
+    final ok = await _act(d, 'confirm');
+    final latest = _detail;
+    if (ok && issueAllNow && mounted && latest != null && latest.status == 'CONFIRMED') {
+      await _requestIssueAll(latest);
+    }
   }
 
   Future<void> _askReason(CrmOrderDetail d, String action) async {
-    await showCrmReasonPrompt(
-      context,
-      title: 'crm.orders.reason.$action.title'.tr(),
-      label: 'crm.orders.reason.$action.label'.tr(),
-      confirmLabel: 'crm.common.confirm'.tr(),
-      danger: action == 'cancel',
-      maxLength: 2000,
-      onSubmit: (r) async => await _act(d, action, reason: r) ? null : 'crm.common.error_generic'.tr(),
-    );
+    if (action != 'cancel') {
+      await showCrmReasonPrompt(
+        context,
+        title: 'crm.orders.reason.$action.title'.tr(),
+        label: 'crm.orders.reason.$action.label'.tr(),
+        confirmLabel: 'crm.common.confirm'.tr(),
+        maxLength: 2000,
+        onSubmit: (r) async => await _act(d, action, reason: r) ? null : 'crm.common.error_generic'.tr(),
+      );
+      return;
+    }
+    final returnDeliveries = d.deliveries.where(crmDeliveryHasReturnableGoods).toList();
+    final withReturn = returnDeliveries.isNotEmpty;
+    final dropped = d.deliveries.where((x) => x.status == 'PLANNED').map((x) => x.code).toList();
+    final cancelledReqs = d.deliveries.where((x) => x.status == 'REQUESTED').map((x) => x.code).toList();
+    final reasonCtrl = TextEditingController();
+    String? err;
+    var submitting = false;
+    try {
+      await showCrmSheet<void>(
+        context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setSheet) => CrmFormSheet(
+            title: withReturn ? 'crm.orders.cancel_with_return_title'.tr() : 'crm.orders.reason.cancel.title'.tr(),
+            submitLabel: 'crm.common.confirm'.tr(),
+            danger: true,
+            submitting: submitting,
+            error: err,
+            onSubmit: () async {
+              final r = reasonCtrl.text.trim();
+              if (r.isEmpty) {
+                setSheet(() => err = 'crm.common.reason_required'.tr());
+                return;
+              }
+              setSheet(() {
+                submitting = true;
+                err = null;
+              });
+              final ok = await _act(d, 'cancel', reason: r, confirmReturn: withReturn ? true : null);
+              if (!ctx.mounted) return;
+              if (ok) {
+                Navigator.of(ctx).pop();
+              } else {
+                setSheet(() {
+                  submitting = false;
+                  err = 'crm.common.error_generic'.tr();
+                });
+              }
+            },
+            children: [
+              if (dropped.isNotEmpty)
+                CrmBanner(
+                  kind: CrmBannerKind.info,
+                  message: 'crm.orders.cancel_dropped'.tr(args: {'codes': dropped.join(', ')}),
+                ),
+              if (cancelledReqs.isNotEmpty)
+                CrmBanner(
+                  kind: CrmBannerKind.warning,
+                  message: 'crm.orders.cancel_requests'.tr(args: {'codes': cancelledReqs.join(', ')}),
+                ),
+              if (withReturn) ...[
+                CrmBanner(
+                  kind: CrmBannerKind.warning,
+                  message: 'crm.orders.cancel_return_notice'.tr(args: {'count': returnDeliveries.length}),
+                ),
+                for (final del in returnDeliveries)
+                  for (final line in del.lines.where((l) => l.materialKind != 'SERVICE' && l.deliveredQuantity > 0))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        '• ${del.code}: ${line.materialCode} (${formatCrmQuantity(line.deliveredQuantity)} ${line.unit})',
+                        style: const TextStyle(fontSize: 12.5, color: CrmColors.body),
+                      ),
+                    ),
+                const SizedBox(height: 8),
+              ],
+              if ((d.summary.contractId ?? '').isNotEmpty)
+                CrmBanner(
+                  kind: CrmBannerKind.warning,
+                  message: 'crm.orders.cancel_under_contract'.tr(),
+                ),
+              CrmField(
+                label: withReturn ? 'crm.orders.cancel_with_return_label'.tr() : 'crm.orders.reason.cancel.label'.tr(),
+                required: true,
+                child: TextField(
+                  controller: reasonCtrl,
+                  minLines: 2,
+                  maxLines: 4,
+                  maxLength: 2000,
+                  decoration: crmInputDecoration(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      reasonCtrl.dispose();
+    }
   }
 
   Future<void> _editHeader(CrmOrderDetail d) async {
@@ -204,7 +331,7 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
     await showCrmMaterialPicker(
       context,
       title: 'crm.orders.lines.add_title'.tr(),
-      withOverridePrice: true,
+      withOverridePrice: !d.contractFromQuote,
       onPick: (picked) async {
         final next = await _repo.updateOrder(d.id, {
           'revision': d.revision,
@@ -213,14 +340,37 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
             {
               'materialId': picked.material.id,
               'quantity': picked.quantity ?? 1,
-              'overrideUnitPrice': picked.unitPrice,
-              'overrideVatRate': picked.overrideVatRate,
+              if (!d.contractFromQuote) 'overrideUnitPrice': picked.unitPrice,
+              if (!d.contractFromQuote) 'overrideVatRate': picked.overrideVatRate,
             },
           ],
         });
         if (!mounted) return;
         _apply(next);
         showCrmSnack(context, 'crm.orders.lines.added'.tr());
+      },
+    );
+  }
+
+  Future<void> _replaceMissingMaterial(CrmOrderDetail d, CrmOrderLine line) async {
+    await showCrmMaterialPicker(
+      context,
+      title: 'crm.material_missing.replace_title'.tr(),
+      withPrice: false,
+      quantityOptional: true,
+      onPick: (picked) async {
+        final next = await _repo.updateOrder(d.id, {
+          'revision': d.revision,
+          'lines': [
+            for (final l in d.lines)
+              l.id == line.id
+                  ? l.toRequest(materialId: picked.material.id, unit: picked.material.unit)
+                  : l.toRequest(),
+          ],
+        });
+        if (!mounted) return;
+        _apply(next);
+        showCrmSnack(context, 'crm.material_missing.replaced'.tr());
       },
     );
   }
@@ -280,6 +430,69 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
     );
   }
 
+  Future<void> _cancelIssueRequest(CrmOrderDetail d, CrmDeliveryPlan delivery) async {
+    await showCrmReasonPrompt(
+      context,
+      title: 'crm.orders.delivery.cancel_issue_title'.tr(),
+      label: 'crm.orders.delivery.cancel_issue_label'.tr(),
+      confirmLabel: 'crm.orders.delivery.cancel_issue'.tr(),
+      danger: true,
+      onSubmit: (r) async => await _run(
+        () => _repo.deliveryAction(d.id, delivery.id, 'cancel-issue', d.revision, reason: r),
+        success: 'crm.orders.delivery.cancel_issue_done'.tr(),
+      )
+          ? null
+          : 'crm.common.error_generic'.tr(),
+    );
+  }
+
+  Future<void> _requestReturn(CrmOrderDetail d, CrmDeliveryPlan delivery) async {
+    final ok = await showCrmConfirm(
+      context,
+      title: 'crm.orders.delivery.request_return_title'.tr(),
+      message: 'crm.orders.delivery.request_return_message'.tr(args: {'code': delivery.code}),
+      confirmLabel: 'crm.orders.delivery.request_return'.tr(),
+    );
+    if (!ok || !mounted) return;
+    await _run(
+      () => _repo.deliveryAction(d.id, delivery.id, 'request-return', d.revision),
+      success: 'crm.orders.delivery.request_return_done'.tr(),
+    );
+  }
+
+  Future<void> _requestIssueAll(CrmOrderDetail d) async {
+    final ok = await showCrmConfirm(
+      context,
+      title: 'crm.orders.delivery.request_all_title'.tr(),
+      message: 'crm.orders.delivery.request_all_message'.tr(),
+      confirmLabel: 'crm.orders.delivery.request_all'.tr(),
+    );
+    if (!ok || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final result = await _repo.requestIssueAll(d.id, d.revision);
+      if (!mounted) return;
+      _apply(result.order);
+      if (result.failed.isEmpty) {
+        showCrmSnack(context, 'crm.orders.delivery.request_all_done'.tr(args: {'n': result.requested.length}));
+      } else {
+        showCrmSnack(
+          context,
+          'crm.orders.delivery.request_all_partial'.tr(args: {
+            'ok': result.requested.length,
+            'fail': result.failed.length,
+          }),
+          error: true,
+        );
+      }
+    } catch (e) {
+      CrmScope.instance.onError(e);
+      if (mounted) showCrmSnack(context, crmErrorMessage(e, 'crm.orders.action_failed'), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _requestIssue(CrmOrderDetail d, CrmDeliveryPlan delivery) async {
     final ok = await showCrmConfirm(
       context,
@@ -326,9 +539,53 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
   Widget _content(CrmOrderDetail d, CrmCapabilities caps) {
     final actions = crmOrderActions(d, caps);
     final linesEditable = actions.contains(CrmOrderAction.edit) && d.source != 'QUOTE';
+    final missingLines = d.missingMaterialLines;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
       children: [
+        if (missingLines.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFFECACA)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFDC2626)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'crm.orders.material_missing_warning'.tr(args: {'count': missingLines.length}),
+                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B), fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (d.quantityWarnings.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFBEB),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFFDE68A)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final w in d.quantityWarnings)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Text('• $w', style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E))),
+                  ),
+              ],
+            ),
+          ),
         _infoCard(d, caps, actions, linesEditable),
         _linesCard(d, actions, linesEditable),
         _deliveriesCard(d, caps, actions),
@@ -655,9 +912,43 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
               CrmCodeBadge('#${line.lineNo}'),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  '${line.materialCode} ${line.materialName}',
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: CrmColors.text),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${line.materialCode} ${line.materialName}',
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: CrmColors.text),
+                    ),
+                    if (line.materialMissing) ...[
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          CrmStatusPill(label: 'crm.material_missing.label'.tr(), tone: CrmTone.danger, dense: true),
+                          if (linesEditable)
+                            TextButton(
+                              onPressed: _busy ? null : () => _replaceMissingMaterial(d, line),
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: Text('crm.material_missing.replace'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            ),
+                        ],
+                      ),
+                      if (line.materialCodeInKho)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            'crm.material_missing.recreated_note'.tr(),
+                            style: const TextStyle(fontSize: 11, color: CrmColors.danger),
+                          ),
+                        ),
+                    ],
+                  ],
                 ),
               ),
               if (line.isService) CrmStatusPill(label: 'crm.contracts.lines.service'.tr(), dense: true),
@@ -713,8 +1004,16 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
 
   Widget _deliveriesCard(CrmOrderDetail d, CrmCapabilities caps, List<CrmOrderAction> actions) {
     final canWriteOrder = caps.isTenantAdmin || caps.canWriteOrder;
+    final canRequestAll = crmCanRequestIssueAll(d, caps);
     return CrmCard(
       title: 'crm.orders.delivery.title'.tr(),
+      trailing: canRequestAll
+          ? TextButton.icon(
+              onPressed: _busy ? null : () => _requestIssueAll(d),
+              icon: const Icon(Icons.local_shipping_outlined, size: 16),
+              label: Text('crm.orders.delivery.request_all'.tr(), style: const TextStyle(fontSize: 12)),
+            )
+          : null,
       child: d.deliveries.isEmpty
           ? Text('crm.orders.delivery.empty'.tr(), style: const TextStyle(fontSize: 13, color: CrmColors.muted))
           : Column(
@@ -725,14 +1024,23 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
                     d,
                     delivery,
                     canWrite: actions.contains(CrmOrderAction.plan) || crmCanRequestDelivery(d.status, delivery),
-                    canRequest: crmCanRequestDelivery(d.status, delivery) && canWriteOrder,
+                    canRequest: crmCanRequestDelivery(d.status, delivery) && canWriteOrder && d.missingMaterialLines.isEmpty,
+                    canCancelIssue: crmCanCancelIssue(d, delivery, caps),
+                    canRequestReturn: crmCanRequestReturn(d, delivery, caps),
                   ),
               ],
             ),
     );
   }
 
-  Widget _deliveryTile(CrmOrderDetail d, CrmDeliveryPlan delivery, {required bool canWrite, required bool canRequest}) {
+  Widget _deliveryTile(
+    CrmOrderDetail d,
+    CrmDeliveryPlan delivery, {
+    required bool canWrite,
+    required bool canRequest,
+    bool canCancelIssue = false,
+    bool canRequestReturn = false,
+  }) {
     final meta = [
       'crm.orders.delivery.date'.tr(args: {'d': formatCrmDay(delivery.plannedDate)}),
       'crm.orders.delivery.warehouse_short'.tr(
@@ -741,6 +1049,8 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
       if ((delivery.address ?? '').isNotEmpty) delivery.address!,
       if ((delivery.issueDocumentCode ?? '').isNotEmpty)
         'crm.orders.delivery.document'.tr(args: {'code': delivery.issueDocumentCode}),
+      if ((delivery.returnDocumentCode ?? '').isNotEmpty)
+        'crm.orders.delivery.return_document'.tr(args: {'code': delivery.returnDocumentCode}),
     ].join(' · ');
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -799,7 +1109,7 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
                 ],
               ),
             ),
-          if ((delivery.status == 'PLANNED' && canWrite) || canRequest) ...[
+          if ((delivery.status == 'PLANNED' && canWrite) || canRequest || canCancelIssue || canRequestReturn) ...[
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
@@ -823,6 +1133,19 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
                     label: 'crm.orders.delivery.request'.tr(),
                     icon: Icons.local_shipping_outlined,
                     onPressed: _busy ? null : () => _requestIssue(d, delivery),
+                  ),
+                if (canCancelIssue)
+                  CrmButton(
+                    label: 'crm.orders.delivery.cancel_issue'.tr(),
+                    outlined: true,
+                    danger: true,
+                    onPressed: _busy ? null : () => _cancelIssueRequest(d, delivery),
+                  ),
+                if (canRequestReturn)
+                  CrmButton(
+                    label: 'crm.orders.delivery.request_return'.tr(),
+                    outlined: true,
+                    onPressed: _busy ? null : () => _requestReturn(d, delivery),
                   ),
               ],
             ),

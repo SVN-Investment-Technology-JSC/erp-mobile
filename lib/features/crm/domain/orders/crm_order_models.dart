@@ -60,6 +60,8 @@ class CrmOrderLine {
   final List<String> serials;
   final String? reservationStatus;
   final String? reservationSource;
+  final bool materialMissing;
+  final bool materialCodeInKho;
 
   const CrmOrderLine({
     required this.id,
@@ -87,6 +89,8 @@ class CrmOrderLine {
     this.serials = const [],
     this.reservationStatus,
     this.reservationSource,
+    this.materialMissing = false,
+    this.materialCodeInKho = false,
   });
 
   bool get isService => materialKind == 'SERVICE';
@@ -117,13 +121,15 @@ class CrmOrderLine {
         serials: CrmJson.strings(json['serials']),
         reservationStatus: CrmJson.strOrNull(json['reservationStatus']),
         reservationSource: CrmJson.strOrNull(json['reservationSource']),
+        materialMissing: CrmJson.boolean(json['materialMissing']),
+        materialCodeInKho: CrmJson.boolean(json['materialCodeInKho']),
       );
 
   /// Dòng gửi lại khi thay toàn bộ dòng của đơn Nháp (web `lineRequest`).
-  Map<String, dynamic> toRequest() => {
-        'materialId': materialId,
+  Map<String, dynamic> toRequest({String? materialId, String? unit}) => {
+        'materialId': materialId ?? this.materialId,
         'quantity': quantity,
-        'unit': unit,
+        'unit': unit ?? this.unit,
         'overrideUnitPrice': overrideUnitPrice,
         'overrideDiscountPercent': overrideDiscountPercent,
         'overrideVatRate': overrideVatRate,
@@ -182,8 +188,14 @@ class CrmDeliveryPlan {
   final String? address;
   final String? note;
   final String status;
+  final String? issueDocumentId;
   final String? issueDocumentCode;
   final bool late;
+  final CrmDeliveryIssueCancel? issueCancel;
+  final String? returnDocumentId;
+  final String? returnDocumentCode;
+  final String? returnStatus;
+  final String? returnRequestedAt;
   final List<CrmDeliveryLine> lines;
 
   const CrmDeliveryPlan({
@@ -195,23 +207,62 @@ class CrmDeliveryPlan {
     this.address,
     this.note,
     required this.status,
+    this.issueDocumentId,
     this.issueDocumentCode,
     this.late = false,
+    this.issueCancel,
+    this.returnDocumentId,
+    this.returnDocumentCode,
+    this.returnStatus,
+    this.returnRequestedAt,
     this.lines = const [],
   });
 
-  factory CrmDeliveryPlan.fromJson(Map<String, dynamic> json) => CrmDeliveryPlan(
-        id: CrmJson.str(json['id']),
-        code: CrmJson.str(json['code']),
-        seq: CrmJson.integer(json['seq']),
-        plannedDate: CrmJson.str(json['plannedDate']),
-        warehouseCode: CrmJson.strOrNull(json['warehouseCode']),
-        address: CrmJson.strOrNull(json['address']),
-        note: CrmJson.strOrNull(json['note']),
-        status: CrmJson.str(json['status'], 'PLANNED'),
-        issueDocumentCode: CrmJson.strOrNull(json['issueDocumentCode']),
-        late: CrmJson.boolean(json['late']),
-        lines: CrmJson.list(json['lines'], CrmDeliveryLine.fromJson),
+  factory CrmDeliveryPlan.fromJson(Map<String, dynamic> json) {
+    final cancelMap = json['lastIssueCancel'] ?? json['issueCancel'];
+    return CrmDeliveryPlan(
+      id: CrmJson.str(json['id']),
+      code: CrmJson.str(json['code']),
+      seq: CrmJson.integer(json['seq']),
+      plannedDate: CrmJson.str(json['plannedDate']),
+      warehouseCode: CrmJson.strOrNull(json['warehouseCode']),
+      address: CrmJson.strOrNull(json['address']),
+      note: CrmJson.strOrNull(json['note']),
+      status: CrmJson.str(json['status'], 'PLANNED'),
+      issueDocumentId: CrmJson.strOrNull(json['issueDocumentId']),
+      issueDocumentCode: CrmJson.strOrNull(json['issueDocumentCode']),
+      late: CrmJson.boolean(json['late']),
+      issueCancel: cancelMap is Map ? CrmDeliveryIssueCancel.fromJson(CrmJson.map(cancelMap)) : null,
+      returnDocumentId: CrmJson.strOrNull(json['returnDocumentId']),
+      returnDocumentCode: CrmJson.strOrNull(json['returnDocumentCode']),
+      returnStatus: CrmJson.strOrNull(json['returnStatus']),
+      returnRequestedAt: CrmJson.strOrNull(json['returnRequestedAt']),
+      lines: CrmJson.list(json['lines'], CrmDeliveryLine.fromJson),
+    );
+  }
+}
+
+class CrmDeliveryIssueCancel {
+  final String at;
+  final String? documentCode;
+  final String by; // 'INVENTORY' | 'SALES'
+  final String? actorId;
+  final String? reason;
+
+  const CrmDeliveryIssueCancel({
+    required this.at,
+    this.documentCode,
+    required this.by,
+    this.actorId,
+    this.reason,
+  });
+
+  factory CrmDeliveryIssueCancel.fromJson(Map<String, dynamic> json) => CrmDeliveryIssueCancel(
+        at: CrmJson.str(json['at']),
+        documentCode: CrmJson.strOrNull(json['documentCode']),
+        by: CrmJson.str(json['by'], 'SALES'),
+        actorId: CrmJson.strOrNull(json['actorId']),
+        reason: CrmJson.strOrNull(json['reason']),
       );
 }
 
@@ -368,6 +419,8 @@ class CrmOrderDetail {
   final String? infoNote;
   final String? infoNotedBy;
   final String? infoNotedAt;
+  final List<String> quantityWarnings;
+  final bool contractFromQuote;
   final String? priceDate;
   final String? priceListId;
   final String? priceListCode;
@@ -392,6 +445,8 @@ class CrmOrderDetail {
     this.infoNote,
     this.infoNotedBy,
     this.infoNotedAt,
+    this.quantityWarnings = const [],
+    this.contractFromQuote = false,
     this.priceDate,
     this.priceListId,
     this.priceListCode,
@@ -415,6 +470,9 @@ class CrmOrderDetail {
   String get source => summary.source;
   String get customerId => summary.customerId;
 
+  List<CrmOrderLine> get missingMaterialLines => lines.where((l) => l.materialMissing).toList();
+  bool get hasIssuedDeliveries => deliveries.any((d) => d.status == 'ISSUED');
+
   factory CrmOrderDetail.fromJson(Map<String, dynamic> json) {
     final receivable = json['receivable'];
     final credit = json['creditRequest'];
@@ -426,6 +484,8 @@ class CrmOrderDetail {
       infoNote: CrmJson.strOrNull(json['infoNote']),
       infoNotedBy: CrmJson.strOrNull(json['infoNotedBy']),
       infoNotedAt: CrmJson.strOrNull(json['infoNotedAt']),
+      quantityWarnings: CrmJson.strings(json['quantityWarnings']),
+      contractFromQuote: CrmJson.boolean(json['contractFromQuote']),
       priceDate: CrmJson.strOrNull(json['priceDate']),
       priceListId: CrmJson.strOrNull(json['priceListId']),
       priceListCode: CrmJson.strOrNull(json['priceListCode']),
@@ -445,22 +505,51 @@ class CrmOrderDetail {
   }
 }
 
+/// Kết quả `POST /orders/:id/request-issue-all`.
+class CrmRequestIssueAllResult {
+  final CrmOrderDetail order;
+  final List<Map<String, dynamic>> requested;
+  final List<Map<String, dynamic>> failed;
+
+  const CrmRequestIssueAllResult({
+    required this.order,
+    this.requested = const [],
+    this.failed = const [],
+  });
+
+  factory CrmRequestIssueAllResult.fromJson(Map<String, dynamic> json) => CrmRequestIssueAllResult(
+        order: CrmOrderDetail.fromJson(CrmJson.map(json['order'])),
+        requested: (json['requested'] as List<dynamic>? ?? []).whereType<Map>().map(CrmJson.map).toList(),
+        failed: (json['failed'] as List<dynamic>? ?? []).whereType<Map>().map(CrmJson.map).toList(),
+      );
+}
+
 /// Bộ lọc danh sách đơn (contracts `SalesOrderListQuery`).
 class CrmOrderListQuery {
   final String? q;
   final String? status;
   final String? ownerUserId;
   final bool late;
+  final String? sort;
   final int? page;
   final int? limit;
 
-  const CrmOrderListQuery({this.q, this.status, this.ownerUserId, this.late = false, this.page, this.limit});
+  const CrmOrderListQuery({
+    this.q,
+    this.status,
+    this.ownerUserId,
+    this.late = false,
+    this.sort,
+    this.page,
+    this.limit,
+  });
 
   Map<String, dynamic> toQuery() => {
         'q': q,
         'status': status,
         'ownerUserId': ownerUserId,
         'late': late ? 'true' : null,
+        'sort': sort,
         'page': page,
         'limit': limit,
       };
@@ -507,24 +596,60 @@ class CrmPriceListOption {
 /// Web `OrderUiAction`.
 enum CrmOrderAction { edit, confirm, plan, cancel, close }
 
+/// Web `isSalesManager`: quản lý kinh doanh (đóng tay, huỷ đơn đã xuất kho, yêu cầu nhập trả).
+bool crmIsSalesManager(CrmCapabilities caps) => caps.isTenantAdmin || caps.canReadAll || caps.canManage;
+
+/// Đợt đã xuất có mặt hàng vật tư cần nhập trả (web `deliveriesToReturn`: có chứng từ xuất, chưa có phiếu nhập trả đang chờ, không tính SERVICE).
+bool crmDeliveryHasReturnableGoods(CrmDeliveryPlan delivery) =>
+    delivery.status == 'ISSUED' &&
+    (delivery.issueDocumentId ?? '').isNotEmpty &&
+    delivery.returnStatus != 'REQUESTED' &&
+    delivery.lines.any((l) => l.materialKind != 'SERVICE' && l.deliveredQuantity > 0);
+
 /// Web `orderActions`.
 List<CrmOrderAction> crmOrderActions(CrmOrderDetail detail, CrmCapabilities caps) {
   if (!(caps.isTenantAdmin || caps.canWriteOrder)) return const [];
   final status = detail.status;
   final next = kCrmOrderTransitions[status] ?? const <String>[];
+  final hasReturns = detail.deliveries.any(crmDeliveryHasReturnableGoods);
   return [
     if (status == 'DRAFT') CrmOrderAction.edit,
     // Chờ duyệt hạn mức chỉ sang Đã xác nhận qua quyết định duyệt (D5), không xác nhận tay.
     if (next.contains('CONFIRMED') && detail.lines.isNotEmpty && status != 'CREDIT_PENDING') CrmOrderAction.confirm,
     if (const ['DRAFT', 'CREDIT_PENDING', 'CONFIRMED', 'DELIVERING', 'PARTIAL'].contains(status)) CrmOrderAction.plan,
-    if (next.contains('CANCELLED')) CrmOrderAction.cancel,
-    if (next.contains('DONE') && (caps.isTenantAdmin || caps.canReadAll || caps.canManage)) CrmOrderAction.close,
+    // Đơn đã có hàng xuất kho (phải nhập trả): chỉ quản lý kinh doanh huỷ được (server kiểm lại).
+    if (next.contains('CANCELLED') && (!hasReturns || crmIsSalesManager(caps))) CrmOrderAction.cancel,
+    if (next.contains('DONE') && crmIsSalesManager(caps)) CrmOrderAction.close,
   ];
 }
 
 /// Web `canRequestDelivery`: đợt Kế hoạch của đơn đã xác nhận, chưa giao đủ.
 bool crmCanRequestDelivery(String orderStatus, CrmDeliveryPlan delivery) =>
     const ['CONFIRMED', 'DELIVERING', 'PARTIAL'].contains(orderStatus) && delivery.status == 'PLANNED';
+
+/// Web `canRequestIssueAll`: còn đợt Kế hoạch hoặc còn SL chưa lập đợt trên đơn đã xác nhận / đang giao / giao một phần.
+bool crmCanRequestIssueAll(CrmOrderDetail order, CrmCapabilities caps) {
+  if (!(caps.isTenantAdmin || caps.canWriteOrder)) return false;
+  if (!const ['CONFIRMED', 'DELIVERING', 'PARTIAL'].contains(order.status)) return false;
+  if (order.missingMaterialLines.isNotEmpty) return false;
+  final hasPlanned = order.deliveries.any((d) => d.status == 'PLANNED');
+  final hasUnplanned = order.lines.any((l) => l.quantity - l.plannedQuantity > 0.0005);
+  return hasPlanned || hasUnplanned;
+}
+
+/// Web `canCancelIssue`: rút yêu cầu xuất khi đợt đang chờ Kho xuất (`REQUESTED`) và đã có chứng từ.
+bool crmCanCancelIssue(CrmOrderDetail order, CrmDeliveryPlan delivery, CrmCapabilities caps) =>
+    (caps.isTenantAdmin || caps.canWriteOrder) &&
+    const ['CONFIRMED', 'DELIVERING', 'PARTIAL'].contains(order.status) &&
+    delivery.status == 'REQUESTED' &&
+    (delivery.issueDocumentId ?? '').isNotEmpty;
+
+/// Web `canRequestReturn`: yêu cầu nhập trả cho đợt đã xuất của đơn đã huỷ (quản lý kinh doanh).
+bool crmCanRequestReturn(CrmOrderDetail order, CrmDeliveryPlan delivery, CrmCapabilities caps) =>
+    (caps.isTenantAdmin || caps.canWriteOrder) &&
+    crmIsSalesManager(caps) &&
+    order.status == 'CANCELLED' &&
+    crmDeliveryHasReturnableGoods(delivery);
 
 /// Web `canApproveReceivable`: duyệt vượt hạn mức trực tiếp.
 bool crmCanApproveReceivable(CrmCapabilities caps) => caps.isTenantAdmin || caps.canManage || caps.canReadAll;

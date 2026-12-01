@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/app_create_fab.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/warranty/warranty_repository.dart';
 import '../../domain/crm_capabilities.dart';
@@ -69,6 +70,20 @@ class _CrmWarrantyScreenState extends State<CrmWarrantyScreen> {
     return Scaffold(
       backgroundColor: CrmColors.bg,
       appBar: crmAppBar(context, CrmView.warranty.label),
+      floatingActionButton: ValueListenableBuilder(
+        valueListenable: CrmScope.instance.status,
+        builder: (context, status, _) {
+          final caps = status?.capabilities;
+          final canWrite = caps != null && crmCanWriteWarranty(caps);
+          return canWrite
+              ? AppCreateFab(
+                  heroTag: 'crm_warranty_fab',
+                  label: 'crm.warranty.intake_button'.tr(),
+                  onPressed: () => _intake(const []),
+                )
+              : const SizedBox.shrink();
+        },
+      ),
       body: CrmPageGuard(
         view: CrmView.warranty,
         onAllowed: _list.reload,
@@ -82,33 +97,19 @@ class _CrmWarrantyScreenState extends State<CrmWarrantyScreen> {
     return RefreshIndicator(
       onRefresh: _list.reload,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           _SerialLookup(canWrite: canWrite, onOpen: _open, onIntake: (serial) => _intake([serial])),
-          Row(
-            children: [
-              if (canWrite)
-                Expanded(
-                  child: CrmButton(
-                    label: 'crm.warranty.intake_button'.tr(),
-                    icon: Icons.add_rounded,
-                    onPressed: () => _intake(const []),
-                  ),
-                ),
-              if (canWrite && caps.isManager) const SizedBox(width: 8),
-              if (caps.isManager)
-                Expanded(
-                  child: CrmButton(
-                    label: 'crm.warranty.settings_title'.tr(),
-                    icon: Icons.settings_outlined,
-                    outlined: true,
-                    onPressed: () => showCrmSheet<void>(context, builder: (_) => const CrmWarrantySettingsSheet()),
-                  ),
-                ),
-            ],
-          ),
-          if (canWrite || caps.isManager) const SizedBox(height: 12),
+          if (caps.isManager) ...[
+            CrmButton(
+              label: 'crm.warranty.settings_title'.tr(),
+              icon: Icons.settings_outlined,
+              outlined: true,
+              onPressed: () => showCrmSheet<void>(context, builder: (_) => const CrmWarrantySettingsSheet()),
+            ),
+            const SizedBox(height: 12),
+          ],
           CrmSearchField(
             hint: 'crm.warranty.search'.tr(),
             onChanged: (v) {
@@ -203,6 +204,7 @@ class _SerialLookupState extends State<_SerialLookup> {
   CrmWarrantyLookupItem? _result;
   String? _error;
   bool _loading = false;
+  bool _searched = false;
 
   @override
   void dispose() {
@@ -220,6 +222,7 @@ class _SerialLookupState extends State<_SerialLookup> {
     setState(() {
       _loading = true;
       _error = null;
+      _searched = false;
     });
     try {
       final items = await CrmWarrantyRepository.instance.lookup(serial: value);
@@ -227,6 +230,7 @@ class _SerialLookupState extends State<_SerialLookup> {
       setState(() {
         _result = items.isEmpty ? null : items.first;
         _loading = false;
+        _searched = true;
       });
     } catch (e) {
       CrmScope.instance.onError(e);
@@ -269,6 +273,13 @@ class _SerialLookupState extends State<_SerialLookup> {
             ],
           ),
           if (_error != null) ...[const SizedBox(height: 10), CrmBanner(message: _error!)],
+          if (_searched && !_loading && _error == null && r == null) ...[
+            const SizedBox(height: 10),
+            Text(
+              'crm.warranty.lookup_not_found'.tr(),
+              style: const TextStyle(fontSize: 13, color: CrmColors.muted),
+            ),
+          ],
           if (r != null) ...[
             const SizedBox(height: 8),
             CrmInfoRow(

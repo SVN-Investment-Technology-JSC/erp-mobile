@@ -25,6 +25,10 @@ class ContractsRepository {
   Future<CrmContractDetail> createContract(Map<String, dynamic> body) async =>
       CrmContractDetail.fromJson(CrmJson.map(await _api.post('/contracts', body)));
 
+  /// `GET /contracts/quote-preview/:quoteId` (xem trước hợp đồng lập từ báo giá đã chấp nhận).
+  Future<CrmContractQuotePreview> getQuotePreview(String quoteId) async =>
+      CrmContractQuotePreview.fromJson(CrmJson.map(await _api.get('/contracts/quote-preview/${CrmApiClient.seg(quoteId)}')));
+
   /// `PATCH /contracts/:id` (phần đầu và/hoặc `lines` thay toàn bộ dòng; kèm `revision`).
   Future<CrmContractDetail> updateContract(String id, Map<String, dynamic> body) async =>
       CrmContractDetail.fromJson(CrmJson.map(await _api.patch(_path(id), body)));
@@ -34,10 +38,23 @@ class ContractsRepository {
       CrmContractDetail.fromJson(
           CrmJson.map(await _api.put('${_path(id)}/payment-terms', {'revision': revision, 'terms': terms})));
 
-  /// `POST /contracts/:id/{confirm|cancel|complete|liquidate}` `{ revision, reason }`.
-  Future<CrmContractDetail> contractAction(String id, String action, int revision, {String? reason}) async =>
+  /// `POST /contracts/:id/{confirm|cancel|complete|liquidate}` `{ revision, reason, signedDate? }`.
+  Future<CrmContractDetail> contractAction(
+    String id,
+    String action,
+    int revision, {
+    String? reason,
+    String? signedDate,
+  }) async =>
       CrmContractDetail.fromJson(
-          CrmJson.map(await _api.post('${_path(id)}/$action', {'revision': revision, 'reason': reason})));
+        CrmJson.map(
+          await _api.post('${_path(id)}/$action', {
+            'revision': revision,
+            'reason': reason,
+            if (signedDate != null && signedDate.isNotEmpty) 'signedDate': signedDate,
+          }),
+        ),
+      );
 
   /// `POST /contracts/:id/payment-terms/:termId/trigger` `{ date }` (rỗng là hôm nay).
   Future<void> triggerPaymentTerm(String id, String termId, String? date) async {

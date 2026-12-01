@@ -112,6 +112,9 @@ class CrmStatus {
   /// Người dùng có quyền vào Kho (`inventory.read`).
   final bool canAccessInventory;
 
+  /// Người dùng có quyền xem phiếu thu Tài chính (`finance.vouchers.read`).
+  final bool canViewFinanceVouchers;
+
   const CrmStatus({
     required this.tenantId,
     required this.userId,
@@ -120,6 +123,7 @@ class CrmStatus {
     required this.capabilities,
     required this.inventoryEntitled,
     required this.canAccessInventory,
+    this.canViewFinanceVouchers = false,
   });
 
   factory CrmStatus.fromJson(Map<String, dynamic> json) => CrmStatus(
@@ -131,5 +135,6 @@ class CrmStatus {
         // Web `inventoryButtonState`: thiếu cờ hay sai kiểu đều coi là false.
         inventoryEntitled: json['inventoryEntitled'] == true,
         canAccessInventory: json['canAccessInventory'] == true,
+        canViewFinanceVouchers: json['canViewFinanceVouchers'] == true,
       );
 }

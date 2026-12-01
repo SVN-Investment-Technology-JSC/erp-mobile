@@ -9,24 +9,24 @@ import '../../common/crm_paging.dart';
 import '../../common/crm_state_views.dart';
 import '../../common/crm_ui.dart';
 import '../../crm_routes.dart';
-import '../../opportunities/sheets/crm_opportunity_form_sheet.dart';
 import '../../utils/crm_scope.dart';
 
-/// Tab "Dự án bán hàng" của hồ sơ khách (web `CustomerOpportunities`): danh sách theo trang, bấm mở dự án,
-/// "Thêm dự án bán hàng" (quyền ghi) với khách điền sẵn.
+/// Tab "Dự án bán hàng" của hồ sơ khách (web `CustomerOpportunities`): danh sách theo trang, bấm mở dự án.
 class CrmCustomerOpportunitiesTab extends StatefulWidget {
   final CrmCustomerDetail customer;
   final bool canWrite;
   const CrmCustomerOpportunitiesTab({super.key, required this.customer, required this.canWrite});
 
   @override
-  State<CrmCustomerOpportunitiesTab> createState() => _CrmCustomerOpportunitiesTabState();
+  State<CrmCustomerOpportunitiesTab> createState() => CrmCustomerOpportunitiesTabState();
 }
 
-class _CrmCustomerOpportunitiesTabState extends State<CrmCustomerOpportunitiesTab> with AutomaticKeepAliveClientMixin {
+class CrmCustomerOpportunitiesTabState extends State<CrmCustomerOpportunitiesTab> with AutomaticKeepAliveClientMixin {
   late final CrmPagedListController<CrmCustomerOpportunity> _list = CrmPagedListController<CrmCustomerOpportunity>(
     load: (page) => CrmCustomersRepository.instance.listOpportunities(widget.customer.id, page),
   );
+
+  void reload() => _list.reload();
 
   @override
   bool get wantKeepAlive => true;
@@ -49,18 +49,6 @@ class _CrmCustomerOpportunitiesTabState extends State<CrmCustomerOpportunitiesTa
     if (mounted) setState(() {});
   }
 
-  Future<void> _create() async {
-    final c = widget.customer;
-    final saved = await showCrmOpportunityFormSheet(
-      context,
-      customerId: c.id,
-      customerCode: c.code,
-      customerName: c.name,
-    );
-    if (!mounted || saved == null) return;
-    _list.reload();
-  }
-
   Future<void> _open(String id) async {
     await CrmRoutes.openOpportunity(context, id);
     if (!mounted) return;
@@ -79,17 +67,8 @@ class _CrmCustomerOpportunitiesTabState extends State<CrmCustomerOpportunitiesTa
     return RefreshIndicator(
       onRefresh: _list.reload,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
         children: [
-          if (widget.canWrite)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: CrmButton(
-                label: 'crm.customers.opportunities.add'.tr(),
-                icon: Icons.add_rounded,
-                onPressed: _create,
-              ),
-            ),
           if (_list.error != null) CrmBanner(message: _list.error!),
           if (_list.loading && _list.items.isEmpty)
             const CrmStateView(loading: true)

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/app_create_fab.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../utils/finance_csv_exporter.dart';
 import '../widgets/common/finance_export_button.dart';
@@ -115,12 +116,10 @@ class _FinanceAccountsScreenState extends State<FinanceAccountsScreen> {
       floatingActionButton: ValueListenableBuilder<FinanceCapabilities?>(
         valueListenable: _scope.capabilities,
         builder: (context, caps, _) => (caps != null && FinancePage.accounts.canOpen(caps) && caps.canManageAccounts)
-            ? FloatingActionButton.extended(
-                backgroundColor: FinanceColors.primary,
-                foregroundColor: Colors.white,
+            ? AppCreateFab(
+                heroTag: 'finance_accounts_fab',
+                label: 'finance.accounts.add'.tr(),
                 onPressed: () => _openForm(),
-                icon: const Icon(Icons.add_rounded),
-                label: Text('finance.accounts.add'.tr()),
               )
             : const SizedBox.shrink(),
       ),

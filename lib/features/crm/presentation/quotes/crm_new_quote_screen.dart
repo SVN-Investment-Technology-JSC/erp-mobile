@@ -5,6 +5,7 @@ import '../../domain/common/crm_sales_organization_models.dart';
 import '../../domain/quotes/crm_quote_models.dart';
 import '../../domain/quotes/crm_quote_support_models.dart';
 import '../common/crm_dialogs.dart';
+import '../common/crm_format.dart';
 import '../common/crm_page_guard.dart';
 import '../common/crm_select.dart';
 import '../common/crm_state_views.dart';
@@ -46,7 +47,7 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
   List<CrmQuoteOpportunityOption> _opportunities = const [];
   String _customerId = '';
   String _opportunityId = '';
-  CrmQuoteGeneral _general = const CrmQuoteGeneral();
+  CrmQuoteGeneral _general = CrmQuoteGeneral(quoteDate: crmTodayVn());
   String _note = '';
   Map<String, String> _custom = const {};
   CrmSellerState? _seller;
@@ -270,9 +271,22 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
+    return PopScope(
+      canPop: !_touched || _saving,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final leave = await showCrmConfirm(
+          context,
+          title: 'crm.quotes.leave.title'.tr(),
+          message: 'crm.quotes.leave.message'.tr(),
+          confirmLabel: 'crm.quotes.leave.confirm'.tr(),
+          danger: true,
+        );
+        if (leave && context.mounted) Navigator.of(context).pop();
+      },
+      child: DefaultTabController(
+        length: 2,
+        child: Scaffold(
         backgroundColor: CrmColors.bg,
         appBar: crmAppBar(
           context,
@@ -321,6 +335,7 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
                   onSend: () {},
                 ),
         ),
+      ),
       ),
     );
   }

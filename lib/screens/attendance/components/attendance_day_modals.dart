@@ -6,7 +6,7 @@ String _formatTime(String? isoString) {
   if (isoString == null || isoString.isEmpty) return '--:--';
   final dt = DateTime.tryParse(isoString);
   if (dt != null) {
-    final vn = (dt.isUtc || isoString.endsWith('Z')) ? dt.add(const Duration(hours: 7)) : dt;
+    final vn = (dt.isUtc || isoString.endsWith('Z')) ? dt.toLocal() : dt;
     return '${vn.hour.toString().padLeft(2, '0')}:${vn.minute.toString().padLeft(2, '0')}';
   }
   final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(isoString);
@@ -21,7 +21,7 @@ String _formatTime(String? isoString) {
 String _formatDate(String isoString) {
   final dt = DateTime.tryParse(isoString);
   if (dt == null) return isoString;
-  final vn = (dt.isUtc || isoString.endsWith('Z')) ? dt.add(const Duration(hours: 7)) : dt;
+  final vn = dt.toLocal();
   return '${vn.day.toString().padLeft(2, '0')}/${vn.month.toString().padLeft(2, '0')}/${vn.year}';
 }
 
@@ -908,7 +908,7 @@ void showAttendanceDayDetailModal(
     if (isoString == null || isoString.isEmpty) return '';
     final dt = DateTime.tryParse(isoString);
     if (dt == null) return isoString;
-    final vn = (dt.isUtc || isoString.endsWith('Z')) ? dt.add(const Duration(hours: 7)) : dt;
+    final vn = (dt.isUtc || isoString.endsWith('Z')) ? dt.toLocal() : dt;
     final h = vn.hour.toString().padLeft(2, '0');
     final min = vn.minute.toString().padLeft(2, '0');
     final d = vn.day.toString().padLeft(2, '0');

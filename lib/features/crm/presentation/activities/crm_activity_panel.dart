@@ -4,6 +4,7 @@ import '../../data/activities/activities_repository.dart';
 import '../../domain/activities/crm_activity_models.dart';
 import '../../domain/common/crm_directory_models.dart';
 import '../../domain/common/crm_page.dart';
+import '../common/crm_dialogs.dart';
 import '../common/crm_format.dart';
 import '../common/crm_pager.dart';
 import '../common/crm_paging.dart';
@@ -72,9 +73,12 @@ class CrmActivityPanelState extends State<CrmActivityPanel> {
   @override
   void didUpdateWidget(covariant CrmActivityPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Web dựng lại panel theo phạm vi (`key={assigneeUserId}`): bộ lọc trạng thái về mặc định.
     if (oldWidget.scope.key != widget.scope.key) {
-      _status = widget.defaultStatus;
+      // Chỉ reset bộ lọc trạng thái khi đổi đối tượng (khách hàng / dự án); đổi người thực hiện giữ nguyên trạng thái.
+      final entityChanged =
+          oldWidget.scope.customerId != widget.scope.customerId ||
+          oldWidget.scope.opportunityId != widget.scope.opportunityId;
+      if (entityChanged) _status = widget.defaultStatus;
       _list.setKey(_key);
     }
     if (oldWidget.focusId != widget.focusId) _openFocus();
@@ -102,12 +106,42 @@ class CrmActivityPanelState extends State<CrmActivityPanel> {
     try {
       final activity = await _repo.get(id);
       if (!mounted) return;
-      await _edit(activity);
+      if (CrmScope.instance.capabilities.canWrite) {
+        await _edit(activity);
+      } else {
+        await _viewActivity(activity);
+      }
     } catch (e) {
       CrmScope.instance.onError(e);
       if (!mounted) return;
       showCrmSnack(context, crmErrorMessage(e, 'crm.activities.open_failed'), error: true);
     }
+  }
+
+  Future<void> _viewActivity(CrmActivity activity) async {
+    await showCrmSheet<void>(
+      context,
+      builder: (_) => CrmFormSheet(
+        title: activity.subject,
+        hideCancel: true,
+        submitLabel: 'crm.common.close'.tr(),
+        onSubmit: () => Navigator.of(context).pop(),
+        children: [
+          CrmInfoRow(label: 'crm.activities.field.type'.tr(), value: crmActivityTypeLabel(activity.type)),
+          CrmInfoRow(label: 'crm.activities.field.due'.tr(), value: formatCrmDateTime(activity.dueAt)),
+          if (activity.completedAt != null && activity.completedAt!.isNotEmpty)
+            CrmInfoRow(label: 'crm.activities.field.completed_at'.tr(), value: formatCrmDateTime(activity.completedAt)),
+          CrmInfoRow(
+            label: 'crm.activities.field.assignee'.tr(),
+            value: CrmScope.instance.personName(activity.assigneeUserId),
+          ),
+          if (activity.description != null && activity.description!.isNotEmpty)
+            CrmInfoRow(label: 'crm.activities.field.description'.tr(), value: activity.description),
+          if (activity.result != null && activity.result!.isNotEmpty)
+            CrmInfoRow(label: 'crm.activities.field.result'.tr(), value: activity.result),
+        ],
+      ),
+    );
   }
 
   Future<void> _edit(CrmActivity? activity) async {
@@ -175,6 +209,7 @@ class CrmActivityPanelState extends State<CrmActivityPanel> {
                     activity: activity,
                     showTarget: widget.showTarget,
                     canWrite: canWrite,
+                    onTap: () => canWrite ? _edit(activity) : _viewActivity(activity),
                     onEdit: () => _edit(activity),
                     onComplete: () => _complete(activity),
                   ),
@@ -193,6 +228,7 @@ class _ActivityCard extends StatelessWidget {
   final CrmActivity activity;
   final bool showTarget;
   final bool canWrite;
+  final VoidCallback onTap;
   final VoidCallback onEdit;
   final VoidCallback onComplete;
 
@@ -200,6 +236,7 @@ class _ActivityCard extends StatelessWidget {
     required this.activity,
     required this.showTarget,
     required this.canWrite,
+    required this.onTap,
     required this.onEdit,
     required this.onComplete,
   });
@@ -209,7 +246,9 @@ class _ActivityCard extends StatelessWidget {
     final overdue = activity.isOverdue();
     final target = activity.targetText;
     final result = activity.result;
+    final description = activity.description;
     return CrmCard(
+      onTap: onTap,
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
       margin: const EdgeInsets.only(bottom: 10),
       child: Column(
@@ -253,6 +292,14 @@ class _ActivityCard extends StatelessWidget {
                   color: overdue ? CrmColors.danger : CrmColors.text,
                 ),
               ),
+            ),
+          if (description != null && description.isNotEmpty)
+            CrmInfoRow(label: 'crm.activities.field.description'.tr(), value: description, labelWidth: 110),
+          if (activity.completedAt != null && activity.completedAt!.isNotEmpty)
+            CrmInfoRow(
+              label: 'crm.activities.field.completed_at'.tr(),
+              value: formatCrmDateTime(activity.completedAt),
+              labelWidth: 110,
             ),
           if (result != null && result.isNotEmpty)
             CrmInfoRow(label: 'crm.activities.field.result'.tr(), value: result, labelWidth: 110),

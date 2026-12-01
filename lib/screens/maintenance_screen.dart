@@ -92,27 +92,35 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
   }
 
   Future<void> _loadData() async {
-    setState(() => _isLoading = true);
-    final results = await Future.wait([
-      _service.getMaintenanceWorkspace(),
-      _service.getMaintenanceMatrix(),
-      _service.getMaintenanceSchedules(),
-      _service.getMaintenanceIncidents(),
-      _service.getMaintenanceOccurrences(),
-      _service.getMaintenanceHistory(),
-    ]);
-
-    if (mounted) {
-      setState(() {
-        _workspace = results[0] as Map<String, dynamic>?;
-        _matrix = results[1] as Map<String, dynamic>?;
-        _schedules = results[2] as List<MaintenanceSchedule>;
-        _incidents = results[3] as List<MaintenanceIncident>;
-        _occurrences = results[4] as List<Map<String, dynamic>>;
-        _history = results[5] as List<Map<String, dynamic>>;
-        _isLoading = false;
-      });
+    if (_workspace == null && _incidents.isEmpty) {
+      setState(() => _isLoading = true);
     }
+    // 1. Chờ 2 API chính (tổng quan + sự cố) xong là tắt spinner ngay
+    await Future.wait([
+      _service.getMaintenanceWorkspace().then((v) {
+        if (mounted) setState(() => _workspace = v);
+      }).catchError((_) {}),
+      _service.getMaintenanceIncidents().then((v) {
+        if (mounted) setState(() => _incidents = v);
+      }).catchError((_) {}),
+    ]);
+    if (mounted) setState(() => _isLoading = false);
+
+    // 2. Các tab phụ (ma trận, lịch, đợt bảo trì, lịch sử) cập nhật ngầm song song
+    Future.wait([
+      _service.getMaintenanceMatrix().then((v) {
+        if (mounted) setState(() => _matrix = v);
+      }).catchError((_) {}),
+      _service.getMaintenanceSchedules().then((v) {
+        if (mounted) setState(() => _schedules = v);
+      }).catchError((_) {}),
+      _service.getMaintenanceOccurrences().then((v) {
+        if (mounted) setState(() => _occurrences = v);
+      }).catchError((_) {}),
+      _service.getMaintenanceHistory().then((v) {
+        if (mounted) setState(() => _history = v);
+      }).catchError((_) {}),
+    ]).ignore();
   }
 
   Map<String, dynamic> get _metrics {

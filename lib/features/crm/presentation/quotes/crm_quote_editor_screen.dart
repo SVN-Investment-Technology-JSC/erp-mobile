@@ -429,9 +429,22 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final d = _detail;
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
+    return PopScope(
+      canPop: !_dirty || _busy,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final leave = await showCrmConfirm(
+          context,
+          title: 'crm.quotes.leave.title'.tr(),
+          message: 'crm.quotes.leave.message'.tr(),
+          confirmLabel: 'crm.quotes.leave.confirm'.tr(),
+          danger: true,
+        );
+        if (leave && context.mounted) Navigator.of(context).pop();
+      },
+      child: DefaultTabController(
+        length: 2,
+        child: Scaffold(
         backgroundColor: CrmColors.bg,
         appBar: crmAppBar(
           context,
@@ -474,6 +487,7 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
           },
         ),
         bottomNavigationBar: d == null ? null : _actionBar(d),
+      ),
       ),
     );
   }
@@ -756,7 +770,26 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
                 ),
                 const SizedBox(height: 8),
                 CrmQuoteApprovalNotice(detail: d),
-                if (canConvert) ...[
+                if (d.convertedAt != null &&
+                    d.conversion != null &&
+                    d.conversion!.contractId.isNotEmpty &&
+                    (d.conversion!.orderId == null || d.conversion!.orderId!.isEmpty)) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'crm.quotes.convert.linked_contract'.tr(
+                      args: {'code': d.conversion!.contractCode ?? '', 'at': formatCrmDateTime(d.convertedAt)},
+                    ),
+                    style: const TextStyle(fontSize: 12.5, color: CrmColors.muted),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: CrmButton(
+                      label: 'crm.quotes.convert.open_contract'.tr(),
+                      outlined: true,
+                      onPressed: _busy ? null : () => CrmRoutes.openContract(context, d.conversion!.contractId),
+                    ),
+                  ),
+                ] else if (canConvert) ...[
                   const SizedBox(height: 8),
                   if (d.convertedAt != null) ...[
                     Text(
@@ -818,7 +851,21 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
                       if (actions.contains('approve'))
                         CrmButton(
                           label: 'crm.quotes.action.approve'.tr(),
-                          onPressed: _busy ? null : () => _act('approve'),
+                          onPressed: _busy
+                              ? null
+                              : () async {
+                                  await showCrmReasonPrompt(
+                                    context,
+                                    title: 'crm.tasks.decide.approve_title'.tr(),
+                                    label: 'crm.tasks.decide.approve_label'.tr(),
+                                    confirmLabel: 'crm.quotes.action.approve'.tr(),
+                                    required: false,
+                                    onSubmit: (comment) async {
+                                      await _act('approve', comment.trim().isEmpty ? null : comment.trim());
+                                      return null;
+                                    },
+                                  );
+                                },
                         ),
                       if (actions.contains('reject'))
                         CrmButton(

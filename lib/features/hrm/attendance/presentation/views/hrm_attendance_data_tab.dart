@@ -137,8 +137,8 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
     if (iso == null || iso.isEmpty) return '--:--';
     final dt = DateTime.tryParse(iso);
     if (dt == null) return iso.length >= 5 ? iso.substring(0, 5) : iso;
-    final vn = (dt.isUtc || iso.endsWith('Z')) ? dt.add(const Duration(hours: 7)) : dt;
-    return '${vn.hour.toString().padLeft(2, '0')}:${vn.minute.toString().padLeft(2, '0')}';
+    final local = (dt.isUtc || iso.endsWith('Z')) ? dt.toLocal() : dt;
+    return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
   }
 
   @override

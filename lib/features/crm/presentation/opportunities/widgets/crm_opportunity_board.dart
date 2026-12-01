@@ -96,6 +96,7 @@ class _CrmOpportunityBoardViewState extends State<CrmOpportunityBoardView> {
       if (!mounted) return;
       final current = _board;
       if (current != null) setState(() => _board = CrmOpportunityRules.replaceCard(current, saved));
+      showCrmSnack(context, 'crm.opportunities.move.done'.tr());
       if (saved.careSuggestionEnabled) _careFor = saved;
     } catch (e) {
       CrmScope.instance.onError(e);
@@ -238,7 +239,7 @@ class _CrmOpportunityBoardViewState extends State<CrmOpportunityBoardView> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),
               children: [
                 for (final card in column.items) _card(column, card, movable),
                 if (more > 0)
@@ -296,9 +297,43 @@ class _CrmOpportunityBoardViewState extends State<CrmOpportunityBoardView> {
                         ],
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        CrmScope.instance.personName(card.ownerUserId),
-                        style: const TextStyle(fontSize: 11.5, color: CrmColors.faint),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              CrmScope.instance.personName(card.ownerUserId),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11.5, color: CrmColors.faint),
+                            ),
+                          ),
+                          if (card.expectedCloseDate != null && card.expectedCloseDate!.isNotEmpty) ...[
+                            const SizedBox(width: 6),
+                            Icon(
+                              Icons.event_outlined,
+                              size: 13,
+                              color: (column.stageInfo.semantic == CrmStageSemantic.open &&
+                                      card.expectedCloseDate!.compareTo(crmTodayVn()) < 0)
+                                  ? CrmColors.danger
+                                  : CrmColors.faint,
+                            ),
+                            const SizedBox(width: 2),
+                            Text(
+                              formatCrmDay(card.expectedCloseDate),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: (column.stageInfo.semantic == CrmStageSemantic.open &&
+                                        card.expectedCloseDate!.compareTo(crmTodayVn()) < 0)
+                                    ? FontWeight.w700
+                                    : FontWeight.w400,
+                                color: (column.stageInfo.semantic == CrmStageSemantic.open &&
+                                        card.expectedCloseDate!.compareTo(crmTodayVn()) < 0)
+                                    ? CrmColors.danger
+                                    : CrmColors.faint,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ],
                   ),

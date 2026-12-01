@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../../models/hrm_attendance_models.dart';
 import '../../../core/i18n/app_i18n.dart';
+import 'attendance_monthly_requests_tab.dart';
 
 String _formatTime(String? isoString) {
   if (isoString == null || isoString.isEmpty) return '--:--';
   final dt = DateTime.tryParse(isoString);
   if (dt != null) {
-    final local = (dt.isUtc || isoString.endsWith('Z')) ? dt.add(const Duration(hours: 7)) : dt;
+    final local = (dt.isUtc || isoString.endsWith('Z')) ? dt.toLocal() : dt;
     return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
   }
   final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(isoString);
@@ -21,7 +22,7 @@ String _formatTime(String? isoString) {
 String _formatDate(String isoString) {
   final dt = DateTime.tryParse(isoString);
   if (dt == null) return isoString;
-  final local = (dt.isUtc || isoString.endsWith('Z')) ? dt.add(const Duration(hours: 7)) : dt;
+  final local = dt.toLocal();
   return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
 }
 
@@ -123,9 +124,39 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
     });
   }
 
+  String get _selectedMonthPrefix {
+    final nums = RegExp(r'\d+').allMatches(widget.selectedMonth).map((m) => m.group(0)!).toList();
+    if (nums.length >= 2) {
+      final month = nums[0].padLeft(2, '0');
+      final year = nums[1].length == 2 ? '20${nums[1]}' : nums[1];
+      return '$year-$month';
+    }
+    final now = DateTime.now();
+    return '${now.year}-${now.month.toString().padLeft(2, '0')}';
+  }
+
+  bool _matchesSelectedMonth(AttendanceRecord r) {
+    final prefix = _selectedMonthPrefix;
+    final wd = r.workDate.trim();
+    if (wd.length >= 7) {
+      return wd.startsWith(prefix);
+    }
+    final checkIn = r.firstCheckInAt;
+    if (checkIn != null && checkIn.isNotEmpty) {
+      final dt = DateTime.tryParse(checkIn);
+      if (dt != null) {
+        final vn = (dt.isUtc || checkIn.endsWith('Z')) ? dt.toLocal() : dt;
+        final ym = '${vn.year}-${vn.month.toString().padLeft(2, '0')}';
+        return ym == prefix;
+      }
+    }
+    return false;
+  }
+
   List<AttendanceRecord> get _filteredHistory {
-    if (_historyFilter == 'ALL') return widget.history;
-    return widget.history.where((r) => r.status == _historyFilter).toList();
+    final monthRecords = widget.history.where(_matchesSelectedMonth);
+    if (_historyFilter == 'ALL') return monthRecords.toList();
+    return monthRecords.where((r) => r.status == _historyFilter).toList();
   }
 
   @override
@@ -214,17 +245,19 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                 ),
                 const SizedBox(height: 14),
 
-                // Controls: Mode Switcher & Month Picker
+                // Controls: Mode Switcher (Công | Nhật ký) & Month Picker (cùng chiều cao 38px, không cắt chữ)
                 Row(
                   children: [
-                    // Mode Switcher (Bảng công ma trận vs Nhật ký quẹt thẻ)
+                    // Mode Switcher (Công vs Nhật ký)
                     Expanded(
-                      flex: 3,
+                      flex: 11,
                       child: Container(
+                        height: 38,
                         padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF1F5F9),
                           borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
                         ),
                         child: Row(
                           children: [
@@ -234,14 +267,15 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                                   setState(() => _historyViewMode = 0);
                                   _scrollToToday();
                                 },
-                                borderRadius: BorderRadius.circular(8),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 7),
+                                borderRadius: BorderRadius.circular(7),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 150),
+                                  alignment: Alignment.center,
                                   decoration: BoxDecoration(
                                     color: _historyViewMode == 0 ? Colors.white : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(7),
                                     boxShadow: _historyViewMode == 0
-                                        ? [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 4, offset: const Offset(0, 2))]
+                                        ? [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 4, offset: const Offset(0, 1))]
                                         : null,
                                   ),
                                   child: Row(
@@ -253,12 +287,16 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                                         color: _historyViewMode == 0 ? const Color(0xFF4F46E5) : const Color(0xFF64748B),
                                       ),
                                       const SizedBox(width: 4),
-                                      Text(
-                                        'attendance.history.mode_matrix'.tr(),
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          fontWeight: _historyViewMode == 0 ? FontWeight.bold : FontWeight.w500,
-                                          color: _historyViewMode == 0 ? const Color(0xFF4F46E5) : const Color(0xFF64748B),
+                                      Flexible(
+                                        child: Text(
+                                          'attendance.history.mode_matrix'.tr(),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: _historyViewMode == 0 ? FontWeight.w700 : FontWeight.w500,
+                                            color: _historyViewMode == 0 ? const Color(0xFF4F46E5) : const Color(0xFF64748B),
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -269,14 +307,15 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                             Expanded(
                               child: InkWell(
                                 onTap: () => setState(() => _historyViewMode = 1),
-                                borderRadius: BorderRadius.circular(8),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 7),
+                                borderRadius: BorderRadius.circular(7),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 150),
+                                  alignment: Alignment.center,
                                   decoration: BoxDecoration(
                                     color: _historyViewMode == 1 ? Colors.white : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(7),
                                     boxShadow: _historyViewMode == 1
-                                        ? [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 4, offset: const Offset(0, 2))]
+                                        ? [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 4, offset: const Offset(0, 1))]
                                         : null,
                                   ),
                                   child: Row(
@@ -284,16 +323,20 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                                     children: [
                                       Icon(
                                         Icons.history_rounded,
-                                        size: 14,
+                                        size: 13.5,
                                         color: _historyViewMode == 1 ? const Color(0xFF0F172A) : const Color(0xFF64748B),
                                       ),
                                       const SizedBox(width: 4),
-                                      Text(
-                                        'attendance.history.mode_logs'.tr(),
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          fontWeight: _historyViewMode == 1 ? FontWeight.bold : FontWeight.w500,
-                                          color: _historyViewMode == 1 ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                                      Flexible(
+                                        child: Text(
+                                          'attendance.history.mode_logs'.tr(),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: _historyViewMode == 1 ? FontWeight.w700 : FontWeight.w500,
+                                            color: _historyViewMode == 1 ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -307,11 +350,12 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                     ),
                     const SizedBox(width: 8),
 
-                    // Month Picker Dropdown
+                    // Month Picker Dropdown (rộng đủ hiển thị trọn vẹn "Tháng 12/2026")
                     Expanded(
-                      flex: 2,
+                      flex: 10,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                        height: 38,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(10),
@@ -321,18 +365,25 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                           child: DropdownButton<String>(
                             value: widget.selectedMonth,
                             isExpanded: true,
+                            isDense: true,
                             menuMaxHeight: 280,
                             borderRadius: BorderRadius.circular(10),
-                            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: Color(0xFF64748B)),
-                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
                             items: widget.availableMonths.map((m) {
                               return DropdownMenuItem(
                                 value: m,
                                 child: Row(
                                   children: [
                                     const Icon(Icons.calendar_today_outlined, size: 12, color: Color(0xFF64748B)),
-                                    const SizedBox(width: 6),
-                                    Expanded(child: Text('attendance.history.month_label'.tr(args: {'value': m}), overflow: TextOverflow.ellipsis)),
+                                    const SizedBox(width: 5),
+                                    Expanded(
+                                      child: Text(
+                                        'attendance.history.month_label'.tr(args: {'value': m}),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               );
@@ -340,7 +391,6 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                             onChanged: (val) {
                               if (val != null) {
                                 widget.onMonthChanged(val);
-
                               }
                             },
                           ),
@@ -391,6 +441,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
         ? MonthlyTimesheetRow.fromBoardEmployee(widget.timesheetBoard!.myEmployee!, widget.timesheetBoard!.myEmployee?.standard)
         : null;
     final Map<int, TimesheetCell> boardCellMap = myRow?.cells ?? {};
+    final monthRequests = extractMonthRequests(widget.timesheetBoard?.myEmployee);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -483,6 +534,39 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: () => setState(() => _matrixSubTab = 2),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: _matrixSubTab == 2 ? const Color(0xFFDC2626) : Colors.transparent,
+                          width: 2.5,
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.assignment_outlined,
+                          size: 15,
+                          color: _matrixSubTab == 2 ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Đơn từ trong tháng (${monthRequests.length})',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: _matrixSubTab == 2 ? FontWeight.bold : FontWeight.w500,
+                            color: _matrixSubTab == 2 ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 const SizedBox(width: 16),
                 Text(
                   widget.timesheetBoard?.month != null
@@ -503,9 +587,23 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
 
           // Legend Box
           _buildMatrixLegend(),
-        ] else ...[
+        ] else if (_matrixSubTab == 1) ...[
           // Sub-Tab 1: Monthly Detailed KPI Breakdown
           _buildMatrixDetailBreakdown(year, month, daysInMonth, dayRecordMap, myRow, boardCellMap),
+        ] else ...[
+          // Sub-Tab 2: Đơn từ trong tháng (1:1 Web MonthRequestsPanel)
+          AttendanceMonthlyRequestsTab(
+            requests: monthRequests,
+            onSelectDate: (isoDate) {
+              final parts = isoDate.split('-');
+              final day = parts.length == 3 ? (int.tryParse(parts[2]) ?? 1) : 1;
+              final dt = DateTime(year, month, day);
+              const weekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+              final wd = weekdays[dt.weekday % 7];
+              final formatted = '${day.toString().padLeft(2, '0')}/${month.toString().padLeft(2, '0')}/$year';
+              widget.onDaySelected(day, formatted, dayRecordMap[day], boardCellMap[day], wd);
+            },
+          ),
         ],
       ],
     );

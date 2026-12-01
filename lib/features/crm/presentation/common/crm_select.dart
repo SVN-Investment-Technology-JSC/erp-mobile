@@ -72,6 +72,8 @@ Future<CrmSelection?> showCrmSelectSheet(
   bool clearable = false,
   String? clearLabel,
   bool searchable = true,
+  String? footerActionLabel,
+  VoidCallback? onFooterAction,
 }) {
   return showCrmSheet<CrmSelection>(
     context,
@@ -85,6 +87,8 @@ Future<CrmSelection?> showCrmSelectSheet(
       clearable: clearable,
       clearLabel: clearLabel,
       searchable: searchable,
+      footerActionLabel: footerActionLabel,
+      onFooterAction: onFooterAction,
     ),
   );
 }
@@ -99,6 +103,8 @@ class _CrmSelectSheet extends StatefulWidget {
   final bool clearable;
   final String? clearLabel;
   final bool searchable;
+  final String? footerActionLabel;
+  final VoidCallback? onFooterAction;
 
   const _CrmSelectSheet({
     required this.title,
@@ -110,6 +116,8 @@ class _CrmSelectSheet extends StatefulWidget {
     required this.clearable,
     this.clearLabel,
     required this.searchable,
+    this.footerActionLabel,
+    this.onFooterAction,
   });
 
   @override
@@ -222,11 +230,21 @@ class _CrmSelectSheetState extends State<_CrmSelectSheet> {
         const Divider(height: 1, color: CrmColors.border),
         Flexible(
           child: _loading && rows.isEmpty
-              ? const CrmStateView(loading: true)
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32),
+                  child: Center(
+                    heightFactor: 1,
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: CrmColors.primary),
+                  ),
+                )
               : _error != null
-              ? CrmStateView(error: _error, onRetry: () => _runRemote(_search.text))
+              ? SingleChildScrollView(
+                  child: CrmStateView(error: _error, onRetry: () => _runRemote(_search.text)),
+                )
               : rows.isEmpty
-              ? CrmStateView(emptyText: widget.emptyText ?? 'crm.common.select_empty'.tr())
+              ? SingleChildScrollView(
+                  child: CrmStateView(emptyText: widget.emptyText ?? 'crm.common.select_empty'.tr()),
+                )
               : ListView.separated(
                   shrinkWrap: true,
                   padding: const EdgeInsets.only(bottom: 12),
@@ -264,6 +282,35 @@ class _CrmSelectSheetState extends State<_CrmSelectSheet> {
                   },
                 ),
         ),
+        if (widget.footerActionLabel != null && widget.onFooterAction != null) ...[
+          const Divider(height: 1, color: CrmColors.divider),
+          SafeArea(
+            top: false,
+            child: InkWell(
+              onTap: () {
+                Navigator.of(context).pop();
+                widget.onFooterAction!();
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Row(
+                  children: [
+                    const Icon(Icons.add_rounded, size: 18, color: CrmColors.primary),
+                    const SizedBox(width: 8),
+                    Text(
+                      widget.footerActionLabel!,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: CrmColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -283,6 +330,8 @@ class CrmSelectField extends StatelessWidget {
   final String? selectedLabel;
   final bool clearable;
   final bool enabled;
+  final String? footerActionLabel;
+  final VoidCallback? onFooterAction;
 
   const CrmSelectField({
     super.key,
@@ -297,6 +346,8 @@ class CrmSelectField extends StatelessWidget {
     this.selectedLabel,
     this.clearable = false,
     this.enabled = true,
+    this.footerActionLabel,
+    this.onFooterAction,
   });
 
   CrmSelectOption? get _current {
@@ -326,6 +377,8 @@ class CrmSelectField extends StatelessWidget {
                 searchHint: searchHint,
                 emptyText: emptyText,
                 clearable: clearable,
+                footerActionLabel: footerActionLabel,
+                onFooterAction: onFooterAction,
               );
               if (picked != null) onChanged(picked);
             },

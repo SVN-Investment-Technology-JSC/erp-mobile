@@ -42,8 +42,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Si
 
   @override
   Widget build(BuildContext context) {
-    final chatProvider = context.watch<ChatProvider>();
-    final unreadTotal = chatProvider.unreadTotal;
+    final unreadTotal = context.select<ChatProvider, int>((p) => p.unreadTotal);
 
     return Scaffold(
       backgroundColor: Colors.white,

@@ -221,9 +221,14 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
       }
     } else if (_request.type == HrmRequestType.overtime) {
       quantityLabel = 'hrm_requests.qty_ot_hours'.tr();
-      if (_request.durationHours != null) {
-        final h = _request.durationHours!;
-        quantityValue = 'hrm_requests.hours_value'.tr(args: {'hours': h == h.toInt() ? h.toInt() : h});
+      double? totalOtHours = _request.durationHours;
+      if (_request.groupRanges != null && _request.groupRanges!.isNotEmpty) {
+        final sumHours = _request.groupRanges!.fold<double>(0, (acc, r) => acc + r.hours);
+        if (sumHours > 0) totalOtHours = sumHours;
+      }
+      if (totalOtHours != null) {
+        final h = totalOtHours;
+        quantityValue = 'hrm_requests.hours_value'.tr(args: {'hours': h == h.toInt() ? h.toInt() : h.toStringAsFixed(1)});
       } else {
         quantityValue = '—';
       }
@@ -439,9 +444,11 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Chi tiết các khoản nghỉ',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                          Text(
+                            _request.type == HrmRequestType.overtime
+                                ? 'Chi tiết các khoảng làm thêm'
+                                : 'Chi tiết các khoản nghỉ',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
                           ),
                           Text(
                             '${_request.groupRanges!.length} khoản',
@@ -454,6 +461,9 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                         final idx = entry.key;
                         final r = entry.value;
                         final periodStr = r.displayPeriod;
+                        final isOt = _request.type == HrmRequestType.overtime;
+                        final val = isOt ? r.hours : r.duration;
+                        final valStr = val == val.roundToDouble() ? '${val.toInt()}' : val.toStringAsFixed(1);
                         return Container(
                           margin: EdgeInsets.only(top: idx > 0 ? 6 : 0),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -476,7 +486,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                 ),
                               ),
                               Text(
-                                '${r.duration.toStringAsFixed(r.duration % 1 == 0 ? 0 : 1)} ngày',
+                                isOt ? '$valStr giờ' : '$valStr ngày',
                                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
                               ),
                             ],
@@ -620,9 +630,16 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                           ),
                           const SizedBox(height: 2),
                         ],
-                        Text(
-                          '${widget.formatTime(_request.requestDate).isNotEmpty ? widget.formatTime(_request.requestDate) : '13:39'} ${_request.requestDate.day.toString().padLeft(2, '0')}/${_request.requestDate.month.toString().padLeft(2, '0')}',
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        Builder(
+                          builder: (_) {
+                            final senderDt = _request.createdAt ?? _request.requestDate;
+                            final hm = '${senderDt.hour.toString().padLeft(2, '0')}:${senderDt.minute.toString().padLeft(2, '0')}';
+                            final dm = '${senderDt.day.toString().padLeft(2, '0')}/${senderDt.month.toString().padLeft(2, '0')}';
+                            return Text(
+                              '$hm $dm',
+                              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            );
+                          },
                         ),
                       ],
                     ),
