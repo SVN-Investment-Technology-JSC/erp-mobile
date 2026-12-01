@@ -286,6 +286,7 @@ class CrmReceipt {
   final String method;
   final String receiptDate;
   final String status;
+  final String? financeVoucherId;
   final String? financeVoucherCode;
   final String createdBy;
   final String? note;
@@ -305,6 +306,7 @@ class CrmReceipt {
     required this.method,
     required this.receiptDate,
     required this.status,
+    this.financeVoucherId,
     this.financeVoucherCode,
     required this.createdBy,
     this.note,
@@ -325,6 +327,7 @@ class CrmReceipt {
         method: CrmJson.str(json['method']),
         receiptDate: CrmJson.str(json['receiptDate']),
         status: CrmJson.str(json['status']),
+        financeVoucherId: CrmJson.strOrNull(json['financeVoucherId']),
         financeVoucherCode: CrmJson.strOrNull(json['financeVoucherCode']),
         createdBy: CrmJson.str(json['createdBy']),
         note: CrmJson.strOrNull(json['note']),

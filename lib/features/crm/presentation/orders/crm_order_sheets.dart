@@ -55,7 +55,8 @@ class _DeliverySheet extends StatefulWidget {
 class _DeliverySheetState extends State<_DeliverySheet> {
   late final Map<String, double> _remaining = crmRemainingToPlan(widget.order, widget.delivery);
   late String _plannedDate = widget.delivery?.plannedDate ?? widget.order.summary.expectedDeliveryDate ?? '';
-  late String? _warehouseCode = widget.delivery?.warehouseCode ?? widget.order.warehouseCode;
+  // Web rule A3: mặc định để trống để xuất theo đúng kho giữ hàng của từng dòng.
+  late String? _warehouseCode = widget.delivery?.warehouseCode;
   late final TextEditingController _address = TextEditingController(
     text: widget.delivery?.address ?? widget.order.deliveryAddress ?? '',
   );

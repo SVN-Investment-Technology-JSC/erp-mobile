@@ -28,6 +28,7 @@ class HrmRequestItem {
   final String employeeCode;
   final String department;
   final DateTime requestDate;
+  final DateTime? createdAt;
   final DateTime? startDate;
   final DateTime? endDate;
   final double? durationHours;
@@ -60,6 +61,7 @@ class HrmRequestItem {
     required this.employeeCode,
     required this.department,
     required this.requestDate,
+    this.createdAt,
     this.startDate,
     this.endDate,
     this.durationHours,
@@ -102,6 +104,7 @@ class HrmRequestItem {
       employeeCode: employeeCode,
       department: department,
       requestDate: requestDate,
+      createdAt: createdAt,
       startDate: startDate,
       endDate: endDate,
       durationHours: durationHours,
@@ -180,6 +183,9 @@ class HrmRequestItem {
 
   /// Chuỗi hiển thị khoảng thời gian chuẩn UI: Giờ trước, ngày sau (HH:mm dd/MM/yyyy)
   String get displayPeriod {
+    if (groupRanges != null && groupRanges!.isNotEmpty) {
+      return groupRanges!.map((r) => r.displayPeriod).join('\n');
+    }
     if (startDate != null && endDate != null) {
       final s = startDate!;
       final e = endDate!;
@@ -209,6 +215,22 @@ class HrmRequestItem {
     final rMonth = r.month.toString().padLeft(2, '0');
     final rYear = r.year.toString();
     return '$rDay/$rMonth/$rYear';
+  }
+
+  /// Chuỗi hiển thị rút gọn cho thẻ xem nhanh khi đơn có nhiều khoảng thời gian (> 2 khoản).
+  String get displayPeriodCompact {
+    if (groupRanges != null && groupRanges!.length > 2) {
+      final first = groupRanges!.first;
+      final last = groupRanges!.last;
+      final startStr = (first.fromAt != null && first.fromAt!.isNotEmpty)
+          ? AttendanceCorrection.formatDateTimeStr(first.fromAt!)
+          : AttendanceCorrection.formatDateStr(first.fromDate);
+      final endStr = (last.toAt != null && last.toAt!.isNotEmpty)
+          ? AttendanceCorrection.formatDateTimeStr(last.toAt!)
+          : AttendanceCorrection.formatDateStr(last.toDate);
+      return '$startStr ... $endStr';
+    }
+    return displayPeriod;
   }
 
 
@@ -309,9 +331,9 @@ class HrmRequestItem {
       dept = departmentFallback;
     }
 
-    if (empName.isEmpty) empName = 'models.employee.default_name'.tr();
-    if (empCode.isEmpty) empCode = 'NV001';
-    if (dept.isEmpty) dept = 'models.employee.default_dept'.tr();
+    if (empName.isEmpty) empName = json['employeeId']?.toString() ?? json['employee_id']?.toString() ?? '—';
+    if (empCode.isEmpty) empCode = '';
+    if (dept.isEmpty) dept = '';
 
     final leaveTypeMap = json['leaveType'] is Map ? json['leaveType'] as Map<String, dynamic> : (json['leave_type'] is Map ? json['leave_type'] as Map<String, dynamic> : null);
     final leaveTypeName = leaveTypeMap?['name']?.toString() ?? json['leave_type_name']?.toString() ?? json['leaveTypeName']?.toString() ?? '';
@@ -349,15 +371,12 @@ class HrmRequestItem {
 
     final requestDateRaw = json['request_date'] ?? json['requestDate'] ?? json['created_at'] ?? json['createdAt'];
 
-    DateTime? parseVnDateTime(dynamic raw) {
+    DateTime? parseLocalDateTime(dynamic raw) {
       if (raw == null) return null;
       final dt = DateTime.tryParse(raw.toString());
       if (dt == null) return null;
-      // Nếu là chuỗi UTC (có đuôi Z hoặc isUtc), quy đổi chuẩn về múi giờ Việt Nam (UTC+7)
-      if (dt.isUtc || raw.toString().endsWith('Z')) {
-        return dt.add(const Duration(hours: 7));
-      }
-      return dt;
+      // Chuyển chuẩn về múi giờ địa phương của thiết bị (Malaysia UTC+8 -> 12:36, VN UTC+7 -> 11:36)
+      return dt.isUtc || raw.toString().endsWith('Z') ? dt.toLocal() : dt;
     }
 
     return HrmRequestItem(
@@ -368,9 +387,10 @@ class HrmRequestItem {
       employeeName: empName,
       employeeCode: empCode,
       department: dept,
-      requestDate: parseVnDateTime(requestDateRaw) ?? DateTime.now(),
-      startDate: parseVnDateTime(startDateRaw),
-      endDate: parseVnDateTime(endDateRaw),
+      requestDate: parseLocalDateTime(requestDateRaw) ?? DateTime.now(),
+      createdAt: parseLocalDateTime(json['createdAt'] ?? json['created_at']),
+      startDate: parseLocalDateTime(startDateRaw),
+      endDate: parseLocalDateTime(endDateRaw),
       durationHours: durHours,
       durationDays: durDays,
       amount: (json['amount'] as num?)?.toDouble(),
@@ -389,7 +409,7 @@ class HrmRequestItem {
         }
         return rawStr;
       }(),
-      approvedAt: parseVnDateTime(json['approved_at'] ?? json['approvedAt']),
+      approvedAt: parseLocalDateTime(json['approved_at'] ?? json['approvedAt']),
       rejectionReason: json['rejection_reason'] ?? json['rejectionReason'],
       note: json['note']?.toString(),
       rawStatus: rawStat,
@@ -966,7 +986,7 @@ class HrmRequestComment {
       final dt = DateTime.tryParse(raw.toString());
       if (dt == null) return DateTime.now();
       if (dt.isUtc || raw.toString().endsWith('Z')) {
-        return dt.add(const Duration(hours: 7));
+        return dt.toLocal();
       }
       return dt;
     }

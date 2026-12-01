@@ -445,17 +445,10 @@ class _CrmWarrantyResolveSheetState extends State<CrmWarrantyResolveSheet> {
             label: 'crm.warranty.field.replacement_warehouse'.tr(),
             required: true,
             hint: 'crm.warranty.field.replacement_warehouse_hint'.tr(),
-            child: TextField(
-              controller: _warehouse,
-              maxLength: 50,
-              textCapitalization: TextCapitalization.characters,
-              decoration: crmInputDecoration(),
-              onChanged: (v) {
-                final upper = v.toUpperCase();
-                if (upper != v) {
-                  _warehouse.value = _warehouse.value.copyWith(text: upper);
-                }
-              },
+            child: CrmWarehouseSelect(
+              value: _warehouse.text.trim().isEmpty ? null : _warehouse.text.trim(),
+              placeholder: 'crm.warehouse.placeholder'.tr(),
+              onChanged: (code) => setState(() => _warehouse.text = (code ?? '').trim().toUpperCase()),
             ),
           ),
         CrmField(

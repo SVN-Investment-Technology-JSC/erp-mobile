@@ -550,7 +550,7 @@ class StockTransaction {
     if (rawDate.isNotEmpty) {
       try {
         final parsed = DateTime.parse(rawDate);
-        parsedDate = (parsed.isUtc || rawDate.endsWith('Z')) ? parsed.add(const Duration(hours: 7)) : parsed;
+        parsedDate = (parsed.isUtc || rawDate.endsWith('Z')) ? parsed.toLocal() : parsed;
         final day = parsedDate.day.toString().padLeft(2, '0');
         final month = parsedDate.month.toString().padLeft(2, '0');
         final year = parsedDate.year;

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/app_create_fab.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import 'package:flutter/rendering.dart';
 import '../../data/repositories/correspondence_repository_impl.dart';
@@ -454,17 +455,12 @@ class _CorrespondenceOutgoingScreenState extends State<CorrespondenceOutgoingScr
         ],
       ),
       floatingActionButton: canCreateOutgoing
-          ? FloatingActionButton.extended(
+          ? AppCreateFab(
+              heroTag: 'correspondence_outgoing_fab',
+              label: 'correspondence.list.compose_outgoing'.tr(),
               onPressed: () => CorrespondenceOutgoingDialog.show(
                 context,
                 onCreated: _loadData,
-              ),
-              backgroundColor: const Color(0xFF0284C7),
-              foregroundColor: Colors.white,
-              icon: const Icon(Icons.edit_document, size: 18),
-              label: Text(
-                'correspondence.list.compose_outgoing'.tr(),
-                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             )
           : null,

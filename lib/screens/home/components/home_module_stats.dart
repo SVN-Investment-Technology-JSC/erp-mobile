@@ -19,6 +19,20 @@ class HomeModuleStats {
     this.materials = const [],
   });
 
+  HomeModuleStats copyWith({
+    List<ProcedureInstance>? procedureInstances,
+    int? publishedDefinitions,
+    List<MaintenanceSchedule>? schedules,
+    List<MaintenanceIncident>? incidents,
+    List<MaterialItem>? materials,
+  }) => HomeModuleStats(
+    procedureInstances: procedureInstances ?? this.procedureInstances,
+    publishedDefinitions: publishedDefinitions ?? this.publishedDefinitions,
+    schedules: schedules ?? this.schedules,
+    incidents: incidents ?? this.incidents,
+    materials: materials ?? this.materials,
+  );
+
   List<ProcedureInstance> get running => procedureInstances.where((i) => i.status == 'running').toList();
 
   /// Running procedures the current user can act on.

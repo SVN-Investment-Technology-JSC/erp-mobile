@@ -35,7 +35,7 @@ String formatFinanceDateTime(String? value) {
   if (value == null || value.trim().isEmpty) return '—';
   final d = DateTime.tryParse(value.trim());
   if (d == null) return value;
-  return DateFormat('dd/MM/yyyy HH:mm').format(d.toUtc().add(const Duration(hours: 7)));
+  return DateFormat('dd/MM/yyyy HH:mm').format(d.toLocal());
 }
 
 /// Web `dateVn`: lấy phần `YYYY-MM-DD` đầu chuỗi → `dd/MM/yyyy` (không đổi múi giờ); rỗng → ''.

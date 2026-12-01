@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/app_create_fab.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/orders/orders_repository.dart';
 import '../../domain/common/crm_directory_models.dart';
@@ -73,14 +74,23 @@ class _CrmOrdersScreenState extends State<CrmOrdersScreen> {
     return Scaffold(
       backgroundColor: CrmColors.bg,
       appBar: crmAppBar(context, CrmView.orders.label),
+      floatingActionButton: ValueListenableBuilder(
+        valueListenable: CrmScope.instance.status,
+        builder: (context, status, _) {
+          final caps = status?.capabilities;
+          final canWrite = caps != null && (caps.isTenantAdmin || caps.canWriteOrder);
+          return canWrite
+              ? AppCreateFab(heroTag: 'crm_orders_fab', label: 'crm.orders.create.button'.tr(), onPressed: _create)
+              : const SizedBox.shrink();
+        },
+      ),
       body: CrmPageGuard(
         view: CrmView.orders,
         onAllowed: _list.reload,
         builder: (context, status) {
-          final caps = status.capabilities;
           return Column(
             children: [
-              _toolbar(caps.isTenantAdmin || caps.canWriteOrder),
+              _toolbar(),
               Expanded(
                 child: ListenableBuilder(listenable: _list, builder: (context, _) => _body()),
               ),
@@ -91,27 +101,14 @@ class _CrmOrdersScreenState extends State<CrmOrdersScreen> {
     );
   }
 
-  Widget _toolbar(bool canWrite) {
+  Widget _toolbar() {
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: CrmSearchField(hint: 'crm.orders.search'.tr(), onChanged: (v) => _apply(() => _q = v)),
-              ),
-              if (canWrite) ...[
-                const SizedBox(width: 8),
-                SizedBox(
-                  height: 44,
-                  child: CrmButton(label: 'crm.orders.create.button'.tr(), icon: Icons.add_rounded, onPressed: _create),
-                ),
-              ],
-            ],
-          ),
+          CrmSearchField(hint: 'crm.orders.search'.tr(), onChanged: (v) => _apply(() => _q = v)),
           const SizedBox(height: 10),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -159,7 +156,7 @@ class _CrmOrdersScreenState extends State<CrmOrdersScreen> {
     return RefreshIndicator(
       onRefresh: list.reload,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
         children: [
           if (list.error != null) CrmBanner(message: list.error!),
           if (list.loading) const LinearProgressIndicator(minHeight: 2),

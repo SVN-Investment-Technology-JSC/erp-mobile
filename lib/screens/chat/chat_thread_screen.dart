@@ -9,6 +9,7 @@ import '../../providers/chat_provider.dart';
 import '../../utils/user_resolver.dart';
 import '../../theme/colors.dart';
 import '../../widgets/user_avatar.dart';
+import 'group_info_sheet.dart';
 
 class ChatThreadScreen extends StatefulWidget {
   final ChatConversation conversation;
@@ -39,11 +40,19 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   final FocusNode _focusNode = FocusNode();
   ChatMessage? _replyTo;
   ChatMessage? _editingMessage;
+  late String _groupTitle = widget.title;
 
   @override
   void initState() {
     super.initState();
-    _loadMessages();
+    final cached = context.read<ChatProvider>().getCachedThread(widget.conversation.id);
+    if (cached != null) {
+      _messages = cached.messages;
+      _members = cached.members;
+      _isLoading = false;
+      _scrollToBottom();
+    }
+    _loadMessages(silent: cached != null);
     _startPolling();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -61,16 +70,21 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     });
   }
 
-  Future<void> _loadMessages() async {
-    setState(() => _isLoading = true);
+  Future<void> _loadMessages({bool silent = false}) async {
+    if (!silent && mounted) {
+      setState(() => _isLoading = true);
+    }
     final page = await _chatService.getMessagesPage(widget.conversation.id);
     if (mounted) {
+      context.read<ChatProvider>().setCachedThread(widget.conversation.id, page);
       setState(() {
         _messages = page.messages;
         _members = page.members;
         _isLoading = false;
       });
-      _scrollToBottom();
+      if (!silent) {
+        _scrollToBottom();
+      }
       _markLastRead();
     }
   }
@@ -93,6 +107,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       });
 
       if (msgCountChanged || membersChanged) {
+        context.read<ChatProvider>().setCachedThread(widget.conversation.id, page);
         setState(() {
           _messages = page.messages;
           _members = page.members;
@@ -627,7 +642,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   String _formatTime(String raw) {
     try {
       final parsed = DateTime.parse(raw);
-      final dt = (parsed.isUtc || raw.endsWith('Z')) ? parsed.add(const Duration(hours: 7)) : parsed;
+      final dt = (parsed.isUtc || raw.endsWith('Z')) ? parsed.toLocal() : parsed;
       final h = dt.hour.toString().padLeft(2, '0');
       final m = dt.minute.toString().padLeft(2, '0');
       return '$h:$m';
@@ -665,12 +680,42 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     super.dispose();
   }
 
+  void _openGroupInfo(String myUserId) {
+    if (widget.conversation.kind != 'group') return;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => GroupInfoSheet(
+        conversationId: widget.conversation.id,
+        initialTitle: _groupTitle,
+        members: _members,
+        fallbackMemberIds: widget.conversation.memberIds,
+        myUserId: myUserId,
+        onRenamed: (newTitle) {
+          if (mounted) {
+            setState(() => _groupTitle = newTitle);
+            context.read<ChatProvider>().loadConversations(silent: true);
+          }
+        },
+        onMembersChanged: () {
+          _loadMessages(silent: true);
+          context.read<ChatProvider>().loadConversations(silent: true);
+        },
+        onLeftGroup: () {
+          context.read<ChatProvider>().loadConversations(silent: true);
+          if (mounted) Navigator.of(context).pop();
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final authProvider = context.watch<AuthProvider>();
-    final chatProvider = context.watch<ChatProvider>();
-    final myUserId = authProvider.userId ?? '';
-    final people = chatProvider.people;
+    final myUserId = context.select<AuthProvider, String>((a) => a.userId ?? '');
+    final people = context.select<ChatProvider, List<ChatPerson>>((p) => p.people);
+    context.select<ChatProvider, PresenceSnapshot?>((p) => p.presence);
+    final chatProvider = context.read<ChatProvider>();
 
     // Xác định peerUserId cho cuộc trò chuyện 1-1
     String? peerUserId = widget.conversation.peerUserId;
@@ -686,7 +731,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
         chatProvider.isUserOnline(peerUserId);
 
     // Xác định tiêu đề hiển thị
-    String displayTitle = widget.title;
+    String displayTitle = _groupTitle;
     if (widget.conversation.kind == 'direct' && peerUserId != null && peerUserId.isNotEmpty) {
       final peerName = _getSenderName(peerUserId, people);
       if (peerName.isNotEmpty && peerName != 'Người dùng') {
@@ -724,8 +769,12 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     // Tìm tin nhắn cuối cùng của chính mình để hiển thị trạng thái "Đã xem" / "Đã gửi"
     ChatMessage? lastOwnMsg;
     for (int i = _messages.length - 1; i >= 0; i--) {
-      if (_messages[i].senderId.toLowerCase() == myUserId.toLowerCase() && !_messages[i].isDeleted) {
-        lastOwnMsg = _messages[i];
+      final m = _messages[i];
+      final isSystemMsg = m.kind == 'system' || (m.body.trim().isEmpty && m.attachments.isEmpty);
+      if (!isSystemMsg &&
+          m.senderId.toLowerCase() == myUserId.toLowerCase() &&
+          !m.isDeleted) {
+        lastOwnMsg = m;
         break;
       }
     }
@@ -741,7 +790,20 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
-        title: Row(
+        actions: [
+          if (widget.conversation.kind == 'group')
+            IconButton(
+              icon: const Icon(Icons.info_outline_rounded, size: 22, color: Color(0xFF475569)),
+              tooltip: 'Thông tin nhóm',
+              onPressed: () => _openGroupInfo(myUserId),
+            ),
+        ],
+        title: InkWell(
+          onTap: widget.conversation.kind == 'group' ? () => _openGroupInfo(myUserId) : null,
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
           children: [
             Stack(
               clipBehavior: Clip.none,
@@ -815,6 +877,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               ),
             ),
           ],
+            ),
+          ),
         ),
       ),
       body: Column(
@@ -887,12 +951,12 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     DateTime? prevDate;
     try {
       final parsed = DateTime.parse(msg.createdAt);
-      currentDate = (parsed.isUtc || msg.createdAt.endsWith('Z')) ? parsed.add(const Duration(hours: 7)) : parsed;
+      currentDate = (parsed.isUtc || msg.createdAt.endsWith('Z')) ? parsed.toLocal() : parsed;
     } catch (_) {}
     if (prevMsg != null) {
       try {
         final parsed = DateTime.parse(prevMsg.createdAt);
-        prevDate = (parsed.isUtc || prevMsg.createdAt.endsWith('Z')) ? parsed.add(const Duration(hours: 7)) : parsed;
+        prevDate = (parsed.isUtc || prevMsg.createdAt.endsWith('Z')) ? parsed.toLocal() : parsed;
       } catch (_) {}
     }
 
@@ -989,6 +1053,30 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     required String myUserId,
     required List<ChatPerson> people,
   }) {
+    // Tin nhắn hệ thống (ví dụ: tạo nhóm, thêm/xóa thành viên) — hiển thị căn giữa giống Web
+    if (msg.kind == 'system' || (msg.body.trim().isEmpty && msg.attachments.isEmpty && !msg.isDeleted)) {
+      final groupName = _groupTitle.trim();
+      final systemText = msg.body.trim().isNotEmpty
+          ? msg.body.trim()
+          : (isMe
+              ? 'Bạn đã tạo nhóm "$groupName"'
+              : '$senderName đã tạo nhóm "$groupName"');
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+        child: Center(
+          child: Text(
+            systemText,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 12.5,
+              color: Color(0xFF64748B),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      );
+    }
+
     if (msg.isDeleted) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),

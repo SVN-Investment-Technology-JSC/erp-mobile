@@ -46,7 +46,12 @@ List<int?> crmPageItems(int current, int pageCount, {int around = 2}) {
 /// // bộ lọc đổi: _list.setKey('$_q|$_status');
 /// ```
 class CrmPagedListController<T> extends ChangeNotifier {
-  CrmPagedListController({required this.load, this.pageSize = kCrmListPageSize, String key = ''}) : _key = key;
+  static const Duration _cacheTtl = Duration(minutes: 3);
+  static const int _maxCacheEntries = 40;
+
+  CrmPagedListController({required this.load, this.pageSize = kCrmListPageSize, String key = ''}) : _key = key {
+    _hydrateFromCache();
+  }
 
   /// Tải trang [page] (từ 1) theo bộ lọc hiện tại của màn.
   final Future<CrmPage<T>> Function(int page) load;
@@ -60,6 +65,28 @@ class CrmPagedListController<T> extends ChangeNotifier {
   String? _error;
   int _request = 0;
   bool _disposed = false;
+
+  String get _cacheKey => '${T.toString()}|$_key|$_page|$pageSize';
+
+  void _hydrateFromCache() {
+    final hit = CrmScope.instance.listCache[_cacheKey];
+    if (hit == null) return;
+    if (DateTime.now().difference(hit.at) > _cacheTtl) {
+      CrmScope.instance.listCache.remove(_cacheKey);
+      return;
+    }
+    _items = hit.items.cast<T>();
+    _total = hit.total;
+    _loadedOnce = true;
+  }
+
+  void _saveCache(List<T> items, int total) {
+    final cache = CrmScope.instance.listCache;
+    if (cache.length >= _maxCacheEntries && !cache.containsKey(_cacheKey)) {
+      cache.remove(cache.keys.first);
+    }
+    cache[_cacheKey] = (items: List<T>.unmodifiable(items), total: total, at: DateTime.now());
+  }
 
   int get page => _page;
   List<T> get items => _items;
@@ -79,6 +106,7 @@ class CrmPagedListController<T> extends ChangeNotifier {
     if (key == _key) return;
     _key = key;
     _page = 1;
+    _hydrateFromCache();
     unawaited(_fetch());
   }
 
@@ -89,6 +117,7 @@ class CrmPagedListController<T> extends ChangeNotifier {
     final next = page < 1 ? 1 : page;
     if (next == _page && !_loading) return;
     _page = next;
+    _hydrateFromCache();
     unawaited(_fetch());
   }
 
@@ -102,6 +131,7 @@ class CrmPagedListController<T> extends ChangeNotifier {
       _items = result.items;
       _total = result.total ?? result.items.length;
       _error = null;
+      _saveCache(_items, _total);
     } catch (e) {
       if (id != _request || _disposed) return;
       CrmScope.instance.onError(e);

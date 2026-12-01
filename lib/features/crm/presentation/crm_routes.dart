@@ -85,7 +85,10 @@ class CrmRoutes {
       case CrmView.orders:
         return CrmOrderDetailScreen(orderId: sub);
       case CrmView.receivables:
-        return CrmCustomerLedgerScreen(customerId: sub);
+        final parsed = Uri.tryParse(sub);
+        final customerId = parsed != null ? parsed.path : sub;
+        final receiptId = parsed?.queryParameters['receipt'];
+        return CrmCustomerLedgerScreen(customerId: customerId, openReceiptId: receiptId);
       case CrmView.warranty:
         return CrmWarrantyDetailScreen(caseId: sub);
       case CrmView.activities:

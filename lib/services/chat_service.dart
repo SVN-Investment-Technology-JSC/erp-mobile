@@ -266,8 +266,11 @@ class ChatService {
         data: {'userId': userId},
       );
       if (res.statusCode == 200 || res.statusCode == 201) {
-        if (res.data is Map<String, dynamic>) {
-          return ChatConversation.fromJson(res.data as Map<String, dynamic>);
+        final raw = res.data is Map<String, dynamic>
+            ? (res.data['conversation'] ?? res.data['data'] ?? res.data)
+            : res.data;
+        if (raw is Map<String, dynamic>) {
+          return ChatConversation.fromJson(raw);
         }
       }
     } catch (e) {
@@ -287,14 +290,79 @@ class ChatService {
         },
       );
       if (res.statusCode == 200 || res.statusCode == 201) {
-        if (res.data is Map<String, dynamic>) {
-          return ChatConversation.fromJson(res.data as Map<String, dynamic>);
+        final raw = res.data is Map<String, dynamic>
+            ? (res.data['conversation'] ?? res.data['data'] ?? res.data)
+            : res.data;
+        if (raw is Map<String, dynamic>) {
+          return ChatConversation.fromJson(raw);
         }
       }
     } catch (e) {
       debugPrint('[ChatService] createGroupChat error: $e');
     }
     return null;
+  }
+
+  /// Đổi tên nhóm chat
+  Future<bool> renameGroup(String conversationId, String title) async {
+    try {
+      final res = await _dio.patch(
+        '/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}',
+        data: {'title': title.trim()},
+      );
+      return res.statusCode == 200 || res.statusCode == 204;
+    } catch (e) {
+      debugPrint('[ChatService] renameGroup error: $e');
+      return false;
+    }
+  }
+
+  /// Thêm thành viên vào nhóm chat
+  Future<bool> addGroupMembers(String conversationId, List<String> memberIds) async {
+    try {
+      final res = await _dio.post(
+        '/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/members',
+        data: {'memberIds': memberIds},
+      );
+      return res.statusCode == 200 || res.statusCode == 201 || res.statusCode == 204;
+    } catch (e) {
+      debugPrint('[ChatService] addGroupMembers error: $e');
+      return false;
+    }
+  }
+
+  /// Xóa một thành viên khỏi nhóm chat
+  Future<bool> removeGroupMember(String conversationId, String userId) async {
+    try {
+      final res = await _dio.delete(
+        '/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/members/${Uri.encodeComponent(userId)}',
+      );
+      return res.statusCode == 200 || res.statusCode == 204;
+    } catch (e) {
+      debugPrint('[ChatService] removeGroupMember error: $e');
+      return false;
+    }
+  }
+
+  /// Tự rời khỏi nhóm chat
+  Future<bool> leaveGroup(String conversationId) async {
+    try {
+      final res = await _dio.post(
+        '/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/leave',
+      );
+      if (res.statusCode == 200 || res.statusCode == 204) return true;
+    } catch (_) {
+      // Fallback sang DELETE /members/me nếu endpoint /leave không tồn tại
+    }
+    try {
+      final res = await _dio.delete(
+        '/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/members/me',
+      );
+      return res.statusCode == 200 || res.statusCode == 204;
+    } catch (e) {
+      debugPrint('[ChatService] leaveGroup error: $e');
+      return false;
+    }
   }
 }
 

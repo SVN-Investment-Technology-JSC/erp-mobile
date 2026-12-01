@@ -7,6 +7,7 @@ import '../../../models/hrm_attendance_models.dart';
 import '../../../models/workspace_models.dart';
 import '../../../services/hrm_attendance_service.dart';
 import '../../../utils/error_handler.dart';
+import 'proxy_request_dialog.dart';
 
 /// 4 loại đơn đồng bộ 1:1 với Web ESS Request Catalog & Tạo đơn nhanh
 class RequestCategoryOption {
@@ -413,10 +414,14 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
   AttendanceContext? attendanceContext,
   List<LeaveType> availableLeaveTypes = const [],
   RequestFormPrefill? prefill,
+  bool allowProxyTab = false,
+  int initialFormTab = 0,
+  VoidCallback? onProxySuccess,
   required Future<void> Function(AttendanceCorrection draft) onSaveDraft,
   required Future<void> Function(AttendanceCorrection? deletedDraft) onSubmitSuccess,
 }) {
   String selectedCategoryKey = _normalizeRequestKey(initialType);
+  int formModeTab = allowProxyTab ? initialFormTab.clamp(0, 1) : 0;
 
   // Parse draft or item
   String initialReason = '';
@@ -700,11 +705,15 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: Row(
                     children: [
-                      Icon(currentCategory.icon, size: 20, color: const Color(0xFF1E293B)),
+                      Icon(
+                        formModeTab == 1 ? Icons.person_add_alt_1_outlined : currentCategory.icon,
+                        size: 20,
+                        color: const Color(0xFF1E293B),
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          currentCategory.label,
+                          formModeTab == 1 ? 'Tạo đơn hộ nhân sự' : currentCategory.label,
                           style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
@@ -720,8 +729,80 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                     ],
                   ),
                 ),
+                if (allowProxyTab) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setModalState(() => formModeTab = 0),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: formModeTab == 0 ? Colors.white : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(8),
+                                  boxShadow: formModeTab == 0
+                                      ? [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4, offset: const Offset(0, 1))]
+                                      : null,
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  'Tạo đơn',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: formModeTab == 0 ? FontWeight.w700 : FontWeight.w500,
+                                    color: formModeTab == 0 ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setModalState(() => formModeTab = 1),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: formModeTab == 1 ? Colors.white : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(8),
+                                  boxShadow: formModeTab == 1
+                                      ? [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4, offset: const Offset(0, 1))]
+                                      : null,
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  'Tạo đơn hộ',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: formModeTab == 1 ? FontWeight.w700 : FontWeight.w500,
+                                    color: formModeTab == 1 ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const Divider(height: 1, color: Color(0xFFE2E8F0)),
 
+                if (formModeTab == 1)
+                  Expanded(
+                    child: ProxyRequestDialog(
+                      embedded: true,
+                      onSuccess: () => onProxySuccess?.call(),
+                    ),
+                  )
+                else ...[
                 // Modal Body (Scrollable Form)
                 Expanded(
                   child: SingleChildScrollView(
@@ -1343,6 +1424,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                     ],
                   ),
                 ),
+                ],
               ],
             ),
           );

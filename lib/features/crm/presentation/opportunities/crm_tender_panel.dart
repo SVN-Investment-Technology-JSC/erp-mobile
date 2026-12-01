@@ -150,13 +150,21 @@ class _CrmTenderPanelState extends State<CrmTenderPanel> {
       _run(() => _repo.planAction(_id, 'submit', version: p.version), 'crm.opportunities.tender.plan_submitted');
 
   Future<void> _approvePlan(CrmTenderProfile p) async {
-    final ok = await showCrmConfirm(
+    await showCrmReasonPrompt(
       context,
       title: 'crm.opportunities.tender.approve_confirm'.tr(),
+      label: 'crm.tasks.decide.approve_label'.tr(),
       confirmLabel: 'crm.opportunities.tender.approve_short'.tr(),
+      required: false,
+      maxLength: 2000,
+      onSubmit: (r) async =>
+          await _run(
+            () => _repo.planAction(_id, 'approve', version: p.version, reason: r.isEmpty ? null : r),
+            'crm.opportunities.tender.plan_approved',
+          )
+          ? null
+          : 'crm.common.error_generic'.tr(),
     );
-    if (!ok || !mounted) return;
-    await _run(() => _repo.planAction(_id, 'approve', version: p.version), 'crm.opportunities.tender.plan_approved');
   }
 
   Future<void> _rejectPlan(CrmTenderProfile p) async {

@@ -82,7 +82,7 @@ void showCorrectionDetailDialog({
   try {
     final parsed = DateTime.tryParse(c.createdAt);
     if (parsed != null) {
-      final dt = (parsed.isUtc || c.createdAt.endsWith('Z')) ? parsed.add(const Duration(hours: 7)) : parsed;
+      final dt = (parsed.isUtc || c.createdAt.endsWith('Z')) ? parsed.toLocal() : parsed;
       final d = dt.day.toString().padLeft(2, '0');
       final m = dt.month.toString().padLeft(2, '0');
       final y = dt.year.toString();
@@ -155,9 +155,11 @@ void showCorrectionDetailDialog({
       ? c.code!
       : (c.id.length >= 8 ? c.id.substring(0, 8).toUpperCase() : c.id.toUpperCase());
 
-  final displayPeriod = (c.effectiveDate != null && c.effectiveDate!.isNotEmpty)
-      ? c.effectiveDate!
-      : '${c.fromDate ?? c.requestDate} - ${c.toDate ?? c.requestDate}';
+  final displayPeriod = (c.groupRanges != null && c.groupRanges!.isNotEmpty)
+      ? c.groupRanges!.map((r) => r.displayPeriod).join('\n')
+      : (c.effectiveDate != null && c.effectiveDate!.isNotEmpty)
+          ? c.effectiveDate!
+          : '${c.fromDate ?? c.requestDate} - ${c.toDate ?? c.requestDate}';
 
   final displayDuration = (c.durationText != null && c.durationText!.isNotEmpty)
       ? c.durationText!

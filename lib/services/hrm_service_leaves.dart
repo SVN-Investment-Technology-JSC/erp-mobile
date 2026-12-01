@@ -799,4 +799,47 @@ extension HrmServiceLeaves on HrmService {
     );
   }
 
+  /// Đếm số đơn đang chờ xử lý (`PENDING` / `PEER_CONFIRMED`) theo 5 loại đơn hiển thị trên Bàn làm việc
+  /// (1:1 với Web `hrm-approval-kinds.ts` & `dashboard-screen.tsx`).
+  Future<Map<String, ({String status, int count})>> getDashboardApprovalPendingCounts() async {
+    const sources = <({String key, String path})>[
+      (key: 'leave', path: '/hrm/v1/leave-requests'),
+      (key: 'ot', path: '/hrm/v1/ot-requests'),
+      (key: 'business_trip', path: '/hrm/v1/business-trip-requests'),
+      (key: 'correction', path: '/hrm/v1/attendance-corrections'),
+      (key: 'custom', path: '/hrm/v1/custom-requests'),
+    ];
+    final entries = await Future.wait(sources.map((src) async {
+      try {
+        final res = await _dio.get(
+          src.path,
+          queryParameters: const {'forApproval': '1'},
+          options: Options(validateStatus: (s) => s != null && s < 500),
+        );
+        if (res.statusCode == 403) {
+          return MapEntry(src.key, (status: 'forbidden', count: 0));
+        }
+        if (res.statusCode == 200 && res.data != null) {
+          final raw = res.data is Map ? (res.data['data'] ?? res.data['items'] ?? const []) : res.data;
+          if (raw is List) {
+            int pending = 0;
+            for (final item in raw) {
+              if (item is Map) {
+                final st = (item['status'] ?? item['requestStatus'] ?? '').toString().toUpperCase();
+                if (st == 'PENDING' || st == 'PEER_CONFIRMED') {
+                  pending++;
+                }
+              }
+            }
+            return MapEntry(src.key, (status: 'ok', count: pending));
+          }
+          return MapEntry(src.key, (status: 'ok', count: 0));
+        }
+        return MapEntry(src.key, (status: 'error', count: 0));
+      } catch (_) {
+        return MapEntry(src.key, (status: 'error', count: 0));
+      }
+    }));
+    return Map.fromEntries(entries);
+  }
 }

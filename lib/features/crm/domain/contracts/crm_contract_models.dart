@@ -39,6 +39,7 @@ class CrmHistoryEntry {
   final String? fromStatus;
   final String? toStatus;
   final String? actorId;
+  final String? actorName;
   final String? reason;
 
   const CrmHistoryEntry({
@@ -48,6 +49,7 @@ class CrmHistoryEntry {
     this.fromStatus,
     this.toStatus,
     this.actorId,
+    this.actorName,
     this.reason,
   });
 
@@ -58,11 +60,12 @@ class CrmHistoryEntry {
         fromStatus: CrmJson.strOrNull(json['fromStatus']),
         toStatus: CrmJson.strOrNull(json['toStatus']),
         actorId: CrmJson.strOrNull(json['actorId']),
+        actorName: CrmJson.strOrNull(json['actorName']),
         reason: CrmJson.strOrNull(json['reason']),
       );
 }
 
-/// Một dòng hợp đồng: giá khung (trước VAT); số lượng chỉ có với hợp đồng mua bán.
+/// Một dòng hợp đồng: giá khung (trước VAT); số lượng không bắt buộc.
 class CrmContractLine {
   final String id;
   final int lineNo;
@@ -78,8 +81,14 @@ class CrmContractLine {
   final double? lineAmount;
   final String? note;
 
-  /// Kho giữ hàng của dòng (D3-37); rỗng là theo kho mặc định của hợp đồng.
+  /// Kho giữ hàng của dòng (D3-37); hợp đồng mới không giữ hàng nên không dùng.
   final String? warehouseCode;
+
+  /// Mặt hàng đã bị xoá khỏi Kho (chỉ tính khi đọc hợp đồng).
+  final bool materialMissing;
+
+  /// Kèm [materialMissing]: mã vẫn còn ở Kho nhưng là bản ghi khác (tạo lại với id mới).
+  final bool materialCodeInKho;
 
   const CrmContractLine({
     required this.id,
@@ -96,6 +105,8 @@ class CrmContractLine {
     this.lineAmount,
     this.note,
     this.warehouseCode,
+    this.materialMissing = false,
+    this.materialCodeInKho = false,
   });
 
   bool get isService => materialKind == 'SERVICE';
@@ -115,17 +126,26 @@ class CrmContractLine {
         lineAmount: CrmJson.numOrNull(json['lineAmount']),
         note: CrmJson.strOrNull(json['note']),
         warehouseCode: CrmJson.strOrNull(json['warehouseCode']),
+        materialMissing: CrmJson.boolean(json['materialMissing']),
+        materialCodeInKho: CrmJson.boolean(json['materialCodeInKho']),
       );
 
-  /// Dòng gửi lại khi thay toàn bộ dòng (web `contractLineRequest`, giữ kho riêng của dòng). [warehouseCode] thay kho.
-  Map<String, dynamic> toRequest({String? warehouseCode, bool replaceWarehouse = false}) => {
-        'materialId': materialId,
-        'quantity': quantity,
-        'unit': unit,
-        'unitPrice': unitPrice,
-        'vatRate': vatRate,
+  /// Dòng gửi lại khi thay toàn bộ dòng (web `contractLineRequest`, không gửi `warehouseCode`).
+  Map<String, dynamic> toRequest({
+    String? materialId,
+    String? unit,
+    double? quantity,
+    bool replaceQuantity = false,
+    double? unitPrice,
+    double? vatRate,
+  }) =>
+      {
+        'materialId': materialId ?? this.materialId,
+        'quantity': replaceQuantity ? quantity : this.quantity,
+        'unit': unit ?? this.unit,
+        'unitPrice': unitPrice ?? this.unitPrice,
+        'vatRate': vatRate ?? this.vatRate,
         'note': note,
-        'warehouseCode': replaceWarehouse ? warehouseCode : this.warehouseCode,
       };
 }
 
@@ -281,6 +301,7 @@ class CrmContractDetail extends CrmContractSummary {
   final CrmContractReservation? reservation;
   final List<CrmContractOrderRef> orders;
   final List<CrmHistoryEntry> history;
+  final String? quoteName;
 
   const CrmContractDetail({
     required super.id,
@@ -308,7 +329,14 @@ class CrmContractDetail extends CrmContractSummary {
     this.reservation,
     this.orders = const [],
     this.history = const [],
+    this.quoteName,
   });
+
+  /// Hợp đồng lập từ báo giá: dòng giữ theo báo giá đã chốt, không sửa dòng được.
+  bool get isFromQuote => quoteId != null && quoteId!.isNotEmpty;
+
+  /// Các dòng dùng vật tư đã bị xoá khỏi Kho.
+  List<CrmContractLine> get missingMaterialLines => lines.where((l) => l.materialMissing).toList();
 
   factory CrmContractDetail.fromJson(Map<String, dynamic> json) {
     final s = CrmContractSummary.fromJson(json);
@@ -339,8 +367,59 @@ class CrmContractDetail extends CrmContractSummary {
       reservation: reservation is Map ? CrmContractReservation.fromJson(CrmJson.map(reservation)) : null,
       orders: CrmJson.list(json['orders'], CrmContractOrderRef.fromJson),
       history: CrmJson.list(json['history'], CrmHistoryEntry.fromJson),
+      quoteName: CrmJson.strOrNull(json['quoteName']),
     );
   }
+}
+
+/// Xem trước hợp đồng lập từ báo giá (`GET /contracts/quote-preview/:quoteId`).
+class CrmContractQuotePreview {
+  final String quoteId;
+  final String quoteCode;
+  final String? quoteName;
+  final String customerId;
+  final String customerCode;
+  final String customerName;
+  final String ownerUserId;
+  final int versionNo;
+  final double totalAmount;
+  final List<CrmContractLine> lines;
+
+  const CrmContractQuotePreview({
+    required this.quoteId,
+    required this.quoteCode,
+    this.quoteName,
+    required this.customerId,
+    required this.customerCode,
+    required this.customerName,
+    required this.ownerUserId,
+    required this.versionNo,
+    required this.totalAmount,
+    this.lines = const [],
+  });
+
+  factory CrmContractQuotePreview.fromJson(Map<String, dynamic> json) => CrmContractQuotePreview(
+        quoteId: CrmJson.str(json['quoteId']),
+        quoteCode: CrmJson.str(json['quoteCode']),
+        quoteName: CrmJson.strOrNull(json['quoteName']),
+        customerId: CrmJson.str(json['customerId']),
+        customerCode: CrmJson.str(json['customerCode']),
+        customerName: CrmJson.str(json['customerName']),
+        ownerUserId: CrmJson.str(json['ownerUserId']),
+        versionNo: CrmJson.integer(json['versionNo'], 1),
+        totalAmount: CrmJson.number(json['totalAmount']),
+        lines: CrmJson.list(json['lines'], CrmContractLine.fromJson),
+      );
+}
+
+/// Tên mặc định của hợp đồng lập từ báo giá (web `defaultContractTitle`).
+String crmDefaultContractTitle({String? quoteName, String? customerName, String? quoteCode}) {
+  final cleaned = (quoteName ?? '').trim().replaceFirst(RegExp(r'^báo giá\s*[-:–]?\s*', caseSensitive: false), '').trim();
+  if (cleaned.isNotEmpty) return 'Hợp đồng $cleaned';
+  final cust = (customerName ?? '').trim();
+  if (cust.isNotEmpty) return 'Hợp đồng $cust';
+  final code = (quoteCode ?? '').trim();
+  return code.isNotEmpty ? 'Hợp đồng theo báo giá $code' : 'Hợp đồng';
 }
 
 /// Bộ lọc danh sách hợp đồng (contracts `ContractListQuery`).
@@ -350,6 +429,7 @@ class CrmContractListQuery {
   final String? type;
   final String? ownerUserId;
   final int? expiringWithinDays;
+  final String? sort;
   final int? page;
   final int? limit;
 
@@ -359,6 +439,7 @@ class CrmContractListQuery {
     this.type,
     this.ownerUserId,
     this.expiringWithinDays,
+    this.sort,
     this.page,
     this.limit,
   });
@@ -369,6 +450,7 @@ class CrmContractListQuery {
         'type': type,
         'ownerUserId': ownerUserId,
         'expiringWithinDays': expiringWithinDays,
+        'sort': sort,
         'page': page,
         'limit': limit,
       };

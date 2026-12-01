@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/app_create_fab.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/leads/leads_repository.dart';
 import '../../domain/common/crm_directory_models.dart';
 import '../../domain/leads/crm_lead_models.dart';
+import '../common/crm_dialogs.dart';
 import '../common/crm_format.dart';
 import '../common/crm_page_guard.dart';
 import '../common/crm_pager.dart';
@@ -82,6 +84,12 @@ class _CrmLeadsScreenState extends State<CrmLeadsScreen> {
     return Scaffold(
       backgroundColor: CrmColors.bg,
       appBar: crmAppBar(context, CrmView.leads.label),
+      floatingActionButton: ValueListenableBuilder(
+        valueListenable: CrmScope.instance.status,
+        builder: (context, status, _) => (status?.capabilities.canWrite ?? false)
+            ? AppCreateFab(heroTag: 'crm_leads_fab', label: 'crm.leads.add'.tr(), onPressed: () => _edit(null))
+            : const SizedBox.shrink(),
+      ),
       body: CrmPageGuard(
         view: CrmView.leads,
         onAllowed: _list.reload,
@@ -95,13 +103,8 @@ class _CrmLeadsScreenState extends State<CrmLeadsScreen> {
     return RefreshIndicator(
       onRefresh: _list.reload,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
         children: [
-          if (canWrite)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: CrmButton(label: 'crm.leads.add'.tr(), icon: Icons.add_rounded, onPressed: () => _edit(null)),
-            ),
           CrmSearchField(
             hint: 'crm.leads.search_hint'.tr(),
             debounce: const Duration(milliseconds: 350),
@@ -167,6 +170,7 @@ class _CrmLeadsScreenState extends State<CrmLeadsScreen> {
     final customerId = lead.convertedCustomerId;
     final opportunityId = lead.convertedOpportunityId;
     return CrmCard(
+      onTap: () => _openDetail(lead, canWrite),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -207,6 +211,96 @@ class _CrmLeadsScreenState extends State<CrmLeadsScreen> {
                 if (lead.status != CrmLeadStatus.disqualified)
                   action('crm.leads.convert_action', () => _convert(lead), primary: true),
                 action('crm.leads.edit', () => _edit(lead)),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openDetail(CrmLead lead, bool canWrite) async {
+    final converted = lead.status == CrmLeadStatus.converted;
+    final customerId = lead.convertedCustomerId;
+    final opportunityId = lead.convertedOpportunityId;
+    await showCrmSheet<void>(
+      context,
+      builder: (ctx) => CrmFormSheet(
+        title: lead.name,
+        hideCancel: true,
+        submitLabel: 'crm.common.close'.tr(),
+        onSubmit: () => Navigator.of(ctx).pop(),
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: CrmStatusPill(
+                label: crmLeadStatusLabel(lead.status),
+                tone: _tone[lead.status] ?? CrmTone.neutral,
+              ),
+            ),
+          ),
+          CrmInfoRow(label: 'crm.leads.col.contact'.tr(), value: lead.contactName),
+          CrmInfoRow(label: 'crm.leads.col.phone'.tr(), value: lead.phone),
+          CrmInfoRow(label: 'crm.leads.form.email'.tr(), value: lead.email),
+          CrmInfoRow(label: 'crm.leads.col.tax_code'.tr(), value: lead.taxCode),
+          CrmInfoRow(label: 'crm.leads.col.source'.tr(), value: lead.source),
+          CrmInfoRow(label: 'crm.leads.form.need'.tr(), value: lead.need),
+          CrmInfoRow(label: 'crm.leads.form.note'.tr(), value: lead.note),
+          CrmInfoRow(label: 'crm.leads.col.owner'.tr(), value: _scope.personName(lead.ownerUserId)),
+          CrmInfoRow(label: 'crm.leads.col.created_at'.tr(), value: formatCrmDateTime(lead.createdAt)),
+          if (lead.convertedAt != null && lead.convertedAt!.isNotEmpty)
+            CrmInfoRow(label: 'crm.leads.converted_at'.tr(), value: formatCrmDateTime(lead.convertedAt)),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              CrmButton(
+                label: 'crm.leads.documents'.tr(),
+                outlined: true,
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  showCrmLeadDocumentsSheet(context, lead);
+                },
+              ),
+              if (converted) ...[
+                if (customerId != null && customerId.isNotEmpty)
+                  CrmButton(
+                    label: 'crm.leads.open_customer'.tr(),
+                    outlined: true,
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      CrmRoutes.openCustomer(context, customerId);
+                    },
+                  ),
+                if (opportunityId != null && opportunityId.isNotEmpty)
+                  CrmButton(
+                    label: 'crm.leads.open_opportunity'.tr(),
+                    outlined: true,
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      CrmRoutes.openOpportunity(context, opportunityId);
+                    },
+                  ),
+              ] else if (canWrite) ...[
+                if (lead.status != CrmLeadStatus.disqualified)
+                  CrmButton(
+                    label: 'crm.leads.convert_action'.tr(),
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      _convert(lead);
+                    },
+                  ),
+                CrmButton(
+                  label: 'crm.leads.edit'.tr(),
+                  outlined: true,
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    _edit(lead);
+                  },
+                ),
               ],
             ],
           ),

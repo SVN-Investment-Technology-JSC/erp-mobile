@@ -112,15 +112,15 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
   String _formatDate(DateTime? dt) {
     if (widget.formatDate != null) return widget.formatDate!(dt);
     if (dt == null) return '--/--/----';
-    final vn = dt.isUtc ? dt.add(const Duration(hours: 7)) : dt;
-    return '${vn.day.toString().padLeft(2, '0')}/${vn.month.toString().padLeft(2, '0')}/${vn.year}';
+    final local = dt.isUtc ? dt.toLocal() : dt;
+    return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
   }
 
   String _formatTime(DateTime? dt) {
     if (widget.formatTime != null) return widget.formatTime!(dt);
     if (dt == null) return '';
-    final vn = dt.isUtc ? dt.add(const Duration(hours: 7)) : dt;
-    return '${vn.hour.toString().padLeft(2, '0')}:${vn.minute.toString().padLeft(2, '0')}';
+    final local = dt.isUtc ? dt.toLocal() : dt;
+    return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
   }
 
   String _formatCurrency(double? val) {
@@ -746,7 +746,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                   final isPending = r.status == HrmRequestStatus.pending;
                   final isSelected = _selectedApprovalIds.contains(r.id);
 
-                  final String timeStr = r.displayPeriod;
+                  final String timeStr = r.displayPeriodCompact;
 
                   String durationBadge = '';
                   if (r.durationDays != null && r.durationDays! > 0) {
@@ -830,14 +830,17 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
 
                           // Row 2: Time and duration
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(Icons.calendar_today_outlined, size: 12, color: Color(0xFF64748B)),
+                              const Padding(
+                                padding: EdgeInsets.only(top: 2),
+                                child: Icon(Icons.calendar_today_outlined, size: 12, color: Color(0xFF64748B)),
+                              ),
                               const SizedBox(width: 4),
                               Expanded(
                                 child: Text(
                                   timeStr,
                                   style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
-                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               if (durationBadge.isNotEmpty) ...[

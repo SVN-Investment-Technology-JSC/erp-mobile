@@ -966,12 +966,12 @@ class HomeMobileDashboardView extends StatelessWidget {
           onRefreshRequests?.call();
         },
         formatDate: (dt) {
-          final vn = dt.isUtc ? dt.add(const Duration(hours: 7)) : dt;
-          return '${vn.day.toString().padLeft(2, '0')}/${vn.month.toString().padLeft(2, '0')}/${vn.year}';
+          final local = dt.isUtc ? dt.toLocal() : dt;
+          return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
         },
         formatTime: (dt) {
-          final vn = dt.isUtc ? dt.add(const Duration(hours: 7)) : dt;
-          return '${vn.hour.toString().padLeft(2, '0')}:${vn.minute.toString().padLeft(2, '0')}';
+          final local = dt.isUtc ? dt.toLocal() : dt;
+          return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
         },
         formatCurrency: (val) {
           if (val == null) return '0 ₫';

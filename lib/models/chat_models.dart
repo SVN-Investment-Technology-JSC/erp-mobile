@@ -264,7 +264,10 @@ class ChatMessage {
       conversationId: json['conversationId']?.toString() ?? '',
       senderId: json['senderId']?.toString() ?? '',
       kind: json['kind']?.toString() ?? 'text',
-      body: json['body']?.toString() ?? '',
+      body: json['body']?.toString() ??
+          json['text']?.toString() ??
+          json['excerpt']?.toString() ??
+          '',
       mentions: mentionsList,
       replyTo: replyObj,
       attachments: attachList,

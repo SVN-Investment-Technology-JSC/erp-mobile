@@ -307,6 +307,8 @@ class CrmOpportunityDetail extends CrmOpportunitySummary {
   final String? competitorName;
   final double? competitorPrice;
   final String? lostReason;
+  final String createdAt;
+  final String? closedAt;
   final List<CrmStageHistoryEntry> history;
   final List<CrmStageRef> nextStages;
 
@@ -334,6 +336,8 @@ class CrmOpportunityDetail extends CrmOpportunitySummary {
     this.competitorName,
     this.competitorPrice,
     this.lostReason,
+    this.createdAt = '',
+    this.closedAt,
     this.history = const [],
     this.nextStages = const [],
   });
@@ -365,6 +369,8 @@ class CrmOpportunityDetail extends CrmOpportunitySummary {
       competitorName: CrmJson.strOrNull(json['competitorName']),
       competitorPrice: CrmJson.numOrNull(json['competitorPrice']),
       lostReason: CrmJson.strOrNull(json['lostReason']),
+      createdAt: CrmJson.str(json['createdAt']),
+      closedAt: CrmJson.strOrNull(json['closedAt']),
       history: CrmJson.list(json['history'], CrmStageHistoryEntry.fromJson),
       nextStages: CrmJson.list(json['nextStages'], CrmStageRef.fromJson),
     );

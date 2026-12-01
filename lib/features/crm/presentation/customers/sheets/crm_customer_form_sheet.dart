@@ -266,47 +266,62 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
               'crm.customers.form.duplicate_hint'.tr(),
             ].join('\n'),
           ),
-        ValueListenableBuilder<List<CrmCustomerKind>>(
-          valueListenable: _scope.kinds,
-          builder: (context, kinds, _) => CrmField(
-            label: 'crm.customers.form.kind'.tr(),
-            child: Column(
+        ValueListenableBuilder(
+          valueListenable: _scope.status,
+          builder: (context, status, _) {
+            final canManage = status?.capabilities.isManager ?? _canManageGroups;
+            return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CrmSelectField(
-                  value: _kind,
-                  options: crmKindOptions(kinds),
-                  selectedLabel: _createdKindName,
-                  placeholder: 'crm.customers.form.kind_placeholder'.tr(),
-                  onChanged: (s) => setState(() => _kind = s.value ?? CrmCustomerKind.defaultKind),
+                ValueListenableBuilder<List<CrmCustomerKind>>(
+                  valueListenable: _scope.kinds,
+                  builder: (context, kinds, _) => CrmField(
+                    label: 'crm.customers.form.kind'.tr(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        CrmSelectField(
+                          value: _kind,
+                          options: crmKindOptions(kinds),
+                          selectedLabel: _createdKindName,
+                          placeholder: 'crm.customers.form.kind_placeholder'.tr(),
+                          footerActionLabel: canManage ? 'crm.customers.form.create_kind'.tr() : null,
+                          onFooterAction: canManage ? _createKind : null,
+                          onChanged: (s) => setState(() => _kind = s.value ?? CrmCustomerKind.defaultKind),
+                        ),
+                        if (canManage) _footerAction('crm.customers.form.create_kind', _createKind),
+                      ],
+                    ),
+                  ),
                 ),
-                if (_canManageGroups) _footerAction('crm.customers.form.create_kind', _createKind),
-              ],
-            ),
-          ),
-        ),
-        ValueListenableBuilder<List<CrmCustomerGroup>>(
-          valueListenable: _scope.groups,
-          builder: (context, groups, _) => CrmField(
-            label: 'crm.customers.form.group'.tr(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                CrmSelectField(
-                  value: _groupId,
-                  options: crmGroupOptions(groups),
-                  selectedLabel: _createdGroupName ?? c?.groupName,
-                  placeholder: 'crm.customers.form.group_placeholder'.tr(),
-                  emptyText: _canManageGroups
-                      ? 'crm.customers.form.group_empty'.tr()
-                      : 'crm.customers.form.group_empty_ask_admin'.tr(),
-                  clearable: true,
-                  onChanged: (s) => setState(() => _groupId = s.value),
+                ValueListenableBuilder<List<CrmCustomerGroup>>(
+                  valueListenable: _scope.groups,
+                  builder: (context, groups, _) => CrmField(
+                    label: 'crm.customers.form.group'.tr(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        CrmSelectField(
+                          value: _groupId,
+                          options: crmGroupOptions(groups),
+                          selectedLabel: _createdGroupName ?? c?.groupName,
+                          placeholder: 'crm.customers.form.group_placeholder'.tr(),
+                          emptyText: canManage
+                              ? 'crm.customers.form.group_empty'.tr()
+                              : 'crm.customers.form.group_empty_ask_admin'.tr(),
+                          clearable: true,
+                          footerActionLabel: canManage ? 'crm.customers.form.create_group'.tr() : null,
+                          onFooterAction: canManage ? _createGroup : null,
+                          onChanged: (s) => setState(() => _groupId = s.value),
+                        ),
+                        if (canManage) _footerAction('crm.customers.form.create_group', _createGroup),
+                      ],
+                    ),
+                  ),
                 ),
-                if (_canManageGroups) _footerAction('crm.customers.form.create_group', _createGroup),
               ],
-            ),
-          ),
+            );
+          },
         ),
         CrmField(
           label: 'crm.customers.form.owner'.tr(),

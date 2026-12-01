@@ -58,8 +58,22 @@ class CrmQuotesRepository {
   Future<List<String>> loadLinePickerColumns() async =>
       CrmJson.strings(CrmJson.map(await _api.get('/quote-line-picker-settings'))['columns']);
 
-  Future<List<CrmQuoteTask>> loadAwaitingMe() async =>
-      CrmJson.list(CrmJson.map(await _api.get('/my-tasks'))['awaitingMe'], CrmQuoteTask.fromJson);
+  /// Chỉ lọc các việc của Báo giá / PAKD (`isQuoteTask` trên web `AwaitingApprovalBlock`).
+  Future<List<CrmQuoteTask>> loadAwaitingMe() async {
+    final raw = CrmJson.map(await _api.get('/my-tasks'))['awaitingMe'];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((m) => CrmJson.map(m))
+        .where((m) {
+          final subject = CrmJson.str(m['subjectType']);
+          final kind = CrmJson.str(m['kind']);
+          if (subject.isNotEmpty) return subject == 'QUOTE' || subject == 'BUSINESS_PLAN';
+          return kind.startsWith('QUOTE_') || kind.startsWith('BUSINESS_PLAN_');
+        })
+        .map(CrmQuoteTask.fromJson)
+        .toList();
+  }
 
   // --- Mẫu, loại, trường tuỳ biến, bố cục in -------------------------------------------------------------------------
 
