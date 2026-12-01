@@ -2154,9 +2154,9 @@ class HrmAttendanceService {
   /// Lấy quỹ phép & thâm niên theo chính sách HĐLĐ mới
   Future<List<Map<String, dynamic>>> getEmployeeLeaveBalances(String employeeId, {int? year}) async {
     try {
-      final y = year ?? DateTime.now().year;
+      final query = year != null ? '?year=$year' : '';
       final res = await _dio.get(
-        '/api/hrm/v1/employees/$employeeId/leave-balances?year=$y',
+        '/api/hrm/v1/employees/$employeeId/leave-balances$query',
         options: Options(validateStatus: (status) => status != null && status < 500),
       );
       if (res.statusCode == 200 && res.data != null) {

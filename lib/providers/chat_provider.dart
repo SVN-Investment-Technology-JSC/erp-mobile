@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../core/realtime/realtime_service.dart';
 import '../models/chat_models.dart';
 import '../services/chat_service.dart';
 
@@ -18,6 +19,8 @@ class ChatProvider extends ChangeNotifier {
   int _unreadTotal = 0;
   bool _isLoading = false;
   Timer? _pollingTimer;
+  Timer? _realtimeRefreshDebounce;
+  VoidCallback? _unsubChatChanged;
 
   List<ChatConversation> get conversations => _conversations;
   List<ChatPerson> get people => _people;
@@ -36,6 +39,10 @@ class ChatProvider extends ChangeNotifier {
 
   void setCachedThread(String conversationId, ChatMessagePageData data) {
     _threadCache[conversationId] = data;
+  }
+
+  void invalidateThreadCache(String conversationId) {
+    _threadCache.remove(conversationId);
   }
 
   void clearCache() {
@@ -60,12 +67,42 @@ class ChatProvider extends ChangeNotifier {
       loadConversations(),
       loadPresence(),
     ]));
+    _subscribeRealtime();
     _startPolling();
+  }
+
+  void _subscribeRealtime() {
+    _unsubChatChanged?.call();
+    _unsubChatChanged = RealtimeService.instance.listen(
+      'core.chat.changed',
+      _onRealtimeChatChanged,
+      onReconnected: _onRealtimeReconnected,
+    );
+  }
+
+  void _onRealtimeChatChanged(Map<String, dynamic> data) {
+    final convId = data['conversationId']?.toString();
+    if (convId != null && convId.isNotEmpty) {
+      _threadCache.remove(convId);
+    }
+    _realtimeRefreshDebounce?.cancel();
+    _realtimeRefreshDebounce = Timer(const Duration(milliseconds: 250), () {
+      unawaited(loadUnreadCount(notify: false));
+      unawaited(loadConversations(silent: true));
+    });
+  }
+
+  void _onRealtimeReconnected() {
+    _threadCache.clear();
+    unawaited(loadUnreadCount(notify: false));
+    unawaited(loadConversations(silent: true));
+    unawaited(loadPresence(silent: true));
   }
 
   void _startPolling() {
     _pollingTimer?.cancel();
-    _pollingTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+    // Realtime là kênh chính; polling 30s làm dự phòng khi socket tạm ngắt
+    _pollingTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       loadUnreadCount(notify: false);
       loadConversations(silent: true);
       loadPresence(silent: true);
@@ -175,7 +212,10 @@ class ChatProvider extends ChangeNotifier {
           a.lastMessageAt != b.lastMessageAt ||
           a.lastMessage?.id != b.lastMessage?.id ||
           a.lastMessage?.isDeleted != b.lastMessage?.isDeleted ||
-          a.title != b.title) {
+          a.title != b.title ||
+          a.muted != b.muted ||
+          a.avatarVersion != b.avatarVersion ||
+          a.memberCount != b.memberCount) {
         return true;
       }
     }
@@ -212,9 +252,48 @@ class ChatProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Tắt/bật thông báo cho cuộc trò chuyện (gọi API thực tế)
+  Future<bool> setMuted(String conversationId, bool muted) async {
+    final ok = await _chatService.setMuted(conversationId, muted);
+    if (ok) {
+      await loadConversations(silent: true);
+    }
+    return ok;
+  }
+
+  /// Xóa lịch sử cuộc trò chuyện phía mình (gọi API thực tế POST /clear)
+  Future<bool> clearHistory(String conversationId) async {
+    final ok = await _chatService.clearHistory(conversationId);
+    if (ok) {
+      _threadCache.remove(conversationId);
+      await loadConversations(silent: true);
+    }
+    return ok;
+  }
+
+  /// Đặt ảnh đại diện nhóm từ ảnh đã gửi trong nhóm
+  Future<ChatConversation?> setGroupAvatar(String conversationId, String attachmentId) async {
+    final updated = await _chatService.setGroupAvatar(conversationId, attachmentId);
+    if (updated != null) {
+      await loadConversations(silent: true);
+    }
+    return updated;
+  }
+
+  /// Gỡ ảnh đại diện nhóm
+  Future<ChatConversation?> removeGroupAvatar(String conversationId) async {
+    final updated = await _chatService.removeGroupAvatar(conversationId);
+    if (updated != null) {
+      await loadConversations(silent: true);
+    }
+    return updated;
+  }
+
   @override
   void dispose() {
     _pollingTimer?.cancel();
+    _realtimeRefreshDebounce?.cancel();
+    _unsubChatChanged?.call();
     super.dispose();
   }
 }

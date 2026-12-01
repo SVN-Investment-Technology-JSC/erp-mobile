@@ -20,7 +20,9 @@ class LeaveBalancesScreen extends StatefulWidget {
     _compOffCache = null;
   }
 
-  const LeaveBalancesScreen({super.key});
+  final int initialTab;
+
+  const LeaveBalancesScreen({super.key, this.initialTab = 0});
 
   @override
   State<LeaveBalancesScreen> createState() => _LeaveBalancesScreenState();
@@ -64,6 +66,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
   @override
   void initState() {
     super.initState();
+    _activeTab = widget.initialTab.clamp(0, 2);
     _adjYear = _selectedYear;
     _scrollController.addListener(_onScroll);
     final cachedBalances = LeaveBalancesScreen._balancesCache[_selectedYear];
