@@ -750,7 +750,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
   String _formatTime(String raw) {
     try {
       final parsed = DateTime.parse(raw);
-      final dt = (parsed.isUtc || raw.endsWith('Z')) ? parsed.add(const Duration(hours: 7)) : parsed;
+      final dt = (parsed.isUtc || raw.endsWith('Z')) ? parsed.toLocal() : parsed;
       final now = DateTime.now();
       if (dt.year == now.year && dt.month == now.month && dt.day == now.day) {
         return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';

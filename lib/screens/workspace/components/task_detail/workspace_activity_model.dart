@@ -123,7 +123,7 @@ List<ActivityEntry> mergeFieldEdits(List<ActivityEntry> entries) {
 /// Giờ Việt Nam (web `TIME_ZONE = 'Asia/Ho_Chi_Minh'`).
 DateTime? vnTimeOf(String iso) {
   final parsed = DateTime.tryParse(iso);
-  return parsed?.toUtc().add(const Duration(hours: 7));
+  return parsed?.toLocal();
 }
 
 /// "yyyy-mm-dd" theo giờ Việt Nam.

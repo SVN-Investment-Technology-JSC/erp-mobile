@@ -1,4 +1,4 @@
-﻿part of 'hrm_service.dart';
+part of 'hrm_service.dart';
 
 extension HrmServiceWorkSchedule on HrmService {
   // 21. Work Schedule APIs (Conforming 100% to HRM-PHAN-CA-MOBILE.md)
@@ -442,7 +442,7 @@ extension HrmServiceWorkSchedule on HrmService {
       String timeStr = createdAtRaw;
       final dt = DateTime.tryParse(createdAtRaw);
       if (dt != null) {
-        final localDt = (dt.isUtc || createdAtRaw.endsWith('Z')) ? dt.add(const Duration(hours: 7)) : dt;
+        final localDt = (dt.isUtc || createdAtRaw.endsWith('Z')) ? dt.toLocal() : dt;
         timeStr = '${localDt.hour.toString().padLeft(2, '0')}:${localDt.minute.toString().padLeft(2, '0')} ${localDt.day.toString().padLeft(2, '0')}/${localDt.month.toString().padLeft(2, '0')}/${localDt.year}';
       }
 

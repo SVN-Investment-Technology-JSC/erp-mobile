@@ -153,21 +153,57 @@ class HrmService {
     final List<HrmRequestItem> all = [];
     final Set<String> seenIds = {};
 
-    // Ensure employees are cached so we can map employeeId -> Name / Code / Dept
+    // Ensure employees are cached so we can map employeeId / userId -> Name / Code / Dept (1:1 Web)
     final Map<String, HrmEmployeeItem> empMap = {};
     try {
       final emps = await getEmployees();
       for (final e in emps) {
-        empMap[e.id] = e;
+        if (e.id.isNotEmpty) empMap[e.id] = e;
+        if (e.userId != null && e.userId!.isNotEmpty) empMap[e.userId!] = e;
       }
     } catch (_) {}
+    if (empMap.isEmpty) {
+      try {
+        final optRes = await _dio.get(
+          '/hrm/v1/employee-options',
+          options: Options(validateStatus: (s) => s != null && s < 500),
+        );
+        if (optRes.statusCode == 200 && optRes.data != null) {
+          final raw = optRes.data is Map ? (optRes.data['data'] ?? optRes.data) : optRes.data;
+          if (raw is List) {
+            for (final o in raw) {
+              if (o is Map) {
+                final val = (o['value'] ?? o['id'] ?? '').toString();
+                final uid = o['userId']?.toString();
+                final label = o['label']?.toString() ?? '';
+                final idx = label.indexOf(' · ');
+                final code = idx >= 0 ? label.substring(0, idx).trim() : '';
+                final name = idx >= 0 ? label.substring(idx + 3).trim() : label.trim();
+                final dept = o['department']?.toString() ?? '';
+                if (val.isNotEmpty && name.isNotEmpty) {
+                  final stub = HrmEmployeeItem(
+                    id: val,
+                    userId: uid,
+                    code: code,
+                    fullName: name,
+                    email: '',
+                    phone: '',
+                    department: dept,
+                    position: '',
+                    status: 'ACTIVE',
+                  );
+                  empMap[val] = stub;
+                  if (uid != null && uid.isNotEmpty) empMap[uid] = stub;
+                }
+              }
+            }
+          }
+        }
+      } catch (_) {}
+    }
 
     // Web 1:1 - Approvals list always specifies ?forApproval=1 so the backend limits to user's approval scope
-    final params = <String>[
-      if (forApproval) 'forApproval=1',
-      if (monthKey != null && monthKey.isNotEmpty) 'month=$monthKey',
-    ];
-    final q = params.isEmpty ? '' : '?${params.join('&')}';
+    final q = forApproval ? '?forApproval=1' : '';
     final endpoints = [
       {'path': '/hrm/v1/leave-requests$q', 'type': HrmRequestType.leave},
       {'path': '/hrm/v1/ot-requests$q', 'type': HrmRequestType.overtime},
@@ -249,19 +285,22 @@ class HrmService {
       }
     } catch (_) {}
 
-    // Lọc đúng theo tháng nếu truyền monthKey (phòng trường hợp backend bỏ qua query ?month=)
+    // Sắp xếp mới nhất theo ngày tạo đơn trước (1:1 với Web `approvals-screen.tsx`)
+    all.sort((a, b) {
+      final ta = (a.createdAt ?? a.requestDate).millisecondsSinceEpoch;
+      final tb = (b.createdAt ?? b.requestDate).millisecondsSinceEpoch;
+      return tb.compareTo(ta);
+    });
+
+    // Lọc đúng theo tháng dựa trên ngày tạo đơn `createdAt` (1:1 với Web `approvals-model.ts`)
     List<HrmRequestItem> scoped = all;
     if (monthKey != null && monthKey.isNotEmpty) {
       final parts = monthKey.split('-');
       final y = int.tryParse(parts.first) ?? DateTime.now().year;
       final m = parts.length > 1 ? (int.tryParse(parts[1]) ?? DateTime.now().month) : DateTime.now().month;
-      final monthStart = DateTime(y, m, 1);
-      final monthEnd = DateTime(y, m + 1, 0, 23, 59, 59);
       scoped = all.where((r) {
-        final s = r.startDate ?? r.requestDate;
-        final e = r.endDate ?? s;
-        return (!e.isBefore(monthStart) && !s.isAfter(monthEnd)) ||
-            (r.requestDate.year == y && r.requestDate.month == m);
+        final created = r.createdAt ?? r.requestDate;
+        return created.year == y && created.month == m;
       }).toList();
       _cachedRequestsByMonth[monthKey] = scoped;
     } else {

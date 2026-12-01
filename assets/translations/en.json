@@ -360,7 +360,7 @@
   "attendance.history.legend_period": "Period: {month} • Employee: Me",
   "attendance.history.legend_title": "Attendance legend:",
   "attendance.history.mode_logs": "Log",
-  "attendance.history.mode_matrix": "Matrix",
+  "attendance.history.mode_matrix": "Work",
   "attendance.history.month_label": "Month {value}",
   "attendance.history.my_history": "My attendance history",
   "attendance.history.period": "Period: {month}",

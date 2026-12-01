@@ -474,7 +474,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
     if (isoString == null || isoString.isEmpty) return '--:--';
     final dt = DateTime.tryParse(isoString);
     if (dt != null) {
-      final local = (dt.isUtc || isoString.endsWith('Z')) ? dt.add(const Duration(hours: 7)) : dt;
+      final local = (dt.isUtc || isoString.endsWith('Z')) ? dt.toLocal() : dt;
       return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
     }
     final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(isoString);

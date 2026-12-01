@@ -642,7 +642,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   String _formatTime(String raw) {
     try {
       final parsed = DateTime.parse(raw);
-      final dt = (parsed.isUtc || raw.endsWith('Z')) ? parsed.add(const Duration(hours: 7)) : parsed;
+      final dt = (parsed.isUtc || raw.endsWith('Z')) ? parsed.toLocal() : parsed;
       final h = dt.hour.toString().padLeft(2, '0');
       final m = dt.minute.toString().padLeft(2, '0');
       return '$h:$m';
@@ -951,12 +951,12 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     DateTime? prevDate;
     try {
       final parsed = DateTime.parse(msg.createdAt);
-      currentDate = (parsed.isUtc || msg.createdAt.endsWith('Z')) ? parsed.add(const Duration(hours: 7)) : parsed;
+      currentDate = (parsed.isUtc || msg.createdAt.endsWith('Z')) ? parsed.toLocal() : parsed;
     } catch (_) {}
     if (prevMsg != null) {
       try {
         final parsed = DateTime.parse(prevMsg.createdAt);
-        prevDate = (parsed.isUtc || prevMsg.createdAt.endsWith('Z')) ? parsed.add(const Duration(hours: 7)) : parsed;
+        prevDate = (parsed.isUtc || prevMsg.createdAt.endsWith('Z')) ? parsed.toLocal() : parsed;
       } catch (_) {}
     }
 

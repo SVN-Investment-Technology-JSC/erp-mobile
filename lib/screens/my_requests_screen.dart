@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import '../core/i18n/app_i18n.dart';
+import '../core/permissions/hrm_permissions.dart';
 import 'package:flutter/material.dart';
 import '../shared/widgets/app_create_fab.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -211,15 +212,24 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
     }).toList();
   }
 
+  bool get _canCreateBehalf => HrmCapabilities.instance.canAny(const [
+        'hrm.request.create.behalf',
+        'hrm.request.create.behalf.all',
+        'hrm.request.manage',
+      ]);
+
   @override
   Widget build(BuildContext context) {
+    final canCreateAny = HrmCapabilities.instance.can('hrm.self.request') || _canCreateBehalf;
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
-      floatingActionButton: AppCreateFab(
-        heroTag: 'my_requests_create_fab',
-        label: 'requests.form.create_new'.tr(),
-        onPressed: () => _openCorrectionFormDialog(),
-      ),
+      floatingActionButton: (!_isLoading && canCreateAny)
+          ? AppCreateFab(
+              heroTag: 'my_requests_create_fab',
+              label: 'requests.form.create_new'.tr(),
+              onPressed: () => _openCorrectionFormDialog(),
+            )
+          : null,
       appBar: AppBar(
         backgroundColor: const Color(0xFF0F172A), // Slate 900
         foregroundColor: Colors.white,
@@ -452,7 +462,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
               );
             }(),
           ],
-          const SizedBox(height: 24),
+          const SizedBox(height: 80),
         ],
       ),
     );
@@ -665,6 +675,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   }
 
   void _showCorrectionDialog(AttendanceRecord? item, {String? initialType, AttendanceCorrection? draftItem}) {
+    final canSelf = HrmCapabilities.instance.can('hrm.self.request');
     showCorrectionFormDialog(
       context: context,
       service: _service,
@@ -673,6 +684,9 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       draftItem: draftItem,
       attendanceContext: _context,
       availableLeaveTypes: _leaveTypes,
+      allowProxyTab: item == null && draftItem == null && initialType == null && _canCreateBehalf,
+      initialFormTab: canSelf ? 0 : 1,
+      onProxySuccess: () => _loadAllRequestsData(),
       onSaveDraft: (draft) async {
         setState(() {
           if (draftItem != null) {

@@ -360,7 +360,7 @@
   "attendance.history.legend_period": "Kỳ công: {month} • Nhân sự: Tôi",
   "attendance.history.legend_title": "Ký hiệu chấm công:",
   "attendance.history.mode_logs": "Nhật ký",
-  "attendance.history.mode_matrix": "Ma trận",
+  "attendance.history.mode_matrix": "Công",
   "attendance.history.month_label": "Tháng {value}",
   "attendance.history.my_history": "Lịch sử chấm công của tôi",
   "attendance.history.period": "Kỳ: {month}",

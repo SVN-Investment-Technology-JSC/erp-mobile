@@ -12,8 +12,10 @@ import '../widgets/hrm_profile_modals.dart';
 import 'attendance_screen.dart';
 import 'attendance_monitor_screen.dart';
 import 'leave_balances_screen.dart';
+import 'my_requests_screen.dart';
 import 'profile_income_screen.dart';
 import 'account_screen.dart';
+import '../features/hrm/dashboard/presentation/views/hrm_dashboard_view.dart';
 import 'hrm/components/hrm_dependents_view.dart';
 import 'hrm/components/hrm_shifts_modals.dart';
 import '../features/hrm/attendance/presentation/views/hrm_timesheet_summary_view.dart';
@@ -106,7 +108,6 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
   List<HrmIntegrationDevice> _devices = [];
   AttendanceRecord? _todayAttendance;
 
-  HrmDashboardStats? _dashboardStats;
   bool _isLoading = true;
   DateTime _approvalsMonth = DateTime(DateTime.now().year, DateTime.now().month);
   bool _isLoadingApprovalsMonth = false;
@@ -231,6 +232,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
     try {
       // Chỉ chờ đúng API cần cho view đang mở để mở màn nhanh nhất
       switch (_activeView) {
+        case 'dashboard':
         case 'attendance_monitor':
         case 'profile_income':
         case 'my_profile':
@@ -368,7 +370,6 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
                 : Future.value(<HrmDependentItem>[]),
           ]);
           if (!mounted) return;
-          _dashboardStats = res[0] as HrmDashboardStats?;
           _HrmHubCache.todayAttendance = res[1] as AttendanceRecord?;
           _HrmHubCache.requests = res[2] as List<HrmRequestItem>;
           _HrmHubCache.dependents = res[3] as List<HrmDependentItem>;
@@ -677,565 +678,43 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
   }
 
   // ==========================================
-  // 1. DASHBOARD OVERVIEW (Web 1:1)
+  // 1. BÀN LÀM VIỆC (DASHBOARD — 1:1 Web)
   // ==========================================
   Widget _buildOverviewTab() {
-    final stats = _dashboardStats;
-    final empCount = _employees.isNotEmpty
-        ? _employees.length
-        : (stats?.totalEmployees ?? 0);
-    final officialEmpCount = _employees.isNotEmpty
-        ? _employees.where((e) => (e.contractType?.toLowerCase().contains('chính thức') ?? false) || e.status == 'ACTIVE').length
-        : (stats?.activeEmployees ?? 0);
-    final workingTodayCount = stats?.workingToday ?? (_todayAttendance?.firstCheckInAt != null ? 1 : 0);
-    final lateTodayCount = stats?.lateArrivals ?? 0;
-    final onLeaveTodayCount = stats?.onLeaveToday ?? 0;
-
-    final pendingLeaves = _requests.where((r) => r.type == HrmRequestType.leave && r.status == HrmRequestStatus.pending).length;
-    final pendingOts = _requests.where((r) => r.type == HrmRequestType.overtime && r.status == HrmRequestStatus.pending).length;
-    final pendingCorrections = _requests
-        .where((r) => r.type == HrmRequestType.attendanceCorrection && r.status == HrmRequestStatus.pending)
-        .length;
-
-    return RefreshIndicator(
-      onRefresh: _loadAllHrmData,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 1. Breadcrumb & Page Title
-            Text(
-              'hrm_hub.dash.breadcrumb'.tr(),
-              style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'hrm_hub.title.dashboard'.tr(),
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'hrm_hub.dash.subtitle'.tr(),
-              style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.3),
-            ),
-            const SizedBox(height: 14),
-
-            // 2. Banner: Tổng quan Nhân sự & Điều hành
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        'hrm_hub.dash.banner_title'.tr(),
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFBFDBFE)),
-                        ),
-                        child: Text(
-                          'hrm_hub.dash.realtime'.tr(),
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'hrm_hub.dash.banner_desc'.tr(),
-                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      if (_viewAllowed('employees'))
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () => _navigateToView('employees'),
-                          icon: const Icon(Icons.people_outline, size: 16),
-                          label: Text('hrm_hub.dash.manage_hr'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF2563EB),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            elevation: 0,
-                          ),
-                        ),
-                      ),
-                      if (_viewAllowed('employees') && _viewAllowed('approvals')) const SizedBox(width: 8),
-                      if (_viewAllowed('approvals'))
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _navigateToView('approvals'),
-                          icon: const Icon(Icons.mail_outline, size: 16),
-                          label: Text('hrm_hub.dash.process_requests'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF0F172A),
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            if (_caps.can('hrm.dashboard.read')) ...[
-            // 3. Section: QUY MÔ & LỰC LƯỢNG LAO ĐỘNG
-            _buildSectionHeader(
-              icon: Icons.people_outline,
-              iconColor: const Color(0xFF2563EB),
-              title: 'hrm_hub.dash.section_workforce'.tr(),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildWebStatCard(
-                    title: 'hrm_hub.dash.total_employees'.tr(),
-                    value: '$empCount',
-                    subtitle: 'hrm_hub.dash.total_employees_sub'.tr(),
-                    icon: Icons.people_alt_outlined,
-                    iconBgColor: const Color(0xFFEFF6FF),
-                    iconColor: const Color(0xFF2563EB),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildWebStatCard(
-                    title: 'hrm_hub.dash.official_contracts'.tr(),
-                    value: '$officialEmpCount',
-                    subtitle: 'hrm_hub.dash.official_sub'.tr(),
-                    icon: Icons.how_to_reg_outlined,
-                    iconBgColor: const Color(0xFFECFDF5),
-                    iconColor: const Color(0xFF059669),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildWebStatCard(
-                    title: 'hrm_hub.dash.probation'.tr(),
-                    value: '0',
-                    subtitle: 'hrm_hub.dash.probation_sub'.tr(),
-                    icon: Icons.person_add_outlined,
-                    iconBgColor: const Color(0xFFFFFBEB),
-                    iconColor: const Color(0xFFD97706),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            ],
-            if (_caps.can('hrm.dashboard.read')) ...[
-            // 4. Section: TÌNH HÌNH CHẤM CÔNG HÔM NAY
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildSectionHeader(
-                  icon: Icons.access_time,
-                  iconColor: const Color(0xFF059669),
-                  title: 'hrm_hub.dash.section_attendance'.tr(),
-                ),
-                InkWell(
-                  onTap: () async {
-                    final res = await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => AttendanceMonitorScreen(
-                          onOpenApprovals: () => _navigateToView('approvals'),
-                        ),
-                      ),
-                    );
-                    if (res == 'approvals' && mounted) {
-                      _navigateToView('approvals');
-                    }
-                  },
-                  child: Text(
-                    'hrm_hub.dash.open_monitor'.tr(),
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildWebStatCard(
-                    title: 'hrm_hub.dash.checked_in'.tr(),
-                    value: '$workingTodayCount',
-                    subtitle: 'hrm_hub.dash.checked_in_sub'.tr(),
-                    icon: Icons.check_circle_outline,
-                    iconBgColor: const Color(0xFFECFDF5),
-                    iconColor: const Color(0xFF059669),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildWebStatCard(
-                    title: 'hrm_hub.dash.late_today'.tr(),
-                    value: '$lateTodayCount',
-                    subtitle: 'hrm_hub.dash.late_sub'.tr(),
-                    icon: Icons.schedule,
-                    iconBgColor: const Color(0xFFFFFBEB),
-                    iconColor: const Color(0xFFD97706),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildWebStatCard(
-                    title: 'hrm_hub.dash.anomalies'.tr(),
-                    value: '$pendingCorrections',
-                    subtitle: 'hrm_hub.dash.anomalies_sub'.tr(),
-                    icon: Icons.warning_amber_rounded,
-                    iconBgColor: const Color(0xFFFEF2F2),
-                    iconColor: const Color(0xFFDC2626),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildWebStatCard(
-                    title: 'hrm_hub.dash.on_leave'.tr(),
-                    value: '$onLeaveTodayCount',
-                    subtitle: 'hrm_hub.dash.on_leave_sub'.tr(),
-                    icon: Icons.calendar_today_outlined,
-                    iconBgColor: const Color(0xFFFAF5FF),
-                    iconColor: const Color(0xFF9333EA),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            ],
-            if (_caps.pageAllowed('/approvals')) ...[
-            // 5. Section: ĐƠN TỪ & YÊU CẦU CHỜ XỬ LÝ
-            _buildSectionHeader(
-              icon: Icons.mark_email_unread_outlined,
-              iconColor: const Color(0xFFD97706),
-              title: 'hrm_hub.dash.section_requests'.tr(),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildWebStatCard(
-                    title: 'hrm_hub.dash.leave_pending'.tr(),
-                    value: '$pendingLeaves',
-                    subtitle: 'hrm_hub.dash.leave_pending_sub'.tr(),
-                    icon: Icons.article_outlined,
-                    iconBgColor: const Color(0xFFFFFBEB),
-                    iconColor: const Color(0xFFD97706),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildWebStatCard(
-                    title: 'hrm_hub.dash.ot_pending'.tr(),
-                    value: '$pendingOts',
-                    subtitle: 'hrm_hub.dash.ot_pending_sub'.tr(),
-                    icon: Icons.schedule,
-                    iconBgColor: const Color(0xFFEFF6FF),
-                    iconColor: const Color(0xFF2563EB),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildWebStatCard(
-                    title: 'hrm_hub.dash.explain_pending'.tr(),
-                    value: '$pendingCorrections',
-                    subtitle: 'hrm_hub.dash.explain_pending_sub'.tr(),
-                    icon: Icons.description_outlined,
-                    iconBgColor: const Color(0xFFFAF5FF),
-                    iconColor: const Color(0xFF9333EA),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-
-            ],
-            // 6. Section: PHÂN KHU CHỨC NĂNG NGHIỆP VỤ
-            _buildSectionHeader(
-              icon: Icons.bolt,
-              iconColor: const Color(0xFF0F172A),
-              title: 'hrm_hub.dash.section_modules'.tr(),
-            ),
-            const SizedBox(height: 10),
-            if (_viewAllowed('employees'))
-            _buildBusinessActionCard(
-              icon: Icons.person_outline,
-              title: 'hrm_hub.module.employees_title'.tr(),
-              description: 'hrm_hub.module.employees_desc'.tr(),
-              onTap: () => _navigateToView('employees'),
-            ),
-            const SizedBox(height: 8),
-            if (_viewAllowed('dependents'))
-            _buildBusinessActionCard(
-              icon: Icons.family_restroom_outlined,
-              title: 'hrm_hub.module.dependents_title'.tr(),
-              description: 'hrm_hub.module.dependents_desc'.tr(),
-              onTap: () => _navigateToView('dependents'),
-            ),
-            const SizedBox(height: 8),
-            if (_viewAllowed('shifts'))
-            _buildBusinessActionCard(
-              icon: Icons.calendar_month_outlined,
-              title: 'hrm_hub.module.shifts_title'.tr(),
-              description: 'hrm_hub.module.shifts_desc'.tr(),
-              onTap: () => _navigateToView('shifts'),
-            ),
-            const SizedBox(height: 8),
-            if (_caps.pageAllowed('/my-work'))
-            _buildBusinessActionCard(
-              icon: Icons.access_time,
-              title: 'hrm_hub.module.attendance_title'.tr(),
-              description: 'hrm_hub.module.attendance_desc'.tr(),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendanceScreen())),
-            ),
-            const SizedBox(height: 8),
-            if (_viewAllowed('attendance_monitor'))
-            _buildBusinessActionCard(
-              icon: Icons.insights_rounded,
-              title: 'hrm_hub.title.attendance_monitor'.tr(),
-              description: 'hrm_hub.module.monitor_desc'.tr(),
-              onTap: () async {
-                final res = await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => AttendanceMonitorScreen(
-                      onOpenApprovals: () => _navigateToView('approvals'),
-                    ),
-                  ),
-                );
-                if (res == 'approvals' && mounted) {
-                  _navigateToView('approvals');
-                }
-              },
-            ),
-            const SizedBox(height: 8),
-            if (_caps.pageAllowed('/leave'))
-            _buildBusinessActionCard(
-              icon: Icons.beach_access_rounded,
-              title: 'hrm_hub.module.leave_title'.tr(),
-              description: 'hrm_hub.module.leave_desc'.tr(),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaveBalancesScreen())),
-            ),
-            const SizedBox(height: 8),
-            if (_viewAllowed('approvals'))
-            _buildBusinessActionCard(
-              icon: Icons.assignment_turned_in_outlined,
-              title: 'hrm_hub.module.approvals_title'.tr(),
-              description: 'hrm_hub.module.approvals_desc'.tr(),
-              onTap: () => _navigateToView('approvals'),
-            ),
-            const SizedBox(height: 8),
-            if (_viewAllowed('timesheet'))
-            _buildBusinessActionCard(
-              icon: Icons.calculate_outlined,
-              title: 'hrm_hub.module.timesheet_title'.tr(),
-              description: 'hrm_hub.module.timesheet_desc'.tr(),
-              onTap: () => _navigateToView('timesheet'),
-            ),
-            const SizedBox(height: 8),
-            if (_viewAllowed('payroll'))
-            _buildBusinessActionCard(
-              icon: Icons.account_balance_wallet_outlined,
-              title: 'hrm_hub.title.payroll'.tr(),
-              description: 'hrm_hub.module.payroll_desc'.tr(),
-              onTap: () => _navigateToView('payroll'),
-            ),
-            const SizedBox(height: 8),
-            if (_viewAllowed('advances'))
-            _buildBusinessActionCard(
-              icon: Icons.price_change_outlined,
-              title: 'hrm_hub.title.advances'.tr(),
-              description: 'hrm_hub.module.advances_desc'.tr(),
-              onTap: () => _navigateToView('advances'),
-            ),
-            const SizedBox(height: 8),
-            if (_viewAllowed('config'))
-            _buildBusinessActionCard(
-              icon: Icons.tune_rounded,
-              title: 'hrm_hub.module.config_title'.tr(),
-              description: 'hrm_hub.module.config_desc'.tr(),
-              onTap: () => _navigateToView('config'),
-            ),
-            const SizedBox(height: 20),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader({required IconData icon, required Color iconColor, required String title}) {
-    return Row(
-      children: [
-        Icon(icon, size: 15, color: iconColor),
-        const SizedBox(width: 6),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.3,
-            color: Color(0xFF334155),
+    return HrmDashboardView(
+      onOpenMyAttendance: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const AttendanceScreen(initialTabIndex: 1)),
+        );
+      },
+      onOpenMyRequests: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const MyRequestsScreen(initialSubTab: 1)),
+        );
+      },
+      onOpenCreateLeaveRequest: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const MyRequestsScreen(initialSubTab: 0, initialRequestType: 'leave'),
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildWebStatCard({
-    required String title,
-    required String value,
-    required String subtitle,
-    required IconData icon,
-    required Color iconBgColor,
-    required Color iconColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.015),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF475569)),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: iconBgColor,
-                  borderRadius: BorderRadius.circular(7),
-                ),
-                child: Icon(icon, size: 15, color: iconColor),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 9.5, color: Color(0xFF94A3B8)),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBusinessActionCard({
-    required IconData icon,
-    required String title,
-    required String description,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.015),
-              blurRadius: 4,
-              offset: const Offset(0, 1),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(icon, size: 18, color: const Color(0xFF334155)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    description,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), height: 1.25),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, size: 18, color: Color(0xFF94A3B8)),
-          ],
-        ),
-      ),
+        );
+      },
+      onOpenLeaveBalances: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const LeaveBalancesScreen()),
+        );
+      },
+      onOpenMyPayslips: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const ProfileIncomeScreen(initialTabIndex: 1)),
+        );
+      },
+      onOpenApprovals: () => _navigateToView('approvals'),
     );
   }
 
