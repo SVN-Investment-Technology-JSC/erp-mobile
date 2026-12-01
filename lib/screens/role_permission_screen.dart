@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../shared/widgets/app_create_fab.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../core/i18n/app_i18n.dart';
@@ -213,34 +214,23 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
             tooltip: 'common.refresh'.tr(),
             onPressed: _loadData,
           ),
-          if (canManage)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: AnimatedBuilder(
-                animation: _tabController,
-                builder: (context, _) {
-                  final isPermTab = _tabController.index == 1;
-                  return ElevatedButton.icon(
-                    onPressed: () => isPermTab
-                        ? _showCreatePermissionSheet(context)
-                        : _showCreateRoleSheet(context),
-                    icon: const Icon(Icons.add, size: 16, color: Colors.white),
-                    label: Text(
-                      isPermTab ? 'Tạo permission' : 'roles.create_role'.tr(),
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isPermTab ? const Color(0xFFD97706) : const Color(0xFF2563EB),
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                  );
-                },
-              ),
-            ),
         ],
       ),
+      floatingActionButton: canManage
+          ? AnimatedBuilder(
+              animation: _tabController,
+              builder: (context, _) {
+                final isPermTab = _tabController.index == 1;
+                return AppCreateFab(
+                  heroTag: 'role_perm_create_fab_${isPermTab ? "perm" : "role"}',
+                  label: isPermTab ? 'Tạo permission' : 'roles.create_role'.tr(),
+                  onPressed: () => isPermTab
+                      ? _showCreatePermissionSheet(context)
+                      : _showCreateRoleSheet(context),
+                );
+              },
+            )
+          : null,
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: Color(0xFF2563EB)))
           : Column(

@@ -9,11 +9,54 @@ import '../../data/repositories/workspace_repository_impl.dart';
 class WorkspaceController extends ChangeNotifier {
   final IWorkspaceRepository _repository;
 
+  static const Duration _cacheTtl = Duration(minutes: 3);
+  static List<CustomerItem>? _cachedCustomers;
+  static List<ProjectItem>? _cachedMyWork;
+  static List<ProjectItem>? _cachedProjects;
+  static String? _cachedProjectsArchived;
+  static List<StandaloneTaskItem>? _cachedTasks;
+  static DateTime? _cachedAt;
+
+  /// Xoá cache RAM khi đăng xuất / đổi tenant.
+  static void clearCache() {
+    _cachedCustomers = null;
+    _cachedMyWork = null;
+    _cachedProjects = null;
+    _cachedProjectsArchived = null;
+    _cachedTasks = null;
+    _cachedAt = null;
+  }
+
+  static bool get _hasFreshCache =>
+      _cachedAt != null && DateTime.now().difference(_cachedAt!) <= _cacheTtl;
+
   WorkspaceController({
     IWorkspaceRepository? repository,
     int initialTab = 0,
   })  : _repository = repository ?? WorkspaceRepositoryImpl(),
-        _activeTab = initialTab;
+        _activeTab = initialTab {
+    if (_hasFreshCache) {
+      if (_cachedCustomers != null) {
+        _customers = List.of(_cachedCustomers!);
+        for (final c in _customers) {
+          _customerMap[c.id] = c.name;
+        }
+      }
+      if (_cachedMyWork != null) _myWorkProjects = List.of(_cachedMyWork!);
+      if (_cachedProjects != null && _cachedProjectsArchived == _archivedFilter) {
+        _projects = List.of(_cachedProjects!);
+        for (final p in _projects) {
+          _projectMap[p.id] = p.name;
+        }
+      }
+      if (_cachedTasks != null) _tasks = List.of(_cachedTasks!);
+      final activeHasData = (_activeTab == 0 && _myWorkProjects.isNotEmpty) ||
+          (_activeTab == 1 && _tasks.isNotEmpty) ||
+          (_activeTab == 2 && _projects.isNotEmpty) ||
+          (_activeTab == 3 && _customers.isNotEmpty);
+      if (activeHasData) _isLoading = false;
+    }
+  }
 
   int _activeTab;
   int get activeTab => _activeTab;
@@ -138,108 +181,150 @@ class WorkspaceController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadAllData() async {
-    _isLoading = true;
-    notifyListeners();
+  bool _disposed = false;
 
-    // Preload user names for 1:1 display (Phụ trách, Người giao)
-    await UserResolver.ensureLoaded();
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 
-    // 1. Customers
+  void _safeNotify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> _fetchCustomers({String? query}) async {
     try {
-      final custList = await _repository.getCustomers();
-      _customerMap.clear();
-      for (final c in custList) {
-        _customerMap[c.id] = c.name;
+      final custList = await _repository.getCustomers(query: query);
+      if (_disposed) return;
+      if (query == null || query.isEmpty) {
+        _customerMap.clear();
+        for (final c in custList) {
+          _customerMap[c.id] = c.name;
+        }
+        _cachedCustomers = List.unmodifiable(custList);
+        _cachedAt = DateTime.now();
       }
       _customers = custList;
+      _safeNotify();
     } catch (e) {
       debugPrint('[WorkspaceController] load customers error: $e');
     }
+  }
 
-    // 2. My Work (Tab 0)
+  Future<void> _fetchMyWork() async {
     try {
       final myWork = await _repository.getMyWork(customerMap: _customerMap);
+      if (_disposed) return;
       final myWorkList = myWork['projects'] as List<ProjectItem>?;
       if (myWorkList != null) {
         _myWorkProjects = myWorkList;
+        _cachedMyWork = List.unmodifiable(myWorkList);
       }
       final standalone = myWork['standaloneTasks'] as List<StandaloneTaskItem>?;
-      if (standalone != null) {
+      if (standalone != null && _tasks.isEmpty) {
         _tasks = standalone;
       }
+      _cachedAt = DateTime.now();
+      _safeNotify();
     } catch (e) {
       debugPrint('[WorkspaceController] load my-work error: $e');
     }
+  }
 
-    // 3. Projects Catalog (Tab 2 - 100% dữ liệu thật từ Server)
+  Future<void> _fetchProjects() async {
     try {
       final pList = await _repository.getProjects(
         customerMap: _customerMap,
         archived: _archivedFilter,
       );
+      if (_disposed) return;
       for (final p in pList) {
         _projectMap[p.id] = p.name;
       }
       _projects = pList;
+      _cachedProjects = List.unmodifiable(pList);
+      _cachedProjectsArchived = _archivedFilter;
+      _cachedAt = DateTime.now();
+      _safeNotify();
     } catch (e) {
       debugPrint('[WorkspaceController] load projects catalog error: $e');
     }
+  }
 
-    // 4. Standalone Tasks
+  Future<void> _fetchStandaloneTasks() async {
     try {
       final sTasks = await _repository.getStandaloneTasks(scope: _taskScope);
-      if (sTasks.isNotEmpty) {
-        _tasks = sTasks;
-      }
+      if (_disposed) return;
+      _tasks = sTasks;
+      _cachedTasks = List.unmodifiable(sTasks);
+      _cachedAt = DateTime.now();
+      _safeNotify();
     } catch (e) {
       debugPrint('[WorkspaceController] load tasks error: $e');
     }
+  }
+
+  bool get _activeTabHasData => switch (_activeTab) {
+        0 => _myWorkProjects.isNotEmpty,
+        1 => _tasks.isNotEmpty,
+        2 => _projects.isNotEmpty,
+        3 => _customers.isNotEmpty,
+        _ => true,
+      };
+
+  Future<void> loadAllData() async {
+    if (!_activeTabHasData) {
+      _isLoading = true;
+      _safeNotify();
+    }
+
+    // 1. Chạy song song tên người dùng + đúng API của tab đang mở (bỏ hoàn toàn chuỗi 5 bước tuần tự!)
+    final activeFuture = switch (_activeTab) {
+      0 => _fetchMyWork(),
+      1 => _fetchStandaloneTasks(),
+      2 => _fetchProjects(),
+      3 => _fetchCustomers(query: _customerSearch.isEmpty ? null : _customerSearch),
+      _ => Future<void>.value(),
+    };
+    await Future.wait([
+      if (!UserResolver.hasLoaded) UserResolver.ensureLoaded().catchError((_) {}),
+      activeFuture,
+    ]);
 
     _isLoading = false;
-    notifyListeners();
+    _safeNotify();
+
+    // 2. Các tab còn lại chạy ngầm song song, xong tab nào cập nhật tab đó
+    Future.wait([
+      if (_activeTab != 3) _fetchCustomers(),
+      if (_activeTab != 0) _fetchMyWork(),
+      if (_activeTab != 2) _fetchProjects(),
+      if (_activeTab != 1) _fetchStandaloneTasks(),
+    ]).ignore();
   }
 
   Future<void> reloadTab() async {
-    _isLoading = true;
-    notifyListeners();
-
-    if (!UserResolver.hasLoaded) {
-      await UserResolver.ensureLoaded();
+    if (!_activeTabHasData) {
+      _isLoading = true;
+      _safeNotify();
     }
 
-    try {
-      if (_activeTab == 0) {
-        final myWork = await _repository.getMyWork(customerMap: _customerMap);
-        final myWorkList = myWork['projects'] as List<ProjectItem>?;
-        final standalone = myWork['standaloneTasks'] as List<StandaloneTaskItem>?;
-        if (myWorkList != null) {
-          _myWorkProjects = myWorkList;
-        }
-        if (standalone != null) {
-          _tasks = standalone;
-        }
-      } else if (_activeTab == 1) {
-        final sTasks = await _repository.getStandaloneTasks(scope: _taskScope);
-        _tasks = sTasks;
-      } else if (_activeTab == 2) {
-        final pList = await _repository.getProjects(
-          customerMap: _customerMap,
-          archived: _archivedFilter,
-        );
-        for (final p in pList) {
-          _projectMap[p.id] = p.name;
-        }
-        _projects = pList;
-      } else if (_activeTab == 3) {
-        final custList = await _repository.getCustomers(query: _customerSearch);
-        _customers = custList;
-      }
-    } catch (e) {
-      debugPrint('[WorkspaceController] reloadTab error: $e');
+    if (!UserResolver.hasLoaded) {
+      await UserResolver.ensureLoaded().catchError((_) {});
+    }
+
+    if (_activeTab == 0) {
+      await _fetchMyWork();
+    } else if (_activeTab == 1) {
+      await _fetchStandaloneTasks();
+    } else if (_activeTab == 2) {
+      await _fetchProjects();
+    } else if (_activeTab == 3) {
+      await _fetchCustomers(query: _customerSearch);
     }
 
     _isLoading = false;
-    notifyListeners();
+    _safeNotify();
   }
 }

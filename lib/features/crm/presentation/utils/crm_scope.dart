@@ -25,6 +25,9 @@ class CrmScope {
   final ValueNotifier<List<CrmCustomerGroup>> groups = ValueNotifier<List<CrmCustomerGroup>>(const []);
   final ValueNotifier<List<CrmCustomerKind>> kinds = ValueNotifier<List<CrmCustomerKind>>(const []);
 
+  /// Cache RAM Stale-While-Revalidate (SWR) cho các danh sách phân trang CRM (tự xoá khi đổi tenant / đăng xuất).
+  final Map<String, ({List<dynamic> items, int total, DateTime at})> listCache = {};
+
   DateTime? _loadedAt;
   Future<CrmStatus?>? _inflight;
   int _generation = 0;
@@ -150,6 +153,7 @@ class CrmScope {
     people.value = const [];
     groups.value = const [];
     kinds.value = const [];
+    listCache.clear();
     repository.clearCaches();
   }
 }

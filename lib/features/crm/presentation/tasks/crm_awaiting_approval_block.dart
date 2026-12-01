@@ -39,7 +39,7 @@ class _CrmAwaitingApprovalBlockState extends State<CrmAwaitingApprovalBlock> {
     final id = ++_request;
     List<CrmTask> next;
     try {
-      next = (await CrmTasksRepository.instance.myTasks()).awaitingMe;
+      next = (await CrmTasksRepository.instance.myTasks()).awaitingMe.where((t) => t.isQuoteTask).toList();
     } catch (_) {
       next = const [];
     }

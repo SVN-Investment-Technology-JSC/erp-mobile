@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/app_create_fab.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/contracts/contracts_repository.dart';
 import '../../domain/common/crm_directory_models.dart';
@@ -82,15 +83,23 @@ class _CrmContractsScreenState extends State<CrmContractsScreen> {
     return Scaffold(
       backgroundColor: CrmColors.bg,
       appBar: crmAppBar(context, CrmView.contracts.label),
+      floatingActionButton: ValueListenableBuilder(
+        valueListenable: CrmScope.instance.status,
+        builder: (context, status, _) {
+          final caps = status?.capabilities;
+          final canWrite = caps != null && (caps.isTenantAdmin || caps.canWriteContract);
+          return canWrite
+              ? AppCreateFab(heroTag: 'crm_contracts_fab', label: 'crm.contracts.create'.tr(), onPressed: _create)
+              : const SizedBox.shrink();
+        },
+      ),
       body: CrmPageGuard(
         view: CrmView.contracts,
         onAllowed: _list.reload,
         builder: (context, status) {
-          final caps = status.capabilities;
-          final canWrite = caps.isTenantAdmin || caps.canWriteContract;
           return Column(
             children: [
-              _toolbar(canWrite),
+              _toolbar(),
               Expanded(
                 child: ListenableBuilder(listenable: _list, builder: (context, _) => _body()),
               ),
@@ -101,27 +110,14 @@ class _CrmContractsScreenState extends State<CrmContractsScreen> {
     );
   }
 
-  Widget _toolbar(bool canWrite) {
+  Widget _toolbar() {
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: CrmSearchField(hint: 'crm.contracts.search'.tr(), onChanged: (v) => _apply(() => _q = v)),
-              ),
-              if (canWrite) ...[
-                const SizedBox(width: 8),
-                SizedBox(
-                  height: 44,
-                  child: CrmButton(label: 'crm.contracts.create'.tr(), icon: Icons.add_rounded, onPressed: _create),
-                ),
-              ],
-            ],
-          ),
+          CrmSearchField(hint: 'crm.contracts.search'.tr(), onChanged: (v) => _apply(() => _q = v)),
           const SizedBox(height: 10),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -179,7 +175,7 @@ class _CrmContractsScreenState extends State<CrmContractsScreen> {
     return RefreshIndicator(
       onRefresh: list.reload,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
         children: [
           if (list.error != null) CrmBanner(message: list.error!),
           if (list.loading) const LinearProgressIndicator(minHeight: 2),

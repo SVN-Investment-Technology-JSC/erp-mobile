@@ -5,15 +5,27 @@ import 'package:flutter/foundation.dart';
 import '../providers/auth_provider.dart';
 
 class ApiClientHelper {
-  /// Configure Dio with SSL bypass, cookie injection, continuous cookie updates,
+  /// Dùng chung 1 HttpClient Keep-Alive cho toàn bộ 27+ Dio instance để tái sử dụng kết nối TCP/TLS tới máy chủ.
+  static HttpClient? _sharedHttpClient;
+
+  static HttpClient _getSharedHttpClient() {
+    final existing = _sharedHttpClient;
+    if (existing != null) return existing;
+    final client = HttpClient()
+      ..idleTimeout = const Duration(seconds: 60)
+      ..connectionTimeout = const Duration(seconds: 10)
+      ..maxConnectionsPerHost = 12
+      ..autoUncompress = true
+      ..badCertificateCallback = (X509Certificate cert, String host, int port) => true;
+    _sharedHttpClient = client;
+    return client;
+  }
+
+  /// Configure Dio with shared Keep-Alive HttpClient, cookie injection, continuous cookie updates,
   /// and automatic silent session renewal on 401 Unauthorized.
   static void configureDio(Dio dio) {
-    // 1. Ignore SSL certificate errors for dev server
-    (dio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () {
-      final client = HttpClient();
-      client.badCertificateCallback = (X509Certificate cert, String host, int port) => true;
-      return client;
-    };
+    // 1. Reuse shared Keep-Alive HttpClient across all services
+    (dio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = _getSharedHttpClient;
 
     // 2. Add Auth and Auto-Refresh Interceptor
     dio.interceptors.add(

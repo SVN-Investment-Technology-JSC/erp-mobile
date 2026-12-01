@@ -133,22 +133,32 @@ class _CrmOpportunityDetailScreenState extends State<CrmOpportunityDetailScreen>
     }
   }
 
+  bool _checkingStage = false;
+
   Future<void> _loadChecks() async {
     final detail = _detail;
     final target = _target;
     final request = ++_checkRequest;
+    final hasTarget = detail != null && target != null && target.isNotEmpty;
     setState(() {
       _checks = const [];
       _moveError = null;
+      _checkingStage = hasTarget;
     });
-    if (detail == null || target == null || target.isEmpty) return;
+    if (!hasTarget) return;
     try {
       final checks = await _repo.stageRequirements(detail.id, target);
       if (!mounted || request != _checkRequest) return;
-      setState(() => _checks = checks);
+      setState(() {
+        _checks = checks;
+        _checkingStage = false;
+      });
     } catch (_) {
       if (!mounted || request != _checkRequest) return;
-      setState(() => _checks = const []);
+      setState(() {
+        _checks = const [];
+        _checkingStage = false;
+      });
     }
   }
 
@@ -295,6 +305,11 @@ class _CrmOpportunityDetailScreenState extends State<CrmOpportunityDetailScreen>
 
   Widget _facts(CrmOpportunityDetail d) {
     final scope = CrmScope.instance;
+    final open = d.stageInfo.semantic == CrmStageSemantic.open;
+    final closeDate = d.expectedCloseDate;
+    final closeOverdue =
+        open && closeDate != null && closeDate.isNotEmpty && closeDate.compareTo(crmTodayVn()) < 0;
+    final weighted = d.expectedValue == null ? null : d.expectedValue! * d.probability / 100;
     return CrmCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,12 +334,32 @@ class _CrmOpportunityDetailScreenState extends State<CrmOpportunityDetailScreen>
           CrmInfoRow(label: 'crm.opportunities.field.pipeline'.tr(), value: d.pipeline.name),
           CrmInfoRow(label: 'crm.opportunities.field.probability'.tr(), value: '${d.probability}%'),
           CrmInfoRow(label: 'crm.opportunities.field.expected_value'.tr(), value: formatCrmMoney(d.expectedValue)),
-          CrmInfoRow(label: 'crm.opportunities.field.close_date'.tr(), value: formatCrmDay(d.expectedCloseDate)),
+          if (weighted != null)
+            CrmInfoRow(label: 'crm.opportunities.field.weighted_value'.tr(), value: formatCrmMoney(weighted)),
+          if (d.budget != null)
+            CrmInfoRow(label: 'crm.opportunities.field.budget'.tr(), value: formatCrmMoney(d.budget)),
+          CrmInfoRow(
+            label: 'crm.opportunities.field.close_date'.tr(),
+            child: Text(
+              closeDate == null || closeDate.isEmpty ? '—' : formatCrmDay(closeDate),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: closeOverdue ? FontWeight.w700 : FontWeight.w500,
+                color: closeOverdue ? CrmColors.danger : CrmColors.text,
+              ),
+            ),
+          ),
+          if (d.closedAt != null && d.closedAt!.isNotEmpty)
+            CrmInfoRow(label: 'crm.opportunities.field.closed_at'.tr(), value: formatCrmDateTime(d.closedAt)),
           CrmInfoRow(label: 'crm.opportunities.field.owner'.tr(), value: scope.personName(d.ownerUserId)),
           if (d.need != null && d.need!.isNotEmpty)
             CrmInfoRow(label: 'crm.opportunities.field.need'.tr(), value: d.need),
           if (d.lostReason != null && d.lostReason!.isNotEmpty)
             CrmInfoRow(label: 'crm.opportunities.field.lost_reason'.tr(), value: d.lostReason),
+          if (d.createdAt.isNotEmpty)
+            CrmInfoRow(label: 'crm.customers.info.created_at'.tr(), value: formatCrmDateTime(d.createdAt)),
+          if (d.updatedAt.isNotEmpty)
+            CrmInfoRow(label: 'crm.customers.info.updated_at'.tr(), value: formatCrmDateTime(d.updatedAt)),
         ],
       ),
     );
@@ -332,8 +367,9 @@ class _CrmOpportunityDetailScreenState extends State<CrmOpportunityDetailScreen>
 
   Widget _moveCard(CrmOpportunityDetail detail) {
     final target = _targetStage;
-    final blocking = _checks.where((c) => c.required && c.met == false).toList();
-    final hints = _checks.where((c) => !c.required && c.met == false).toList();
+    // Web `splitRequirementChecks`: loại `REASON` vì lý do nhập trong hộp chuyển giai đoạn.
+    final blocking = _checks.where((c) => c.kind != 'REASON' && c.required && c.met == false).toList();
+    final hints = _checks.where((c) => c.kind != 'REASON' && !c.required && c.met == false).toList();
     return CrmCard(
       title: 'crm.opportunities.move.title'.tr(),
       child: Column(
@@ -354,8 +390,8 @@ class _CrmOpportunityDetailScreenState extends State<CrmOpportunityDetailScreen>
             label: 'crm.opportunities.move.submit'.tr(),
             outlined: true,
             danger: target?.semantic == CrmStageSemantic.lost,
-            busy: _busy,
-            onPressed: target == null ? null : _onMovePressed,
+            busy: _busy || _checkingStage,
+            onPressed: (target == null || _checkingStage || blocking.isNotEmpty) ? null : _onMovePressed,
           ),
           if (_moveError != null) CrmBanner(message: _moveError!, margin: const EdgeInsets.only(top: 10)),
           if (blocking.isNotEmpty)

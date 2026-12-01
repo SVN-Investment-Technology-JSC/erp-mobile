@@ -6,6 +6,7 @@ import '../../data/tasks/tasks_repository.dart';
 import '../../domain/common/crm_directory_models.dart';
 import '../../domain/common/crm_page.dart';
 import '../../domain/tasks/crm_task_models.dart';
+import '../common/crm_dialogs.dart';
 import '../common/crm_format.dart';
 import '../common/crm_page_guard.dart';
 import '../common/crm_pager.dart';
@@ -30,11 +31,28 @@ class CrmTasksScreen extends StatefulWidget {
 
 enum _TaskGroup { awaiting, mine, waiting }
 
-class _CrmTasksScreenState extends State<CrmTasksScreen> {
+class _CrmTasksScreenState extends State<CrmTasksScreen> with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 3, vsync: this);
   CrmTaskList? _list;
   bool _loading = true;
+  bool _pickedInitialTab = false;
   String? _error;
+  String? _subjectFilter;
   int _request = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs.addListener(() {
+      if (mounted) setState(() => _subjectFilter = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
 
   Future<void> _load() async {
     final id = ++_request;
@@ -42,6 +60,17 @@ class _CrmTasksScreenState extends State<CrmTasksScreen> {
     try {
       final next = await CrmTasksRepository.instance.myTasks();
       if (!mounted || id != _request) return;
+      if (!_pickedInitialTab) {
+        _pickedInitialTab = true;
+        final idx = next.awaitingMe.isNotEmpty
+            ? 0
+            : next.mine.isNotEmpty
+            ? 1
+            : next.waiting.isNotEmpty
+            ? 2
+            : 0;
+        if (_tabs.index != idx) _tabs.index = idx;
+      }
       setState(() {
         _list = next;
         _error = null;
@@ -63,8 +92,103 @@ class _CrmTasksScreenState extends State<CrmTasksScreen> {
     _load();
   }
 
+  Future<void> _decide(CrmTask task, String decision) async {
+    final isReject = decision == 'reject';
+    await showCrmReasonPrompt(
+      context,
+      title: (isReject ? 'crm.tasks.decide.reject_title' : 'crm.tasks.decide.approve_title').tr(),
+      label: (isReject ? 'crm.tasks.decide.reject_label' : 'crm.tasks.decide.approve_label').tr(),
+      confirmLabel: (isReject ? 'crm.tasks.decide.reject' : 'crm.tasks.decide.approve').tr(),
+      danger: isReject,
+      required: isReject,
+      onSubmit: (comment) async {
+        try {
+          await decideCrmTask(task, decision, comment);
+          if (mounted) {
+            showCrmSnack(
+              context,
+              (isReject ? 'crm.tasks.decide.rejected' : 'crm.tasks.decide.approved').tr(),
+            );
+            _load();
+          }
+          return null;
+        } catch (e) {
+          CrmScope.instance.onError(e);
+          return crmErrorMessage(e, 'crm.common.error_generic');
+        }
+      },
+    );
+  }
+
+  static String _subjectLabel(String subject) => switch (subject) {
+        'QUOTE' => 'crm.tasks.subject.quote'.tr(),
+        'BUSINESS_PLAN' => 'crm.tasks.subject.business_plan'.tr(),
+        'ORDER_CREDIT' => 'crm.tasks.subject.order_credit'.tr(),
+        'ADJUSTMENT' => 'crm.tasks.subject.adjustment'.tr(),
+        'TENDER_PLAN' => 'crm.tasks.subject.tender_plan'.tr(),
+        'RECEIPT' => 'crm.tasks.subject.receipt'.tr(),
+        _ => subject,
+      };
+
+  Widget _tabBody({
+    required _TaskGroup group,
+    required List<CrmTask> allTasks,
+    required String emptyText,
+    Future<void> Function(CrmTask task, String decision)? onDecide,
+  }) {
+    final subjects = <String>{for (final t in allTasks) t.subject}.toList();
+    final activeFilter = (_subjectFilter != null && subjects.contains(_subjectFilter)) ? _subjectFilter : null;
+    final filtered = activeFilter == null ? allTasks : allTasks.where((t) => t.subject == activeFilter).toList();
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ValueListenableBuilder<List<CrmPerson>>(
+        valueListenable: CrmScope.instance.people,
+        builder: (context, _, _) => ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          children: [
+            if (_error != null) CrmBanner(message: _error!),
+            if (subjects.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    ChoiceChip(
+                      label: Text('${'crm.common.all'.tr()} (${allTasks.length})'),
+                      selected: activeFilter == null,
+                      onSelected: (_) => setState(() => _subjectFilter = null),
+                    ),
+                    for (final s in subjects)
+                      ChoiceChip(
+                        label: Text('${_subjectLabel(s)} (${allTasks.where((t) => t.subject == s).length})'),
+                        selected: activeFilter == s,
+                        onSelected: (_) => setState(() => _subjectFilter = s),
+                      ),
+                  ],
+                ),
+              ),
+            _TaskSection(
+              title: '',
+              group: group,
+              tasks: filtered,
+              loading: _loading,
+              emptyText: emptyText,
+              onOpen: _open,
+              onDecide: onDecide,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final awaiting = _list?.awaitingMe ?? const <CrmTask>[];
+    final mine = _list?.mine ?? const <CrmTask>[];
+    final waiting = _list?.waiting ?? const <CrmTask>[];
     return Scaffold(
       backgroundColor: CrmColors.bg,
       appBar: crmAppBar(
@@ -77,50 +201,47 @@ class _CrmTasksScreenState extends State<CrmTasksScreen> {
             onPressed: _loading ? null : _load,
           ),
         ],
+        bottom: TabBar(
+          controller: _tabs,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          labelColor: CrmColors.primary,
+          unselectedLabelColor: CrmColors.muted,
+          indicatorColor: CrmColors.primary,
+          tabs: [
+            Tab(text: '${'crm.tasks.group.awaiting'.tr()} (${awaiting.length})'),
+            Tab(text: '${'crm.tasks.group.mine'.tr()} (${mine.length})'),
+            Tab(text: '${'crm.tasks.group.waiting'.tr()} (${waiting.length})'),
+          ],
+        ),
       ),
       body: CrmPageGuard(
         view: CrmView.tasks,
         onAllowed: _load,
         builder: (context, status) {
           final caps = status.capabilities;
-          return RefreshIndicator(
-            onRefresh: _load,
-            child: ValueListenableBuilder<List<CrmPerson>>(
-              valueListenable: CrmScope.instance.people,
-              builder: (context, _, _) => ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                children: [
-                  if (_error != null) CrmBanner(message: _error!),
-                  _TaskSection(
-                    title: 'crm.tasks.group.awaiting'.tr(),
-                    group: _TaskGroup.awaiting,
-                    tasks: _list?.awaitingMe ?? const [],
-                    loading: _loading,
-                    emptyText: 'crm.tasks.empty.awaiting'.tr(),
-                    onOpen: _open,
-                  ),
-                  _TaskSection(
-                    title: 'crm.tasks.group.mine'.tr(),
-                    group: _TaskGroup.mine,
-                    tasks: _list?.mine ?? const [],
-                    loading: _loading,
-                    emptyText: 'crm.tasks.empty.mine'.tr(),
-                    onOpen: _open,
-                  ),
-                  _TaskSection(
-                    title: 'crm.tasks.group.waiting'.tr(),
-                    group: _TaskGroup.waiting,
-                    tasks: _list?.waiting ?? const [],
-                    loading: _loading,
-                    emptyText: (caps.isTenantAdmin || caps.canManage)
-                        ? 'crm.tasks.empty.waiting_admin'.tr()
-                        : 'crm.tasks.empty.waiting'.tr(),
-                    onOpen: _open,
-                  ),
-                ],
+          return TabBarView(
+            controller: _tabs,
+            children: [
+              _tabBody(
+                group: _TaskGroup.awaiting,
+                allTasks: awaiting,
+                emptyText: 'crm.tasks.empty.awaiting'.tr(),
+                onDecide: _decide,
               ),
-            ),
+              _tabBody(
+                group: _TaskGroup.mine,
+                allTasks: mine,
+                emptyText: 'crm.tasks.empty.mine'.tr(),
+              ),
+              _tabBody(
+                group: _TaskGroup.waiting,
+                allTasks: waiting,
+                emptyText: (caps.isTenantAdmin || caps.canManage)
+                    ? 'crm.tasks.empty.waiting_admin'.tr()
+                    : 'crm.tasks.empty.waiting'.tr(),
+              ),
+            ],
           );
         },
       ),
@@ -136,6 +257,7 @@ class _TaskSection extends StatefulWidget {
   final bool loading;
   final String emptyText;
   final Future<void> Function(CrmTask task) onOpen;
+  final Future<void> Function(CrmTask task, String decision)? onDecide;
 
   const _TaskSection({
     required this.title,
@@ -144,6 +266,7 @@ class _TaskSection extends StatefulWidget {
     required this.loading,
     required this.emptyText,
     required this.onOpen,
+    this.onDecide,
   });
 
   @override
@@ -165,7 +288,8 @@ class _TaskSectionState extends State<_TaskSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CrmSectionTitle(widget.loading ? widget.title : '${widget.title} (${tasks.length})'),
+          if (widget.title.isNotEmpty)
+            CrmSectionTitle(widget.loading ? widget.title : '${widget.title} (${tasks.length})'),
           if (widget.loading && tasks.isEmpty)
             const CrmStateView(loading: true)
           else if (tasks.isEmpty)
@@ -174,7 +298,18 @@ class _TaskSectionState extends State<_TaskSection> {
             )
           else
             for (final task in shown)
-              _TaskCard(task: task, group: widget.group, showMargin: showMargin, onTap: () => widget.onOpen(task)),
+              _TaskCard(
+                task: task,
+                group: widget.group,
+                showMargin: showMargin,
+                onTap: () => widget.onOpen(task),
+                onApprove: widget.onDecide != null && task.canDecideInline
+                    ? () => widget.onDecide!(task, 'approve')
+                    : null,
+                onReject: widget.onDecide != null && task.canDecideInline
+                    ? () => widget.onDecide!(task, 'reject')
+                    : null,
+              ),
           if (tasks.length > kCrmListPageSize)
             CrmPagerBar(
               page: current,
@@ -195,8 +330,17 @@ class _TaskCard extends StatelessWidget {
   final _TaskGroup group;
   final bool showMargin;
   final VoidCallback onTap;
+  final VoidCallback? onApprove;
+  final VoidCallback? onReject;
 
-  const _TaskCard({required this.task, required this.group, required this.showMargin, required this.onTap});
+  const _TaskCard({
+    required this.task,
+    required this.group,
+    required this.showMargin,
+    required this.onTap,
+    this.onApprove,
+    this.onReject,
+  });
 
   String _person(String? userId, String? name) =>
       (name != null && name.isNotEmpty) ? name : CrmScope.instance.personName(userId);
@@ -215,9 +359,11 @@ class _TaskCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              CrmCodeBadge(task.quoteCode),
-              const SizedBox(width: 6),
-              Text('v${task.versionNo}', style: const TextStyle(fontSize: 12, color: CrmColors.muted)),
+              if (task.displayCode.isNotEmpty) CrmCodeBadge(task.displayCode),
+              if (task.isQuoteTask) ...[
+                const SizedBox(width: 6),
+                Text('v${task.versionNo}', style: const TextStyle(fontSize: 12, color: CrmColors.muted)),
+              ],
               const Spacer(),
               Flexible(
                 child: CrmStatusPill(label: crmTaskKindLabel(task.kind), tone: crmTaskKindTone(task.kind), dense: true),
@@ -236,7 +382,7 @@ class _TaskCard extends StatelessWidget {
             Text(task.customerName!, style: const TextStyle(fontSize: 12.5, color: CrmColors.body)),
           ],
           const SizedBox(height: 6),
-          CrmInfoRow(label: 'crm.tasks.field.total'.tr(), value: formatCrmMoney(task.totalAmount), labelWidth: lw),
+          CrmInfoRow(label: 'crm.tasks.field.total'.tr(), value: formatCrmMoney(task.displayAmount), labelWidth: lw),
           if (showMargin)
             CrmInfoRow(
               label: 'crm.tasks.field.margin'.tr(),
@@ -247,17 +393,11 @@ class _TaskCard extends StatelessWidget {
             CrmInfoRow(label: 'crm.tasks.field.waiting_on'.tr(), value: task.waitingOn ?? '', labelWidth: lw),
           if (group == _TaskGroup.awaiting)
             CrmInfoRow(label: 'crm.tasks.field.mode'.tr(), value: crmApprovalModeText(task.approval), labelWidth: lw),
-          mine
-              ? CrmInfoRow(
-                  label: 'crm.tasks.field.owner'.tr(),
-                  value: _person(task.ownerUserId, task.ownerName),
-                  labelWidth: lw,
-                )
-              : CrmInfoRow(
-                  label: 'crm.tasks.field.actor'.tr(),
-                  value: _person(task.actorUserId, task.actorName),
-                  labelWidth: lw,
-                ),
+          CrmInfoRow(
+            label: (mine ? 'crm.tasks.field.approver' : 'crm.tasks.field.actor').tr(),
+            value: _person(task.actorUserId, task.actorName),
+            labelWidth: lw,
+          ),
           CrmInfoRow(
             label: (mine ? 'crm.tasks.field.result_at' : 'crm.tasks.field.submitted_at').tr(),
             value: formatCrmDateTime(task.at),
@@ -269,12 +409,21 @@ class _TaskCard extends StatelessWidget {
               value: reasons.join('\n'),
               labelWidth: lw,
             ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              crmTaskActionLabel(task),
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: CrmColors.link),
-            ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              if (onApprove != null) CrmButton(label: 'crm.tasks.decide.approve'.tr(), onPressed: onApprove),
+              if (onReject != null)
+                CrmButton(label: 'crm.tasks.decide.reject'.tr(), outlined: true, danger: true, onPressed: onReject),
+              Text(
+                crmTaskActionLabel(task),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: CrmColors.link),
+              ),
+            ],
           ),
         ],
       ),

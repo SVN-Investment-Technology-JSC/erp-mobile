@@ -50,6 +50,7 @@ class CrmCustomerDetail {
   final String? profileNote;
   final int version;
   final String createdAt;
+  final String updatedAt;
   final List<CrmCustomerContact> contacts;
 
   const CrmCustomerDetail({
@@ -64,8 +65,17 @@ class CrmCustomerDetail {
     this.profileNote,
     this.version = 0,
     this.createdAt = '',
+    this.updatedAt = '',
     this.contacts = const [],
   });
+
+  /// Liên hệ chính (web `primaryContactOf`): ưu tiên `isPrimary`, nếu chưa chọn thì lấy người đầu tiên.
+  CrmCustomerContact? get primaryContact {
+    for (final c in contacts) {
+      if (c.isPrimary) return c;
+    }
+    return contacts.isNotEmpty ? contacts.first : null;
+  }
 
   String get id => summary.id;
   String get code => summary.code;
@@ -91,6 +101,7 @@ class CrmCustomerDetail {
         profileNote: CrmJson.strOrNull(json['profileNote']),
         version: CrmJson.integer(json['version']),
         createdAt: CrmJson.str(json['createdAt']),
+        updatedAt: CrmJson.str(json['updatedAt']),
         contacts: CrmJson.list(json['contacts'], CrmCustomerContact.fromJson),
       );
 }

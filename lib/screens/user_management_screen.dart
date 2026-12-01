@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../shared/widgets/app_create_fab.dart';
 import 'package:provider/provider.dart';
 import '../core/i18n/app_i18n.dart';
 import '../shared/widgets/no_access_view.dart';
@@ -100,6 +101,13 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
+      floatingActionButton: canCreate
+          ? AppCreateFab(
+              heroTag: 'user_management_create_fab',
+              label: 'users.add_user'.tr(),
+              onPressed: () => _showAddUserDialog(),
+            )
+          : null,
       appBar: AppBar(
         backgroundColor: const Color(0xFF0F172A),
         foregroundColor: Colors.white,
@@ -244,21 +252,6 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                   ),
                                 ),
                               ),
-                              if (canCreate) ...[
-                                const SizedBox(width: 8),
-                                ElevatedButton.icon(
-                                  onPressed: () => _showAddUserDialog(),
-                                  icon: const Icon(Icons.add, size: 16),
-                                  label: Text('users.add_user'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF2563EB),
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                    elevation: 0,
-                                  ),
-                                ),
-                              ],
                             ],
                           ),
                           const SizedBox(height: 10),

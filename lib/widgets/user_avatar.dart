@@ -174,11 +174,14 @@ class _UserAvatarState extends State<UserAvatar> {
     );
     if (url == null || url == _failedUrl) return fallback;
     final cookies = AuthProvider.instance?.cookies;
+    final cachePx = (size * MediaQuery.devicePixelRatioOf(context)).round().clamp(32, 256);
     return ClipOval(
       child: Image.network(
         url,
         width: size,
         height: size,
+        cacheWidth: cachePx,
+        cacheHeight: cachePx,
         fit: BoxFit.cover,
         headers: cookies == null || cookies.isEmpty ? null : {'cookie': cookies},
         gaplessPlayback: true,

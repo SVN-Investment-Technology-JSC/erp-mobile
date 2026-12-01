@@ -610,11 +610,29 @@ class CrmQuoteApprovalTarget {
       );
 }
 
+/// Thông tin chuyển đổi / gắn hợp đồng của báo giá (contracts `QuoteConversion`).
+class CrmQuoteConversion {
+  final String contractId;
+  final String? contractCode;
+  final String? orderId;
+  final String? orderCode;
+
+  const CrmQuoteConversion({required this.contractId, this.contractCode, this.orderId, this.orderCode});
+
+  factory CrmQuoteConversion.fromJson(Map<String, dynamic> json) => CrmQuoteConversion(
+        contractId: CrmJson.str(json['contractId']),
+        contractCode: CrmJson.strOrNull(json['contractCode']),
+        orderId: CrmJson.strOrNull(json['orderId']),
+        orderCode: CrmJson.strOrNull(json['orderCode']),
+      );
+}
+
 /// Chi tiết báo giá (contracts `QuoteDetail`).
 class CrmQuoteDetail {
   final CrmQuoteSummary summary;
   final int? acceptedVersion;
   final String? convertedAt;
+  final CrmQuoteConversion? conversion;
   final String createdAt;
   final List<CrmQuoteVersionSummary> versions;
   final CrmQuoteVersion version;
@@ -633,6 +651,7 @@ class CrmQuoteDetail {
     required this.summary,
     this.acceptedVersion,
     this.convertedAt,
+    this.conversion,
     this.createdAt = '',
     this.versions = const [],
     required this.version,
@@ -661,10 +680,12 @@ class CrmQuoteDetail {
     final plan = json['businessPlan'];
     final awaiting = json['awaitingMyApproval'];
     final procedure = json['procedure'];
+    final conv = json['conversion'];
     return CrmQuoteDetail(
       summary: CrmQuoteSummary.fromJson(json),
       acceptedVersion: CrmJson.intOrNull(json['acceptedVersion']),
       convertedAt: CrmJson.strOrNull(json['convertedAt']),
+      conversion: conv is Map ? CrmQuoteConversion.fromJson(CrmJson.map(conv)) : null,
       createdAt: CrmJson.str(json['createdAt']),
       versions: CrmJson.list(json['versions'], CrmQuoteVersionSummary.fromJson),
       version: CrmQuoteVersion.fromJson(CrmJson.map(json['version'])),
@@ -698,6 +719,7 @@ class CrmQuoteDetail {
               ),
         acceptedVersion: acceptedVersion,
         convertedAt: convertedAt,
+        conversion: conversion,
         createdAt: createdAt,
         versions: versions,
         version: version ?? this.version,
@@ -827,19 +849,32 @@ class CrmQuoteTask {
 class CrmQuoteListQuery {
   final String? q;
   final String? status;
+  final String? customerId;
   final String? ownerUserId;
   final bool awaitingMyApproval;
+  final bool contractLinkable;
   final int? page;
   final int? limit;
 
-  const CrmQuoteListQuery({this.q, this.status, this.ownerUserId, this.awaitingMyApproval = false, this.page, this.limit});
+  const CrmQuoteListQuery({
+    this.q,
+    this.status,
+    this.customerId,
+    this.ownerUserId,
+    this.awaitingMyApproval = false,
+    this.contractLinkable = false,
+    this.page,
+    this.limit,
+  });
 
   Map<String, dynamic> toQuery() => {
         'q': q,
         'status': status,
+        'customerId': customerId,
         'ownerUserId': ownerUserId,
         // Chỉ gửi khi bật (web: `toQuery` đổi `false` thành chuỗi "false").
         'awaitingMyApproval': awaitingMyApproval ? 'true' : null,
+        'contractLinkable': contractLinkable ? 'true' : null,
         'page': page,
         'limit': limit,
       };

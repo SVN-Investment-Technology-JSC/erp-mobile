@@ -10,6 +10,7 @@ import '../services/push_notification_service.dart';
 import '../features/finance/presentation/utils/finance_scope.dart';
 import '../features/inventory/presentation/utils/inventory_scope.dart';
 import '../features/crm/presentation/utils/crm_scope.dart';
+import '../features/workspace/presentation/controllers/workspace_controller.dart';
 import '../core/realtime/realtime_service.dart';
 import '../widgets/user_avatar.dart';
 
@@ -77,7 +78,8 @@ class AuthProvider extends ChangeNotifier {
   }
 
   static String get authBaseUrl {
-    return 'https://enterprise-platform.savinatestinghub.com';
+    // return 'https://enterprise-platform.savinatestinghub.com';
+    return 'https://erp.svndts.com';
   }
 
   final Dio _dio = Dio(BaseOptions(
@@ -262,6 +264,7 @@ class AuthProvider extends ChangeNotifier {
         await prefs.setStringList('roles', _roles);
         await prefs.setStringList('permissions', _permissions);
         if (_cookies != null) {
+          _cachedCookies = _cookies;
           await prefs.setString('session_cookies', _cookies!);
         }
         
@@ -300,6 +303,7 @@ class AuthProvider extends ChangeNotifier {
     FinanceScope.instance.reset();
     InventoryScope.instance.reset();
     CrmScope.instance.reset();
+    WorkspaceController.clearCache();
     RealtimeService.instance.reset();
     PeopleAvatarDirectory.instance.reset();
     _tenantSlug = null;
@@ -338,6 +342,7 @@ class AuthProvider extends ChangeNotifier {
     FinanceScope.instance.reset();
     InventoryScope.instance.reset();
     CrmScope.instance.reset();
+    WorkspaceController.clearCache();
     RealtimeService.instance.reset();
     PeopleAvatarDirectory.instance.reset();
     _isLoggedIn = false;
@@ -361,6 +366,7 @@ class AuthProvider extends ChangeNotifier {
     await prefs.remove('tenant_slug');
     await prefs.remove('roles');
     await prefs.remove('permissions');
+    _cachedCookies = null;
     await prefs.remove('session_cookies');
 
     final rememberMe = prefs.getBool('saved_remember_me') ?? true;
@@ -389,18 +395,25 @@ class AuthProvider extends ChangeNotifier {
     return '';
   }
 
-  // Static helper to get cookies for API requests
+  static String? _cachedCookies;
+
+  // Static helper to get cookies for API requests (RAM-cached to avoid SharedPreferences I/O per request)
   static Future<String?> getStoredCookies() async {
+    if (_cachedCookies != null && _cachedCookies!.isNotEmpty) return _cachedCookies;
+    if (instance?._cookies != null && instance!._cookies!.isNotEmpty) {
+      _cachedCookies = instance!._cookies;
+      return _cachedCookies;
+    }
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('session_cookies');
+    _cachedCookies = prefs.getString('session_cookies');
+    return _cachedCookies;
   }
 
   // Static helper to merge and update cookies from response headers
   static Future<void> updateCookiesFromSetCookie(List<String>? setCookies) async {
     if (setCookies == null || setCookies.isEmpty) return;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final existingCookies = prefs.getString('session_cookies');
+      final existingCookies = await getStoredCookies();
       final Map<String, String> cookieMap = {};
 
       if (existingCookies != null && existingCookies.isNotEmpty) {
@@ -421,11 +434,13 @@ class AuthProvider extends ChangeNotifier {
       }
 
       final merged = cookieMap.entries.map((e) => '${e.key}=${e.value}').join('; ');
-      await prefs.setString('session_cookies', merged);
-      
+      if (merged == existingCookies) return;
+      _cachedCookies = merged;
       if (instance != null) {
         instance!._cookies = merged;
       }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('session_cookies', merged);
     } catch (e) {
       debugPrint('[AuthProvider] Error updating cookies: $e');
     }
@@ -492,6 +507,7 @@ class AuthProvider extends ChangeNotifier {
           final setCookies = response.headers['set-cookie'];
           if (setCookies != null && setCookies.isNotEmpty) {
             final newCookies = setCookies.map((c) => c.split(';').first).join('; ');
+            _cachedCookies = newCookies;
             await prefs.setString('session_cookies', newCookies);
             if (instance != null) {
               instance!._cookies = newCookies;

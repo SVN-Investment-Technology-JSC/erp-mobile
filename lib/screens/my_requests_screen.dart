@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import '../core/i18n/app_i18n.dart';
-import '../core/permissions/hrm_permissions.dart';
 import 'package:flutter/material.dart';
+import '../shared/widgets/app_create_fab.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/hrm_attendance_models.dart';
 import '../services/hrm_attendance_service.dart';
@@ -11,26 +11,8 @@ import 'requests/components/request_cards.dart';
 import 'requests/components/request_filter_bar.dart';
 import 'requests/components/request_detail_dialog.dart';
 import 'requests/components/request_form_dialog.dart';
-import 'requests/components/proxy_request_dialog.dart';
-
-class _MyRequestsCache {
-  static AttendanceContext? contextData;
-  static List<AttendanceCorrection>? corrections;
-  static List<AttendanceCorrection>? drafts;
-  static List<LeaveType>? leaveTypes;
-  static bool get hasAny => corrections != null;
-
-  static void clear() {
-    contextData = null;
-    corrections = null;
-    drafts = null;
-    leaveTypes = null;
-  }
-}
 
 class MyRequestsScreen extends StatefulWidget {
-  static void clearCache() => _MyRequestsCache.clear();
-
   final int initialSubTab; // 0: Tạo đơn mới (Catalog), 1: Tất cả, 2: Chờ duyệt, 3: Đã duyệt, 4: Từ chối
   final String? initialRequestType;
   final String? initialRequestId;
@@ -70,8 +52,6 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   DateTime? _requestFromDate;
   DateTime? _requestToDate;
   bool _showAdvancedFilters = false;
-  DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
-  bool _showAllMonths = false;
 
   final TextEditingController _requestSearchController = TextEditingController();
 
@@ -79,14 +59,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   void initState() {
     super.initState();
     _requestsSubTab = widget.initialSubTab;
-    if (_MyRequestsCache.hasAny) {
-      _context = _MyRequestsCache.contextData;
-      _corrections = _MyRequestsCache.corrections ?? _corrections;
-      _drafts = _MyRequestsCache.drafts ?? _drafts;
-      _leaveTypes = _MyRequestsCache.leaveTypes ?? _leaveTypes;
-      _isLoading = false;
-    }
-    _loadAllRequestsData(silent: _MyRequestsCache.hasAny);
+    _loadAllRequestsData();
     if (widget.initialRequestType != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _openCorrectionFormDialog(initialType: widget.initialRequestType);
@@ -129,26 +102,19 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
     }
   }
 
-  Future<void> _loadAllRequestsData({bool silent = false}) async {
-    if (!silent && mounted) setState(() => _isLoading = true);
+  Future<void> _loadAllRequestsData() async {
+    setState(() => _isLoading = true);
     final localDrafts = await _loadLocalDrafts();
     final results = await Future.wait([
       _service.getAttendanceContext(),
-      _service.getCorrections(selfOnly: true),
+      _service.getCorrections(),
       _service.getLeaveTypes(),
       _service.getDrafts(),
     ]);
 
     if (mounted) {
-      final attContext = results[0] as AttendanceContext?;
-      final myEmpId = (attContext?.employeeId ?? '').trim().toLowerCase();
       final allRemote = ((results[1] as List<AttendanceCorrection>?) ?? [])
-          .where((c) =>
-              !_cancelledRequestIds.contains(c.id) &&
-              (myEmpId.isEmpty ||
-                  c.employeeId.trim().toLowerCase() == myEmpId ||
-                  c.rawDetails?['employeeId']?.toString().trim().toLowerCase() == myEmpId ||
-                  c.rawDetails?['employee_id']?.toString().trim().toLowerCase() == myEmpId))
+          .where((c) => !_cancelledRequestIds.contains(c.id))
           .toList();
       final explicitDrafts = (results[3] as List<AttendanceCorrection>?) ?? [];
       final combinedDrafts = <AttendanceCorrection>[
@@ -169,16 +135,11 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
         return timeB.compareTo(timeA);
       });
 
-      _MyRequestsCache.contextData = results[0] as AttendanceContext?;
-      _MyRequestsCache.corrections = nonDrafts;
-      _MyRequestsCache.leaveTypes = results[2] as List<LeaveType>? ?? [];
-      _MyRequestsCache.drafts = uniqueDrafts.values.toList();
-
       setState(() {
-        _context = _MyRequestsCache.contextData;
-        _corrections = _MyRequestsCache.corrections!;
-        _leaveTypes = _MyRequestsCache.leaveTypes!;
-        _drafts = _MyRequestsCache.drafts!;
+        _context = results[0] as AttendanceContext?;
+        _corrections = nonDrafts;
+        _leaveTypes = results[2] as List<LeaveType>? ?? [];
+        _drafts = uniqueDrafts.values.toList();
         _isLoading = false;
       });
 
@@ -254,6 +215,11 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
+      floatingActionButton: AppCreateFab(
+        heroTag: 'my_requests_create_fab',
+        label: 'requests.form.create_new'.tr(),
+        onPressed: () => _openCorrectionFormDialog(),
+      ),
       appBar: AppBar(
         backgroundColor: const Color(0xFF0F172A), // Slate 900
         foregroundColor: Colors.white,
@@ -288,192 +254,23 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
     );
   }
 
-  List<AttendanceCorrection> get _monthScopedCorrections {
-    if (_showAllMonths) return _corrections;
-    final monthStart = DateTime(_selectedMonth.year, _selectedMonth.month, 1);
-    final monthEnd = DateTime(_selectedMonth.year, _selectedMonth.month + 1, 0, 23, 59, 59);
-    final prefix = '${_selectedMonth.year}-${_selectedMonth.month.toString().padLeft(2, '0')}';
-
-    return _corrections.where((c) {
-      final rawFrom = (c.fromDate != null && c.fromDate!.isNotEmpty)
-          ? c.fromDate!
-          : (c.requestDate.isNotEmpty ? c.requestDate : c.createdAt);
-      final rawTo = (c.toDate != null && c.toDate!.isNotEmpty) ? c.toDate! : rawFrom;
-
-      if (rawFrom.startsWith(prefix) || rawTo.startsWith(prefix) || c.createdAt.startsWith(prefix)) {
-        return true;
-      }
-      final dtFrom = DateTime.tryParse(rawFrom);
-      final dtTo = DateTime.tryParse(rawTo);
-      if (dtFrom != null && dtTo != null) {
-        return !dtTo.isBefore(monthStart) && !dtFrom.isAfter(monthEnd);
-      }
-      if (dtFrom != null) {
-        return dtFrom.year == _selectedMonth.year && dtFrom.month == _selectedMonth.month;
-      }
-      return false;
-    }).toList();
-  }
-
-  Widget _buildMonthFilterBar() {
-    final monthLabel = 'Tháng ${_selectedMonth.month.toString().padLeft(2, '0')}/${_selectedMonth.year}';
-    return Row(
-      children: [
-        Container(
-          height: 36,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: _showAllMonths ? const Color(0xFFE2E8F0) : const Color(0xFFBFDBFE),
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.chevron_left_rounded, size: 18, color: Color(0xFF475569)),
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                constraints: const BoxConstraints(minWidth: 30, minHeight: 34),
-                onPressed: () => setState(() {
-                  _showAllMonths = false;
-                  _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month - 1);
-                }),
-              ),
-              InkWell(
-                onTap: () => setState(() => _showAllMonths = false),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.calendar_today_outlined,
-                        size: 13,
-                        color: _showAllMonths ? const Color(0xFF64748B) : const Color(0xFF2563EB),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        monthLabel,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: _showAllMonths ? const Color(0xFF64748B) : const Color(0xFF0F172A),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF475569)),
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                constraints: const BoxConstraints(minWidth: 30, minHeight: 34),
-                onPressed: () => setState(() {
-                  _showAllMonths = false;
-                  _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month + 1);
-                }),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        InkWell(
-          onTap: () => setState(() => _showAllMonths = !_showAllMonths),
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: _showAllMonths ? const Color(0xFF0F172A) : Colors.white,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: _showAllMonths ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0),
-              ),
-            ),
-            child: Text(
-              'Tất cả tháng',
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: _showAllMonths ? Colors.white : const Color(0xFF334155),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildRequestsContent() {
-    final monthScoped = _monthScopedCorrections;
-    final pendingCount = monthScoped.where((c) => c.status == 'PENDING').length;
-    final approvedCount = monthScoped.where((c) => c.status == 'APPROVED').length;
-    final rejectedCount = monthScoped.where((c) => c.status == 'REJECTED' || c.status == 'CANCELLED').length;
-    final allCount = monthScoped.length;
+    final pendingCount = _corrections.where((c) => c.status == 'PENDING').length;
+    final approvedCount = _corrections.where((c) => c.status == 'APPROVED').length;
+    final rejectedCount = _corrections.where((c) => c.status == 'REJECTED' || c.status == 'CANCELLED').length;
+    final allCount = _corrections.length;
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 88),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Header & Quick Actions
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'my_requests.header_title'.tr(),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (HrmCapabilities.instance.canAny(const [
-                    'hrm.request.create.behalf',
-                    'hrm.request.create.behalf.all',
-                    'hrm.request.manage',
-                  ])) ...[
-                    OutlinedButton.icon(
-                      onPressed: () => ProxyRequestDialog.show(
-                        context,
-                        onSuccess: () => _loadAllRequestsData(silent: false),
-                      ),
-                      icon: const Icon(Icons.person_add_alt_1_outlined, size: 13),
-                      label: const Text('Tạo đơn hộ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF0F172A),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                  ],
-                  if (HrmCapabilities.instance.can('hrm.self.request'))
-                    ElevatedButton.icon(
-                      onPressed: () => _openCorrectionFormDialog(),
-                      icon: const Icon(Icons.add, size: 14),
-                      label: Text('requests.form.create_new'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        elevation: 0,
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                    ),
-                ],
-              ),
-            ],
+          // 1. Header
+          Text(
+            'my_requests.header_title'.tr(),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
           ),
-          const SizedBox(height: 10),
-          _buildMonthFilterBar(),
           const SizedBox(height: 12),
 
           // 3. Sub-Navigation Tabs Bar (Tạo đơn nhanh | Tất cả | Chờ duyệt | Đã duyệt | Từ chối)
@@ -563,7 +360,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             // SUB-TAB 1: TẤT CẢ (ALL REQUESTS)
             // ====================================================
             () {
-              final allList = monthScoped;
+              final allList = _corrections;
               final filtered = _filterCorrectionsList(allList);
 
               return Column(
@@ -587,7 +384,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             // SUB-TAB 2: CHỜ DUYỆT (PENDING REQUESTS)
             // ====================================================
             () {
-              final pendingList = monthScoped.where((c) => c.status == 'PENDING').toList();
+              final pendingList = _corrections.where((c) => c.status == 'PENDING').toList();
               final filtered = _filterCorrectionsList(pendingList);
 
               return Column(
@@ -611,7 +408,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             // SUB-TAB 3: ĐÃ DUYỆT (APPROVED REQUESTS)
             // ====================================================
             () {
-              final approvedList = monthScoped.where((c) => c.status == 'APPROVED').toList();
+              final approvedList = _corrections.where((c) => c.status == 'APPROVED').toList();
               final filtered = _filterCorrectionsList(approvedList);
 
               return Column(
@@ -635,7 +432,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             // SUB-TAB 4: TỪ CHỐI / HỦY (REJECTED / CANCELLED REQUESTS)
             // ====================================================
             () {
-              final rejectedList = monthScoped.where((c) => c.status == 'REJECTED' || c.status == 'CANCELLED').toList();
+              final rejectedList = _corrections.where((c) => c.status == 'REJECTED' || c.status == 'CANCELLED').toList();
               final filtered = _filterCorrectionsList(rejectedList);
 
               return Column(

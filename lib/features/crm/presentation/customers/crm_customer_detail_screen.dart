@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../../shared/widgets/app_create_fab.dart';
 import '../../data/customers/customers_repository.dart';
 import '../../domain/activities/crm_activity_models.dart';
 import '../../domain/customers/crm_customer_models.dart';
@@ -9,6 +10,7 @@ import '../common/crm_state_views.dart';
 import '../common/crm_ui.dart';
 import '../crm_nav.dart';
 import '../documents/crm_documents_panel.dart';
+import '../opportunities/sheets/crm_opportunity_form_sheet.dart';
 import '../utils/crm_scope.dart';
 import 'sheets/crm_customer_form_sheet.dart';
 import 'widgets/crm_customer_contacts_tab.dart';
@@ -33,6 +35,7 @@ class CrmCustomerDetailScreen extends StatefulWidget {
 class _CrmCustomerDetailScreenState extends State<CrmCustomerDetailScreen> {
   final GlobalKey<CrmActivityPanelState> _activities = GlobalKey<CrmActivityPanelState>();
   final GlobalKey<CrmDocumentsPanelState> _documents = GlobalKey<CrmDocumentsPanelState>();
+  final GlobalKey<CrmCustomerOpportunitiesTabState> _opportunities = GlobalKey<CrmCustomerOpportunitiesTabState>();
   CrmCustomerDetail? _customer;
   String? _error;
   bool _loading = false;
@@ -67,6 +70,20 @@ class _CrmCustomerDetailScreenState extends State<CrmCustomerDetailScreen> {
     _set(saved);
   }
 
+  Future<void> _createOpportunity(BuildContext tabContext, CrmCustomerDetail customer) async {
+    final saved = await showCrmOpportunityFormSheet(
+      context,
+      customerId: customer.id,
+      customerCode: customer.code,
+      customerName: customer.name,
+    );
+    if (!mounted || saved == null) return;
+    _opportunities.currentState?.reload();
+    if (tabContext.mounted) {
+      DefaultTabController.maybeOf(tabContext)?.animateTo(2);
+    }
+  }
+
   static const List<String> _tabs = ['info', 'contacts', 'opportunities', 'activities', 'documents', 'timeline'];
 
   @override
@@ -75,38 +92,47 @@ class _CrmCustomerDetailScreenState extends State<CrmCustomerDetailScreen> {
     final canWrite = CrmScope.instance.capabilities.canWrite;
     return DefaultTabController(
       length: _tabs.length,
-      child: Scaffold(
-        backgroundColor: CrmColors.bg,
-        appBar: crmAppBar(
-          context,
-          customer?.name ?? CrmView.customers.label,
-          subtitle: customer?.code,
-          actions: [
-            if (customer != null && canWrite)
-              TextButton(onPressed: () => _edit(customer), child: Text('crm.customers.detail.edit'.tr())),
-          ],
-          bottom: customer == null
-              ? null
-              : TabBar(
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  labelColor: CrmColors.primary,
-                  unselectedLabelColor: CrmColors.muted,
-                  indicatorColor: CrmColors.primary,
-                  tabs: [
-                    for (final tab in _tabs)
-                      Tab(
-                        text: tab == 'contacts'
-                            ? '${'crm.customers.detail.tab.$tab'.tr()} (${customer.contacts.length})'
-                            : 'crm.customers.detail.tab.$tab'.tr(),
-                      ),
-                  ],
-                ),
-        ),
-        body: CrmPageGuard(
-          view: CrmView.customers,
-          onAllowed: _load,
-          builder: (context, status) => _body(status.capabilities.canWrite),
+      child: Builder(
+        builder: (tabContext) => Scaffold(
+          backgroundColor: CrmColors.bg,
+          floatingActionButton: customer != null && canWrite
+              ? AppCreateFab(
+                  heroTag: 'crm_customer_detail_create_opp_fab',
+                  label: 'crm.customers.opportunities.add'.tr(),
+                  onPressed: () => _createOpportunity(tabContext, customer),
+                )
+              : null,
+          appBar: crmAppBar(
+            context,
+            customer?.name ?? CrmView.customers.label,
+            subtitle: customer?.code,
+            actions: [
+              if (customer != null && canWrite)
+                TextButton(onPressed: () => _edit(customer), child: Text('crm.customers.detail.edit'.tr())),
+            ],
+            bottom: customer == null
+                ? null
+                : TabBar(
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    labelColor: CrmColors.primary,
+                    unselectedLabelColor: CrmColors.muted,
+                    indicatorColor: CrmColors.primary,
+                    tabs: [
+                      for (final tab in _tabs)
+                        Tab(
+                          text: tab == 'contacts'
+                              ? '${'crm.customers.detail.tab.$tab'.tr()} (${customer.contacts.length})'
+                              : 'crm.customers.detail.tab.$tab'.tr(),
+                        ),
+                    ],
+                  ),
+          ),
+          body: CrmPageGuard(
+            view: CrmView.customers,
+            onAllowed: _load,
+            builder: (context, status) => _body(status.capabilities.canWrite),
+          ),
         ),
       ),
     );
@@ -120,7 +146,7 @@ class _CrmCustomerDetailScreenState extends State<CrmCustomerDetailScreen> {
     }
     Widget scroll(Widget child, {Future<void> Function()? refresh}) => RefreshIndicator(
       onRefresh: refresh ?? _load,
-      child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [child]),
+      child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 88), children: [child]),
     );
     return Column(
       children: [
@@ -141,7 +167,7 @@ class _CrmCustomerDetailScreenState extends State<CrmCustomerDetailScreen> {
             children: [
               scroll(CrmCustomerInfoTab(customer: customer, canWrite: canWrite, onSaved: _set)),
               scroll(CrmCustomerContactsTab(customer: customer, canWrite: canWrite, onChanged: _set)),
-              CrmCustomerOpportunitiesTab(customer: customer, canWrite: canWrite),
+              CrmCustomerOpportunitiesTab(key: _opportunities, customer: customer, canWrite: canWrite),
               // Kéo để làm mới ở tab Hoạt động / Tài liệu tải lại chính danh sách của tab.
               scroll(
                 CrmActivityPanel(

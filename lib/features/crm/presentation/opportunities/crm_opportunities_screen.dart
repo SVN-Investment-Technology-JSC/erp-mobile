@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/app_create_fab.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/opportunities/opportunities_repository.dart';
 import '../../domain/common/crm_directory_models.dart';
@@ -81,13 +82,7 @@ class _CrmOpportunitiesScreenState extends State<CrmOpportunitiesScreen> {
       floatingActionButton: ValueListenableBuilder(
         valueListenable: CrmScope.instance.status,
         builder: (context, status, _) => (status?.capabilities.canWrite ?? false)
-            ? FloatingActionButton.extended(
-                backgroundColor: CrmColors.primary,
-                foregroundColor: Colors.white,
-                onPressed: _create,
-                icon: const Icon(Icons.add_rounded),
-                label: Text('crm.opportunities.add'.tr()),
-              )
+            ? AppCreateFab(heroTag: 'crm_opportunities_fab', label: 'crm.opportunities.add'.tr(), onPressed: _create)
             : const SizedBox.shrink(),
       ),
       body: CrmPageGuard(
@@ -118,20 +113,55 @@ class _CrmOpportunitiesScreenState extends State<CrmOpportunitiesScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SegmentedButton<_Mode>(
-            showSelectedIcon: false,
-            style: SegmentedButton.styleFrom(
-              selectedBackgroundColor: CrmColors.primarySoft,
-              selectedForegroundColor: CrmColors.primary,
-              visualDensity: VisualDensity.compact,
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(10),
             ),
-            segments: [
-              ButtonSegment(value: _Mode.board, label: Text('crm.opportunities.mode.board'.tr())),
-              ButtonSegment(value: _Mode.table, label: Text('crm.opportunities.mode.table'.tr())),
-              ButtonSegment(value: _Mode.customers, label: Text('crm.opportunities.mode.customers'.tr())),
-            ],
-            selected: {_mode},
-            onSelectionChanged: (s) => setState(() => _mode = s.first),
+            child: Row(
+              children: [
+                for (final entry in const [
+                  (_Mode.board, 'crm.opportunities.mode.board'),
+                  (_Mode.table, 'crm.opportunities.mode.table'),
+                  (_Mode.customers, 'crm.opportunities.mode.customers'),
+                ])
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => _mode = entry.$1),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: _mode == entry.$1 ? Colors.white : Colors.transparent,
+                          borderRadius: BorderRadius.circular(8),
+                          boxShadow: _mode == entry.$1
+                              ? [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.06),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Text(
+                          entry.$2.tr(),
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: _mode == entry.$1 ? FontWeight.w700 : FontWeight.w500,
+                            color: _mode == entry.$1 ? CrmColors.primary : CrmColors.muted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           CrmSearchField(
