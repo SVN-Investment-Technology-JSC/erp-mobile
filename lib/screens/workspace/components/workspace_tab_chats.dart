@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../core/i18n/app_i18n.dart';
 import '../../../models/workspace_models.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../services/workspace_service.dart';
@@ -102,16 +101,20 @@ class _WorkspaceTabChatsViewState extends State<WorkspaceTabChatsView> {
         Container(
           width: double.infinity,
           color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-          child: SegmentedButton<_FeedMode>(
-            showSelectedIcon: false,
-            style: const ButtonStyle(visualDensity: VisualDensity.compact),
-            segments: [
-              ButtonSegment(value: _FeedMode.work, label: Text('workspace.chat_timeline.mode_work'.tr())),
-              ButtonSegment(value: _FeedMode.time, label: Text('workspace.chat_timeline.mode_time'.tr())),
-            ],
-            selected: {_mode},
-            onSelectionChanged: (s) => setState(() => _mode = s.first),
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
+          child: Container(
+            height: 32,
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Row(
+              children: [
+                _modePill(_FeedMode.work, 'Theo công việc'),
+                _modePill(_FeedMode.time, 'Theo thời gian'),
+              ],
+            ),
           ),
         ),
         Expanded(
@@ -137,6 +140,38 @@ class _WorkspaceTabChatsViewState extends State<WorkspaceTabChatsView> {
                 ),
         ),
       ],
+    );
+  }
+
+  Widget _modePill(_FeedMode mode, String label) {
+    final selected = _mode == mode;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          if (_mode != mode) setState(() => _mode = mode);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(7),
+            boxShadow: selected
+                ? const [BoxShadow(color: Color(0x120F172A), blurRadius: 3, offset: Offset(0, 1))]
+                : null,
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

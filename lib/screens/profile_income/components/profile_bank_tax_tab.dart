@@ -20,7 +20,7 @@ class BankTaxTabContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final userFullName = profile?['fullName']?.toString() ??
         profile?['full_name']?.toString() ??
-        'Nguyễn Trần Như Quỳnh';
+        '—';
 
     final bankName = profile?['bankName']?.toString() ?? profile?['bank_name']?.toString();
     final bankBranch = profile?['bankBranch']?.toString() ?? profile?['bank_branch']?.toString();

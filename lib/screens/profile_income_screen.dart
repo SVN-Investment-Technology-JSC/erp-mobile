@@ -13,6 +13,7 @@ import 'profile_income/components/profile_work_history_tab.dart';
 import 'profile_income/components/profile_bank_tax_tab.dart';
 import 'profile_income/components/profile_payslips_tab.dart';
 import '../core/i18n/app_i18n.dart';
+import '../core/permissions/hrm_permissions.dart';
 
 class ProfileIncomeScreen extends StatefulWidget {
   final int initialTabIndex;
@@ -90,7 +91,9 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
       final results = await Future.wait([
         _service.getMyProfile(),
         _service.getCareerHistory(),
-        _service.getMyPayslips(),
+        HrmCapabilities.instance.can('hrm.self.payslip')
+            ? _service.getMyPayslips()
+            : Future.value(<Map<String, dynamic>>[]),
         _service.getDependents(),
         _service.getCareerEvents(),
       ]);

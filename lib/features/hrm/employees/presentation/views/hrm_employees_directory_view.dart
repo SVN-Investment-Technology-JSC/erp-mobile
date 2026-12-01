@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../../../models/hrm_models.dart';
 import '../../../../../shared/widgets/empty_state_view.dart';
 import '../../../../../widgets/hrm_employee_action_modals.dart';
@@ -129,78 +130,93 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. Tab Pill Selector (Nhân viên vs Quyết định nhân sự - 1:1 Web)
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => setState(() => _employeeSubTab = 0),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(
-                          color: _employeeSubTab == 0 ? Colors.white : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                          boxShadow: _employeeSubTab == 0
-                              ? [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4, offset: const Offset(0, 1))]
-                              : null,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.people_outline, size: 16, color: _employeeSubTab == 0 ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
-                            const SizedBox(width: 6),
-                            Text(
-                              'hrm_ops.employees.tab.employees'.tr(args: {'count': _employees.length}),
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: _employeeSubTab == 0 ? FontWeight.bold : FontWeight.w500,
-                                color: _employeeSubTab == 0 ? const Color(0xFF2563EB) : const Color(0xFF64748B),
-                              ),
+            // 1. Tab Pill Selector (Nhân viên vs Quyết định nhân sự - phân quyền 1:1 Web)
+            Builder(builder: (_) {
+              final canEmp = HrmCapabilities.instance.tabAllowed('/employees', 'employees');
+              final canDec = HrmCapabilities.instance.tabAllowed('/employees', 'decisions');
+              if (!canEmp && canDec && _employeeSubTab == 0) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) setState(() => _employeeSubTab = 1);
+                });
+              } else if (canEmp && !canDec && _employeeSubTab == 1) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) setState(() => _employeeSubTab = 0);
+                });
+              }
+              return Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    if (canEmp)
+                      Expanded(
+                        child: InkWell(
+                          onTap: () => setState(() => _employeeSubTab = 0),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: BoxDecoration(
+                              color: _employeeSubTab == 0 ? Colors.white : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: _employeeSubTab == 0
+                                  ? [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4, offset: const Offset(0, 1))]
+                                  : null,
                             ),
-                          ],
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.people_outline, size: 16, color: _employeeSubTab == 0 ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'hrm_ops.employees.tab.employees'.tr(args: {'count': _employees.length}),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: _employeeSubTab == 0 ? FontWeight.bold : FontWeight.w500,
+                                    color: _employeeSubTab == 0 ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => setState(() => _employeeSubTab = 1),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(
-                          color: _employeeSubTab == 1 ? Colors.white : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                          boxShadow: _employeeSubTab == 1
-                              ? [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4, offset: const Offset(0, 1))]
-                              : null,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.description_outlined, size: 16, color: _employeeSubTab == 1 ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
-                            const SizedBox(width: 6),
-                            Text(
-                              'hrm_ops.employees.tab.decisions'.tr(),
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: _employeeSubTab == 1 ? FontWeight.bold : FontWeight.w500,
-                                color: _employeeSubTab == 1 ? const Color(0xFF2563EB) : const Color(0xFF64748B),
-                              ),
+                    if (canDec)
+                      Expanded(
+                        child: InkWell(
+                          onTap: () => setState(() => _employeeSubTab = 1),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: BoxDecoration(
+                              color: _employeeSubTab == 1 ? Colors.white : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: _employeeSubTab == 1
+                                  ? [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4, offset: const Offset(0, 1))]
+                                  : null,
                             ),
-                          ],
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.description_outlined, size: 16, color: _employeeSubTab == 1 ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'hrm_ops.employees.tab.decisions'.tr(),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: _employeeSubTab == 1 ? FontWeight.bold : FontWeight.w500,
+                                    color: _employeeSubTab == 1 ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+                  ],
+                ),
+              );
+            }),
             const SizedBox(height: 14),
 
             if (_employeeSubTab == 0) ...[
@@ -249,7 +265,7 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                     HrmMetricHeader(
                       totalEmployees: _employees.length,
                       probationCount: probationCount,
-                      totalPositions: _positions.isNotEmpty ? _positions.length : 41,
+                      totalPositions: _positions.length,
                       thirdTitle: 'hrm_ops.employees.metric.decision_title'.tr(),
                       thirdSubtitle: 'hrm_ops.employees.metric.decision_subtitle'.tr(),
                       thirdIcon: Icons.description_outlined,

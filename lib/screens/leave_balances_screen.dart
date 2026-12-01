@@ -13,6 +13,13 @@ import 'leave_balances/components/comp_off_classify_view.dart';
 import 'leave_balances/components/comp_off_action_bar.dart';
 
 class LeaveBalancesScreen extends StatefulWidget {
+  static final Map<int, List<HrmLeaveBalanceItem>> _balancesCache = {};
+  static List<HrmCompOffBalanceItem>? _compOffCache;
+  static void clearCache() {
+    _balancesCache.clear();
+    _compOffCache = null;
+  }
+
   const LeaveBalancesScreen({super.key});
 
   @override
@@ -59,15 +66,25 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
     super.initState();
     _adjYear = _selectedYear;
     _scrollController.addListener(_onScroll);
-    _loadData();
+    final cachedBalances = LeaveBalancesScreen._balancesCache[_selectedYear];
+    if (cachedBalances != null) {
+      _balances = cachedBalances;
+      _isLoading = false;
+    }
+    if (LeaveBalancesScreen._compOffCache != null) {
+      _compOffBalances = LeaveBalancesScreen._compOffCache!;
+    }
+    _loadData(silent: cachedBalances != null);
     _preloadCompOffCount();
   }
 
   void _preloadCompOffCount() {
     _hrmService.getCompOffBalances().then((raw) {
+      final parsed = raw.map((e) => HrmCompOffBalanceItem.fromJson(e)).toList();
+      LeaveBalancesScreen._compOffCache = parsed;
       if (mounted) {
         setState(() {
-          _compOffBalances = raw.map((e) => HrmCompOffBalanceItem.fromJson(e)).toList();
+          _compOffBalances = parsed;
         });
       }
     }).catchError((_) {});
@@ -101,12 +118,13 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
     super.dispose();
   }
 
-  Future<void> _loadData() async {
-    setState(() => _isLoading = true);
+  Future<void> _loadData({bool silent = false}) async {
+    if (!silent && mounted) setState(() => _isLoading = true);
     try {
       if (_activeTab == 0) {
         final raw = await _hrmService.getLeaveBalances(year: _selectedYear, annualOnly: true);
         final list = raw.map((e) => HrmLeaveBalanceItem.fromJson(e)).toList();
+        LeaveBalancesScreen._balancesCache[_selectedYear] = list;
         if (mounted) {
           setState(() {
             _balances = list;
@@ -117,6 +135,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
       } else if (_activeTab == 1) {
         final raw = await _hrmService.getCompOffBalances();
         final list = raw.map((e) => HrmCompOffBalanceItem.fromJson(e)).toList();
+        LeaveBalancesScreen._compOffCache = list;
         if (mounted) {
           setState(() {
             _compOffBalances = list;

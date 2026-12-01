@@ -1,31 +1,48 @@
 part of 'hrm_service.dart';
 
+HrmAttendanceMonitor _parseAttendanceMonitor(Map<String, dynamic> raw) {
+  return HrmAttendanceMonitor.fromJson(raw);
+}
+
+final Map<String, Future<HrmAttendanceMonitor?>> _inFlightAttendanceMonitor = {};
+
 extension HrmServiceLeaves on HrmService {
-  // 17. Attendance Monitor (GiÃ¡m sÃ¡t cháº¥m cÃ´ng theo ngÃ y)
+  // 17. Attendance Monitor (Giám sát chấm công theo ngày — 1 request duy nhất, chống gọi trùng, parse nền)
   Future<HrmAttendanceMonitor?> getAttendanceMonitor({String? date}) async {
+    final key = date ?? '';
+    final existing = _inFlightAttendanceMonitor[key];
+    if (existing != null) return existing;
+
+    final future = _fetchAttendanceMonitorOnce(date: date);
+    _inFlightAttendanceMonitor[key] = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_inFlightAttendanceMonitor[key], future)) {
+        _inFlightAttendanceMonitor.remove(key);
+      }
+    }
+  }
+
+  Future<HrmAttendanceMonitor?> _fetchAttendanceMonitorOnce({String? date}) async {
     try {
       final Map<String, dynamic> params = {};
       if (date != null && date.isNotEmpty) {
         params['date'] = date;
       }
-      final endpoints = [
-        '/api/hrm/v1/attendance-monitor',
+      final response = await _dio.get(
         '/hrm/v1/attendance-monitor',
-      ];
-      for (final ep in endpoints) {
-        try {
-          final response = await _dio.get(
-            ep,
-            queryParameters: params,
-            options: Options(validateStatus: (status) => status != null && status < 500),
-          );
-          if (response.statusCode == 200 && response.data != null) {
-            final raw = response.data['data'] ?? response.data;
-            if (raw is Map<String, dynamic>) {
-              return HrmAttendanceMonitor.fromJson(raw);
-            }
-          }
-        } catch (_) {}
+        queryParameters: params,
+        options: Options(
+          receiveTimeout: const Duration(seconds: 30),
+          validateStatus: (status) => status != null && status < 500,
+        ),
+      );
+      if (response.statusCode == 200 && response.data != null) {
+        final raw = response.data['data'] ?? response.data;
+        if (raw is Map<String, dynamic>) {
+          return await compute(_parseAttendanceMonitor, raw);
+        }
       }
     } catch (e, stack) {
       debugPrint('[HrmService] getAttendanceMonitor ERROR: $e\n$stack');
@@ -62,6 +79,43 @@ extension HrmServiceLeaves on HrmService {
       }
     }
     return [];
+  }
+
+  /// Điều chỉnh quỹ phép năm cho nhân sự (`POST /hrm/v1/leave-adjustments`, đồng bộ Web `hrm.leave.manage`)
+  Future<bool> adjustAnnualLeave({
+    required String employeeId,
+    required int year,
+    required double deltaDays,
+    required String reason,
+    String? leaveTypeId,
+  }) async {
+    final endpoints = [
+      '/api/hrm/v1/leave-adjustments',
+      '/hrm/v1/leave-adjustments',
+    ];
+    final payload = <String, dynamic>{
+      'employeeId': employeeId,
+      'year': year,
+      'daysAdjusted': deltaDays,
+      'reason': reason.trim(),
+      'operationId': 'mob-adj-$employeeId-$year-${DateTime.now().millisecondsSinceEpoch}',
+      if (leaveTypeId != null && leaveTypeId.isNotEmpty) 'leaveTypeId': leaveTypeId,
+    };
+    for (final ep in endpoints) {
+      try {
+        final res = await _dio.post(
+          ep,
+          data: payload,
+          options: Options(validateStatus: (s) => s != null && s < 500),
+        );
+        if (res.statusCode == 200 || res.statusCode == 201) {
+          return true;
+        }
+      } catch (e) {
+        debugPrint('[HrmService] adjustAnnualLeave error on $ep: $e');
+      }
+    }
+    return false;
   }
 
   /// Lấy danh sách số dư Quỹ nghỉ bù theo nhân viên (đồng bộ 1:1 với Web compOffApi.balances)

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/permissions/hrm_permissions.dart';
 import '../services/hrm_service.dart';
 
 class HrmEmployeeCustodySection extends StatefulWidget {
@@ -229,19 +230,20 @@ class _HrmEmployeeCustodySectionState extends State<HrmEmployeeCustodySection> {
                   ],
                 ),
               ),
-              ElevatedButton.icon(
-                onPressed: _showAssignModal,
-                icon: const Icon(Icons.add, size: 14),
-                label: const Text('Cấp tài sản', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  minimumSize: const Size(0, 28),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                  elevation: 0,
+              if (HrmCapabilities.instance.can('hrm.custody.manage'))
+                ElevatedButton.icon(
+                  onPressed: _showAssignModal,
+                  icon: const Icon(Icons.add, size: 14),
+                  label: const Text('Cấp tài sản', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF2563EB),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    minimumSize: const Size(0, 28),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                    elevation: 0,
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -317,11 +319,12 @@ class _HrmEmployeeCustodySectionState extends State<HrmEmployeeCustodySection> {
                           ],
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.undo_outlined, size: 18, color: Color(0xFFDC2626)),
-                        tooltip: 'Thu hồi',
-                        onPressed: () => _revokeAsset(code, name),
-                      ),
+                      if (HrmCapabilities.instance.can('hrm.custody.manage'))
+                        IconButton(
+                          icon: const Icon(Icons.undo_outlined, size: 18, color: Color(0xFFDC2626)),
+                          tooltip: 'Thu hồi',
+                          onPressed: () => _revokeAsset(code, name),
+                        ),
                     ],
                   ),
                 );

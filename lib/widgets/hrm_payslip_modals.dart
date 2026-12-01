@@ -203,10 +203,10 @@ class HrmPayslipModals {
                       onPressed: () {
                         PdfExportService.exportPayslipPdf(
                           payslip: item,
-                          employeeName: profile?['fullName'] ?? 'Nguyễn Trần Như Quỳnh',
-                          employeeCode: profile?['code'] ?? 'NV-2026',
-                          department: profile?['department'] ?? 'Phòng Kỹ thuật & Nghiên cứu',
-                          position: profile?['position'] ?? 'Chuyên viên Phân tích Dữ liệu',
+                          employeeName: profile?['fullName']?.toString() ?? '—',
+                          employeeCode: profile?['code']?.toString() ?? '—',
+                          department: profile?['department']?.toString() ?? '—',
+                          position: profile?['position']?.toString() ?? '—',
                         );
                       },
                       icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
@@ -247,7 +247,7 @@ class HrmPayslipModals {
     required Function(Map<String, String>) onSubmit,
   }) {
     String selectedField = 'Họ và tên';
-    final currentValCtrl = TextEditingController(text: profile?['fullName']?.toString() ?? 'Nguyễn Trần Như Quỳnh');
+    final currentValCtrl = TextEditingController(text: profile?['fullName']?.toString() ?? '');
     final newValCtrl = TextEditingController();
     final reasonCtrl = TextEditingController();
     bool isSubmitting = false;

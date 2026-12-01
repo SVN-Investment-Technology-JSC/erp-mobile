@@ -299,6 +299,38 @@ class HrmAttendanceService {
     return {'data': <HrmAttendanceDataRow>[], 'meta': {}, 'total': 0};
   }
 
+  /// Điều chỉnh số phút công thủ công cho 1 ngày (`POST /hrm/v1/timesheet-months/:month/adjust`, quyền `hrm.timesheet.adjust`)
+  Future<bool> adjustTimesheetDay({
+    required String monthKey,
+    required String employeeId,
+    required String workDate,
+    required int paidMinutes,
+    required String reason,
+  }) async {
+    final payload = {
+      'employeeId': employeeId,
+      'date': workDate,
+      'paidMinutes': paidMinutes,
+      'reason': reason.trim(),
+    };
+    for (final ep in [
+      '/hrm/v1/timesheet-months/$monthKey/adjust',
+      '/api/hrm/v1/timesheet-months/$monthKey/adjust',
+    ]) {
+      try {
+        final res = await _dio.post(
+          ep,
+          data: payload,
+          options: Options(validateStatus: (s) => s != null && s < 500),
+        );
+        if (res.statusCode == 200 || res.statusCode == 201) return true;
+      } catch (e) {
+        debugPrint('[HrmAttendanceService] adjustTimesheetDay error on $ep: $e');
+      }
+    }
+    return false;
+  }
+
   // 6.0.1 Get Attendance Events (Lượt quẹt gốc theo nhân viên và ngày 1:1 Web)
   Future<List<HrmAttendanceRawEvent>> getAttendanceEvents({
     required String employeeId,
@@ -655,7 +687,17 @@ class HrmAttendanceService {
   }
 
   // 6.8. Get Linkable Projects from Workspace (Dự án liên quan - Đồng bộ 1:1 với Web ESS loadLinkableProjects)
-  Future<List<ProjectItem>> getLinkableProjects() async {
+  static List<ProjectItem>? _cachedLinkableProjects;
+  static DateTime? _cachedLinkableProjectsAt;
+
+  Future<List<ProjectItem>> getLinkableProjects({bool forceRefresh = false}) async {
+    if (!forceRefresh &&
+        _cachedLinkableProjects != null &&
+        _cachedLinkableProjectsAt != null &&
+        DateTime.now().difference(_cachedLinkableProjectsAt!) < const Duration(minutes: 2)) {
+      return _cachedLinkableProjects!;
+    }
+
     final List<ProjectItem> allProjects = [];
     const maxPages = 20;
     const pageSize = 60;
@@ -669,18 +711,22 @@ class HrmAttendanceService {
             queryParameters: {
               'page': page,
               'pageSize': pageSize,
-              'archived': 'exclude',
             },
+            options: Options(validateStatus: (s) => s != null && s < 500),
           );
+          if (res.statusCode != 200 || res.data == null) break;
           final raw = res.data;
           final list = (raw is Map ? (raw['items'] ?? raw['data']) : raw) as List?;
           if (list == null || list.isEmpty) break;
 
-          final items = list.map((e) => ProjectItem.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+          final items = list
+              .whereType<Map>()
+              .map((e) => ProjectItem.fromJson(Map<String, dynamic>.from(e)))
+              .toList();
           allProjects.addAll(items);
 
           final total = raw is Map ? (raw['total'] is num ? (raw['total'] as num).toInt() : 0) : 0;
-          if (items.isEmpty || (total > 0 && allProjects.length >= total)) break;
+          if (items.length < pageSize || (total > 0 && allProjects.length >= total)) break;
         }
 
         if (allProjects.isNotEmpty) {
@@ -695,7 +741,7 @@ class HrmAttendanceService {
     if (allProjects.isEmpty) {
       try {
         final ws = WorkspaceService();
-        final list = await ws.getProjects(archived: 'exclude');
+        final list = await ws.getProjects();
         allProjects.addAll(list);
       } catch (e) {
         debugPrint('[HrmAttendanceService] WorkspaceService fallback error: $e');
@@ -710,11 +756,10 @@ class HrmAttendanceService {
     final candidateList = canSubmitList.isNotEmpty ? canSubmitList : allProjects;
 
     // Filter out completed and cancelled projects
-    final filtered = candidateList.where((p) => p.status != 'completed' && p.status != 'cancelled').toList();
-
-    // Sort alphabetically by code (matching Web left.code.localeCompare(right.code))
-    filtered.sort((a, b) => a.code.compareTo(b.code));
-
+    final filtered = candidateList.where((p) => p.status != 'completed' && p.status != 'cancelled').toList()
+      ..sort((a, b) => a.code.compareTo(b.code));
+    _cachedLinkableProjects = filtered;
+    _cachedLinkableProjectsAt = DateTime.now();
     return filtered;
   }
 
@@ -769,6 +814,7 @@ class HrmAttendanceService {
     String? vehicle,
     List<Map<String, dynamic>>? extraRanges,
     String? nextDayRest,
+    String? attachmentFileId,
   }) async {
     debugPrint('[HrmAttendanceService] createCorrection START: $reason, date: $requestDate, leaveTypeId: $leaveTypeId, duration: $duration, draftId: $draftId, requestKind: $requestKind, extraRanges: ${extraRanges?.length}, nextDayRest: $nextDayRest');
 
@@ -842,6 +888,8 @@ class HrmAttendanceService {
           'toAt': _ensureUtcIso(newCheckOutAt, toDateClean, '17:00:00'),
           'requestDate': requestDate,
           'request_date': requestDate,
+          if (attachmentFileId != null && attachmentFileId.isNotEmpty)
+            'attachmentFileId': attachmentFileId,
           if (extraRanges != null && extraRanges.isNotEmpty)
             'extraRanges': extraRanges.map((r) => {
               ...r,
@@ -921,6 +969,10 @@ class HrmAttendanceService {
             ],
             'reason': cleanReason.isNotEmpty ? cleanReason : reason,
             'description': cleanReason.isNotEmpty ? cleanReason : reason,
+            if (attachmentFileId != null && attachmentFileId.isNotEmpty) ...{
+              'attachmentFileId': attachmentFileId,
+              'attributes': {'attachmentFileId': attachmentFileId},
+            },
           },
         );
         if (response.statusCode == 200 || response.statusCode == 201) {
@@ -940,23 +992,33 @@ class HrmAttendanceService {
     if (requestType == 'OVERTIME') {
       try {
         final actualReasonId = reasonId ?? await _resolveReasonIdForKind('OVERTIME');
-        final otStartTime = newCheckInAt.contains('T')
-            ? newCheckInAt.split('T').last.substring(0, 5)
-            : '18:00';
-        final otEndTime = newCheckOutAt.contains('T')
-            ? newCheckOutAt.split('T').last.substring(0, 5)
-            : '21:00';
+        String extractVnHm(String raw, String fallback) {
+          if (!raw.contains('T')) return fallback;
+          final parsed = DateTime.tryParse(raw);
+          if (parsed != null) {
+            final vn = (parsed.isUtc || raw.endsWith('Z'))
+                ? parsed.add(const Duration(hours: 7))
+                : parsed;
+            return '${vn.hour.toString().padLeft(2, '0')}:${vn.minute.toString().padLeft(2, '0')}';
+          }
+          return raw.split('T').last.substring(0, 5);
+        }
+        final otStartTime = extractVnHm(newCheckInAt, '18:00');
+        final otEndTime = extractVnHm(newCheckOutAt, '21:00');
 
         int plannedMinutes = (duration * 60).round();
         if (plannedMinutes <= 0) {
           try {
             final sParts = otStartTime.split(':').map(int.parse).toList();
             final eParts = otEndTime.split(':').map(int.parse).toList();
-            plannedMinutes = (eParts[0] * 60 + eParts[1]) - (sParts[0] * 60 + sParts[1]);
+            final sMins = sParts[0] * 60 + sParts[1];
+            final eMins = eParts[0] * 60 + eParts[1];
+            plannedMinutes = eMins < sMins ? (24 * 60 - sMins) + eMins : eMins - sMins;
           } catch (_) {}
         }
         if (plannedMinutes <= 0) plannedMinutes = 180;
 
+        // Loại OT (ngày thường, đêm, cuối tuần, lễ) do máy chủ suy ra theo chính sách OT từ fromAt/toAt (1:1 với Web)
         final otRes = await _dio.post(
           '/hrm/v1/ot-requests',
           data: {
@@ -971,11 +1033,18 @@ class HrmAttendanceService {
             'fromAt': _ensureUtcIso(newCheckInAt, fromDateClean, '18:00:00'),
             'toAt': _ensureUtcIso(newCheckOutAt, toDateClean, '21:00:00'),
             'plannedMinutes': plannedMinutes,
-            'otType': 'REGULAR',
-            'isNightOt': false,
             'nextDayRest': nextDayRest ?? 'NONE',
             'reason': cleanReason.isNotEmpty ? cleanReason : reason,
             'description': cleanReason.isNotEmpty ? cleanReason : reason,
+            if (attachmentFileId != null && attachmentFileId.isNotEmpty)
+              'attachmentFileId': attachmentFileId,
+            'attributes': {
+              if (projectId != null && projectId.isNotEmpty) 'projectId': projectId,
+              if (projectCode != null && projectCode.isNotEmpty) 'projectCode': projectCode,
+              if (projectName != null && projectName.isNotEmpty) 'projectName': projectName,
+              if (attachmentFileId != null && attachmentFileId.isNotEmpty)
+                'attachmentFileId': attachmentFileId,
+            },
           },
         );
         if (otRes.statusCode == 200 || otRes.statusCode == 201) {
@@ -1022,10 +1091,15 @@ class HrmAttendanceService {
             'reason': cleanReason.isNotEmpty ? cleanReason : reason,
             'description': cleanReason.isNotEmpty ? cleanReason : reason,
             'attributes': {
+              if (projectId != null && projectId.isNotEmpty) 'projectId': projectId,
+              if (projectCode != null && projectCode.isNotEmpty) 'projectCode': projectCode,
+              if (projectName != null && projectName.isNotEmpty) 'projectName': projectName,
               if (workDepartment != null && workDepartment.trim().isNotEmpty)
                 'workDepartment': workDepartment.trim(),
               if (vehicle != null && vehicle.trim().isNotEmpty && vehicle != 'Không cần phương tiện')
                 'vehicle': vehicle.trim(),
+              if (attachmentFileId != null && attachmentFileId.isNotEmpty)
+                'attachmentFileId': attachmentFileId,
             },
           },
         );
@@ -1054,6 +1128,10 @@ class HrmAttendanceService {
             'numberOfInstallments': 1,
             'reason': cleanReason.isNotEmpty ? cleanReason : reason,
             'description': cleanReason.isNotEmpty ? cleanReason : reason,
+            if (attachmentFileId != null && attachmentFileId.isNotEmpty) ...{
+              'attachmentFileId': attachmentFileId,
+              'attributes': {'attachmentFileId': attachmentFileId},
+            },
           },
         );
         if (advRes.statusCode == 200 || advRes.statusCode == 201) {
@@ -1083,6 +1161,10 @@ class HrmAttendanceService {
             'toDate': toDateClean,
             'reason': cleanReason.isNotEmpty ? cleanReason : reason,
             'description': cleanReason.isNotEmpty ? cleanReason : reason,
+            if (attachmentFileId != null && attachmentFileId.isNotEmpty) ...{
+              'attachmentFileId': attachmentFileId,
+              'attributes': {'attachmentFileId': attachmentFileId},
+            },
           },
         );
         if (shiftRes.statusCode == 200 || shiftRes.statusCode == 201) {
@@ -1102,7 +1184,10 @@ class HrmAttendanceService {
   }
 
   // 8. Get Corrections & Requests (Synced from Web and Mobile for all 7 types)
-  Future<List<AttendanceCorrection>> getCorrections({String? status}) async {
+  Future<List<AttendanceCorrection>> getCorrections({
+    String? status,
+    bool selfOnly = false,
+  }) async {
     final List<AttendanceCorrection> remoteCorrections = [];
     debugPrint('[HrmAttendanceService] getCorrections START with status: $status');
 
@@ -1170,7 +1255,7 @@ class HrmAttendanceService {
       {'ep': '/hrm/v1/attendance-corrections', 'kind': 'correction', 'prefix': 'CORR-'},
       {'ep': '/hrm/v1/salary-advance-requests', 'kind': 'advance', 'prefix': 'ADV-'},
       {'ep': '/hrm/v1/profile-corrections', 'kind': 'profile_correction', 'prefix': 'PRO-'},
-      {'ep': '/hrm/v1/requests', 'kind': 'custom', 'prefix': 'REQ-'},
+      {'ep': '/hrm/v1/custom-requests', 'kind': 'custom', 'prefix': 'REQ-'},
     ];
 
     await Future.wait(endpointConfigs.map((cfg) async {
@@ -1182,6 +1267,7 @@ class HrmAttendanceService {
           ep,
           queryParameters: {
             if (status != null && status != 'ALL') 'status': status,
+            if (selfOnly) 'self': 'true',
           },
         );
         if (res.statusCode == 200 && res.data != null) {
@@ -1230,17 +1316,9 @@ class HrmAttendanceService {
     return remoteCorrections;
   }
 
-  // 7.5. Get Drafts (Bản nháp từ /hrm/v1/request-drafts)
+  // 7.5. Get Drafts (Bản nháp từ /hrm/v1/request-drafts — 1:1 với Backend hrm-operations.controller.ts)
   Future<List<AttendanceCorrection>> getDrafts({String? employeeId}) async {
     final List<AttendanceCorrection> drafts = [];
-    final endpoints = [
-      '/hrm/v1/request-drafts',
-      if (employeeId != null && employeeId.isNotEmpty) '/hrm/v1/request-drafts?employee_id=$employeeId',
-      '/hrm/v1/leave-requests?status=DRAFT',
-      '/hrm/v1/requests?status=DRAFT',
-      '/hrm/v1/attendance-corrections?status=DRAFT',
-    ];
-
     final kindNames = <String, String>{
       'leave': 'svc_hrm.kind_leave'.tr(),
       'ot': 'svc_hrm.kind_ot'.tr(),
@@ -1251,58 +1329,69 @@ class HrmAttendanceService {
       'profile_correction': 'svc_hrm.kind_profile_correction'.tr(),
     };
 
-    for (final ep in endpoints) {
-      try {
-        final res = await _dio.get(ep);
-        if (res.statusCode == 200 && res.data != null) {
-          final dynamic raw = res.data['data'] ?? res.data['items'] ?? res.data;
-          if (raw is List) {
-            for (final item in raw) {
-              if (item is Map<String, dynamic>) {
-                // If it's a request-draft format: { id, employeeId, kind, status, payload, updatedAt }
-                if (item.containsKey('payload') && item['payload'] is Map) {
-                  final payload = item['payload'] as Map<String, dynamic>;
-                  final kind = item['kind']?.toString() ?? 'leave';
-                  final typeName = kindNames[kind] ?? 'svc_hrm.kind_leave'.tr();
-                  final reason = payload['reason']?.toString() ?? payload['notes']?.toString() ?? payload['description']?.toString() ?? '123321';
-                  final rawDate = payload['fromDate']?.toString() ?? payload['workDate']?.toString() ?? payload['requestDate']?.toString() ?? item['updatedAt']?.toString() ?? DateTime.now().toIso8601String();
-                  final cleanDate = rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
-                  final rawFrom = payload['fromDate']?.toString() ?? cleanDate;
-                  final rawTo = payload['toDate']?.toString() ?? cleanDate;
-                  double? dur;
-                  if (payload['duration'] != null) {
-                    dur = double.tryParse(payload['duration'].toString());
-                  }
+    try {
+      final res = await _dio.get(
+        '/hrm/v1/request-drafts',
+        queryParameters: (employeeId != null && employeeId.isNotEmpty)
+            ? {'employee_id': employeeId}
+            : null,
+      );
+      if (res.statusCode == 200 && res.data != null) {
+        final dynamic raw = res.data['data'] ?? res.data['items'] ?? res.data;
+        if (raw is List) {
+          for (final item in raw) {
+            if (item is Map<String, dynamic>) {
+              if (item.containsKey('payload') && item['payload'] is Map) {
+                final payload = item['payload'] as Map<String, dynamic>;
+                final kind = item['kind']?.toString() ?? 'leave';
+                final typeName = kindNames[kind] ?? 'svc_hrm.kind_leave'.tr();
+                final reason = payload['reason']?.toString() ??
+                    payload['notes']?.toString() ??
+                    payload['description']?.toString() ??
+                    '';
+                final rawDate = payload['fromDate']?.toString() ??
+                    payload['workDate']?.toString() ??
+                    payload['requestDate']?.toString() ??
+                    item['updatedAt']?.toString() ??
+                    DateTime.now().toIso8601String();
+                final cleanDate = rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
+                final rawFrom = payload['fromDate']?.toString() ?? cleanDate;
+                final rawTo = payload['toDate']?.toString() ?? cleanDate;
+                double? dur;
+                if (payload['duration'] != null) {
+                  dur = double.tryParse(payload['duration'].toString());
+                }
 
-                  final draftObj = AttendanceCorrection(
-                    id: item['id']?.toString() ?? '',
-                    employeeId: item['employeeId']?.toString() ?? item['employee_id']?.toString() ?? '',
-                    attendanceId: payload['attendanceId']?.toString(),
-                    requestDate: cleanDate,
-                    fromDate: rawFrom.length >= 10 ? rawFrom.substring(0, 10) : rawFrom,
-                    toDate: rawTo.length >= 10 ? rawTo.substring(0, 10) : rawTo,
-                    reason: '[$typeName] $reason',
-                    duration: dur,
-                    leaveTypeName: typeName,
-                    status: 'DRAFT',
-                    createdAt: item['updatedAt']?.toString() ?? item['createdAt']?.toString() ?? DateTime.now().toIso8601String(),
-                  );
-                  if (draftObj.id.isNotEmpty && !drafts.any((d) => d.id == draftObj.id)) {
-                    drafts.add(draftObj);
-                  }
-                } else {
-                  final parsed = AttendanceCorrection.fromJson(item);
-                  if (parsed.id.isNotEmpty && !drafts.any((d) => d.id == parsed.id)) {
-                    drafts.add(parsed);
-                  }
+                final draftObj = AttendanceCorrection(
+                  id: item['id']?.toString() ?? '',
+                  employeeId: item['employeeId']?.toString() ?? item['employee_id']?.toString() ?? '',
+                  attendanceId: payload['attendanceId']?.toString(),
+                  requestDate: cleanDate,
+                  fromDate: rawFrom.length >= 10 ? rawFrom.substring(0, 10) : rawFrom,
+                  toDate: rawTo.length >= 10 ? rawTo.substring(0, 10) : rawTo,
+                  reason: reason.isNotEmpty ? '[$typeName] $reason' : '[$typeName]',
+                  duration: dur,
+                  leaveTypeName: typeName,
+                  status: 'DRAFT',
+                  createdAt: item['updatedAt']?.toString() ??
+                      item['createdAt']?.toString() ??
+                      DateTime.now().toIso8601String(),
+                );
+                if (draftObj.id.isNotEmpty && !drafts.any((d) => d.id == draftObj.id)) {
+                  drafts.add(draftObj);
+                }
+              } else {
+                final parsed = AttendanceCorrection.fromJson(item);
+                if (parsed.id.isNotEmpty && !drafts.any((d) => d.id == parsed.id)) {
+                  drafts.add(parsed);
                 }
               }
             }
           }
         }
-      } catch (e) {
-        debugPrint('[HrmAttendanceService] getDrafts from $ep error: $e');
       }
+    } catch (e) {
+      debugPrint('[HrmAttendanceService] getDrafts error: $e');
     }
     return drafts;
   }
@@ -1619,6 +1708,103 @@ class HrmAttendanceService {
     return null;
   }
 
+  static const int maxAttachmentBytes = 10 * 1024 * 1024;
+
+  static const Map<String, String> _attachmentContentTypes = {
+    'pdf': 'application/pdf',
+    'png': 'image/png',
+    'jpg': 'image/jpeg',
+    'jpeg': 'image/jpeg',
+    'jfif': 'image/jpeg',
+    'webp': 'image/webp',
+    'doc': 'application/msword',
+    'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'xls': 'application/vnd.ms-excel',
+    'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'txt': 'text/plain',
+  };
+
+  /// Tải tệp từ bytes lên kho đính kèm HRM (1:1 với Web `uploadHrmAttachment`):
+  /// POST /hrm/v1/attachments -> PUT presigned URL -> POST /hrm/v1/attachments/:id/complete.
+  Future<String> uploadHrmAttachmentBytes({
+    required Uint8List bytes,
+    required String fileName,
+    String? documentType,
+    String? employeeId,
+  }) async {
+    if (bytes.isEmpty) {
+      throw Exception('Tệp rỗng, vui lòng chọn tệp hợp lệ.');
+    }
+    if (bytes.length > maxAttachmentBytes) {
+      throw Exception('Tệp vượt quá dung lượng tối đa 10 MB.');
+    }
+
+    final dotIdx = fileName.lastIndexOf('.');
+    final ext = dotIdx >= 0 ? fileName.substring(dotIdx + 1).toLowerCase() : '';
+    final contentType = _attachmentContentTypes[ext] ?? 'application/octet-stream';
+
+    // Step 1: Create attachment record
+    final createRes = await _dio.post(
+      '/hrm/v1/attachments',
+      data: {
+        if (employeeId != null && employeeId.isNotEmpty && employeeId.length > 30) 'employeeId': employeeId,
+        'fileName': fileName,
+        'contentType': contentType,
+        'sizeBytes': bytes.length,
+        'documentType': ?documentType,
+      },
+      options: Options(validateStatus: (s) => s != null && s < 500),
+    );
+
+    if (createRes.statusCode != 200 && createRes.statusCode != 201) {
+      debugPrint('[HrmAttendanceService] Attachment create failed: ${createRes.data}');
+      throw Exception(ApiErrorHandler.parse(createRes.data, defaultMessage: 'Không khởi tạo được tệp đính kèm.'));
+    }
+
+    final attachData = createRes.data is Map ? (createRes.data['data'] ?? createRes.data) : null;
+    final attachmentId = attachData is Map ? attachData['id']?.toString() : null;
+    final uploadUrl = attachData is Map ? attachData['uploadUrl']?.toString() : null;
+    final resolvedContentType =
+        (attachData is Map ? attachData['contentType']?.toString() : null) ?? contentType;
+
+    if (attachmentId == null || attachmentId.isEmpty || uploadUrl == null || uploadUrl.isEmpty) {
+      throw Exception('Hệ thống không trả về đường dẫn tải tệp.');
+    }
+
+    // Step 2: PUT binary bytes to presigned URL
+    final putRes = await Dio(BaseOptions(
+      connectTimeout: const Duration(seconds: 15),
+      sendTimeout: const Duration(seconds: 60),
+      receiveTimeout: const Duration(seconds: 30),
+    )).put(
+      uploadUrl,
+      data: Stream.fromIterable([bytes]),
+      options: Options(
+        headers: {
+          'Content-Type': resolvedContentType,
+          'Content-Length': bytes.length,
+        },
+        validateStatus: (s) => s != null && s < 500,
+      ),
+    );
+
+    if (putRes.statusCode != 200 && putRes.statusCode != 204) {
+      debugPrint('[HrmAttendanceService] Attachment PUT failed: ${putRes.statusCode}');
+      throw Exception('Không tải được tệp lên kho lưu trữ.');
+    }
+
+    // Step 3: Complete attachment
+    final completeRes = await _dio.post(
+      '/hrm/v1/attachments/$attachmentId/complete',
+      options: Options(validateStatus: (s) => s != null && s < 500),
+    );
+    if (completeRes.statusCode != 200 && completeRes.statusCode != 201 && completeRes.statusCode != 204) {
+      debugPrint('[HrmAttendanceService] Attachment complete failed: ${completeRes.statusCode} ${completeRes.data}');
+      throw Exception('Không xác nhận được tệp đính kèm sau khi tải lên.');
+    }
+    return attachmentId;
+  }
+
   Future<String?> uploadHrmAttachment({
     required String filePath,
     required String fileName,
@@ -1629,67 +1815,16 @@ class HrmAttendanceService {
       final file = File(filePath);
       if (!await file.exists()) return null;
       final bytes = await file.readAsBytes();
-      final ext = fileName.split('.').last.toLowerCase();
-      String contentType = 'application/octet-stream';
-      if (ext == 'jpg' || ext == 'jpeg') {
-        contentType = 'image/jpeg';
-      } else if (ext == 'png') {
-        contentType = 'image/png';
-      } else if (ext == 'webp') {
-        contentType = 'image/webp';
-      } else if (ext == 'pdf') {
-        contentType = 'application/pdf';
-      }
-
-      // Step 1: Create attachment record
-      final createRes = await _dio.post(
-        '/hrm/v1/attachments',
-        data: {
-          if (employeeId != null && employeeId.isNotEmpty && employeeId.length > 30) 'employeeId': employeeId,
-          'fileName': fileName,
-          'contentType': contentType,
-          'sizeBytes': bytes.length,
-          'documentType': ?documentType,
-        },
-        options: Options(validateStatus: (s) => s != null && s < 500),
+      return await uploadHrmAttachmentBytes(
+        bytes: bytes,
+        fileName: fileName,
+        documentType: documentType,
+        employeeId: employeeId,
       );
-
-      if (createRes.statusCode != 200 && createRes.statusCode != 201) {
-        debugPrint('[HrmAttendanceService] Attachment create failed: ${createRes.data}');
-        return null;
-      }
-
-      final attachData = createRes.data['data'] ?? createRes.data;
-      final attachmentId = attachData['id']?.toString();
-      final uploadUrl = attachData['uploadUrl']?.toString();
-
-      if (attachmentId != null && uploadUrl != null) {
-        // Step 2: PUT binary bytes to presigned URL
-        final putRes = await Dio().put(
-          uploadUrl,
-          data: Stream.fromIterable([bytes]),
-          options: Options(
-            headers: {
-              'Content-Type': contentType,
-              'Content-Length': bytes.length,
-            },
-            validateStatus: (s) => s != null && s < 500,
-          ),
-        );
-
-        if (putRes.statusCode == 200 || putRes.statusCode == 204) {
-          // Step 3: Complete attachment
-          await _dio.post(
-            '/hrm/v1/attachments/$attachmentId/complete',
-            options: Options(validateStatus: (s) => s != null && s < 500),
-          );
-          return attachmentId;
-        }
-      }
     } catch (e) {
       debugPrint('[HrmAttendanceService] uploadHrmAttachment error: $e');
+      return null;
     }
-    return null;
   }
 
   Future<bool> submitProfileDocumentChanges({

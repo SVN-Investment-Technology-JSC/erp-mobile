@@ -170,9 +170,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
 
   bool _canPunch(AuthProvider auth, HrmCapabilities hrmCaps) {
     if (!_mod('hrm')) return false;
-    if (auth.isAdmin || auth.isTenantAdmin || auth.isPlatformAdmin) return true;
-    if (!hrmCaps.loaded || hrmCaps.actions.isEmpty) return true;
-    return hrmCaps.canPunch || hrmCaps.pageAllowed('/my-work');
+    return hrmCaps.loaded && hrmCaps.canPunch;
   }
 
   bool get _showOrg => false;
@@ -421,6 +419,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Tài khoản & Mật khẩu',
+                  'visible': _mod('hrm'),
                   'icon': Icons.manage_accounts_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_account.png',
                   'bg': const Color(0xFFF0FDF4), // Green 50

@@ -29,6 +29,9 @@ class ProcedureSearchFilterControls extends StatelessWidget {
   final String selectedSourceFilter;
   final ValueChanged<String> onSourceFilterChanged;
   final List<ProcedureInstance> instances;
+  final int historyCompletedCount;
+  final int historyCancelledCount;
+  final int historyTotalCount;
 
   const ProcedureSearchFilterControls({
     super.key,
@@ -41,6 +44,9 @@ class ProcedureSearchFilterControls extends StatelessWidget {
     required this.selectedSourceFilter,
     required this.onSourceFilterChanged,
     required this.instances,
+    this.historyCompletedCount = 0,
+    this.historyCancelledCount = 0,
+    this.historyTotalCount = 0,
   });
 
   @override
@@ -52,11 +58,11 @@ class ProcedureSearchFilterControls extends StatelessWidget {
         (i.isSlaWarning || i.isSlaBreached || i.slaStatus == 'AT_RISK' || i.slaStatus == 'BREACHED')).length;
     final watchingCount = instances.where((i) => i.status == 'running' && !i.isMyActive(currentUserId)).length;
     final myDoneCount = instances.where((i) => i.isMyDone(currentUserId)).length;
-    final completedCount = instances.where((i) => i.isCompleted).length;
+    final completedCount = instances.where((i) => i.isCompleted).length + historyCompletedCount;
     final rejectedCount = instances.where((i) => i.status == 'rejected').length;
-    final cancelledCount = instances.where((i) => i.status == 'cancelled').length;
+    final cancelledCount = instances.where((i) => i.status == 'cancelled').length + historyCancelledCount;
     final reversedCount = instances.where((i) => i.status == 'reversed').length;
-    final allCount = instances.length;
+    final allCount = instances.length + historyTotalCount;
 
     final tabs = [
       _TabDef(label: 'procedure.status.running'.tr(), value: 'RUNNING', count: myTurnCount),

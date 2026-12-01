@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/permissions/hrm_permissions.dart';
 import 'package:power_quality_analysis/models/hrm_models.dart';
 import 'package:power_quality_analysis/services/hrm_service.dart';
 
@@ -112,58 +113,83 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
             ),
             const SizedBox(height: 12),
 
-            // --- TOP ACTIONS BAR ---
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _showPayrollConfigBottomSheet,
-                    icon: const Icon(Icons.settings_outlined, size: 15, color: Color(0xFF334155)),
-                    label: Text(
-                      'hrm_ops.payroll.config_btn'.tr(),
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+            // --- TOP ACTIONS BAR (phân quyền 1:1 với Web) ---
+            Builder(builder: (_) {
+              final caps = HrmCapabilities.instance;
+              final canConfig = caps.canAny(const [
+                'hrm.payroll.configure',
+                'hrm.salary.read',
+                'hrm.salary.manage',
+              ]);
+              final canCreate = caps.can('hrm.payroll.calculate');
+              if (!canConfig && !canCreate) return const SizedBox.shrink();
+              return Row(
+                children: [
+                  if (canConfig)
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _showPayrollConfigBottomSheet,
+                        icon: const Icon(Icons.settings_outlined, size: 15, color: Color(0xFF334155)),
+                        label: Text(
+                          'hrm_ops.payroll.config_btn'.tr(),
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          backgroundColor: Colors.white,
+                        ),
+                      ),
                     ),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      backgroundColor: Colors.white,
+                  if (canConfig && canCreate) const SizedBox(width: 8),
+                  if (canCreate)
+                    ElevatedButton.icon(
+                      onPressed: _showCreatePayrollPeriodDialog,
+                      icon: const Icon(Icons.add, size: 16, color: Color(0xFF0F172A)),
+                      label: Text(
+                        'hrm_ops.payroll.create_period'.tr(),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFEAB308), // Web gold yellow
+                        foregroundColor: const Color(0xFF0F172A),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        elevation: 0,
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton.icon(
-                  onPressed: _showCreatePayrollPeriodDialog,
-                  icon: const Icon(Icons.add, size: 16, color: Color(0xFF0F172A)),
-                  label: Text(
-                    'hrm_ops.payroll.create_period'.tr(),
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFEAB308), // Web gold yellow
-                    foregroundColor: const Color(0xFF0F172A),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    elevation: 0,
-                  ),
-                ),
-              ],
-            ),
+                ],
+              );
+            }),
             const SizedBox(height: 14),
 
-            // --- SUB TABS: BẢNG LƯƠNG | ỨNG VÀ THU HỒI ---
-            Container(
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
-              ),
-              child: Row(
-                children: [
-                  _buildPayrollSubTabItem(0, 'hrm_ops.payroll.tab.payroll'.tr()),
-                  const SizedBox(width: 20),
-                  _buildPayrollSubTabItem(1, 'hrm_ops.payroll.tab.advances'.tr()),
-                ],
-              ),
-            ),
+            // --- SUB TABS: BẢNG LƯƠNG | ỨNG VÀ THU HỒI (phân quyền 1:1 Web) ---
+            Builder(builder: (_) {
+              final canRuns = HrmCapabilities.instance.tabAllowed('/payroll', 'runs');
+              final canAdv = HrmCapabilities.instance.tabAllowed('/payroll', 'advances');
+              if (!canRuns && canAdv && _payrollSubTab == 0) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) setState(() => _payrollSubTab = 1);
+                });
+              } else if (canRuns && !canAdv && _payrollSubTab == 1) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) setState(() => _payrollSubTab = 0);
+                });
+              }
+              return Container(
+                decoration: const BoxDecoration(
+                  border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                ),
+                child: Row(
+                  children: [
+                    if (canRuns) _buildPayrollSubTabItem(0, 'hrm_ops.payroll.tab.payroll'.tr()),
+                    if (canRuns && canAdv) const SizedBox(width: 20),
+                    if (canAdv) _buildPayrollSubTabItem(1, 'hrm_ops.payroll.tab.advances'.tr()),
+                  ],
+                ),
+              );
+            }),
             const SizedBox(height: 14),
 
             // --- TAB CONTENT ---
@@ -408,25 +434,27 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 18),
-                      ElevatedButton.icon(
-                        onPressed: _showCreatePayrollPeriodDialog,
-                        icon: const Icon(Icons.add, size: 16, color: Color(0xFF0F172A)),
-                        label: Text(
-                          'hrm_ops.payroll.empty.create_first'.tr(),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+                      if (HrmCapabilities.instance.can('hrm.payroll.calculate')) ...[
+                        const SizedBox(height: 18),
+                        ElevatedButton.icon(
+                          onPressed: _showCreatePayrollPeriodDialog,
+                          icon: const Icon(Icons.add, size: 16, color: Color(0xFF0F172A)),
+                          label: Text(
+                            'hrm_ops.payroll.empty.create_first'.tr(),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFEAB308),
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            elevation: 0,
                           ),
                         ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFEAB308),
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          elevation: 0,
-                        ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -881,11 +909,24 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                 child: Text('common.view_detail'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF334155))),
               ),
               const SizedBox(width: 6),
-              if (status == 'OPEN' || status == 'DRAFT')
+              if ((status == 'OPEN' || status == 'DRAFT') && HrmCapabilities.instance.can('hrm.payroll.calculate'))
                 ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
+                    final id = p['id']?.toString() ?? '';
+                    if (id.isEmpty) return;
+                    final ok = await widget.hrmService.calculatePayrollPeriod(id);
+                    if (!mounted) return;
+                    if (ok) await widget.onRefreshData();
+                    if (!mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('hrm_ops.payroll.period.calculating'.tr(args: {'code': p['code']}))),
+                      SnackBar(
+                        content: Text(
+                          ok
+                              ? 'hrm_ops.payroll.period.calculating'.tr(args: {'code': p['code'] ?? p['periodCode'] ?? ''})
+                              : 'Không thể tính lương cho kỳ này. Vui lòng thử lại.',
+                        ),
+                        backgroundColor: ok ? const Color(0xFF059669) : Colors.redAccent,
+                      ),
                     );
                   },
                   style: ElevatedButton.styleFrom(
@@ -895,13 +936,26 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     elevation: 0,
                   ),
-                  child: Text('hrm_ops.payroll.period.calc_btn'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  child: Text('hrm_ops.payroll.period.calc_btn'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                 ),
-              if (status == 'CALCULATED')
+              if (status == 'CALCULATED' && HrmCapabilities.instance.can('hrm.payroll.finalize'))
                 ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
+                    final id = p['id']?.toString() ?? '';
+                    if (id.isEmpty) return;
+                    final ok = await widget.hrmService.finalizePayrollPeriod(id);
+                    if (!mounted) return;
+                    if (ok) await widget.onRefreshData();
+                    if (!mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('hrm_ops.payroll.period.finalized'.tr(args: {'code': p['code']}))),
+                      SnackBar(
+                        content: Text(
+                          ok
+                              ? 'hrm_ops.payroll.period.finalized'.tr(args: {'code': p['code'] ?? p['periodCode'] ?? ''})
+                              : 'Không thể chốt lương cho kỳ này. Vui lòng thử lại.',
+                        ),
+                        backgroundColor: ok ? const Color(0xFF059669) : Colors.redAccent,
+                      ),
                     );
                   },
                   style: ElevatedButton.styleFrom(
@@ -911,7 +965,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     elevation: 0,
                   ),
-                  child: Text('hrm_ops.payroll.period.lock_btn'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  child: Text('hrm_ops.payroll.period.lock_btn'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                 ),
             ],
           ),
@@ -1208,25 +1262,19 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                                   }
 
                                   setModalState(() => isSubmitting = true);
-                                  final paymentDateStr =
-                                      '${paymentDate!.day.toString().padLeft(2, '0')}/${paymentDate!.month.toString().padLeft(2, '0')}/${paymentDate!.year}';
+                                  final paymentDateIso =
+                                      '${paymentDate!.year}-${paymentDate!.month.toString().padLeft(2, '0')}-${paymentDate!.day.toString().padLeft(2, '0')}';
 
                                   final payload = {
+                                    'periodCode': code,
                                     'code': code,
                                     'name': 'hrm_ops.payroll.create.default_name'.tr(args: {'code': code}),
-                                    'month': '2026-10',
-                                    'timesheetPeriod': selectedTimesheetName,
-                                    'paymentDate': paymentDateStr,
-                                    'status': 'OPEN',
-                                    'employeeCount': widget.employees.isNotEmpty ? widget.employees.length : 12,
-                                    'totalGross': 125000000.0,
-                                    'totalNet': 108500000.0,
+                                    'timesheetPeriodId': selectedTimesheetName,
+                                    'paymentDate': paymentDateIso,
                                   };
 
                                   final ok = await widget.hrmService.createPayrollPeriod(payload);
-                                  if (!ok) {
-                                    widget.payrollPeriods.insert(0, payload);
-                                  } else {
+                                  if (ok) {
                                     await widget.onRefreshData();
                                   }
 
@@ -1234,8 +1282,12 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                                   if (!mounted) return;
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text('hrm_ops.payroll.create.success'.tr(args: {'code': code})),
-                                      backgroundColor: const Color(0xFF059669),
+                                      content: Text(
+                                        ok
+                                            ? 'hrm_ops.payroll.create.success'.tr(args: {'code': code})
+                                            : 'Không thể tạo kỳ lương. Vui lòng kiểm tra lại kỳ công đã chốt.',
+                                      ),
+                                      backgroundColor: ok ? const Color(0xFF059669) : Colors.redAccent,
                                     ),
                                   );
                                 },

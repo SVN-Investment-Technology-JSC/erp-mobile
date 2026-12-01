@@ -528,7 +528,10 @@ class HrmCompOffLedgerItem {
       periodMonth: json['periodMonth']?.toString() ?? json['period_month']?.toString(),
       excessHours: json['excessHours'] != null ? HrmLeaveBalanceItem._toDouble(json['excessHours']) : null,
       reason: json['reason']?.toString(),
-      actorName: json['actorName']?.toString() ?? json['actor_name']?.toString() ?? json['createdByName']?.toString(),
+      actorName: json['actorLabel']?.toString() ??
+          json['actorName']?.toString() ??
+          json['actor_name']?.toString() ??
+          json['createdByName']?.toString(),
       actorEmail: json['actorEmail']?.toString() ?? json['actor_email']?.toString(),
     );
   }

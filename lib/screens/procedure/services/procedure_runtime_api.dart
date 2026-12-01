@@ -22,6 +22,45 @@ class ProcedureBulkActionResult {
   });
 }
 
+class ProcedureHistoryCounts {
+  final int completed;
+  final int cancelled;
+  final int total;
+
+  const ProcedureHistoryCounts({
+    this.completed = 0,
+    this.cancelled = 0,
+    this.total = 0,
+  });
+
+  factory ProcedureHistoryCounts.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return const ProcedureHistoryCounts();
+    return ProcedureHistoryCounts(
+      completed: int.tryParse(json['completed']?.toString() ?? '') ?? 0,
+      cancelled: int.tryParse(json['cancelled']?.toString() ?? '') ?? 0,
+      total: int.tryParse(json['total']?.toString() ?? '') ?? 0,
+    );
+  }
+}
+
+class ProcedureHistoryPage {
+  final List<ProcedureInstance> items;
+  final int total;
+  final int offset;
+  final int limit;
+  final ProcedureHistoryCounts counts;
+  final String? errorMessage;
+
+  const ProcedureHistoryPage({
+    this.items = const [],
+    this.total = 0,
+    this.offset = 0,
+    this.limit = 15,
+    this.counts = const ProcedureHistoryCounts(),
+    this.errorMessage,
+  });
+}
+
 /// API chuyên biệt cho các thao tác vận hành Procedure Engine (đồng bộ 1:1 với Web `procedure-api.ts`).
 class ProcedureRuntimeApi {
   static String _extractErrorMessage(Object error) {
@@ -287,6 +326,52 @@ class ProcedureRuntimeApi {
       return const ProcedureActionResult(errorMessage: 'Không thể huỷ đầu việc.');
     } catch (e) {
       return ProcedureActionResult(errorMessage: _extractErrorMessage(e));
+    }
+  }
+
+  /// Tải trang hồ sơ lịch sử 1Office (`GET /api/procedure/v1/history`) — server lọc và cắt trang (1:1 Web).
+  static Future<ProcedureHistoryPage> loadHistory(
+    Dio dio, {
+    String status = 'all',
+    String? q,
+    int offset = 0,
+    int limit = 15,
+    String sort = 'newest',
+  }) async {
+    try {
+      final params = <String, dynamic>{
+        'status': status,
+        'offset': offset,
+        'limit': limit,
+        'sort': sort,
+        if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
+      };
+      final res = await dio.get('/api/procedure/v1/history', queryParameters: params);
+      if (res.statusCode == 200 && res.data is Map) {
+        final raw = Map<String, dynamic>.from(res.data as Map);
+        final map = raw['data'] is Map ? Map<String, dynamic>.from(raw['data'] as Map) : raw;
+        final rawItems = (map['items'] as List<dynamic>? ?? []);
+        final items = <ProcedureInstance>[];
+        for (final entry in rawItems) {
+          if (entry is Map) {
+            try {
+              items.add(ProcedureInstance.fromJson(Map<String, dynamic>.from(entry)));
+            } catch (_) {}
+          }
+        }
+        return ProcedureHistoryPage(
+          items: items,
+          total: int.tryParse(map['total']?.toString() ?? '') ?? items.length,
+          offset: int.tryParse(map['offset']?.toString() ?? '') ?? offset,
+          limit: int.tryParse(map['limit']?.toString() ?? '') ?? limit,
+          counts: ProcedureHistoryCounts.fromJson(
+            map['counts'] is Map ? Map<String, dynamic>.from(map['counts'] as Map) : null,
+          ),
+        );
+      }
+      return ProcedureHistoryPage(offset: offset, limit: limit, errorMessage: 'Không tải được lịch sử 1Office.');
+    } catch (e) {
+      return ProcedureHistoryPage(offset: offset, limit: limit, errorMessage: _extractErrorMessage(e));
     }
   }
 }

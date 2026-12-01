@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/i18n/app_i18n.dart';
+import '../core/permissions/hrm_permissions.dart';
 import 'package:intl/intl.dart';
 import '../core/theme/app_colors.dart';
 import '../models/hrm_fleet_models.dart';
@@ -116,7 +117,9 @@ class _FleetScheduleScreenState extends State<FleetScheduleScreen> with SingleTi
         _service.getVehicles(),
         _service.getDrivers(),
         _service.getBookings(from: from, to: to),
-        _hrmService.getEmployees().catchError((_) => <HrmEmployeeItem>[]),
+        HrmCapabilities.instance.can('hrm.employee.read')
+            ? _hrmService.getEmployees().catchError((_) => <HrmEmployeeItem>[])
+            : Future.value(<HrmEmployeeItem>[]),
       ]);
 
       if (mounted) {
@@ -151,7 +154,7 @@ class _FleetScheduleScreenState extends State<FleetScheduleScreen> with SingleTi
           ),
         ),
         actions: [
-          if (_tabController.index == 1)
+          if (_tabController.index == 1 && HrmCapabilities.instance.can('hrm.fleet.manage'))
             Padding(
               padding: const EdgeInsets.only(right: 6),
               child: ElevatedButton.icon(
@@ -166,7 +169,7 @@ class _FleetScheduleScreenState extends State<FleetScheduleScreen> with SingleTi
                 ),
               ),
             )
-          else if (_tabController.index == 2)
+          else if (_tabController.index == 2 && HrmCapabilities.instance.can('hrm.fleet.manage'))
             Padding(
               padding: const EdgeInsets.only(right: 6),
               child: ElevatedButton.icon(
