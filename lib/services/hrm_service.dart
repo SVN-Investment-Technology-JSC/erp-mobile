@@ -56,7 +56,11 @@ class HrmService {
 
   // In-memory persistent caches for realistic state transitions
   List<HrmRequestItem>? _cachedRequests;
+  final Map<String, List<HrmRequestItem>> _cachedRequestsByMonth = {};
   List<HrmEmployeeItem>? _cachedEmployees;
+
+  List<HrmRequestItem>? getCachedRequestsForMonth(String monthKey) =>
+      _cachedRequestsByMonth[monthKey];
   List<HrmPayslipItem>? _cachedPayslips;
   List<HrmShift>? _cachedShifts;
   Map<String, dynamic>? _cachedTimeSettings;
@@ -130,8 +134,24 @@ class HrmService {
     HrmRequestType? type,
     bool forApproval = true,
     bool forceRefresh = false,
+    String? monthKey,
   }) async {
+    if (!forceRefresh && monthKey != null && monthKey.isNotEmpty) {
+      final cached = _cachedRequestsByMonth[monthKey];
+      if (cached != null) {
+        var filtered = List<HrmRequestItem>.from(cached);
+        if (status != null && status != 'ALL') {
+          filtered = filtered.where((r) => r.status.name.toUpperCase() == status.toUpperCase()).toList();
+        }
+        if (type != null) {
+          filtered = filtered.where((r) => r.type == type).toList();
+        }
+        return filtered;
+      }
+    }
+
     final List<HrmRequestItem> all = [];
+    final Set<String> seenIds = {};
 
     // Ensure employees are cached so we can map employeeId -> Name / Code / Dept
     final Map<String, HrmEmployeeItem> empMap = {};
@@ -143,62 +163,76 @@ class HrmService {
     } catch (_) {}
 
     // Web 1:1 - Approvals list always specifies ?forApproval=1 so the backend limits to user's approval scope
-    final q = forApproval ? '?forApproval=1' : '';
+    final params = <String>[
+      if (forApproval) 'forApproval=1',
+      if (monthKey != null && monthKey.isNotEmpty) 'month=$monthKey',
+    ];
+    final q = params.isEmpty ? '' : '?${params.join('&')}';
     final endpoints = [
       {'path': '/hrm/v1/leave-requests$q', 'type': HrmRequestType.leave},
       {'path': '/hrm/v1/ot-requests$q', 'type': HrmRequestType.overtime},
       {'path': '/hrm/v1/attendance-corrections$q', 'type': HrmRequestType.attendanceCorrection},
       {'path': '/hrm/v1/business-trip-requests$q', 'type': HrmRequestType.businessTrip},
-      {'path': '/hrm/v1/shift-change-requests$q', 'type': HrmRequestType.shiftChange},
-      {'path': '/hrm/v1/salary-advance-requests$q', 'type': HrmRequestType.advance},
-      {'path': '/hrm/v1/requests$q', 'type': null},
+      if (!forApproval) {'path': '/hrm/v1/shift-change-requests$q', 'type': HrmRequestType.shiftChange},
+      if (!forApproval) {'path': '/hrm/v1/salary-advance-requests$q', 'type': HrmRequestType.advance},
+      {'path': '/hrm/v1/custom-requests$q', 'type': null},
     ];
 
-    for (final ep in endpoints) {
-      try {
-        final path = ep['path'] as String;
-        final res = await _dio.get(path);
-        if (res.statusCode == 200 && res.data != null) {
-          final raw = res.data['data'] ?? res.data['items'] ?? res.data;
-          if (raw is List) {
-            for (final item in raw) {
-              if (item is Map<String, dynamic>) {
-                final id = item['id']?.toString() ?? '';
-                final rawStatus = item['status']?.toString().toUpperCase() ?? '';
+    final approversFuture = getDirectApprovers().catchError((_) => <String, String>{});
+    final endpointResponses = await Future.wait(
+      endpoints.map((ep) async {
+        try {
+          final res = await _dio.get(ep['path'] as String);
+          return (ep: ep, res: res);
+        } catch (_) {
+          return (ep: ep, res: null);
+        }
+      }),
+    );
 
-                // Web 1:1 - Đơn nhân viên đã rút/hủy (CANCELLED / DRAFT) không cần người quản lý xử lý: ẩn khỏi bảng Đơn từ cần xử lý
-                if (forApproval && (rawStatus == 'CANCELLED' || rawStatus == 'DRAFT')) {
+    for (final entry in endpointResponses) {
+      final res = entry.res;
+      final ep = entry.ep;
+      if (res != null && res.statusCode == 200 && res.data != null) {
+        final raw = res.data['data'] ?? res.data['items'] ?? res.data;
+        if (raw is List) {
+          for (final item in raw) {
+            if (item is Map<String, dynamic>) {
+              final id = item['id']?.toString() ?? '';
+              final rawStatus = item['status']?.toString().toUpperCase() ?? '';
+
+              // Web 1:1 - Đơn nhân viên đã rút/hủy (CANCELLED / DRAFT) không cần người quản lý xử lý
+              if (forApproval && (rawStatus == 'CANCELLED' || rawStatus == 'DRAFT')) {
+                continue;
+              }
+
+              // Đơn nghỉ nhiều khoản: không hiện khoản bổ sung thành dòng riêng
+              if (ep['type'] == HrmRequestType.leave) {
+                final grpId = item['groupId']?.toString() ?? item['group_id']?.toString();
+                if (grpId != null && grpId.isNotEmpty && grpId != id) {
                   continue;
                 }
-
-                // Đơn nghỉ nhiều khoản: không hiện khoản bổ sung thành dòng riêng (khớp 1:1 với Web isLeaveGroupFollower)
-                if (ep['type'] == HrmRequestType.leave) {
-                  final grpId = item['groupId']?.toString() ?? item['group_id']?.toString();
-                  if (grpId != null && grpId.isNotEmpty && grpId != id) {
-                    continue;
-                  }
-                }
-                if (id.isNotEmpty && !all.any((r) => r.id == id)) {
-                  final empId = item['employeeId']?.toString() ?? item['employee_id']?.toString() ?? '';
-                  final emp = empMap[empId];
-                  all.add(HrmRequestItem.fromJson(
-                    item,
-                    forcedType: ep['type'] as HrmRequestType?,
-                    employeeNameFallback: emp?.fullName,
-                    employeeCodeFallback: emp?.code,
-                    departmentFallback: emp?.department,
-                  ));
-                }
+              }
+              if (id.isNotEmpty && seenIds.add(id)) {
+                final empId = item['employeeId']?.toString() ?? item['employee_id']?.toString() ?? '';
+                final emp = empMap[empId];
+                all.add(HrmRequestItem.fromJson(
+                  item,
+                  forcedType: ep['type'] as HrmRequestType?,
+                  employeeNameFallback: emp?.fullName,
+                  employeeCodeFallback: emp?.code,
+                  departmentFallback: emp?.department,
+                ));
               }
             }
           }
         }
-      } catch (_) {}
+      }
     }
 
     // Fetch direct approvers to enrich pending requests
     try {
-      final approvers = await getDirectApprovers();
+      final approvers = await approversFuture;
       if (approvers.isNotEmpty) {
         for (var i = 0; i < all.length; i++) {
           final req = all[i];
@@ -215,13 +249,26 @@ class HrmService {
       }
     } catch (_) {}
 
-    if (all.isNotEmpty) {
-      _cachedRequests = all;
+    // Lọc đúng theo tháng nếu truyền monthKey (phòng trường hợp backend bỏ qua query ?month=)
+    List<HrmRequestItem> scoped = all;
+    if (monthKey != null && monthKey.isNotEmpty) {
+      final parts = monthKey.split('-');
+      final y = int.tryParse(parts.first) ?? DateTime.now().year;
+      final m = parts.length > 1 ? (int.tryParse(parts[1]) ?? DateTime.now().month) : DateTime.now().month;
+      final monthStart = DateTime(y, m, 1);
+      final monthEnd = DateTime(y, m + 1, 0, 23, 59, 59);
+      scoped = all.where((r) {
+        final s = r.startDate ?? r.requestDate;
+        final e = r.endDate ?? s;
+        return (!e.isBefore(monthStart) && !s.isAfter(monthEnd)) ||
+            (r.requestDate.year == y && r.requestDate.month == m);
+      }).toList();
+      _cachedRequestsByMonth[monthKey] = scoped;
     } else {
-      _cachedRequests ??= [];
+      _cachedRequests = all;
     }
 
-    var result = List<HrmRequestItem>.from(_cachedRequests!);
+    var result = List<HrmRequestItem>.from(scoped);
     if (status != null && status != 'ALL') {
       result = result.where((r) => r.status.name.toUpperCase() == status.toUpperCase()).toList();
     }
@@ -241,6 +288,7 @@ class HrmService {
     double? durationHours,
     double? amount,
     String? note,
+    String? employeeId,
   }) async {
     final payload = {
       'type': type.name.toUpperCase(),
@@ -248,6 +296,8 @@ class HrmService {
       'reason': reason,
       'start_date': startDate?.toIso8601String(),
       'end_date': endDate?.toIso8601String(),
+      if (employeeId != null && employeeId.isNotEmpty) 'employeeId': employeeId,
+      if (employeeId != null && employeeId.isNotEmpty) 'employee_id': employeeId,
       'duration_hours': durationHours,
       'amount': amount,
       'note': note,
@@ -266,17 +316,188 @@ class HrmService {
     throw Exception('svc_hrm.request_create_failed'.tr(args: {'code': response.statusCode}));
   }
 
+  String? _endpointSegmentForType(HrmRequestType? type) {
+    switch (type) {
+      case HrmRequestType.leave:
+        return 'leave-requests';
+      case HrmRequestType.overtime:
+        return 'ot-requests';
+      case HrmRequestType.attendanceCorrection:
+        return 'attendance-corrections';
+      case HrmRequestType.businessTrip:
+        return 'business-trip-requests';
+      case HrmRequestType.shiftChange:
+        return 'shift-change-requests';
+      case HrmRequestType.advance:
+        return 'salary-advance-requests';
+      case null:
+        return null;
+    }
+  }
+
+  String _apiKindForType(HrmRequestType? type) {
+    switch (type) {
+      case HrmRequestType.leave:
+        return 'leave';
+      case HrmRequestType.overtime:
+        return 'ot';
+      case HrmRequestType.attendanceCorrection:
+        return 'correction';
+      case HrmRequestType.businessTrip:
+        return 'business_trip';
+      case HrmRequestType.shiftChange:
+        return 'shift_change';
+      case HrmRequestType.advance:
+        return 'advance';
+      case null:
+        return 'custom';
+    }
+  }
+
+  /// Thực thi thao tác duyệt/từ chối qua Procedure Engine (`POST /hrm/v1/requests/:kind/:id/actions`)
+  Future<bool> executeProcedureRequestAction({
+    required HrmRequestType? type,
+    required String id,
+    required String action, // 'approve' | 'reject'
+    String? note,
+  }) async {
+    final kind = _apiKindForType(type);
+    final payload = <String, dynamic>{
+      'action': action,
+      'idempotencyKey': 'mob-$kind-$id-$action-${DateTime.now().millisecondsSinceEpoch}',
+      if (note != null && note.trim().isNotEmpty) 'comment': note.trim(),
+    };
+    for (final ep in ['/hrm/v1/requests/$kind/$id/actions', '/api/hrm/v1/requests/$kind/$id/actions']) {
+      try {
+        final res = await _dio.post(
+          ep,
+          data: payload,
+          options: Options(validateStatus: (s) => s != null && s < 500),
+        );
+        if (res.statusCode == 200 || res.statusCode == 201) return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  /// Hủy hiệu lực đơn đã duyệt (`POST /hrm/v1/requests/:kind/:id/reverse`)
+  Future<bool> reverseApprovedRequest({
+    required HrmRequestType? type,
+    required String id,
+    required String reason,
+    String? expectedUpdatedAt,
+  }) async {
+    final kind = _apiKindForType(type);
+    final payload = <String, dynamic>{
+      'reason': reason.trim(),
+      if (expectedUpdatedAt != null && expectedUpdatedAt.isNotEmpty)
+        'expectedUpdatedAt': expectedUpdatedAt,
+    };
+    for (final ep in ['/hrm/v1/requests/$kind/$id/reverse', '/api/hrm/v1/requests/$kind/$id/reverse']) {
+      try {
+        final res = await _dio.post(
+          ep,
+          data: payload,
+          options: Options(validateStatus: (s) => s != null && s < 500),
+        );
+        if (res.statusCode == 200 || res.statusCode == 201) return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  /// Tính lương cho 1 kỳ lương (tạo run nếu chưa có rồi gọi `/payroll-runs/:runId/calculate`)
+  Future<bool> calculatePayrollPeriod(String periodId) async {
+    try {
+      String? runId;
+      for (final ep in ['/hrm/v1/payroll-periods/$periodId/runs', '/api/hrm/v1/payroll-periods/$periodId/runs']) {
+        try {
+          final res = await _dio.post(ep, data: const {}, options: Options(validateStatus: (s) => s != null && s < 500));
+          if (res.statusCode == 200 || res.statusCode == 201) {
+            final data = res.data is Map ? (res.data['data'] ?? res.data) : null;
+            runId = data is Map ? data['id']?.toString() : null;
+            break;
+          }
+        } catch (_) {}
+      }
+      if (runId == null || runId.isEmpty) return false;
+      for (final ep in ['/hrm/v1/payroll-runs/$runId/calculate', '/api/hrm/v1/payroll-runs/$runId/calculate']) {
+        try {
+          final res = await _dio.post(ep, data: const {}, options: Options(validateStatus: (s) => s != null && s < 500));
+          if (res.statusCode == 200 || res.statusCode == 201) return true;
+        } catch (_) {}
+      }
+    } catch (e) {
+      debugPrint('[HrmService] calculatePayrollPeriod error: $e');
+    }
+    return false;
+  }
+
+  /// Chốt lương cho 1 kỳ lương (tìm run gần nhất rồi gọi `/payroll-runs/:runId/finalize`)
+  Future<bool> finalizePayrollPeriod(String periodId) async {
+    try {
+      String? runId;
+      for (final ep in ['/hrm/v1/payroll-periods/$periodId/runs', '/api/hrm/v1/payroll-periods/$periodId/runs']) {
+        try {
+          final res = await _dio.get(ep, options: Options(validateStatus: (s) => s != null && s < 500));
+          if (res.statusCode == 200 && res.data != null) {
+            final raw = res.data is Map ? (res.data['data'] ?? res.data['items'] ?? res.data) : res.data;
+            if (raw is List && raw.isNotEmpty && raw.first is Map) {
+              runId = raw.first['id']?.toString();
+              break;
+            }
+          }
+        } catch (_) {}
+      }
+      if (runId == null || runId.isEmpty) return false;
+      for (final ep in ['/hrm/v1/payroll-runs/$runId/finalize', '/api/hrm/v1/payroll-runs/$runId/finalize']) {
+        try {
+          final res = await _dio.post(ep, data: const {}, options: Options(validateStatus: (s) => s != null && s < 500));
+          if (res.statusCode == 200 || res.statusCode == 201) return true;
+        } catch (_) {}
+      }
+    } catch (e) {
+      debugPrint('[HrmService] finalizePayrollPeriod error: $e');
+    }
+    return false;
+  }
+
+  /// Lấy danh sách nhân sự rút gọn (`/hrm/v1/employee-options`) cho Tạo đơn hộ & Lịch xe
+  Future<List<Map<String, String>>> getEmployeeOptions() async {
+    for (final ep in ['/hrm/v1/employee-options?page=1&page_size=200', '/api/hrm/v1/employee-options?page=1&page_size=200']) {
+      try {
+        final res = await _dio.get(ep, options: Options(validateStatus: (s) => s != null && s < 500));
+        if (res.statusCode == 200 && res.data != null) {
+          final raw = res.data is Map ? (res.data['data'] ?? res.data['items'] ?? res.data) : res.data;
+          if (raw is List) {
+            return raw.whereType<Map>().map((e) {
+              return {
+                'id': (e['id'] ?? e['employeeId'] ?? '').toString(),
+                'code': (e['employeeCode'] ?? e['code'] ?? '').toString(),
+                'name': (e['fullName'] ?? e['name'] ?? '').toString(),
+                'dept': (e['departmentName'] ?? e['department'] ?? '').toString(),
+              };
+            }).where((e) => e['id']!.isNotEmpty && e['name']!.isNotEmpty).toList();
+          }
+        }
+      } catch (_) {}
+    }
+    return [];
+  }
+
   // 4. Approve Request
-  Future<bool> approveRequest(String id, {String? note}) async {
-    final endpoints = [
+  Future<bool> approveRequest(String id, {String? note, HrmRequestType? type}) async {
+    final preferred = _endpointSegmentForType(type);
+    final endpoints = <String>{
+      if (preferred != null) '/hrm/v1/$preferred/$id/approve',
       '/hrm/v1/leave-requests/$id/approve',
       '/hrm/v1/ot-requests/$id/approve',
       '/hrm/v1/attendance-corrections/$id/approve',
       '/hrm/v1/business-trip-requests/$id/approve',
+      '/hrm/v1/custom-requests/$id/approve',
       '/hrm/v1/shift-change-requests/$id/approve',
       '/hrm/v1/salary-advance-requests/$id/approve',
-      '/hrm/v1/requests/$id/approve',
-    ];
+    };
     for (final ep in endpoints) {
       try {
         final res = await _dio.post(ep, data: {'note': note ?? ''});
@@ -289,16 +510,18 @@ class HrmService {
   }
 
   // 5. Reject Request (Äá»“ng bá»™ React: cho phÃ©p bá» trá»‘ng lÃ½ do tá»« chá»‘i)
-  Future<bool> rejectRequest(String id, {String? reason}) async {
-    final endpoints = [
+  Future<bool> rejectRequest(String id, {String? reason, HrmRequestType? type}) async {
+    final preferred = _endpointSegmentForType(type);
+    final endpoints = <String>{
+      if (preferred != null) '/hrm/v1/$preferred/$id/reject',
       '/hrm/v1/leave-requests/$id/reject',
       '/hrm/v1/ot-requests/$id/reject',
       '/hrm/v1/attendance-corrections/$id/reject',
       '/hrm/v1/business-trip-requests/$id/reject',
+      '/hrm/v1/custom-requests/$id/reject',
       '/hrm/v1/shift-change-requests/$id/reject',
       '/hrm/v1/salary-advance-requests/$id/reject',
-      '/hrm/v1/requests/$id/reject',
-    ];
+    };
     final payload = (reason != null && reason.trim().isNotEmpty) ? {'reason': reason.trim()} : <String, dynamic>{};
     for (final ep in endpoints) {
       try {
@@ -462,13 +685,7 @@ class HrmService {
     } catch (e) {
       debugPrint('[HrmService] getSalaryGradeSteps error: $e');
     }
-    return [
-      HrmSalaryGradeStep(id: '$gradeId-step-1', salaryGradeId: gradeId, stepNo: 1, baseSalary: 10000000),
-      HrmSalaryGradeStep(id: '$gradeId-step-2', salaryGradeId: gradeId, stepNo: 2, baseSalary: 12500000),
-      HrmSalaryGradeStep(id: '$gradeId-step-3', salaryGradeId: gradeId, stepNo: 3, baseSalary: 15000000),
-      HrmSalaryGradeStep(id: '$gradeId-step-4', salaryGradeId: gradeId, stepNo: 4, baseSalary: 18000000),
-      HrmSalaryGradeStep(id: '$gradeId-step-5', salaryGradeId: gradeId, stepNo: 5, baseSalary: 22000000),
-    ];
+    return [];
   }
 
   Future<Map<String, dynamic>?> getAppointmentContext(String employeeId) async {

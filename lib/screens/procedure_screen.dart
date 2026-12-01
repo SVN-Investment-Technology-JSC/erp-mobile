@@ -41,6 +41,28 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
   final Set<String> _selectedIds = {};
   bool _isBusyAction = false;
   Timer? _liveRefreshTimer;
+  Timer? _historySearchDebounce;
+
+  // Phân trang 15 mục/trang + Lịch sử 1Office (GET /api/procedure/v1/history)
+  static const int _pageSize = 15;
+  int _nativePage = 0;
+  int _historyPage = 0;
+  bool _historyLoading = false;
+  ProcedureHistoryPage _historyData = const ProcedureHistoryPage();
+  ProcedureHistoryCounts _historyCounts = const ProcedureHistoryCounts();
+
+  String? get _historyStatusParam {
+    switch (_selectedStatusFilter) {
+      case 'COMPLETED':
+        return 'completed';
+      case 'CANCELLED':
+        return 'cancelled';
+      case 'ALL':
+        return 'all';
+      default:
+        return null;
+    }
+  }
 
   @override
   void initState() {
@@ -54,6 +76,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
   @override
   void dispose() {
     _liveRefreshTimer?.cancel();
+    _historySearchDebounce?.cancel();
     super.dispose();
   }
 
@@ -149,11 +172,27 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     try {
-      final ws = await _service.getProcedureWorkspace();
+      final histStatus = _historyStatusParam ?? 'all';
+      final results = await Future.wait([
+        _service.getProcedureWorkspace(),
+        ProcedureRuntimeApi.loadHistory(
+          _service.dio,
+          status: histStatus,
+          q: _historyStatusParam != null ? _searchQuery : null,
+          offset: _historyStatusParam != null ? _historyPage * _pageSize : 0,
+          limit: _historyStatusParam != null ? _pageSize : 1,
+        ),
+      ]);
+      final ws = results[0] as ProcedureWorkspaceData;
+      final hist = results[1] as ProcedureHistoryPage;
       if (mounted) {
         setState(() {
           _instances = ws.instances;
           _definitions = ws.definitions;
+          _historyCounts = hist.counts;
+          if (_historyStatusParam != null) {
+            _historyData = hist;
+          }
           final validDefs = _definitions.where((d) => d.steps.isNotEmpty).toList();
           if (_selectedDefinitionId == null ||
               !validDefs.any((d) => d.id == _selectedDefinitionId)) {
@@ -167,6 +206,27 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  Future<void> _loadHistoryPage({bool resetPage = false}) async {
+    final status = _historyStatusParam;
+    if (status == null) return;
+    if (resetPage) _historyPage = 0;
+    if (mounted) setState(() => _historyLoading = true);
+    final page = await ProcedureRuntimeApi.loadHistory(
+      _service.dio,
+      status: status,
+      q: _searchQuery,
+      offset: _historyPage * _pageSize,
+      limit: _pageSize,
+    );
+    if (!mounted) return;
+    if (_historyStatusParam != status) return;
+    setState(() {
+      _historyData = page;
+      _historyCounts = page.counts;
+      _historyLoading = false;
+    });
   }
 
   List<ProcedureInstance> get _filteredList {
@@ -404,6 +464,15 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
   // ==========================================
   Widget _buildInstancesContent() {
     final items = _filteredList;
+    final totalNativePages = (items.length / _pageSize).ceil();
+    final safeNativePage = totalNativePages == 0 ? 0 : _nativePage.clamp(0, totalNativePages - 1);
+    final startIdx = safeNativePage * _pageSize;
+    final endIdx = (startIdx + _pageSize).clamp(0, items.length);
+    final pagedItems = items.isEmpty ? const <ProcedureInstance>[] : items.sublist(startIdx, endIdx);
+
+    final showHistory = _historyStatusParam != null;
+    final hasHistoryRecords = showHistory && (_historyLoading || _historyData.total > 0 || _historyData.items.isNotEmpty);
+    final displayTotalCount = items.length + (showHistory ? _historyData.total : 0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,17 +480,45 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
         // Controls (Tìm kiếm + Bộ lọc Tabs & Dropdowns đồng bộ Web)
         ProcedureSearchFilterControls(
           searchQuery: _searchQuery,
-          onSearchChanged: (val) => setState(() => _searchQuery = val),
+          onSearchChanged: (val) {
+            setState(() {
+              _searchQuery = val;
+              _nativePage = 0;
+              _historyPage = 0;
+            });
+            if (_historyStatusParam != null) {
+              _historySearchDebounce?.cancel();
+              _historySearchDebounce = Timer(const Duration(milliseconds: 300), () {
+                if (mounted) _loadHistoryPage(resetPage: true);
+              });
+            }
+          },
           selectedStatusFilter: _selectedStatusFilter,
-          onStatusFilterChanged: (filter) => setState(() {
-            _selectedStatusFilter = filter;
-            _selectedIds.clear();
-          }),
+          onStatusFilterChanged: (filter) {
+            setState(() {
+              _selectedStatusFilter = filter;
+              _selectedIds.clear();
+              _nativePage = 0;
+              _historyPage = 0;
+            });
+            if (_historyStatusParam != null) {
+              _loadHistoryPage(resetPage: true);
+            }
+          },
           selectedSlaFilter: _selectedSlaFilter,
-          onSlaFilterChanged: (filter) => setState(() => _selectedSlaFilter = filter),
+          onSlaFilterChanged: (filter) => setState(() {
+            _selectedSlaFilter = filter;
+            _nativePage = 0;
+          }),
           selectedSourceFilter: _selectedSourceFilter,
-          onSourceFilterChanged: (filter) => setState(() => _selectedSourceFilter = filter),
+          onSourceFilterChanged: (filter) => setState(() {
+            _selectedSourceFilter = filter;
+            _nativePage = 0;
+          }),
           instances: _instances,
+          historyCompletedCount: _historyCounts.completed,
+          historyCancelledCount: _historyCounts.cancelled,
+          historyTotalCount: _historyCounts.total,
         ),
         const SizedBox(height: 10),
 
@@ -479,7 +576,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
               ),
             const Spacer(),
             Text(
-              '${items.length}',
+              '$displayTotalCount',
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
             ),
           ],
@@ -530,21 +627,159 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
         ],
         const SizedBox(height: 12),
 
-        // Danh sách thẻ hồ sơ (có hoặc không có gom nhóm theo Dự án)
-        if (items.isEmpty)
+        // Danh sách thẻ hồ sơ (phân trang 15 mục/trang)
+        if (items.isEmpty && !hasHistoryRecords)
           const ProcedureEmptyState()
-        else if (_groupByProject)
-          _buildGroupedByProjectList(items)
-        else
+        else if (items.isNotEmpty) ...[
+          if (_groupByProject)
+            _buildGroupedByProjectList(pagedItems)
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: pagedItems.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (context, index) => _buildInstanceCard(pagedItems[index]),
+            ),
+          if (items.length > _pageSize) ...[
+            const SizedBox(height: 12),
+            _buildPaginationBar(
+              currentPage: safeNativePage,
+              totalItems: items.length,
+              pageSize: _pageSize,
+              onPageChanged: (p) => setState(() => _nativePage = p),
+            ),
+          ],
+        ],
+
+        // Khối hồ sơ lịch sử 1Office (server cắt trang 15 mục/trang — 1:1 Web `HistorySection`)
+        if (hasHistoryRecords) ...[
+          if (items.isNotEmpty) const SizedBox(height: 18),
+          _buildOneOfficeHistorySection(),
+        ],
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
+  Widget _buildOneOfficeHistorySection() {
+    final total = _historyData.total;
+    final items = _historyData.items;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            children: [
+              const Icon(Icons.history_rounded, size: 16, color: Color(0xFF475569)),
+              const SizedBox(width: 6),
+              Text(
+                '$total hồ sơ lịch sử 1Office',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+              if (_historyLoading) ...[
+                const SizedBox(width: 8),
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (_historyData.errorMessage != null && items.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFFECACA)),
+            ),
+            child: Text(
+              _historyData.errorMessage!,
+              style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626)),
+            ),
+          )
+        else if (items.isNotEmpty) ...[
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (context, index) => _buildInstanceCard(items[index]),
           ),
-        const SizedBox(height: 20),
+          if (total > _pageSize) ...[
+            const SizedBox(height: 12),
+            _buildPaginationBar(
+              currentPage: _historyPage,
+              totalItems: total,
+              pageSize: _pageSize,
+              isLoading: _historyLoading,
+              onPageChanged: (p) {
+                setState(() => _historyPage = p);
+                _loadHistoryPage();
+              },
+            ),
+          ],
+        ],
       ],
+    );
+  }
+
+  Widget _buildPaginationBar({
+    required int currentPage,
+    required int totalItems,
+    required int pageSize,
+    required ValueChanged<int> onPageChanged,
+    bool isLoading = false,
+  }) {
+    final totalPages = (totalItems / pageSize).ceil().clamp(1, 999999);
+    final from = totalItems == 0 ? 0 : currentPage * pageSize + 1;
+    final to = ((currentPage + 1) * pageSize).clamp(0, totalItems);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
+          Text(
+            '$from–$to / $totalItems',
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+          ),
+          const Spacer(),
+          IconButton(
+            onPressed: (isLoading || currentPage <= 0) ? null : () => onPageChanged(currentPage - 1),
+            icon: const Icon(Icons.chevron_left_rounded, size: 20),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            tooltip: 'Trang trước',
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              '${currentPage + 1} / $totalPages',
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+            ),
+          ),
+          IconButton(
+            onPressed: (isLoading || currentPage + 1 >= totalPages) ? null : () => onPageChanged(currentPage + 1),
+            icon: const Icon(Icons.chevron_right_rounded, size: 20),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            tooltip: 'Trang sau',
+          ),
+        ],
+      ),
     );
   }
 

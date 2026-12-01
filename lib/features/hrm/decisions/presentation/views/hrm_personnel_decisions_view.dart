@@ -7,6 +7,7 @@ import '../widgets/personnel_decision_detail_sheet.dart';
 import '../widgets/personnel_decision_dialog.dart';
 import '../../../../../utils/user_resolver.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/permissions/hrm_permissions.dart';
 
 class HrmPersonnelDecisionsView extends StatefulWidget {
   final List<HrmEmployeeItem> employees;
@@ -120,14 +121,17 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
 
   // --- ACTIONS ---
   void _openDetail(HrmPersonnelDecision decision) {
+    final caps = HrmCapabilities.instance;
+    final canManage = caps.can('hrm.appointment.manage');
+    final canApprove = caps.can('hrm.appointment.approve');
     PersonnelDecisionDetailSheet.show(
       context,
       decision: decision,
-      onEdit: () => _openDialog(decision),
-      onApprove: () => _handleApprove(decision),
-      onReject: () => _handleReject(decision),
-      onCancel: () => _handleCancel(decision),
-      onRetry: () => _handleRetry(decision),
+      onEdit: canManage ? () => _openDialog(decision) : null,
+      onApprove: canApprove ? () => _handleApprove(decision) : null,
+      onReject: canApprove ? () => _handleReject(decision) : null,
+      onCancel: canManage ? () => _handleCancel(decision) : null,
+      onRetry: canApprove ? () => _handleRetry(decision) : null,
     );
   }
 
@@ -319,19 +323,21 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            ElevatedButton.icon(
-              onPressed: () => _openDialog(),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFEAB308), // Yellow/Gold matching web
-                foregroundColor: const Color(0xFF451A03),
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            if (HrmCapabilities.instance.can('hrm.appointment.manage')) ...[
+              const SizedBox(width: 8),
+              ElevatedButton.icon(
+                onPressed: () => _openDialog(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFEAB308), // Yellow/Gold matching web
+                  foregroundColor: const Color(0xFF451A03),
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                icon: const Icon(Icons.add_rounded, size: 16),
+                label: Text('hrm_decisions.create_decision'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
               ),
-              icon: const Icon(Icons.add_rounded, size: 16),
-              label: Text('hrm_decisions.create_decision'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-            ),
+            ],
           ],
         ),
         const SizedBox(height: 14),
@@ -520,14 +526,16 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
             separatorBuilder: (_, index) => const SizedBox(height: 10),
             itemBuilder: (ctx, idx) {
               final d = _filteredDecisions[idx];
+              final canManage = HrmCapabilities.instance.can('hrm.appointment.manage');
+              final canApprove = HrmCapabilities.instance.can('hrm.appointment.approve');
               return PersonnelDecisionCard(
                 decision: d,
                 onDetail: () => _openDetail(d),
-                onEdit: d.canEdit ? () => _openDialog(d) : null,
-                onApprove: d.canApprove ? () => _handleApprove(d) : null,
-                onReject: d.canApprove ? () => _handleReject(d) : null,
-                onCancel: d.canCancel ? () => _handleCancel(d) : null,
-                onRetry: d.canRetry ? () => _handleRetry(d) : null,
+                onEdit: (canManage && d.canEdit) ? () => _openDialog(d) : null,
+                onApprove: (canApprove && d.canApprove) ? () => _handleApprove(d) : null,
+                onReject: (canApprove && d.canApprove) ? () => _handleReject(d) : null,
+                onCancel: (canManage && d.canCancel) ? () => _handleCancel(d) : null,
+                onRetry: (canApprove && d.canRetry) ? () => _handleRetry(d) : null,
               );
             },
           ),

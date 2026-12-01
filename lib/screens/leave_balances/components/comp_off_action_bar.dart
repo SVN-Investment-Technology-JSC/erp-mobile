@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/permissions/hrm_permissions.dart';
 
 /// Thanh chuyển tab phụ cho Quỹ nghỉ bù: Số dư | Chuyển đổi tháng | Phân loại làm thêm
 class CompOffSubTabBar extends StatelessWidget {
@@ -70,10 +71,13 @@ class CompOffActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final canAdjust = HrmCapabilities.instance.can('hrm.comp_off.adjust');
+    if (!canAdjust) return const SizedBox.shrink();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 1. Nút hành động chính: Điều chỉnh quỹ (Nổi bật, rõ ràng, 100% full-width trên Mobile)
+        // 1. Nút hành động chính: Điều chỉnh quỹ (chỉ hiện với quyền hrm.comp_off.adjust)
         InkWell(
           onTap: onOpenAdjust,
           borderRadius: BorderRadius.circular(10),
@@ -109,34 +113,12 @@ class CompOffActionBar extends StatelessWidget {
         ),
         const SizedBox(height: 8),
 
-        // 2. Các nút tiện ích dàn đều 3 cột (Không cần cuộn ngang, nhìn thấy ngay)
-        Row(
-          children: [
-            Expanded(
-              child: _buildSecondaryButton(
-                label: 'Xuất Excel',
-                icon: Icons.file_download_outlined,
-                onTap: onExportExcel,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _buildSecondaryButton(
-                label: 'Import Excel',
-                icon: Icons.file_upload_outlined,
-                onTap: onImportExcel,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _buildSecondaryButton(
-                label: isExpiringLots ? 'Đang chạy…' : 'Hết hạn lô',
-                icon: Icons.timer_outlined,
-                isLoading: isExpiringLots,
-                onTap: isExpiringLots ? null : onRunExpire,
-              ),
-            ),
-          ],
+        // 2. Chạy hết hạn lô (API thực tế POST /comp-off/expire)
+        _buildSecondaryButton(
+          label: isExpiringLots ? 'Đang chạy…' : 'Hết hạn lô',
+          icon: Icons.timer_outlined,
+          isLoading: isExpiringLots,
+          onTap: isExpiringLots ? null : onRunExpire,
         ),
       ],
     );

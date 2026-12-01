@@ -307,20 +307,81 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
         child: Column(
           children: [
             _topBar(),
-            ProjectHeader(
-              project: _project,
-              members: _members,
-              documentCount: _documentCount ?? 0,
-              progress: _progress,
-              onOpenMembers: _openMembers,
-              onChangeStatus: access.canChangeProjectStatus ? _changeStatus : null,
-            ),
+            if (_tab == _kChatsTab)
+              _compactChatHeader()
+            else
+              ProjectHeader(
+                project: _project,
+                members: _members,
+                documentCount: _documentCount ?? 0,
+                progress: _progress,
+                onOpenMembers: _openMembers,
+                onChangeStatus: access.canChangeProjectStatus ? _changeStatus : null,
+              ),
             if (_project.isArchived)
               ProjectArchivedBanner(canUnarchive: access.canUnarchive, onUnarchive: _unarchive),
             _tabsBar(),
             Expanded(child: _tabContent()),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _compactChatHeader() {
+    final initials = _project.name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .take(2)
+        .map((w) => w[0].toUpperCase())
+        .join();
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(14, 0, 10, 8),
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: const BoxDecoration(
+              color: Color(0xFF7C3AED),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              initials.isNotEmpty ? initials : 'DA',
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _project.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                ),
+                Text(
+                  '# ${_project.code} • ${_members.length} thành viên',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: _openMembers,
+            icon: const Icon(Icons.group_outlined, size: 18, color: Color(0xFF475569)),
+            tooltip: 'Thành viên',
+            visualDensity: VisualDensity.compact,
+          ),
+        ],
       ),
     );
   }

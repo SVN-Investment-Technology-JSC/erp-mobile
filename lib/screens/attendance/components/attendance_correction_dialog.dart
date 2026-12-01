@@ -889,11 +889,21 @@ void showAttendanceCorrectionDialog(
                                     final fDate = '${fromDate.year}-${fromDate.month.toString().padLeft(2, '0')}-${fromDate.day.toString().padLeft(2, '0')}';
                                     final tDate = '${toDate.year}-${toDate.month.toString().padLeft(2, '0')}-${toDate.day.toString().padLeft(2, '0')}';
                                     try {
+                                      final lowerType = selectedLeaveType.toLowerCase();
+                                      String reqKind = 'LEAVE';
+                                      if (lowerType.contains('tăng ca') || lowerType.contains('ot') || lowerType.contains('làm thêm')) {
+                                        reqKind = 'OVERTIME';
+                                      } else if (lowerType.contains('công tác') || lowerType.contains('trip')) {
+                                        reqKind = 'BUSINESS_TRIP';
+                                      } else if (lowerType.contains('giải trình') || lowerType.contains('bổ sung') || lowerType.contains('chấm công')) {
+                                        reqKind = 'ATTENDANCE_CORRECTION';
+                                      }
+
                                       String? targetLeaveTypeId;
-                                      if (leaveTypesList.isNotEmpty) {
+                                      if (reqKind == 'LEAVE' && leaveTypesList.isNotEmpty) {
                                         for (final lt in leaveTypesList) {
-                                          if (selectedLeaveType.toLowerCase().contains(lt.name.toLowerCase()) ||
-                                              lt.name.toLowerCase().contains(selectedLeaveType.toLowerCase()) ||
+                                          if (lowerType.contains(lt.name.toLowerCase()) ||
+                                              lt.name.toLowerCase().contains(lowerType) ||
                                               (lt.code.isNotEmpty && selectedLeaveType.toUpperCase().contains(lt.code.toUpperCase()))) {
                                             targetLeaveTypeId = lt.id;
                                             break;
@@ -906,6 +916,7 @@ void showAttendanceCorrectionDialog(
                                         employeeId: attendanceContext?.employeeId,
                                         attendanceId: item?.id,
                                         leaveTypeId: targetLeaveTypeId,
+                                        requestKind: reqKind,
                                         draftId: draftItem?.id,
                                         expectedUpdatedAt: draftItem?.createdAt,
                                         requestDate: fDate,

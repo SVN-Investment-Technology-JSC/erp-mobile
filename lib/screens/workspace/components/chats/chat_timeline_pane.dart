@@ -40,6 +40,12 @@ class ChatTimelinePane extends StatefulWidget {
   /// Tin cần cuộn tới và nháy khi mở (từ thông báo nhắc tên).
   final String? initialMessageId;
 
+  /// Điều khiển cột (0: Việc dự án, 1: Trao đổi chung) từ thanh công cụ gọn phía trên; null thì tự hiện SegmentedButton.
+  final int? controlledColumn;
+  final ValueChanged<int>? onColumnChanged;
+  final bool showFilterBar;
+  final ValueChanged<bool>? onFilterActiveChanged;
+
   const ChatTimelinePane({
     super.key,
     required this.projectId,
@@ -50,6 +56,10 @@ class ChatTimelinePane extends StatefulWidget {
     required this.canUpload,
     this.onOpen,
     this.initialMessageId,
+    this.controlledColumn,
+    this.onColumnChanged,
+    this.showFilterBar = true,
+    this.onFilterActiveChanged,
   });
 
   @override
@@ -90,6 +100,7 @@ class _ChatTimelinePaneState extends State<ChatTimelinePane> {
   @override
   void initState() {
     super.initState();
+    _column = widget.controlledColumn ?? 0;
     _pendingInitialMessageId = widget.initialMessageId;
     _reload();
     _loadDocuments();
@@ -98,6 +109,14 @@ class _ChatTimelinePaneState extends State<ChatTimelinePane> {
       _onChatSignal,
       onReconnected: _scheduleRefresh,
     );
+  }
+
+  @override
+  void didUpdateWidget(covariant ChatTimelinePane oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.controlledColumn != null && widget.controlledColumn != _column) {
+      _column = widget.controlledColumn!;
+    }
   }
 
   @override
@@ -265,6 +284,7 @@ class _ChatTimelinePaneState extends State<ChatTimelinePane> {
     final othersChanged = next.toFilter(settledQuery: _settledQuery).toQuery().toString() !=
         _draft.toFilter(settledQuery: _settledQuery).toQuery().toString();
     setState(() => _draft = next);
+    widget.onFilterActiveChanged?.call(next.toFilter(settledQuery: next.q.trim()).isActive);
     if (queryChanged) {
       _debounce?.cancel();
       _debounce = Timer(_filterDebounce, () {
@@ -375,13 +395,14 @@ class _ChatTimelinePaneState extends State<ChatTimelinePane> {
 
     return Column(
       children: [
-        ChatTimelineFilterBar(
-          draft: _draft,
-          onChange: _onDraftChange,
-          members: widget.members,
-          items: widget.items,
-          nameOf: widget.nameOf,
-        ),
+        if (widget.showFilterBar)
+          ChatTimelineFilterBar(
+            draft: _draft,
+            onChange: _onDraftChange,
+            members: widget.members,
+            items: widget.items,
+            nameOf: widget.nameOf,
+          ),
         if (_error != null)
           Container(
             width: double.infinity,
@@ -389,27 +410,24 @@ class _ChatTimelinePaneState extends State<ChatTimelinePane> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C))),
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-          child: SegmentedButton<int>(
-            showSelectedIcon: false,
-            style: const ButtonStyle(visualDensity: VisualDensity.compact),
-            segments: [
-              ButtonSegment(
-                value: 0,
-                label: Text('workspace.chat_timeline.work_column'.tr(),
-                    textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5)),
+        if (widget.controlledColumn == null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+            child: Container(
+              height: 30,
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(8),
               ),
-              ButtonSegment(
-                value: 1,
-                label: Text('workspace.chat_timeline.project_column'.tr(),
-                    textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5)),
+              child: Row(
+                children: [
+                  _columnPill(0, 'Trao đổi công việc'),
+                  _columnPill(1, 'Trao đổi chung'),
+                ],
               ),
-            ],
-            selected: {_column},
-            onSelectionChanged: (s) => setState(() => _column = s.first),
+            ),
           ),
-        ),
         Expanded(
           child: IndexedStack(
             index: _column,
@@ -420,6 +438,38 @@ class _ChatTimelinePaneState extends State<ChatTimelinePane> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _columnPill(int index, String label) {
+    final selected = _column == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          if (_column != index) {
+            setState(() => _column = index);
+            widget.onColumnChanged?.call(index);
+          }
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFFE0E7FF) : Colors.transparent,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? const Color(0xFF1E3A8A) : const Color(0xFF64748B),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
