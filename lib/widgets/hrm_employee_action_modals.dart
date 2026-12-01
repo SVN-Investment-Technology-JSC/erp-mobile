@@ -3,6 +3,7 @@ import '../models/hrm_models.dart';
 import '../services/hrm_service.dart';
 import 'hrm_profile_modals.dart';
 import '../core/i18n/app_i18n.dart';
+import '../core/permissions/hrm_permissions.dart';
 import 'user_avatar.dart';
 
 /// Reusable Modals for HRM Employee Actions, Decisions, Quick Sheets, and Requests
@@ -89,42 +90,43 @@ class HrmEmployeeActionModals {
               },
             ),
 
-            // Action 2: Tạo quyết định nhân sự
-            _buildActionItem(
-              icon: Icons.gavel_outlined,
-              title: 'hrm_modals.employee_action.tao_quyet_dinh_nhan_su'.tr(),
-              subtitle: 'hrm_modals.employee_action.bo_nhiem_dieu_chuyen_nang_luong'.tr(),
-              iconColor: const Color(0xFFD97706),
-              onTap: () {
-                Navigator.pop(ctx);
-                showCreateDecisionModal(context, emp);
-              },
-            ),
+            // Action 2: Tạo quyết định nhân sự (chỉ hiện với quyền hrm.appointment.manage)
+            if (HrmCapabilities.instance.can('hrm.appointment.manage'))
+              _buildActionItem(
+                icon: Icons.gavel_outlined,
+                title: 'hrm_modals.employee_action.tao_quyet_dinh_nhan_su'.tr(),
+                subtitle: 'hrm_modals.employee_action.bo_nhiem_dieu_chuyen_nang_luong'.tr(),
+                iconColor: const Color(0xFFD97706),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  showCreateDecisionModal(context, emp);
+                },
+              ),
 
-            // Action 3: Sửa thông tin nhân viên
-            _buildActionItem(
-              icon: Icons.edit_outlined,
-              title: 'hrm_modals.employee_action.chinh_sua_thong_tin_co_ban'.tr(),
-              subtitle: 'hrm_modals.employee_action.cap_nhat_email_so_dien_thoai'.tr(),
-              iconColor: const Color(0xFF059669),
-              onTap: () {
-                Navigator.pop(ctx);
-                showEditEmployeeModal(context, emp);
-              },
-            ),
-
-            // Action 4: Ngừng hoạt động
-            _buildActionItem(
-              icon: Icons.block_outlined,
-              title: 'hrm_modals.employee_action.ngung_hoat_dong_tam_khoa_tai'.tr(),
-              subtitle: 'hrm_modals.employee_action.chuyen_trang_thai_nghi_viec_hoac'.tr(),
-              iconColor: const Color(0xFFDC2626),
-              isDestructive: true,
-              onTap: () {
-                Navigator.pop(ctx);
-                confirmToggleEmployeeActive(context, emp);
-              },
-            ),
+            // Action 3 & 4: Sửa thông tin & Ngừng hoạt động (chỉ hiện với quyền hrm.employee.manage)
+            if (HrmCapabilities.instance.can('hrm.employee.manage')) ...[
+              _buildActionItem(
+                icon: Icons.edit_outlined,
+                title: 'hrm_modals.employee_action.chinh_sua_thong_tin_co_ban'.tr(),
+                subtitle: 'hrm_modals.employee_action.cap_nhat_email_so_dien_thoai'.tr(),
+                iconColor: const Color(0xFF059669),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  showEditEmployeeModal(context, emp);
+                },
+              ),
+              _buildActionItem(
+                icon: Icons.block_outlined,
+                title: 'hrm_modals.employee_action.ngung_hoat_dong_tam_khoa_tai'.tr(),
+                subtitle: 'hrm_modals.employee_action.chuyen_trang_thai_nghi_viec_hoac'.tr(),
+                iconColor: const Color(0xFFDC2626),
+                isDestructive: true,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  confirmToggleEmployeeActive(context, emp);
+                },
+              ),
+            ],
           ],
         ),
       ),

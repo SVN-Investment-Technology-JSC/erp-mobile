@@ -66,7 +66,6 @@ class MonitorEmployeeAttentionCard extends StatelessWidget {
                     [
                       if (row.departmentName != null && row.departmentName!.isNotEmpty)
                         '${'att_monitor.attention.dept_prefix'.tr()}${row.departmentName}',
-                        row.departmentName!,
                       if (row.positionName != null && row.positionName!.isNotEmpty)
                         row.positionName!,
                     ].join(' · '),

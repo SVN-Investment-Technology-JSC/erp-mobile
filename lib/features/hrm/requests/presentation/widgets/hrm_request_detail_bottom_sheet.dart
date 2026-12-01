@@ -3,6 +3,7 @@ import 'package:power_quality_analysis/models/hrm_models.dart';
 import 'package:power_quality_analysis/services/hrm_service.dart';
 import 'package:power_quality_analysis/utils/user_resolver.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/permissions/hrm_permissions.dart';
 import 'hrm_request_comments_section.dart';
 
 class HrmRequestDetailBottomSheet extends StatefulWidget {
@@ -118,8 +119,69 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
       }
     }
 
-    // 4. Fallback mặc định theo luồng phê duyệt thực tế trên hệ thống
-    return 'Hà Nguyên Hoàng';
+    // 4. Fallback mặc định
+    return 'Cấp quản lý';
+  }
+
+  Future<void> _handleReverseApprovedRequest() async {
+    final reasonCtrl = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hủy hiệu lực đơn đã duyệt', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        content: TextField(
+          controller: reasonCtrl,
+          maxLines: 3,
+          decoration: InputDecoration(
+            hintText: 'Nhập lý do hủy hiệu lực đơn...',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+            isDense: true,
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text('common.cancel'.tr())),
+          ElevatedButton(
+            onPressed: () {
+              final text = reasonCtrl.text.trim();
+              if (text.isEmpty) return;
+              Navigator.pop(ctx, text);
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+            child: const Text('Xác nhận hủy'),
+          ),
+        ],
+      ),
+    );
+    reasonCtrl.dispose();
+    if (reason == null || reason.isEmpty || !mounted) return;
+
+    setState(() => _isActionBusy = true);
+    final ok = await widget.hrmService.reverseApprovedRequest(
+      type: _request.type,
+      id: _request.id,
+      reason: reason,
+    );
+    if (!mounted) return;
+    setState(() => _isActionBusy = false);
+    if (ok) {
+      widget.onRefreshData();
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đã hủy hiệu lực đơn thành công'),
+          backgroundColor: Color(0xFF059669),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Không thể hủy hiệu lực đơn. Vui lòng thử lại.'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Widget _buildDetailRow(String label, String value) {
@@ -637,8 +699,12 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
               ),
             const SizedBox(height: 18),
 
-              // Bottom Action Area matching Web
-              if (isPending) ...[
+              // Bottom Action Area matching Web (chỉ hiện khi user có quyền phê duyệt đơn)
+              if (isPending &&
+                  HrmCapabilities.instance.canAny(const [
+                    'hrm.request.approve',
+                    'hrm.request.approve.all',
+                  ])) ...[
                 TextField(
                   controller: _opinionCtrl,
                   maxLines: 2,
@@ -677,8 +743,20 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                 });
                                 final messenger = ScaffoldMessenger.of(context);
                                 final nav = Navigator.of(context);
-                                final ok = await widget.hrmService.rejectRequest(_request.id, reason: opinion.isNotEmpty ? opinion : null);
-                                if (ok) {
+                                var ok = await widget.hrmService.rejectRequest(
+                                  _request.id,
+                                  reason: opinion.isNotEmpty ? opinion : null,
+                                  type: _request.type,
+                                );
+                                if (!ok) {
+                                  ok = await widget.hrmService.executeProcedureRequestAction(
+                                    type: _request.type,
+                                    id: _request.id,
+                                    action: 'reject',
+                                    note: opinion.isNotEmpty ? opinion : null,
+                                  );
+                                }
+                                if (ok && opinion.isNotEmpty) {
                                   await widget.hrmService.postRequestComment(
                                     kind: _request.apiKind,
                                     requestId: _request.id,
@@ -728,7 +806,19 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                 });
                                 final messenger = ScaffoldMessenger.of(context);
                                 final nav = Navigator.of(context);
-                                final ok = await widget.hrmService.approveRequest(_request.id);
+                                var ok = await widget.hrmService.approveRequest(
+                                  _request.id,
+                                  note: opinion.isNotEmpty ? opinion : null,
+                                  type: _request.type,
+                                );
+                                if (!ok) {
+                                  ok = await widget.hrmService.executeProcedureRequestAction(
+                                    type: _request.type,
+                                    id: _request.id,
+                                    action: 'approve',
+                                    note: opinion.isNotEmpty ? opinion : null,
+                                  );
+                                }
                                 if (ok && opinion.isNotEmpty) {
                                   await widget.hrmService.postRequestComment(
                                     kind: _request.apiKind,
@@ -771,6 +861,30 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                   ],
                 ),
               ] else ...[
+                if (_request.status == HrmRequestStatus.approved &&
+                    _request.type != HrmRequestType.shiftChange &&
+                    HrmCapabilities.instance.canAny(const [
+                      'hrm.request.approve',
+                      'hrm.request.approve.all',
+                    ])) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _isActionBusy ? null : _handleReverseApprovedRequest,
+                      icon: const Icon(Icons.undo_rounded, size: 16, color: Color(0xFFDC2626)),
+                      label: const Text(
+                        'Hủy hiệu lực đơn',
+                        style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFFFECACA)),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(

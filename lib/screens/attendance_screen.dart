@@ -14,8 +14,37 @@ import '../services/hrm_attendance_service.dart';
 import '../services/device_location_service.dart';
 import '../utils/error_handler.dart';
 import '../core/i18n/app_i18n.dart';
+import '../core/permissions/hrm_permissions.dart';
+
+class _AttendanceScreenCache {
+  static DateTime? loadedAt;
+  static AttendanceContext? contextData;
+  static AttendanceRecord? todayRecord;
+  static List<AttendanceRecord>? history;
+  static List<AttendanceCorrection>? corrections;
+  static List<AttendanceCorrection>? drafts;
+  static List<LeaveType>? leaveTypes;
+  static HrmTimesheetBoard? monthBoard;
+  static bool isInShift = false;
+
+  static bool get hasAny => loadedAt != null;
+
+  static void clear() {
+    loadedAt = null;
+    contextData = null;
+    todayRecord = null;
+    history = null;
+    corrections = null;
+    drafts = null;
+    leaveTypes = null;
+    monthBoard = null;
+    isInShift = false;
+  }
+}
 
 class AttendanceScreen extends StatefulWidget {
+  static void clearCache() => _AttendanceScreenCache.clear();
+
   final int initialTabIndex;
   const AttendanceScreen({super.key, this.initialTabIndex = 0});
 
@@ -28,7 +57,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
 
   late TabController _tabController;
   Timer? _clockTimer;
-  DateTime _currentTime = DateTime.now();
+  final ValueNotifier<DateTime> _clockNotifier = ValueNotifier<DateTime>(DateTime.now());
+  DateTime get _currentTime => _clockNotifier.value;
 
   AttendanceContext? _context;
   bool _isLocating = false;
@@ -86,13 +116,27 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
     _availableMonths = [for (var i = 0; i < 3; i++) _monthLabel(DateTime(now.year, now.month - i))];
     _selectedMonth = _availableMonths.first;
     _tabController = TabController(length: 2, vsync: this, initialIndex: widget.initialTabIndex.clamp(0, 1));
+    if (_AttendanceScreenCache.hasAny) {
+      _context = _AttendanceScreenCache.contextData;
+      _todayRecord = _AttendanceScreenCache.todayRecord;
+      _history = _AttendanceScreenCache.history ?? _history;
+      _corrections = _AttendanceScreenCache.corrections ?? _corrections;
+      _drafts = _AttendanceScreenCache.drafts ?? _drafts;
+      _leaveTypes = _AttendanceScreenCache.leaveTypes ?? _leaveTypes;
+      _currentMonthBoard = _AttendanceScreenCache.monthBoard;
+      if (_selectedMonth == _monthLabel(DateTime.now())) _timesheetBoard = _currentMonthBoard;
+      _isInShift = _AttendanceScreenCache.isInShift;
+      _isLoading = false;
+      _isLoadingTimesheet = false;
+    }
     _startLiveClock();
-    _loadAllAttendanceData();
+    _loadAllAttendanceData(silent: _AttendanceScreenCache.hasAny);
   }
 
   @override
   void dispose() {
     _clockTimer?.cancel();
+    _clockNotifier.dispose();
     _tabController.dispose();
     super.dispose();
   }
@@ -100,7 +144,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
   void _startLiveClock() {
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (mounted) {
-        setState(() => _currentTime = DateTime.now());
+        _clockNotifier.value = DateTime.now();
       }
     });
   }
@@ -131,102 +175,131 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
     }
   }
 
-  Future<void> _loadAllAttendanceData() async {
-    setState(() => _isLoading = true);
-    final localDrafts = await _loadLocalDrafts();
-    final results = await Future.wait([
+  Future<void> _loadAllAttendanceData({bool silent = false}) async {
+    if (!silent && mounted) setState(() => _isLoading = true);
+    _refreshLocation();
+    final coreResults = await Future.wait([
       _service.getAttendanceContext(),
       _service.getTodayAttendance(),
-      _service.getAttendanceHistory(),
-      _service.getCorrections(),
-      _service.getLeaveTypes(),
-      _service.getDrafts(),
       _service.getTimesheetBoard(month: _parseSelectedMonthKey(_monthLabel(DateTime.now())), self: true),
     ]);
-    _refreshLocation();
 
-    if (mounted) {
-      final attContext = results[0] as AttendanceContext?;
-      var todayRec = results[1] as AttendanceRecord?;
-      final allRemote = ((results[3] as List<AttendanceCorrection>?) ?? []).where((c) => !_cancelledRequestIds.contains(c.id)).toList();
-      final explicitDrafts = (results[5] as List<AttendanceCorrection>?) ?? [];
-      final combinedDrafts = <AttendanceCorrection>[
-        ...explicitDrafts,
-        ...allRemote.where((c) => c.status == 'DRAFT'),
-        ...localDrafts.where((ld) => ld.id.startsWith('DFT-')),
-      ];
-      final uniqueDrafts = <AttendanceCorrection>[];
-      for (final d in combinedDrafts) {
-        if (!uniqueDrafts.any((x) => x.id == d.id)) {
-          uniqueDrafts.add(d);
-        }
-      }
+    if (!mounted) return;
+    final attContext = coreResults[0] as AttendanceContext?;
+    var todayRec = coreResults[1] as AttendanceRecord?;
+    final monthBoard = coreResults[2] as HrmTimesheetBoard?;
+    final now = DateTime.now();
+    final todayStr = attContext?.workDate ?? '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final currentEmpId = attContext?.employeeId;
+    final boardEmp = (currentEmpId != null && currentEmpId.isNotEmpty)
+        ? monthBoard?.findEmployee(currentEmpId)
+        : monthBoard?.myEmployee;
+    final boardDay = boardEmp?.days[todayStr];
 
-      final monthBoard = results[6] as HrmTimesheetBoard?;
-      final now = DateTime.now();
-      final todayStr = attContext?.workDate ?? '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-      final currentEmpId = attContext?.employeeId;
-      final boardEmp = (currentEmpId != null && currentEmpId.isNotEmpty)
-          ? monthBoard?.findEmployee(currentEmpId)
-          : monthBoard?.myEmployee;
-      final boardDay = boardEmp?.days[todayStr];
-
-      // Đảm bảo todayRec phải đúng là của nhân sự hiện tại
-      if (todayRec != null && currentEmpId != null && currentEmpId.isNotEmpty && todayRec.employeeId != currentEmpId) {
-        todayRec = null;
-      }
-
-      // Đồng bộ thông tin điểm danh hôm nay giữa AttendanceRecord và TimesheetBoard
-      if (todayRec == null && boardDay != null && (boardDay.checkIn?.isNotEmpty == true || boardDay.checkOut?.isNotEmpty == true)) {
-        todayRec = AttendanceRecord(
-          id: 'board-$todayStr',
-          employeeId: currentEmpId ?? '',
-          workDate: todayStr,
-          firstCheckInAt: boardDay.checkIn,
-          lastCheckOutAt: boardDay.checkOut,
-          workedMinutes: boardDay.workedMinutes,
-          lateMinutes: boardDay.lateMinutes,
-          earlyLeaveMinutes: boardDay.earlyLeaveMinutes,
-          status: boardDay.status,
-        );
-      } else if (todayRec != null && (todayRec.firstCheckInAt == null || todayRec.firstCheckInAt!.isEmpty) && boardDay?.checkIn?.isNotEmpty == true) {
-        todayRec = AttendanceRecord(
-          id: todayRec.id,
-          employeeId: todayRec.employeeId,
-          workDate: todayRec.workDate,
-          firstCheckInAt: boardDay!.checkIn,
-          lastCheckOutAt: todayRec.lastCheckOutAt ?? boardDay.checkOut,
-          workedMinutes: todayRec.workedMinutes > 0 ? todayRec.workedMinutes : boardDay.workedMinutes,
-          lateMinutes: todayRec.lateMinutes > 0 ? todayRec.lateMinutes : boardDay.lateMinutes,
-          earlyLeaveMinutes: todayRec.earlyLeaveMinutes > 0 ? todayRec.earlyLeaveMinutes : boardDay.earlyLeaveMinutes,
-          status: todayRec.status,
-          attendanceSource: todayRec.attendanceSource,
-          matchedSiteName: todayRec.matchedSiteName,
-          note: todayRec.note,
-          punches: todayRec.punches,
-        );
-      }
-
-      final hasCheckIn = (todayRec?.firstCheckInAt != null && todayRec!.firstCheckInAt!.isNotEmpty) ||
-          (boardDay?.checkIn != null && boardDay!.checkIn!.isNotEmpty);
-      final hasCheckOut = (todayRec?.lastCheckOutAt != null && todayRec!.lastCheckOutAt!.isNotEmpty) ||
-          (boardDay?.checkOut != null && boardDay!.checkOut!.isNotEmpty);
-
-      setState(() {
-        _context = attContext;
-        _todayRecord = todayRec;
-        _history = (results[2] as List<AttendanceRecord>?) ?? [];
-        _corrections = allRemote.where((c) => c.status != 'DRAFT').toList();
-        _drafts = uniqueDrafts;
-        _leaveTypes = (results[4] as List<LeaveType>?) ?? [];
-        _currentMonthBoard = monthBoard;
-        if (_selectedMonth == _monthLabel(DateTime.now())) _timesheetBoard = _currentMonthBoard;
-        _isInShift = hasCheckIn && !hasCheckOut;
-        _isLoading = false;
-        _isLoadingTimesheet = false;
-      });
-      _saveLocalDrafts();
+    // Đảm bảo todayRec phải đúng là của nhân sự hiện tại
+    if (todayRec != null && currentEmpId != null && currentEmpId.isNotEmpty && todayRec.employeeId != currentEmpId) {
+      todayRec = null;
     }
+
+    // Đồng bộ thông tin điểm danh hôm nay giữa AttendanceRecord và TimesheetBoard
+    if (todayRec == null && boardDay != null && (boardDay.checkIn?.isNotEmpty == true || boardDay.checkOut?.isNotEmpty == true)) {
+      todayRec = AttendanceRecord(
+        id: 'board-$todayStr',
+        employeeId: currentEmpId ?? '',
+        workDate: todayStr,
+        firstCheckInAt: boardDay.checkIn,
+        lastCheckOutAt: boardDay.checkOut,
+        workedMinutes: boardDay.workedMinutes,
+        lateMinutes: boardDay.lateMinutes,
+        earlyLeaveMinutes: boardDay.earlyLeaveMinutes,
+        status: boardDay.status,
+      );
+    } else if (todayRec != null && (todayRec.firstCheckInAt == null || todayRec.firstCheckInAt!.isEmpty) && boardDay?.checkIn?.isNotEmpty == true) {
+      todayRec = AttendanceRecord(
+        id: todayRec.id,
+        employeeId: todayRec.employeeId,
+        workDate: todayRec.workDate,
+        firstCheckInAt: boardDay!.checkIn,
+        lastCheckOutAt: todayRec.lastCheckOutAt ?? boardDay.checkOut,
+        workedMinutes: todayRec.workedMinutes > 0 ? todayRec.workedMinutes : boardDay.workedMinutes,
+        lateMinutes: todayRec.lateMinutes > 0 ? todayRec.lateMinutes : boardDay.lateMinutes,
+        earlyLeaveMinutes: todayRec.earlyLeaveMinutes > 0 ? todayRec.earlyLeaveMinutes : boardDay.earlyLeaveMinutes,
+        status: todayRec.status,
+        attendanceSource: todayRec.attendanceSource,
+        matchedSiteName: todayRec.matchedSiteName,
+        note: todayRec.note,
+        punches: todayRec.punches,
+      );
+    }
+
+    final hasCheckIn = (todayRec?.firstCheckInAt != null && todayRec!.firstCheckInAt!.isNotEmpty) ||
+        (boardDay?.checkIn != null && boardDay!.checkIn!.isNotEmpty);
+    final hasCheckOut = (todayRec?.lastCheckOutAt != null && todayRec!.lastCheckOutAt!.isNotEmpty) ||
+        (boardDay?.checkOut != null && boardDay!.checkOut!.isNotEmpty);
+
+    _AttendanceScreenCache.contextData = attContext;
+    _AttendanceScreenCache.todayRecord = todayRec;
+    _AttendanceScreenCache.monthBoard = monthBoard;
+    _AttendanceScreenCache.isInShift = hasCheckIn && !hasCheckOut;
+    _AttendanceScreenCache.loadedAt = DateTime.now();
+
+    setState(() {
+      _context = attContext;
+      _todayRecord = todayRec;
+      _currentMonthBoard = monthBoard;
+      if (_selectedMonth == _monthLabel(DateTime.now())) _timesheetBoard = _currentMonthBoard;
+      _isInShift = hasCheckIn && !hasCheckOut;
+      _isLoading = false;
+      _isLoadingTimesheet = false;
+    });
+
+    // Tải ngầm lịch sử, đơn giải trình, phép & bản nháp để không chặn màn hình chính
+    unawaited(_loadSecondaryAttendanceData());
+  }
+
+  Future<void> _loadSecondaryAttendanceData() async {
+    final localDrafts = await _loadLocalDrafts();
+    final secResults = await Future.wait([
+      _service.getAttendanceHistory(),
+      _service.getCorrections(selfOnly: true),
+      _service.getLeaveTypes(),
+      _service.getDrafts(),
+    ]);
+    if (!mounted) return;
+    final myEmpId = (_context?.employeeId ?? '').trim().toLowerCase();
+    final allRemote = (secResults[1] as List<AttendanceCorrection>)
+        .where((c) =>
+            !_cancelledRequestIds.contains(c.id) &&
+            (myEmpId.isEmpty ||
+                c.employeeId.trim().toLowerCase() == myEmpId ||
+                c.rawDetails?['employeeId']?.toString().trim().toLowerCase() == myEmpId ||
+                c.rawDetails?['employee_id']?.toString().trim().toLowerCase() == myEmpId))
+        .toList();
+    final explicitDrafts = secResults[3] as List<AttendanceCorrection>;
+    final combinedDrafts = <AttendanceCorrection>[
+      ...explicitDrafts,
+      ...allRemote.where((c) => c.status == 'DRAFT'),
+      ...localDrafts.where((ld) => ld.id.startsWith('DFT-')),
+    ];
+    final uniqueDrafts = <AttendanceCorrection>[];
+    for (final d in combinedDrafts) {
+      if (!uniqueDrafts.any((x) => x.id == d.id)) {
+        uniqueDrafts.add(d);
+      }
+    }
+    _AttendanceScreenCache.history = secResults[0] as List<AttendanceRecord>;
+    _AttendanceScreenCache.corrections = allRemote.where((c) => c.status != 'DRAFT').toList();
+    _AttendanceScreenCache.drafts = uniqueDrafts;
+    _AttendanceScreenCache.leaveTypes = secResults[2] as List<LeaveType>;
+    _AttendanceScreenCache.loadedAt = DateTime.now();
+
+    setState(() {
+      _history = _AttendanceScreenCache.history!;
+      _corrections = _AttendanceScreenCache.corrections!;
+      _drafts = _AttendanceScreenCache.drafts!;
+      _leaveTypes = _AttendanceScreenCache.leaveTypes!;
+    });
+    _saveLocalDrafts();
   }
 
   Future<void> _refreshLocation({bool requestPermission = true}) async {
@@ -562,10 +635,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
   Widget _buildTodayTab() {
     final shift = _effectiveTodayShift;
 
-    final hourStr = _currentTime.hour.toString().padLeft(2, '0');
-    final minuteStr = _currentTime.minute.toString().padLeft(2, '0');
-    final secondStr = _currentTime.second.toString().padLeft(2, '0');
-
     final weekdays = [
       'attendance.weekday.mon'.tr(),
       'attendance.weekday.tue'.tr(),
@@ -637,31 +706,39 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                 ),
                 const SizedBox(height: 16),
 
-                // Real-time Clock
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      '$hourStr:$minuteStr',
-                      style: const TextStyle(
-                        fontSize: 48,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: -1,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      ':$secondStr',
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF38BDF8),
-                      ),
-                    ),
-                  ],
+                // Real-time Clock (chỉ rebuild đồng hồ mỗi giây, không rebuild toàn màn hình)
+                ValueListenableBuilder<DateTime>(
+                  valueListenable: _clockNotifier,
+                  builder: (_, now, _) {
+                    final h = now.hour.toString().padLeft(2, '0');
+                    final m = now.minute.toString().padLeft(2, '0');
+                    final s = now.second.toString().padLeft(2, '0');
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          '$h:$m',
+                          style: const TextStyle(
+                            fontSize: 48,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            letterSpacing: -1,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          ':$s',
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF38BDF8),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 12),
 
@@ -694,9 +771,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
           ),
           const SizedBox(height: 16),
 
-          // 2. Dynamic Punch Action Hero Card (Chuyển đổi linh hoạt giữa Chấm công Vào & Chấm công Ra)
-          _buildDynamicPunchCard(),
-          const SizedBox(height: 20),
+          // 2. Dynamic Punch Action Hero Card (chỉ hiển thị khi tài khoản có quyền chấm công)
+          if (HrmCapabilities.instance.canPunch) ...[
+            _buildDynamicPunchCard(),
+            const SizedBox(height: 20),
+          ],
 
           // 4. Monthly KPI Summary Cards (real timesheet board of the current month)
           Text(

@@ -11,6 +11,9 @@ import 'attendance_monitor/components/monitor_related_requests_section.dart';
 import 'attendance_monitor/components/monitor_detail_bottom_sheet.dart';
 
 class AttendanceMonitorScreen extends StatefulWidget {
+  static final Map<String, HrmAttendanceMonitor> _dateCache = {};
+  static void clearCache() => _dateCache.clear();
+
   final String? initialDate;
   final VoidCallback? onOpenApprovals;
 
@@ -72,10 +75,81 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
     }
   }
 
-  int get _totalAttentionCount {
-    final rows = _monitorData?.rows ?? [];
-    return rows.where((r) => _attentionStatuses.contains(r.status)).length;
+  // Cached derived datasets (recomputed only when _monitorData changes)
+  int _cachedTotalAttentionCount = 0;
+  List<String> _cachedAvailableShifts = const ['ALL'];
+  List<String> _cachedAvailableDepartments = const ['ALL'];
+  List<Map<String, dynamic>> _cachedRelatedRequests = const [];
+  List<Map<String, dynamic>> _cachedDepartmentStats = const [];
+
+  void _recomputeDerivedData(HrmAttendanceMonitor? data) {
+    final rows = data?.rows ?? const <HrmMonitorRow>[];
+    int attentionCount = 0;
+    final shiftSet = <String>{};
+    final deptSet = <String>{};
+    final reqs = <Map<String, dynamic>>[];
+    final deptMap = <String, List<int>>{};
+    final noDeptLabel = 'att_monitor.no_department'.tr();
+
+    for (final row in rows) {
+      if (_attentionStatuses.contains(row.status)) {
+        attentionCount++;
+      }
+      if (row.shiftName != null && row.shiftName!.isNotEmpty) {
+        shiftSet.add(row.shiftName!);
+      }
+      if (row.departmentName != null && row.departmentName!.isNotEmpty) {
+        deptSet.add(row.departmentName!);
+      }
+      for (final req in row.requests) {
+        if (req.status.toUpperCase() == 'REJECTED') continue;
+        reqs.add({
+          'employeeName': row.employeeName,
+          'departmentName': row.departmentName,
+          'kindLabel': req.kindLabel,
+          'status': req.status,
+          'statusLabel': req.statusLabel,
+          'statusTextColor': req.statusTextColor,
+          'statusBgColor': req.statusBgColor,
+        });
+      }
+      if (row.status != 'DAY_OFF' && row.status != 'NO_SCHEDULE') {
+        final name = row.departmentName ?? noDeptLabel;
+        final counts = deptMap.putIfAbsent(name, () => [0, 0]);
+        counts[1] += 1;
+        if (row.checkIn != null && row.checkIn!.isNotEmpty) {
+          counts[0] += 1;
+        }
+      }
+    }
+
+    reqs.sort((a, b) {
+      final aPending = a['status'] == 'PENDING' ? 0 : 1;
+      final bPending = b['status'] == 'PENDING' ? 0 : 1;
+      return aPending.compareTo(bPending);
+    });
+
+    final deptStats = <Map<String, dynamic>>[];
+    deptMap.forEach((name, counts) {
+      final checkedIn = counts[0];
+      final total = counts[1];
+      deptStats.add({
+        'name': name,
+        'checkedIn': checkedIn,
+        'total': total,
+        'rate': total > 0 ? (checkedIn / total) * 100 : 0.0,
+      });
+    });
+    deptStats.sort((a, b) => (b['total'] as int).compareTo(a['total'] as int));
+
+    _cachedTotalAttentionCount = attentionCount;
+    _cachedAvailableShifts = ['ALL', ...shiftSet.toList()..sort()];
+    _cachedAvailableDepartments = ['ALL', ...deptSet.toList()..sort()];
+    _cachedRelatedRequests = reqs;
+    _cachedDepartmentStats = deptStats;
   }
+
+  int get _totalAttentionCount => _cachedTotalAttentionCount;
 
   @override
   void initState() {
@@ -94,7 +168,13 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
       _selectedDate = DateTime.now();
     }
 
-    _loadData();
+    final cached = AttendanceMonitorScreen._dateCache[_dateIsoString];
+    if (cached != null) {
+      _monitorData = cached;
+      _recomputeDerivedData(cached);
+      _isLoading = false;
+    }
+    _loadData(silent: cached != null);
 
     // Auto-refresh every 60s when viewing today
     _autoRefreshTimer = Timer.periodic(const Duration(seconds: 60), (_) {
@@ -177,8 +257,12 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
     try {
       final data = await _hrmService.getAttendanceMonitor(date: _dateIsoString);
       if (mounted) {
+        if (data != null) {
+          AttendanceMonitorScreen._dateCache[_dateIsoString] = data;
+        }
         setState(() {
           _monitorData = data;
+          _recomputeDerivedData(data);
           _isLoading = false;
           _isRefreshing = false;
           if (data == null) {
@@ -221,32 +305,20 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
         _selectedDate = picked;
         _attentionPage = 1;
       });
-      _loadData();
+      final cached = AttendanceMonitorScreen._dateCache[_dateIsoString];
+    if (cached != null) {
+      _monitorData = cached;
+      _recomputeDerivedData(cached);
+      _isLoading = false;
+    }
+    _loadData(silent: cached != null);
     }
   }
 
-  // Shift & Department Options
-  List<String> get _availableShifts {
-    final rows = _monitorData?.rows ?? [];
-    final set = <String>{};
-    for (final r in rows) {
-      if (r.shiftName != null && r.shiftName!.isNotEmpty) {
-        set.add(r.shiftName!);
-      }
-    }
-    return ['ALL', ...set.toList()..sort()];
-  }
+  // Shift & Department Options (memoized)
+  List<String> get _availableShifts => _cachedAvailableShifts;
 
-  List<String> get _availableDepartments {
-    final rows = _monitorData?.rows ?? [];
-    final set = <String>{};
-    for (final r in rows) {
-      if (r.departmentName != null && r.departmentName!.isNotEmpty) {
-        set.add(r.departmentName!);
-      }
-    }
-    return ['ALL', ...set.toList()..sort()];
-  }
+  List<String> get _availableDepartments => _cachedAvailableDepartments;
 
   // Attention status list matching Web
   static const List<String> _attentionStatuses = [
@@ -285,6 +357,9 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
           break;
         case 'ALL':
         default:
+          if (_selectedStatus == 'ALL' && !_attentionStatuses.contains(row.status)) {
+            return false;
+          }
           if (row.status == 'DAY_OFF' || row.status == 'NO_SCHEDULE') return false;
           break;
       }
@@ -349,66 +424,15 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
           return row.status == 'MISSING_PUNCH';
         case 'ALL':
         default:
-          return row.status != 'DAY_OFF' && row.status != 'NO_SCHEDULE';
+          return _attentionStatuses.contains(row.status);
       }
     }).length;
   }
 
-  // Related Requests
-  List<Map<String, dynamic>> get _relatedRequests {
-    final rows = _monitorData?.rows ?? [];
-    final List<Map<String, dynamic>> out = [];
-    for (final row in rows) {
-      for (final req in row.requests) {
-        if (req.status.toUpperCase() == 'REJECTED') continue;
-        out.add({
-          'employeeName': row.employeeName,
-          'departmentName': row.departmentName,
-          'kindLabel': req.kindLabel,
-          'status': req.status,
-          'statusLabel': req.statusLabel,
-          'statusTextColor': req.statusTextColor,
-          'statusBgColor': req.statusBgColor,
-        });
-      }
-    }
-    // Sort PENDING first
-    out.sort((a, b) {
-      final aPending = a['status'] == 'PENDING' ? 0 : 1;
-      final bPending = b['status'] == 'PENDING' ? 0 : 1;
-      return aPending.compareTo(bPending);
-    });
-    return out;
-  }
+  // Related Requests & Department Stats (memoized)
+  List<Map<String, dynamic>> get _relatedRequests => _cachedRelatedRequests;
 
-  // Department Stats
-  List<Map<String, dynamic>> get _departmentStats {
-    final rows = _monitorData?.rows ?? [];
-    final Map<String, List<int>> map = {}; // name -> [checkedIn, total]
-    for (final row in rows) {
-      if (row.status == 'DAY_OFF' || row.status == 'NO_SCHEDULE') continue;
-      final name = row.departmentName ?? 'att_monitor.no_department'.tr();
-      map.putIfAbsent(name, () => [0, 0]);
-      map[name]![1] += 1;
-      if (row.checkIn != null && row.checkIn!.isNotEmpty) {
-        map[name]![0] += 1;
-      }
-    }
-    final List<Map<String, dynamic>> list = [];
-    map.forEach((name, counts) {
-      final checkedIn = counts[0];
-      final total = counts[1];
-      final rate = total > 0 ? (checkedIn / total) * 100 : 0.0;
-      list.add({
-        'name': name,
-        'checkedIn': checkedIn,
-        'total': total,
-        'rate': rate,
-      });
-    });
-    list.sort((a, b) => (b['total'] as int).compareTo(a['total'] as int));
-    return list;
-  }
+  List<Map<String, dynamic>> get _departmentStats => _cachedDepartmentStats;
 
   @override
   Widget build(BuildContext context) {

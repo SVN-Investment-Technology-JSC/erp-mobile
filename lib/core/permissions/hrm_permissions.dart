@@ -9,13 +9,7 @@ import '../../services/api_client_helper.dart';
 const List<String> hrmAttendanceMonitorPermissions = [
   'hrm.attendance.read',
   'hrm.timesheet.read',
-  'hrm.leave.approve',
-  'hrm.ot.approve',
-  'hrm.trip.approve',
-  'hrm.shift.approve',
-  'hrm.attendance.approve',
-  'hrm.custom.approve',
-  'hrm.advance.approve',
+  'hrm.request.approve',
 ];
 
 /// Tabs of the pages that group several functions (web `HRM_HUBS`).
@@ -33,7 +27,8 @@ const Map<String, Map<String, List<String>>> hrmHubTabs = {
   },
   '/leave': {
     'balances': ['hrm.leave.read'],
-    'adjustments': ['hrm.leave.read'],
+    'comp-off': ['hrm.comp_off.view'],
+    'adjustments': ['hrm.leave.read', 'hrm.comp_off.view'],
   },
   '/timekeeping': {
     'timesheets': ['hrm.timesheet.read'],
@@ -50,13 +45,17 @@ const Map<String, Map<String, List<String>>> hrmHubTabs = {
   },
   '/settings': {
     'leave': ['hrm.leave.manage'],
-    'time': ['hrm.time.configure', 'hrm.device.manage'],
+    'overtime-comp': ['hrm.policy.view', 'hrm.policy.manage'],
+    'time': ['hrm.time.configure'],
     'schedules': ['hrm.schedule.read'],
     'shifts': ['hrm.shift.read', 'hrm.shift.manage'],
     'standard-work': ['hrm.time.configure'],
     'auto-attendance': ['hrm.time.configure'],
     'payroll': ['hrm.payroll.configure', 'hrm.salary.read', 'hrm.salary.manage'],
     'request-reasons': ['hrm.leave.manage'],
+    'request-quota': ['hrm.leave.manage'],
+    'request-time-rules': ['hrm.leave.manage'],
+    'request-proxy': ['hrm.request.proxy.configure'],
     'approval': ['hrm.automation.manage'],
     'operations': ['hrm.automation.manage', 'hrm.integration.manage', 'hrm.audit.read'],
     'permissions': ['hrm.manage'],
@@ -70,22 +69,8 @@ final Map<String, List<String>> hrmPagePermissions = {
   '/': ['hrm.self.read', 'hrm.dashboard.read'],
   '/attendance-monitor': hrmAttendanceMonitorPermissions,
   '/approvals': [
-    'hrm.leave.approve',
-    'hrm.leave.approve.all',
-    'hrm.ot.approve',
-    'hrm.ot.approve.all',
-    'hrm.trip.approve',
-    'hrm.trip.approve.all',
-    'hrm.shift.approve',
-    'hrm.shift.approve.all',
-    'hrm.attendance.approve',
-    'hrm.attendance.approve.all',
-    'hrm.profile.approve',
-    'hrm.profile.approve.all',
-    'hrm.custom.approve',
-    'hrm.custom.approve.all',
-    'hrm.advance.approve',
-    'hrm.advance.approve.all',
+    'hrm.request.approve',
+    'hrm.request.approve.all',
     'hrm.request.read',
     'hrm.request.manage',
     'hrm.advance.read',
@@ -203,6 +188,7 @@ class HrmCapabilities extends ChangeNotifier {
 
   bool can(String action) => _actions.contains(action);
   bool any(Iterable<String> actions) => actions.any(_actions.contains);
+  bool canAny(Iterable<String> actions) => any(actions);
 
   /// Whether the web menu item for [path] (e.g. '/payroll') is visible.
   bool pageAllowed(String path) {

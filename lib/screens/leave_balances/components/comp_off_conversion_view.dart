@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/permissions/hrm_permissions.dart';
 import '../../../../models/hrm_leave_balance_models.dart';
 import '../../../../services/hrm_service.dart';
 
@@ -128,7 +129,9 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
   Widget build(BuildContext context) {
     final rows = _preview?.rows ?? [];
     final convertible = rows.where((r) => r.isConvertible).toList();
-    final canConfirm = (_preview?.locked == true) && (_preview?.enabled == true);
+    final canConfirm = (_preview?.locked == true) &&
+        (_preview?.enabled == true) &&
+        HrmCapabilities.instance.can('hrm.comp_off.convert');
     final allSelected = convertible.isNotEmpty && convertible.every((r) => _selectedEmpIds.contains(r.employeeId));
 
     return RefreshIndicator(

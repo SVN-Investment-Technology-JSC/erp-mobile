@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../models/hrm_attendance_models.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../utils/user_resolver.dart';
+import 'request_full_detail_sheet.dart';
 
 String _resolveApproverName(AttendanceCorrection c) {
   final uuidPattern = RegExp(
@@ -45,8 +46,8 @@ String _resolveApproverName(AttendanceCorrection c) {
     }
   }
 
-  // 4. Fallback mặc định theo luồng phê duyệt HRM
-  return 'Hà Nguyên Hoàng';
+  // 4. Fallback mặc định
+  return 'Cấp quản lý';
 }
 
 void showCorrectionDetailDialog({
@@ -585,7 +586,25 @@ void showCorrectionDetailDialog({
                   ],
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => Navigator.pop(ctx),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        showFullCorrectionDetailSheet(
+                          context: context,
+                          c: c,
+                          displayTitle: displayTitle,
+                          displayCode: displayCode,
+                          displayPeriod: displayPeriod,
+                          displayDuration: displayDuration,
+                          creatorName: creatorName,
+                          formattedCreatedAt: formattedCreatedAt,
+                          approverName: _resolveApproverName(c),
+                          statusLabel: statusLabel,
+                          statusBg: statusBg,
+                          statusBorder: statusBorder,
+                          statusText: statusText,
+                          onCancelRequest: onCancelRequest,
+                        );
+                      },
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: Color(0xFFCBD5E1)),
                         padding: const EdgeInsets.symmetric(vertical: 11),

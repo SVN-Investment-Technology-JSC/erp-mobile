@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/i18n/app_i18n.dart';
+import '../../../core/permissions/hrm_permissions.dart';
 import '../../../models/hrm_leave_balance_models.dart';
 import '../../../services/hrm_service.dart';
 
@@ -227,9 +228,123 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
                         },
                       ),
           ),
+          if (HrmCapabilities.instance.can('hrm.leave.manage'))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _openAnnualLeaveAdjustDialog,
+                  icon: const Icon(Icons.tune_rounded, size: 17),
+                  label: const Text('Điều chỉnh quỹ phép năm', style: TextStyle(fontWeight: FontWeight.w700)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF2563EB),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  Future<void> _openAnnualLeaveAdjustDialog() async {
+    final daysCtrl = TextEditingController();
+    final reasonCtrl = TextEditingController();
+    bool submitting = false;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Điều chỉnh quỹ phép năm', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${widget.balance.employeeName} (${widget.balance.employeeCode}) · Năm ${widget.balance.year}',
+                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: daysCtrl,
+                keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Số ngày điều chỉnh (ví dụ: +1 hoặc -0.5)',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: reasonCtrl,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: 'Lý do điều chỉnh',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  isDense: true,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: submitting ? null : () => Navigator.pop(ctx, false), child: const Text('Hủy')),
+            ElevatedButton(
+              onPressed: submitting
+                  ? null
+                  : () async {
+                      final delta = double.tryParse(daysCtrl.text.trim().replaceAll(',', '.'));
+                      final reason = reasonCtrl.text.trim();
+                      if (delta == null || delta == 0 || reason.isEmpty) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                          const SnackBar(content: Text('Vui lòng nhập số ngày khác 0 và lý do điều chỉnh')),
+                        );
+                        return;
+                      }
+                      setDialogState(() => submitting = true);
+                      final success = await widget.hrmService.adjustAnnualLeave(
+                        employeeId: widget.balance.employeeId,
+                        year: widget.balance.year,
+                        deltaDays: delta,
+                        reason: reason,
+                        leaveTypeId: widget.balance.leaveTypeId,
+                      );
+                      if (ctx.mounted) Navigator.pop(ctx, success);
+                    },
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2563EB), foregroundColor: Colors.white),
+              child: submitting
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                  : const Text('Xác nhận'),
+            ),
+          ],
+        ),
+      ),
+    );
+    daysCtrl.dispose();
+    reasonCtrl.dispose();
+
+    if (ok == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đã điều chỉnh quỹ phép năm thành công'),
+          backgroundColor: Color(0xFF059669),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      _loadTransactions();
+    } else if (ok == false && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Không thể điều chỉnh quỹ phép năm. Vui lòng kiểm tra lại.'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Widget _buildHeaderMetric(String label, String value, {Color? color, bool isBold = false}) {

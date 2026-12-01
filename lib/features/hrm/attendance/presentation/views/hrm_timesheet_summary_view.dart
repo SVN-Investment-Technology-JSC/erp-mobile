@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/permissions/hrm_permissions.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 import '../../../../../models/hrm_models.dart';
 import '../../../../../models/hrm_attendance_models.dart';
 import '../../../../../services/hrm_attendance_service.dart';
+import 'hrm_attendance_data_tab.dart';
 
 /// Bảng chấm công tổng hợp & Ma trận công (Timesheet Matrix - 1:1 Web Pixel-Perfect)
 class HrmTimesheetSummaryView extends StatefulWidget {
@@ -30,9 +32,9 @@ class HrmTimesheetSummaryView extends StatefulWidget {
 
 class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
   HrmAttendanceService get _attendanceService => widget.attendanceService;
-  List<HrmEmployeeItem> get _employees => widget.employees;
 
-  String _timesheetMonthKey = '2026-10'; // Default to October 2026 (matching web)
+  String _timesheetMonthKey =
+      '${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}';
   String _timesheetSearchQuery = '';
   String _timesheetFilterTab = 'ALL';
   int _timesheetCurrentPage = 1;
@@ -212,70 +214,7 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
   }
 
   List<HrmBoardEmployee> get _effectiveTimesheetEmployees {
-    if (_enterpriseTimesheetBoard != null && _enterpriseTimesheetBoard!.employees.isNotEmpty) {
-      return _enterpriseTimesheetBoard!.employees;
-    }
-    final daysInMonth = _daysInSelectedMonth;
-    final parts = _timesheetMonthKey.split('-');
-    final y = int.tryParse(parts[0]) ?? 2026;
-    final m = int.tryParse(parts[1]) ?? 10;
-    final now = DateTime.now();
-
-    return _employees.map((e) {
-      final days = <String, HrmBoardDay>{};
-      final isFirstEmp = e.code == 'NV001';
-
-      for (int d = 1; d <= daysInMonth; d++) {
-        final dt = DateTime(y, m, d);
-        final isSunday = dt.weekday == DateTime.sunday;
-        final isFuture = (y > now.year) || (y == now.year && m > now.month) || (y == now.year && m == now.month && d > now.day);
-
-        String st;
-        if (isFuture) {
-          st = isSunday ? 'OFF' : 'HC';
-        } else if (isSunday) {
-          st = 'OFF';
-        } else {
-          if (isFirstEmp && (d == 5 || d == 6 || d == 7 || d == 8 || d == 9 || d == 13 || d == 14)) {
-            st = 'PRESENT';
-          } else {
-            st = 'ABSENT';
-          }
-        }
-
-        days['$d'] = HrmBoardDay(
-          date: '$y-${m.toString().padLeft(2, '0')}-${d.toString().padLeft(2, '0')}',
-          kind: isSunday ? 'OFF' : 'WORK',
-          status: st,
-          shiftCode: isSunday ? 'OFF' : 'CA_HC',
-          shiftName: isSunday ? 'hrm_ops.timesheet.day.off'.tr() : 'hrm_ops.timesheet.shift_name.office'.tr(),
-          workdayUnits: (st == 'PRESENT' && !isFuture) ? 1.0 : 0.0,
-          lateMinutes: (isFirstEmp && d == 5) ? 14 : 0,
-        );
-      }
-
-      int absentCount = days.values.where((d) => d.status == 'ABSENT').length;
-      int presentCount = days.values.where((d) => d.status == 'PRESENT').length;
-      int lateDays = (isFirstEmp) ? 1 : 0;
-
-      return HrmBoardEmployee(
-        employeeId: e.id,
-        employeeCode: e.code,
-        employeeName: e.fullName,
-        departmentName: e.department,
-        positionName: e.position,
-        days: days,
-        totals: HrmBoardTotals(
-          workdayUnits: presentCount.toDouble(),
-          lateDays: lateDays,
-          earlyLeaveDays: 0,
-          absentDays: absentCount,
-          annualLeaveDays: 0,
-          abnormalDays: 0,
-          otMinutes: 0,
-        ),
-      );
-    }).toList();
+    return _enterpriseTimesheetBoard?.employees ?? const [];
   }
 
   List<HrmBoardEmployee> get _filteredTimesheetEmployees {
@@ -492,6 +431,12 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
           const Divider(height: 1, color: Color(0xFFE2E8F0)),
           const SizedBox(height: 12),
 
+          if (_timesheetSubTab == 1)
+            HrmAttendanceDataTab(
+              attendanceService: _attendanceService,
+              monthKey: _timesheetMonthKey,
+            )
+          else ...[
           // 3. Month Picker & Search Box
           Row(
             children: [
@@ -556,59 +501,86 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
           ),
           const SizedBox(height: 10),
 
-          // 4. Action Buttons (🔒 Chốt đơn từ, 🧮 Tính công, 🔒 Chốt công, 🔓 Mở lại, 📥 Xuất CSV)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _buildLightActionButton(icon: Icons.lock_outline_rounded, label: 'hrm_ops.timesheet.action.close_requests'.tr(), onTap: _showCloseRequestsModal),
-                const SizedBox(width: 6),
-                _buildLightActionButton(
-                  icon: _isCalculatingTimesheet ? Icons.hourglass_top_rounded : Icons.calculate_outlined,
-                  label: _isCalculatingTimesheet ? 'hrm_ops.timesheet.action.calculating'.tr() : 'hrm_ops.timesheet.action.calculate'.tr(),
-                  onTap: _handleCalculateTimesheet,
-                ),
-                const SizedBox(width: 6),
-                // Solid Orange Highlighted Action
-                InkWell(
-                  onTap: _showCloseTimesheetModal,
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF59E0B),
+          // 4. Action Buttons (phân quyền & trạng thái kỳ công 1:1 với Web)
+          Builder(builder: (_) {
+            final caps = HrmCapabilities.instance;
+            final canCalc = caps.can('hrm.timesheet.calculate');
+            final canReopen = caps.can('hrm.timesheet.reopen');
+            final canExport = caps.can('hrm.timesheet.export');
+            final isOpen = _timesheetPeriodState == 'OPEN';
+            final isLocked = _timesheetPeriodState == 'LOCKED';
+            if (!canCalc && !canReopen && !canExport) return const SizedBox.shrink();
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  if (canCalc && isOpen) ...[
+                    _buildLightActionButton(
+                      icon: Icons.lock_outline_rounded,
+                      label: 'hrm_ops.timesheet.action.close_requests'.tr(),
+                      onTap: _showCloseRequestsModal,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  if (canCalc && !isLocked) ...[
+                    _buildLightActionButton(
+                      icon: _isCalculatingTimesheet ? Icons.hourglass_top_rounded : Icons.calculate_outlined,
+                      label: _isCalculatingTimesheet
+                          ? 'hrm_ops.timesheet.action.calculating'.tr()
+                          : 'hrm_ops.timesheet.action.calculate'.tr(),
+                      onTap: _handleCalculateTimesheet,
+                    ),
+                    const SizedBox(width: 6),
+                    InkWell(
+                      onTap: _showCloseTimesheetModal,
                       borderRadius: BorderRadius.circular(8),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFF59E0B).withValues(alpha: 0.25),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF59E0B),
+                          borderRadius: BorderRadius.circular(8),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFF59E0B).withValues(alpha: 0.25),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.lock_rounded, size: 14, color: Colors.white),
-                        SizedBox(width: 4),
-                        Text(
-                          'hrm_ops.timesheet.action.close_timesheet'.tr(),
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.lock_rounded, size: 14, color: Colors.white),
+                            const SizedBox(width: 4),
+                            Text(
+                              'hrm_ops.timesheet.action.close_timesheet'.tr(),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                _buildLightActionButton(icon: Icons.lock_open_rounded, label: 'hrm_ops.timesheet.action.reopen'.tr(), onTap: _showReopenTimesheetModal),
-                const SizedBox(width: 6),
-                _buildLightActionButton(
-                  icon: Icons.file_download_outlined,
-                  label: _selectedTimesheetEmpIds.isNotEmpty ? 'hrm_ops.timesheet.export_csv_count'.tr(args: {'count': _selectedTimesheetEmpIds.length}) : 'hrm_ops.timesheet.action.export_csv'.tr(),
-                  onTap: _exportTimesheetCsv,
-                ),
-              ],
-            ),
-          ),
+                    const SizedBox(width: 6),
+                  ],
+                  if (canReopen && !isOpen) ...[
+                    _buildLightActionButton(
+                      icon: Icons.lock_open_rounded,
+                      label: 'hrm_ops.timesheet.action.reopen'.tr(),
+                      onTap: _showReopenTimesheetModal,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  if (canExport)
+                    _buildLightActionButton(
+                      icon: Icons.file_download_outlined,
+                      label: _selectedTimesheetEmpIds.isNotEmpty
+                          ? 'hrm_ops.timesheet.export_csv_count'.tr(args: {'count': _selectedTimesheetEmpIds.length})
+                          : 'hrm_ops.timesheet.action.export_csv'.tr(),
+                      onTap: _exportTimesheetCsv,
+                    ),
+                ],
+              ),
+            );
+          }),
           const SizedBox(height: 10),
 
           // 5. Quick Filter Tabs
@@ -898,8 +870,8 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
                                     // 31 Days cells
                                     ...List.generate(daysInMonth, (dIdx) {
                                       final d = dIdx + 1;
-                                      final dayKey = '$d';
-                                      final dayObj = emp.days[dayKey];
+                                      final isoKey = '$_timesheetMonthKey-${d.toString().padLeft(2, '0')}';
+                                      final dayObj = emp.days[isoKey] ?? emp.days['$d'];
                                       final weekday = _getDayWeekdayLabel(d);
                                       final isSunday = weekday == 'hrm_ops.timesheet.wd.sun'.tr();
 
@@ -1065,6 +1037,7 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
             ),
           ),
           const SizedBox(height: 24),
+          ],
         ],
       ),
     );
@@ -1188,15 +1161,23 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
       );
     }
     final st = dayObj?.status ?? '';
-    if (st == 'HC') {
+    if (st == 'HC' || st == 'UPCOMING') {
       return const Text(
         'HC',
         style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
       );
-    } else if (st == 'PRESENT') {
-      return const Text(
-        '8',
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
+    } else if (st == 'PRESENT' || st == 'LATE' || st == 'EARLY_LEAVE' || st == 'LATE_EARLY') {
+      final units = dayObj?.workdayUnits ?? 0;
+      final label = units > 0
+          ? (units == units.roundToDouble() ? '${units.toInt()}' : units.toStringAsFixed(1))
+          : '1';
+      return Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+          color: st == 'PRESENT' ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+        ),
       );
     } else if (st == 'ABSENT') {
       return const Text(
@@ -1208,10 +1189,25 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
         'P',
         style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF9333EA)),
       );
+    } else if (st.contains('TRIP')) {
+      return const Text(
+        'CT',
+        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+      );
+    } else if (st == 'HOLIDAY') {
+      return const Text(
+        'L',
+        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0D9488)),
+      );
+    } else if (st == 'ABNORMAL' || st == 'MISSING_PUNCH') {
+      return const Text(
+        '!',
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+      );
     } else {
       return const Text(
-        '0',
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFEF4444)),
+        '—',
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF94A3B8)),
       );
     }
   }
@@ -1977,7 +1973,7 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
     final reasonCtrl = TextEditingController();
     bool isSubmitting = false;
 
-    showDialog(
+    showDialog<void>(
       context: context,
       barrierDismissible: true,
       builder: (ctx) => StatefulBuilder(
@@ -2054,10 +2050,17 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
                       onPressed: isSubmitting
                           ? null
                           : () async {
+                              final reason = reasonCtrl.text.trim();
+                              if (reason.isEmpty) {
+                                ScaffoldMessenger.of(ctx).showSnackBar(
+                                  const SnackBar(content: Text('Vui lòng nhập lý do mở lại bảng công')),
+                                );
+                                return;
+                              }
                               setModalState(() => isSubmitting = true);
                               final res = await _attendanceService.reopenTimesheet(
                                 month: _timesheetMonthKey,
-                                reason: reasonCtrl.text.trim(),
+                                reason: reason,
                               );
                               if (res['success'] == true) {
                                 await _refreshTimesheetBoard();
@@ -2107,7 +2110,7 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
           ),
         ),
       ),
-    );
+    ).whenComplete(reasonCtrl.dispose);
   }
 
   // ==========================================
@@ -2571,10 +2574,133 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
                 ],
               ),
             ],
+            if (HrmCapabilities.instance.can('hrm.timesheet.adjust') &&
+                _timesheetPeriodState != 'LOCKED' &&
+                !isFuture) ...[
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _openManualDayAdjustDialog(emp, dayNumber, dayObj);
+                  },
+                  icon: const Icon(Icons.edit_calendar_outlined, size: 16),
+                  label: const Text('Điều chỉnh công thủ công', style: TextStyle(fontWeight: FontWeight.w700)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF2563EB),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 20),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _openManualDayAdjustDialog(
+    HrmBoardEmployee emp,
+    int dayNum,
+    HrmBoardDay? dayObj,
+  ) async {
+    final workDate = '$_timesheetMonthKey-${dayNum.toString().padLeft(2, '0')}';
+    final initialHours = dayObj != null && dayObj.workedMinutes > 0
+        ? (dayObj.workedMinutes / 60).toStringAsFixed(1)
+        : '8';
+    final hoursCtrl = TextEditingController(text: initialHours);
+    final reasonCtrl = TextEditingController();
+    bool submitting = false;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (dialogCtx, setDialogState) => AlertDialog(
+          title: Text('Điều chỉnh công ngày $dayNum', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${emp.employeeName} (${emp.employeeCode})', style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+              const SizedBox(height: 12),
+              TextField(
+                controller: hoursCtrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Số giờ công tính lương (ví dụ: 8 hoặc 4)',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: reasonCtrl,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: 'Lý do điều chỉnh',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  isDense: true,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: submitting ? null : () => Navigator.pop(dialogCtx), child: const Text('Hủy')),
+            ElevatedButton(
+              onPressed: submitting
+                  ? null
+                  : () async {
+                      final hrs = double.tryParse(hoursCtrl.text.trim().replaceAll(',', '.'));
+                      final reason = reasonCtrl.text.trim();
+                      if (hrs == null || hrs < 0 || reason.isEmpty) {
+                        ScaffoldMessenger.of(dialogCtx).showSnackBar(
+                          const SnackBar(content: Text('Vui lòng nhập số giờ hợp lệ và lý do điều chỉnh')),
+                        );
+                        return;
+                      }
+                      setDialogState(() => submitting = true);
+                      final success = await _attendanceService.adjustTimesheetDay(
+                        monthKey: _timesheetMonthKey,
+                        employeeId: emp.employeeId,
+                        workDate: workDate,
+                        paidMinutes: (hrs * 60).round(),
+                        reason: reason,
+                      );
+                      if (dialogCtx.mounted) Navigator.pop(dialogCtx, success);
+                    },
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2563EB), foregroundColor: Colors.white),
+              child: submitting
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                  : const Text('Lưu điều chỉnh'),
+            ),
+          ],
+        ),
+      ),
+    );
+    hoursCtrl.dispose();
+    reasonCtrl.dispose();
+
+    if (ok == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đã điều chỉnh công thành công'),
+          backgroundColor: Color(0xFF059669),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      _shiftTimesheetMonth(0);
+    } else if (ok == false && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Không thể điều chỉnh công. Vui lòng thử lại.'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 }

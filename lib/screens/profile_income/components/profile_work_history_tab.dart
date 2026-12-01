@@ -59,27 +59,6 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
           'note': c['note']?.toString() ?? (c['description']?.toString() ?? ''),
         });
       }
-    } else {
-      eventsList.addAll([
-        {
-          'id': 'hd-1',
-          'source': 'CONTRACT',
-          'title': 'profile.work.contract_indefinite'.tr(),
-          'reference': '001/2019/HĐLĐ-SAVINA',
-          'effectiveDate': '2019-01-01',
-          'endDate': null,
-          'note': 'profile.work.note_sync_1'.tr(),
-        },
-        {
-          'id': 'hd-2',
-          'source': 'CONTRACT',
-          'title': 'profile.work.contract_definite'.tr(),
-          'reference': '01012018/HĐLĐ-SAVINA',
-          'effectiveDate': '2018-01-01',
-          'endDate': '2018-12-31',
-          'note': 'profile.work.note_sync_2'.tr(),
-        },
-      ]);
     }
 
     return Column(

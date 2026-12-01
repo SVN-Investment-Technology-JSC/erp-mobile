@@ -30,7 +30,45 @@ import '../features/hrm/config/presentation/views/hrm_config_static_views.dart';
 import '../features/hrm/requests/presentation/views/hrm_approvals_view.dart';
 import '../features/hrm/employees/presentation/views/hrm_employees_directory_view.dart';
 
+class _HrmHubCache {
+  static DateTime? loadedAt;
+  static List<HrmRequestItem>? requests;
+  static List<HrmEmployeeItem>? employees;
+  static List<HrmShift>? shifts;
+  static AttendanceRecord? todayAttendance;
+  static List<HrmDependentItem>? dependents;
+  static List<HrmSalaryAdvanceItem>? advances;
+  static HrmTimesheetBoard? timesheetBoard;
+  static List<HrmIntegrationDevice>? devices;
+  static List<HrmPositionItem>? positions;
+  static List<Map<String, dynamic>>? policyVersions;
+  static List<Map<String, dynamic>>? calendarExceptions;
+  static List<Map<String, dynamic>>? gpsSites;
+  static List<Map<String, dynamic>>? payrollPeriods;
+
+  static bool get hasAny => loadedAt != null;
+
+  static void clear() {
+    loadedAt = null;
+    requests = null;
+    employees = null;
+    shifts = null;
+    todayAttendance = null;
+    dependents = null;
+    advances = null;
+    timesheetBoard = null;
+    devices = null;
+    positions = null;
+    policyVersions = null;
+    calendarExceptions = null;
+    gpsSites = null;
+    payrollPeriods = null;
+  }
+}
+
 class HrmHubScreen extends StatefulWidget {
+  static void clearCache() => _HrmHubCache.clear();
+
   final int initialTabIndex;
   final int initialWorkforceSubTab;
   final String? initialView;
@@ -68,8 +106,14 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
   List<HrmIntegrationDevice> _devices = [];
   AttendanceRecord? _todayAttendance;
 
+  HrmDashboardStats? _dashboardStats;
   bool _isLoading = true;
-  final String _timesheetMonthKey = '2026-10';
+  DateTime _approvalsMonth = DateTime(DateTime.now().year, DateTime.now().month);
+  bool _isLoadingApprovalsMonth = false;
+  String get _approvalsMonthKey =>
+      '${_approvalsMonth.year}-${_approvalsMonth.month.toString().padLeft(2, '0')}';
+  final String _timesheetMonthKey =
+      '${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}';
   HrmTimesheetBoard? _enterpriseTimesheetBoard;
   String _configSubTab = 'OVERVIEW';
   List<Map<String, dynamic>> _policyVersions = [];
@@ -92,19 +136,20 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
       case 'approvals':
         return _caps.pageAllowed('/approvals');
       case 'profile_income':
+        return _caps.pageAllowed('/profile');
       case 'my_profile':
       case 'dependents':
         return _caps.tabAllowed('/profile', 'profile');
       case 'my_payslips':
         return _caps.tabAllowed('/profile', 'payslips');
       case 'employees':
-        return _caps.tabAllowed('/employees', 'employees');
+        return _caps.pageAllowed('/employees');
       case 'shifts':
         return _caps.tabAllowed('/settings', 'shifts');
       case 'timesheet':
         return _caps.pageAllowed('/timekeeping');
       case 'payroll':
-        return _caps.tabAllowed('/payroll', 'runs');
+        return _caps.pageAllowed('/payroll');
       case 'advances':
         return _caps.tabAllowed('/payroll', 'advances');
       case 'config':
@@ -114,7 +159,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
       case 'integrations':
         return _caps.tabAllowed('/settings', 'operations');
       default:
-        return true;
+        return false;
     }
   }
 
@@ -140,7 +185,25 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
       _activeView = 'dashboard';
     }
 
-    _loadAllHrmData();
+    final hasCache = _HrmHubCache.hasAny;
+    if (hasCache) {
+      _requests = _HrmHubCache.requests ?? _requests;
+      _employees = _HrmHubCache.employees ?? _employees;
+      _shifts = _HrmHubCache.shifts ?? _shifts;
+      _todayAttendance = _HrmHubCache.todayAttendance ?? _todayAttendance;
+      _dependents = _HrmHubCache.dependents ?? _dependents;
+      _advances = _HrmHubCache.advances ?? _advances;
+      _enterpriseTimesheetBoard = _HrmHubCache.timesheetBoard ?? _enterpriseTimesheetBoard;
+      _devices = _HrmHubCache.devices ?? _devices;
+      _positions = _HrmHubCache.positions ?? _positions;
+      _policyVersions = _HrmHubCache.policyVersions ?? _policyVersions;
+      _calendarExceptions = _HrmHubCache.calendarExceptions ?? _calendarExceptions;
+      _gpsSites = _HrmHubCache.gpsSites ?? _gpsSites;
+      _payrollPeriods = _HrmHubCache.payrollPeriods ?? _payrollPeriods;
+      _isLoading = false;
+    }
+
+    _loadAllHrmData(silent: hasCache);
   }
 
   Future<void> _refreshGpsSites() async {
@@ -163,53 +226,236 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
     }
   }
 
-  Future<void> _loadAllHrmData() async {
-    setState(() => _isLoading = true);
+  Future<void> _loadAllHrmData({bool silent = false}) async {
+    if (!silent && mounted) setState(() => _isLoading = true);
     try {
-      final results = await Future.wait([
-        _hrmService.getDashboardStats().catchError((e) => HrmDashboardStats.fromJson(const {})),
-        _hrmService.getRequests().catchError((e) => <HrmRequestItem>[]),
-        _hrmService.getEmployees(forceRefresh: true).catchError((e) => <HrmEmployeeItem>[]),
-        _hrmService.getPayslips().catchError((e) => <HrmPayslipItem>[]),
-        _hrmService.getShifts().catchError((e) => <HrmShift>[]),
-        _attendanceService.getTodayAttendance().catchError((e) => null),
-        _hrmService.getDependents().catchError((e) => <HrmDependentItem>[]),
-        _hrmService.getSalaryAdvances().catchError((e) => <HrmSalaryAdvanceItem>[]),
-        _attendanceService.getTimesheetBoard(month: _timesheetMonthKey, self: false, page: 1, pageSize: 100).catchError((e) => null),
-        _hrmService.getPolicyConfig().catchError((e) => const HrmPolicyConfig()),
-        _hrmService.getIntegrationDevices().catchError((e) => <HrmIntegrationDevice>[]),
-        _hrmService.getPositions(forceRefresh: true).catchError((e) => <HrmPositionItem>[]),
-        _hrmService.getAttendancePolicyVersions().catchError((e) => <Map<String, dynamic>>[]),
-        _attendanceService.getAttendanceContext().catchError((e) => null),
-        _hrmService.getWorkCalendarExceptions().catchError((e) => <Map<String, dynamic>>[]),
-        _hrmService.getGpsSites().catchError((e) => <Map<String, dynamic>>[]),
-        _hrmService.getPayrollPeriods().catchError((e) => <Map<String, dynamic>>[]),
-        _hrmService.getAnnualLeavePolicy().catchError((e) => null),
-      ]);
-
-      if (mounted) {
-        final board = results[8] as HrmTimesheetBoard?;
-        setState(() {
-          _requests = results[1] as List<HrmRequestItem>;
-          _employees = results[2] as List<HrmEmployeeItem>;
-          _shifts = results[4] as List<HrmShift>;
-          _todayAttendance = results[5] as AttendanceRecord?;
-          _dependents = results[6] as List<HrmDependentItem>;
-          _advances = results[7] as List<HrmSalaryAdvanceItem>;
-          _enterpriseTimesheetBoard = board;
-          _devices = results[10] as List<HrmIntegrationDevice>;
-          _positions = results[11] as List<HrmPositionItem>;
-          _policyVersions = results[12] as List<Map<String, dynamic>>;
-          _calendarExceptions = results[14] as List<Map<String, dynamic>>;
-          _gpsSites = results[15] as List<Map<String, dynamic>>;
-          _payrollPeriods = results[16] as List<Map<String, dynamic>>;
-          _isLoading = false;
-        });
+      // Chỉ chờ đúng API cần cho view đang mở để mở màn nhanh nhất
+      switch (_activeView) {
+        case 'attendance_monitor':
+        case 'profile_income':
+        case 'my_profile':
+        case 'my_payslips':
+        case 'my_account':
+        case 'account':
+          // Các màn tự quản lý API riêng — không chặn mở màn và không nạp ngầm hàng loạt gây nghẽn băng thông
+          if (mounted) setState(() => _isLoading = false);
+          return;
+        case 'requests':
+        case 'approvals':
+          final reqs = await _hrmService
+              .getRequests(monthKey: _approvalsMonthKey)
+              .catchError((_) => <HrmRequestItem>[]);
+          if (!mounted) return;
+          _HrmHubCache.requests = reqs;
+          _HrmHubCache.loadedAt = DateTime.now();
+          setState(() {
+            _requests = reqs;
+            _isLoading = false;
+          });
+          break;
+        case 'employees':
+          final res = await Future.wait([
+            _hrmService.getEmployees().catchError((_) => <HrmEmployeeItem>[]),
+            _hrmService.getPositions().catchError((_) => <HrmPositionItem>[]),
+          ]);
+          if (!mounted) return;
+          _HrmHubCache.employees = res[0] as List<HrmEmployeeItem>;
+          _HrmHubCache.positions = res[1] as List<HrmPositionItem>;
+          _HrmHubCache.loadedAt = DateTime.now();
+          setState(() {
+            _employees = _HrmHubCache.employees!;
+            _positions = _HrmHubCache.positions!;
+            _isLoading = false;
+          });
+          break;
+        case 'timesheet':
+          final res = await Future.wait([
+            _attendanceService
+                .getTimesheetBoard(month: _timesheetMonthKey, self: false, page: 1, pageSize: 100)
+                .catchError((_) => null),
+            _hrmService.getShifts().catchError((_) => <HrmShift>[]),
+          ]);
+          if (!mounted) return;
+          _HrmHubCache.timesheetBoard = res[0] as HrmTimesheetBoard?;
+          _HrmHubCache.shifts = res[1] as List<HrmShift>;
+          _HrmHubCache.loadedAt = DateTime.now();
+          setState(() {
+            _enterpriseTimesheetBoard = _HrmHubCache.timesheetBoard;
+            _shifts = _HrmHubCache.shifts!;
+            _isLoading = false;
+          });
+          break;
+        case 'payroll':
+        case 'advances':
+          final res = await Future.wait([
+            _hrmService.getPayrollPeriods().catchError((_) => <Map<String, dynamic>>[]),
+            _hrmService.getSalaryAdvances().catchError((_) => <HrmSalaryAdvanceItem>[]),
+            _hrmService.getPayslips().catchError((_) => <HrmPayslipItem>[]),
+          ]);
+          if (!mounted) return;
+          _HrmHubCache.payrollPeriods = res[0] as List<Map<String, dynamic>>;
+          _HrmHubCache.advances = res[1] as List<HrmSalaryAdvanceItem>;
+          _HrmHubCache.loadedAt = DateTime.now();
+          setState(() {
+            _payrollPeriods = _HrmHubCache.payrollPeriods!;
+            _advances = _HrmHubCache.advances!;
+            _isLoading = false;
+          });
+          break;
+        case 'shifts':
+        case 'schedule':
+          final res = await Future.wait([
+            _hrmService.getShifts().catchError((_) => <HrmShift>[]),
+            _hrmService.getEmployees().catchError((_) => <HrmEmployeeItem>[]),
+          ]);
+          if (!mounted) return;
+          _HrmHubCache.shifts = res[0] as List<HrmShift>;
+          _HrmHubCache.employees = res[1] as List<HrmEmployeeItem>;
+          _HrmHubCache.loadedAt = DateTime.now();
+          setState(() {
+            _shifts = _HrmHubCache.shifts!;
+            _employees = _HrmHubCache.employees!;
+            _isLoading = false;
+          });
+          break;
+        case 'config':
+        case 'policy':
+        case 'settings':
+        case 'integrations':
+          final res = await Future.wait([
+            _hrmService.getPolicyConfig().catchError((_) => const HrmPolicyConfig()),
+            _hrmService.getShifts().catchError((_) => <HrmShift>[]),
+            _hrmService.getGpsSites().catchError((_) => <Map<String, dynamic>>[]),
+            _hrmService.getWorkCalendarExceptions().catchError((_) => <Map<String, dynamic>>[]),
+            _hrmService.getAttendancePolicyVersions().catchError((_) => <Map<String, dynamic>>[]),
+            _hrmService.getIntegrationDevices().catchError((_) => <HrmIntegrationDevice>[]),
+            _hrmService.getAnnualLeavePolicy().catchError((_) => null),
+          ]);
+          if (!mounted) return;
+          _HrmHubCache.shifts = res[1] as List<HrmShift>;
+          _HrmHubCache.gpsSites = res[2] as List<Map<String, dynamic>>;
+          _HrmHubCache.calendarExceptions = res[3] as List<Map<String, dynamic>>;
+          _HrmHubCache.policyVersions = res[4] as List<Map<String, dynamic>>;
+          _HrmHubCache.devices = res[5] as List<HrmIntegrationDevice>;
+          _HrmHubCache.loadedAt = DateTime.now();
+          setState(() {
+            _shifts = _HrmHubCache.shifts!;
+            _gpsSites = _HrmHubCache.gpsSites!;
+            _calendarExceptions = _HrmHubCache.calendarExceptions!;
+            _policyVersions = _HrmHubCache.policyVersions!;
+            _devices = _HrmHubCache.devices!;
+            _isLoading = false;
+          });
+          break;
+        default: // dashboard, dependents, etc.
+          final canDash = _caps.can('hrm.dashboard.read') || _caps.pageAllowed('/employees');
+          final canApprovals = _caps.pageAllowed('/approvals');
+          final canSelf = _caps.can('hrm.self.read');
+          final res = await Future.wait([
+            canDash
+                ? _hrmService.getDashboardStats().catchError((_) => HrmDashboardStats.fromJson(const {}))
+                : Future.value(HrmDashboardStats.fromJson(const {})),
+            canSelf
+                ? _attendanceService.getTodayAttendance().catchError((_) => null)
+                : Future.value(null),
+            canApprovals
+                ? _hrmService
+                    .getRequests(monthKey: _approvalsMonthKey)
+                    .catchError((_) => <HrmRequestItem>[])
+                : Future.value(<HrmRequestItem>[]),
+            canSelf
+                ? _hrmService.getDependents().catchError((_) => <HrmDependentItem>[])
+                : Future.value(<HrmDependentItem>[]),
+          ]);
+          if (!mounted) return;
+          _dashboardStats = res[0] as HrmDashboardStats?;
+          _HrmHubCache.todayAttendance = res[1] as AttendanceRecord?;
+          _HrmHubCache.requests = res[2] as List<HrmRequestItem>;
+          _HrmHubCache.dependents = res[3] as List<HrmDependentItem>;
+          _HrmHubCache.loadedAt = DateTime.now();
+          setState(() {
+            _todayAttendance = _HrmHubCache.todayAttendance;
+            _requests = _HrmHubCache.requests!;
+            _dependents = _HrmHubCache.dependents!;
+            _isLoading = false;
+          });
       }
+
+      // Nạp ngầm các phần còn lại (chỉ gọi API mà user có quyền)
+      unawaited(_loadBackgroundHrmData());
     } catch (e) {
-      debugPrint('[HrmHubScreen] _loadAllHrmData unexpected error: ');
+      debugPrint('[HrmHubScreen] _loadAllHrmData unexpected error: $e');
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Future<void> _loadBackgroundHrmData() async {
+    try {
+      final results = await Future.wait([
+        if (_caps.pageAllowed('/approvals') &&
+            _activeView != 'requests' &&
+            _activeView != 'approvals' &&
+            _activeView != 'dashboard')
+          _hrmService.getRequests(monthKey: _approvalsMonthKey).catchError((_) => _requests)
+        else
+          Future.value(_requests),
+        if (_caps.tabAllowed('/employees', 'employees') &&
+            _activeView != 'employees' &&
+            _activeView != 'shifts' &&
+            _activeView != 'schedule')
+          _hrmService.getEmployees().catchError((_) => _employees)
+        else
+          Future.value(_employees),
+        if (_caps.tabAllowed('/settings', 'shifts') &&
+            _activeView != 'timesheet' &&
+            _activeView != 'shifts' &&
+            _activeView != 'schedule' &&
+            _activeView != 'config')
+          _hrmService.getShifts().catchError((_) => _shifts)
+        else
+          Future.value(_shifts),
+        if (_caps.tabAllowed('/payroll', 'advances') &&
+            _activeView != 'payroll' &&
+            _activeView != 'advances')
+          _hrmService.getSalaryAdvances().catchError((_) => _advances)
+        else
+          Future.value(_advances),
+        if (_caps.pageAllowed('/timekeeping') && _activeView != 'timesheet')
+          _attendanceService
+              .getTimesheetBoard(month: _timesheetMonthKey, self: false, page: 1, pageSize: 100)
+              .catchError((_) => _enterpriseTimesheetBoard)
+        else
+          Future.value(_enterpriseTimesheetBoard),
+        if (_caps.tabAllowed('/employees', 'employees') && _activeView != 'employees')
+          _hrmService.getPositions().catchError((_) => _positions)
+        else
+          Future.value(_positions),
+        if (_caps.tabAllowed('/payroll', 'runs') &&
+            _activeView != 'payroll' &&
+            _activeView != 'advances')
+          _hrmService.getPayrollPeriods().catchError((_) => _payrollPeriods)
+        else
+          Future.value(_payrollPeriods),
+      ]);
+      if (!mounted) return;
+      _HrmHubCache.requests = results[0] as List<HrmRequestItem>;
+      _HrmHubCache.employees = results[1] as List<HrmEmployeeItem>;
+      _HrmHubCache.shifts = results[2] as List<HrmShift>;
+      _HrmHubCache.advances = results[3] as List<HrmSalaryAdvanceItem>;
+      _HrmHubCache.timesheetBoard = results[4] as HrmTimesheetBoard?;
+      _HrmHubCache.positions = results[5] as List<HrmPositionItem>;
+      _HrmHubCache.payrollPeriods = results[6] as List<Map<String, dynamic>>;
+      _HrmHubCache.loadedAt = DateTime.now();
+      setState(() {
+        _requests = _HrmHubCache.requests!;
+        _employees = _HrmHubCache.employees!;
+        _shifts = _HrmHubCache.shifts!;
+        _advances = _HrmHubCache.advances!;
+        _enterpriseTimesheetBoard = _HrmHubCache.timesheetBoard;
+        _positions = _HrmHubCache.positions!;
+        _payrollPeriods = _HrmHubCache.payrollPeriods!;
+      });
+    } catch (_) {}
   }
   void _navigateToView(String viewKey) {
     setState(() {
@@ -434,15 +680,22 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
   // 1. DASHBOARD OVERVIEW (Web 1:1)
   // ==========================================
   Widget _buildOverviewTab() {
-    final empCount = _employees.isNotEmpty ? _employees.length : 6;
-    final officialEmpCount = _employees.isNotEmpty 
-        ? _employees.where((e) => (e.contractType?.toLowerCase().contains('chính thức') ?? false) || e.status == 'ACTIVE').length.clamp(1, 99)
-        : 6;
-    final hasCheckedIn = _todayAttendance?.firstCheckInAt != null;
+    final stats = _dashboardStats;
+    final empCount = _employees.isNotEmpty
+        ? _employees.length
+        : (stats?.totalEmployees ?? 0);
+    final officialEmpCount = _employees.isNotEmpty
+        ? _employees.where((e) => (e.contractType?.toLowerCase().contains('chính thức') ?? false) || e.status == 'ACTIVE').length
+        : (stats?.activeEmployees ?? 0);
+    final workingTodayCount = stats?.workingToday ?? (_todayAttendance?.firstCheckInAt != null ? 1 : 0);
+    final lateTodayCount = stats?.lateArrivals ?? 0;
+    final onLeaveTodayCount = stats?.onLeaveToday ?? 0;
 
     final pendingLeaves = _requests.where((r) => r.type == HrmRequestType.leave && r.status == HrmRequestStatus.pending).length;
     final pendingOts = _requests.where((r) => r.type == HrmRequestType.overtime && r.status == HrmRequestStatus.pending).length;
-    final pendingAdvances = _requests.where((r) => r.type == HrmRequestType.advance && r.status == HrmRequestStatus.pending).length;
+    final pendingCorrections = _requests
+        .where((r) => r.type == HrmRequestType.attendanceCorrection && r.status == HrmRequestStatus.pending)
+        .length;
 
     return RefreshIndicator(
       onRefresh: _loadAllHrmData,
@@ -637,7 +890,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
                 Expanded(
                   child: _buildWebStatCard(
                     title: 'hrm_hub.dash.checked_in'.tr(),
-                    value: hasCheckedIn ? '1' : '0',
+                    value: '$workingTodayCount',
                     subtitle: 'hrm_hub.dash.checked_in_sub'.tr(),
                     icon: Icons.check_circle_outline,
                     iconBgColor: const Color(0xFFECFDF5),
@@ -648,7 +901,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
                 Expanded(
                   child: _buildWebStatCard(
                     title: 'hrm_hub.dash.late_today'.tr(),
-                    value: '0',
+                    value: '$lateTodayCount',
                     subtitle: 'hrm_hub.dash.late_sub'.tr(),
                     icon: Icons.schedule,
                     iconBgColor: const Color(0xFFFFFBEB),
@@ -663,7 +916,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
                 Expanded(
                   child: _buildWebStatCard(
                     title: 'hrm_hub.dash.anomalies'.tr(),
-                    value: '0',
+                    value: '$pendingCorrections',
                     subtitle: 'hrm_hub.dash.anomalies_sub'.tr(),
                     icon: Icons.warning_amber_rounded,
                     iconBgColor: const Color(0xFFFEF2F2),
@@ -674,7 +927,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
                 Expanded(
                   child: _buildWebStatCard(
                     title: 'hrm_hub.dash.on_leave'.tr(),
-                    value: '0',
+                    value: '$onLeaveTodayCount',
                     subtitle: 'hrm_hub.dash.on_leave_sub'.tr(),
                     icon: Icons.calendar_today_outlined,
                     iconBgColor: const Color(0xFFFAF5FF),
@@ -721,7 +974,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
                 Expanded(
                   child: _buildWebStatCard(
                     title: 'hrm_hub.dash.explain_pending'.tr(),
-                    value: '$pendingAdvances',
+                    value: '$pendingCorrections',
                     subtitle: 'hrm_hub.dash.explain_pending_sub'.tr(),
                     icon: Icons.description_outlined,
                     iconBgColor: const Color(0xFFFAF5FF),
@@ -1274,11 +1527,41 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
   // ==========================================
   // 11. ĐƠN TỪ CẦN XỬ LÝ (WEB 1:1 APPROVALS)
   // ==========================================
+  Future<void> _onApprovalsMonthChanged(DateTime nextMonth) async {
+    final normalized = DateTime(nextMonth.year, nextMonth.month);
+    final key = '${normalized.year}-${normalized.month.toString().padLeft(2, '0')}';
+    final cached = _hrmService.getCachedRequestsForMonth(key);
+    setState(() {
+      _approvalsMonth = normalized;
+      if (cached != null) {
+        _requests = cached;
+        _isLoadingApprovalsMonth = false;
+      } else {
+        _isLoadingApprovalsMonth = true;
+      }
+    });
+    if (cached != null) return;
+
+    final reqs = await _hrmService.getRequests(monthKey: key).catchError((_) => <HrmRequestItem>[]);
+    if (!mounted) return;
+    // Chỉ cập nhật nếu người dùng vẫn đang chọn đúng tháng này
+    if (_approvalsMonthKey == key) {
+      _HrmHubCache.requests = reqs;
+      setState(() {
+        _requests = reqs;
+        _isLoadingApprovalsMonth = false;
+      });
+    }
+  }
+
   Widget _buildRequestsTab() {
     return HrmApprovalsView(
       requests: _requests,
       hrmService: _hrmService,
-      onRefreshData: _loadAllHrmData,
+      onRefreshData: () => _loadAllHrmData(silent: false),
+      selectedMonth: _approvalsMonth,
+      isMonthLoading: _isLoadingApprovalsMonth,
+      onMonthChanged: _onApprovalsMonthChanged,
       formatCurrency: _formatCurrency,
       formatDate: _formatDate,
       formatTime: _formatTime,

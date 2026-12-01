@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import '../../../models/hrm_attendance_models.dart';
 import '../../../models/workspace_models.dart';
@@ -198,15 +199,30 @@ class TimeInterval {
     }
   }
 
+  /// Đồng bộ ngày kết thúc cho đơn tăng ca qua đêm (1:1 với Web `overtime-time-range.tsx`):
+  /// Giờ kết thúc < giờ bắt đầu (vd 17:30 -> 02:30) tự hiểu kết thúc vào sáng hôm sau.
+  void syncOtOvernightDate() {
+    if (kind != 'ot') return;
+    final startMinutes = fromTime.hour * 60 + fromTime.minute;
+    final endMinutes = toTime.hour * 60 + toTime.minute;
+    final base = DateTime(fromDate.year, fromDate.month, fromDate.day);
+    toDate = endMinutes < startMinutes ? base.add(const Duration(days: 1)) : base;
+  }
+
   double get hours {
     final startMinutes = fromTime.hour * 60 + fromTime.minute;
     final endMinutes = toTime.hour * 60 + toTime.minute;
-    final dayDiff = toDate.difference(fromDate).inDays;
+    final dFrom = DateTime(fromDate.year, fromDate.month, fromDate.day);
+    final dTo = DateTime(toDate.year, toDate.month, toDate.day);
+    final dayDiff = dTo.difference(dFrom).inDays;
 
     if (kind == 'ot') {
       if (dayDiff < 0) return 0.0;
       if (dayDiff == 0) {
-        if (endMinutes <= startMinutes) return 0.0;
+        if (endMinutes == startMinutes) return 0.0;
+        if (endMinutes < startMinutes) {
+          return ((24 * 60 - startMinutes) + endMinutes) / 60.0;
+        }
         return (endMinutes - startMinutes) / 60.0;
       } else {
         final d1 = (24 * 60 - startMinutes) / 60.0;
@@ -261,6 +277,16 @@ class TimeInterval {
     final dayDiff = dTo.difference(dFrom).inDays;
     final startMinutes = fromTime.hour * 60 + fromTime.minute;
     final endMinutes = toTime.hour * 60 + toTime.minute;
+
+    if (kind == 'ot') {
+      if (dayDiff == 0 && endMinutes == startMinutes) {
+        return 'Giờ kết thúc phải khác giờ bắt đầu.';
+      }
+      if (dayDiff < 0) {
+        return 'Thời điểm kết thúc phải sau thời điểm bắt đầu.';
+      }
+      return null;
+    }
 
     if (dayDiff < 0 || (dayDiff == 0 && endMinutes <= startMinutes)) {
       return 'Thời điểm kết thúc phải sau thời điểm bắt đầu.';
@@ -461,7 +487,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
   // Specific fields for Business Trip
   String tripScope = 'Công tác trong nước (Nội địa)';
   final tripLocationCtrl = TextEditingController();
-  final tripDeptCtrl = TextEditingController(text: 'Phòng Hành chính - Tổng hợp');
+  final tripDeptCtrl = TextEditingController();
   String tripTransport = 'Không cần phương tiện';
   String tripExternalVehicle = 'Taxi hoặc xe ngoài';
   ProjectItem? selectedTripProject;
@@ -531,6 +557,8 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
   // Attachments & submission state
   String? selectedFileName;
   int? selectedFileSize;
+  Uint8List? selectedFileBytes;
+  String? uploadedAttachmentFileId;
   bool isSubmitting = false;
   bool isSavingDraft = false;
   String? modalErrorMessage;
@@ -592,33 +620,42 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
           selectedLeaveReason ??=
               leaveReasonsList.where((r) => r.id == prefill?.leaveTypeId).firstOrNull ?? leaveReasonsList.first;
 
-          // Fetch dynamic reasons and linkable projects from backend (Zero-Mock Policy)
+          // Fetch dynamic reasons and linkable projects independently so one error never blocks the others
           if (!didFetchServerReasons) {
             didFetchServerReasons = true;
+            service.getLinkableProjects().then((projList) {
+              if (projList.isNotEmpty) {
+                linkableProjects = projList;
+                final wantedProjectId = prefill?.projectId;
+                if (wantedProjectId != null) {
+                  selectedTripProject =
+                      linkableProjects.where((p) => p.id == wantedProjectId).firstOrNull ?? selectedTripProject;
+                  selectedOtProject =
+                      linkableProjects.where((p) => p.id == wantedProjectId).firstOrNull ?? selectedOtProject;
+                }
+                if (modalContext.mounted) setModalState(() {});
+              }
+            }).catchError((e) {
+              debugPrint('[request_form_dialog] fetch linkable projects error: $e');
+            });
+
             Future.wait([
-              service.getRequestReasons('OVERTIME'),
-              service.getRequestReasons('BUSINESS_TRIP'),
-              service.getRequestReasons('ATTENDANCE_CORRECTION'),
-              service.getLinkableProjects(),
+              service.getRequestReasons('OVERTIME').catchError((_) => <HrmRequestReason>[]),
+              service.getRequestReasons('BUSINESS_TRIP').catchError((_) => <HrmRequestReason>[]),
+              service.getRequestReasons('ATTENDANCE_CORRECTION').catchError((_) => <HrmRequestReason>[]),
             ]).then((results) {
-              if (results[0].isNotEmpty) otReasons = results[0] as List<HrmRequestReason>;
-              if (results[1].isNotEmpty) tripReasons = results[1] as List<HrmRequestReason>;
-              if (results[2].isNotEmpty) correctionReasons = results[2] as List<HrmRequestReason>;
-              if (results[3].isNotEmpty) linkableProjects = results[3] as List<ProjectItem>;
+              if (results[0].isNotEmpty) otReasons = results[0];
+              if (results[1].isNotEmpty) tripReasons = results[1];
+              if (results[2].isNotEmpty) correctionReasons = results[2];
               final wantedReasonId = prefill?.reasonId;
               if (wantedReasonId != null) {
                 selectedOtReason = otReasons.where((r) => r.id == wantedReasonId).firstOrNull ?? selectedOtReason;
                 selectedTripReason = tripReasons.where((r) => r.id == wantedReasonId).firstOrNull ?? selectedTripReason;
               }
-              final wantedProjectId = prefill?.projectId;
-              if (wantedProjectId != null) {
-                selectedTripProject =
-                    linkableProjects.where((p) => p.id == wantedProjectId).firstOrNull ?? selectedTripProject;
-              }
               selectedOtReason = otReasons.firstWhere((r) => r.id == selectedOtReason?.id, orElse: () => otReasons.first);
               selectedTripReason = tripReasons.firstWhere((r) => r.id == selectedTripReason?.id, orElse: () => tripReasons.first);
               selectedCorrectionReason = correctionReasons.firstWhere((r) => r.id == selectedCorrectionReason?.id, orElse: () => correctionReasons.first);
-              setModalState(() {});
+              if (modalContext.mounted) setModalState(() {});
             }).catchError((e) {
               debugPrint('[request_form_dialog] fetch request reasons error: $e');
             });
@@ -862,11 +899,27 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                           selectedFileSize: selectedFileSize,
                           onPickFile: () async {
                             final picked = await FilePicker.pickFile(type: FileType.any);
-                            if (picked != null) {
-                              final pickedSize = await picked.length() ?? 0;
+                            if (picked != null && modalContext.mounted) {
+                              final bytes = await picked.readAsBytes();
+                              if (!modalContext.mounted) return;
+                              if (bytes.isEmpty) {
+                                setModalState(() {
+                                  modalErrorMessage = 'Tệp rỗng, vui lòng chọn tệp hợp lệ.';
+                                });
+                                return;
+                              }
+                              if (bytes.length > HrmAttendanceService.maxAttachmentBytes) {
+                                setModalState(() {
+                                  modalErrorMessage = 'Tệp vượt quá dung lượng tối đa 10 MB.';
+                                });
+                                return;
+                              }
                               setModalState(() {
                                 selectedFileName = picked.name;
-                                selectedFileSize = pickedSize;
+                                selectedFileSize = bytes.length;
+                                selectedFileBytes = bytes;
+                                uploadedAttachmentFileId = null;
+                                modalErrorMessage = null;
                               });
                             }
                           },
@@ -874,6 +927,8 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                             setModalState(() {
                               selectedFileName = null;
                               selectedFileSize = null;
+                              selectedFileBytes = null;
+                              uploadedAttachmentFileId = null;
                             });
                           },
                         ),
@@ -985,17 +1040,22 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                   }
                                 }
 
-                                if (selectedCategoryKey == 'ot') {
-                                  final reqDesc = selectedOtReason?.requiresDescription ?? false;
+                                if (selectedCategoryKey == 'leave') {
+                                  final reqDesc = selectedLeaveReason?.requiresDescription ?? false;
                                   if (reqDesc && descController.text.trim().isEmpty) {
                                     setModalState(() => modalErrorMessage = 'Vui lòng nhập mô tả chi tiết cho lý do này.');
                                     return;
                                   }
                                 }
+                                if (selectedCategoryKey == 'ot') {
+                                  if (descController.text.trim().isEmpty) {
+                                    setModalState(() => modalErrorMessage = 'Mô tả chi tiết lý do làm thêm là bắt buộc. Vui lòng nhập nội dung công việc làm thêm.');
+                                    return;
+                                  }
+                                }
                                 if (selectedCategoryKey == 'business_trip') {
-                                  final reqDesc = selectedTripReason?.requiresDescription ?? false;
-                                  if (reqDesc && descController.text.trim().isEmpty) {
-                                    setModalState(() => modalErrorMessage = 'Vui lòng nhập nội dung công việc công tác.');
+                                  if (descController.text.trim().isEmpty) {
+                                    setModalState(() => modalErrorMessage = 'Nội dung công việc là bắt buộc. Vui lòng mô tả chi tiết công việc thực hiện trong chuyến công tác.');
                                     return;
                                   }
                                 }
@@ -1014,6 +1074,17 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
 
                                 AttendanceCorrection? created;
                                 try {
+                                  // Tải tệp đính kèm thật lên kho lưu trữ HRM trước khi gửi đơn (1:1 với Web)
+                                  if (selectedFileBytes != null &&
+                                      selectedFileName != null &&
+                                      (uploadedAttachmentFileId == null || uploadedAttachmentFileId!.isEmpty)) {
+                                    uploadedAttachmentFileId = await service.uploadHrmAttachmentBytes(
+                                      bytes: selectedFileBytes!,
+                                      fileName: selectedFileName!,
+                                      employeeId: attendanceContext?.employeeId,
+                                    );
+                                  }
+
                                   if (selectedCategoryKey == 'leave') {
                                     final reasonTag = selectedLeaveReason?.name ?? 'Nghỉ phép năm';
                                     final fullReason = '[$reasonTag] ${descController.text.trim()}'.trim();
@@ -1067,6 +1138,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                       duration: mainInterval.days,
                                       requestKind: 'LEAVE',
                                       extraRanges: extraRangesPayload,
+                                      attachmentFileId: uploadedAttachmentFileId,
                                     );
                                   } else if (selectedCategoryKey == 'ot') {
                                     final reasonTag = selectedOtReason?.name ?? 'Làm thêm giờ (Overtime)';
@@ -1077,6 +1149,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
 
                                     for (int i = 0; i < otIntervals.length; i++) {
                                       final interval = otIntervals[i];
+                                      interval.syncOtOvernightDate();
                                       final fDate = '${interval.fromDate.year}-${interval.fromDate.month.toString().padLeft(2, '0')}-${interval.fromDate.day.toString().padLeft(2, '0')}';
                                       final tDate = '${interval.toDate.year}-${interval.toDate.month.toString().padLeft(2, '0')}-${interval.toDate.day.toString().padLeft(2, '0')}';
 
@@ -1098,6 +1171,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                         duration: interval.hours,
                                         requestKind: 'OVERTIME',
                                         nextDayRest: interval.nextDayRest,
+                                        attachmentFileId: uploadedAttachmentFileId,
                                       );
                                     }
                                   } else if (selectedCategoryKey == 'business_trip') {
@@ -1150,6 +1224,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                             : 'Công tác theo kế hoạch',
                                         workDepartment: tripDeptCtrl.text.trim(),
                                         vehicle: actualVehicle.isNotEmpty ? actualVehicle : null,
+                                        attachmentFileId: uploadedAttachmentFileId,
                                       );
                                     }
                                   } else if (selectedCategoryKey == 'correction') {
@@ -1180,6 +1255,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                       reason: fullReason,
                                       duration: 1.0,
                                       requestKind: 'ATTENDANCE_CORRECTION',
+                                      attachmentFileId: uploadedAttachmentFileId,
                                     );
                                   }
 
@@ -1611,19 +1687,15 @@ Widget _buildOvertimeForm({
       ),
       const SizedBox(height: 14),
 
-      // Mô tả nội dung công việc làm thêm
-      Text(
-        selectedReason.requiresDescription
-            ? 'Mô tả nội dung công việc làm thêm *'
-            : 'Mô tả (nhập thêm chi tiết nếu cần)',
-        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+      // Mô tả nội dung công việc làm thêm (bắt buộc 1:1 với Web `descriptionMandatoryFor('ot')`)
+      const Text(
+        'Mô tả nội dung công việc làm thêm *',
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
       ),
       const SizedBox(height: 6),
       _buildTextField(
         controller: descController,
-        hint: selectedReason.requiresDescription
-            ? 'Nhập mô tả chi tiết công việc và lý do làm thêm (bắt buộc)...'
-            : 'Nhập thêm chi tiết nếu cần (không bắt buộc)...',
+        hint: 'Nhập mô tả chi tiết công việc và lý do làm thêm (bắt buộc)...',
         maxLines: 3,
       ),
       const SizedBox(height: 14),
@@ -1662,7 +1734,7 @@ Widget _buildOvertimeForm({
           date: intervals[i].fromDate,
           onSelected: (d) => setModalState(() {
             intervals[i].fromDate = d;
-            intervals[i].toDate = d;
+            intervals[i].syncOtOvernightDate();
             onClearError?.call();
           }),
         ),
@@ -1686,6 +1758,7 @@ Widget _buildOvertimeForm({
                     label: 'giờ bắt đầu',
                     onSelected: (t) => setModalState(() {
                       intervals[i].fromTime = t;
+                      intervals[i].syncOtOvernightDate();
                       onClearError?.call();
                     }),
                   ),
@@ -1708,6 +1781,7 @@ Widget _buildOvertimeForm({
                     label: 'giờ kết thúc',
                     onSelected: (t) => setModalState(() {
                       intervals[i].toTime = t;
+                      intervals[i].syncOtOvernightDate();
                       onClearError?.call();
                     }),
                   ),
@@ -1832,7 +1906,7 @@ Widget _buildOvertimeForm({
                                     intervals[i].fromDate.month == intervals[i].toDate.month &&
                                     intervals[i].fromDate.day == intervals[i].toDate.day
                                 ? '${intervals[i].fromDate.day.toString().padLeft(2, '0')}/${intervals[i].fromDate.month.toString().padLeft(2, '0')} ${_formatTime(intervals[i].fromTime)} - ${_formatTime(intervals[i].toTime)}'
-                                : '${intervals[i].fromDate.day}/${intervals[i].fromDate.month} ${_formatTime(intervals[i].fromTime)} - ${intervals[i].toDate.day}/${intervals[i].toDate.month} ${_formatTime(intervals[i].toTime)}',
+                                : '${intervals[i].fromDate.day.toString().padLeft(2, '0')}/${intervals[i].fromDate.month.toString().padLeft(2, '0')} ${_formatTime(intervals[i].fromTime)} - ${intervals[i].toDate.day.toString().padLeft(2, '0')}/${intervals[i].toDate.month.toString().padLeft(2, '0')} ${_formatTime(intervals[i].toTime)}',
                             style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
                           ),
                           if (intervals[i].nextDayRest != 'NONE') ...[
@@ -1966,19 +2040,15 @@ Widget _buildBusinessTripForm({
       ),
       const SizedBox(height: 14),
 
-      // Nội dung công việc công tác *
-      Text(
-        selectedReason.requiresDescription
-            ? 'Nội dung công việc công tác *'
-            : 'Mô tả nhiệm vụ công tác (nhập thêm nếu cần)',
-        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+      // Nội dung công việc công tác * (bắt buộc 1:1 với Web `descriptionMandatoryFor('business_trip')`)
+      const Text(
+        'Nội dung công việc công tác *',
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
       ),
       const SizedBox(height: 6),
       _buildTextField(
         controller: descController,
-        hint: selectedReason.requiresDescription
-            ? 'Nhập chi tiết nhiệm vụ và nội dung công việc thực hiện trong chuyến công tác (bắt buộc)...'
-            : 'Nhập chi tiết nhiệm vụ và nội dung công việc (không bắt buộc)...',
+        hint: 'Nhập chi tiết nhiệm vụ và nội dung công việc thực hiện trong chuyến công tác (bắt buộc)...',
         maxLines: 3,
       ),
       const SizedBox(height: 14),
@@ -2921,12 +2991,30 @@ void _openProjectSearchSheet({
     backgroundColor: Colors.transparent,
     builder: (sheetCtx) {
       String searchQuery = '';
+      List<ProjectItem> localProjects = List<ProjectItem>.from(projects);
+      bool isLoadingSheetProjects = localProjects.isEmpty;
+      bool triggeredFetch = false;
       return StatefulBuilder(
         builder: (ctx, setSheetState) {
+          if (!triggeredFetch && localProjects.isEmpty) {
+            triggeredFetch = true;
+            HrmAttendanceService().getLinkableProjects(forceRefresh: true).then((fetched) {
+              if (sheetCtx.mounted) {
+                setSheetState(() {
+                  localProjects = fetched;
+                  isLoadingSheetProjects = false;
+                });
+              }
+            }).catchError((_) {
+              if (sheetCtx.mounted) {
+                setSheetState(() => isLoadingSheetProjects = false);
+              }
+            });
+          }
           final query = searchQuery.trim().toLowerCase();
           final filtered = query.isEmpty
-              ? projects
-              : projects.where((p) =>
+              ? localProjects
+              : localProjects.where((p) =>
                   p.name.toLowerCase().contains(query) ||
                   p.code.toLowerCase().contains(query) ||
                   p.statusLabel.toLowerCase().contains(query)).toList();
@@ -3025,14 +3113,16 @@ void _openProjectSearchSheet({
                   ),
                 ),
                 Expanded(
-                  child: filtered.isEmpty
-                      ? const Center(
-                          child: Text(
-                            'Bạn chưa tham gia dự án nào bên Workspace',
-                            style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                          ),
-                        )
-                      : ListView.separated(
+                  child: isLoadingSheetProjects
+                      ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                      : filtered.isEmpty
+                          ? const Center(
+                              child: Text(
+                                'Bạn chưa tham gia dự án nào bên Workspace',
+                                style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                              ),
+                            )
+                          : ListView.separated(
                           padding: const EdgeInsets.only(left: 12, right: 12, bottom: 20),
                           itemCount: filtered.length,
                           separatorBuilder: (_, index) => const Divider(height: 1, color: Color(0xFFF1F5F9)),

@@ -3,6 +3,7 @@ import '../../../../../models/hrm_models.dart';
 import '../../../../../services/hrm_service.dart';
 import '../widgets/hrm_request_detail_bottom_sheet.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/permissions/hrm_permissions.dart';
 
 /// Quản lý Đơn từ & Phê duyệt (Approvals & Requests Management - 1:1 Web Pixel-Perfect)
 class HrmApprovalsView extends StatefulWidget {
@@ -15,6 +16,9 @@ class HrmApprovalsView extends StatefulWidget {
   final String? initialRequestId;
   final String? initialEmployeeName;
   final HrmRequestType? initialRequestType;
+  final DateTime? selectedMonth;
+  final bool isMonthLoading;
+  final ValueChanged<DateTime>? onMonthChanged;
 
   const HrmApprovalsView({
     super.key,
@@ -27,6 +31,9 @@ class HrmApprovalsView extends StatefulWidget {
     this.initialRequestId,
     this.initialEmployeeName,
     this.initialRequestType,
+    this.selectedMonth,
+    this.isMonthLoading = false,
+    this.onMonthChanged,
   });
 
   @override
@@ -229,10 +236,13 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
 
     if (confirm == true) {
       int successCount = 0;
-      for (final id in _selectedApprovalIds) {
-        final ok = await _hrmService.approveRequest(id);
+      final selectedIds = List<String>.from(_selectedApprovalIds);
+      for (final id in selectedIds) {
+        final matched = _requests.where((r) => r.id == id).firstOrNull;
+        final ok = await _hrmService.approveRequest(id, type: matched?.type);
         if (ok) successCount++;
       }
+      if (!mounted) return;
       setState(() {
         _selectedApprovalIds.clear();
       });
@@ -325,13 +335,27 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
 
   // ==========================================
   Widget _buildApprovalsTab() {
+    final canApprove = HrmCapabilities.instance.canAny(const [
+      'hrm.request.approve',
+      'hrm.request.approve.all',
+    ]);
+    final now = DateTime.now();
     final pendingCount = _requests.where((r) => r.status == HrmRequestStatus.pending).length;
     final processingCount = _requests.where((r) => r.status == HrmRequestStatus.processing).length;
-    final overdueCount = _requests.where((r) => r.status == HrmRequestStatus.pending && r.startDate != null && r.startDate!.isBefore(DateTime.now())).length;
-    final now = DateTime.now();
-    final processedThisMonth = _requests.where((r) =>
-        (r.status == HrmRequestStatus.approved || r.status == HrmRequestStatus.rejected || r.status == HrmRequestStatus.cancelled) &&
-        (r.approvedAt?.month == now.month || r.requestDate.month == now.month)).length;
+    final overdueCount = _requests
+        .where((r) =>
+            r.status == HrmRequestStatus.pending &&
+            now.difference(r.requestDate).inHours >= 48)
+        .length;
+    final processedThisMonth = _requests.where((r) {
+      if (r.status != HrmRequestStatus.approved &&
+          r.status != HrmRequestStatus.rejected &&
+          r.status != HrmRequestStatus.cancelled) {
+        return false;
+      }
+      final dt = r.approvedAt ?? r.requestDate;
+      return dt.year == now.year && dt.month == now.month;
+    }).length;
     final processedCount = _requests.where((r) => r.status != HrmRequestStatus.pending && r.status != HrmRequestStatus.processing).length;
 
     // Filter list
@@ -373,6 +397,14 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
       filteredList = filteredList.where((r) => r.department == _approvalDeptFilter).toList();
     }
 
+    // 3b. Step filter (lọc thực tế theo người/bước duyệt hiện tại)
+    if (_approvalStepFilter != 'ALL') {
+      filteredList = filteredList.where((r) {
+        final step = (r.currentAssigneeName ?? r.approverName ?? '').trim();
+        return step == _approvalStepFilter;
+      }).toList();
+    }
+
     // 4. Status filter dropdown
     if (_approvalStatusFilter != 'ALL') {
       filteredList = filteredList.where((r) => r.status.name.toUpperCase() == _approvalStatusFilter).toList();
@@ -399,12 +431,15 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
 
     return RefreshIndicator(
       onRefresh: _loadAllHrmData,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
             // Breadcrumbs
             Row(
               children: [
@@ -435,17 +470,6 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                         style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.3),
                       ),
                     ],
-                  ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _loadAllHrmData,
-                  icon: const Icon(Icons.refresh_rounded, size: 14),
-                  label: Text('common.refresh'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
-                    foregroundColor: const Color(0xFF334155),
                   ),
                 ),
               ],
@@ -616,30 +640,105 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-
-            // Request Items List (Matching Web Table format)
-            if (filteredList.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(32),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Column(
-                  children: [
-                    Icon(Icons.assignment_turned_in_outlined, size: 32, color: Color(0xFFCBD5E1)),
-                    SizedBox(height: 8),
-                    Text('hrm_requests.empty'.tr(), style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13)),
+            if (widget.selectedMonth != null && widget.onMonthChanged != null) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Container(
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: const Color(0xFFBFDBFE)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.chevron_left_rounded, size: 18, color: Color(0xFF475569)),
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+                          onPressed: widget.isMonthLoading
+                              ? null
+                              : () => widget.onMonthChanged!(
+                                    DateTime(widget.selectedMonth!.year, widget.selectedMonth!.month - 1),
+                                  ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.calendar_today_outlined, size: 13, color: Color(0xFF2563EB)),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Tháng ${widget.selectedMonth!.month.toString().padLeft(2, '0')}/${widget.selectedMonth!.year}',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF475569)),
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+                          onPressed: widget.isMonthLoading
+                              ? null
+                              : () => widget.onMonthChanged!(
+                                    DateTime(widget.selectedMonth!.year, widget.selectedMonth!.month + 1),
+                                  ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (widget.isMonthLoading) ...[
+                    const SizedBox(width: 10),
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
                   ],
+                ],
+              ),
+            ],
+            const SizedBox(height: 12),
+                ],
+              ),
+            ),
+          ),
+
+          // Request Items List (Virtualized SliverList so 10,000+ items render in <16ms)
+          if (filteredList.isEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
+              sliver: SliverToBoxAdapter(
+                child: Container(
+                  padding: const EdgeInsets.all(32),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(Icons.assignment_turned_in_outlined, size: 32, color: Color(0xFFCBD5E1)),
+                      const SizedBox(height: 8),
+                      Text('hrm_requests.empty'.tr(), style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13)),
+                    ],
+                  ),
                 ),
-              )
-            else
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
+              sliver: SliverList.separated(
                 itemCount: filteredList.length,
                 separatorBuilder: (context, index) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
@@ -681,7 +780,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                           // Row 1: Checkbox + Avatar + Employee info + Type Badge
                           Row(
                             children: [
-                              if (isPending)
+                              if (isPending && canApprove)
                                 SizedBox(
                                   width: 24,
                                   height: 24,
@@ -788,8 +887,8 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                   );
                 },
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -1027,7 +1126,12 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
   }
 
   void _showStepFilterPicker() {
-    final steps = ['common.all'.tr(), 'hrm_requests.step_level1'.tr(), 'hrm_requests.step_level2'.tr()];
+    final dynamicSteps = <String>{
+      'common.all'.tr(),
+      ..._requests
+          .map((r) => (r.currentAssigneeName ?? r.approverName ?? '').trim())
+          .where((s) => s.isNotEmpty),
+    }.toList();
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
@@ -1038,11 +1142,11 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Text('hrm_requests.filter_by_step'.tr(), style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Text('hrm_requests.filter_by_step'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
             ),
             const Divider(),
-            ...steps.map((s) {
+            ...dynamicSteps.map((s) {
               final val = s == 'common.all'.tr() ? 'ALL' : s;
               final isSel = _approvalStepFilter == val;
               return ListTile(
