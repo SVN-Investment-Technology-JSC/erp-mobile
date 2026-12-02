@@ -253,6 +253,7 @@ extension HrmServiceTimeSettings on HrmService {
             }
 
             final isPaid = m['paid'] == true || m['is_paid'] == true || m['isPaid'] == true;
+            final repeatYearly = m['repeatYearly'] == true || m['repeat_yearly'] == true;
             return {
               'id': m['id']?.toString() ?? '',
               'date': m['work_date']?.toString() ?? m['date']?.toString() ?? '',
@@ -261,6 +262,8 @@ extension HrmServiceTimeSettings on HrmService {
               'typeLabel': typeLabel,
               'paid': isPaid,
               'paidLabel': isPaid ? 'CÃ³' : 'KhÃ´ng',
+              'repeatYearly': repeatYearly,
+              'seriesId': (m['seriesId'] ?? m['series_id'])?.toString(),
             };
           }).toList();
         }

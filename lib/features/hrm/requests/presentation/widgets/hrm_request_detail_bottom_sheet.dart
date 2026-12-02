@@ -5,6 +5,9 @@ import 'package:power_quality_analysis/utils/user_resolver.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import 'hrm_request_comments_section.dart';
+import 'hrm_multi_approver_section.dart';
+import 'hrm_request_formatters.dart';
+import 'hrm_request_revise_sheet.dart';
 
 class HrmRequestDetailBottomSheet extends StatefulWidget {
   final HrmRequestItem request;
@@ -37,20 +40,6 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
   final ScrollController _scrollCtrl = ScrollController();
 
   bool _isActionBusy = false;
-
-  bool get _isClosed {
-    final stat = _request.status;
-    if (stat == HrmRequestStatus.approved ||
-        stat == HrmRequestStatus.rejected ||
-        stat == HrmRequestStatus.cancelled) {
-      return true;
-    }
-    final raw = _request.rawStatus?.toUpperCase() ?? '';
-    if (raw == 'APPROVED' || raw == 'REJECTED' || raw == 'CANCELLED' || raw == 'DISBURSED' || raw == 'REPAID') {
-      return true;
-    }
-    return false;
-  }
 
   @override
   void initState() {
@@ -124,16 +113,18 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
   }
 
   Future<void> _handleReverseApprovedRequest() async {
-    final reasonCtrl = TextEditingController();
+    final messenger = ScaffoldMessenger.of(context);
+    final nav = Navigator.of(context);
+    String reasonDraft = '';
     final reason = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Hủy hiệu lực đơn đã duyệt', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        title: const Text('Hủy phê duyệt đơn', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
         content: TextField(
-          controller: reasonCtrl,
           maxLines: 3,
+          onChanged: (v) => reasonDraft = v,
           decoration: InputDecoration(
-            hintText: 'Nhập lý do hủy hiệu lực đơn...',
+            hintText: 'Nhập lý do hủy phê duyệt...',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
             isDense: true,
           ),
@@ -142,7 +133,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text('common.cancel'.tr())),
           ElevatedButton(
             onPressed: () {
-              final text = reasonCtrl.text.trim();
+              final text = reasonDraft.trim();
               if (text.isEmpty) return;
               Navigator.pop(ctx, text);
             },
@@ -152,31 +143,33 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
         ],
       ),
     );
-    reasonCtrl.dispose();
     if (reason == null || reason.isEmpty || !mounted) return;
 
     setState(() => _isActionBusy = true);
-    final ok = await widget.hrmService.reverseApprovedRequest(
+    final res = await widget.hrmService.reverseApprovedRequest(
       type: _request.type,
       id: _request.id,
       reason: reason,
+      expectedUpdatedAt: _request.updatedAt,
     );
     if (!mounted) return;
-    setState(() => _isActionBusy = false);
-    if (ok) {
-      widget.onRefreshData();
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Đã hủy hiệu lực đơn thành công'),
-          backgroundColor: Color(0xFF059669),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    if (res.ok) {
+      nav.pop();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        widget.onRefreshData();
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Đã hủy phê duyệt — đơn đã quay về trạng thái Chờ duyệt'),
+            backgroundColor: Color(0xFF059669),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      });
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Không thể hủy hiệu lực đơn. Vui lòng thử lại.'),
+      setState(() => _isActionBusy = false);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(res.errorMessage ?? 'Không thể hủy phê duyệt đơn. Vui lòng thử lại.'),
           backgroundColor: Colors.redAccent,
           behavior: SnackBarBehavior.floating,
         ),
@@ -421,12 +414,20 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
               const Divider(color: Color(0xFFF1F5F9), height: 1),
               _buildDetailRow(quantityLabel, quantityValue),
               const Divider(color: Color(0xFFF1F5F9), height: 1),
-              if (_request.nextDayRest != null && _request.nextDayRest != 'NONE') ...[
-                _buildDetailRow(
-                  'Hôm sau nghỉ',
-                  _request.nextDayRest == 'HALF' ? 'Nghỉ nửa ngày' : 'Nghỉ cả ngày',
-                ),
-                const Divider(color: Color(0xFFF1F5F9), height: 1),
+              if (_request.type == HrmRequestType.overtime) ...[
+                Builder(builder: (_) {
+                  final restText = formatNextDayRestLabel(
+                    _request.nextDayRest,
+                    isOvernight: isOvernightDateRange(_request.startDate, _request.endDate),
+                  );
+                  if (restText == null) return const SizedBox.shrink();
+                  return Column(
+                    children: [
+                      _buildDetailRow('Sáng hôm sau', restText),
+                      const Divider(color: Color(0xFFF1F5F9), height: 1),
+                    ],
+                  );
+                }),
               ],
               if (_request.groupRanges != null && _request.groupRanges!.isNotEmpty) ...[
                 const SizedBox(height: 8),
@@ -446,12 +447,14 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                         children: [
                           Text(
                             _request.type == HrmRequestType.overtime
-                                ? 'Chi tiết các khoảng làm thêm'
+                                ? 'Số khoảng làm thêm'
                                 : 'Chi tiết các khoản nghỉ',
                             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
                           ),
                           Text(
-                            '${_request.groupRanges!.length} khoản',
+                            _request.type == HrmRequestType.overtime
+                                ? '${_request.groupRanges!.length} khoảng'
+                                : '${_request.groupRanges!.length} khoản',
                             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
                           ),
                         ],
@@ -460,10 +463,36 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                       ..._request.groupRanges!.asMap().entries.map((entry) {
                         final idx = entry.key;
                         final r = entry.value;
-                        final periodStr = r.displayPeriod;
                         final isOt = _request.type == HrmRequestType.overtime;
-                        final val = isOt ? r.hours : r.duration;
-                        final valStr = val == val.roundToDouble() ? '${val.toInt()}' : val.toStringAsFixed(1);
+                        if (isOt) {
+                          final row = formatCompactOtRange(r, fallbackNextDayRest: _request.nextDayRest);
+                          return Container(
+                            margin: EdgeInsets.only(top: idx > 0 ? 6 : 0),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: const Color(0xFFF1F5F9)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text('${row.dayLabel} • ${row.timeLabel}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
+                                    Text(row.hoursLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF059669))),
+                                  ],
+                                ),
+                                if (row.nextDayRestLabel != null) ...[
+                                  const SizedBox(height: 3),
+                                  Text('Sáng hôm sau: ${row.nextDayRestLabel}', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                                ],
+                              ],
+                            ),
+                          );
+                        }
+                        final periodStr = r.displayPeriod;
                         return Container(
                           margin: EdgeInsets.only(top: idx > 0 ? 6 : 0),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -486,13 +515,23 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                 ),
                               ),
                               Text(
-                                isOt ? '$valStr giờ' : '$valStr ngày',
+                                formatLeaveDuration(r.duration, _request.leaveUnit),
                                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
                               ),
                             ],
                           ),
                         );
                       }),
+                      if (_request.type == HrmRequestType.overtime && _request.totalOtHours != null) ...[
+                        const Divider(height: 14),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('Tổng thời gian làm thêm', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+                            Text(formatOtHours(_request.totalOtHours!), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF059669))),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -704,14 +743,21 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                 'hrm_requests.flow_direct_note'.tr(),
                 style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
               ),
+              HrmMultiApproverSection(
+                hrmService: widget.hrmService,
+                kind: _request.apiKind,
+                requestId: _request.id,
+                directApprovalMode: _request.directApprovalMode,
+                procedureApprovalNotes: _request.procedureApprovalNotes,
+              ),
               const SizedBox(height: 18),
 
-              // Section: Trao đổi và ý kiến (dùng chung với "Đơn từ của tôi").
+              // Section: Trao đổi và ý kiến — Mục 3.2: luôn mở, không khoá theo trạng thái.
               HrmRequestCommentsSection(
                 hrmService: widget.hrmService,
                 kind: _request.apiKind,
                 requestId: _request.id,
-                closedByStatus: _isClosed,
+                closedByStatus: false,
                 onSent: _scrollToBottom,
               ),
             const SizedBox(height: 18),
@@ -722,6 +768,32 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                     'hrm.request.approve',
                     'hrm.request.approve.all',
                   ])) ...[
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _isActionBusy
+                        ? null
+                        : () => showModalBottomSheet(
+                              context: context,
+                              isScrollControlled: true,
+                              backgroundColor: Colors.transparent,
+                              builder: (_) => HrmRequestReviseSheet(
+                                hrmService: widget.hrmService,
+                                kind: _request.apiKind,
+                                requestId: _request.id,
+                                isApprover: true,
+                                initialFromAt: _request.startDate,
+                                initialToAt: _request.endDate,
+                                initialDescription: _request.note ?? _request.reason,
+                                initialLeaveTypeName: _request.type == HrmRequestType.leave ? _request.title : null,
+                                expectedUpdatedAt: _request.updatedAt,
+                                onSuccess: widget.onRefreshData,
+                              ),
+                            ),
+                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    label: const Text('Chỉnh sửa đơn', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  ),
+                ),
                 TextField(
                   controller: _opinionCtrl,
                   maxLines: 2,
@@ -754,6 +826,10 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                             ? null
                             : () async {
                                 final opinion = _opinionCtrl.text.trim();
+                                if (opinion.isEmpty) {
+                                  setState(() => _opinionError = 'Vui lòng nhập lý do từ chối trước khi xác nhận');
+                                  return;
+                                }
                                 setState(() {
                                   _opinionError = null;
                                   _isActionBusy = true;
@@ -762,7 +838,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                 final nav = Navigator.of(context);
                                 var ok = await widget.hrmService.rejectRequest(
                                   _request.id,
-                                  reason: opinion.isNotEmpty ? opinion : null,
+                                  reason: opinion,
                                   type: _request.type,
                                 );
                                 if (!ok) {
@@ -770,10 +846,10 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                     type: _request.type,
                                     id: _request.id,
                                     action: 'reject',
-                                    note: opinion.isNotEmpty ? opinion : null,
+                                    note: opinion,
                                   );
                                 }
-                                if (ok && opinion.isNotEmpty) {
+                                if (ok) {
                                   await widget.hrmService.postRequestComment(
                                     kind: _request.apiKind,
                                     requestId: _request.id,
@@ -782,17 +858,36 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                     decision: 'REJECT',
                                   );
                                 }
-                                widget.onRefreshData();
-                                if (mounted) {
+                                if (!mounted) return;
+                                if (ok) {
                                   nav.pop();
+                                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                                    widget.onRefreshData();
+                                    messenger.hideCurrentSnackBar();
+                                    messenger.showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'hrm_requests.reject_success'.tr(),
+                                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                                        ),
+                                        backgroundColor: const Color(0xFFDC2626),
+                                        behavior: SnackBarBehavior.floating,
+                                        margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                        duration: const Duration(seconds: 3),
+                                      ),
+                                    );
+                                  });
+                                } else {
+                                  setState(() => _isActionBusy = false);
                                   messenger.hideCurrentSnackBar();
                                   messenger.showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        ok ? 'hrm_requests.reject_success'.tr() : 'hrm_requests.reject_failed'.tr(),
+                                        'hrm_requests.reject_failed'.tr(),
                                         style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                                       ),
-                                      backgroundColor: ok ? const Color(0xFFDC2626) : const Color(0xFF1E293B),
+                                      backgroundColor: const Color(0xFF1E293B),
                                       behavior: SnackBarBehavior.floating,
                                       margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -890,7 +985,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                       onPressed: _isActionBusy ? null : _handleReverseApprovedRequest,
                       icon: const Icon(Icons.undo_rounded, size: 16, color: Color(0xFFDC2626)),
                       label: const Text(
-                        'Hủy hiệu lực đơn',
+                        'Hủy phê duyệt',
                         style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold, fontSize: 13),
                       ),
                       style: OutlinedButton.styleFrom(

@@ -487,11 +487,14 @@ class ProcedureInstance {
       slaStatus: json['slaStatus']?.toString().toUpperCase() ?? calculatedSla,
       subtasksCount: (json['subtasksCount'] as num?)?.toInt() ?? (json['subtasks'] is List ? (json['subtasks'] as List).length : 0),
       completedSubtasksCount: (json['completedSubtasksCount'] as num?)?.toInt() ?? 0,
-      source: json['source']?.toString() ?? json['origin']?.toString() ?? 'MANUAL',
+      source: json['sourceType']?.toString() ?? json['source_type']?.toString() ?? json['source']?.toString() ?? json['origin']?.toString() ?? 'MANUAL',
     );
   }
 
   String get createdAt => startedAt.isNotEmpty ? startedAt : (completedAt ?? '');
+
+  bool get isOneOfficeHistory => source?.toLowerCase() == 'oneoffice_history';
+  bool get isHistoryOpen => isOneOfficeHistory && status == 'running';
 
   bool get isRunning => status == 'running';
   bool get isCompleted => status == 'completed';
@@ -501,7 +504,7 @@ class ProcedureInstance {
 
   /// Kiểm tra xem hồ sơ có đang tới lượt người dùng hiện tại xử lý hay không (đồng bộ 1:1 với Web `isMyActive`)
   bool isMyActive([String? currentUserId]) {
-    if (status != 'running') return false;
+    if (status != 'running' || isOneOfficeHistory) return false;
     if (authorization != null && authorization!.availableActions.any((a) => a != 'comment')) return true;
     return authorization?.currentStepPart == 'act';
   }

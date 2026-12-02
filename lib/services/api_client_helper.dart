@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
+import '../features/dev_tools/data/dev_toolkit_controller.dart';
 import '../providers/auth_provider.dart';
 
 class ApiClientHelper {
@@ -67,6 +68,9 @@ class ApiClientHelper {
           if (!options.headers.containsKey('Referer')) {
             options.headers['Referer'] = '${AuthProvider.authBaseUrl}/applications';
           }
+          if (DevToolkitAccess.canAccess() && DevToolkitController.instance.devModeEnabled) {
+            options.extra['_devStartMs'] = DateTime.now().millisecondsSinceEpoch;
+          }
           return handler.next(options);
         },
         onResponse: (response, handler) async {
@@ -99,6 +103,24 @@ class ApiClientHelper {
             }
           }
 
+          if (DevToolkitAccess.canAccess() && DevToolkitController.instance.devModeEnabled) {
+            final startMs = response.requestOptions.extra['_devStartMs'] as int?;
+            final durationMs = startMs != null ? (DateTime.now().millisecondsSinceEpoch - startMs) : 0;
+            DevToolkitController.instance.recordApiCall(
+              DevApiLogEntry(
+                id: '${DateTime.now().microsecondsSinceEpoch}',
+                timestamp: DateTime.now(),
+                method: response.requestOptions.method,
+                path: response.requestOptions.path,
+                statusCode: response.statusCode,
+                durationMs: durationMs,
+                requestHeaders: DevToolkitController.sanitizeHeaders(response.requestOptions.headers),
+                requestBody: response.requestOptions.data,
+                responseBody: response.data,
+              ),
+            );
+          }
+
           return handler.next(response);
         },
         onError: (DioException err, handler) async {
@@ -124,6 +146,24 @@ class ApiClientHelper {
             } catch (retryErr) {
               debugPrint('[ApiClientHelper] Silent relogin failed: $retryErr');
             }
+          }
+          if (DevToolkitAccess.canAccess() && DevToolkitController.instance.devModeEnabled) {
+            final startMs = err.requestOptions.extra['_devStartMs'] as int?;
+            final durationMs = startMs != null ? (DateTime.now().millisecondsSinceEpoch - startMs) : 0;
+            DevToolkitController.instance.recordApiCall(
+              DevApiLogEntry(
+                id: '${DateTime.now().microsecondsSinceEpoch}',
+                timestamp: DateTime.now(),
+                method: err.requestOptions.method,
+                path: err.requestOptions.path,
+                statusCode: err.response?.statusCode,
+                durationMs: durationMs,
+                requestHeaders: DevToolkitController.sanitizeHeaders(err.requestOptions.headers),
+                requestBody: err.requestOptions.data,
+                responseBody: err.response?.data,
+                errorMessage: err.message ?? err.toString(),
+              ),
+            );
           }
           return handler.next(err);
         },

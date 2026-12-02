@@ -43,6 +43,7 @@ import './home/components/home_desktop_users_view.dart';
 import './home/components/home_mobile_dashboard_view.dart';
 import './home/components/home_desktop_dashboard_view.dart';
 import './social/social_feed_view.dart';
+import '../features/calendar/presentation/screens/calendar_screen.dart';
 import './org_chart_workspace_screen.dart';
 import '../core/i18n/app_i18n.dart';
 import '../widgets/user_avatar.dart';
@@ -332,6 +333,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } else if (key == 'crm' || key == 'sales' || key == 'ban-hang' || key == 'khach-hang-crm') {
       // Web: vào `/modules/crm` không hash thì mở trang mặc định (Khách hàng).
       CrmRoutes.open(context, kCrmDefaultView);
+    } else if (key == 'calendar' || key == 'lich-bieu' || key == 'lb') {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarScreen()));
     } else if (key == 'assistant' || key == 'savina-agent' || key == 'ai' || key == 'tro-ly') {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const CommunicationHubScreen(initialIndex: 1)));
     } else if (key == 'correspondence' || key == 'van-thu' || key == 'correspondence/overview') {

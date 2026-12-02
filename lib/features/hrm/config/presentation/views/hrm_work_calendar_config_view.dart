@@ -319,9 +319,27 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                           ),
                           Expanded(
                             flex: 4,
-                            child: Text(
-                              name,
-                              style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  name,
+                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
+                                ),
+                                if (item['repeatYearly'] == true)
+                                  Container(
+                                    margin: const EdgeInsets.only(top: 3),
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFEFF6FF),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Text(
+                                      'Lặp hằng năm',
+                                      style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                           Expanded(

@@ -3,7 +3,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/config/app_environment.dart';
+import '../features/dev_tools/data/dev_toolkit_controller.dart';
+import '../features/dev_tools/presentation/screens/dev_toolkit_screen.dart';
 import '../models/hrm_attendance_models.dart';
+import '../providers/auth_provider.dart';
 import '../providers/notification_provider.dart';
 import './notification_center_screen.dart';
 import './my_requests_screen.dart';
@@ -486,8 +490,19 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
     return '--:--';
   }
 
+  Future<void> _openDevToolkit() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const DevToolkitScreen()),
+    );
+    if (mounted && DevToolkitController.instance.consumeAttendanceRefresh()) {
+      _loadAllAttendanceData(silent: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final canUseDevToolkit = DevToolkitAccess.canAccess(context.watch<AuthProvider>());
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
@@ -508,6 +523,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
           ],
         ),
         actions: [
+          if (canUseDevToolkit)
+            IconButton(
+              icon: const Icon(Icons.developer_mode_rounded, size: 20, color: Color(0xFF38BDF8)),
+              tooltip: 'Developer Toolkit',
+              onPressed: _openDevToolkit,
+            ),
           Consumer<NotificationProvider>(
             builder: (context, noti, _) {
               return Stack(
@@ -576,11 +597,50 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabController,
+          : Column(
               children: [
-                _buildTodayTab(),
-                _buildHistoryTab(),
+                if (canUseDevToolkit)
+                  ListenableBuilder(
+                    listenable: DevToolkitController.instance,
+                    builder: (context, _) {
+                      final dev = DevToolkitController.instance;
+                      if (!dev.devModeEnabled || !dev.mockGpsEnabled) return const SizedBox.shrink();
+                      return InkWell(
+                        onTap: _openDevToolkit,
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          color: const Color(0xFFFEF3C7),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.gps_fixed_rounded, size: 14, color: Color(0xFFB45309)),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  AppEnvironment.allowsLiveMockGps
+                                      ? 'DEV Mock GPS: ${dev.mockLat.toStringAsFixed(5)}, ${dev.mockLng.toStringAsFixed(5)}'
+                                      : 'DEV Mock GPS (Dry-run): ${dev.mockLat.toStringAsFixed(5)}, ${dev.mockLng.toStringAsFixed(5)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
+                                ),
+                              ),
+                              const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF92400E)),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildTodayTab(),
+                      _buildHistoryTab(),
+                    ],
+                  ),
+                ),
               ],
             ),
     );

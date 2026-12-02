@@ -410,12 +410,11 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
       filteredList = filteredList.where((r) => r.status.name.toUpperCase() == _approvalStatusFilter).toList();
     }
 
-    // 5. Date range filter
-    if (_approvalStartDateFilter != null) {
-      filteredList = filteredList.where((r) => r.requestDate.isAfter(_approvalStartDateFilter!.subtract(const Duration(days: 1)))).toList();
-    }
-    if (_approvalEndDateFilter != null) {
-      filteredList = filteredList.where((r) => r.requestDate.isBefore(_approvalEndDateFilter!.add(const Duration(days: 1)))).toList();
+    // 5. Date range filter (Mục 3.4: giao khoảng ngày áp dụng của đơn, không phải ngày gửi)
+    if (_approvalStartDateFilter != null || _approvalEndDateFilter != null) {
+      filteredList = filteredList
+          .where((r) => r.overlapsDateRange(_approvalStartDateFilter, _approvalEndDateFilter))
+          .toList();
     }
 
     // 6. Search query

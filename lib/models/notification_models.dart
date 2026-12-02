@@ -60,7 +60,9 @@ enum NotificationModule {
   inventory,
   maintenance,
   correspondence,
-  finance;
+  finance,
+  calendar,
+  social;
 
   static NotificationModule fromString(String? val) {
     switch (val?.toLowerCase()) {
@@ -79,6 +81,10 @@ enum NotificationModule {
         return NotificationModule.correspondence;
       case 'finance':
         return NotificationModule.finance;
+      case 'calendar':
+        return NotificationModule.calendar;
+      case 'social':
+        return NotificationModule.social;
       case 'hrm':
       default:
         return NotificationModule.hrm;
@@ -103,6 +109,10 @@ enum NotificationModule {
         return 'models.notif.cat_correspondence'.tr();
       case NotificationModule.finance:
         return 'models.notif.cat_finance'.tr();
+      case NotificationModule.calendar:
+        return 'Lịch biểu';
+      case NotificationModule.social:
+        return 'Mạng nội bộ';
     }
   }
 
@@ -124,6 +134,10 @@ enum NotificationModule {
         return Icons.mark_email_read_outlined;
       case NotificationModule.finance:
         return Icons.account_balance_wallet_outlined;
+      case NotificationModule.calendar:
+        return Icons.calendar_month_outlined;
+      case NotificationModule.social:
+        return Icons.forum_outlined;
     }
   }
 
@@ -145,6 +159,10 @@ enum NotificationModule {
         return const Color(0xFF2563EB);
       case NotificationModule.finance:
         return const Color(0xFF7C3AED);
+      case NotificationModule.calendar:
+        return const Color(0xFF0EA5E9);
+      case NotificationModule.social:
+        return const Color(0xFFEC4899);
     }
   }
 }
@@ -280,8 +298,20 @@ class NotificationRecord {
     );
   }
 
-  String get categoryVietnamese {
+  String get categoryVietnamese => formatCategoryLabel(category);
+
+  static String formatCategoryLabel(String category) {
     switch (category) {
+      case 'calendar':
+        return 'Lịch biểu';
+      case 'calendar-reminder':
+        return 'Nhắc giờ họp';
+      case 'social.wall.post.published':
+      case 'wall_post':
+      case 'social_wall_post':
+        return 'Bài mới trên Tường công ty';
+      case 'procedure.approval.not_required':
+        return 'Không cần duyệt nữa';
       case 'deadline':
       case 'procedure_task_deadline':
         return 'models.notif.type_deadline'.tr();

@@ -414,9 +414,15 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                 ),
                               ),
                               child: Text(
-                                currentItem.isCompleted
-                                    ? 'procedure.status.completed'.tr()
-                                    : (currentItem.isRejected ? 'procedure.status.rejected'.tr() : 'procedure.status.running'.tr()),
+                                currentItem.isHistoryOpen
+                                    ? 'Đang xử lý ở 1Office'
+                                    : currentItem.isCompleted
+                                        ? 'procedure.status.completed'.tr()
+                                        : currentItem.isRejected
+                                            ? 'procedure.status.rejected'.tr()
+                                            : currentItem.isCancelled
+                                                ? 'procedure.status.cancelled'.tr()
+                                                : 'procedure.status.running'.tr(),
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
@@ -531,7 +537,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                               ),
                               const SizedBox(width: 6),
                             ],
-                            if (currentItem.isRunning)
+                            if (currentItem.isRunning && !currentItem.isOneOfficeHistory)
                               OutlinedButton(
                                 onPressed: () async {
                                   final confirm = await showDialog<bool>(
@@ -1345,7 +1351,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                   // ==========================================
                   Column(
                     children: [
-                      if (currentItem.isRunning || auth?.canSupplement == true)
+                      if (!currentItem.isOneOfficeHistory && (currentItem.isRunning || auth?.canSupplement == true))
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                           child: SizedBox(
@@ -1379,27 +1385,37 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                 itemBuilder: (context, index) {
                                   final att = _attachments[index];
                                   final sizeKb = att.sizeBytes != null ? (att.sizeBytes! / 1024).round() : 0;
-                                  return Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                                  return InkWell(
+                                    borderRadius: BorderRadius.circular(10),
+                                    onTap: () => ProcedureRuntimeApi.openAttachmentPreview(
+                                      context,
+                                      widget.service.dio,
+                                      instanceId: currentItem.id,
+                                      attachment: att,
                                     ),
-                                    child: Row(
-                                      children: [
-                                        const Icon(Icons.attach_file, color: Color(0xFF2563EB), size: 20),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(att.fileName, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
-                                              Text('procedure.detail.file_meta'.tr(args: {'size': sizeKb, 'user': att.uploadedBy}), style: const TextStyle(fontSize: 11, color: AppColors.slate500)),
-                                            ],
+                                    child: Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.attach_file, color: Color(0xFF2563EB), size: 20),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(att.fileName, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+                                                Text('procedure.detail.file_meta'.tr(args: {'size': sizeKb, 'user': att.uploadedBy}), style: const TextStyle(fontSize: 11, color: AppColors.slate500)),
+                                              ],
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                          const Icon(Icons.visibility_outlined, size: 18, color: Color(0xFF64748B)),
+                                        ],
+                                      ),
                                     ),
                                   );
                                 },

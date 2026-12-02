@@ -43,6 +43,17 @@ class RealtimeService with WidgetsBindingObserver {
 
   bool get isConnected => _socket?.connected ?? false;
 
+  /// Gửi tín hiệu realtime lên server (vd. `core-chat.typing`).
+  void emit(String event, dynamic data) {
+    final socket = _socket;
+    if (socket == null || !socket.connected) return;
+    try {
+      socket.emit(event, data);
+    } catch (e) {
+      debugPrint('[Realtime] emit $event failed: $e');
+    }
+  }
+
   /// Nghe sự kiện [event] (vd. `workspace.chat.changed`). [onReconnected] được gọi mỗi lần socket nối lại sau
   /// khi đã từng nối (có thể đã lỡ tín hiệu). Trả về hàm huỷ đăng ký — gọi trong `dispose()`.
   VoidCallback listen(String event, RealtimeDataHandler onData, {VoidCallback? onReconnected}) {

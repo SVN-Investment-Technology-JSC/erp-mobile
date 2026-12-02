@@ -23,12 +23,14 @@ class EmployeeCompOffCard extends StatelessWidget {
   final HrmCompOffBalanceItem row;
   final VoidCallback onTap;
   final String Function(double) formatNumber;
+  final bool hideSharedExpiry;
 
   const EmployeeCompOffCard({
     super.key,
     required this.row,
     required this.onTap,
     required this.formatNumber,
+    this.hideSharedExpiry = false,
   });
 
   @override
@@ -149,7 +151,7 @@ class EmployeeCompOffCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-              // Row 2: Metrics Strip (Đã nhận, Điều chỉnh, Đã dùng, Giữ chỗ, Còn lại)
+              // Row 2: Metrics Strip (Còn tồn, Đã nhận, Đã dùng, Đã điều chỉnh, Giữ chỗ — đồng bộ 1:1 Web)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
@@ -158,13 +160,15 @@ class EmployeeCompOffCard extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    _buildCompStatCell('Đã nhận', formatNumber(row.accrued)),
-                    const SizedBox(width: 10),
                     _buildCompStatCell(
-                      'Điều chỉnh',
-                      row.adjusted > 0 ? '+${formatNumber(row.adjusted)}' : formatNumber(row.adjusted),
-                      color: row.adjusted != 0 ? const Color(0xFF2563EB) : null,
+                      'Còn tồn',
+                      formatNumber(row.available),
+                      color: row.available > 0
+                          ? const Color(0xFF021E73)
+                          : (row.available == 0 ? const Color(0xFF64748B) : const Color(0xFFDC2626)),
                     ),
+                    const SizedBox(width: 10),
+                    _buildCompStatCell('Đã nhận', formatNumber(row.accrued)),
                     const SizedBox(width: 10),
                     _buildCompStatCell(
                       'Đã dùng',
@@ -173,29 +177,17 @@ class EmployeeCompOffCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     _buildCompStatCell(
+                      'Đã điều chỉnh',
+                      row.adjusted > 0 ? '+${formatNumber(row.adjusted)}' : formatNumber(row.adjusted),
+                      color: row.adjusted != 0 ? const Color(0xFF2563EB) : null,
+                    ),
+                    const SizedBox(width: 10),
+                    _buildCompStatCell(
                       'Giữ chỗ',
                       formatNumber(row.reserved),
                       color: row.reserved > 0 ? const Color(0xFFD97706) : null,
                     ),
                     const Spacer(),
-                    // Available Days
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        const Text('Còn lại', style: TextStyle(fontSize: 10, color: Color(0xFF64748B))),
-                        Text(
-                          '${formatNumber(row.available)} ngày',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                            color: row.available > 0
-                                ? const Color(0xFF021E73)
-                                : (row.available == 0 ? const Color(0xFF64748B) : const Color(0xFFDC2626)),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                       decoration: BoxDecoration(
@@ -212,8 +204,8 @@ class EmployeeCompOffCard extends StatelessWidget {
                 ),
               ),
 
-              // Expiry notice if any
-              if (row.nextExpiry != null) ...[
+              // Expiry notice if not using shared expiry header
+              if (!hideSharedExpiry && row.nextExpiry != null) ...[
                 const SizedBox(height: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

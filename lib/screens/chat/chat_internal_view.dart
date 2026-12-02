@@ -6,6 +6,7 @@ import '../../providers/chat_provider.dart';
 import '../../services/chat_service.dart';
 import '../../utils/user_resolver.dart';
 import '../../theme/colors.dart';
+import 'chat_attachment_widgets.dart';
 import 'chat_conversation_actions.dart';
 import 'chat_thread_screen.dart';
 import 'create_group_dialog.dart';
@@ -23,8 +24,6 @@ class _ChatInternalViewState extends State<ChatInternalView> {
   String _searchQuery = '';
   String? _swipedConversationId;
   final Set<String> _pinnedIds = {};
-  final Set<String> _mutedIds = {};
-  final Set<String> _hiddenIds = {};
   final Map<String, bool> _unreadOverrides = {};
 
   @override
@@ -139,7 +138,6 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     final recentConversations = filteredConversations
         .where((c) =>
             c.kind != 'company' &&
-            !_hiddenIds.contains(c.id) &&
             (c.kind == 'group' ||
                 c.lastMessage != null ||
                 (c.lastMessageAt != null && c.lastMessageAt!.isNotEmpty) ||
@@ -459,23 +457,33 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     final lastMsg = conv.lastMessage;
     final hasUnread = _unreadOverrides[conv.id] ?? (conv.unreadCount > 0);
     final isPinned = _pinnedIds.contains(conv.id);
-    final isMuted = _mutedIds.contains(conv.id);
+    final isMuted = conv.muted;
 
-    void handleDeleteUi() {
-      setState(() {
-        _swipedConversationId = null;
-        _hiddenIds.add(conv.id);
-      });
+    Future<void> handleClearHistory() async {
+      setState(() => _swipedConversationId = null);
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Xóa lịch sử trò chuyện?'),
+          content: Text('Xóa toàn bộ lịch sử "$title" phía bạn? Người khác vẫn xem được bình thường.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+              child: const Text('Xóa lịch sử'),
+            ),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
+      final ok = await chatProvider.clearHistory(conv.id);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Đã ẩn đoạn chat "$title" (giao diện tạm thời)'),
+          content: Text(ok ? 'Đã xóa lịch sử "$title"' : 'Không thể xóa lịch sử trò chuyện'),
+          backgroundColor: ok ? null : Colors.redAccent,
           behavior: SnackBarBehavior.floating,
-          action: SnackBarAction(
-            label: 'Hoàn tác',
-            onPressed: () {
-              if (mounted) setState(() => _hiddenIds.remove(conv.id));
-            },
-          ),
         ),
       );
     }
@@ -495,6 +503,10 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       switch (action) {
         case ConversationMenuAction.toggleRead:
           setState(() => _unreadOverrides[conv.id] = !hasUnread);
+          if (hasUnread && conv.lastMessage != null) {
+            await ChatService().markRead(conv.id, conv.lastMessage!.id);
+            if (mounted) await chatProvider.loadConversations(silent: true);
+          }
           break;
         case ConversationMenuAction.togglePin:
           setState(() {
@@ -506,16 +518,15 @@ class _ChatInternalViewState extends State<ChatInternalView> {
           });
           break;
         case ConversationMenuAction.toggleMute:
-          setState(() {
-            if (isMuted) {
-              _mutedIds.remove(conv.id);
-            } else {
-              _mutedIds.add(conv.id);
-            }
-          });
+          final ok = await chatProvider.setMuted(conv.id, !isMuted);
+          if (mounted && !ok) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Không thể cập nhật thông báo'), behavior: SnackBarBehavior.floating),
+            );
+          }
           break;
         case ConversationMenuAction.delete:
-          handleDeleteUi();
+          await handleClearHistory();
           break;
       }
     }
@@ -524,7 +535,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       conversationId: conv.id,
       isOpen: _swipedConversationId == conv.id,
       onOpenChanged: () => setState(() => _swipedConversationId = conv.id),
-      onDeleteTap: handleDeleteUi,
+      onDeleteTap: handleClearHistory,
       onLongPress: handleLongPress,
       child: Container(
         decoration: BoxDecoration(
@@ -546,50 +557,12 @@ class _ChatInternalViewState extends State<ChatInternalView> {
             _openConversation(conv, title);
           },
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          leading: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                gradient: conv.kind == 'group'
-                    ? const LinearGradient(colors: [Color(0xFF6366F1), Color(0xFF4F46E5)])
-                    : const LinearGradient(
-                        colors: [Color(0xFFFFC90A), Color(0xFFE8B400)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: conv.kind == 'group'
-                  ? const Icon(Icons.group_rounded, color: Colors.white, size: 20)
-                  : UserAvatar(
-                      userId: isDirect ? peerUserId : null,
-                      name: title,
-                      size: 40,
-                      background: Colors.transparent,
-                      foreground: const Color(0xFF18181B),
-                      fontSize: 14,
-                    ),
-            ),
-            if (isOnline)
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  width: 11,
-                  height: 11,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10B981),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                ),
-              ),
-          ],
-        ),
+          leading: ChatConversationAvatar(
+            conversation: conv,
+            displayName: title,
+            size: 40,
+            isOnline: isOnline,
+          ),
         title: Row(
           children: [
             Expanded(
@@ -617,7 +590,32 @@ class _ChatInternalViewState extends State<ChatInternalView> {
           ],
         ),
         subtitle: Text(
-          lastMsg?.isDeleted == true ? 'Tin nhắn đã được thu hồi' : (lastMsg?.excerpt ?? (isOnline ? 'Đang trực tuyến' : 'Bắt đầu cuộc trò chuyện')),
+          () {
+            if (lastMsg == null) return isOnline ? 'Đang trực tuyến' : 'Bắt đầu cuộc trò chuyện';
+            if (lastMsg.isDeleted) return 'Tin nhắn đã được thu hồi';
+            if (lastMsg.kind == 'system' && lastMsg.systemEvent != null) {
+              final actor = lastMsg.senderId.toLowerCase() == myUserId.toLowerCase()
+                  ? 'Bạn'
+                  : (chatProvider.personById(lastMsg.senderId)?.fullName ??
+                      UserResolver.resolveName(lastMsg.senderId, fallback: 'Thành viên'));
+              final formatted = formatChatSystemEvent(
+                lastMsg.systemEvent,
+                actor,
+                (uid) => uid.toLowerCase() == myUserId.toLowerCase()
+                    ? 'Bạn'
+                    : (chatProvider.personById(uid)?.fullName ??
+                        UserResolver.resolveName(uid, fallback: 'Thành viên')),
+              );
+              if (formatted != null) return formatted;
+            }
+            if (lastMsg.excerpt.isNotEmpty) return lastMsg.excerpt;
+            if (lastMsg.attachmentCount > 0) {
+              return lastMsg.hasImage
+                  ? (lastMsg.attachmentCount > 1 ? '${lastMsg.attachmentCount} ảnh' : 'Ảnh')
+                  : '${lastMsg.attachmentCount} tệp đính kèm';
+            }
+            return isOnline ? 'Đang trực tuyến' : 'Bắt đầu cuộc trò chuyện';
+          }(),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(

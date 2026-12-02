@@ -415,6 +415,9 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
   List<LeaveType> availableLeaveTypes = const [],
   RequestFormPrefill? prefill,
   bool allowProxyTab = false,
+  List<String> allowedProxyKinds = const ['leave', 'ot', 'business_trip', 'correction'],
+  List<Map<String, dynamic>> customRequestTypes = const [],
+  ValueChanged<Map<String, dynamic>>? onSelectCustomRequestType,
   int initialFormTab = 0,
   VoidCallback? onProxySuccess,
   required Future<void> Function(AttendanceCorrection draft) onSaveDraft,
@@ -422,6 +425,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
 }) {
   String selectedCategoryKey = _normalizeRequestKey(initialType);
   int formModeTab = allowProxyTab ? initialFormTab.clamp(0, 1) : 0;
+  ProxyRequestSelection? activeProxy;
 
   // Parse draft or item
   String initialReason = '';
@@ -799,7 +803,15 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                   Expanded(
                     child: ProxyRequestDialog(
                       embedded: true,
+                      allowedKinds: allowedProxyKinds,
                       onSuccess: () => onProxySuccess?.call(),
+                      onContinue: (selection) {
+                        setModalState(() {
+                          activeProxy = selection;
+                          selectedCategoryKey = selection.kind;
+                          formModeTab = 0;
+                        });
+                      },
                     ),
                   )
                 else ...[
@@ -810,6 +822,49 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (activeProxy != null) ...[
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFFBEB),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: const Color(0xFFFDE68A)),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(Icons.person_add_alt_1_outlined, size: 18, color: Color(0xFFB45309)),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Đang tạo đơn hộ cho: ${activeProxy!.employeeName}${activeProxy!.employeeCode.isNotEmpty ? ' (${activeProxy!.employeeCode})' : ''}',
+                                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Lý do tạo hộ: ${activeProxy!.onBehalfReason}',
+                                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF78350F)),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () => setModalState(() => formModeTab = 1),
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  ),
+                                  child: const Text('Đổi', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         if (modalErrorMessage != null) ...[
                           Container(
                             padding: const EdgeInsets.all(12),
@@ -864,26 +919,67 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                               menuMaxHeight: 280,
                               borderRadius: BorderRadius.circular(12),
                               value: selectedCategoryKey,
-                              items: kRequestCategories.map((c) {
-                                return DropdownMenuItem<String>(
-                                  value: c.key,
-                                  child: Row(
-                                    children: [
-                                      Icon(c.icon, size: 17, color: const Color(0xFF2563EB)),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        c.label,
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          color: Color(0xFF1E293B),
+                              items: [
+                                ...kRequestCategories.map((c) {
+                                  return DropdownMenuItem<String>(
+                                    value: c.key,
+                                    child: Row(
+                                      children: [
+                                        Icon(c.icon, size: 17, color: const Color(0xFF2563EB)),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          c.label,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: Color(0xFF1E293B),
+                                          ),
                                         ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                                if (activeProxy == null && onSelectCustomRequestType != null)
+                                  ...customRequestTypes.map((ct) {
+                                    final ctKey = 'custom:${ct['id'] ?? ct['code'] ?? ''}';
+                                    final isRemote = ct['isRemote'] == true ||
+                                        ct['is_remote'] == true ||
+                                        ct['code']?.toString().toUpperCase() == 'REMOTE';
+                                    return DropdownMenuItem<String>(
+                                      value: ctKey,
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            isRemote ? Icons.home_work_outlined : Icons.description_outlined,
+                                            size: 17,
+                                            color: const Color(0xFF0284C7),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            (ct['name'] ?? 'Đơn tuỳ chỉnh').toString(),
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: Color(0xFF1E293B),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ],
-                                  ),
-                                );
-                              }).toList(),
+                                    );
+                                  }),
+                              ],
                               onChanged: (newKey) {
+                                if (newKey != null && newKey.startsWith('custom:') && onSelectCustomRequestType != null) {
+                                  final targetId = newKey.substring('custom:'.length);
+                                  final matched = customRequestTypes.where((ct) => '${ct['id'] ?? ct['code'] ?? ''}' == targetId).firstOrNull;
+                                  if (matched != null) {
+                                    Navigator.pop(ctx);
+                                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                                      onSelectCustomRequestType(matched);
+                                    });
+                                  }
+                                  return;
+                                }
                                 if (newKey != null && newKey != selectedCategoryKey) {
                                   setModalState(() {
                                     selectedCategoryKey = newKey;
@@ -1205,7 +1301,8 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                     }
 
                                     created = await service.createCorrection(
-                                      employeeId: attendanceContext?.employeeId,
+                                      employeeId: activeProxy?.employeeId ?? attendanceContext?.employeeId,
+                                      onBehalfReason: activeProxy?.onBehalfReason,
                                       attendanceId: item?.id,
                                       leaveTypeId: targetLeaveTypeId,
                                       draftId: draftItem?.id,
@@ -1235,7 +1332,8 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                       final tDate = '${interval.toDate.year}-${interval.toDate.month.toString().padLeft(2, '0')}-${interval.toDate.day.toString().padLeft(2, '0')}';
 
                                       created = await service.createCorrection(
-                                        employeeId: attendanceContext?.employeeId,
+                                        employeeId: activeProxy?.employeeId ?? attendanceContext?.employeeId,
+                                        onBehalfReason: activeProxy?.onBehalfReason,
                                         attendanceId: item?.id,
                                         reasonId: actualReasonId,
                                         projectId: selectedOtProject?.id,
@@ -1283,7 +1381,8 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                       final tDate = '${interval.toDate.year}-${interval.toDate.month.toString().padLeft(2, '0')}-${interval.toDate.day.toString().padLeft(2, '0')}';
 
                                       created = await service.createCorrection(
-                                        employeeId: attendanceContext?.employeeId,
+                                        employeeId: activeProxy?.employeeId ?? attendanceContext?.employeeId,
+                                        onBehalfReason: activeProxy?.onBehalfReason,
                                         attendanceId: item?.id,
                                         reasonId: actualReasonId,
                                         projectId: selectedTripProject?.id,
@@ -1319,7 +1418,8 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                     final fDate = '${correctionDate.year}-${correctionDate.month.toString().padLeft(2, '0')}-${correctionDate.day.toString().padLeft(2, '0')}';
 
                                     created = await service.createCorrection(
-                                      employeeId: attendanceContext?.employeeId,
+                                      employeeId: activeProxy?.employeeId ?? attendanceContext?.employeeId,
+                                      onBehalfReason: activeProxy?.onBehalfReason,
                                       attendanceId: item?.id,
                                       reasonId: actualReasonId,
                                       draftId: draftItem?.id,

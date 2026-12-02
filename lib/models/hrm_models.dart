@@ -51,6 +51,57 @@ class HrmRequestItem {
   final String? groupId;
   final List<HrmLeaveGroupRange>? groupRanges;
   final String? nextDayRest;
+  final String? leaveUnit; // DAYS | HOURS
+  final String? directApprovalMode; // ANY | ALL
+  final List<String> procedureApprovalNotes;
+  final String? updatedAt;
+
+  /// Mục 3.4: Khoảng ngày áp dụng của đơn (ưu tiên `groupRanges` / `startDate..endDate`, fallback `requestDate`/`createdAt`).
+  ({DateTime start, DateTime end}) get appliedDateRange {
+    DateTime? minD;
+    DateTime? maxD;
+    void include(DateTime? d) {
+      if (d == null) return;
+      final norm = DateTime(d.year, d.month, d.day);
+      if (minD == null || norm.isBefore(minD!)) minD = norm;
+      if (maxD == null || norm.isAfter(maxD!)) maxD = norm;
+    }
+
+    if (groupRanges != null && groupRanges!.isNotEmpty) {
+      for (final r in groupRanges!) {
+        include(DateTime.tryParse(r.fromAt ?? r.fromDate)?.toLocal());
+        include(DateTime.tryParse(r.toAt ?? r.toDate)?.toLocal());
+      }
+    }
+    include(startDate);
+    include(endDate);
+    if (minD == null || maxD == null) {
+      final fallback = DateTime(requestDate.year, requestDate.month, requestDate.day);
+      return (start: fallback, end: fallback);
+    }
+    return (start: minD!, end: maxD!);
+  }
+
+  bool overlapsDateRange(DateTime? from, DateTime? to) {
+    final range = appliedDateRange;
+    if (from != null) {
+      final f = DateTime(from.year, from.month, from.day);
+      if (range.end.isBefore(f)) return false;
+    }
+    if (to != null) {
+      final t = DateTime(to.year, to.month, to.day);
+      if (range.start.isAfter(t)) return false;
+    }
+    return true;
+  }
+
+  /// Tổng giờ OT (ưu tiên tổng `groupRanges` cho đơn nhiều khoảng).
+  double? get totalOtHours {
+    if (groupRanges != null && groupRanges!.length > 1) {
+      return groupRanges!.fold<double>(0.0, (acc, r) => acc + r.hours);
+    }
+    return durationHours;
+  }
 
   const HrmRequestItem({
     required this.id,
@@ -84,6 +135,10 @@ class HrmRequestItem {
     this.groupId,
     this.groupRanges,
     this.nextDayRest,
+    this.leaveUnit,
+    this.directApprovalMode,
+    this.procedureApprovalNotes = const [],
+    this.updatedAt,
   });
 
   HrmRequestItem copyWith({
@@ -428,6 +483,13 @@ class HrmRequestItem {
               .toList()
           : null,
       nextDayRest: json['nextDayRest']?.toString() ?? json['next_day_rest']?.toString(),
+      leaveUnit: (json['leaveUnit'] ?? json['leave_unit'])?.toString().toUpperCase(),
+      directApprovalMode: (json['directApprovalMode'] ?? json['direct_approval_mode'])?.toString().toUpperCase(),
+      procedureApprovalNotes: ((json['procedureApprovalNotes'] ?? json['procedure_approval_notes']) as List? ?? const [])
+          .map((e) => e.toString())
+          .where((s) => s.trim().isNotEmpty)
+          .toList(),
+      updatedAt: (json['updatedAt'] ?? json['updated_at'])?.toString(),
     );
   }
 }

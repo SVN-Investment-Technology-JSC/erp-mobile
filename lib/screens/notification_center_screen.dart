@@ -106,7 +106,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          p.category.replaceAll('_', ' ').toUpperCase(),
+                                          NotificationRecord.formatCategoryLabel(p.category),
                                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
                                         ),
                                         Text(
@@ -312,6 +312,10 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                     _buildFilterChip('UNREAD', 'notif.filter.unread_count'.tr(args: {'count': notiProvider.unreadCount}), isUnreadTab: true),
                     const SizedBox(width: 6),
                     _buildFilterChip('hrm', 'notif.filter.hrm'.tr()),
+                    const SizedBox(width: 6),
+                    _buildFilterChip('calendar', 'Lịch biểu'),
+                    const SizedBox(width: 6),
+                    _buildFilterChip('social', 'Mạng nội bộ'),
                     const SizedBox(width: 6),
                     _buildFilterChip('correspondence', 'notif.filter.correspondence'.tr()),
                     const SizedBox(width: 6),

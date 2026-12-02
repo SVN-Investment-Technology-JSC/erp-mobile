@@ -85,6 +85,7 @@ class HrmLeaveGroupRange {
   final double duration;
   final int? plannedMinutes;
   final String status;
+  final String? nextDayRest;
 
   double get hours => plannedMinutes != null ? plannedMinutes! / 60.0 : duration;
 
@@ -108,6 +109,7 @@ class HrmLeaveGroupRange {
     required this.duration,
     this.plannedMinutes,
     required this.status,
+    this.nextDayRest,
   });
 
   factory HrmLeaveGroupRange.fromJson(Map<String, dynamic> json) {
@@ -121,6 +123,7 @@ class HrmLeaveGroupRange {
       duration: (json['duration'] as num?)?.toDouble() ?? (pMin != null ? pMin / 60.0 : 1.0),
       plannedMinutes: pMin,
       status: json['status']?.toString() ?? 'PENDING',
+      nextDayRest: json['nextDayRest']?.toString() ?? json['next_day_rest']?.toString(),
     );
   }
 
@@ -131,7 +134,9 @@ class HrmLeaveGroupRange {
     if (fromAt != null) 'fromAt': fromAt,
     if (toAt != null) 'toAt': toAt,
     'duration': duration,
+    if (plannedMinutes != null) 'plannedMinutes': plannedMinutes,
     'status': status,
+    if (nextDayRest != null) 'nextDayRest': nextDayRest,
   };
 }
 
@@ -261,11 +266,11 @@ class AttendanceContext {
         json['department']?.toString();
 
     return AttendanceContext(
-      serverTime: json['server_time']?.toString() ?? DateTime.now().toIso8601String(),
-      workDate: json['work_date']?.toString() ?? DateTime.now().toIso8601String().substring(0, 10),
-      employeeId: emp['id']?.toString() ?? json['employee_id']?.toString() ?? '',
-      employeeCode: emp['employee_code']?.toString() ?? emp['code']?.toString() ?? json['employee_code']?.toString() ?? '',
-      fullName: emp['full_name']?.toString() ?? emp['fullName']?.toString() ?? emp['name']?.toString() ?? json['full_name']?.toString() ?? '',
+      serverTime: json['serverTime']?.toString() ?? json['server_time']?.toString() ?? DateTime.now().toIso8601String(),
+      workDate: json['workDate']?.toString() ?? json['work_date']?.toString() ?? DateTime.now().toIso8601String().substring(0, 10),
+      employeeId: emp['id']?.toString() ?? json['employeeId']?.toString() ?? json['employee_id']?.toString() ?? '',
+      employeeCode: emp['employee_code']?.toString() ?? emp['employeeCode']?.toString() ?? emp['code']?.toString() ?? json['employee_code']?.toString() ?? json['employeeCode']?.toString() ?? '',
+      fullName: emp['full_name']?.toString() ?? emp['fullName']?.toString() ?? emp['name']?.toString() ?? json['full_name']?.toString() ?? json['fullName']?.toString() ?? '',
       department: dept,
       shift: json['shift'] is Map<String, dynamic> ? HrmShift.fromJson(json['shift'] as Map<String, dynamic>) : null,
       requireGps: (json['requireGps'] ?? json['require_gps']) == true,
@@ -397,6 +402,10 @@ class AttendanceCorrection {
   final String? groupId;
   final List<HrmLeaveGroupRange>? groupRanges;
   final String? nextDayRest;
+  final String? leaveUnit; // DAYS | HOURS
+  final String? directApprovalMode; // ANY | ALL
+  final List<String> procedureApprovalNotes;
+  final String? updatedAt;
 
   AttendanceCorrection({
     required this.id,
@@ -428,6 +437,10 @@ class AttendanceCorrection {
     this.groupId,
     this.groupRanges,
     this.nextDayRest,
+    this.leaveUnit,
+    this.directApprovalMode,
+    this.procedureApprovalNotes = const [],
+    this.updatedAt,
   });
 
   static String formatEffectiveDate(Map<String, dynamic> json, {String? defaultDate}) {
@@ -511,6 +524,8 @@ class AttendanceCorrection {
         json['start_date']?.toString() ??
         json['fromDate']?.toString() ??
         json['from_date']?.toString() ??
+        json['fromAt']?.toString() ??
+        json['from_at']?.toString() ??
         json['created_at']?.toString() ??
         json['createdAt']?.toString() ??
         DateTime.now().toIso8601String();
@@ -522,22 +537,25 @@ class AttendanceCorrection {
     // 1. Code mapping: exact match with Web (prefix + first 8 uppercase chars)
     String computedCode = json['code']?.toString() ?? '';
     if (computedCode.isEmpty && id.isNotEmpty) {
-      final prefix = defaultCodePrefix ??
-          (kind == 'ot'
-              ? 'OT-'
-              : kind == 'leave'
-                  ? 'LEAVE-'
-                  : kind == 'business_trip'
-                      ? 'TRIP-'
-                      : kind == 'shift_change'
-                          ? 'SHIFT-'
-                          : kind == 'correction'
-                              ? 'CORR-'
-                              : kind == 'advance'
-                                  ? 'ADV-'
-                                  : kind == 'profile_correction'
-                                      ? 'PRO-'
-                                      : 'REQ-');
+      final typeCode = (json['typeCode'] ?? json['type_code'])?.toString().trim().toUpperCase();
+      final prefix = (kind == 'custom' && typeCode != null && typeCode.isNotEmpty)
+          ? '$typeCode-'
+          : (defaultCodePrefix ??
+              (kind == 'ot'
+                  ? 'OT-'
+                  : kind == 'leave'
+                      ? 'LEAVE-'
+                      : kind == 'business_trip'
+                          ? 'TRIP-'
+                          : kind == 'shift_change'
+                              ? 'SHIFT-'
+                              : kind == 'correction'
+                                  ? 'CORR-'
+                                  : kind == 'advance'
+                                      ? 'ADV-'
+                                      : kind == 'profile_correction'
+                                          ? 'PRO-'
+                                          : 'REQ-'));
       final shortId = id.length >= 8 ? id.substring(0, 8).toUpperCase() : id.toUpperCase();
       computedCode = '$prefix$shortId';
     }
@@ -601,7 +619,22 @@ class AttendanceCorrection {
     }
     if (freeTextDesc.isEmpty) freeTextDesc = '—';
 
-    // 5. Duration text: e.g. "3.0 giờ", "1 ngày"
+    String fmtDec(double v) {
+      final rounded = (v * 100).round() / 100.0;
+      String s = rounded == rounded.truncateToDouble() ? rounded.toInt().toString() : rounded.toStringAsFixed(2);
+      if (s.contains('.')) {
+        while (s.endsWith('0')) {
+          s = s.substring(0, s.length - 1);
+        }
+        if (s.endsWith('.')) s = s.substring(0, s.length - 1);
+      }
+      return s.replaceAll('.', ',');
+    }
+
+    final leaveUnit = (json['leaveUnit'] ?? json['leave_unit'])?.toString().toUpperCase();
+    final leaveUnitLabel = leaveUnit == 'HOURS' ? 'giờ' : 'ngày';
+
+    // 5. Duration text: e.g. "1,5 giờ", "2,5 ngày"
     double? parsedDuration;
     if (json['duration'] != null) {
       parsedDuration = double.tryParse(json['duration'].toString());
@@ -610,19 +643,19 @@ class AttendanceCorrection {
     if (kind == 'ot') {
       final plannedMinutes = json['plannedMinutes'] ?? json['planned_minutes'] ?? json['durationMinutes'] ?? json['duration_minutes'];
       if (plannedMinutes is num) {
-        durationText = '${(plannedMinutes / 60).toStringAsFixed(1)} giờ';
+        durationText = '${fmtDec(plannedMinutes / 60.0)} giờ';
       } else if (parsedDuration != null) {
-        durationText = '${parsedDuration.toStringAsFixed(1)} giờ';
+        durationText = '${fmtDec(parsedDuration)} giờ';
       } else {
-        durationText = '3.0 giờ';
+        durationText = null;
       }
     } else if (kind == 'leave') {
-      durationText = '${parsedDuration != null ? parsedDuration.toStringAsFixed(parsedDuration % 1 == 0 ? 0 : 1) : 1} ngày';
+      durationText = '${fmtDec(parsedDuration ?? 1.0)} $leaveUnitLabel';
     } else if (kind == 'business_trip') {
       final days = json['daysCount'] ?? json['days_count'] ?? parsedDuration;
-      durationText = '$days ngày';
+      durationText = days != null ? '${fmtDec(double.tryParse(days.toString()) ?? 1.0)} ngày' : null;
     } else {
-      durationText = parsedDuration != null ? '$parsedDuration ngày' : null;
+      durationText = parsedDuration != null ? '${fmtDec(parsedDuration)} ngày' : null;
     }
 
     // 6. Approver:
@@ -688,8 +721,18 @@ class AttendanceCorrection {
         json['department_name']?.toString() ??
         json['department']?.toString();
 
-    final rawFrom = json['from_date']?.toString() ?? json['fromDate']?.toString() ?? json['start_date']?.toString() ?? cleanDate;
-    final rawTo = json['to_date']?.toString() ?? json['toDate']?.toString() ?? json['end_date']?.toString() ?? cleanDate;
+    final rawFrom = json['from_date']?.toString() ??
+        json['fromDate']?.toString() ??
+        json['fromAt']?.toString() ??
+        json['from_at']?.toString() ??
+        json['start_date']?.toString() ??
+        cleanDate;
+    final rawTo = json['to_date']?.toString() ??
+        json['toDate']?.toString() ??
+        json['toAt']?.toString() ??
+        json['to_at']?.toString() ??
+        json['end_date']?.toString() ??
+        cleanDate;
 
     final rawRanges = json['groupRanges'] ?? json['group_ranges'];
     List<HrmLeaveGroupRange>? groupRanges;
@@ -701,12 +744,21 @@ class AttendanceCorrection {
     }
 
     if (groupRanges != null && groupRanges.length > 1) {
-      final totalDays = groupRanges.fold<double>(0.0, (acc, r) => acc + r.duration);
-      durationText = '${totalDays.toStringAsFixed(totalDays % 1 == 0 ? 0 : 1)} ngày (${groupRanges.length} khoản)';
+      if (kind == 'ot') {
+        final totalHours = groupRanges.fold<double>(0.0, (acc, r) => acc + r.hours);
+        durationText = '+${groupRanges.length - 1} khoảng · ${fmtDec(totalHours)} giờ';
+      } else {
+        final totalUnits = groupRanges.fold<double>(0.0, (acc, r) => acc + r.duration);
+        durationText = '${fmtDec(totalUnits)} $leaveUnitLabel (${groupRanges.length} khoản)';
+      }
     }
 
     final nextDayRest = json['nextDayRest']?.toString() ?? json['next_day_rest']?.toString();
     final groupId = json['groupId']?.toString() ?? json['group_id']?.toString();
+    final directApprovalMode = (json['directApprovalMode'] ?? json['direct_approval_mode'])?.toString().toUpperCase();
+    final rawProcNotes = (json['procedureApprovalNotes'] ?? json['procedure_approval_notes']) as List? ?? const [];
+    final procNotes = rawProcNotes.map((e) => e.toString()).where((s) => s.trim().isNotEmpty).toList();
+    final updatedAt = (json['updatedAt'] ?? json['updated_at'])?.toString();
 
     return AttendanceCorrection(
       id: id,
@@ -738,6 +790,10 @@ class AttendanceCorrection {
       groupId: groupId,
       groupRanges: groupRanges,
       nextDayRest: nextDayRest,
+      leaveUnit: leaveUnit,
+      directApprovalMode: directApprovalMode,
+      procedureApprovalNotes: procNotes,
+      updatedAt: updatedAt,
     );
   }
 
@@ -1014,6 +1070,15 @@ class HrmBoardDay {
   final bool adjusted;
   final List<HrmDayRequest> requests;
   final HrmDayLeaveInfo? leave;
+  final bool remote;
+  final double? remoteShare;
+
+  /// Mục 3.9: Nhãn `ON` (cả ngày) hoặc `ON/2` (nửa ngày) khi `kind == 'WORK'` và `remote == true`.
+  String? get remoteBadgeLabel {
+    if (!remote || kind != 'WORK') return null;
+    if (remoteShare != null && remoteShare! > 0 && remoteShare! < 1.0) return 'ON/2';
+    return 'ON';
+  }
 
   HrmBoardDay({
     required this.date,
@@ -1041,6 +1106,8 @@ class HrmBoardDay {
     this.adjusted = false,
     this.requests = const [],
     this.leave,
+    this.remote = false,
+    this.remoteShare,
   });
 
   bool get isLateOrEarly => lateMinutes > 0 || earlyLeaveMinutes > 0;
@@ -1095,6 +1162,8 @@ class HrmBoardDay {
       adjusted: json['adjusted'] == true,
       requests: requestsList,
       leave: json['leave'] is Map<String, dynamic> ? HrmDayLeaveInfo.fromJson(json['leave'] as Map<String, dynamic>) : null,
+      remote: json['remote'] == true || json['isRemote'] == true || json['is_remote'] == true,
+      remoteShare: (json['remoteShare'] ?? json['remote_share'] as num?)?.toDouble(),
     );
   }
 }
