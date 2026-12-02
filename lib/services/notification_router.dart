@@ -33,6 +33,7 @@ import '../screens/social/social_post_screen.dart';
 import 'module_business_service.dart';
 import '../screens/profile_income_screen.dart';
 import '../screens/workspace_screen.dart';
+import '../features/calendar/presentation/screens/calendar_screen.dart';
 import '../features/crm/presentation/crm_nav.dart';
 import '../features/crm/presentation/crm_routes.dart';
 import '../features/correspondence/presentation/screens/correspondence_letter_detail_screen.dart';
@@ -155,6 +156,26 @@ class NotificationRouter {
       return;
     }
 
+    // Lịch biểu (web `/calendar?event=<id>[&at=<ISO>]`): mở màn Lịch biểu tới đúng sự kiện.
+    final isCalendar = module == 'calendar' ||
+        category == 'calendar' ||
+        category == 'calendar-reminder' ||
+        webLink.startsWith('/calendar') ||
+        rawDeepLink.startsWith('/calendar');
+    if (isCalendar) {
+      final link = webLink.startsWith('/calendar') ? webLink : rawDeepLink;
+      final normalized = link.startsWith('http')
+          ? link
+          : 'https://notification.invalid/${link.replaceFirst(RegExp(r'^/+'), '')}';
+      final parsedUri = Uri.tryParse(normalized);
+      final eventId = parsedUri?.queryParameters['event'] ??
+          data['eventId']?.toString() ??
+          (targetId.isNotEmpty ? targetId : null);
+      final at = parsedUri?.queryParameters['at'] ?? data['at']?.toString();
+      nav.push(MaterialPageRoute(builder: (_) => CalendarScreen(initialEventId: eventId, initialAt: at)));
+      return;
+    }
+
     // =========================================================================
     // 1b. TÀI CHÍNH (phiếu cần duyệt, kết quả xử lý phiếu, phiếu chưa ghi sổ được).
     // Đặt TRƯỚC HRM: thông báo duyệt phiếu có category 'approval' nên trước đây bị mở nhầm sang Duyệt đơn HRM.
@@ -178,6 +199,22 @@ class NotificationRouter {
     // =========================================================================
     if (module == 'crm' || webLink.contains('/modules/crm') || deepLink.contains('/modules/crm')) {
       await _openCrm(context, data);
+      return;
+    }
+
+    // =========================================================================
+    // 1d. QUY TRÌNH ĐỘNG (Procedure Engine) — đặt TRƯỚC HRM vì `procedure.approval.not_required`
+    // hoặc thông báo duyệt quy trình có chứa 'approval' sẽ bị HRM bắt nhầm nếu để sau.
+    // =========================================================================
+    final isProcedure = webLink.contains('/modules/procedure') ||
+        module == 'procedure' ||
+        module == 'procedure-engine' ||
+        category.contains('procedure') ||
+        sourceType.contains('procedure') ||
+        deepLink.contains('/procedure');
+
+    if (isProcedure) {
+      await _openProcedure(nav, webLink, fallbackInstanceId: targetId);
       return;
     }
 
@@ -257,21 +294,6 @@ class NotificationRouter {
 
     if (isAttendance) {
       nav.push(MaterialPageRoute(builder: (_) => const AttendanceScreen()));
-      return;
-    }
-
-    // =========================================================================
-    // 6. QUY TRÌNH ĐỘNG (Procedure Engine)
-    // =========================================================================
-    final isProcedure = webLink.contains('/modules/procedure') ||
-        module == 'procedure' ||
-        module == 'procedure-engine' ||
-        category.contains('procedure') ||
-        sourceType.contains('procedure') ||
-        deepLink.contains('/procedure');
-
-    if (isProcedure) {
-      await _openProcedure(nav, webLink);
       return;
     }
 
@@ -481,7 +503,7 @@ class NotificationRouter {
     final rest = '${url.hasQuery ? '?${url.query}' : ''}${url.hasFragment ? '#${url.fragment}' : ''}';
     if (path == '/account/security') return '/login';
     if (path == '/settings/modules') return '/applications';
-    if (path == '/dashboard') return '$path$rest';
+    if (path == '/dashboard' || path == '/calendar') return '$path$rest';
     if (const ['/workspace', '/inventory', '/maintenance'].contains(path)) return '/modules$path$rest';
     if (RegExp(r'^/modules/(procedure|workspace|hrm|finance|inventory|maintenance|social|crm|correspondence)(/|$)')
             .hasMatch(path) ||
@@ -492,11 +514,12 @@ class NotificationRouter {
   }
 
   /// Quy trình: `#workspace/<instanceId>` → mở danh sách hồ sơ rồi mở luôn chi tiết hồ sơ đó (web mở hồ sơ).
-  static Future<void> _openProcedure(NavigatorState nav, String link) async {
+  static Future<void> _openProcedure(NavigatorState nav, String link, {String? fallbackInstanceId}) async {
     nav.push(MaterialPageRoute(builder: (_) => const ProcedureScreen(initialTab: 1)));
     final match = RegExp(r'#workspace/([^/?#]+)').firstMatch(link);
-    if (match == null) return;
-    final id = Uri.decodeComponent(match.group(1)!);
+    final rawId = match != null ? Uri.decodeComponent(match.group(1)!) : (fallbackInstanceId ?? '').trim();
+    if (rawId.isEmpty) return;
+    final id = rawId.contains(':') ? rawId.split(':').first : rawId;
     final service = ModuleBusinessService();
     final instance = await service.getProcedureInstance(id);
     final context = nav.context;

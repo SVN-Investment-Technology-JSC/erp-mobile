@@ -20,6 +20,8 @@ import '../../role_permission_screen.dart';
 import '../../user_management_screen.dart';
 import '../../assistant_chat_screen.dart';
 import '../../enterprise_applications_screen.dart';
+import '../../../features/calendar/presentation/screens/calendar_screen.dart';
+import '../../../features/hrm/my_leave/presentation/screens/my_leave_screen.dart';
 import '../../../features/correspondence/presentation/screens/correspondence_overview_screen.dart';
 import '../../../features/correspondence/presentation/screens/correspondence_mine_screen.dart';
 import '../../../features/correspondence/presentation/screens/correspondence_tracking_screen.dart';
@@ -347,11 +349,11 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               ],
             ),
 
-            // 2. QUẢN TRỊ NHÂN SỰ
+            // 2. QUẢN TRỊ NHÂN SỰ (Nhân sự & Công)
             _buildMenuSection(
               title: 'home.modules.sec_hrm'.tr(),
               items: [
-                // Tổng quan
+                // Tổng quan & Chấm công nhanh
                 {
                   'title': 'Bàn làm việc',
                   'visible': _hrm('/'),
@@ -360,6 +362,15 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'bg': const Color(0xFFEFF6FF), // Blue 50
                   'iconColor': const Color(0xFF2563EB),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'dashboard'))),
+                },
+                {
+                  'title': 'Chấm công GPS',
+                  'visible': _canPunch(auth, context.watch<HrmCapabilities>()),
+                  'icon': Icons.fingerprint_rounded,
+                  'imageAsset': 'assets/images/icons/sidebar_hrm_gps.png',
+                  'bg': const Color(0xFFECFDF5), // Emerald 50
+                  'iconColor': const Color(0xFF059669),
+                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendanceScreen(initialTabIndex: 0))),
                 },
                 {
                   'title': 'Giám sát chấm công',
@@ -391,13 +402,13 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendanceScreen(initialTabIndex: 1))),
                 },
                 {
-                  'title': 'Chấm công GPS',
-                  'visible': _canPunch(auth, context.watch<HrmCapabilities>()),
-                  'icon': Icons.fingerprint_rounded,
-                  'imageAsset': 'assets/images/icons/sidebar_hrm_gps.png',
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
-                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendanceScreen(initialTabIndex: 0))),
+                  'title': 'Phép của tôi',
+                  'visible': context.watch<HrmCapabilities>().can('hrm.self.leave'),
+                  'icon': Icons.event_available_rounded,
+                  'imageAsset': 'assets/images/icons/sidebar_hrm_leave.png',
+                  'bg': const Color(0xFFEFF6FF), // Blue 50
+                  'iconColor': const Color(0xFF0284C7),
+                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyLeaveScreen())),
                 },
                 {
                   'title': 'Đơn từ của tôi',
@@ -472,15 +483,6 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'bg': const Color(0xFFEFF6FF), // Blue 50
                   'iconColor': const Color(0xFF1D4ED8),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FleetScheduleScreen())),
-                },
-                {
-                  'title': 'Cấu hình HRM',
-                  'visible': _hrm('/settings'),
-                  'icon': Icons.tune_rounded,
-                  'imageAsset': 'assets/images/icons/nav_settings.png',
-                  'bg': const Color(0xFFF1F5F9), // Slate 50
-                  'iconColor': const Color(0xFF475569),
-                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'config'))),
                 },
               ],
             ),
@@ -818,6 +820,15 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RolePermissionScreen())),
                 },
                 {
+                  'title': 'Lịch biểu',
+                  'visible': auth.canViewCalendar,
+                  'icon': Icons.calendar_month_rounded,
+                  'imageAsset': 'assets/images/icons/sidebar_maintenance_schedules.png',
+                  'bg': const Color(0xFFEFF6FF), // Blue 50
+                  'iconColor': const Color(0xFF0284C7),
+                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarScreen())),
+                },
+                {
                   'title': 'Lịch & Thông báo',
                   'visible': false,
                   'icon': Icons.event_note_outlined,
@@ -942,14 +953,6 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'bg': const Color(0xFFEFF6FF), // Blue 50
                   'iconColor': const Color(0xFF2563EB),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RolePermissionScreen())),
-                },
-                {
-                  'title': 'Chính sách & Cấu hình',
-                  'visible': _hrm('/settings'),
-                  'icon': Icons.tune_rounded,
-                  'bg': const Color(0xFFF8FAFC), // Slate 50
-                  'iconColor': const Color(0xFF475569),
-                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'config'))),
                 },
               ],
             ),

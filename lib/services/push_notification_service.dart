@@ -300,10 +300,47 @@ class PushNotificationService {
     return null;
   }
 
+  static String _chatNotificationTag(String messageId) => 'ep-chat:$messageId';
+
+  static int _chatNotificationId(String messageId) {
+    // Deterministic 31-bit positive ID matching `ep-chat:<messageId>` so recalled messages can cancel cleanly.
+    var hash = 0;
+    final key = _chatNotificationTag(messageId);
+    for (var i = 0; i < key.length; i++) {
+      hash = ((hash * 31) + key.codeUnitAt(i)) & 0x7fffffff;
+    }
+    return hash == 0 ? 1 : hash;
+  }
+
   void _setupMessageListeners() {
-    // 1. Foreground message: Show local notification
-    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+    // 1. Foreground message: Show local notification or cancel recalled chat notification
+    FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
       debugPrint('[PushNotificationService] Foreground message received: ${message.messageId}');
+      final dataType = message.data['type']?.toString() ?? '';
+      final chatMessageId =
+          message.data['messageId']?.toString() ?? message.data['message_id']?.toString() ?? '';
+
+      // Mục 2.1: Khi tin nhắn bị thu hồi (`data.type == 'chat.recalled'`), xoá thông báo cục bộ của tin gốc.
+      if (dataType == 'chat.recalled') {
+        final targetMsgId = chatMessageId.isNotEmpty
+            ? chatMessageId
+            : (message.data['targetId']?.toString() ?? '');
+        if (targetMsgId.isNotEmpty) {
+          final id = _chatNotificationId(targetMsgId);
+          final tag = _chatNotificationTag(targetMsgId);
+          try {
+            if (!kIsWeb && Platform.isAndroid) {
+              await _localNotifications.cancel(id: id, tag: tag);
+            } else {
+              await _localNotifications.cancel(id: id);
+            }
+          } catch (e) {
+            debugPrint('[PushNotificationService] Failed to cancel recalled notification $tag: $e');
+          }
+        }
+        return;
+      }
+
       // iOS đã tự hiện banner nhờ `setForegroundNotificationPresentationOptions(alert: true)`; hiện thêm thông báo
       // cục bộ sẽ thành hai banner. Bấm banner của hệ thống đi qua `onMessageOpenedApp` như khi app ở nền.
       if (!kIsWeb && Platform.isIOS && message.notification != null) return;
@@ -319,8 +356,14 @@ class PushNotificationService {
         payloadData.putIfAbsent('body', () => notification.body);
       }
 
-      _localNotifications.show(
-        id: message.hashCode,
+      final isChat = (message.data['module']?.toString().toLowerCase() == 'chat' ||
+              dataType.startsWith('chat.')) &&
+          chatMessageId.isNotEmpty;
+      final notifId = isChat ? _chatNotificationId(chatMessageId) : message.hashCode;
+      final notifTag = isChat ? _chatNotificationTag(chatMessageId) : null;
+
+      await _localNotifications.show(
+        id: notifId,
         title: title,
         body: body,
         notificationDetails: NotificationDetails(
@@ -328,6 +371,7 @@ class PushNotificationService {
             _androidChannel.id,
             _androidChannel.name,
             channelDescription: _androidChannel.description,
+            tag: notifTag,
             icon: android?.smallIcon ?? '@drawable/ic_stat_notification',
             color: const Color(0xFFEAB308),
             importance: Importance.max,
@@ -336,10 +380,11 @@ class PushNotificationService {
             playSound: true,
             enableVibration: true,
           ),
-          iOS: const DarwinNotificationDetails(
+          iOS: DarwinNotificationDetails(
             presentAlert: true,
             presentBadge: true,
             presentSound: true,
+            threadIdentifier: notifTag,
             interruptionLevel: InterruptionLevel.timeSensitive,
           ),
         ),

@@ -1,7 +1,11 @@
 import 'dart:async';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../core/realtime/realtime_service.dart';
 import '../../models/chat_models.dart';
 import '../../services/chat_service.dart';
 import '../../providers/auth_provider.dart';
@@ -9,6 +13,8 @@ import '../../providers/chat_provider.dart';
 import '../../utils/user_resolver.dart';
 import '../../theme/colors.dart';
 import '../../widgets/user_avatar.dart';
+import 'chat_attachment_widgets.dart';
+import 'chat_composer_extras.dart';
 import 'group_info_sheet.dart';
 
 class ChatThreadScreen extends StatefulWidget {
@@ -35,23 +41,41 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   List<ChatMessage> _messages = [];
   List<ChatMember> _members = [];
   bool _isLoading = true;
+  bool _hasMore = false;
+  bool _isLoadingMore = false;
   Timer? _pollingTimer;
 
   final FocusNode _focusNode = FocusNode();
   ChatMessage? _replyTo;
   ChatMessage? _editingMessage;
+  late ChatConversation _conv = widget.conversation;
   late String _groupTitle = widget.title;
+
+  // Attachments, @mentions, Realtime & Typing
+  final List<ChatAttachment> _pendingAttachments = [];
+  bool _isUploadingAttachments = false;
+  String? _mentionQuery;
+  final Set<String> _selectedMentionIds = {};
+  final Map<String, Timer> _typingTimers = {};
+  VoidCallback? _unsubChatChanged;
+  VoidCallback? _unsubTyping;
+  DateTime? _lastTypingEmit;
+  Timer? _stopTypingTimer;
 
   @override
   void initState() {
     super.initState();
     final cached = context.read<ChatProvider>().getCachedThread(widget.conversation.id);
     if (cached != null) {
-      _messages = cached.messages;
+      _messages = List<ChatMessage>.from(cached.messages);
       _members = cached.members;
+      _hasMore = cached.hasMore;
       _isLoading = false;
       _scrollToBottom();
     }
+    _scrollController.addListener(_onScroll);
+    _textController.addListener(_onComposerTextChanged);
+    _subscribeRealtime();
     _loadMessages(silent: cached != null);
     _startPolling();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -64,8 +88,233 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     });
   }
 
+  void _subscribeRealtime() {
+    _unsubChatChanged = RealtimeService.instance.listen(
+      'core.chat.changed',
+      (data) {
+        if (!mounted) return;
+        if (data['conversationId']?.toString() == _conv.id) {
+          unawaited(_pollNewMessages());
+        }
+      },
+      onReconnected: () {
+        if (mounted) unawaited(_pollNewMessages());
+      },
+    );
+    _unsubTyping = RealtimeService.instance.listen('core.chat.typing', (data) {
+      if (!mounted) return;
+      if (data['conversationId']?.toString() != _conv.id) return;
+      final uid = data['userId']?.toString() ?? '';
+      if (uid.isEmpty) return;
+      final myId = context.read<AuthProvider>().userId ?? '';
+      if (uid.toLowerCase() == myId.toLowerCase()) return;
+      final isTyping = data['typing'] == true;
+      _typingTimers[uid]?.cancel();
+      if (isTyping) {
+        _typingTimers[uid] = Timer(const Duration(seconds: 4), () {
+          if (mounted) {
+            setState(() => _typingTimers.remove(uid));
+          }
+        });
+      } else {
+        _typingTimers.remove(uid);
+      }
+      setState(() {});
+    });
+  }
+
+  void _emitTyping(bool typing) {
+    if (typing) {
+      final now = DateTime.now();
+      if (_lastTypingEmit == null || now.difference(_lastTypingEmit!).inMilliseconds >= 2000) {
+        _lastTypingEmit = now;
+        RealtimeService.instance.emit('core-chat.typing', {'conversationId': _conv.id, 'typing': true});
+      }
+      _stopTypingTimer?.cancel();
+      _stopTypingTimer = Timer(const Duration(milliseconds: 2500), () {
+        _lastTypingEmit = null;
+        RealtimeService.instance.emit('core-chat.typing', {'conversationId': _conv.id, 'typing': false});
+      });
+    } else {
+      _stopTypingTimer?.cancel();
+      _stopTypingTimer = null;
+      _lastTypingEmit = null;
+      RealtimeService.instance.emit('core-chat.typing', {'conversationId': _conv.id, 'typing': false});
+    }
+  }
+
+  void _onComposerTextChanged() {
+    final text = _textController.text;
+    if (text.trim().isNotEmpty) {
+      _emitTyping(true);
+    } else {
+      _emitTyping(false);
+    }
+
+    // Kiểm tra @mention autocomplete tại vị trí con trỏ
+    final selection = _textController.selection;
+    final cursor = selection.isValid && selection.baseOffset >= 0 ? selection.baseOffset : text.length;
+    final beforeCursor = text.substring(0, cursor.clamp(0, text.length));
+    final match = RegExp(r'(?:^|\s)@([^\s@]*)$').firstMatch(beforeCursor);
+    final nextQuery = match?.group(1);
+    if (nextQuery != _mentionQuery && mounted) {
+      setState(() => _mentionQuery = nextQuery);
+    }
+  }
+
+  void _insertMention(ChatPerson person) {
+    final text = _textController.text;
+    final selection = _textController.selection;
+    final cursor = selection.isValid && selection.baseOffset >= 0 ? selection.baseOffset : text.length;
+    final beforeCursor = text.substring(0, cursor.clamp(0, text.length));
+    final afterCursor = text.substring(cursor.clamp(0, text.length));
+    final replaced = beforeCursor.replaceFirst(RegExp(r'@([^\s@]*)$'), '@${person.fullName} ');
+    _selectedMentionIds.add(person.id);
+    _textController.value = TextEditingValue(
+      text: replaced + afterCursor,
+      selection: TextSelection.collapsed(offset: replaced.length),
+    );
+    setState(() => _mentionQuery = null);
+    _focusNode.requestFocus();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    if (_scrollController.position.pixels <= 80 && _hasMore && !_isLoadingMore && _messages.isNotEmpty) {
+      unawaited(_loadOlderMessages());
+    }
+  }
+
+  Future<void> _loadOlderMessages() async {
+    if (_isLoadingMore || !_hasMore || _messages.isEmpty) return;
+    setState(() => _isLoadingMore = true);
+    final prevMaxExtent = _scrollController.hasClients ? _scrollController.position.maxScrollExtent : 0.0;
+    final prevPixels = _scrollController.hasClients ? _scrollController.position.pixels : 0.0;
+
+    final page = await _chatService.getMessagesPage(_conv.id, before: _messages.first.id);
+    if (!mounted) return;
+    final existingIds = _messages.map((m) => m.id).toSet();
+    final older = page.messages.where((m) => !existingIds.contains(m.id)).toList();
+    setState(() {
+      _messages = [...older, ..._messages];
+      _hasMore = page.hasMore;
+      _isLoadingMore = false;
+    });
+    if (older.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scrollController.hasClients) {
+          final delta = _scrollController.position.maxScrollExtent - prevMaxExtent;
+          if (delta > 0) {
+            _scrollController.jumpTo((prevPixels + delta).clamp(0.0, _scrollController.position.maxScrollExtent));
+          }
+        }
+      });
+    }
+  }
+
+  static String _guessMimeType(String fileName) {
+    final ext = fileName.contains('.') ? fileName.split('.').last.toLowerCase() : '';
+    switch (ext) {
+      case 'jpg':
+      case 'jpeg':
+        return 'image/jpeg';
+      case 'png':
+        return 'image/png';
+      case 'gif':
+        return 'image/gif';
+      case 'webp':
+        return 'image/webp';
+      case 'heic':
+        return 'image/heic';
+      case 'mp4':
+        return 'video/mp4';
+      case 'mov':
+        return 'video/quicktime';
+      case 'pdf':
+        return 'application/pdf';
+      case 'doc':
+        return 'application/msword';
+      case 'docx':
+        return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      case 'xls':
+        return 'application/vnd.ms-excel';
+      case 'xlsx':
+        return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      case 'txt':
+        return 'text/plain';
+      case 'zip':
+        return 'application/zip';
+      default:
+        return 'application/octet-stream';
+    }
+  }
+
+  Future<void> _pickAndUploadAttachments({FileType fileType = FileType.any}) async {
+    if (_isUploadingAttachments) return;
+    try {
+      final files = await FilePicker.pickFiles(type: fileType);
+      if (files.isEmpty || !mounted) return;
+      setState(() => _isUploadingAttachments = true);
+      int failedCount = 0;
+      for (final file in files) {
+        final bytes = await file.readAsBytes();
+        if (bytes.isEmpty) {
+          failedCount++;
+          continue;
+        }
+        final mimeType = _guessMimeType(file.name);
+        final uploaded = await _chatService.uploadAttachment(
+          conversationId: _conv.id,
+          bytes: bytes,
+          fileName: file.name,
+          contentType: mimeType,
+        );
+        if (uploaded != null && mounted) {
+          setState(() => _pendingAttachments.add(uploaded));
+        } else {
+          failedCount++;
+        }
+      }
+      if (mounted) {
+        setState(() => _isUploadingAttachments = false);
+        if (failedCount > 0) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Không thể tải lên $failedCount tệp đính kèm'),
+              backgroundColor: Colors.redAccent,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isUploadingAttachments = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Lỗi chọn tệp: $e'), behavior: SnackBarBehavior.floating),
+        );
+      }
+    }
+  }
+
+  Future<void> _setGroupAvatarFromMessage(String attachmentId) async {
+    final updated = await context.read<ChatProvider>().setGroupAvatar(_conv.id, attachmentId);
+    if (!mounted) return;
+    if (updated != null) {
+      setState(() => _conv = updated);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đã đặt làm ảnh đại diện nhóm'), behavior: SnackBarBehavior.floating),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không thể đặt ảnh đại diện nhóm'), backgroundColor: Colors.redAccent, behavior: SnackBarBehavior.floating),
+      );
+    }
+  }
+
   void _startPolling() {
-    _pollingTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+    // Realtime là kênh chính; polling 15s làm dự phòng khi socket tạm ngắt
+    _pollingTimer = Timer.periodic(const Duration(seconds: 15), (_) {
       _pollNewMessages();
     });
   }
@@ -78,8 +327,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     if (mounted) {
       context.read<ChatProvider>().setCachedThread(widget.conversation.id, page);
       setState(() {
-        _messages = page.messages;
+        _messages = List<ChatMessage>.from(page.messages);
         _members = page.members;
+        _hasMore = page.hasMore;
         _isLoading = false;
       });
       if (!silent) {
@@ -144,11 +394,15 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
 
   Future<void> _sendMessage() async {
     final text = _textController.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty && _pendingAttachments.isEmpty) return;
+    _emitTyping(false);
 
     // Check for @mentions
     final mentionMatches = RegExp(r'@([A-Za-z0-9_À-ỹ\s]+?)(?=\s|$)').allMatches(text);
-    final mentions = mentionMatches.map((m) => m.group(1)?.trim() ?? '').where((n) => n.isNotEmpty).toList();
+    final mentions = <String>{
+      ..._selectedMentionIds,
+      ...mentionMatches.map((m) => m.group(1)?.trim() ?? '').where((n) => n.isNotEmpty),
+    }.toList();
 
     // Mode: Edit message
     if (_editingMessage != null) {
@@ -201,11 +455,15 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       return;
     }
 
-    // Mode: Send new message (with optional replyTo)
+    // Mode: Send new message (with optional replyTo & attachments)
     final replyId = _replyTo?.id;
+    final attachmentIds = _pendingAttachments.map((a) => a.id).toList();
     _textController.clear();
     setState(() {
       _replyTo = null;
+      _mentionQuery = null;
+      _pendingAttachments.clear();
+      _selectedMentionIds.clear();
     });
 
     final sent = await _chatService.sendMessage(
@@ -213,6 +471,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       text,
       mentions: mentions,
       replyToId: replyId,
+      attachmentIds: attachmentIds,
     );
 
     if (sent != null && mounted) {
@@ -673,7 +932,17 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
 
   @override
   void dispose() {
+    _emitTyping(false);
     _pollingTimer?.cancel();
+    _stopTypingTimer?.cancel();
+    for (final t in _typingTimers.values) {
+      t.cancel();
+    }
+    _typingTimers.clear();
+    _unsubChatChanged?.call();
+    _unsubTyping?.call();
+    _scrollController.removeListener(_onScroll);
+    _textController.removeListener(_onComposerTextChanged);
     _textController.dispose();
     _scrollController.dispose();
     _focusNode.dispose();
@@ -681,31 +950,41 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   }
 
   void _openGroupInfo(String myUserId) {
-    if (widget.conversation.kind != 'group') return;
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => GroupInfoSheet(
-        conversationId: widget.conversation.id,
-        initialTitle: _groupTitle,
-        members: _members,
-        fallbackMemberIds: widget.conversation.memberIds,
-        myUserId: myUserId,
-        onRenamed: (newTitle) {
-          if (mounted) {
-            setState(() => _groupTitle = newTitle);
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => GroupInfoSheet(
+          conversationId: _conv.id,
+          initialTitle: _groupTitle,
+          members: _members,
+          fallbackMemberIds: _conv.memberIds,
+          myUserId: myUserId,
+          conversation: _conv,
+          onRenamed: (newTitle) {
+            if (mounted) {
+              setState(() => _groupTitle = newTitle);
+              context.read<ChatProvider>().loadConversations(silent: true);
+            }
+          },
+          onMembersChanged: () {
+            _loadMessages(silent: true);
             context.read<ChatProvider>().loadConversations(silent: true);
-          }
-        },
-        onMembersChanged: () {
-          _loadMessages(silent: true);
-          context.read<ChatProvider>().loadConversations(silent: true);
-        },
-        onLeftGroup: () {
-          context.read<ChatProvider>().loadConversations(silent: true);
-          if (mounted) Navigator.of(context).pop();
-        },
+          },
+          onLeftGroup: () {
+            context.read<ChatProvider>().loadConversations(silent: true);
+            if (mounted) Navigator.of(context).pop();
+          },
+          onHistoryCleared: () {
+            if (mounted) {
+              setState(() {
+                _messages = [];
+                _hasMore = false;
+              });
+            }
+          },
+          onConversationUpdated: (updated) {
+            if (mounted) setState(() => _conv = updated);
+          },
+        ),
       ),
     );
   }
@@ -791,61 +1070,24 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
         ),
         titleSpacing: 0,
         actions: [
-          if (widget.conversation.kind == 'group')
-            IconButton(
-              icon: const Icon(Icons.info_outline_rounded, size: 22, color: Color(0xFF475569)),
-              tooltip: 'Thông tin nhóm',
-              onPressed: () => _openGroupInfo(myUserId),
-            ),
+          IconButton(
+            icon: const Icon(Icons.info_outline_rounded, size: 22, color: Color(0xFF475569)),
+            tooltip: _conv.kind == 'group' ? 'Thông tin nhóm' : 'Thông tin hội thoại',
+            onPressed: () => _openGroupInfo(myUserId),
+          ),
         ],
         title: InkWell(
-          onTap: widget.conversation.kind == 'group' ? () => _openGroupInfo(myUserId) : null,
+          onTap: () => _openGroupInfo(myUserId),
           borderRadius: BorderRadius.circular(10),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
           children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    gradient: widget.conversation.kind == 'company'
-                        ? const LinearGradient(colors: [Color(0xFF3B82F6), Color(0xFF2563EB)])
-                        : widget.conversation.kind == 'group'
-                            ? const LinearGradient(colors: [Color(0xFF6366F1), Color(0xFF4F46E5)])
-                            : const LinearGradient(
-                                colors: [Color(0xFFFFC90A), Color(0xFFE8B400)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: widget.conversation.kind == 'company'
-                      ? const Icon(Icons.apartment_rounded, color: Colors.white, size: 20)
-                      : widget.conversation.kind == 'group'
-                          ? const Icon(Icons.group_rounded, color: Colors.white, size: 20)
-                          : UserAvatar(userId: peerUserId, name: displayTitle, size: 38, fontSize: 14,
-                              background: Colors.transparent, foreground: const Color(0xFF18181B)),
-                ),
-                if (widget.conversation.kind == 'direct' && isPeerOnline)
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      width: 11,
-                      height: 11,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF10B981),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                    ),
-                  ),
-              ],
+            ChatConversationAvatar(
+              conversation: _conv,
+              displayName: displayTitle,
+              size: 38,
+              isOnline: widget.conversation.kind == 'direct' && isPeerOnline,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -910,11 +1152,18 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                         controller: _scrollController,
                         physics: const BouncingScrollPhysics(),
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-                        itemCount: _messages.length,
+                        itemCount: _messages.length + (_isLoadingMore ? 1 : 0),
                         itemBuilder: (context, index) {
-                          final msg = _messages[index];
+                          if (_isLoadingMore && index == 0) {
+                            return const Padding(
+                              padding: EdgeInsets.only(bottom: 12),
+                              child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
+                            );
+                          }
+                          final msgIndex = _isLoadingMore ? index - 1 : index;
+                          final msg = _messages[msgIndex];
                           final isMe = msg.senderId.toLowerCase() == myUserId.toLowerCase();
-                          final prevMsg = index > 0 ? _messages[index - 1] : null;
+                          final prevMsg = msgIndex > 0 ? _messages[msgIndex - 1] : null;
                           final isLastOwnMessage = isMe &&
                               (lastOwnMsg != null && lastOwnMsg.id.isNotEmpty && msg.id == lastOwnMsg.id);
 
@@ -930,6 +1179,30 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                         },
                       ),
           ),
+
+          // Typing indicator
+          ChatTypingIndicatorBar(
+            typingNames: _typingTimers.keys.map((uid) {
+              final p = people.where((x) => x.id.toLowerCase() == uid.toLowerCase()).firstOrNull;
+              if (p != null && p.fullName.isNotEmpty) return p.fullName;
+              final resolved = UserResolver.resolveName(uid, fallback: '');
+              return (resolved.isNotEmpty && !UserResolver.isUuid(resolved)) ? resolved : 'Ai đó';
+            }).toList(),
+          ),
+
+          // @mention autocomplete suggestions
+          if (_mentionQuery != null)
+            ChatMentionSuggestionsBar(
+              suggestions: people
+                  .where((p) =>
+                      p.id.toLowerCase() != myUserId.toLowerCase() &&
+                      (_mentionQuery!.isEmpty ||
+                          p.fullName.toLowerCase().contains(_mentionQuery!.toLowerCase()) ||
+                          p.email.toLowerCase().contains(_mentionQuery!.toLowerCase())))
+                  .take(6)
+                  .toList(),
+              onSelect: _insertMention,
+            ),
 
           // Composer
           _buildComposer(),
@@ -1053,14 +1326,23 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     required String myUserId,
     required List<ChatPerson> people,
   }) {
-    // Tin nhắn hệ thống (ví dụ: tạo nhóm, thêm/xóa thành viên) — hiển thị căn giữa giống Web
+    // Tin nhắn hệ thống (tạo nhóm, đổi tên, đổi/gỡ ảnh, thêm/xóa/rời nhóm) — khớp 1:1 Web `systemText`
     if (msg.kind == 'system' || (msg.body.trim().isEmpty && msg.attachments.isEmpty && !msg.isDeleted)) {
+      String resolveMemberName(String uid) {
+        if (uid.toLowerCase() == myUserId.toLowerCase()) return 'Bạn';
+        final p = people.where((x) => x.id.toLowerCase() == uid.toLowerCase()).firstOrNull;
+        if (p != null && p.fullName.isNotEmpty) return p.fullName;
+        final r = UserResolver.resolveName(uid, fallback: '');
+        return (r.isNotEmpty && !UserResolver.isUuid(r)) ? r : 'Thành viên';
+      }
+
+      final actor = isMe ? 'Bạn' : senderName;
+      final formattedEvent = formatChatSystemEvent(msg.systemEvent, actor, resolveMemberName);
       final groupName = _groupTitle.trim();
-      final systemText = msg.body.trim().isNotEmpty
-          ? msg.body.trim()
-          : (isMe
-              ? 'Bạn đã tạo nhóm "$groupName"'
-              : '$senderName đã tạo nhóm "$groupName"');
+      final systemText = formattedEvent ??
+          (msg.body.trim().isNotEmpty
+              ? msg.body.trim()
+              : '$actor đã tạo nhóm "$groupName"');
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
         child: Center(
@@ -1173,7 +1455,16 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                         if (msg.replyTo != null)
                           _buildQuotedReplyBox(msg.replyTo!, isMe, people),
 
-                        _buildMessageBody(msg.body, isMe),
+                        if (msg.attachments.isNotEmpty) ...[
+                          ChatAttachmentBubbleList(
+                            attachments: msg.attachments,
+                            isMe: isMe,
+                            isGroup: _conv.kind == 'group',
+                            onSetGroupAvatar: _conv.kind == 'group' ? _setGroupAvatarFromMessage : null,
+                          ),
+                          if (msg.body.trim().isNotEmpty) const SizedBox(height: 6),
+                        ],
+                        if (msg.body.trim().isNotEmpty) _buildMessageBody(msg.body, isMe),
                         const SizedBox(height: 3),
                         Row(
                           mainAxisSize: MainAxisSize.min,
@@ -1430,44 +1721,59 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   }
 
   Widget _buildMessageBody(String text, bool isMe) {
-    // Highlight @mentions in blue
-    if (!text.contains('@')) {
-      return Text(
-        text,
-        style: TextStyle(
-          color: isMe ? Colors.white : const Color(0xFF1E293B),
-          fontSize: 13.5,
-          height: 1.35,
-        ),
-      );
+    final baseStyle = TextStyle(
+      color: isMe ? Colors.white : const Color(0xFF1E293B),
+      fontSize: 13.5,
+      height: 1.35,
+    );
+    final tokenRegex = RegExp(
+      r'(https?://[^\s<>"\x27]+|www\.[^\s<>"\x27]+|@[A-Za-z0-9_À-ỹ\s]+?(?=\s|$))',
+      caseSensitive: false,
+    );
+    final matches = tokenRegex.allMatches(text).toList();
+    if (matches.isEmpty) {
+      return Text(text, style: baseStyle);
     }
 
-    final spans = <TextSpan>[];
-    final regex = RegExp(r'(@[A-Za-z0-9_À-ỹ\s]+?)(?=\s|$)');
+    final spans = <InlineSpan>[];
     int lastIndex = 0;
 
-    for (final match in regex.allMatches(text)) {
+    for (final match in matches) {
       if (match.start > lastIndex) {
         spans.add(TextSpan(
           text: text.substring(lastIndex, match.start),
-          style: TextStyle(
-            color: isMe ? Colors.white : const Color(0xFF1E293B),
-            fontSize: 13.5,
-            height: 1.35,
-          ),
+          style: baseStyle,
         ));
       }
 
-      final mentionText = match.group(0) ?? '';
-      spans.add(TextSpan(
-        text: mentionText,
-        style: TextStyle(
-          color: isMe ? const Color(0xFFBFDBFE) : const Color(0xFF2563EB),
-          fontWeight: FontWeight.bold,
-          fontSize: 13.5,
-          height: 1.35,
-        ),
-      ));
+      final token = match.group(0) ?? '';
+      if (token.startsWith('@')) {
+        spans.add(TextSpan(
+          text: token,
+          style: baseStyle.copyWith(
+            color: isMe ? const Color(0xFFBFDBFE) : const Color(0xFF2563EB),
+            fontWeight: FontWeight.bold,
+          ),
+        ));
+      } else {
+        final rawUrl = token.startsWith('http') ? token : 'https://$token';
+        spans.add(TextSpan(
+          text: token,
+          style: baseStyle.copyWith(
+            color: isMe ? const Color(0xFFBAE6FD) : const Color(0xFF2563EB),
+            decoration: TextDecoration.underline,
+            decorationColor: isMe ? const Color(0xFFBAE6FD) : const Color(0xFF2563EB),
+            fontWeight: FontWeight.w500,
+          ),
+          recognizer: TapGestureRecognizer()
+            ..onTap = () {
+              final uri = Uri.tryParse(rawUrl);
+              if (uri != null) {
+                launchUrl(uri, mode: LaunchMode.externalApplication);
+              }
+            },
+        ));
+      }
 
       lastIndex = match.end;
     }
@@ -1475,15 +1781,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     if (lastIndex < text.length) {
       spans.add(TextSpan(
         text: text.substring(lastIndex),
-        style: TextStyle(
-          color: isMe ? Colors.white : const Color(0xFF1E293B),
-          fontSize: 13.5,
-          height: 1.35,
-        ),
+        style: baseStyle,
       ));
     }
 
-    return RichText(text: TextSpan(children: spans));
+    return Text.rich(TextSpan(children: spans));
   }
 
   Widget _buildComposer() {
@@ -1610,16 +1912,43 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               ),
             ),
 
+          // Pending attachments preview
+          ChatPendingAttachmentsBar(
+            attachments: _pendingAttachments,
+            isUploading: _isUploadingAttachments,
+            onRemove: (id) => setState(() => _pendingAttachments.removeWhere((a) => a.id == id)),
+          ),
+
           // Input Row
           Padding(
             padding: EdgeInsets.only(
-              left: 12,
+              left: 8,
               right: 12,
               top: 10,
               bottom: MediaQuery.of(context).padding.bottom + 10,
             ),
             child: Row(
               children: [
+                if (!hasEdit) ...[
+                  IconButton(
+                    icon: const Icon(Icons.image_outlined, color: Color(0xFF475569), size: 22),
+                    tooltip: 'Gửi hình ảnh',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _isUploadingAttachments
+                        ? null
+                        : () => _pickAndUploadAttachments(fileType: FileType.image),
+                  ),
+                  IconButton(
+                    icon: _isUploadingAttachments
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.attach_file_rounded, color: Color(0xFF475569), size: 22),
+                    tooltip: 'Đính kèm tệp',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _isUploadingAttachments
+                        ? null
+                        : () => _pickAndUploadAttachments(fileType: FileType.any),
+                  ),
+                ],
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14),

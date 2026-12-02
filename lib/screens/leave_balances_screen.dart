@@ -20,7 +20,9 @@ class LeaveBalancesScreen extends StatefulWidget {
     _compOffCache = null;
   }
 
-  const LeaveBalancesScreen({super.key});
+  final int initialTab;
+
+  const LeaveBalancesScreen({super.key, this.initialTab = 0});
 
   @override
   State<LeaveBalancesScreen> createState() => _LeaveBalancesScreenState();
@@ -64,6 +66,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
   @override
   void initState() {
     super.initState();
+    _activeTab = widget.initialTab.clamp(0, 2);
     _adjYear = _selectedYear;
     _scrollController.addListener(_onScroll);
     final cachedBalances = LeaveBalancesScreen._balancesCache[_selectedYear];
@@ -1329,6 +1332,50 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
         ),
         const SizedBox(height: 10),
 
+        // Hạn dùng chung của quỹ nghỉ bù (nếu cả quỹ dùng chung 1 ngày hạn — đồng bộ Web)
+        ...() {
+          final dates = _compOffBalances
+              .where((r) => r.nextExpiry != null && r.nextExpiry!.on.trim().isNotEmpty)
+              .map((r) => r.nextExpiry!.on.trim())
+              .toSet();
+          if (dates.length != 1) return const <Widget>[];
+          final raw = dates.first;
+          final parts = raw.split('-');
+          final formatted = parts.length == 3 ? '${parts[2]}/${parts[1]}/${parts[0]}' : raw;
+          return <Widget>[
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.event_available_outlined, size: 15, color: Color(0xFF475569)),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        text: 'Hạn dùng chung của quỹ nghỉ bù: ',
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                        children: [
+                          TextSpan(
+                            text: formatted,
+                            style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ];
+        }(),
+
         // Cards list or empty state
         if (displayed.isEmpty)
           Container(
@@ -1357,17 +1404,25 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
             ),
           )
         else
-          ...displayed.map(
-            (r) => EmployeeCompOffCard(
-              row: r,
-              formatNumber: _formatNumber,
-              onTap: () => showCompOffLedgerSheet(
-                context,
-                employee: r,
-                hrmService: _hrmService,
+          ...() {
+            final sharedDates = _compOffBalances
+                .where((r) => r.nextExpiry != null && r.nextExpiry!.on.trim().isNotEmpty)
+                .map((r) => r.nextExpiry!.on.trim())
+                .toSet();
+            final hasSharedExpiry = sharedDates.length == 1;
+            return displayed.map(
+              (r) => EmployeeCompOffCard(
+                row: r,
+                formatNumber: _formatNumber,
+                hideSharedExpiry: hasSharedExpiry,
+                onTap: () => showCompOffLedgerSheet(
+                  context,
+                  employee: r,
+                  hrmService: _hrmService,
+                ),
               ),
-            ),
-          ),
+            );
+          }(),
       ],
     );
   }

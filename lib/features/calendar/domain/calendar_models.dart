@@ -1,0 +1,731 @@
+import 'package:flutter/material.dart';
+
+class CalendarScopePerson {
+  final String userId;
+  final String fullName;
+  final String relation; // SELF | SUBORDINATE | OTHER
+  final String? departmentName;
+  final String? jobTitle;
+
+  const CalendarScopePerson({
+    required this.userId,
+    required this.fullName,
+    required this.relation,
+    this.departmentName,
+    this.jobTitle,
+  });
+
+  factory CalendarScopePerson.fromJson(Map<String, dynamic> json) {
+    return CalendarScopePerson(
+      userId: (json['userId'] ?? json['user_id'] ?? json['id'] ?? '').toString(),
+      fullName: (json['fullName'] ?? json['full_name'] ?? json['name'] ?? '').toString(),
+      relation: (json['relation'] ?? 'OTHER').toString().toUpperCase(),
+      departmentName: (json['departmentName'] ?? json['department_name'] ?? json['unitName'])?.toString(),
+      jobTitle: (json['jobTitle'] ?? json['job_title'] ?? json['positionName'])?.toString(),
+    );
+  }
+}
+
+class CalendarScope {
+  final String selfUserId;
+  final bool canViewAll;
+  final bool canManage;
+  final bool canBookRooms;
+  final List<CalendarScopePerson> people;
+
+  const CalendarScope({
+    required this.selfUserId,
+    required this.canViewAll,
+    required this.canManage,
+    required this.canBookRooms,
+    required this.people,
+  });
+
+  factory CalendarScope.fromJson(Map<String, dynamic> json) {
+    final rawPeople = (json['people'] as List?) ?? const [];
+    return CalendarScope(
+      selfUserId: (json['selfUserId'] ?? json['self_user_id'] ?? '').toString(),
+      canViewAll: json['canViewAll'] == true || json['can_view_all'] == true,
+      canManage: json['canManage'] == true || json['can_manage'] == true,
+      canBookRooms: json['canBookRooms'] == true || json['can_book_rooms'] == true,
+      people: rawPeople
+          .whereType<Map>()
+          .map((e) => CalendarScopePerson.fromJson(Map<String, dynamic>.from(e)))
+          .where((p) => p.userId.isNotEmpty)
+          .toList(),
+    );
+  }
+}
+
+class CalendarPeopleTreePerson {
+  final String userId;
+  final String fullName;
+  final String? jobTitle;
+  final String? unitId;
+
+  const CalendarPeopleTreePerson({
+    required this.userId,
+    required this.fullName,
+    this.jobTitle,
+    this.unitId,
+  });
+
+  factory CalendarPeopleTreePerson.fromJson(Map<String, dynamic> json) {
+    return CalendarPeopleTreePerson(
+      userId: (json['userId'] ?? json['user_id'] ?? json['id'] ?? '').toString(),
+      fullName: (json['fullName'] ?? json['full_name'] ?? json['name'] ?? '').toString(),
+      jobTitle: (json['jobTitle'] ?? json['job_title'])?.toString(),
+      unitId: (json['unitId'] ?? json['unit_id'] ?? json['departmentId'])?.toString(),
+    );
+  }
+}
+
+class CalendarPeopleTreeUnit {
+  final String id;
+  final String name;
+  final List<CalendarPeopleTreePerson> people;
+  final List<CalendarPeopleTreeUnit> children;
+
+  const CalendarPeopleTreeUnit({
+    required this.id,
+    required this.name,
+    required this.people,
+    required this.children,
+  });
+
+  factory CalendarPeopleTreeUnit.fromJson(Map<String, dynamic> json) {
+    final rawPeople = (json['people'] ?? json['users'] ?? json['members']) as List? ?? const [];
+    final rawChildren = (json['children'] ?? json['units']) as List? ?? const [];
+    return CalendarPeopleTreeUnit(
+      id: (json['id'] ?? json['unitId'] ?? '').toString(),
+      name: (json['name'] ?? json['unitName'] ?? '').toString(),
+      people: rawPeople
+          .whereType<Map>()
+          .map((e) => CalendarPeopleTreePerson.fromJson(Map<String, dynamic>.from(e)))
+          .where((p) => p.userId.isNotEmpty)
+          .toList(),
+      children: rawChildren
+          .whereType<Map>()
+          .map((e) => CalendarPeopleTreeUnit.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+  }
+
+  /// Thu thập toàn bộ userId trong đơn vị và tất cả đơn vị con.
+  Set<String> collectAllUserIds() {
+    final ids = <String>{for (final p in people) p.userId};
+    for (final child in children) {
+      ids.addAll(child.collectAllUserIds());
+    }
+    return ids;
+  }
+}
+
+class CalendarPeopleTree {
+  final List<CalendarPeopleTreeUnit> units;
+  final List<CalendarPeopleTreePerson> unassigned;
+
+  const CalendarPeopleTree({required this.units, required this.unassigned});
+
+  factory CalendarPeopleTree.fromJson(Map<String, dynamic> json) {
+    final rawUnits = (json['units'] ?? json['tree'] ?? json['nodes']) as List? ?? const [];
+    final rawPeople = (json['people'] ?? json['unassigned'] ?? json['otherPeople']) as List? ?? const [];
+
+    // Contract `CalendarPeopleTree`: flat `units[{id, name, parentId, sortOrder}]` + flat `people[{userId, name, positionName, unitId}]`.
+    final flatPeople = rawPeople
+        .whereType<Map>()
+        .map((e) => CalendarPeopleTreePerson.fromJson(Map<String, dynamic>.from(e)))
+        .where((p) => p.userId.isNotEmpty)
+        .toList();
+
+    final unitMaps = rawUnits.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    final hasFlatParentIds = unitMaps.any((u) => u.containsKey('parentId') || u.containsKey('parent_id'));
+
+    if (!hasFlatParentIds) {
+      return CalendarPeopleTree(
+        units: unitMaps.map(CalendarPeopleTreeUnit.fromJson).toList(),
+        unassigned: flatPeople,
+      );
+    }
+
+    final peopleByUnit = <String, List<CalendarPeopleTreePerson>>{};
+    final unassigned = <CalendarPeopleTreePerson>[];
+    for (final p in flatPeople) {
+      if (p.unitId != null && p.unitId!.isNotEmpty) {
+        peopleByUnit.putIfAbsent(p.unitId!, () => []).add(p);
+      } else {
+        unassigned.add(p);
+      }
+    }
+
+    final byParent = <String?, List<Map<String, dynamic>>>{};
+    final allUnitIds = <String>{};
+    for (final u in unitMaps) {
+      final uid = (u['id'] ?? '').toString();
+      if (uid.isEmpty) continue;
+      allUnitIds.add(uid);
+    }
+    for (final u in unitMaps) {
+      final uid = (u['id'] ?? '').toString();
+      if (uid.isEmpty) continue;
+      final pid = (u['parentId'] ?? u['parent_id'])?.toString();
+      final effectiveParent = (pid != null && pid.isNotEmpty && allUnitIds.contains(pid)) ? pid : null;
+      byParent.putIfAbsent(effectiveParent, () => []).add(u);
+    }
+
+    CalendarPeopleTreeUnit buildNode(Map<String, dynamic> u) {
+      final uid = (u['id'] ?? '').toString();
+      final childMaps = byParent[uid] ?? const [];
+      return CalendarPeopleTreeUnit(
+        id: uid,
+        name: (u['name'] ?? '').toString(),
+        people: peopleByUnit[uid] ?? const [],
+        children: childMaps.map(buildNode).toList(),
+      );
+    }
+
+    final rootUnits = (byParent[null] ?? const []).map(buildNode).toList();
+    return CalendarPeopleTree(units: rootUnits, unassigned: unassigned);
+  }
+}
+
+class CalendarItem {
+  final String id;
+  final String? eventId;
+  final String source; // EVENT | LEAVE | TRIP | BIRTHDAY | HOLIDAY
+  final String title;
+  final String? ownerUserId;
+  final String? ownerName;
+  final DateTime startAt;
+  final DateTime endAt;
+  final bool allDay;
+  final bool masked;
+  final Color color;
+  final String? link;
+  final String? roomName;
+  final String? occurrenceStart;
+  final String? eventTypeName;
+
+  const CalendarItem({
+    required this.id,
+    this.eventId,
+    required this.source,
+    required this.title,
+    this.ownerUserId,
+    this.ownerName,
+    required this.startAt,
+    required this.endAt,
+    required this.allDay,
+    required this.masked,
+    required this.color,
+    this.link,
+    this.roomName,
+    this.occurrenceStart,
+    this.eventTypeName,
+  });
+
+  /// Khi đọc lịch cả ngày, giờ kết thúc đúng 00:00 hiểu là mốc loại trừ (ngày cuối là hôm trước).
+  DateTime get effectiveEndLocal {
+    final localEnd = endAt.toLocal();
+    if (allDay && localEnd.hour == 0 && localEnd.minute == 0 && localEnd.second == 0) {
+      final adjusted = localEnd.subtract(const Duration(minutes: 1));
+      if (!adjusted.isBefore(startAt.toLocal())) return adjusted;
+    }
+    return localEnd;
+  }
+
+  bool occursOnDate(DateTime day) {
+    final dayStart = DateTime(day.year, day.month, day.day);
+    final dayEnd = DateTime(day.year, day.month, day.day, 23, 59, 59);
+    final s = startAt.toLocal();
+    final e = effectiveEndLocal;
+    return !e.isBefore(dayStart) && !s.isAfter(dayEnd);
+  }
+
+  String displayTitle({required bool showOwnerPrefix}) {
+    if (masked) return 'Bận';
+    if (showOwnerPrefix && source != 'BIRTHDAY' && ownerName != null && ownerName!.trim().isNotEmpty) {
+      if (!title.startsWith('${ownerName!.trim()}:')) {
+        return '${ownerName!.trim()}: $title';
+      }
+    }
+    return title;
+  }
+
+  static DateTime _parseCalendarDateTime(dynamic raw, {DateTime? fallback}) {
+    final str = raw?.toString().trim() ?? '';
+    if (str.isEmpty) return fallback ?? DateTime.now();
+    // Nếu server trả YYYY-MM-DD (không có giờ), parse thành local midnight để tránh lệch múi giờ.
+    if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(str)) {
+      final parts = str.split('-');
+      return DateTime(int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
+    }
+    final parsed = DateTime.tryParse(str);
+    if (parsed == null) return fallback ?? DateTime.now();
+    return parsed.isUtc ? parsed.toLocal() : parsed;
+  }
+
+  factory CalendarItem.fromJson(Map<String, dynamic> json) {
+    final source = (json['source'] ?? json['itemSource'] ?? 'EVENT').toString().toUpperCase();
+    final startRaw = json['startAt'] ??
+        json['start_at'] ??
+        json['startsAt'] ??
+        json['starts_at'] ??
+        json['start'] ??
+        json['fromAt'] ??
+        json['from_at'] ??
+        json['startDate'] ??
+        json['start_date'] ??
+        json['date'];
+    final endRaw = json['endAt'] ??
+        json['end_at'] ??
+        json['endsAt'] ??
+        json['ends_at'] ??
+        json['end'] ??
+        json['toAt'] ??
+        json['to_at'] ??
+        json['endDate'] ??
+        json['end_date'] ??
+        startRaw;
+    final start = _parseCalendarDateTime(startRaw);
+    final end = _parseCalendarDateTime(endRaw, fallback: start);
+    return CalendarItem(
+      id: (json['key'] ?? json['id'] ?? json['refId'] ?? json['eventId'] ?? '').toString(),
+      eventId: (json['refId'] ?? json['ref_id'] ?? json['eventId'] ?? json['event_id'])?.toString(),
+      source: source,
+      title: (json['title'] ?? json['summary'] ?? json['name'] ?? json['label'] ?? '').toString(),
+      ownerUserId: (json['subjectUserId'] ?? json['subject_user_id'] ?? json['ownerUserId'] ?? json['owner_user_id'] ?? json['userId'])?.toString(),
+      ownerName: (json['subjectName'] ?? json['subject_name'] ?? json['ownerName'] ?? json['owner_name'] ?? json['userName'] ?? json['employeeName'])?.toString(),
+      startAt: start,
+      endAt: end,
+      allDay: json['allDay'] == true || json['all_day'] == true,
+      masked: json['masked'] == true,
+      color: parseCalendarColor(json['color']?.toString(), source: source),
+      link: (json['link'] ?? json['deepLink'] ?? json['webLink'])?.toString(),
+      roomName: (json['roomName'] ?? json['room_name'])?.toString(),
+      occurrenceStart: (json['occurrenceStart'] ?? json['occurrence_start'])?.toString(),
+      eventTypeName: (json['typeName'] ?? json['type_name'] ?? json['eventTypeName'] ?? json['event_type_name'])?.toString(),
+    );
+  }
+}
+
+class CalendarRecurrence {
+  final String frequency; // NONE | DAILY | WEEKLY | MONTHLY | YEARLY
+  final int interval;
+  final List<int> byWeekday; // 0=CN..6=T7
+  final String? until;
+  final int? count;
+
+  const CalendarRecurrence({
+    this.frequency = 'NONE',
+    this.interval = 1,
+    this.byWeekday = const [],
+    this.until,
+    this.count,
+  });
+
+  bool get isRecurring => frequency != 'NONE' && frequency.isNotEmpty;
+
+  factory CalendarRecurrence.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return const CalendarRecurrence();
+    final rawDays = (json['byWeekday'] ?? json['by_weekday']) as List? ?? const [];
+    return CalendarRecurrence(
+      frequency: (json['frequency'] ?? 'NONE').toString().toUpperCase(),
+      interval: (json['interval'] as num?)?.toInt() ?? 1,
+      byWeekday: rawDays.map((e) => (e as num?)?.toInt()).whereType<int>().toList(),
+      until: json['until']?.toString(),
+      count: (json['count'] as num?)?.toInt(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'frequency': frequency,
+        if (isRecurring) 'interval': interval,
+        if (isRecurring && byWeekday.isNotEmpty) 'byWeekday': byWeekday,
+        if (isRecurring && until != null && until!.isNotEmpty) 'until': until,
+        if (isRecurring && count != null && count! > 0) 'count': count,
+      };
+
+  String get summaryVietnamese {
+    switch (frequency) {
+      case 'DAILY':
+        return interval > 1 ? 'Lặp mỗi $interval ngày' : 'Lặp hằng ngày';
+      case 'WEEKLY':
+        return interval > 1 ? 'Lặp mỗi $interval tuần' : 'Lặp hằng tuần';
+      case 'MONTHLY':
+        return interval > 1 ? 'Lặp mỗi $interval tháng' : 'Lặp hằng tháng';
+      case 'YEARLY':
+        return interval > 1 ? 'Lặp mỗi $interval năm' : 'Lặp hằng năm';
+      default:
+        return 'Không lặp';
+    }
+  }
+}
+
+class CalendarParticipant {
+  final String userId;
+  final String fullName;
+  final String role; // HOST | SUPPORT | ATTENDEE
+  final String response; // PENDING | ACCEPTED | DECLINED | TENTATIVE
+
+  const CalendarParticipant({
+    required this.userId,
+    required this.fullName,
+    required this.role,
+    required this.response,
+  });
+
+  factory CalendarParticipant.fromJson(Map<String, dynamic> json) {
+    return CalendarParticipant(
+      userId: (json['userId'] ?? json['user_id'] ?? json['id'] ?? '').toString(),
+      fullName: (json['fullName'] ?? json['full_name'] ?? json['name'] ?? '').toString(),
+      role: (json['role'] ?? 'ATTENDEE').toString().toUpperCase(),
+      response: (json['response'] ?? 'PENDING').toString().toUpperCase(),
+    );
+  }
+}
+
+class CalendarEvent {
+  final String id;
+  final String title;
+  final String? description;
+  final String? location;
+  final DateTime startAt;
+  final DateTime endAt;
+  final bool allDay;
+  final String? eventTypeId;
+  final String? eventTypeName;
+  final Color color;
+  final String? roomId;
+  final String? roomName;
+  final bool isPrivate;
+  final bool isAnonymous;
+  final String? createdByUserId;
+  final String? createdByName;
+  final CalendarRecurrence recurrence;
+  final List<CalendarParticipant> participants;
+  final List<String> hostUserIds;
+  final List<String> supportUserIds;
+  final List<String> attendeeUserIds;
+  final String? myResponse;
+  final bool canEdit;
+  final bool canDelete;
+  final int? reminderMinutes;
+
+  const CalendarEvent({
+    required this.id,
+    required this.title,
+    this.description,
+    this.location,
+    required this.startAt,
+    required this.endAt,
+    required this.allDay,
+    this.eventTypeId,
+    this.eventTypeName,
+    required this.color,
+    this.roomId,
+    this.roomName,
+    required this.isPrivate,
+    required this.isAnonymous,
+    this.createdByUserId,
+    this.createdByName,
+    required this.recurrence,
+    required this.participants,
+    required this.hostUserIds,
+    required this.supportUserIds,
+    required this.attendeeUserIds,
+    this.myResponse,
+    required this.canEdit,
+    required this.canDelete,
+    this.reminderMinutes,
+  });
+
+  factory CalendarEvent.fromJson(Map<String, dynamic> json) {
+    final start = DateTime.tryParse((json['startAt'] ?? json['start_at'] ?? '').toString()) ?? DateTime.now();
+    final end = DateTime.tryParse((json['endAt'] ?? json['end_at'] ?? '').toString()) ?? start;
+    final rawParticipants = (json['participants'] ?? json['attendees']) as List? ?? const [];
+    final participants = rawParticipants
+        .whereType<Map>()
+        .map((e) => CalendarParticipant.fromJson(Map<String, dynamic>.from(e)))
+        .where((p) => p.userId.isNotEmpty)
+        .toList();
+
+    List<String> parseIdList(dynamic raw, String roleFallback) {
+      if (raw is List) {
+        return raw.map((e) => e.toString()).where((s) => s.isNotEmpty).toList();
+      }
+      return participants.where((p) => p.role == roleFallback).map((p) => p.userId).toList();
+    }
+
+    final rawReminder = json['reminderMinutes'] ?? json['reminder_minutes'];
+    int? firstReminder;
+    if (rawReminder is num) {
+      firstReminder = rawReminder.toInt();
+    } else if (rawReminder is List && rawReminder.isNotEmpty) {
+      final first = rawReminder.first;
+      if (first is num) firstReminder = first.toInt();
+    }
+
+    return CalendarEvent(
+      id: (json['id'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      description: json['description']?.toString(),
+      location: json['location']?.toString(),
+      startAt: start,
+      endAt: end,
+      allDay: json['allDay'] == true || json['all_day'] == true,
+      eventTypeId: (json['typeId'] ?? json['type_id'] ?? json['eventTypeId'] ?? json['event_type_id'])?.toString(),
+      eventTypeName: (json['typeName'] ?? json['type_name'] ?? json['eventTypeName'] ?? json['event_type_name'])?.toString(),
+      color: parseCalendarColor(json['color']?.toString(), source: 'EVENT'),
+      roomId: (json['roomId'] ?? json['room_id'])?.toString(),
+      roomName: (json['roomName'] ?? json['room_name'])?.toString(),
+      isPrivate: json['isPrivate'] == true || json['is_private'] == true,
+      isAnonymous: json['isAnonymous'] == true || json['is_anonymous'] == true,
+      createdByUserId: (json['createdBy'] ?? json['createdByUserId'] ?? json['created_by_user_id'])?.toString(),
+      createdByName: (json['createdByName'] ?? json['created_by_name'])?.toString(),
+      recurrence: CalendarRecurrence.fromJson(
+        json['recurrence'] is Map ? Map<String, dynamic>.from(json['recurrence'] as Map) : null,
+      ),
+      participants: participants,
+      hostUserIds: parseIdList(json['hostUserIds'] ?? json['host_user_ids'], 'HOST'),
+      supportUserIds: parseIdList(json['supportUserIds'] ?? json['support_user_ids'], 'SUPPORT'),
+      attendeeUserIds: parseIdList(json['attendeeUserIds'] ?? json['attendee_user_ids'], 'ATTENDEE'),
+      myResponse: (json['myResponse'] ?? json['my_response'])?.toString().toUpperCase(),
+      canEdit: json['canEdit'] == true || json['can_edit'] == true,
+      canDelete: json['canDelete'] == true || json['can_delete'] == true || json['canEdit'] == true,
+      reminderMinutes: firstReminder,
+    );
+  }
+}
+
+class CalendarEventType {
+  final String id;
+  final String name;
+  final Color color;
+
+  const CalendarEventType({required this.id, required this.name, required this.color});
+
+  factory CalendarEventType.fromJson(Map<String, dynamic> json) {
+    return CalendarEventType(
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      color: parseCalendarColor(json['color']?.toString(), source: 'EVENT'),
+    );
+  }
+}
+
+class CalendarRoom {
+  final String id;
+  final String name;
+  final int? capacity;
+  final String? location;
+  final List<String> tools;
+  final Color color;
+  final bool active;
+
+  const CalendarRoom({
+    required this.id,
+    required this.name,
+    this.capacity,
+    this.location,
+    this.tools = const [],
+    this.color = const Color(0xFF0EA5E9),
+    this.active = true,
+  });
+
+  factory CalendarRoom.fromJson(Map<String, dynamic> json) {
+    final rawTools = json['tools'] ?? json['equipment'] ?? json['equipments'] ?? json['amenities'];
+    final tools = <String>[];
+    if (rawTools is List) {
+      for (final t in rawTools) {
+        if (t is String && t.trim().isNotEmpty) {
+          tools.add(t.trim());
+        } else if (t is Map) {
+          final n = (t['name'] ?? t['label'] ?? t['title'] ?? '').toString().trim();
+          if (n.isNotEmpty) tools.add(n);
+        }
+      }
+    } else if (rawTools is String && rawTools.trim().isNotEmpty) {
+      tools.addAll(rawTools.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty));
+    }
+    return CalendarRoom(
+      id: (json['id'] ?? json['roomId'] ?? json['room_id'] ?? '').toString(),
+      name: (json['name'] ?? json['roomName'] ?? json['room_name'] ?? json['title'] ?? '').toString(),
+      capacity: (json['capacity'] as num?)?.toInt(),
+      location: (json['location'] ?? json['floor'] ?? json['address'])?.toString(),
+      tools: tools,
+      color: parseCalendarColor(json['color']?.toString(), source: 'EVENT'),
+      active: json['active'] != false &&
+          json['isActive'] != false &&
+          json['is_active'] != false &&
+          json['enabled'] != false,
+    );
+  }
+}
+
+class CalendarSettings {
+  final List<CalendarEventType> eventTypes;
+  final List<CalendarRoom> rooms;
+  final int defaultReminderMinutes;
+  final bool everyoneCanBookRooms;
+
+  const CalendarSettings({
+    required this.eventTypes,
+    required this.rooms,
+    this.defaultReminderMinutes = 15,
+    this.everyoneCanBookRooms = false,
+  });
+
+  factory CalendarSettings.fromJson(Map<String, dynamic> json) {
+    final nested = json['settings'] is Map ? Map<String, dynamic>.from(json['settings'] as Map) : const <String, dynamic>{};
+    final rawTypes = (json['eventTypes'] ??
+            json['event_types'] ??
+            json['types'] ??
+            nested['eventTypes'] ??
+            nested['event_types']) as List? ??
+        const [];
+    final rawRooms = (json['rooms'] ??
+            json['meetingRooms'] ??
+            json['meeting_rooms'] ??
+            nested['rooms'] ??
+            nested['meetingRooms']) as List? ??
+        const [];
+    final rawDefaultReminder = json['defaultReminderMinutes'] ?? json['default_reminder_minutes'] ?? nested['defaultReminderMinutes'];
+    int defaultReminder = 15;
+    if (rawDefaultReminder is num) {
+      defaultReminder = rawDefaultReminder.toInt();
+    } else if (rawDefaultReminder is List && rawDefaultReminder.isNotEmpty && rawDefaultReminder.first is num) {
+      defaultReminder = (rawDefaultReminder.first as num).toInt();
+    }
+
+    return CalendarSettings(
+      eventTypes: rawTypes
+          .whereType<Map>()
+          .map((e) => CalendarEventType.fromJson(Map<String, dynamic>.from(e)))
+          .where((t) => t.id.isNotEmpty)
+          .toList(),
+      rooms: rawRooms
+          .whereType<Map>()
+          .map((e) => CalendarRoom.fromJson(Map<String, dynamic>.from(e)))
+          .where((r) => (r.id.isNotEmpty || r.name.isNotEmpty) && r.active)
+          .toList(),
+      defaultReminderMinutes: defaultReminder,
+      everyoneCanBookRooms: json['everyoneCanBookRooms'] == true ||
+          json['everyone_can_book_rooms'] == true ||
+          nested['everyoneCanBookRooms'] == true,
+    );
+  }
+}
+
+class CalendarRoomBooking {
+  final String id;
+  final String? eventId;
+  final String roomId;
+  final String roomName;
+  final String title;
+  final DateTime startAt;
+  final DateTime endAt;
+  final String? hostName;
+  final bool masked;
+
+  const CalendarRoomBooking({
+    required this.id,
+    this.eventId,
+    required this.roomId,
+    required this.roomName,
+    required this.title,
+    required this.startAt,
+    required this.endAt,
+    this.hostName,
+    this.masked = false,
+  });
+
+  factory CalendarRoomBooking.fromJson(Map<String, dynamic> json) {
+    final start = DateTime.tryParse((json['startAt'] ?? json['start_at'] ?? '').toString()) ?? DateTime.now();
+    final end = DateTime.tryParse((json['endAt'] ?? json['end_at'] ?? '').toString()) ?? start;
+    return CalendarRoomBooking(
+      id: (json['id'] ?? json['eventId'] ?? json['event_id'] ?? '').toString(),
+      eventId: (json['eventId'] ?? json['event_id'])?.toString(),
+      roomId: (json['roomId'] ?? json['room_id'] ?? '').toString(),
+      roomName: (json['roomName'] ?? json['room_name'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      startAt: start,
+      endAt: end,
+      hostName: (json['organizerName'] ?? json['organizer_name'] ?? json['hostName'] ?? json['host_name'] ?? json['ownerName'])?.toString(),
+      masked: json['masked'] == true,
+    );
+  }
+}
+
+class CalendarAttendeeGroup {
+  final String id;
+  final String name;
+  final List<String> userIds;
+
+  const CalendarAttendeeGroup({
+    required this.id,
+    required this.name,
+    required this.userIds,
+  });
+
+  factory CalendarAttendeeGroup.fromJson(Map<String, dynamic> json) {
+    final rawIds = (json['userIds'] ?? json['user_ids'] ?? json['memberUserIds']) as List? ?? const [];
+    return CalendarAttendeeGroup(
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      userIds: rawIds.map((e) => e.toString()).where((s) => s.isNotEmpty).toList(),
+    );
+  }
+}
+
+class RoomConflictException implements Exception {
+  final String message;
+  final List<Map<String, dynamic>> conflicts;
+
+  const RoomConflictException(this.message, {this.conflicts = const []});
+
+  @override
+  String toString() => message;
+}
+
+Color parseCalendarColor(String? hex, {String source = 'EVENT'}) {
+  if (hex != null && hex.trim().isNotEmpty) {
+    final clean = hex.trim().replaceFirst('#', '');
+    if (clean.length == 6) {
+      final parsed = int.tryParse('FF$clean', radix: 16);
+      if (parsed != null) return Color(parsed);
+    } else if (clean.length == 8) {
+      final parsed = int.tryParse(clean, radix: 16);
+      if (parsed != null) return Color(parsed);
+    }
+  }
+  switch (source) {
+    case 'LEAVE':
+      return const Color(0xFFF59E0B);
+    case 'TRIP':
+      return const Color(0xFF0D9488);
+    case 'BIRTHDAY':
+      return const Color(0xFFEC4899);
+    case 'HOLIDAY':
+      return const Color(0xFFEF4444);
+    default:
+      return const Color(0xFF2563EB);
+  }
+}
+
+String calendarSourceLabel(String source) {
+  switch (source.toUpperCase()) {
+    case 'EVENT':
+      return 'Sự kiện';
+    case 'LEAVE':
+      return 'Nghỉ phép';
+    case 'TRIP':
+      return 'Công tác';
+    case 'BIRTHDAY':
+      return 'Sinh nhật';
+    case 'HOLIDAY':
+      return 'Ngày lễ';
+    default:
+      return source;
+  }
+}

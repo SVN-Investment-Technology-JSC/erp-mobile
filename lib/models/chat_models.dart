@@ -47,6 +47,7 @@ class ChatMessagePreview {
   final String senderId;
   final String kind;
   final String excerpt;
+  final Map<String, dynamic>? systemEvent;
   final int attachmentCount;
   final bool hasImage;
   final bool isDeleted;
@@ -57,6 +58,7 @@ class ChatMessagePreview {
     required this.senderId,
     required this.kind,
     required this.excerpt,
+    this.systemEvent,
     this.attachmentCount = 0,
     this.hasImage = false,
     this.isDeleted = false,
@@ -64,16 +66,51 @@ class ChatMessagePreview {
   });
 
   factory ChatMessagePreview.fromJson(Map<String, dynamic> json) {
+    final sysRaw = json['systemEvent'] ?? json['system_event'];
     return ChatMessagePreview(
       id: json['id']?.toString() ?? '',
       senderId: json['senderId']?.toString() ?? '',
       kind: json['kind']?.toString() ?? 'text',
       excerpt: json['excerpt']?.toString() ?? '',
+      systemEvent: sysRaw is Map ? Map<String, dynamic>.from(sysRaw) : null,
       attachmentCount: json['attachmentCount'] is int ? json['attachmentCount'] as int : 0,
       hasImage: json['hasImage'] == true,
       isDeleted: json['isDeleted'] == true,
       createdAt: json['createdAt']?.toString() ?? '',
     );
+  }
+}
+
+/// Format tin nhắn hệ thống khớp 1:1 với Web `systemText()` trong `chat-model.ts`.
+String? formatChatSystemEvent(
+  Map<String, dynamic>? event,
+  String actor,
+  String Function(String userId) nameOf,
+) {
+  if (event == null) return null;
+  final type = event['type']?.toString() ?? '';
+  switch (type) {
+    case 'group.created':
+      final title = event['title']?.toString() ?? '';
+      return '$actor đã tạo nhóm "$title"';
+    case 'members.added':
+      final rawIds = event['userIds'] ?? event['user_ids'];
+      final names = rawIds is List
+          ? rawIds.map((e) => nameOf(e.toString())).where((n) => n.isNotEmpty).join(', ')
+          : '';
+      return names.isNotEmpty ? '$actor đã thêm $names vào nhóm' : '$actor đã thêm thành viên vào nhóm';
+    case 'member.removed':
+      final uid = event['userId']?.toString() ?? event['user_id']?.toString() ?? '';
+      return '$actor đã mời ${nameOf(uid)} ra khỏi nhóm';
+    case 'member.left':
+      return '$actor đã rời nhóm';
+    case 'title.changed':
+      final title = event['title']?.toString() ?? '';
+      return '$actor đã đổi tên nhóm thành "$title"';
+    case 'avatar.changed':
+      return event['removed'] == true ? '$actor đã gỡ ảnh nhóm' : '$actor đã đổi ảnh nhóm';
+    default:
+      return null;
   }
 }
 
@@ -85,6 +122,7 @@ class ChatConversation {
   final List<String> memberIds;
   final int memberCount;
   final String? myRole;
+  final int? avatarVersion;
   final bool muted;
   final int unreadCount;
   final int unreadMentionCount;
@@ -100,6 +138,7 @@ class ChatConversation {
     this.memberIds = const [],
     this.memberCount = 0,
     this.myRole,
+    this.avatarVersion,
     this.muted = false,
     this.unreadCount = 0,
     this.unreadMentionCount = 0,
@@ -122,6 +161,9 @@ class ChatConversation {
           ? json['memberCount'] as int
           : (json['member_count'] is int ? json['member_count'] as int : membersList.length),
       myRole: json['myRole']?.toString() ?? json['my_role']?.toString(),
+      avatarVersion: json['avatarVersion'] is int
+          ? json['avatarVersion'] as int
+          : (json['avatar_version'] is int ? json['avatar_version'] as int : null),
       muted: json['muted'] == true,
       unreadCount: json['unreadCount'] is int
           ? json['unreadCount'] as int
@@ -218,6 +260,7 @@ class ChatMessage {
   final String kind; // 'text' or 'system'
   final String body;
   final List<String> mentions;
+  final Map<String, dynamic>? systemEvent;
   final ChatReplyPreview? replyTo;
   final List<ChatAttachment> attachments;
   final List<ChatReactionSummary> reactions;
@@ -233,6 +276,7 @@ class ChatMessage {
     this.kind = 'text',
     required this.body,
     this.mentions = const [],
+    this.systemEvent,
     this.replyTo,
     this.attachments = const [],
     this.reactions = const [],
@@ -245,6 +289,9 @@ class ChatMessage {
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
     final mentionsRaw = json['mentions'];
     final mentionsList = mentionsRaw is List ? mentionsRaw.map((e) => e.toString()).toList() : <String>[];
+
+    final sysRaw = json['systemEvent'] ?? json['system_event'];
+    final sysEvent = sysRaw is Map ? Map<String, dynamic>.from(sysRaw) : null;
 
     final replyRaw = json['replyTo'];
     final replyObj = replyRaw is Map<String, dynamic> ? ChatReplyPreview.fromJson(replyRaw) : null;
@@ -269,6 +316,7 @@ class ChatMessage {
           json['excerpt']?.toString() ??
           '',
       mentions: mentionsList,
+      systemEvent: sysEvent,
       replyTo: replyObj,
       attachments: attachList,
       reactions: reactList,
@@ -349,5 +397,80 @@ class PresenceSnapshot {
     );
   }
 }
+
+class ChatSharedItem {
+  final String kind; // 'media', 'file', 'link'
+  final String key;
+  final String messageId;
+  final String senderId;
+  final String createdAt;
+  final ChatAttachment? attachment;
+  final String? url;
+  final bool isVideo;
+
+  ChatSharedItem({
+    required this.kind,
+    required this.key,
+    required this.messageId,
+    required this.senderId,
+    required this.createdAt,
+    this.attachment,
+    this.url,
+    this.isVideo = false,
+  });
+
+  factory ChatSharedItem.fromJson(Map<String, dynamic> json) {
+    final attRaw = json['attachment'];
+    return ChatSharedItem(
+      kind: json['kind']?.toString() ?? 'file',
+      key: json['key']?.toString() ?? '',
+      messageId: json['messageId']?.toString() ?? json['message_id']?.toString() ?? '',
+      senderId: json['senderId']?.toString() ?? json['sender_id']?.toString() ?? '',
+      createdAt: json['createdAt']?.toString() ?? json['created_at']?.toString() ?? '',
+      attachment: attRaw is Map<String, dynamic> ? ChatAttachment.fromJson(attRaw) : null,
+      url: json['url']?.toString(),
+      isVideo: json['isVideo'] == true || json['is_video'] == true,
+    );
+  }
+}
+
+class ChatSharedPage {
+  final List<ChatSharedItem> items;
+  final bool hasMore;
+  final String? nextBefore;
+
+  ChatSharedPage({
+    required this.items,
+    this.hasMore = false,
+    this.nextBefore,
+  });
+
+  factory ChatSharedPage.fromJson(Map<String, dynamic> json) {
+    final rawItems = json['items'];
+    final items = rawItems is List
+        ? rawItems.whereType<Map<String, dynamic>>().map(ChatSharedItem.fromJson).toList()
+        : <ChatSharedItem>[];
+    return ChatSharedPage(
+      items: items,
+      hasMore: json['hasMore'] == true || json['has_more'] == true,
+      nextBefore: json['nextBefore']?.toString() ?? json['next_before']?.toString(),
+    );
+  }
+}
+
+class ChatAttachmentUrl {
+  final String url;
+  final String expiresAt;
+
+  ChatAttachmentUrl({required this.url, required this.expiresAt});
+
+  factory ChatAttachmentUrl.fromJson(Map<String, dynamic> json) {
+    return ChatAttachmentUrl(
+      url: json['url']?.toString() ?? '',
+      expiresAt: json['expiresAt']?.toString() ?? json['expires_at']?.toString() ?? '',
+    );
+  }
+}
+
 
 

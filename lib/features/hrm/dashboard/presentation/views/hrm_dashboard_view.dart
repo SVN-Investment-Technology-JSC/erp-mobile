@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../../../models/hrm_attendance_models.dart';
+import '../../../../../models/hrm_leave_balance_models.dart';
 import '../../../../../providers/auth_provider.dart';
 import '../../../../../providers/notification_provider.dart';
+import '../../../../../screens/leave_balances_screen.dart';
 import '../../../../../screens/notification_center_screen.dart';
 import '../../../../../screens/procedure_screen.dart';
 import '../../../../../services/hrm_attendance_service.dart';
@@ -93,6 +95,17 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
         'hrm.request.read',
         'hrm.request.manage',
       ]);
+  bool get _canSeeCompOff =>
+      HrmCapabilities.instance.pageAllowed('/leave') ||
+      HrmCapabilities.instance.canAny(const [
+        'hrm.leave.read',
+        'hrm.leave.manage',
+        'hrm.comp_off.read',
+        'hrm.comp_off.manage',
+      ]);
+
+  List<HrmCompOffBalanceItem> _compOffBalances = [];
+  bool _compOffLoading = false;
 
   Future<void> _loadAll() async {
     final jobs = <Future<void>>[];
@@ -104,7 +117,26 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
     if (_canSeeApprovals) {
       jobs.add(_loadApprovalCounts());
     }
+    if (_canSeeCompOff) {
+      jobs.add(_loadCompOffSummary());
+    }
     await Future.wait(jobs);
+  }
+
+  Future<void> _loadCompOffSummary() async {
+    if (mounted) setState(() => _compOffLoading = true);
+    try {
+      final raw = await _hrmService.getCompOffBalances();
+      final parsed = raw.map((e) => HrmCompOffBalanceItem.fromJson(e)).toList();
+      if (mounted) {
+        setState(() {
+          _compOffBalances = parsed;
+          _compOffLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _compOffLoading = false);
+    }
   }
 
   Future<void> _loadPersonalData() async {
@@ -149,12 +181,16 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
   Future<HrmAnnualLeaveSummary?> _loadAnnualBalance() async {
     try {
       final results = await Future.wait([
-        _attendanceService.getAttendanceContext().catchError((_) => null),
+        _attendanceService.getMyProfile().catchError((_) => null),
         _attendanceService.getLeaveTypes().catchError((_) => <LeaveType>[]),
       ]);
-      final ctx = results[0] as AttendanceContext?;
+      final profile = results[0] as Map<String, dynamic>?;
       final types = results[1] as List<LeaveType>;
-      final empId = ctx?.employeeId ?? '';
+      var empId = (profile?['employeeId'] ?? profile?['employee_id'] ?? profile?['id'] ?? '').toString();
+      if (empId.isEmpty) {
+        final ctx = await _attendanceService.getAttendanceContext().catchError((_) => null);
+        empId = ctx?.employeeId ?? '';
+      }
       if (empId.isEmpty) return null;
 
       LeaveType? annualType;
@@ -166,7 +202,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
       }
       if (annualType == null) return null;
 
-      final balances = await _attendanceService.getEmployeeLeaveBalances(empId, year: _vnNow.year);
+      final balances = await _attendanceService.getEmployeeLeaveBalances(empId);
       for (final row in balances) {
         final typeId = (row['leaveTypeId'] ?? row['leave_type_id'] ?? '').toString();
         if (typeId == annualType.id) {
@@ -296,6 +332,12 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
               ),
             ],
 
+            // Xem nhanh Quỹ nghỉ bù (nằm ngay trên Phép năm của tôi cho Admin/Quản lý)
+            if (_canSeeCompOff) ...[
+              _buildCompOffQuickCard(),
+              const SizedBox(height: 12),
+            ],
+
             // 2. Phép năm của tôi
             HrmDashboardLeaveCard(
               annual: _annualBalance,
@@ -336,6 +378,12 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
             // 7. Thông báo (Bỏ "Thao tác nhanh" theo yêu cầu user)
             _buildNotificationsCard(notifProvider),
             const SizedBox(height: 16),
+          ],
+
+          // Xem nhanh Quỹ nghỉ bù (trường hợp tài khoản không có mục cá nhân)
+          if (!_canPersonal && _canSeeCompOff) ...[
+            _buildCompOffQuickCard(),
+            const SizedBox(height: 12),
           ],
 
           // 8. Công việc quản lý (chỉ hiện theo quyền duyệt / đọc đơn)
@@ -761,6 +809,169 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildCompOffQuickCard() {
+    final availableList = _compOffBalances.where((e) => e.available > 0).toList()
+      ..sort((a, b) => b.available.compareTo(a.available));
+    final totalAvailableDays = _compOffBalances.fold<double>(0, (sum, e) => sum + e.available);
+    final expiringCount = _compOffBalances.where((e) => e.nextExpiry != null).length;
+    final depletedCount = _compOffBalances.where((e) => e.available == 0).length;
+    final daysStr = totalAvailableDays == totalAvailableDays.roundToDouble()
+        ? '${totalAvailableDays.toInt()}'
+        : totalAvailableDays.toStringAsFixed(1);
+
+    return _cardShell(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFECFDF5),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(Icons.event_available_rounded, size: 16, color: Color(0xFF059669)),
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Quỹ nghỉ bù',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                ),
+              ),
+              InkWell(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LeaveBalancesScreen(initialTab: 1)),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Xem chi tiết',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                    ),
+                    SizedBox(width: 2),
+                    Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF2563EB)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_compOffLoading && _compOffBalances.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
+            )
+          else ...[
+            Row(
+              children: [
+                _compOffKpiBox(
+                  label: 'Khả dụng',
+                  value: '$daysStr ngày',
+                  sub: '${availableList.length} nhân sự',
+                  bg: const Color(0xFFECFDF5),
+                  fg: const Color(0xFF059669),
+                ),
+                const SizedBox(width: 8),
+                _compOffKpiBox(
+                  label: 'Sắp hết hạn',
+                  value: '$expiringCount',
+                  sub: 'nhân sự',
+                  bg: const Color(0xFFFFFBEB),
+                  fg: const Color(0xFFD97706),
+                ),
+                const SizedBox(width: 8),
+                _compOffKpiBox(
+                  label: 'Đã dùng hết',
+                  value: '$depletedCount',
+                  sub: 'nhân sự',
+                  bg: const Color(0xFFF8FAFC),
+                  fg: const Color(0xFF475569),
+                ),
+              ],
+            ),
+            if (availableList.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              const SizedBox(height: 8),
+              ...availableList.take(3).map((e) {
+                final avail = e.available == e.available.roundToDouble()
+                    ? '${e.available.toInt()}'
+                    : e.available.toStringAsFixed(1);
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${e.employeeName}${e.employeeCode.isNotEmpty ? ' (${e.employeeCode})' : ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          '$avail ngày',
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF059669)),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ] else
+              const Padding(
+                padding: EdgeInsets.only(top: 10),
+                child: Text(
+                  'Chưa có nhân viên nào phát sinh quỹ nghỉ bù.',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _compOffKpiBox({
+    required String label,
+    required String value,
+    required String sub,
+    required Color bg,
+    required Color fg,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg)),
+            const SizedBox(height: 3),
+            Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: fg)),
+            Text(sub, style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+          ],
+        ),
+      ),
     );
   }
 

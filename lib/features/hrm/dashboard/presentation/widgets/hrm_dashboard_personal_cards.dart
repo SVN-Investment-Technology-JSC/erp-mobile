@@ -53,7 +53,7 @@ String vnWeekdayName(int weekday) {
 
 String resolveTodayStateLabel(HrmBoardDay? todayDay, bool hasShift) {
   if (todayDay == null) {
-    return hasShift ? 'Chưa chấm công' : 'Chưa có ca';
+    return hasShift ? 'Chưa vào ca' : 'Chưa có ca';
   }
   switch (todayDay.status.toUpperCase()) {
     case 'PRESENT':
@@ -83,7 +83,7 @@ String resolveTodayStateLabel(HrmBoardDay? todayDay, bool hasShift) {
     case 'NO_SCHEDULE':
       return 'Chưa có ca';
     default:
-      return hasShift ? 'Chưa chấm công' : 'Chưa có ca';
+      return hasShift ? 'Chưa vào ca' : 'Chưa có ca';
   }
 }
 

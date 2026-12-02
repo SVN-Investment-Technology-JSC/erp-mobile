@@ -292,15 +292,19 @@ class HrmService {
       return tb.compareTo(ta);
     });
 
-    // Lọc đúng theo tháng dựa trên ngày tạo đơn `createdAt` (1:1 với Web `approvals-model.ts`)
+    // Mục 3.4: Lọc theo tháng dựa trên giao khoảng ngày áp dụng (`appliedDateRange`).
+    // Riêng màn Duyệt đơn (`forApproval`): luôn giữ các đơn đang `PENDING` của các tháng trước
+    // (khớp 1:1 với Web "Chờ tôi duyệt" để không bị sót đơn tồn chưa duyệt sang tháng mới).
     List<HrmRequestItem> scoped = all;
     if (monthKey != null && monthKey.isNotEmpty) {
       final parts = monthKey.split('-');
       final y = int.tryParse(parts.first) ?? DateTime.now().year;
       final m = parts.length > 1 ? (int.tryParse(parts[1]) ?? DateTime.now().month) : DateTime.now().month;
+      final monthStart = DateTime(y, m, 1);
+      final monthEnd = DateTime(y, m + 1, 0);
       scoped = all.where((r) {
-        final created = r.createdAt ?? r.requestDate;
-        return created.year == y && created.month == m;
+        if (forApproval && r.status == HrmRequestStatus.pending) return true;
+        return r.overlapsDateRange(monthStart, monthEnd);
       }).toList();
       _cachedRequestsByMonth[monthKey] = scoped;
     } else {
@@ -419,8 +423,215 @@ class HrmService {
     return false;
   }
 
-  /// Hủy hiệu lực đơn đã duyệt (`POST /hrm/v1/requests/:kind/:id/reverse`)
-  Future<bool> reverseApprovedRequest({
+  /// Mục 3.1: Người duyệt sửa đơn đang chờ duyệt (`POST /api/hrm/v1/requests/:kind/:id/revise`)
+  Future<Map<String, dynamic>> reviseRequest({
+    required String kind,
+    required String id,
+    required Map<String, dynamic> payload,
+  }) async {
+    final res = await _dio.post(
+      '/hrm/v1/requests/$kind/$id/revise',
+      data: payload,
+      options: Options(validateStatus: (s) => s != null && s < 500),
+    );
+    final raw = res.data;
+    if (res.statusCode == 200 || res.statusCode == 201) {
+      if (raw is Map<String, dynamic>) {
+        if (raw['data'] is Map) return Map<String, dynamic>.from(raw['data'] as Map);
+        return raw;
+      }
+      return {};
+    }
+    final msg = (raw is Map ? (raw['message'] ?? raw['error']?['message']) : null)?.toString() ??
+        'Không thể chỉnh sửa đơn (HTTP ${res.statusCode})';
+    throw Exception(msg);
+  }
+
+  /// Mục 3.1: Người nộp sửa đơn đang chờ duyệt của chính mình (`POST /api/hrm/v1/requests/:kind/:id/edit`)
+  Future<Map<String, dynamic>> editOwnRequest({
+    required String kind,
+    required String id,
+    required Map<String, dynamic> payload,
+  }) async {
+    final res = await _dio.post(
+      '/hrm/v1/requests/$kind/$id/edit',
+      data: payload,
+      options: Options(validateStatus: (s) => s != null && s < 500),
+    );
+    final raw = res.data;
+    if (res.statusCode == 200 || res.statusCode == 201) {
+      if (raw is Map<String, dynamic>) {
+        if (raw['data'] is Map) return Map<String, dynamic>.from(raw['data'] as Map);
+        return raw;
+      }
+      return {};
+    }
+    final msg = (raw is Map ? (raw['message'] ?? raw['error']?['message']) : null)?.toString() ??
+        'Không thể cập nhật đơn (HTTP ${res.statusCode})';
+    throw Exception(msg);
+  }
+
+  /// Mục 3.3: Lấy danh sách người duyệt và trạng thái từng người (ANY/ALL)
+  Future<({String? mode, List<Map<String, dynamic>> approvers})> getRequestDirectApprovals({
+    required String kind,
+    required String requestId,
+  }) async {
+    try {
+      final res = await _dio.get(
+        '/hrm/v1/request-direct-approvals',
+        queryParameters: {'kind': kind, 'requestId': requestId},
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if (res.statusCode == 200 && res.data != null) {
+        final raw = res.data is Map ? (res.data['data'] ?? res.data) : res.data;
+        if (raw is List) {
+          final list = raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+          final filtered = list.where((e) {
+            final rid = (e['requestId'] ?? e['request_id'])?.toString();
+            return rid == null || rid.isEmpty || rid == requestId;
+          }).toList();
+          final mode = filtered.isNotEmpty
+              ? (filtered.first['directApprovalMode'] ?? filtered.first['mode'])?.toString().toUpperCase()
+              : null;
+          return (mode: mode, approvers: filtered);
+        }
+        if (raw is Map) {
+          final mode = (raw['directApprovalMode'] ?? raw['mode'])?.toString().toUpperCase();
+          final rawList = (raw['approvers'] ?? raw['items'] ?? raw['records']) as List? ?? const [];
+          return (
+            mode: mode,
+            approvers: rawList.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList(),
+          );
+        }
+      }
+    } catch (_) {}
+    return (mode: null, approvers: <Map<String, dynamic>>[]);
+  }
+
+  /// Mục 3.8: Lấy danh sách loại đơn người dùng được phép tạo hộ (`GET /api/hrm/v1/request-proxy/capabilities`)
+  Future<List<String>> getRequestProxyCapabilities() async {
+    try {
+      final res = await _dio.get(
+        '/hrm/v1/request-proxy/capabilities',
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if (res.statusCode == 200 && res.data != null) {
+        final data = res.data is Map ? (res.data['data'] ?? res.data) : res.data;
+        if (data is Map && data['kinds'] is List) {
+          return (data['kinds'] as List).map((e) => e.toString().toLowerCase()).where((s) => s.isNotEmpty).toList();
+        }
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  /// Mục 3.8: Lấy danh sách nhân viên được phép tạo đơn hộ theo loại đơn (`GET /api/hrm/v1/request-proxy/candidates?kind=`)
+  Future<List<Map<String, dynamic>>> getRequestProxyCandidates(String kind) async {
+    final res = await _dio.get(
+      '/hrm/v1/request-proxy/candidates',
+      queryParameters: {'kind': kind},
+      options: Options(validateStatus: (s) => s != null && s < 500),
+    );
+    final raw = res.data;
+    if (res.statusCode == 200 && raw != null) {
+      final list = raw is Map ? (raw['data'] ?? raw['items'] ?? raw['candidates']) : raw;
+      if (list is List) {
+        return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      }
+      return const [];
+    }
+    final errMsg = (raw is Map
+            ? (raw['message'] ?? (raw['error'] is Map ? (raw['error'] as Map)['message'] : null))
+            : null)
+        ?.toString();
+    throw Exception(errMsg ?? 'Không thể tải danh sách nhân viên tạo đơn hộ (HTTP ${res.statusCode})');
+  }
+
+  /// Mục 3.9: Lấy danh sách loại đơn tuỳ chỉnh (`GET /api/hrm/v1/request-types?engine=GENERIC`, gồm `REMOTE`).
+  Future<List<Map<String, dynamic>>> getCustomRequestTypes() async {
+    try {
+      final res = await _dio.get(
+        '/hrm/v1/request-types',
+        queryParameters: {'engine': 'GENERIC'},
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if (res.statusCode == 200 && res.data != null) {
+        final raw = res.data is Map ? (res.data['data'] ?? res.data['items']) : res.data;
+        if (raw is List) {
+          return raw
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .where((e) => e['isActive'] != false && e['active'] != false)
+              .toList();
+        }
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  /// Mục 3.9: Lấy danh mục lý do theo loại đơn (`GET /api/hrm/v1/request-reasons?kind=REMOTE`).
+  Future<List<Map<String, dynamic>>> getRequestReasons(String kind) async {
+    try {
+      final res = await _dio.get(
+        '/hrm/v1/request-reasons',
+        queryParameters: {'kind': kind, 'active': 'true'},
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if (res.statusCode == 200 && res.data != null) {
+        final raw = res.data is Map ? (res.data['data'] ?? res.data['items']) : res.data;
+        if (raw is List) {
+          return raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+        }
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  /// Mục 3.9: Xem trước số ngày làm việc từ xa (`GET /api/hrm/v1/requests/time-preview?kind=remote`).
+  Future<double?> getRemoteTimePreview({required DateTime fromAt, required DateTime toAt}) async {
+    try {
+      String fmt(DateTime d) =>
+          '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}T${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+      final res = await _dio.get(
+        '/hrm/v1/requests/time-preview',
+        queryParameters: {
+          'kind': 'remote',
+          'fromAt': fmt(fromAt),
+          'toAt': fmt(toAt),
+        },
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if (res.statusCode == 200 && res.data != null) {
+        final data = res.data is Map ? (res.data['data'] ?? res.data) : null;
+        if (data is Map) {
+          final v = data['totalDays'] ?? data['total_days'] ?? data['days'];
+          if (v is num) return v.toDouble();
+          return double.tryParse('$v');
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Mục 3.9: Tạo đơn tuỳ chỉnh (`POST /api/hrm/v1/custom-requests`), hiển thị nguyên lỗi 409 khi trùng giờ.
+  Future<void> createCustomRequest(Map<String, dynamic> payload) async {
+    final res = await _dio.post(
+      '/hrm/v1/custom-requests',
+      data: payload,
+      options: Options(validateStatus: (s) => s != null && s < 500),
+    );
+    if (res.statusCode == 200 || res.statusCode == 201) return;
+    final raw = res.data;
+    final errMsg = (raw is Map
+            ? (raw['message'] ?? (raw['error'] is Map ? (raw['error'] as Map)['message'] : null))
+            : null)
+        ?.toString();
+    throw Exception(errMsg ?? 'Không thể gửi đơn (HTTP ${res.statusCode})');
+  }
+
+  /// Hủy phê duyệt đơn đã duyệt: quay về trạng thái "Chờ duyệt"
+  /// Đồng bộ 1:1 với Web `approvals-screen.tsx`: `POST /hrm/v1/requests/:kind/:id/reverse` với `{ reason, expectedUpdatedAt }`.
+  Future<({bool ok, String? errorMessage})> reverseApprovedRequest({
     required HrmRequestType? type,
     required String id,
     required String reason,
@@ -432,17 +643,24 @@ class HrmService {
       if (expectedUpdatedAt != null && expectedUpdatedAt.isNotEmpty)
         'expectedUpdatedAt': expectedUpdatedAt,
     };
-    for (final ep in ['/hrm/v1/requests/$kind/$id/reverse', '/api/hrm/v1/requests/$kind/$id/reverse']) {
-      try {
-        final res = await _dio.post(
-          ep,
-          data: payload,
-          options: Options(validateStatus: (s) => s != null && s < 500),
-        );
-        if (res.statusCode == 200 || res.statusCode == 201) return true;
-      } catch (_) {}
+    try {
+      final res = await _dio.post(
+        '/hrm/v1/requests/$kind/$id/reverse',
+        data: payload,
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if (res.statusCode == 200 || res.statusCode == 201) {
+        return (ok: true, errorMessage: null);
+      }
+      final raw = res.data;
+      final msg = (raw is Map
+              ? (raw['message'] ?? (raw['error'] is Map ? (raw['error'] as Map)['message'] : null))
+              : null)
+          ?.toString();
+      return (ok: false, errorMessage: msg ?? 'Không thể hủy phê duyệt đơn (HTTP ${res.statusCode}).');
+    } catch (e) {
+      return (ok: false, errorMessage: e.toString().replaceFirst('Exception: ', ''));
     }
-    return false;
   }
 
   /// Tính lương cho 1 kỳ lương (tạo run nếu chưa có rồi gọi `/payroll-runs/:runId/calculate`)
@@ -553,18 +771,27 @@ class HrmService {
     final preferred = _endpointSegmentForType(type);
     final endpoints = <String>{
       if (preferred != null) '/hrm/v1/$preferred/$id/reject',
-      '/hrm/v1/leave-requests/$id/reject',
-      '/hrm/v1/ot-requests/$id/reject',
-      '/hrm/v1/attendance-corrections/$id/reject',
-      '/hrm/v1/business-trip-requests/$id/reject',
-      '/hrm/v1/custom-requests/$id/reject',
-      '/hrm/v1/shift-change-requests/$id/reject',
-      '/hrm/v1/salary-advance-requests/$id/reject',
+      if (preferred == null) ...[
+        '/hrm/v1/leave-requests/$id/reject',
+        '/hrm/v1/ot-requests/$id/reject',
+        '/hrm/v1/attendance-corrections/$id/reject',
+        '/hrm/v1/business-trip-requests/$id/reject',
+        '/hrm/v1/custom-requests/$id/reject',
+        '/hrm/v1/shift-change-requests/$id/reject',
+        '/hrm/v1/salary-advance-requests/$id/reject',
+      ],
     };
-    final payload = (reason != null && reason.trim().isNotEmpty) ? {'reason': reason.trim()} : <String, dynamic>{};
+    final r = reason?.trim() ?? '';
+    final payload = r.isNotEmpty
+        ? <String, dynamic>{'reason': r, 'rejectionReason': r, 'note': r}
+        : <String, dynamic>{};
     for (final ep in endpoints) {
       try {
-        final res = await _dio.post(ep, data: payload);
+        final res = await _dio.post(
+          ep,
+          data: payload,
+          options: Options(validateStatus: (s) => s != null && s < 500),
+        );
         if (res.statusCode == 200 || res.statusCode == 201) {
           return true;
         }

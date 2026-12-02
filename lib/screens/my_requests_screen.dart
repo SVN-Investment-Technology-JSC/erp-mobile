@@ -7,11 +7,13 @@ import '../shared/widgets/app_create_fab.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/hrm_attendance_models.dart';
 import '../services/hrm_attendance_service.dart';
+import '../services/hrm_service.dart';
 import '../utils/error_handler.dart';
 import 'requests/components/request_cards.dart';
 import 'requests/components/request_filter_bar.dart';
 import 'requests/components/request_detail_dialog.dart';
 import 'requests/components/request_form_dialog.dart';
+import '../features/hrm/requests/presentation/widgets/hrm_custom_request_sheet.dart';
 
 class MyRequestsScreen extends StatefulWidget {
   final int initialSubTab; // 0: Tạo đơn mới (Catalog), 1: Tất cả, 2: Chờ duyệt, 3: Đã duyệt, 4: Từ chối
@@ -40,6 +42,8 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   List<AttendanceCorrection> _corrections = [];
   List<AttendanceCorrection> _drafts = [];
   List<LeaveType> _leaveTypes = [];
+  List<String> _proxyKinds = const [];
+  List<Map<String, dynamic>> _customRequestTypes = const [];
   final Set<String> _cancelledRequestIds = {};
 
   bool _isLoading = true;
@@ -53,6 +57,8 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   DateTime? _requestFromDate;
   DateTime? _requestToDate;
   bool _showAdvancedFilters = false;
+  DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  bool _filterByMonth = true;
 
   final TextEditingController _requestSearchController = TextEditingController();
 
@@ -106,18 +112,24 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   Future<void> _loadAllRequestsData() async {
     setState(() => _isLoading = true);
     final localDrafts = await _loadLocalDrafts();
+    final ctx = await _service.getAttendanceContext();
+    final myEmployeeId = ctx?.employeeId.trim();
     final results = await Future.wait([
-      _service.getAttendanceContext(),
-      _service.getCorrections(),
+      _service.getCorrections(selfOnly: true, employeeId: myEmployeeId),
       _service.getLeaveTypes(),
       _service.getDrafts(),
+      HrmService().getRequestProxyCapabilities(),
+      HrmService().getCustomRequestTypes(),
     ]);
 
     if (mounted) {
-      final allRemote = ((results[1] as List<AttendanceCorrection>?) ?? [])
+      _proxyKinds = (results[3] as List<String>?) ?? const [];
+      _customRequestTypes = (results[4] as List<Map<String, dynamic>>?) ?? const [];
+      final allRemote = ((results[0] as List<AttendanceCorrection>?) ?? [])
           .where((c) => !_cancelledRequestIds.contains(c.id))
+          .where((c) => myEmployeeId == null || myEmployeeId.isEmpty || c.employeeId.trim() == myEmployeeId)
           .toList();
-      final explicitDrafts = (results[3] as List<AttendanceCorrection>?) ?? [];
+      final explicitDrafts = (results[2] as List<AttendanceCorrection>?) ?? [];
       final combinedDrafts = <AttendanceCorrection>[
         ...explicitDrafts,
         ...allRemote.where((c) => c.status == 'DRAFT'),
@@ -137,9 +149,9 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       });
 
       setState(() {
-        _context = results[0] as AttendanceContext?;
+        _context = ctx;
         _corrections = nonDrafts;
-        _leaveTypes = results[2] as List<LeaveType>? ?? [];
+        _leaveTypes = results[1] as List<LeaveType>? ?? [];
         _drafts = uniqueDrafts.values.toList();
         _isLoading = false;
       });
@@ -212,11 +224,8 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
     }).toList();
   }
 
-  bool get _canCreateBehalf => HrmCapabilities.instance.canAny(const [
-        'hrm.request.create.behalf',
-        'hrm.request.create.behalf.all',
-        'hrm.request.manage',
-      ]);
+  /// Mục 3.8: Chỉ hiện nút/ô "Tạo đơn hộ" khi `GET /request-proxy/capabilities` trả `kinds` khác rỗng.
+  bool get _canCreateBehalf => _proxyKinds.isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -264,11 +273,127 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
     );
   }
 
+  List<AttendanceCorrection> get _monthScopedCorrections {
+    if (!_filterByMonth) return _corrections;
+    final monthStart = DateTime(_selectedMonth.year, _selectedMonth.month, 1);
+    final monthEnd = DateTime(_selectedMonth.year, _selectedMonth.month + 1, 0, 23, 59, 59);
+    return _corrections.where((c) {
+      final fromD = DateTime.tryParse(c.fromDate ?? '') ?? DateTime.tryParse(c.requestDate);
+      final toD = DateTime.tryParse(c.toDate ?? '') ?? fromD;
+      if (fromD != null && toD != null) {
+        final s = DateTime(fromD.year, fromD.month, fromD.day);
+        final e = DateTime(toD.year, toD.month, toD.day, 23, 59, 59);
+        return !e.isBefore(monthStart) && !s.isAfter(monthEnd);
+      }
+      final created = DateTime.tryParse(c.createdAt)?.toLocal();
+      if (created != null) {
+        return created.year == _selectedMonth.year && created.month == _selectedMonth.month;
+      }
+      return true;
+    }).toList();
+  }
+
+  Widget _buildMonthSelectorBar() {
+    final now = DateTime.now();
+    final isCurrentMonth = _selectedMonth.year == now.year && _selectedMonth.month == now.month;
+    final monthLabel = 'Tháng ${_selectedMonth.month.toString().padLeft(2, '0')}/${_selectedMonth.year}';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            icon: const Icon(Icons.chevron_left_rounded, size: 22, color: Color(0xFF334155)),
+            onPressed: () {
+              setState(() {
+                _filterByMonth = true;
+                _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month - 1, 1);
+              });
+            },
+          ),
+          Expanded(
+            child: GestureDetector(
+              onTap: () {
+                if (!_filterByMonth) {
+                  setState(() => _filterByMonth = true);
+                }
+              },
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.calendar_month_outlined, size: 15, color: Color(0xFF2563EB)),
+                  const SizedBox(width: 6),
+                  Text(
+                    _filterByMonth ? monthLabel : 'Tất cả các tháng',
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            icon: const Icon(Icons.chevron_right_rounded, size: 22, color: Color(0xFF334155)),
+            onPressed: () {
+              setState(() {
+                _filterByMonth = true;
+                _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month + 1, 1);
+              });
+            },
+          ),
+          const SizedBox(width: 4),
+          if (_filterByMonth && !isCurrentMonth)
+            TextButton(
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              ),
+              onPressed: () => setState(() {
+                _selectedMonth = DateTime(now.year, now.month, 1);
+                _filterByMonth = true;
+              }),
+              child: const Text('Tháng này', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+            ),
+          InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => setState(() => _filterByMonth = !_filterByMonth),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: BoxDecoration(
+                color: !_filterByMonth ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                'Tất cả',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: !_filterByMonth ? Colors.white : const Color(0xFF475569),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildRequestsContent() {
-    final pendingCount = _corrections.where((c) => c.status == 'PENDING').length;
-    final approvedCount = _corrections.where((c) => c.status == 'APPROVED').length;
-    final rejectedCount = _corrections.where((c) => c.status == 'REJECTED' || c.status == 'CANCELLED').length;
-    final allCount = _corrections.length;
+    final scoped = _monthScopedCorrections;
+    final pendingCount = scoped.where((c) => c.status == 'PENDING').length;
+    final approvedCount = scoped.where((c) => c.status == 'APPROVED').length;
+    final rejectedCount = scoped.where((c) => c.status == 'REJECTED' || c.status == 'CANCELLED').length;
+    final allCount = scoped.length;
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -281,7 +406,10 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             'my_requests.header_title'.tr(),
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
+
+          // 2. Month Selector Bar (lọc theo tháng, mặc định tháng hiện tại)
+          _buildMonthSelectorBar(),
 
           // 3. Sub-Navigation Tabs Bar (Tạo đơn nhanh | Tất cả | Chờ duyệt | Đã duyệt | Từ chối)
           SingleChildScrollView(
@@ -365,12 +493,37 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
               buttonText: 'my_requests.start_request'.tr(),
               onTap: () => _showCorrectionDialog(null, initialType: 'Đơn giải trình chấm công'),
             ),
+            ..._customRequestTypes.map((ct) {
+              final isRemote = ct['isRemote'] == true ||
+                  ct['is_remote'] == true ||
+                  ct['code']?.toString().toUpperCase() == 'REMOTE';
+              return Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: _buildCatalogCard(
+                  icon: isRemote ? Icons.home_work_outlined : Icons.description_outlined,
+                  iconBgColor: isRemote ? const Color(0xFFE0F2FE) : const Color(0xFFF1F5F9),
+                  iconColor: isRemote ? const Color(0xFF0284C7) : const Color(0xFF475569),
+                  title: (ct['name'] ?? 'Đơn tuỳ chỉnh').toString(),
+                  buttonText: 'my_requests.start_request'.tr(),
+                  onTap: () => showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (_) => HrmCustomRequestSheet(
+                      hrmService: HrmService(),
+                      requestType: ct,
+                      onSuccess: _loadAllRequestsData,
+                    ),
+                  ),
+                ),
+              );
+            }),
           ] else if (_requestsSubTab == 1) ...[
             // ====================================================
             // SUB-TAB 1: TẤT CẢ (ALL REQUESTS)
             // ====================================================
             () {
-              final allList = _corrections;
+              final allList = scoped;
               final filtered = _filterCorrectionsList(allList);
 
               return Column(
@@ -394,7 +547,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             // SUB-TAB 2: CHỜ DUYỆT (PENDING REQUESTS)
             // ====================================================
             () {
-              final pendingList = _corrections.where((c) => c.status == 'PENDING').toList();
+              final pendingList = scoped.where((c) => c.status == 'PENDING').toList();
               final filtered = _filterCorrectionsList(pendingList);
 
               return Column(
@@ -418,7 +571,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             // SUB-TAB 3: ĐÃ DUYỆT (APPROVED REQUESTS)
             // ====================================================
             () {
-              final approvedList = _corrections.where((c) => c.status == 'APPROVED').toList();
+              final approvedList = scoped.where((c) => c.status == 'APPROVED').toList();
               final filtered = _filterCorrectionsList(approvedList);
 
               return Column(
@@ -442,7 +595,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             // SUB-TAB 4: TỪ CHỐI / HỦY (REJECTED / CANCELLED REQUESTS)
             // ====================================================
             () {
-              final rejectedList = _corrections.where((c) => c.status == 'REJECTED' || c.status == 'CANCELLED').toList();
+              final rejectedList = scoped.where((c) => c.status == 'REJECTED' || c.status == 'CANCELLED').toList();
               final filtered = _filterCorrectionsList(rejectedList);
 
               return Column(
@@ -685,6 +838,21 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       attendanceContext: _context,
       availableLeaveTypes: _leaveTypes,
       allowProxyTab: item == null && draftItem == null && initialType == null && _canCreateBehalf,
+      allowedProxyKinds: _proxyKinds,
+      customRequestTypes: _customRequestTypes,
+      onSelectCustomRequestType: (ct) {
+        if (!mounted) return;
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (_) => HrmCustomRequestSheet(
+            hrmService: HrmService(),
+            requestType: ct,
+            onSuccess: _loadAllRequestsData,
+          ),
+        );
+      },
       initialFormTab: canSelf ? 0 : 1,
       onProxySuccess: () => _loadAllRequestsData(),
       onSaveDraft: (draft) async {

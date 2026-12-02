@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../models/procedure_models.dart';
 
 class ProcedureActionResult {
@@ -23,11 +25,13 @@ class ProcedureBulkActionResult {
 }
 
 class ProcedureHistoryCounts {
+  final int running;
   final int completed;
   final int cancelled;
   final int total;
 
   const ProcedureHistoryCounts({
+    this.running = 0,
     this.completed = 0,
     this.cancelled = 0,
     this.total = 0,
@@ -36,6 +40,7 @@ class ProcedureHistoryCounts {
   factory ProcedureHistoryCounts.fromJson(Map<String, dynamic>? json) {
     if (json == null) return const ProcedureHistoryCounts();
     return ProcedureHistoryCounts(
+      running: int.tryParse(json['running']?.toString() ?? '') ?? 0,
       completed: int.tryParse(json['completed']?.toString() ?? '') ?? 0,
       cancelled: int.tryParse(json['cancelled']?.toString() ?? '') ?? 0,
       total: int.tryParse(json['total']?.toString() ?? '') ?? 0,
@@ -196,6 +201,116 @@ class ProcedureRuntimeApi {
       return (attachment: ProcedureAttachment.fromJson(attMap), error: null);
     } catch (e) {
       return (attachment: null, error: _extractErrorMessage(e));
+    }
+  }
+
+  /// Mục 5: Lấy URL xem trước tệp ký mới (hạn 300 giây, `Content-Disposition: inline`).
+  static Future<({String? url, String? error})> getAttachmentPreviewUrl(
+    Dio dio, {
+    required String instanceId,
+    required String attachmentId,
+  }) async {
+    try {
+      final res = await dio.get(
+        '/api/procedure/v1/instances/$instanceId/attachments/$attachmentId/preview',
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if (res.statusCode == 200 && res.data is Map) {
+        final raw = res.data as Map;
+        final inner = raw['data'] is Map ? raw['data'] as Map : raw;
+        final url = (inner['previewUrl'] ?? inner['url'] ?? inner['downloadUrl'])?.toString();
+        if (url != null && url.isNotEmpty) return (url: url, error: null);
+      }
+      final msg = res.data is Map ? res.data['message']?.toString() : null;
+      return (url: null, error: msg ?? 'Loại tệp này chưa hỗ trợ xem trước.');
+    } catch (e) {
+      return (url: null, error: _extractErrorMessage(e));
+    }
+  }
+
+  /// Kiểm tra tệp có phải ảnh hỗ trợ xem trực tiếp trong app (không bao gồm SVG).
+  static bool isPreviewableImage({required String contentType, required String fileName}) {
+    final ct = contentType.toLowerCase().trim();
+    if (ct.contains('svg')) return false;
+    if (ct.startsWith('image/')) return true;
+    final lower = fileName.toLowerCase().trim();
+    return lower.endsWith('.png') ||
+        lower.endsWith('.jpg') ||
+        lower.endsWith('.jpeg') ||
+        lower.endsWith('.webp') ||
+        lower.endsWith('.gif');
+  }
+
+  /// Mở xem trước tệp đính kèm (ảnh hiển thị trực tiếp trong dialog, PDF/tài liệu mở bằng trình xem hệ thống).
+  static Future<void> openAttachmentPreview(
+    BuildContext context,
+    Dio dio, {
+    required String instanceId,
+    required ProcedureAttachment attachment,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final res = await getAttachmentPreviewUrl(dio, instanceId: instanceId, attachmentId: attachment.id);
+    if (!context.mounted) return;
+    final targetUrl = (res.url != null && res.url!.isNotEmpty) ? res.url! : (attachment.downloadUrl ?? '');
+    if (targetUrl.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(res.error ?? 'Không có đường dẫn xem tệp'), behavior: SnackBarBehavior.floating));
+      return;
+    }
+    final isImage = isPreviewableImage(contentType: attachment.contentType, fileName: attachment.fileName);
+    if (isImage) {
+      await showDialog(
+        context: context,
+        builder: (ctx) => Dialog(
+          insetPadding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 6, 6),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(attachment.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5))),
+                    IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: InteractiveViewer(
+                  child: Image.network(
+                    targetUrl,
+                    fit: BoxFit.contain,
+                    loadingBuilder: (context, child, progress) {
+                      if (progress == null) return child;
+                      return const Padding(
+                        padding: EdgeInsets.all(32),
+                        child: CircularProgressIndicator(),
+                      );
+                    },
+                    errorBuilder: (context, error, stackTrace) => const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.broken_image_outlined, size: 40, color: Color(0xFF94A3B8)),
+                          SizedBox(height: 8),
+                          Text('Không tải được ảnh xem trước', style: TextStyle(color: Color(0xFF64748B))),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      return;
+    }
+    final uri = Uri.tryParse(targetUrl);
+    if (uri != null && await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else if (context.mounted) {
+      messenger.showSnackBar(const SnackBar(content: Text('Không thể mở tệp trên thiết bị này'), behavior: SnackBarBehavior.floating));
     }
   }
 

@@ -822,6 +822,21 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
           ),
         );
       }
+      final remoteLabel = cell.rawBoardDay?.remoteBadgeLabel;
+      if (remoteLabel != null && !cell.status.contains('TRIP') && cell.status != 'HOLIDAY') {
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE0F2FE),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: const Color(0xFFBAE6FD)),
+          ),
+          child: Text(
+            remoteLabel,
+            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
+          ),
+        );
+      }
       if (cell.isLate) {
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
