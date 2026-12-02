@@ -16,6 +16,7 @@ const List<String> hrmAttendanceMonitorPermissions = [
 const Map<String, Map<String, List<String>>> hrmHubTabs = {
   '/my-work': {
     'timesheet': ['hrm.self.read'],
+    'leave': ['hrm.self.leave'],
   },
   '/profile': {
     'profile': ['hrm.self.read'],

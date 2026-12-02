@@ -11,7 +11,9 @@ import '../features/finance/presentation/utils/finance_scope.dart';
 import '../features/inventory/presentation/utils/inventory_scope.dart';
 import '../features/crm/presentation/utils/crm_scope.dart';
 import '../features/workspace/presentation/controllers/workspace_controller.dart';
+import '../core/config/app_environment.dart';
 import '../core/realtime/realtime_service.dart';
+import '../features/dev_tools/data/dev_toolkit_controller.dart';
 import '../widgets/user_avatar.dart';
 
 class AuthProvider extends ChangeNotifier {
@@ -72,15 +74,28 @@ class AuthProvider extends ChangeNotifier {
   bool get canUpdateOrganization => hasTenantAction('core.organization.update');
   bool get canDeleteOrganization => hasTenantAction('core.organization.delete');
 
+  // Lịch biểu (core.calendar.*): quyền cao bao hàm quyền thấp; tenant.manage bao hàm tất cả.
+  bool get canManageCalendarSettings => hasTenantAction('core.calendar.settings');
+  bool get canManageCalendarEvents => hasTenantAction('core.calendar.event.manage');
+  bool get canBookCalendarRooms => hasTenantAction('core.calendar.room.book');
+  bool get canCreateCalendar => hasTenantAction('core.calendar.create');
+  bool get canViewCalendarAll => hasTenantAction('core.calendar.view_all');
+  bool get canViewCalendarTeam => canViewCalendarAll || hasTenantAction('core.calendar.view_team');
+  bool get canViewCalendar =>
+      canManageTenant ||
+      hasTenantAction('core.calendar.read') ||
+      canViewCalendarTeam ||
+      canCreateCalendar ||
+      canBookCalendarRooms ||
+      canManageCalendarEvents ||
+      canManageCalendarSettings;
+
   void clearError() {
     _errorMessage = null;
     notifyListeners();
   }
 
-  static String get authBaseUrl {
-    // return 'https://enterprise-platform.savinatestinghub.com';
-    return 'https://erp.svndts.com';
-  }
+  static String get authBaseUrl => AppEnvironment.apiBaseUrl;
 
   final Dio _dio = Dio(BaseOptions(
     baseUrl: authBaseUrl,
@@ -239,6 +254,7 @@ class AuthProvider extends ChangeNotifier {
         _tenantId = principal['tenantId']?.toString();
         _tenantSlug = principal['tenantSlug']?.toString() ?? (portal == 'platform' ? 'PLATFORM' : 'SVN');
         _isLoggedIn = true;
+        DevToolkitController.instance.reset();
         
         final List<dynamic> rolesList = principal['roles'] ?? [];
         _roles = rolesList.map((r) => r.toString()).toList();
@@ -306,6 +322,7 @@ class AuthProvider extends ChangeNotifier {
     WorkspaceController.clearCache();
     RealtimeService.instance.reset();
     PeopleAvatarDirectory.instance.reset();
+    DevToolkitController.instance.reset();
     _tenantSlug = null;
     _errorMessage = null;
     final prefs = await SharedPreferences.getInstance();
@@ -345,6 +362,7 @@ class AuthProvider extends ChangeNotifier {
     WorkspaceController.clearCache();
     RealtimeService.instance.reset();
     PeopleAvatarDirectory.instance.reset();
+    DevToolkitController.instance.reset();
     _isLoggedIn = false;
     _kind = null;
     _fullName = null;

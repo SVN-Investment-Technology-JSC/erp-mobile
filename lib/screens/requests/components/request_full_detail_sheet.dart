@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../features/hrm/requests/presentation/widgets/hrm_request_comments_section.dart';
+import '../../../features/hrm/requests/presentation/widgets/hrm_multi_approver_section.dart';
 import '../../../models/hrm_attendance_models.dart';
 import '../../../services/hrm_service.dart';
 
@@ -474,12 +475,21 @@ void showFullCorrectionDetailSheet({
                     const Divider(height: 1, color: Color(0xFFE2E8F0)),
                     const SizedBox(height: 14),
 
-                    // KHỐI 5: TRAO ĐỔI & Ý KIẾN
+                    HrmMultiApproverSection(
+                      hrmService: HrmService(),
+                      kind: (c.kind ?? '').isNotEmpty ? c.kind! : 'correction',
+                      requestId: c.id,
+                      directApprovalMode: c.directApprovalMode,
+                      procedureApprovalNotes: c.procedureApprovalNotes,
+                    ),
+                    const SizedBox(height: 14),
+
+                    // KHỐI 5: TRAO ĐỔI & Ý KIẾN — Mục 3.2: luôn mở, không khoá theo trạng thái.
                     HrmRequestCommentsSection(
                       hrmService: HrmService(),
                       kind: (c.kind ?? '').isNotEmpty ? c.kind! : 'correction',
                       requestId: c.id,
-                      closedByStatus: c.status == 'APPROVED' || c.status == 'REJECTED' || c.status == 'CANCELLED',
+                      closedByStatus: false,
                     ),
                   ],
                 ),

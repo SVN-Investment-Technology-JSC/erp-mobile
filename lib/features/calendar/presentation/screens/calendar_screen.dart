@@ -1,0 +1,954 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import '../../../../providers/auth_provider.dart';
+import '../../../../shared/widgets/no_access_view.dart';
+import '../../../../screens/hrm_hub_screen.dart';
+import '../../../../screens/my_requests_screen.dart';
+import '../../data/calendar_service.dart';
+import '../../domain/calendar_models.dart';
+import '../widgets/calendar_event_detail_sheet.dart';
+import '../widgets/calendar_event_form_sheet.dart';
+
+class CalendarScreen extends StatefulWidget {
+  final String? initialEventId;
+  final String? initialAt;
+
+  const CalendarScreen({super.key, this.initialEventId, this.initialAt});
+
+  @override
+  State<CalendarScreen> createState() => _CalendarScreenState();
+}
+
+class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProviderStateMixin {
+  final CalendarService _service = CalendarService();
+  late final TabController _tabController;
+
+  DateTime _focusedMonth = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  DateTime _selectedDate = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+
+  CalendarScope? _scope;
+  CalendarSettings? _settings;
+  List<CalendarItem> _items = const [];
+  List<CalendarRoom> _rooms = const [];
+  List<CalendarRoomBooking> _roomBookings = const [];
+
+  final Set<String> _selectedUserIds = {};
+  final Set<String> _selectedSources = {'EVENT', 'LEAVE', 'TRIP', 'BIRTHDAY', 'HOLIDAY'};
+
+  bool _loading = true;
+  bool _loadingRooms = false;
+  bool _showWholeMonthList = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      if (_tabController.index == 1 && _roomBookings.isEmpty && !_loadingRooms) {
+        _loadRoomBookings();
+      }
+    });
+    _bootstrap();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _bootstrap() async {
+    if (!context.read<AuthProvider>().canViewCalendar) {
+      setState(() => _loading = false);
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final results = await Future.wait([
+        _service.getScope().catchError(
+              (_) => const CalendarScope(selfUserId: '', canViewAll: false, canManage: false, canBookRooms: false, people: []),
+            ),
+        _service.getSettings().catchError((_) => const CalendarSettings(eventTypes: [], rooms: [])),
+      ]);
+      if (!mounted) return;
+      _scope = results[0] as CalendarScope;
+      _settings = results[1] as CalendarSettings;
+      if (_settings != null && _settings!.rooms.isNotEmpty) {
+        _rooms = _settings!.rooms;
+      }
+      await _loadItems();
+      if (widget.initialEventId != null && widget.initialEventId!.isNotEmpty) {
+        _openEventById(widget.initialEventId!, occurrenceStart: widget.initialAt);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  Future<void> _loadItems() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final from = DateTime(_focusedMonth.year, _focusedMonth.month, 1).subtract(const Duration(days: 7));
+      final to = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 0, 23, 59, 59).add(const Duration(days: 7));
+      // Mục 1.4: Mặc định chưa chọn ai thì xem mọi người trong `scope.people` (tối đa 200).
+      final effectiveUserIds = _selectedUserIds.isNotEmpty
+          ? _selectedUserIds.toList()
+          : (_scope?.people.map((p) => p.userId).where((id) => id.isNotEmpty).take(200).toList() ?? const <String>[]);
+      final items = await _service.getItems(
+        from: from,
+        to: to,
+        userIds: effectiveUserIds.isNotEmpty ? effectiveUserIds : null,
+        sources: _selectedSources.length < 5 ? _selectedSources.toList() : null,
+      );
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  Future<void> _loadRoomBookings() async {
+    setState(() => _loadingRooms = true);
+    try {
+      final startOfWeek = _selectedDate.subtract(Duration(days: _selectedDate.weekday - 1));
+      final from = DateTime(startOfWeek.year, startOfWeek.month, startOfWeek.day);
+      final to = from.add(const Duration(days: 6, hours: 23, minutes: 59));
+      final futures = await Future.wait([
+        _service.getRoomBookings(from: from, to: to),
+        if (_rooms.isEmpty)
+          _service.getSettings().catchError((_) => const CalendarSettings(eventTypes: [], rooms: [])),
+      ]);
+      if (!mounted) return;
+      final res = futures[0] as ({List<CalendarRoom> rooms, List<CalendarRoomBooking> bookings});
+      if (futures.length > 1) {
+        final s = futures[1] as CalendarSettings;
+        if (s.rooms.isNotEmpty || (_settings?.eventTypes.isEmpty ?? true)) {
+          _settings = s;
+        }
+      }
+      final resolvedRooms = res.rooms.isNotEmpty
+          ? res.rooms
+          : ((_settings?.rooms.isNotEmpty ?? false) ? _settings!.rooms : _rooms);
+      setState(() {
+        _rooms = resolvedRooms;
+        _roomBookings = res.bookings;
+        _loadingRooms = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingRooms = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), behavior: SnackBarBehavior.floating),
+      );
+    }
+  }
+
+  Future<void> _openEventById(String eventId, {String? occurrenceStart}) async {
+    try {
+      final ev = await _service.getEvent(eventId);
+      if (!mounted) return;
+      final auth = context.read<AuthProvider>();
+      final canEdit = ev.canEdit || auth.canManageCalendarEvents || (auth.canCreateCalendar && ev.createdByUserId == _scope?.selfUserId);
+      final canDelete = ev.canDelete || auth.canManageCalendarEvents || (auth.canCreateCalendar && ev.createdByUserId == _scope?.selfUserId);
+      await showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (ctx) => CalendarEventDetailSheet(
+          event: ev,
+          occurrenceStart: occurrenceStart,
+          canEdit: canEdit,
+          canDelete: canDelete,
+          service: _service,
+          onEdit: () {
+            Navigator.pop(ctx);
+            _openEventForm(existing: ev);
+          },
+          onChanged: () {
+            _loadItems();
+            if (_tabController.index == 1) _loadRoomBookings();
+          },
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), behavior: SnackBarBehavior.floating),
+      );
+    }
+  }
+
+  void _openEventForm({CalendarEvent? existing, String? initialRoomId}) {
+    final auth = context.read<AuthProvider>();
+    final canBook = (_scope?.canBookRooms ?? false) ||
+        auth.canBookCalendarRooms ||
+        (auth.canCreateCalendar && (_settings?.everyoneCanBookRooms ?? false));
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => CalendarEventFormSheet(
+        service: _service,
+        settings: _settings,
+        scope: _scope,
+        existing: existing,
+        initialDate: _selectedDate,
+        initialRoomId: initialRoomId,
+        canBookRooms: canBook,
+        onSaved: () {
+          _loadItems();
+          if (_tabController.index == 1) _loadRoomBookings();
+        },
+      ),
+    );
+  }
+
+  void _handleItemTap(CalendarItem item) {
+    if (item.masked) return;
+    if (item.source == 'EVENT') {
+      final targetId = (item.eventId != null && item.eventId!.isNotEmpty) ? item.eventId! : item.id;
+      if (targetId.isNotEmpty) {
+        _openEventById(targetId, occurrenceStart: item.occurrenceStart);
+      }
+      return;
+    }
+    if (item.source == 'LEAVE' || item.source == 'TRIP') {
+      final isOwn = item.ownerUserId == _scope?.selfUserId || (item.link?.contains('/modules/hrm/requests') == true);
+      if (isOwn) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => const MyRequestsScreen()));
+      } else {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'approvals')));
+      }
+    }
+  }
+
+  Future<void> _openPeopleFilterSheet() async {
+    final people = _scope?.people ?? const [];
+    if (people.isEmpty) return;
+    final temp = Set<String>.from(_selectedUserIds);
+    final searchCtrl = TextEditingController();
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final q = searchCtrl.text.trim().toLowerCase();
+          final filtered = people.where((p) => q.isEmpty || p.fullName.toLowerCase().contains(q) || (p.departmentName?.toLowerCase().contains(q) ?? false)).toList();
+          return Container(
+            height: MediaQuery.of(ctx).size.height * 0.72,
+            decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+            child: Column(
+              children: [
+                const SizedBox(height: 10),
+                Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2))),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
+                  child: Row(
+                    children: [
+                      const Expanded(child: Text('Lọc theo người xem lịch', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                      TextButton(
+                        onPressed: () => setModalState(() => temp.clear()),
+                        child: const Text('Mặc định'),
+                      ),
+                      ElevatedButton(
+                        onPressed: () {
+                          setState(() {
+                            _selectedUserIds
+                              ..clear()
+                              ..addAll(temp);
+                          });
+                          Navigator.pop(ctx);
+                          _loadItems();
+                        },
+                        style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2563EB), foregroundColor: Colors.white, elevation: 0),
+                        child: const Text('Áp dụng'),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  child: TextField(
+                    controller: searchCtrl,
+                    onChanged: (_) => setModalState(() {}),
+                    decoration: InputDecoration(
+                      hintText: 'Tìm tên nhân sự hoặc đơn vị...',
+                      prefixIcon: const Icon(Icons.search, size: 18),
+                      isDense: true,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: filtered.length,
+                    itemBuilder: (_, i) {
+                      final p = filtered[i];
+                      return CheckboxListTile(
+                        dense: true,
+                        value: temp.contains(p.userId),
+                        title: Text(p.fullName, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                        subtitle: Text(
+                          [if (p.jobTitle != null) p.jobTitle!, if (p.departmentName != null) p.departmentName!].join(' • '),
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                        onChanged: (v) => setModalState(() {
+                          if (v == true) {
+                            temp.add(p.userId);
+                          } else {
+                            temp.remove(p.userId);
+                          }
+                        }),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    searchCtrl.dispose();
+  }
+
+  bool get _isViewingMultiplePeople {
+    if (_selectedUserIds.isNotEmpty) return _selectedUserIds.length > 1;
+    return (_scope?.people.length ?? 0) > 1;
+  }
+
+  List<CalendarItem> get _monthItems {
+    final monthStart = DateTime(_focusedMonth.year, _focusedMonth.month, 1);
+    final monthEnd = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 0, 23, 59, 59);
+    final list = _items.where((it) {
+      final s = it.startAt.toLocal();
+      final e = it.effectiveEndLocal;
+      return !e.isBefore(monthStart) && !s.isAfter(monthEnd);
+    }).toList()
+      ..sort((a, b) => a.startAt.compareTo(b.startAt));
+    return list;
+  }
+
+  String _formatVietnameseFullDate(DateTime d) {
+    const weekdays = {
+      1: 'Thứ 2',
+      2: 'Thứ 3',
+      3: 'Thứ 4',
+      4: 'Thứ 5',
+      5: 'Thứ 6',
+      6: 'Thứ 7',
+      7: 'Chủ nhật',
+    };
+    final dd = d.day.toString().padLeft(2, '0');
+    final mm = d.month.toString().padLeft(2, '0');
+    return '${weekdays[d.weekday] ?? ''}, $dd/$mm/${d.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    if (!auth.canViewCalendar) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF0F172A),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          title: const Text('Lịch biểu', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        ),
+        body: const NoAccessView(
+          message: 'Bạn chưa được cấp quyền xem Lịch biểu (core.calendar.read).',
+        ),
+      );
+    }
+    final dayItems = _items.where((it) => it.occursOnDate(_selectedDate)).toList()
+      ..sort((a, b) => a.startAt.compareTo(b.startAt));
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF0F172A),
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: const Text('Lịch biểu', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        actions: [
+          TextButton(
+            onPressed: () {
+              final now = DateTime.now();
+              setState(() {
+                _selectedDate = DateTime(now.year, now.month, now.day);
+                _focusedMonth = DateTime(now.year, now.month, 1);
+              });
+              _loadItems();
+              if (_tabController.index == 1) _loadRoomBookings();
+            },
+            child: const Text('Hôm nay', style: TextStyle(color: Color(0xFF38BDF8), fontWeight: FontWeight.w600)),
+          ),
+          IconButton(
+            icon: const Icon(Icons.refresh, size: 20),
+            onPressed: () {
+              _loadItems();
+              if (_tabController.index == 1) _loadRoomBookings();
+            },
+          ),
+        ],
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: const Color(0xFF38BDF8),
+          labelColor: Colors.white,
+          unselectedLabelColor: const Color(0xFF94A3B8),
+          tabs: const [
+            Tab(text: 'Lịch công tác & Họp'),
+            Tab(text: 'Phòng họp'),
+          ],
+        ),
+      ),
+      floatingActionButton: auth.canCreateCalendar
+          ? FloatingActionButton.extended(
+              onPressed: () => _openEventForm(),
+              backgroundColor: const Color(0xFF2563EB),
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Tạo lịch', style: TextStyle(fontWeight: FontWeight.w700)),
+            )
+          : null,
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildCalendarTab(dayItems),
+          _buildRoomsTab(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCalendarTab(List<CalendarItem> dayItems) {
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, size: 42, color: Color(0xFFDC2626)),
+              const SizedBox(height: 10),
+              Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF334155))),
+              const SizedBox(height: 12),
+              ElevatedButton(onPressed: _bootstrap, child: const Text('Thử lại')),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        // Filter chips (People + Sources)
+        Container(
+          color: Colors.white,
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                if ((_scope?.people.length ?? 0) > 1) ...[
+                  ActionChip(
+                    avatar: const Icon(Icons.people_outline, size: 16),
+                    label: Text(
+                      _selectedUserIds.isEmpty ? 'Tất cả (${_scope!.people.length})' : 'Đã chọn ${_selectedUserIds.length}',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                    onPressed: _openPeopleFilterSheet,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                ...const ['EVENT', 'LEAVE', 'TRIP', 'BIRTHDAY', 'HOLIDAY'].map((src) {
+                  final active = _selectedSources.contains(src);
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: FilterChip(
+                      selected: active,
+                      label: Text(calendarSourceLabel(src), style: const TextStyle(fontSize: 11.5)),
+                      selectedColor: parseCalendarColor(null, source: src).withValues(alpha: 0.18),
+                      onSelected: (v) {
+                        setState(() {
+                          if (v) {
+                            _selectedSources.add(src);
+                          } else if (_selectedSources.length > 1) {
+                            _selectedSources.remove(src);
+                          }
+                        });
+                        _loadItems();
+                      },
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        ),
+        // Compact Month Calendar Grid
+        _buildCompactMonthGrid(),
+        const Divider(height: 1),
+        // Selected Day / Month Agenda Header
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _showWholeMonthList
+                      ? 'Tất cả lịch tháng ${_focusedMonth.month}/${_focusedMonth.year}'
+                      : _formatVietnameseFullDate(_selectedDate),
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                ),
+              ),
+              InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => setState(() => _showWholeMonthList = !_showWholeMonthList),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: _showWholeMonthList ? const Color(0xFF2563EB) : const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    _showWholeMonthList ? 'Xem theo ngày' : 'Cả tháng (${_monthItems.length})',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: _showWholeMonthList ? Colors.white : const Color(0xFF2563EB),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : (_showWholeMonthList ? _monthItems : dayItems).isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _showWholeMonthList ? 'Không có lịch trong tháng này' : 'Không có lịch trong ngày này',
+                            style: const TextStyle(color: Color(0xFF64748B), fontSize: 13.5),
+                          ),
+                          if (!_showWholeMonthList && _monthItems.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            OutlinedButton(
+                              onPressed: () => setState(() => _showWholeMonthList = true),
+                              child: Text('Xem ${_monthItems.length} lịch trong tháng ${_focusedMonth.month}/${_focusedMonth.year}'),
+                            ),
+                          ],
+                        ],
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _loadItems,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 84),
+                        itemCount: (_showWholeMonthList ? _monthItems : dayItems).length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (_, i) => _buildAgendaCard((_showWholeMonthList ? _monthItems : dayItems)[i]),
+                      ),
+                    ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCompactMonthGrid() {
+    final firstDay = DateTime(_focusedMonth.year, _focusedMonth.month, 1);
+    final daysInMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 0).day;
+    final leadingBlanks = firstDay.weekday - 1; // Mon = 1 -> 0 blanks
+    final totalCells = leadingBlanks + daysInMonth;
+    final rows = (totalCells / 7).ceil();
+    final today = DateTime.now();
+
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.chevron_left_rounded),
+                onPressed: () {
+                  setState(() => _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month - 1, 1));
+                  _loadItems();
+                },
+              ),
+              Expanded(
+                child: Text(
+                  'Tháng ${_focusedMonth.month}/${_focusedMonth.year}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.chevron_right_rounded),
+                onPressed: () {
+                  setState(() => _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 1));
+                  _loadItems();
+                },
+              ),
+            ],
+          ),
+          Row(
+            children: const ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+                .map((d) => Expanded(
+                      child: Center(
+                        child: Text(d, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
+                      ),
+                    ))
+                .toList(),
+          ),
+          const SizedBox(height: 4),
+          ...List.generate(rows, (row) {
+            return Row(
+              children: List.generate(7, (col) {
+                final idx = row * 7 + col;
+                final dayNum = idx - leadingBlanks + 1;
+                if (dayNum < 1 || dayNum > daysInMonth) {
+                  return const Expanded(child: SizedBox(height: 36));
+                }
+                final cellDate = DateTime(_focusedMonth.year, _focusedMonth.month, dayNum);
+                final isSelected = cellDate.year == _selectedDate.year &&
+                    cellDate.month == _selectedDate.month &&
+                    cellDate.day == _selectedDate.day;
+                final isToday = cellDate.year == today.year && cellDate.month == today.month && cellDate.day == today.day;
+                final dots = _items.where((it) => it.occursOnDate(cellDate)).take(3).toList();
+
+                return Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => setState(() => _selectedDate = cellDate),
+                    child: Container(
+                      height: 36,
+                      margin: const EdgeInsets.all(1.5),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? const Color(0xFF2563EB)
+                            : (isToday ? const Color(0xFFEFF6FF) : Colors.transparent),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '$dayNum',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: isSelected || isToday ? FontWeight.w700 : FontWeight.w500,
+                              color: isSelected
+                                  ? Colors.white
+                                  : (isToday ? const Color(0xFF2563EB) : const Color(0xFF0F172A)),
+                            ),
+                          ),
+                          if (dots.isNotEmpty)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: dots
+                                  .map((d) => Container(
+                                        width: 4,
+                                        height: 4,
+                                        margin: const EdgeInsets.symmetric(horizontal: 1),
+                                        decoration: BoxDecoration(
+                                          color: isSelected ? Colors.white : d.color,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ))
+                                  .toList(),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAgendaCard(CalendarItem item) {
+    final tFmt = DateFormat('HH:mm');
+    final dFmt = DateFormat('dd/MM');
+    final datePrefix = _showWholeMonthList ? '${dFmt.format(item.startAt.toLocal())} • ' : '';
+    final timeLabel = item.allDay
+        ? '${datePrefix}Cả ngày'
+        : '$datePrefix${tFmt.format(item.startAt.toLocal())} - ${tFmt.format(item.effectiveEndLocal)}';
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: item.masked ? null : () => _handleItemTap(item),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 4,
+              height: 44,
+              decoration: BoxDecoration(color: item.color, borderRadius: BorderRadius.circular(2)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: item.color.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          calendarSourceLabel(item.source),
+                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: item.color),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(timeLabel, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    item.displayTitle(showOwnerPrefix: _isViewingMultiplePeople),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: item.masked ? const Color(0xFF64748B) : const Color(0xFF0F172A),
+                    ),
+                  ),
+                  if (!item.masked && item.roomName != null && item.roomName!.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        const Icon(Icons.meeting_room_outlined, size: 13, color: Color(0xFF64748B)),
+                        const SizedBox(width: 4),
+                        Text(item.roomName!, style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (!item.masked) const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRoomsTab() {
+    final startOfWeek = _selectedDate.subtract(Duration(days: _selectedDate.weekday - 1));
+    final weekStart = DateTime(startOfWeek.year, startOfWeek.month, startOfWeek.day);
+    final weekEnd = weekStart.add(const Duration(days: 6));
+    final dFmt = DateFormat('dd/MM/yyyy');
+    final dtFmt = DateFormat('dd/MM HH:mm');
+    final tFmt = DateFormat('HH:mm');
+    final rooms = _rooms.isNotEmpty ? _rooms : (_settings?.rooms ?? const <CalendarRoom>[]);
+    final auth = context.watch<AuthProvider>();
+    final canBook = (_scope?.canBookRooms ?? false) ||
+        auth.canBookCalendarRooms ||
+        (auth.canCreateCalendar && (_settings?.everyoneCanBookRooms ?? false));
+
+    return Column(
+      children: [
+        // Week Navigation Bar (giống Web: < 30/11/2026 - 06/12/2026 >)
+        Container(
+          color: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.chevron_left_rounded),
+                onPressed: () {
+                  setState(() => _selectedDate = _selectedDate.subtract(const Duration(days: 7)));
+                  _loadRoomBookings();
+                },
+              ),
+              Expanded(
+                child: Text(
+                  '${dFmt.format(weekStart)} - ${dFmt.format(weekEnd)}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                ),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.chevron_right_rounded),
+                onPressed: () {
+                  setState(() => _selectedDate = _selectedDate.add(const Duration(days: 7)));
+                  _loadRoomBookings();
+                },
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: _loadingRooms
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: () async {
+                    final s = await _service.getSettings().catchError((_) => _settings ?? const CalendarSettings(eventTypes: [], rooms: []));
+                    if (mounted) setState(() => _settings = s);
+                    await _loadRoomBookings();
+                  },
+                  child: rooms.isEmpty && _roomBookings.isEmpty
+                      ? ListView(
+                          children: const [
+                            SizedBox(height: 120),
+                            Center(
+                              child: Text('Chưa có phòng họp nào được cấu hình', style: TextStyle(color: Color(0xFF64748B))),
+                            ),
+                          ],
+                        )
+                      : ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+                          children: [
+                            ...rooms.map((room) {
+                              final roomBookings = _roomBookings.where((b) => b.roomId == room.id).toList()
+                                ..sort((a, b) => a.startAt.compareTo(b.startAt));
+                              final metaParts = <String>[
+                                if (room.location != null && room.location!.trim().isNotEmpty) room.location!.trim(),
+                                if (room.capacity != null && room.capacity! > 0) '${room.capacity} chỗ',
+                              ];
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 12),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        border: Border(left: BorderSide(color: room.color, width: 4)),
+                                      ),
+                                      child: Row(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  room.name,
+                                                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                                                ),
+                                                if (metaParts.isNotEmpty) ...[
+                                                  const SizedBox(height: 2),
+                                                  Text(metaParts.join(' - '), style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+                                                ],
+                                                if (room.tools.isNotEmpty) ...[
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    room.tools.join(', '),
+                                                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          ),
+                                          if (canBook)
+                                            OutlinedButton.icon(
+                                              onPressed: () => _openEventForm(initialRoomId: room.id),
+                                              icon: const Icon(Icons.add, size: 15),
+                                              label: const Text('Đặt phòng', style: TextStyle(fontSize: 12)),
+                                              style: OutlinedButton.styleFrom(
+                                                visualDensity: VisualDensity.compact,
+                                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                                    if (roomBookings.isEmpty)
+                                      const Padding(
+                                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                        child: Text('Chưa có lịch đặt phòng trong tuần này', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
+                                      )
+                                    else
+                                      ...roomBookings.map((b) => InkWell(
+                                            onTap: (!b.masked && b.eventId != null && b.eventId!.isNotEmpty)
+                                                ? () => _openEventById(b.eventId!)
+                                                : null,
+                                            child: Padding(
+                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                              child: Row(
+                                                children: [
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      children: [
+                                                        Text(
+                                                          b.masked ? 'Bận' : b.title,
+                                                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                                                        ),
+                                                        const SizedBox(height: 2),
+                                                        Text(
+                                                          '${dtFmt.format(b.startAt.toLocal())} - ${tFmt.format(b.endAt.toLocal())}'
+                                                          '${(!b.masked && b.hostName != null && b.hostName!.isNotEmpty) ? ' • ${b.hostName}' : ''}',
+                                                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  if (!b.masked) const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+                                                ],
+                                              ),
+                                            ),
+                                          )),
+                                  ],
+                                ),
+                              );
+                            }),
+                          ],
+                        ),
+                ),
+        ),
+      ],
+    );
+  }
+}

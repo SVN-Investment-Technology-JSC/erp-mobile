@@ -1,0 +1,732 @@
+import 'dart:io';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../../data/calendar_service.dart';
+import '../../domain/calendar_models.dart';
+
+class CalendarEventFormSheet extends StatefulWidget {
+  final CalendarService service;
+  final CalendarSettings? settings;
+  final CalendarScope? scope;
+  final CalendarEvent? existing;
+  final DateTime? initialDate;
+  final String? initialRoomId;
+  final bool canBookRooms;
+  final VoidCallback onSaved;
+
+  const CalendarEventFormSheet({
+    super.key,
+    required this.service,
+    this.settings,
+    this.scope,
+    this.existing,
+    this.initialDate,
+    this.initialRoomId,
+    this.canBookRooms = false,
+    required this.onSaved,
+  });
+
+  @override
+  State<CalendarEventFormSheet> createState() => _CalendarEventFormSheetState();
+}
+
+class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
+  final _titleCtrl = TextEditingController();
+  final _locationCtrl = TextEditingController();
+  final _descCtrl = TextEditingController();
+
+  late DateTime _startDate;
+  late TimeOfDay _startTime;
+  late DateTime _endDate;
+  late TimeOfDay _endTime;
+  bool _allDay = false;
+  bool _isPrivate = false;
+  bool _isAnonymous = false;
+  String? _eventTypeId;
+  String? _roomId;
+  String _recurrenceFreq = 'NONE';
+  int _recurrenceInterval = 1;
+
+  final Set<String> _hostIds = {};
+  final Set<String> _supportIds = {};
+  final Set<String> _attendeeIds = {};
+
+  bool _saving = false;
+  String? _conflictError;
+  CalendarPeopleTree? _peopleTree;
+  List<CalendarAttendeeGroup> _groups = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    final ex = widget.existing;
+    if (ex != null) {
+      _titleCtrl.text = ex.title;
+      _locationCtrl.text = ex.location ?? '';
+      _descCtrl.text = ex.description ?? '';
+      final s = ex.startAt.toLocal();
+      var e = ex.endAt.toLocal();
+      if (ex.allDay && e.hour == 0 && e.minute == 0) {
+        final adj = e.subtract(const Duration(minutes: 1));
+        if (!adj.isBefore(s)) e = adj;
+      }
+      _startDate = DateTime(s.year, s.month, s.day);
+      _startTime = TimeOfDay(hour: s.hour, minute: s.minute);
+      _endDate = DateTime(e.year, e.month, e.day);
+      _endTime = TimeOfDay(hour: e.hour, minute: e.minute);
+      _allDay = ex.allDay;
+      _isPrivate = ex.isPrivate;
+      _isAnonymous = ex.isAnonymous;
+      _eventTypeId = ex.eventTypeId;
+      _roomId = ex.roomId;
+      _recurrenceFreq = ex.recurrence.frequency;
+      _recurrenceInterval = ex.recurrence.interval;
+      _hostIds.addAll(ex.hostUserIds);
+      _supportIds.addAll(ex.supportUserIds);
+      _attendeeIds.addAll(ex.attendeeUserIds);
+    } else {
+      final base = widget.initialDate ?? DateTime.now();
+      _startDate = DateTime(base.year, base.month, base.day);
+      _endDate = _startDate;
+      _startTime = const TimeOfDay(hour: 9, minute: 0);
+      _endTime = const TimeOfDay(hour: 10, minute: 0);
+      if (widget.settings != null && widget.settings!.eventTypes.isNotEmpty) {
+        _eventTypeId = widget.settings!.eventTypes.first.id;
+      }
+      if (widget.scope != null && widget.scope!.selfUserId.isNotEmpty) {
+        _hostIds.add(widget.scope!.selfUserId);
+      }
+      if (widget.initialRoomId != null && widget.initialRoomId!.isNotEmpty) {
+        _roomId = widget.initialRoomId;
+      }
+    }
+    _loadPeopleSources();
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _locationCtrl.dispose();
+    _descCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadPeopleSources() async {
+    try {
+      final results = await Future.wait([
+        widget.service.getPeopleTree(),
+        widget.service.getAttendeeGroups().catchError((_) => <CalendarAttendeeGroup>[]),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _peopleTree = results[0] as CalendarPeopleTree;
+        _groups = results[1] as List<CalendarAttendeeGroup>;
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _pickDate(bool isStart) async {
+    final initial = isStart ? _startDate : _endDate;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+    );
+    if (picked == null) return;
+    setState(() {
+      if (isStart) {
+        _startDate = picked;
+        if (_endDate.isBefore(_startDate)) _endDate = _startDate;
+      } else {
+        _endDate = picked.isBefore(_startDate) ? _startDate : picked;
+      }
+    });
+  }
+
+  Future<void> _pickTime(bool isStart) async {
+    final initial = isStart ? _startTime : _endTime;
+    if (Platform.isIOS) {
+      final now = DateTime.now();
+      DateTime temp = DateTime(now.year, now.month, now.day, initial.hour, initial.minute);
+      final confirmed = await showCupertinoModalPopup<TimeOfDay>(
+        context: context,
+        builder: (ctx) => Container(
+          height: 300,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0)))),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Huỷ')),
+                      Text(isStart ? 'Giờ bắt đầu' : 'Giờ kết thúc', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx, TimeOfDay(hour: temp.hour, minute: temp.minute)),
+                        child: const Text('Xong', style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF021E73))),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.time,
+                    use24hFormat: true,
+                    initialDateTime: temp,
+                    onDateTimeChanged: (d) => temp = d,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (confirmed == null || !mounted) return;
+      setState(() {
+        if (isStart) {
+          _startTime = confirmed;
+        } else {
+          _endTime = confirmed;
+        }
+      });
+      return;
+    }
+
+    final picked = await showTimePicker(context: context, initialTime: initial);
+    if (picked == null) return;
+    setState(() {
+      if (isStart) {
+        _startTime = picked;
+      } else {
+        _endTime = picked;
+      }
+    });
+  }
+
+  Future<void> _openPeoplePicker(String role) async {
+    final targetSet = role == 'HOST'
+        ? _hostIds
+        : (role == 'SUPPORT' ? _supportIds : _attendeeIds);
+    final selected = Set<String>.from(targetSet);
+    final searchCtrl = TextEditingController();
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => DefaultTabController(
+        length: 2,
+        child: StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final q = searchCtrl.text.trim().toLowerCase();
+            return Container(
+              height: MediaQuery.of(ctx).size.height * 0.78,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: Column(
+                children: [
+                  const SizedBox(height: 10),
+                  Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2))),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            role == 'HOST'
+                                ? 'Chọn người chủ trì'
+                                : (role == 'SUPPORT' ? 'Chọn người hỗ trợ' : 'Chọn người tham gia'),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              targetSet
+                                ..clear()
+                                ..addAll(selected);
+                              // Một người chỉ giữ 1 vai trò: ưu tiên Chủ trì > Hỗ trợ > Tham gia
+                              _supportIds.removeAll(_hostIds);
+                              _attendeeIds.removeAll(_hostIds);
+                              _attendeeIds.removeAll(_supportIds);
+                            });
+                            Navigator.pop(ctx);
+                          },
+                          child: Text('Xong (${selected.length})', style: const TextStyle(fontWeight: FontWeight.w700)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const TabBar(
+                    labelColor: Color(0xFF2563EB),
+                    unselectedLabelColor: Color(0xFF64748B),
+                    tabs: [
+                      Tab(text: 'Cơ cấu tổ chức'),
+                      Tab(text: 'Nhóm người dùng'),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                    child: TextField(
+                      controller: searchCtrl,
+                      onChanged: (_) => setModalState(() {}),
+                      decoration: InputDecoration(
+                        hintText: 'Tìm theo tên hoặc đơn vị...',
+                        prefixIcon: const Icon(Icons.search, size: 18),
+                        isDense: true,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: TabBarView(
+                      children: [
+                        _peopleTree == null
+                            ? const Center(child: CircularProgressIndicator())
+                            : ListView(
+                                padding: const EdgeInsets.symmetric(horizontal: 12),
+                                children: [
+                                  ..._peopleTree!.units.map((u) => _buildUnitTile(u, selected, q, setModalState)),
+                                  ..._peopleTree!.unassigned
+                                      .where((p) => q.isEmpty || p.fullName.toLowerCase().contains(q))
+                                      .map((p) => CheckboxListTile(
+                                            dense: true,
+                                            value: selected.contains(p.userId),
+                                            title: Text(p.fullName, style: const TextStyle(fontSize: 13.5)),
+                                            subtitle: p.jobTitle != null ? Text(p.jobTitle!, style: const TextStyle(fontSize: 11.5)) : null,
+                                            onChanged: (v) => setModalState(() {
+                                              if (v == true) {
+                                                selected.add(p.userId);
+                                              } else {
+                                                selected.remove(p.userId);
+                                              }
+                                            }),
+                                          )),
+                                ],
+                              ),
+                        _groups.isEmpty
+                            ? const Center(child: Text('Chưa có nhóm người dùng lưu sẵn', style: TextStyle(color: Color(0xFF64748B))))
+                            : ListView.builder(
+                                itemCount: _groups.length,
+                                itemBuilder: (_, i) {
+                                  final g = _groups[i];
+                                  final allIn = g.userIds.isNotEmpty && g.userIds.every(selected.contains);
+                                  return CheckboxListTile(
+                                    value: allIn,
+                                    title: Text(g.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                    subtitle: Text('${g.userIds.length} thành viên', style: const TextStyle(fontSize: 12)),
+                                    onChanged: (v) => setModalState(() {
+                                      if (v == true) {
+                                        selected.addAll(g.userIds);
+                                      } else {
+                                        selected.removeAll(g.userIds);
+                                      }
+                                    }),
+                                  );
+                                },
+                              ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    searchCtrl.dispose();
+  }
+
+  Widget _buildUnitTile(
+    CalendarPeopleTreeUnit unit,
+    Set<String> selected,
+    String q,
+    void Function(void Function()) setModalState,
+  ) {
+    final allIds = unit.collectAllUserIds();
+    final matchedPeople = unit.people.where((p) => q.isEmpty || p.fullName.toLowerCase().contains(q)).toList();
+    final unitMatches = q.isEmpty || unit.name.toLowerCase().contains(q);
+    final allChecked = allIds.isNotEmpty && allIds.every(selected.contains);
+
+    if (!unitMatches && matchedPeople.isEmpty && unit.children.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return ExpansionTile(
+      initiallyExpanded: q.isNotEmpty,
+      tilePadding: const EdgeInsets.symmetric(horizontal: 6),
+      leading: Checkbox(
+        value: allChecked,
+        onChanged: allIds.isEmpty
+            ? null
+            : (v) => setModalState(() {
+                  if (v == true) {
+                    selected.addAll(allIds);
+                  } else {
+                    selected.removeAll(allIds);
+                  }
+                }),
+      ),
+      title: Text('${unit.name} (${allIds.length})', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+      children: [
+        ...matchedPeople.map((p) => CheckboxListTile(
+              dense: true,
+              contentPadding: const EdgeInsets.only(left: 28, right: 12),
+              value: selected.contains(p.userId),
+              title: Text(p.fullName, style: const TextStyle(fontSize: 13)),
+              subtitle: p.jobTitle != null ? Text(p.jobTitle!, style: const TextStyle(fontSize: 11.5)) : null,
+              onChanged: (v) => setModalState(() {
+                if (v == true) {
+                  selected.add(p.userId);
+                } else {
+                  selected.remove(p.userId);
+                }
+              }),
+            )),
+        ...unit.children.map((c) => Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: _buildUnitTile(c, selected, q, setModalState),
+            )),
+      ],
+    );
+  }
+
+  Future<void> _submit() async {
+    final title = _titleCtrl.text.trim();
+    if (title.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Vui lòng nhập tiêu đề lịch'), behavior: SnackBarBehavior.floating),
+      );
+      return;
+    }
+
+    final startDt = _allDay
+        ? DateTime(_startDate.year, _startDate.month, _startDate.day, 0, 0)
+        : DateTime(_startDate.year, _startDate.month, _startDate.day, _startTime.hour, _startTime.minute);
+    final endDt = _allDay
+        ? DateTime(_endDate.year, _endDate.month, _endDate.day, 23, 59)
+        : DateTime(_endDate.year, _endDate.month, _endDate.day, _endTime.hour, _endTime.minute);
+
+    if (endDt.isBefore(startDt)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Thời gian kết thúc phải sau thời gian bắt đầu'), behavior: SnackBarBehavior.floating),
+      );
+      return;
+    }
+
+    // Bảo đảm ưu tiên vai trò: Chủ trì > Hỗ trợ > Tham gia
+    final hosts = _hostIds.toList();
+    final supports = _supportIds.where((id) => !_hostIds.contains(id)).toList();
+    final attendees = _attendeeIds.where((id) => !_hostIds.contains(id) && !_supportIds.contains(id)).toList();
+
+    final payload = <String, dynamic>{
+      'title': title,
+      'startAt': startDt.toUtc().toIso8601String(),
+      'endAt': endDt.toUtc().toIso8601String(),
+      'allDay': _allDay,
+      if (_eventTypeId != null && _eventTypeId!.isNotEmpty) 'typeId': _eventTypeId,
+      if (_roomId != null && _roomId!.isNotEmpty) 'roomId': _roomId,
+      if (_locationCtrl.text.trim().isNotEmpty) 'location': _locationCtrl.text.trim(),
+      if (_descCtrl.text.trim().isNotEmpty) 'description': _descCtrl.text.trim(),
+      'isPrivate': _isPrivate,
+      'isAnonymous': _isAnonymous,
+      'hostUserIds': hosts,
+      'supportUserIds': supports,
+      'attendeeUserIds': attendees,
+      'recurrence': CalendarRecurrence(frequency: _recurrenceFreq, interval: _recurrenceInterval).toJson(),
+    };
+
+    setState(() {
+      _saving = true;
+      _conflictError = null;
+    });
+    try {
+      if (widget.existing != null) {
+        await widget.service.updateEvent(widget.existing!.id, payload);
+      } else {
+        await widget.service.createEvent(payload);
+      }
+      if (!mounted) return;
+      widget.onSaved();
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(widget.existing != null ? 'Đã cập nhật lịch' : 'Đã tạo lịch mới'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } on RoomConflictException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _conflictError = e.message;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), behavior: SnackBarBehavior.floating),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dFmt = DateFormat('dd/MM/yyyy');
+    final canBookRooms = widget.canBookRooms ||
+        (widget.scope?.canBookRooms ?? false) ||
+        (widget.settings?.everyoneCanBookRooms ?? false);
+    final rooms = widget.settings?.rooms ?? const [];
+    final types = widget.settings?.eventTypes ?? const [];
+
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.9,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        children: [
+          const SizedBox(height: 10),
+          Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2))),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.existing != null ? 'Chỉnh sửa lịch' : 'Tạo lịch mới',
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Huỷ')),
+                const SizedBox(width: 4),
+                ElevatedButton(
+                  onPressed: _saving ? null : _submit,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF2563EB),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                  ),
+                  child: _saving
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Text('Lưu'),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (_conflictError != null)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFFCA5A5)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Trùng phòng họp: $_conflictError',
+                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B), fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                TextField(
+                  controller: _titleCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Tiêu đề *',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (types.isNotEmpty) ...[
+                  const Text('Loại lịch', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: types.map((t) {
+                      final selected = _eventTypeId == t.id;
+                      return ChoiceChip(
+                        label: Text(t.name, style: TextStyle(fontSize: 12, color: selected ? Colors.white : const Color(0xFF1E293B))),
+                        selected: selected,
+                        selectedColor: t.color,
+                        onSelected: (_) => setState(() => _eventTypeId = t.id),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Cả ngày', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  value: _allDay,
+                  onChanged: (v) => setState(() => _allDay = v),
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _pickDate(true),
+                        icon: const Icon(Icons.calendar_today, size: 16),
+                        label: Text('Từ: ${dFmt.format(_startDate)}', style: const TextStyle(fontSize: 12.5)),
+                      ),
+                    ),
+                    if (!_allDay) ...[
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => _pickTime(true),
+                        icon: const Icon(Icons.access_time, size: 16),
+                        label: Text(_startTime.format(context), style: const TextStyle(fontSize: 12.5)),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _pickDate(false),
+                        icon: const Icon(Icons.calendar_today, size: 16),
+                        label: Text('Đến: ${dFmt.format(_endDate)}', style: const TextStyle(fontSize: 12.5)),
+                      ),
+                    ),
+                    if (!_allDay) ...[
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => _pickTime(false),
+                        icon: const Icon(Icons.access_time, size: 16),
+                        label: Text(_endTime.format(context), style: const TextStyle(fontSize: 12.5)),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 12),
+                // Recurrence chips
+                const Text('Lặp lại', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: const [
+                    ('NONE', 'Không lặp'),
+                    ('DAILY', 'Hằng ngày'),
+                    ('WEEKLY', 'Hằng tuần'),
+                    ('MONTHLY', 'Hằng tháng'),
+                    ('YEARLY', 'Hằng năm'),
+                  ].map((pair) {
+                    final selected = _recurrenceFreq == pair.$1;
+                    return ChoiceChip(
+                      label: Text(pair.$2, style: const TextStyle(fontSize: 12)),
+                      selected: selected,
+                      onSelected: (_) => setState(() => _recurrenceFreq = pair.$1),
+                    );
+                  }).toList(),
+                ),
+                if (canBookRooms && rooms.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  const Text('Phòng họp', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Không đặt phòng', style: TextStyle(fontSize: 12)),
+                        selected: _roomId == null || _roomId!.isEmpty,
+                        onSelected: (_) => setState(() => _roomId = null),
+                      ),
+                      ...rooms.map((r) => ChoiceChip(
+                            label: Text(r.name, style: const TextStyle(fontSize: 12)),
+                            selected: _roomId == r.id,
+                            onSelected: (_) => setState(() => _roomId = r.id),
+                          )),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 12),
+                // People role pickers
+                _rolePickerRow('Chủ trì', _hostIds.length, () => _openPeoplePicker('HOST')),
+                _rolePickerRow('Hỗ trợ', _supportIds.length, () => _openPeoplePicker('SUPPORT')),
+                _rolePickerRow('Tham gia', _attendeeIds.length, () => _openPeoplePicker('ATTENDEE')),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _locationCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Địa điểm (tuỳ chọn)',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _descCtrl,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: 'Nội dung / Ghi chú',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Lịch riêng tư', style: TextStyle(fontSize: 13.5)),
+                  subtitle: const Text('Chỉ người tạo nhìn thấy nội dung', style: TextStyle(fontSize: 11.5)),
+                  value: _isPrivate,
+                  onChanged: (v) => setState(() => _isPrivate = v),
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Lịch ẩn danh', style: TextStyle(fontSize: 13.5)),
+                  subtitle: const Text('Người không tham gia chỉ thấy "Bận"', style: TextStyle(fontSize: 11.5)),
+                  value: _isAnonymous,
+                  onChanged: (v) => setState(() => _isAnonymous = v),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _rolePickerRow(String label, int count, VoidCallback onTap) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      title: Text(label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(count > 0 ? '$count người' : 'Chọn', style: const TextStyle(fontSize: 12.5, color: Color(0xFF2563EB), fontWeight: FontWeight.w600)),
+          const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF64748B)),
+        ],
+      ),
+      onTap: onTap,
+    );
+  }
+}

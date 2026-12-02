@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../features/hrm/requests/presentation/widgets/hrm_request_comments_section.dart';
+import '../../../features/hrm/requests/presentation/widgets/hrm_multi_approver_section.dart';
+import '../../../features/hrm/requests/presentation/widgets/hrm_request_formatters.dart';
+import '../../../features/hrm/requests/presentation/widgets/hrm_request_revise_sheet.dart';
 import '../../../services/hrm_service.dart';
 import 'package:provider/provider.dart';
 import '../../../models/hrm_attendance_models.dart';
@@ -58,12 +61,22 @@ void showCorrectionDetailDialog({
 }) {
   final auth = context.read<AuthProvider>();
 
-  // Determine Creator Info
+  // Determine Creator Info (không tự gán tên tài khoản đang đăng nhập lên đơn của nhân viên khác)
+  final isOwnRequest = attendanceContext != null &&
+      attendanceContext.employeeId.isNotEmpty &&
+      c.employeeId.trim() == attendanceContext.employeeId.trim();
+  final resolvedFromDirectory = c.employeeId.isNotEmpty ? UserResolver.resolveName(c.employeeId) : '';
+  final hasDirectoryName = resolvedFromDirectory.isNotEmpty && resolvedFromDirectory != '—';
+
   final creatorName = (c.employeeName != null && c.employeeName!.isNotEmpty)
       ? c.employeeName!
-      : ((attendanceContext != null && attendanceContext.fullName.isNotEmpty)
-          ? attendanceContext.fullName
-          : (auth.fullName?.isNotEmpty == true ? auth.fullName! : 'Nhân viên'));
+      : (hasDirectoryName
+          ? resolvedFromDirectory
+          : (isOwnRequest
+              ? (attendanceContext.fullName.isNotEmpty
+                  ? attendanceContext.fullName
+                  : (auth.fullName?.isNotEmpty == true ? auth.fullName! : 'Nhân viên'))
+              : 'Nhân viên'));
 
   final creatorCode = (c.employeeCode != null && c.employeeCode!.isNotEmpty)
       ? c.employeeCode!
@@ -305,12 +318,18 @@ void showCorrectionDetailDialog({
 
                     // 2. Field Details Grid (Matching Web DetailField 1:1)
                     _buildDetailField('Thời gian', displayPeriod),
-                    _buildDetailField('Thời lượng', displayDuration),
-                    if (c.nextDayRest != null && c.nextDayRest != 'NONE')
-                      _buildDetailField(
-                        'Hôm sau nghỉ',
-                        c.nextDayRest == 'HALF' ? 'Nghỉ nửa ngày' : 'Nghỉ cả ngày',
-                      ),
+                    _buildDetailField(c.kind == 'ot' ? 'Tổng thời gian làm thêm' : 'Thời lượng', displayDuration),
+                    if (c.kind == 'ot')
+                      Builder(builder: (_) {
+                        final rawFrom = c.rawDetails?['fromAt']?.toString() ?? c.rawDetails?['from_at']?.toString();
+                        final rawTo = c.rawDetails?['toAt']?.toString() ?? c.rawDetails?['to_at']?.toString();
+                        final restText = formatNextDayRestLabel(
+                          c.nextDayRest,
+                          isOvernight: isOvernightIsoRange(rawFrom, rawTo),
+                        );
+                        if (restText == null) return const SizedBox.shrink();
+                        return _buildDetailField('Sáng hôm sau', restText);
+                      }),
                     if (c.groupRanges != null && c.groupRanges!.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Container(
@@ -327,12 +346,12 @@ void showCorrectionDetailDialog({
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'Chi tiết các khoản nghỉ',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                                Text(
+                                  c.kind == 'ot' ? 'Số khoảng làm thêm' : 'Chi tiết các khoản nghỉ',
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
                                 ),
                                 Text(
-                                  '${c.groupRanges!.length} khoản',
+                                  c.kind == 'ot' ? '${c.groupRanges!.length} khoảng' : '${c.groupRanges!.length} khoản',
                                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
                                 ),
                               ],
@@ -341,6 +360,34 @@ void showCorrectionDetailDialog({
                             ...c.groupRanges!.asMap().entries.map((entry) {
                               final idx = entry.key;
                               final r = entry.value;
+                              if (c.kind == 'ot') {
+                                final row = formatCompactOtRange(r, fallbackNextDayRest: c.nextDayRest);
+                                return Container(
+                                  margin: EdgeInsets.only(top: idx > 0 ? 6 : 0),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(color: const Color(0xFFF1F5F9)),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text('${row.dayLabel} • ${row.timeLabel}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
+                                          Text(row.hoursLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF059669))),
+                                        ],
+                                      ),
+                                      if (row.nextDayRestLabel != null) ...[
+                                        const SizedBox(height: 3),
+                                        Text('Sáng hôm sau: ${row.nextDayRestLabel}', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                                      ],
+                                    ],
+                                  ),
+                                );
+                              }
                               final periodStr = r.displayPeriod;
                               return Container(
                                 margin: EdgeInsets.only(top: idx > 0 ? 6 : 0),
@@ -364,7 +411,7 @@ void showCorrectionDetailDialog({
                                       ),
                                     ),
                                     Text(
-                                      '${r.duration.toStringAsFixed(r.duration % 1 == 0 ? 0 : 1)} ngày',
+                                      formatLeaveDuration(r.duration, c.leaveUnit),
                                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
                                     ),
                                   ],
@@ -540,12 +587,21 @@ void showCorrectionDetailDialog({
                     const Divider(height: 1, color: Color(0xFFF1F5F9)),
                     const SizedBox(height: 14),
 
-                    // 4. Trao đổi và ý kiến — cùng khối với chi tiết đơn ở "Đơn từ cần xử lý" (web `RequestComments`).
+                    HrmMultiApproverSection(
+                      hrmService: HrmService(),
+                      kind: (c.kind ?? '').isNotEmpty ? c.kind! : 'correction',
+                      requestId: c.id,
+                      directApprovalMode: c.directApprovalMode,
+                      procedureApprovalNotes: c.procedureApprovalNotes,
+                    ),
+                    const SizedBox(height: 14),
+
+                    // 4. Trao đổi và ý kiến — Mục 3.2: luôn mở, không khoá theo trạng thái.
                     HrmRequestCommentsSection(
                       hrmService: HrmService(),
                       kind: (c.kind ?? '').isNotEmpty ? c.kind! : 'correction',
                       requestId: c.id,
-                      closedByStatus: c.status == 'APPROVED' || c.status == 'REJECTED' || c.status == 'CANCELLED',
+                      closedByStatus: false,
                     ),
                   ],
                 ),
@@ -562,6 +618,42 @@ void showCorrectionDetailDialog({
               child: Row(
                 children: [
                   if (c.status == 'PENDING') ...[
+                    OutlinedButton(
+                      onPressed: () {
+                        final rootContext = context;
+                        Navigator.pop(ctx);
+                        showModalBottomSheet(
+                          context: rootContext,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (_) => HrmRequestReviseSheet(
+                            hrmService: HrmService(),
+                            kind: (c.kind ?? '').isNotEmpty ? c.kind! : 'correction',
+                            requestId: c.id,
+                            isApprover: false,
+                            initialFromAt: DateTime.tryParse(c.rawDetails?['fromAt']?.toString() ?? c.fromDate ?? ''),
+                            initialToAt: DateTime.tryParse(c.rawDetails?['toAt']?.toString() ?? c.toDate ?? ''),
+                            initialDescription: c.description != '—' ? c.description : null,
+                            initialDestination: c.rawDetails?['destination']?.toString(),
+                            initialLeaveTypeId: (c.rawDetails?['leaveTypeId'] ?? c.rawDetails?['leave_type_id'])?.toString(),
+                            initialLeaveTypeName: c.leaveTypeName,
+                            initialReasonId: (c.rawDetails?['reasonId'] ?? c.rawDetails?['reason_id'])?.toString(),
+                            expectedUpdatedAt: c.updatedAt,
+                            onSuccess: () {},
+                          ),
+                        );
+                      },
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFFBFDBFE)),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      child: const Text(
+                        'Chỉnh sửa đơn',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () async {
@@ -584,7 +676,7 @@ void showCorrectionDetailDialog({
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                   ],
                   Expanded(
                     child: OutlinedButton(
@@ -613,7 +705,9 @@ void showCorrectionDetailDialog({
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                       child: const Text(
-                        'Xem đầy đủ chi tiết',
+                        'Chi tiết',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.bold,

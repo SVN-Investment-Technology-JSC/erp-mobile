@@ -32,7 +32,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
   String _assignmentSearchQuery = '';
   final TextEditingController _assignmentSearchController = TextEditingController();
   String _assignmentRoleFilter = 'ALL';
-  String _assignmentStatusFilter = 'ALL';
+  String _assignmentStatusFilter = 'active';
 
   @override
   void dispose() {

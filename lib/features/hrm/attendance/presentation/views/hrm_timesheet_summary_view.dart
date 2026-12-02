@@ -1139,77 +1139,92 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
   }
 
   Widget _buildMatrixCellText(HrmBoardDay? dayObj, bool isSunday, bool isFuture) {
-    if (isFuture) {
-      final st = dayObj?.status ?? '';
-      final text = (isSunday || st == 'OFF')
-          ? 'OFF'
-          : (st == 'HC' ? 'HC' : (st.isNotEmpty ? st : 'HC'));
-      return Text(
-        text,
-        style: const TextStyle(
-          fontSize: 9.5,
-          fontWeight: FontWeight.w600,
-          color: Color(0xFF94A3B8), // Màu xám nhạt cho ngày chưa tới
-        ),
-      );
+    String fmtUnits(double v) {
+      final r = (v * 100).round() / 100.0;
+      if (r == r.truncateToDouble()) return '${r.toInt()}';
+      return r.toString().replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
     }
 
-    if (isSunday || dayObj?.status == 'OFF') {
-      return const Text(
-        'OFF',
-        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFFEF4444)),
-      );
+    const okColor = Color(0xFF047857); // emerald-700 giống Web
+    const badColor = Color(0xFFDC2626); // red-600 giống Web
+    const mutedColor = Color(0xFF64748B); // slate-500 giống Web
+    const remoteColor = Color(0xFF0284C7); // sky-600 (ON / ON/2)
+
+    Widget cellText(String text, Color color, {double fontSize = 10.5, FontWeight weight = FontWeight.bold}) => Text(
+          text,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.clip,
+          style: TextStyle(fontSize: fontSize, fontWeight: weight, color: color),
+        );
+
+    final st = (dayObj?.status ?? '').toUpperCase();
+    final kind = (dayObj?.kind ?? '').toUpperCase();
+    final remoteLabel = dayObj?.remoteBadgeLabel;
+    final isFutureOrNoSched = isFuture || st == 'FUTURE' || st == 'NO_SCHEDULE';
+
+    // 1. Ngày chưa tới / chưa có lịch -> đồng bộ 1:1 với Web myCellText():
+    //    nếu có làm việc từ xa (ON / ON/2) hiện ON; ngược lại hiện shiftCode (HC / T7), L, OFF hoặc -.
+    if (isFutureOrNoSched) {
+      if (remoteLabel != null) return cellText(remoteLabel, remoteColor, fontSize: 9.5);
+      final sc = dayObj?.shiftCode?.trim() ?? '';
+      if (sc.isNotEmpty) return cellText(sc, mutedColor, fontSize: 9.5, weight: FontWeight.w600);
+      if (kind == 'HOLIDAY' || st == 'HOLIDAY') return cellText('L', mutedColor, fontSize: 10, weight: FontWeight.w600);
+      if (isSunday || kind == 'OFF' || st == 'OFF') return cellText('OFF', mutedColor, fontSize: 9.5, weight: FontWeight.w600);
+      return cellText('-', const Color(0xFFCBD5E1), fontSize: 11, weight: FontWeight.w500);
     }
-    final st = dayObj?.status ?? '';
-    if (st == 'HC' || st == 'UPCOMING') {
-      return const Text(
-        'HC',
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
-      );
-    } else if (st == 'PRESENT' || st == 'LATE' || st == 'EARLY_LEAVE' || st == 'LATE_EARLY') {
-      final units = dayObj?.workdayUnits ?? 0;
-      final label = units > 0
-          ? (units == units.roundToDouble() ? '${units.toInt()}' : units.toStringAsFixed(1))
-          : '1';
-      return Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          color: st == 'PRESENT' ? const Color(0xFF16A34A) : const Color(0xFFD97706),
-        ),
-      );
-    } else if (st == 'ABSENT') {
-      return const Text(
-        '0',
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFEF4444)),
-      );
-    } else if (st.contains('LEAVE')) {
-      return const Text(
-        'P',
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF9333EA)),
-      );
-    } else if (st.contains('TRIP')) {
-      return const Text(
-        'CT',
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
-      );
-    } else if (st == 'HOLIDAY') {
-      return const Text(
-        'L',
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0D9488)),
-      );
-    } else if (st == 'ABNORMAL' || st == 'MISSING_PUNCH') {
-      return const Text(
-        '!',
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
-      );
-    } else {
-      return const Text(
-        '—',
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF94A3B8)),
-      );
+
+    // 2. Ngày đã qua / hôm nay -> đồng bộ 1:1 với Web monthCellNumber()
+    if (st == 'ABSENT') return cellText('0', badColor, fontSize: 11);
+    if (isSunday || st == 'OFF') return cellText('OFF', mutedColor, fontSize: 9.5, weight: FontWeight.w600);
+    if (st == 'HOLIDAY') {
+      final u = dayObj?.workdayUnits ?? 0;
+      return cellText('${fmtUnits(u > 0 ? u : 1)}L', okColor, fontSize: 10);
     }
+    if (st.contains('TRIP')) {
+      final u = dayObj?.workdayUnits ?? 0;
+      return cellText('${fmtUnits(u > 0 ? u : 1)}CT', okColor, fontSize: 9.5);
+    }
+    final leave = dayObj?.leave;
+    if (leave != null && leave.days > 0) {
+      if (leave.paid) {
+        final u = dayObj?.workdayUnits ?? 0;
+        return cellText('${fmtUnits(u > 0 ? u : leave.days)}P', okColor, fontSize: 10);
+      }
+      final u = dayObj?.workdayUnits ?? 0;
+      return cellText(u > 0 ? fmtUnits(u) : '0', okColor, fontSize: 10.5);
+    }
+    if (st.contains('LEAVE')) {
+      return cellText(st.contains('UNPAID') ? '0' : '1P', okColor, fontSize: 10);
+    }
+    if (remoteLabel != null) {
+      return cellText(remoteLabel, remoteColor, fontSize: 9.5);
+    }
+
+    final anomalies = dayObj?.anomalies ?? const <String>[];
+    final missingPunch = anomalies.contains('MISSING_CHECK_IN') ||
+        anomalies.contains('MISSING_CHECK_OUT') ||
+        st == 'ABNORMAL' ||
+        st == 'MISSING_PUNCH';
+    if (missingPunch) return cellText('0', badColor, fontSize: 11);
+
+    final units = dayObj?.workdayUnits ?? 0;
+    final isLateOrEarly = (dayObj?.lateMinutes ?? 0) > 0 ||
+        (dayObj?.earlyLeaveMinutes ?? 0) > 0 ||
+        st == 'LATE' ||
+        st == 'EARLY_LEAVE' ||
+        st == 'LATE_EARLY';
+    if (units > 0) {
+      final cap = (dayObj?.scheduledMinutes ?? 0) > 0 && (dayObj?.scheduledMinutes ?? 0) <= 270 ? 0.5 : 1.0;
+      if (isLateOrEarly || units < cap - 0.005) {
+        return cellText(fmtUnits(cap), badColor, fontSize: 11);
+      }
+      return cellText(fmtUnits(units), okColor, fontSize: 11);
+    }
+
+    if (kind == 'HOLIDAY') return cellText('L', mutedColor, fontSize: 10, weight: FontWeight.w600);
+    if (kind == 'OFF') return cellText('OFF', mutedColor, fontSize: 9.5, weight: FontWeight.w600);
+    return cellText('0', badColor, fontSize: 11);
   }
 
   Widget _buildLegendItem(String tag, Color tagColor, String text, {Color? bgColor}) {

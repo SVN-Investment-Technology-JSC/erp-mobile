@@ -12,6 +12,7 @@ import '../widgets/hrm_profile_modals.dart';
 import 'attendance_screen.dart';
 import 'attendance_monitor_screen.dart';
 import 'leave_balances_screen.dart';
+import '../features/hrm/my_leave/presentation/screens/my_leave_screen.dart';
 import 'my_requests_screen.dart';
 import 'profile_income_screen.dart';
 import 'account_screen.dart';
@@ -245,7 +246,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
         case 'requests':
         case 'approvals':
           final reqs = await _hrmService
-              .getRequests(monthKey: _approvalsMonthKey)
+              .getRequests(monthKey: _approvalsMonthKey, forceRefresh: true)
               .catchError((_) => <HrmRequestItem>[]);
           if (!mounted) return;
           _HrmHubCache.requests = reqs;
@@ -362,7 +363,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
                 : Future.value(null),
             canApprovals
                 ? _hrmService
-                    .getRequests(monthKey: _approvalsMonthKey)
+                    .getRequests(monthKey: _approvalsMonthKey, forceRefresh: !silent)
                     .catchError((_) => <HrmRequestItem>[])
                 : Future.value(<HrmRequestItem>[]),
             canSelf
@@ -703,6 +704,13 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
         );
       },
       onOpenLeaveBalances: () {
+        if (HrmCapabilities.instance.can('hrm.self.leave')) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const MyLeaveScreen()),
+          );
+          return;
+        }
         Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const LeaveBalancesScreen()),

@@ -331,11 +331,11 @@ class ProcedureInstanceCard extends StatelessWidget {
     final hasEditableAttrs = (auth?.editableAttributeKeys ?? const []).isNotEmpty;
     final canQuickApprove = isMyTurn && auth?.canApprove == true && !hasEditableAttrs && onQuickAction != null;
     final canQuickComplete = isMyTurn && !canQuickApprove && auth?.canComplete == true && !hasEditableAttrs && onQuickAction != null;
-    final canQuickWithdraw = !isMyTurn && item.isRunning && auth?.canWithdraw == true && onQuickAction != null;
+    final canQuickWithdraw = !isMyTurn && item.isRunning && !item.isOneOfficeHistory && auth?.canWithdraw == true && onQuickAction != null;
 
     Color statusBg = const Color(0xFFEFF6FF);
     Color statusColor = const Color(0xFF2563EB);
-    String statusText = 'procedure.status.running'.tr();
+    String statusText = item.isHistoryOpen ? 'Đang xử lý ở 1Office' : 'procedure.status.running'.tr();
 
     if (item.isCompleted) {
       statusBg = const Color(0xFFECFDF5);

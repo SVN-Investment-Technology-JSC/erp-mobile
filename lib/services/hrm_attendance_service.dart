@@ -815,6 +815,7 @@ class HrmAttendanceService {
     List<Map<String, dynamic>>? extraRanges,
     String? nextDayRest,
     String? attachmentFileId,
+    String? onBehalfReason,
   }) async {
     debugPrint('[HrmAttendanceService] createCorrection START: $reason, date: $requestDate, leaveTypeId: $leaveTypeId, duration: $duration, draftId: $draftId, requestKind: $requestKind, extraRanges: ${extraRanges?.length}, nextDayRest: $nextDayRest');
 
@@ -890,6 +891,8 @@ class HrmAttendanceService {
           'request_date': requestDate,
           if (attachmentFileId != null && attachmentFileId.isNotEmpty)
             'attachmentFileId': attachmentFileId,
+          if (onBehalfReason != null && onBehalfReason.trim().isNotEmpty)
+            'onBehalfReason': onBehalfReason.trim(),
           if (extraRanges != null && extraRanges.isNotEmpty)
             'extraRanges': extraRanges.map((r) => {
               ...r,
@@ -973,6 +976,8 @@ class HrmAttendanceService {
               'attachmentFileId': attachmentFileId,
               'attributes': {'attachmentFileId': attachmentFileId},
             },
+            if (onBehalfReason != null && onBehalfReason.trim().isNotEmpty)
+              'onBehalfReason': onBehalfReason.trim(),
           },
         );
         if (response.statusCode == 200 || response.statusCode == 201) {
@@ -1081,6 +1086,8 @@ class HrmAttendanceService {
             if (projectCode != null && projectCode.isNotEmpty) 'projectCode': projectCode,
             if (projectName != null && projectName.isNotEmpty) 'projectName': projectName,
             'businessTripType': bType,
+            if (onBehalfReason != null && onBehalfReason.trim().isNotEmpty)
+              'onBehalfReason': onBehalfReason.trim(),
             'destination': dest,
             'fromDate': fromDateClean,
             'toDate': toDateClean,
@@ -1132,6 +1139,8 @@ class HrmAttendanceService {
               'attachmentFileId': attachmentFileId,
               'attributes': {'attachmentFileId': attachmentFileId},
             },
+            if (onBehalfReason != null && onBehalfReason.trim().isNotEmpty)
+              'onBehalfReason': onBehalfReason.trim(),
           },
         );
         if (advRes.statusCode == 200 || advRes.statusCode == 201) {
@@ -1165,6 +1174,8 @@ class HrmAttendanceService {
               'attachmentFileId': attachmentFileId,
               'attributes': {'attachmentFileId': attachmentFileId},
             },
+            if (onBehalfReason != null && onBehalfReason.trim().isNotEmpty)
+              'onBehalfReason': onBehalfReason.trim(),
           },
         );
         if (shiftRes.statusCode == 200 || shiftRes.statusCode == 201) {
@@ -1187,9 +1198,20 @@ class HrmAttendanceService {
   Future<List<AttendanceCorrection>> getCorrections({
     String? status,
     bool selfOnly = false,
+    String? employeeId,
   }) async {
     final List<AttendanceCorrection> remoteCorrections = [];
-    debugPrint('[HrmAttendanceService] getCorrections START with status: $status');
+    debugPrint('[HrmAttendanceService] getCorrections START with status: $status, selfOnly: $selfOnly');
+
+    String? targetEmployeeId = employeeId?.trim();
+    if (selfOnly && (targetEmployeeId == null || targetEmployeeId.isEmpty)) {
+      final ctx = await getAttendanceContext();
+      targetEmployeeId = ctx?.employeeId.trim();
+    }
+    // Tài khoản chưa liên kết hồ sơ nhân sự (vd: admin) -> "Đơn từ của tôi" luôn rỗng (1:1 với Web).
+    if (selfOnly && (targetEmployeeId == null || targetEmployeeId.isEmpty)) {
+      return [];
+    }
 
     // 8.1 Fetch direct approvers index & employee options for name lookup (matching Web)
     final Map<String, String> directApprovers = {};
@@ -1268,6 +1290,8 @@ class HrmAttendanceService {
           queryParameters: {
             if (status != null && status != 'ALL') 'status': status,
             if (selfOnly) 'self': 'true',
+            if (selfOnly && targetEmployeeId != null && targetEmployeeId.isNotEmpty) 'employeeId': targetEmployeeId,
+            if (selfOnly && targetEmployeeId != null && targetEmployeeId.isNotEmpty) 'employee_id': targetEmployeeId,
           },
         );
         if (res.statusCode == 200 && res.data != null) {
@@ -1292,6 +1316,9 @@ class HrmAttendanceService {
                     directApproverName: approver,
                     nameLookup: peopleMap,
                   );
+                  if (selfOnly && targetEmployeeId != null && targetEmployeeId.isNotEmpty) {
+                    if (parsed.employeeId.trim() != targetEmployeeId) continue;
+                  }
                   remoteCorrections.add(parsed);
                 }
               }
@@ -1758,7 +1785,15 @@ class HrmAttendanceService {
 
     if (createRes.statusCode != 200 && createRes.statusCode != 201) {
       debugPrint('[HrmAttendanceService] Attachment create failed: ${createRes.data}');
-      throw Exception(ApiErrorHandler.parse(createRes.data, defaultMessage: 'Không khởi tạo được tệp đính kèm.'));
+      final rawMsg = createRes.data is Map ? createRes.data['message'] : null;
+      final serverMsg = rawMsg is List
+          ? rawMsg.map((e) => e.toString()).join(', ')
+          : rawMsg?.toString();
+      throw Exception(
+        (serverMsg != null && serverMsg.trim().isNotEmpty)
+            ? serverMsg.trim()
+            : ApiErrorHandler.parse(createRes.data, defaultMessage: 'Không khởi tạo được tệp đính kèm.'),
+      );
     }
 
     final attachData = createRes.data is Map ? (createRes.data['data'] ?? createRes.data) : null;
