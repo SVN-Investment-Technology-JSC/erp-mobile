@@ -3595,6 +3595,7 @@
   "procedure.detail.request_note_hint": "Ghi rõ nội dung đề nghị, căn cứ hoặc thông tin bổ sung cho người duyệt...",
   "procedure.detail.request_note_label": "Nội dung đề nghị / ghi chú gửi kèm",
   "procedure.detail.step_in_progress": "BƯỚC {order} · ĐANG THỰC HIỆN",
+  "procedure.detail.step_order": "BƯỚC {order}",
   "procedure.detail.step_label": "BƯỚC {order}  {name}",
   "procedure.detail.system_actor": "Hệ thống",
   "procedure.detail.tab_discussion": "Trao đổi",

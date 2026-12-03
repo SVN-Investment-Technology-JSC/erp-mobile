@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
-import '../../../../theme/colors.dart';
+import '../../../../core/theme/colors.dart';
 import '../../domain/overview/inventory_overview_models.dart';
 import 'inventory_overview_charts.dart';
 import 'inventory_overview_format.dart';

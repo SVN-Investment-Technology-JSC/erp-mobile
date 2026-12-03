@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
-import '../../../../../models/hrm_models.dart';
+import '../../../data/models/hrm_models.dart';
 
 /// Cấu hình Thiết bị chấm công (Hardware Devices Config View) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmHardwareDevicesConfigView extends StatelessWidget {

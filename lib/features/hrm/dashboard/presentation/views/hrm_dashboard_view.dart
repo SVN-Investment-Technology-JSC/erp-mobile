@@ -2,15 +2,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
-import '../../../../../models/hrm_attendance_models.dart';
-import '../../../../../models/hrm_leave_balance_models.dart';
-import '../../../../../providers/auth_provider.dart';
-import '../../../../../providers/notification_provider.dart';
-import '../../../../../screens/leave_balances_screen.dart';
-import '../../../../../screens/notification_center_screen.dart';
-import '../../../../../screens/procedure_screen.dart';
-import '../../../../../services/hrm_attendance_service.dart';
-import '../../../../../services/hrm_service.dart';
+import '../../../../attendance/data/models/hrm_attendance_models.dart';
+import '../../../../leave_balances/data/models/hrm_leave_balance_models.dart';
+import '../../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../notifications/presentation/providers/notification_provider.dart';
+import '../../../../leave_balances/presentation/screens/leave_balances_screen.dart';
+import '../../../../notifications/presentation/screens/notification_center_screen.dart';
+import '../../../../procedure/presentation/screens/procedure_screen.dart';
+import '../../../../attendance/data/services/hrm_attendance_service.dart';
+import '../../../data/services/hrm_service.dart';
 import '../widgets/hrm_dashboard_personal_cards.dart';
 
 /// Bàn làm việc HRM đồng bộ 1:1 với Web `dashboard-screen.tsx` + `my-dashboard.tsx`

@@ -1,0 +1,212 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../workspace/data/datasources/workspace_chat_inbox_api.dart';
+import '../providers/chat_provider.dart';
+import '../widgets/components/chat_internal_view.dart';
+import '../widgets/components/workspace_chat_inbox_view.dart';
+
+class CommunicationHubScreen extends StatefulWidget {
+  final int initialIndex;
+  final String? initialWorkChatId;
+
+  const CommunicationHubScreen({
+    super.key,
+    this.initialIndex = 0,
+    this.initialWorkChatId,
+  });
+
+  @override
+  State<CommunicationHubScreen> createState() => _CommunicationHubScreenState();
+}
+
+class _CommunicationHubScreenState extends State<CommunicationHubScreen> with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  int _workspaceInboxUnread = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialIndex.clamp(0, 1),
+    );
+    _tabController.addListener(() {
+      if (_tabController.indexIsChanging) {
+        setState(() {});
+      }
+    });
+    WorkspaceChatInboxApi().loadUnread().then((res) {
+      if (mounted && res.data != null) {
+        setState(() => _workspaceInboxUnread = res.data!.total);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final unreadTotal = context.select<ChatProvider, int>((p) => p.unreadTotal);
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        elevation: 0.5,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new, size: 18, color: Color(0xFF0F172A)),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'Tin nhắn & Trợ lý',
+          style: TextStyle(
+            fontSize: 16.5,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF0F172A),
+          ),
+        ),
+        actions: [
+          if (_tabController.index == 0)
+            Container(
+              margin: const EdgeInsets.only(right: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFA7F3D0)),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircleAvatar(radius: 3.5, backgroundColor: Color(0xFF10B981)),
+                  SizedBox(width: 5),
+                  Text(
+                    'Trực tuyến',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF059669),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(50),
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            height: 42,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: TabBar(
+              controller: _tabController,
+              indicator: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 4,
+                    offset: const Offset(0, 1),
+                  ),
+                ],
+              ),
+              indicatorSize: TabBarIndicatorSize.tab,
+              dividerColor: Colors.transparent,
+              labelColor: const Color(0xFF0F172A),
+              unselectedLabelColor: const Color(0xFF64748B),
+              labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+              padding: const EdgeInsets.all(3),
+              tabs: [
+                Tab(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.chat_bubble_outline_rounded, size: 16),
+                      const SizedBox(width: 6),
+                      const Text('Nội bộ', style: TextStyle(fontSize: 12.5)),
+                      if (unreadTotal > 0) ...[
+                        const SizedBox(width: 5),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: Colors.redAccent,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            unreadTotal > 99 ? '99+' : '$unreadTotal',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.bold,
+                              height: 1.1,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Tab(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.work_outline_rounded, size: 16),
+                      const SizedBox(width: 6),
+                      const Text('Công việc', style: TextStyle(fontSize: 13)),
+                      if (_workspaceInboxUnread > 0) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            color: Colors.redAccent,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            _workspaceInboxUnread > 99 ? '99+' : '$_workspaceInboxUnread',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              height: 1.1,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          const ChatInternalView(),
+          WorkspaceChatInboxView(
+            initialWorkChatId: widget.initialWorkChatId,
+            onUnreadChanged: (n) {
+              if (mounted && _workspaceInboxUnread != n) {
+                setState(() => _workspaceInboxUnread = n);
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import '../../../../providers/auth_provider.dart';
-import '../../../../services/api_client_helper.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../core/network/api_client_helper.dart';
 
 /// Dự án liên quan trong lệnh điều động (`id` chấp nhận mọi UUID 8-4-4-4-12 hex, không ép RFC-4122).
 class HrmSecondmentProject {

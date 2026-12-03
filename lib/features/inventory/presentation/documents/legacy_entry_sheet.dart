@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
-import '../../../../theme/colors.dart';
+import '../../../../core/theme/colors.dart';
 import '../../domain/documents/stock_document_logic.dart';
 import '../../domain/documents/stock_document_models.dart';
 import 'document_widgets.dart';

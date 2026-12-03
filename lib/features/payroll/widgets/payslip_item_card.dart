@@ -3,10 +3,10 @@ import '../../../core/i18n/app_i18n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../services/pdf_export_service.dart';
+import '../../../core/services/pdf_export_service.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_status_badge.dart';
-import '../../../widgets/hrm_payslip_modals.dart';
+import '../../hrm/presentation/widgets/dialogs/hrm_payslip_modals.dart';
 
 /// Card item displaying individual monthly payslip
 class PayslipItemCard extends StatelessWidget {

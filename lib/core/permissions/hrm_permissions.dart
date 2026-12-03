@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../providers/auth_provider.dart';
-import '../../services/api_client_helper.dart';
+import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../network/api_client_helper.dart';
 
 /// Page -> actions, ported 1:1 from the web (`hrmPagePermissions` in hrm-permissions.tsx).
 /// Holding ANY of the actions shows the page.

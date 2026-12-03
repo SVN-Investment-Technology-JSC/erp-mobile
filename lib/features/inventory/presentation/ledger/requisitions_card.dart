@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
-import '../../../../screens/procedure_screen.dart';
-import '../../../../theme/colors.dart';
+import '../../../procedure/presentation/screens/procedure_screen.dart';
+import '../../../../core/theme/colors.dart';
 import '../../domain/ledger/ledger_models.dart';
 import '../utils/inventory_csv_exporter.dart';
 import '../utils/inventory_scope.dart';

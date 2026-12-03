@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/config/app_environment.dart';
-import '../../../../providers/auth_provider.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/dev_toolkit_controller.dart';
 import '../tabs/dev_gps_testing_tab.dart';
 import '../tabs/dev_inspector_tab.dart';

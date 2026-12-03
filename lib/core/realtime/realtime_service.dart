@@ -7,7 +7,7 @@ import 'package:socket_io_client/socket_io_client.dart' as sio;
 import 'package:web_socket/io_web_socket.dart' show IOWebSocket;
 import 'package:web_socket/web_socket.dart' as ws;
 
-import '../../providers/auth_provider.dart';
+import '../../features/auth/presentation/providers/auth_provider.dart';
 
 /// Nhận `data` của bao thư realtime (`RealtimeEventEnvelope.data` trên web).
 typedef RealtimeDataHandler = void Function(Map<String, dynamic> data);

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../../../models/hrm_personnel_decision_model.dart';
+import '../../../../data/models/hrm_personnel_decision_model.dart';
 import 'decision_dialog_helpers.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
 

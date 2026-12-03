@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
-import '../../../../theme/colors.dart';
-import '../../../../utils/user_resolver.dart';
+import '../../../../core/theme/colors.dart';
+import '../../../../core/utils/user_resolver.dart';
 import '../../data/reports/inventory_reports_repository.dart';
 import '../../domain/reports/inventory_report_models.dart';
 import '../utils/inventory_scope.dart';

@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/calendar/domain/calendar_models.dart';
+import 'package:power_quality_analysis/features/social/data/models/social_models.dart';
+import 'package:power_quality_analysis/services/deep_link_service.dart';
 import 'package:power_quality_analysis/shared/widgets/in_app_file_viewer_screen.dart';
 
 Uint8List _buildMinimalXlsxBytes() {
@@ -118,6 +120,94 @@ void main() {
       );
       expect(conflict.resource, 'vehicle');
       expect(conflict.conflicts.length, 1);
+    });
+  });
+
+  group('DeepLinkService — Universal Links & savinaerp:// Custom Scheme', () {
+    test('normalizes https://erp.svndts.com links with query and fragment', () {
+      expect(
+        DeepLinkService.normalizeToWebPath('https://erp.svndts.com/modules/hrm/approvals?request=req-1'),
+        '/modules/hrm/approvals?request=req-1',
+      );
+      expect(
+        DeepLinkService.normalizeToWebPath('https://erp.svndts.com/dashboard#chat/work/wi-99'),
+        '/dashboard#chat/work/wi-99',
+      );
+      expect(
+        DeepLinkService.normalizeToWebPath('https://erp.svndts.com/modules/crm#quotes/q-7'),
+        '/modules/crm#quotes/q-7',
+      );
+      expect(DeepLinkService.normalizeToWebPath('https://erp.svndts.com/'), isNull);
+      expect(DeepLinkService.normalizeToWebPath('https://other-domain.com/chat/1'), isNull);
+    });
+
+    test('normalizes savinaerp:// custom scheme links', () {
+      expect(
+        DeepLinkService.normalizeToWebPath('savinaerp://chat/conv-123'),
+        '/chat/conv-123',
+      );
+      expect(
+        DeepLinkService.normalizeToWebPath('savinaerp://modules/procedure/PR-2026'),
+        '/modules/procedure/PR-2026',
+      );
+      expect(
+        DeepLinkService.normalizeToWebPath('savinaerp://open?url=/modules/hrm/secondments?order=ord-1'),
+        '/modules/hrm/secondments?order=ord-1',
+      );
+    });
+  });
+
+  group('Social comment mentions', () {
+    const u1 = SocialUserRef(id: 'db5f0dd9-613a-47c4-8133-ed70075fda21', name: 'Lê Thị Tố Nga');
+    const u2 = SocialUserRef(id: '5499bfdf-c78b-4661-972b-10850358d4d3', name: 'Nguyễn Văn An');
+
+    test('parseSocialCommentBody resolves @[uuid] from mentions and fallback', () {
+      final parts = parseSocialCommentBody(
+        '@[db5f0dd9-613a-47c4-8133-ed70075fda21] kỷ nguyên chuyển đổi số + AI',
+        [u1],
+      );
+      expect(parts.length, 2);
+      expect(parts[0].isMention, isTrue);
+      expect(parts[0].text, '@Lê Thị Tố Nga');
+      expect(parts[1].isMention, isFalse);
+      expect(parts[1].text, ' kỷ nguyên chuyển đổi số + AI');
+
+      final fallbackParts = parseSocialCommentBody(
+        'Chào @[5499bfdf-c78b-4661-972b-10850358d4d3] nhé',
+        const [],
+        resolveFallback: (id) => id == u2.id ? u2.name : '',
+      );
+      expect(fallbackParts.map((p) => p.text).join(), 'Chào @Nguyễn Văn An nhé');
+      expect(fallbackParts[1].isMention, isTrue);
+    });
+
+    test('activeSocialMentionQuery & encodeSocialMentions match web format', () {
+      final q = activeSocialMentionQuery('Xin chào @nguyễ', 15);
+      expect(q, isNotNull);
+      expect(q!.query, 'nguyễ');
+      expect(q.start, 9);
+
+      expect(activeSocialMentionQuery('email@domain.com', 16), isNull);
+
+      final encoded = encodeSocialMentions('Xin chào @Lê Thị Tố Nga và @Nguyễn Văn An!', [u1, u2]);
+      expect(
+        encoded.body,
+        'Xin chào @[db5f0dd9-613a-47c4-8133-ed70075fda21] và @[5499bfdf-c78b-4661-972b-10850358d4d3]!',
+      );
+      expect(encoded.userIds, containsAll([u1.id, u2.id]));
+    });
+
+    test('SocialComment.fromJson parses mentions list', () {
+      final c = SocialComment.fromJson({
+        'id': 'c1',
+        'author': {'id': 'a1', 'name': 'Hà Nguyên Hoàng'},
+        'body': '@[${u1.id}] hello',
+        'mentions': [
+          {'id': u1.id, 'name': u1.name},
+        ],
+      });
+      expect(c.mentions.length, 1);
+      expect(c.mentions.first.name, u1.name);
     });
   });
 }

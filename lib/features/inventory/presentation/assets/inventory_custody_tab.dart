@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
-import '../../../../screens/inventory/components/inventory_custody_assign_dialog.dart';
-import '../../../../screens/inventory/components/inventory_custody_declare_dialog.dart';
-import '../../../../theme/colors.dart';
+import '../widgets/dialogs/inventory_custody_assign_dialog.dart';
+import '../widgets/dialogs/inventory_custody_declare_dialog.dart';
+import '../../../../core/theme/colors.dart';
 import '../../data/assets/inventory_asset_repository.dart';
 import '../../domain/assets/inventory_asset_models.dart';
 import '../../domain/inventory_capabilities.dart';

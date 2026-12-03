@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
-import '../../../../../theme/colors.dart';
+import '../../../../../core/theme/colors.dart';
 import '../goods_format.dart';
 
 const Color goodsPrimary = Color(0xFF2563EB);

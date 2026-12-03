@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/workspace/data/datasources/workspace_chat_inbox_api.dart';
-import 'package:power_quality_analysis/models/chat_models.dart';
-import 'package:power_quality_analysis/models/notification_models.dart';
+import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
+import 'package:power_quality_analysis/features/notifications/data/models/notification_models.dart';
 
 void main() {
   group('Màn 5 — Notification models & labels', () {

@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import '../../../core/i18n/app_i18n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../models/platform_models.dart';
+import '../../auth/data/models/platform_models.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_status_badge.dart';
-import '../../../widgets/user_avatar.dart';
+import '../../../shared/widgets/user_avatar.dart';
 
 /// Clean User Account Card for Admin & User Management
 class UserAccountCard extends StatelessWidget {

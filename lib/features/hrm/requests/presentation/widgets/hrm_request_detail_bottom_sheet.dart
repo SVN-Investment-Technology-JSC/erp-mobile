@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:power_quality_analysis/models/hrm_models.dart';
-import 'package:power_quality_analysis/services/hrm_service.dart';
-import 'package:power_quality_analysis/utils/user_resolver.dart';
+import 'package:power_quality_analysis/features/hrm/data/models/hrm_models.dart';
+import 'package:power_quality_analysis/features/hrm/data/services/hrm_service.dart';
+import 'package:power_quality_analysis/core/utils/user_resolver.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import 'hrm_request_comments_section.dart';

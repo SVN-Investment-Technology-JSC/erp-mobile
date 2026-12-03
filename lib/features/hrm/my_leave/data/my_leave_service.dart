@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
-import '../../../../providers/auth_provider.dart';
-import '../../../../services/api_client_helper.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../core/network/api_client_helper.dart';
 import '../domain/my_leave_models.dart';
 
 class MyLeaveService {

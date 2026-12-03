@@ -5,7 +5,7 @@ import '../../../../../../core/theme/app_colors.dart';
 import '../../../domain/logic/rcsi_columns.dart';
 import '../../../domain/organization_snapshot.dart';
 import '../components/rcsi_common.dart';
-import '../../../../../../widgets/user_avatar.dart';
+import '../../../../../../shared/widgets/user_avatar.dart';
 
 /// Xem nhanh một chức danh (popup "positionPreview" của web): cây đơn vị trực
 /// thuộc từ gốc tới chức danh và danh sách nhân sự được bổ nhiệm.

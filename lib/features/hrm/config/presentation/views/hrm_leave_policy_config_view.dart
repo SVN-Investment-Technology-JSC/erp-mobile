@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
-import '../../../../../services/hrm_service.dart';
-import '../../../../../screens/leave_balances_screen.dart';
+import '../../../data/services/hrm_service.dart';
+import '../../../../leave_balances/presentation/screens/leave_balances_screen.dart';
 
 /// Cấu hình Chính sách phép năm (Annual Leave Policy) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmLeavePolicyConfigView extends StatefulWidget {

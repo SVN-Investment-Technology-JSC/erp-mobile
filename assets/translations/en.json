@@ -3595,6 +3595,7 @@
   "procedure.detail.request_note_hint": "Describe the request, its basis or any additional information for the approver...",
   "procedure.detail.request_note_label": "Request details / attached note",
   "procedure.detail.step_in_progress": "STEP {order} · IN PROGRESS",
+  "procedure.detail.step_order": "STEP {order}",
   "procedure.detail.step_label": "STEP {order}  {name}",
   "procedure.detail.system_actor": "System",
   "procedure.detail.tab_discussion": "Discussion",

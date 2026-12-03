@@ -1,0 +1,745 @@
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../data/models/chat_models.dart';
+import '../../../../auth/presentation/providers/auth_provider.dart';
+import '../../../data/services/chat_service.dart';
+import '../../../../../shared/widgets/in_app_file_viewer_screen.dart';
+import '../../../../../core/theme/colors.dart';
+import '../../../../../shared/widgets/user_avatar.dart';
+
+/// Lấy đường dẫn tải/xem của một tệp đính kèm (chat nội bộ: `/attachments/:id/url`; chat công việc: tài liệu dự án).
+typedef ChatAttachmentUrlLoader = Future<String?> Function(ChatAttachment attachment);
+
+Future<String?> _defaultAttachmentUrl(ChatAttachment attachment) => ChatService().getAttachmentUrl(attachment.id);
+Future<String?> _defaultDownloadAttachmentUrl(ChatAttachment attachment) =>
+    ChatService().getAttachmentUrl(attachment.id, download: true);
+
+/// Mở xem tệp đính kèm trực tiếp ngay trong app (PDF, Excel, Ảnh, Văn bản + nút Tải về).
+Future<void> previewChatAttachment(
+  BuildContext context,
+  ChatAttachment attachment, {
+  String? prefetchedUrl,
+  ChatAttachmentUrlLoader? urlLoader,
+}) async {
+  final url = (prefetchedUrl != null && prefetchedUrl.isNotEmpty)
+      ? prefetchedUrl
+      : await (urlLoader ?? _defaultAttachmentUrl)(attachment);
+  if (!context.mounted) return;
+  if (url == null || url.isEmpty) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Không lấy được đường dẫn tệp'), behavior: SnackBarBehavior.floating));
+    return;
+  }
+  await InAppFileViewerScreen.open(
+    context,
+    fileName: attachment.fileName,
+    url: url,
+    contentType: attachment.contentType,
+  );
+}
+
+/// Tải tệp/ảnh đính kèm bằng URL tải về (`?download=1` cho chat nội bộ) và mở bảng chia sẻ/lưu gốc của iOS/Android.
+Future<void> downloadAndShareChatAttachment(
+  BuildContext context,
+  ChatAttachment attachment, {
+  String? prefetchedUrl,
+  ChatAttachmentUrlLoader? urlLoader,
+}) async {
+  // Mục 1.2: nút "Tải về" của chat nội bộ luôn xin URL mới có `?download=1` (Content-Disposition: attachment).
+  final url = (urlLoader != null)
+      ? ((prefetchedUrl != null && prefetchedUrl.isNotEmpty) ? prefetchedUrl : await urlLoader(attachment))
+      : await _defaultDownloadAttachmentUrl(attachment);
+  if (!context.mounted) return;
+  if (url == null || url.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Không lấy được đường dẫn tệp'), behavior: SnackBarBehavior.floating),
+    );
+    return;
+  }
+  await InAppFileViewerScreen.downloadAndShare(
+    context,
+    fileName: attachment.fileName,
+    url: url,
+  );
+}
+
+/// Format kích thước tệp dễ đọc (B, KB, MB).
+String formatChatFileSize(int bytes) {
+  if (bytes <= 0) return '';
+  if (bytes < 1024) return '$bytes B';
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+}
+
+/// Avatar thống nhất cho cuộc trò chuyện (1-1, Nhóm có/chưa có ảnh, Kênh công ty).
+class ChatConversationAvatar extends StatefulWidget {
+  final ChatConversation conversation;
+  final String displayName;
+  final double size;
+  final bool isOnline;
+
+  const ChatConversationAvatar({
+    super.key,
+    required this.conversation,
+    required this.displayName,
+    this.size = 42,
+    this.isOnline = false,
+  });
+
+  @override
+  State<ChatConversationAvatar> createState() => _ChatConversationAvatarState();
+}
+
+class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
+  String? _cookie;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCookieIfNeeded();
+  }
+
+  @override
+  void didUpdateWidget(covariant ChatConversationAvatar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.conversation.id != widget.conversation.id ||
+        oldWidget.conversation.avatarVersion != widget.conversation.avatarVersion) {
+      _failed = false;
+      _loadCookieIfNeeded();
+    }
+  }
+
+  Future<void> _loadCookieIfNeeded() async {
+    if (widget.conversation.kind != 'group' || widget.conversation.avatarVersion == null) return;
+    final c = await AuthProvider.getStoredCookies();
+    if (mounted) setState(() => _cookie = c);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final conv = widget.conversation;
+    if (conv.kind == 'direct') {
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          UserAvatar(
+            userId: conv.peerUserId,
+            name: widget.displayName,
+            size: widget.size,
+            fontSize: widget.size * 0.34,
+          ),
+          if (widget.isOnline)
+            Positioned(
+              right: -1,
+              bottom: -1,
+              child: Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+
+    if (conv.kind == 'company') {
+      return Container(
+        width: widget.size,
+        height: widget.size,
+        decoration: BoxDecoration(
+          color: const Color(0xFFF59E0B),
+          borderRadius: BorderRadius.circular(widget.size * 0.28),
+        ),
+        alignment: Alignment.center,
+        child: Icon(Icons.apartment_rounded, color: Colors.white, size: widget.size * 0.52),
+      );
+    }
+
+    // Kênh chat công việc / Trao đổi chung của dự án
+    if (conv.kind == 'work') {
+      return Container(
+        width: widget.size,
+        height: widget.size,
+        decoration: BoxDecoration(
+          color: const Color(0xFF2563EB),
+          borderRadius: BorderRadius.circular(widget.size * 0.28),
+        ),
+        alignment: Alignment.center,
+        child: Icon(Icons.assignment_outlined, color: Colors.white, size: widget.size * 0.52),
+      );
+    }
+
+    // Group chat: chỉ tải ảnh khi đã có Cookie phiên để tránh 401 khi headers: null
+    if (conv.avatarVersion != null && !_failed && _cookie != null && _cookie!.isNotEmpty) {
+      final url = ChatService.groupAvatarUrl(conv.id, conv.avatarVersion!);
+      return ClipOval(
+        child: Image.network(
+          url,
+          width: widget.size,
+          height: widget.size,
+          fit: BoxFit.cover,
+          headers: {'Cookie': _cookie!},
+          errorBuilder: (_, _, _) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && !_failed) setState(() => _failed = true);
+            });
+            return _groupFallbackIcon();
+          },
+        ),
+      );
+    }
+
+    return _groupFallbackIcon();
+  }
+
+  Widget _groupFallbackIcon() {
+    return Container(
+      width: widget.size,
+      height: widget.size,
+      decoration: const BoxDecoration(color: Color(0xFF6366F1), shape: BoxShape.circle),
+      alignment: Alignment.center,
+      child: Icon(Icons.groups_rounded, color: Colors.white, size: widget.size * 0.5),
+    );
+  }
+}
+
+/// Hiển thị danh sách đính kèm (ảnh + tệp) bên trong bong bóng tin nhắn.
+class ChatAttachmentBubbleList extends StatelessWidget {
+  final List<ChatAttachment> attachments;
+  final bool isMe;
+  final bool isGroup;
+  final ValueChanged<String>? onSetGroupAvatar;
+  final ChatAttachmentUrlLoader? urlLoader;
+
+  const ChatAttachmentBubbleList({
+    super.key,
+    required this.attachments,
+    required this.isMe,
+    this.isGroup = false,
+    this.onSetGroupAvatar,
+    this.urlLoader,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (attachments.isEmpty) return const SizedBox.shrink();
+    final images = attachments.where((a) => a.isImage).toList();
+    final files = attachments.where((a) => !a.isImage).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (images.isNotEmpty)
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (int i = 0; i < images.length; i++)
+                _ChatImageThumbnail(
+                  attachment: images[i],
+                  size: images.length == 1 ? 200 : 108,
+                  urlLoader: urlLoader,
+                  onTap: () => showChatImageGallery(
+                    context,
+                    attachments: images,
+                    initialIndex: i,
+                    isGroup: isGroup,
+                    onSetGroupAvatar: onSetGroupAvatar,
+                    urlLoader: urlLoader,
+                  ),
+                ),
+            ],
+          ),
+        if (images.isNotEmpty && files.isNotEmpty) const SizedBox(height: 6),
+        ...files.map((att) => _ChatFileCard(attachment: att, isMe: isMe, urlLoader: urlLoader)),
+      ],
+    );
+  }
+}
+
+/// Trình xem ảnh toàn màn hình hỗ trợ vuốt trái/phải qua lại nhiều ảnh, đặt ảnh nhóm và tải ảnh xuống điện thoại.
+Future<void> showChatImageGallery(
+  BuildContext context, {
+  required List<ChatAttachment> attachments,
+  int initialIndex = 0,
+  bool isGroup = false,
+  ValueChanged<String>? onSetGroupAvatar,
+  ChatAttachmentUrlLoader? urlLoader,
+}) {
+  if (attachments.isEmpty) return Future.value();
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => _ChatImageGalleryScreen(
+        attachments: attachments,
+        initialIndex: initialIndex.clamp(0, attachments.length - 1),
+        isGroup: isGroup,
+        onSetGroupAvatar: onSetGroupAvatar,
+        urlLoader: urlLoader,
+      ),
+    ),
+  );
+}
+
+class _ChatImageGalleryScreen extends StatefulWidget {
+  final List<ChatAttachment> attachments;
+  final int initialIndex;
+  final bool isGroup;
+  final ValueChanged<String>? onSetGroupAvatar;
+  final ChatAttachmentUrlLoader? urlLoader;
+
+  const _ChatImageGalleryScreen({
+    required this.attachments,
+    required this.initialIndex,
+    required this.isGroup,
+    this.onSetGroupAvatar,
+    this.urlLoader,
+  });
+
+  @override
+  State<_ChatImageGalleryScreen> createState() => _ChatImageGalleryScreenState();
+}
+
+class _ChatImageGalleryScreenState extends State<_ChatImageGalleryScreen> {
+  late final PageController _pageController;
+  late int _currentIndex;
+  final Map<String, String> _urls = {};
+  bool _downloading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex;
+    _pageController = PageController(initialPage: widget.initialIndex);
+    for (final att in widget.attachments) {
+      _loadUrl(att);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadUrl(ChatAttachment attachment) async {
+    final url = await (widget.urlLoader ?? _defaultAttachmentUrl)(attachment);
+    if (mounted && url != null && url.isNotEmpty) {
+      setState(() => _urls[attachment.id] = url);
+    }
+  }
+
+  Future<void> _downloadCurrentImage() async {
+    if (_downloading) return;
+    final att = widget.attachments[_currentIndex];
+    setState(() => _downloading = true);
+    await downloadAndShareChatAttachment(context, att, prefetchedUrl: _urls[att.id], urlLoader: widget.urlLoader);
+    if (mounted) setState(() => _downloading = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentAtt = widget.attachments[_currentIndex];
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black.withValues(alpha: 0.7),
+        foregroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded, color: Colors.white),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: widget.attachments.length > 1
+            ? Text(
+                '${_currentIndex + 1} / ${widget.attachments.length}',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white),
+              )
+            : null,
+        centerTitle: true,
+        actions: [
+          if (widget.isGroup && widget.onSetGroupAvatar != null)
+            TextButton.icon(
+              onPressed: () {
+                Navigator.of(context).pop();
+                widget.onSetGroupAvatar!(currentAtt.id);
+              },
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              icon: const Icon(Icons.account_circle_outlined, size: 18),
+              label: const Text('Đặt ảnh nhóm', style: TextStyle(fontSize: 12.5)),
+            ),
+          IconButton(
+            tooltip: 'Tải ảnh xuống điện thoại',
+            onPressed: _downloading ? null : _downloadCurrentImage,
+            icon: _downloading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
+                : const Icon(Icons.download_rounded, color: Colors.white),
+          ),
+        ],
+      ),
+      body: PageView.builder(
+        controller: _pageController,
+        itemCount: widget.attachments.length,
+        onPageChanged: (idx) => setState(() => _currentIndex = idx),
+        itemBuilder: (_, index) {
+          final att = widget.attachments[index];
+          final url = _urls[att.id];
+          if (url == null || url.isEmpty) {
+            return const Center(child: CircularProgressIndicator(color: Colors.white));
+          }
+          return InteractiveViewer(
+            minScale: 0.8,
+            maxScale: 4.0,
+            child: Center(
+              child: Image.network(
+                url,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, color: Colors.white54, size: 48),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ChatImageThumbnail extends StatefulWidget {
+  final ChatAttachment attachment;
+  final double size;
+  final VoidCallback? onTap;
+  final ChatAttachmentUrlLoader? urlLoader;
+
+  const _ChatImageThumbnail({required this.attachment, required this.size, this.onTap, this.urlLoader});
+
+  @override
+  State<_ChatImageThumbnail> createState() => _ChatImageThumbnailState();
+}
+
+class _ChatImageThumbnailState extends State<_ChatImageThumbnail> {
+  String? _url;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUrl();
+  }
+
+  Future<void> _loadUrl() async {
+    final url = await (widget.urlLoader ?? _defaultAttachmentUrl)(widget.attachment);
+    if (mounted) {
+      setState(() {
+        _url = url;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: widget.onTap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          width: widget.size,
+          height: widget.size * 0.85,
+          color: const Color(0xFFE2E8F0),
+          child: _loading
+              ? const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
+              : (_url != null && _url!.isNotEmpty)
+              ? Image.network(
+                  _url!,
+                  fit: BoxFit.cover,
+                  cacheWidth: 480,
+                  errorBuilder: (_, _, _) =>
+                      const Center(child: Icon(Icons.broken_image_outlined, color: Color(0xFF94A3B8))),
+                )
+              : const Center(child: Icon(Icons.image_not_supported_outlined, color: Color(0xFF94A3B8))),
+        ),
+      ),
+    );
+  }
+}
+
+class _ChatFileCard extends StatefulWidget {
+  final ChatAttachment attachment;
+  final bool isMe;
+  final ChatAttachmentUrlLoader? urlLoader;
+
+  const _ChatFileCard({required this.attachment, required this.isMe, this.urlLoader});
+
+  @override
+  State<_ChatFileCard> createState() => _ChatFileCardState();
+}
+
+class _ChatFileCardState extends State<_ChatFileCard> {
+  bool _opening = false;
+  bool _downloading = false;
+
+  Future<void> _openFile() async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    await previewChatAttachment(context, widget.attachment, urlLoader: widget.urlLoader);
+    if (mounted) setState(() => _opening = false);
+  }
+
+  Future<void> _downloadFile() async {
+    if (_downloading) return;
+    setState(() => _downloading = true);
+    await downloadAndShareChatAttachment(context, widget.attachment, urlLoader: widget.urlLoader);
+    if (mounted) setState(() => _downloading = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = widget.isMe ? Colors.white : const Color(0xFF0F172A);
+    final sub = widget.isMe ? Colors.white70 : const Color(0xFF64748B);
+    final actionBg = widget.isMe ? Colors.white.withValues(alpha: 0.16) : Colors.white;
+    return InkWell(
+      onTap: _openFile,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        margin: const EdgeInsets.only(top: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: widget.isMe ? Colors.white.withValues(alpha: 0.14) : const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.insert_drive_file_outlined, size: 20, color: fg),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.attachment.fileName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: fg),
+                  ),
+                  if (widget.attachment.sizeBytes > 0)
+                    Text(formatChatFileSize(widget.attachment.sizeBytes), style: TextStyle(fontSize: 10.5, color: sub)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            InkWell(
+              onTap: _opening ? null : _openFile,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(color: actionBg, borderRadius: BorderRadius.circular(8)),
+                child: _opening
+                    ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: fg))
+                    : Icon(Icons.visibility_outlined, size: 16, color: fg),
+              ),
+            ),
+            const SizedBox(width: 5),
+            InkWell(
+              onTap: _downloading ? null : _downloadFile,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(color: actionBg, borderRadius: BorderRadius.circular(8)),
+                child: _downloading
+                    ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: fg))
+                    : Icon(Icons.download_rounded, size: 16, color: widget.isMe ? Colors.white : const Color(0xFF2563EB)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Kho lưu trữ Ảnh/Video, Tệp, Liên kết đã chia sẻ trong cuộc trò chuyện (đồng bộ Web GET /shared).
+class ChatSharedMediaSection extends StatefulWidget {
+  final String conversationId;
+  final bool isGroup;
+  final ValueChanged<String>? onSetGroupAvatar;
+
+  const ChatSharedMediaSection({super.key, required this.conversationId, this.isGroup = false, this.onSetGroupAvatar});
+
+  @override
+  State<ChatSharedMediaSection> createState() => _ChatSharedMediaSectionState();
+}
+
+class _ChatSharedMediaSectionState extends State<ChatSharedMediaSection> {
+  final ChatService _chatService = ChatService();
+  String _activeKind = 'media'; // 'media' | 'file' | 'link'
+
+  final Map<String, List<ChatSharedItem>> _itemsByKind = {};
+  final Map<String, String?> _nextBeforeByKind = {};
+  final Map<String, bool> _hasMoreByKind = {};
+  final Set<String> _loadingKinds = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadKind('media');
+  }
+
+  Future<void> _loadKind(String kind, {bool loadMore = false}) async {
+    if (_loadingKinds.contains(kind)) return;
+    if (!loadMore && _itemsByKind.containsKey(kind)) return;
+    setState(() => _loadingKinds.add(kind));
+    final page = await _chatService.getShared(
+      widget.conversationId,
+      kind,
+      before: loadMore ? _nextBeforeByKind[kind] : null,
+    );
+    if (!mounted) return;
+    setState(() {
+      _loadingKinds.remove(kind);
+      final current = loadMore ? List<ChatSharedItem>.from(_itemsByKind[kind] ?? const []) : <ChatSharedItem>[];
+      current.addAll(page.items);
+      _itemsByKind[kind] = current;
+      _nextBeforeByKind[kind] = page.nextBefore;
+      _hasMoreByKind[kind] = page.hasMore;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _itemsByKind[_activeKind] ?? const <ChatSharedItem>[];
+    final isLoading = _loadingKinds.contains(_activeKind);
+    final hasMore = _hasMoreByKind[_activeKind] == true;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Kho lưu trữ chung',
+          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
+          child: Row(children: [_kindTab('media', 'Ảnh/Video'), _kindTab('file', 'Tệp'), _kindTab('link', 'Liên kết')]),
+        ),
+        const SizedBox(height: 10),
+        if (isLoading && items.isEmpty)
+          const Center(
+            child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator(strokeWidth: 2)),
+          )
+        else if (items.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 14),
+            child: Center(
+              child: Text('Chưa có mục nào được chia sẻ', style: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8))),
+            ),
+          )
+        else if (_activeKind == 'media')
+          () {
+            final mediaAtts = items.where((it) => it.attachment != null).map((it) => it.attachment!).toList();
+            return Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (int i = 0; i < mediaAtts.length; i++)
+                  _ChatImageThumbnail(
+                    attachment: mediaAtts[i],
+                    size: 92,
+                    onTap: () => showChatImageGallery(
+                      context,
+                      attachments: mediaAtts,
+                      initialIndex: i,
+                      isGroup: widget.isGroup,
+                      onSetGroupAvatar: widget.onSetGroupAvatar,
+                    ),
+                  ),
+              ],
+            );
+          }()
+        else if (_activeKind == 'file')
+          Column(
+            children: items
+                .where((it) => it.attachment != null)
+                .map((it) => _ChatFileCard(attachment: it.attachment!, isMe: false))
+                .toList(),
+          )
+        else
+          Column(
+            children: items
+                .where((it) => it.url != null && it.url!.isNotEmpty)
+                .map(
+                  (it) => ListTile(
+                    dense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                    leading: const Icon(Icons.link_rounded, size: 18, color: Color(0xFF2563EB)),
+                    title: Text(
+                      it.url!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF2563EB)),
+                    ),
+                    onTap: () => launchUrl(Uri.parse(it.url!), mode: LaunchMode.externalApplication),
+                  ),
+                )
+                .toList(),
+          ),
+        if (hasMore)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Center(
+              child: TextButton(
+                onPressed: isLoading ? null : () => _loadKind(_activeKind, loadMore: true),
+                child: isLoading
+                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Text('Tải thêm', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _kindTab(String kind, String label) {
+    final active = _activeKind == kind;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          setState(() => _activeKind = kind);
+          _loadKind(kind);
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          decoration: BoxDecoration(
+            color: active ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: active
+                ? [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4, offset: const Offset(0, 1))]
+                : null,
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              color: active ? AppColors.emerald : const Color(0xFF64748B),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

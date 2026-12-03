@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
-import '../../../../../services/hrm_service.dart';
+import '../../../data/services/hrm_service.dart';
 
 /// Cấu hình Địa điểm GPS (GPS Locations Config View) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmGpsLocationsConfigView extends StatefulWidget {
