@@ -93,8 +93,8 @@ class WorkspaceService {
   }
 
   // 3. Projects & My Work
-  Future<Map<String, dynamic>> getMyWork({Map<String, String>? customerMap}) =>
-      _repository.getMyWork(customerMap: customerMap);
+  Future<Map<String, dynamic>> getMyWork({Map<String, String>? customerMap, String? focus}) =>
+      _repository.getMyWork(customerMap: customerMap, focus: focus);
 
   Future<List<ProjectItem>> getProjects({
     String? status,

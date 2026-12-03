@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/warranty/warranty_repository.dart';
 import '../../domain/warranty/crm_warranty_models.dart';
@@ -406,7 +406,11 @@ class _CrmWarrantyDetailScreenState extends State<CrmWarrantyDetailScreen> {
               style: const TextStyle(fontSize: 12.5, color: CrmColors.muted),
             ),
             InkWell(
-              onTap: () => launchUrl(Uri.parse(doc.downloadUrl), mode: LaunchMode.externalApplication),
+              onTap: () => InAppFileViewerScreen.open(
+                context,
+                fileName: doc.fileName,
+                url: doc.downloadUrl,
+              ),
               child: Text(
                 doc.fileName,
                 style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: CrmColors.link),

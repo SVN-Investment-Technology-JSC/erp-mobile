@@ -173,6 +173,7 @@ class FinanceSourcedPermissions {
   final bool canPost;
   final bool canReturnSource;
   final bool canTakeOver;
+  final bool canUnpost;
   final bool canRetryReversal;
 
   const FinanceSourcedPermissions({
@@ -180,6 +181,7 @@ class FinanceSourcedPermissions {
     this.canPost = false,
     this.canReturnSource = false,
     this.canTakeOver = false,
+    this.canUnpost = false,
     this.canRetryReversal = false,
   });
 
@@ -190,6 +192,7 @@ class FinanceSourcedPermissions {
       canPost: fBool(j['canPost']),
       canReturnSource: fBool(j['canReturnSource']),
       canTakeOver: fBool(j['canTakeOver']),
+      canUnpost: fBool(j['canUnpost']),
       canRetryReversal: fBool(j['canRetryReversal']),
     );
   }

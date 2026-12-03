@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../../../../core/utils/file_download_helper.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../domain/repositories/i_correspondence_repository.dart';
@@ -339,12 +339,16 @@ class ArchiveDossierSheet extends StatelessWidget {
 
     try {
       final ticket = await repo.getAttachmentTicket(dossier.letterId, file.id, mode: 'preview');
-      final uri = Uri.tryParse(ticket.downloadUrl);
-      if (uri != null && await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } else {
+      if (!context.mounted) return;
+      if (ticket.downloadUrl.trim().isEmpty) {
         throw Exception('correspondence.archive.preview_link_failed'.tr());
       }
+      await InAppFileViewerScreen.open(
+        context,
+        fileName: file.fileName,
+        url: ticket.downloadUrl,
+        contentType: file.contentType,
+      );
     } catch (e) {
       messenger.showSnackBar(
         SnackBar(

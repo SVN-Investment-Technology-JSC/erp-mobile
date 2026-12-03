@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../../../models/hrm_attendance_models.dart';
 import '../../../../../services/hrm_attendance_service.dart';
 
@@ -74,61 +75,16 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
   }
 
   Future<void> _showRawEvents(HrmAttendanceDataRow row) async {
-    final events = await widget.attendanceService.getAttendanceEvents(
-      employeeId: row.employeeId,
-      workDate: row.workDate,
-    );
-    if (!mounted) return;
-    showModalBottomSheet<void>(
+    final canAdjust = HrmCapabilities.instance.can('hrm.attendance.adjust');
+    await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Lượt quẹt gốc · ${row.employeeName}',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 2),
-              Text('Ngày ${row.workDate}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-              const SizedBox(height: 12),
-              if (events.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Center(child: Text('Không có lượt quẹt gốc nào trong ngày.', style: TextStyle(color: Color(0xFF94A3B8)))),
-                )
-              else
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 280),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: events.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (_, i) {
-                      final ev = events[i];
-                      return ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.fingerprint_rounded, color: Color(0xFF2563EB), size: 20),
-                        title: Text(
-                          '${ev.eventKind} · ${_fmtHm(ev.occurredAt)}',
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                        ),
-                        subtitle: Text(
-                          '${ev.source ?? 'APP'}${ev.deviceId != null && ev.deviceId!.isNotEmpty ? ' · ${ev.deviceId}' : ''}',
-                          style: const TextStyle(fontSize: 11.5),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-            ],
-          ),
-        ),
+      builder: (_) => _AttendanceRawEventsSheet(
+        attendanceService: widget.attendanceService,
+        row: row,
+        canAdjust: canAdjust,
+        onAdjusted: _loadData,
       ),
     );
   }
@@ -273,6 +229,341 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
             },
           ),
       ],
+    );
+  }
+}
+
+class _AttendanceRawEventsSheet extends StatefulWidget {
+  final HrmAttendanceService attendanceService;
+  final HrmAttendanceDataRow row;
+  final bool canAdjust;
+  final VoidCallback onAdjusted;
+
+  const _AttendanceRawEventsSheet({
+    required this.attendanceService,
+    required this.row,
+    required this.canAdjust,
+    required this.onAdjusted,
+  });
+
+  @override
+  State<_AttendanceRawEventsSheet> createState() => _AttendanceRawEventsSheetState();
+}
+
+class _AttendanceRawEventsSheetState extends State<_AttendanceRawEventsSheet> {
+  bool _loading = true;
+  bool _submitting = false;
+  List<HrmAttendanceRawEvent> _events = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchEvents();
+  }
+
+  Future<void> _fetchEvents() async {
+    if (mounted) setState(() => _loading = true);
+    final list = await widget.attendanceService.getAttendanceEvents(
+      employeeId: widget.row.employeeId,
+      workDate: widget.row.workDate,
+    );
+    if (!mounted) return;
+    setState(() {
+      _events = list;
+      _loading = false;
+    });
+  }
+
+  String _fmtHm(String? iso) {
+    if (iso == null || iso.isEmpty) return '--:--';
+    final dt = DateTime.tryParse(iso);
+    if (dt == null) return iso.length >= 5 ? iso.substring(0, 5) : iso;
+    final local = (dt.isUtc || iso.endsWith('Z')) ? dt.toLocal() : dt;
+    return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _promptVoidEvent(HrmAttendanceRawEvent ev) async {
+    final reasonCtrl = TextEditingController();
+    String? err;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text('Huỷ lượt chấm ${_fmtHm(ev.occurredAt)}?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Lượt chấm sẽ được đánh dấu đã huỷ và lưu vào lịch sử điều chỉnh của HR; công trong ngày được tính lại.',
+                style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: reasonCtrl,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: 'Lý do điều chỉnh *',
+                  hintText: 'Ví dụ: quẹt nhầm 2 lần',
+                  errorText: err,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Quay lại')),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+              onPressed: () {
+                if (reasonCtrl.text.trim().length < 3) {
+                  setLocal(() => err = 'Nhập lý do điều chỉnh (ít nhất 3 ký tự).');
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
+              child: const Text('Huỷ lượt chấm'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final reason = reasonCtrl.text.trim();
+    reasonCtrl.dispose();
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _submitting = true);
+    final res = await widget.attendanceService.adjustAttendanceEvents(
+      employeeId: widget.row.employeeId,
+      workDate: widget.row.workDate,
+      reason: reason,
+      voidEventIds: [ev.id],
+    );
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (res['ok'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đã huỷ lượt chấm và lưu lịch sử điều chỉnh.'), backgroundColor: Color(0xFF059669)),
+      );
+      widget.onAdjusted();
+      await _fetchEvents();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res['message']?.toString() ?? 'Không huỷ được lượt chấm.'), backgroundColor: const Color(0xFFDC2626)),
+      );
+    }
+  }
+
+  Future<void> _promptAddPunch() async {
+    String kind = 'OUT';
+    TimeOfDay picked = const TimeOfDay(hour: 17, minute: 0);
+    final reasonCtrl = TextEditingController();
+    String? err;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text('Thêm giờ chấm · ${widget.row.workDate}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Giờ chấm thêm được lưu kèm lý do và người điều chỉnh; chấm công của ngày được tính lại.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: ChoiceChip(
+                      label: const Center(child: Text('Giờ vào (IN)')),
+                      selected: kind == 'IN',
+                      onSelected: (_) => setLocal(() => kind = 'IN'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ChoiceChip(
+                      label: const Center(child: Text('Giờ ra (OUT)')),
+                      selected: kind == 'OUT',
+                      onSelected: (_) => setLocal(() => kind = 'OUT'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.access_time_rounded, size: 18),
+                label: Text(
+                  'Giờ chấm: ${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')} (giờ VN)',
+                ),
+                onPressed: () async {
+                  final next = await showTimePicker(context: ctx, initialTime: picked);
+                  if (next != null) setLocal(() => picked = next);
+                },
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: reasonCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Lý do điều chỉnh *',
+                  hintText: 'Ví dụ: quên chấm ra, có xác nhận của quản lý',
+                  errorText: err,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Quay lại')),
+            FilledButton(
+              onPressed: () {
+                if (reasonCtrl.text.trim().length < 3) {
+                  setLocal(() => err = 'Nhập lý do điều chỉnh (ít nhất 3 ký tự).');
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
+              child: const Text('Lưu điều chỉnh'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final reason = reasonCtrl.text.trim();
+    reasonCtrl.dispose();
+    if (confirmed != true || !mounted) return;
+
+    final day = widget.row.workDate.length >= 10 ? widget.row.workDate.substring(0, 10) : widget.row.workDate;
+    final hh = picked.hour.toString().padLeft(2, '0');
+    final mm = picked.minute.toString().padLeft(2, '0');
+    final isoAt = '${day}T$hh:$mm:00+07:00';
+
+    setState(() => _submitting = true);
+    final res = await widget.attendanceService.adjustAttendanceEvents(
+      employeeId: widget.row.employeeId,
+      workDate: day,
+      reason: reason,
+      addPunches: [
+        {'kind': kind, 'at': isoAt},
+      ],
+    );
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (res['ok'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đã thêm giờ chấm và lưu lịch sử điều chỉnh.'), backgroundColor: Color(0xFF059669)),
+      );
+      widget.onAdjusted();
+      await _fetchEvents();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res['message']?.toString() ?? 'Không thêm được giờ chấm.'), backgroundColor: const Color(0xFFDC2626)),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Lượt quẹt gốc · ${widget.row.employeeName}',
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 2),
+                      Text('Ngày ${widget.row.workDate}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    ],
+                  ),
+                ),
+                if (widget.canAdjust)
+                  OutlinedButton.icon(
+                    onPressed: _submitting ? null : _promptAddPunch,
+                    icon: const Icon(Icons.add_rounded, size: 16),
+                    label: const Text('Thêm giờ chấm', style: TextStyle(fontSize: 12)),
+                  ),
+              ],
+            ),
+            if (_submitting) ...[
+              const SizedBox(height: 8),
+              const LinearProgressIndicator(minHeight: 2),
+            ],
+            const SizedBox(height: 12),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+              )
+            else if (_events.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: Center(child: Text('Không có lượt quẹt gốc nào trong ngày.', style: TextStyle(color: Color(0xFF94A3B8)))),
+              )
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 340),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: _events.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (_, i) {
+                    final ev = _events[i];
+                    final voided = (ev.voidedByCorrectionId ?? '').isNotEmpty;
+                    final voidLabel = ev.voidedReasonName == 'Điều chỉnh của HR'
+                        ? 'Đã huỷ bởi điều chỉnh của HR'
+                        : 'Đã huỷ bởi giải trình';
+                    return ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        Icons.fingerprint_rounded,
+                        color: voided ? const Color(0xFF94A3B8) : const Color(0xFF2563EB),
+                        size: 20,
+                      ),
+                      title: Text(
+                        '${ev.eventKind == 'OUT' ? 'Giờ ra' : 'Giờ vào'} · ${_fmtHm(ev.occurredAt)}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: voided ? const Color(0xFF94A3B8) : const Color(0xFF0F172A),
+                          decoration: voided ? TextDecoration.lineThrough : null,
+                        ),
+                      ),
+                      subtitle: Text(
+                        voided
+                            ? voidLabel
+                            : '${ev.source ?? 'APP'}${ev.deviceId != null && ev.deviceId!.isNotEmpty ? ' · ${ev.deviceId}' : ''}',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: voided ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+                        ),
+                      ),
+                      trailing: (!voided && widget.canAdjust)
+                          ? TextButton(
+                              onPressed: _submitting ? null : () => _promptVoidEvent(ev),
+                              style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
+                              child: const Text('Huỷ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            )
+                          : null,
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

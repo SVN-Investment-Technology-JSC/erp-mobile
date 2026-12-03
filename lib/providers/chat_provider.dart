@@ -12,6 +12,7 @@ class ChatProvider extends ChangeNotifier {
   List<ChatConversation> _conversations = [];
   List<ChatPerson> _people = [];
   Map<String, ChatPerson> _peopleById = {};
+  Map<String, String> _aliases = {};
   DateTime? _peopleLoadedAt;
   Future<void>? _peopleLoadingFuture;
   final Map<String, ChatMessagePageData> _threadCache = {};
@@ -27,6 +28,19 @@ class ChatProvider extends ChangeNotifier {
   PresenceSnapshot? get presence => _presence;
   int get unreadTotal => _unreadTotal;
   bool get isLoading => _isLoading;
+
+  /// Tên gợi nhớ người dùng đã đặt cho [userId] (chỉ mình thấy).
+  String? aliasOf(String? userId) {
+    if (userId == null || userId.isEmpty) return null;
+    return _aliases[userId.toLowerCase()];
+  }
+
+  /// Tên hiển thị ưu tiên tên gợi nhớ nếu có.
+  String displayNameOf(String? userId, String fallbackName) {
+    final alias = aliasOf(userId);
+    if (alias != null && alias.isNotEmpty) return alias;
+    return fallbackName;
+  }
 
   /// O(1) lookup for a person by userId (case-insensitive).
   ChatPerson? personById(String? userId) {
@@ -49,6 +63,7 @@ class ChatProvider extends ChangeNotifier {
     _conversations = [];
     _people = [];
     _peopleById = {};
+    _aliases = {};
     _peopleLoadedAt = null;
     _threadCache.clear();
     _presence = null;
@@ -64,6 +79,7 @@ class ChatProvider extends ChangeNotifier {
     unawaited(Future.wait([
       loadUnreadCount(),
       loadPeople(),
+      loadAliases(),
       loadConversations(),
       loadPresence(),
     ]));
@@ -80,22 +96,60 @@ class ChatProvider extends ChangeNotifier {
     );
   }
 
+  DateTime? _realtimeBatchStart;
+
+  /// Mốc lần TỰ đổi tuỳ chọn gần nhất: tín hiệu `prefs.changed` dội về trong ~3 giây thì bỏ qua (đã tải lại rồi).
+  DateTime? _lastSelfPrefsChange;
+
   void _onRealtimeChatChanged(Map<String, dynamic> data) {
+    final change = data['change']?.toString() ?? '';
+    // Tín hiệu delivered/read ở nhóm lớn đã gộp: không tải lại toàn bộ danh sách hội thoại.
+    if (change == 'delivered' || change == 'read') {
+      return;
+    }
+    if (change == 'prefs.changed') {
+      final last = _lastSelfPrefsChange;
+      if (last != null && DateTime.now().difference(last) < const Duration(seconds: 3)) return;
+    }
     final convId = data['conversationId']?.toString();
-    if (convId != null && convId.isNotEmpty) {
+    // Mục 4 & 7: `prefs.changed` chỉ tải lại danh sách + tên gợi nhớ + tổng chưa đọc, KHÔNG xoá cache luồng đang mở.
+    if (change != 'prefs.changed' && convId != null && convId.isNotEmpty) {
       _threadCache.remove(convId);
     }
+
+    final now = DateTime.now();
+    _realtimeBatchStart ??= now;
+    final elapsedMs = now.difference(_realtimeBatchStart!).inMilliseconds;
+    // Debounce ~300ms nhưng tối đa chờ 2 giây để không bị đói khi tin đến liên tục.
+    final delayMs = elapsedMs >= 2000 ? 0 : 300;
     _realtimeRefreshDebounce?.cancel();
-    _realtimeRefreshDebounce = Timer(const Duration(milliseconds: 250), () {
-      unawaited(loadUnreadCount(notify: false));
+    _realtimeRefreshDebounce = Timer(Duration(milliseconds: delayMs), () {
+      _realtimeBatchStart = null;
+      unawaited(loadUnreadCount());
       unawaited(loadConversations(silent: true));
+      if (change == 'prefs.changed') {
+        unawaited(loadAliases());
+      }
     });
+  }
+
+  /// Đánh dấu đã đọc tất cả hội thoại chat nội bộ (`POST /conversations/read-all`).
+  Future<int?> markAllRead() async {
+    final count = await _chatService.markAllRead();
+    if (count != null) {
+      await Future.wait([
+        loadUnreadCount(),
+        loadConversations(silent: true),
+      ]);
+    }
+    return count;
   }
 
   void _onRealtimeReconnected() {
     _threadCache.clear();
-    unawaited(loadUnreadCount(notify: false));
+    unawaited(loadUnreadCount());
     unawaited(loadConversations(silent: true));
+    unawaited(loadAliases());
     unawaited(loadPresence(silent: true));
   }
 
@@ -186,18 +240,19 @@ class ChatProvider extends ChangeNotifier {
     final items = await _chatService.getConversations();
     final changed = _conversationsChanged(_conversations, items);
     _conversations = items;
-    // Calculate unread sum if needed
-    int sum = 0;
-    for (final c in items) {
-      sum += c.unreadCount;
-    }
-    final prevUnread = _unreadTotal;
-    if (sum > 0 || _unreadTotal == 0) {
-      _unreadTotal = sum;
-    }
+    // Mục 1: KHÔNG tự cộng unreadCount ở client — luôn dùng `unreadTotal` từ server (`GET /chat/unread`)
+    // vì server đã cộng cuộc `markedUnread` là 1 và trừ các cuộc đang tắt thông báo (`muted`).
     final wasLoading = _isLoading;
     _isLoading = false;
-    if (!silent || wasLoading || changed || prevUnread != _unreadTotal) {
+    if (!silent || wasLoading || changed) {
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadAliases() async {
+    final map = await _chatService.getAliases();
+    if (!mapEquals(_aliases, map)) {
+      _aliases = map;
       notifyListeners();
     }
   }
@@ -209,11 +264,14 @@ class ChatProvider extends ChangeNotifier {
       final b = next[i];
       if (a.id != b.id ||
           a.unreadCount != b.unreadCount ||
+          a.markedUnread != b.markedUnread ||
+          a.pinnedAt != b.pinnedAt ||
+          a.muted != b.muted ||
+          a.mutedUntil != b.mutedUntil ||
           a.lastMessageAt != b.lastMessageAt ||
           a.lastMessage?.id != b.lastMessage?.id ||
           a.lastMessage?.isDeleted != b.lastMessage?.isDeleted ||
           a.title != b.title ||
-          a.muted != b.muted ||
           a.avatarVersion != b.avatarVersion ||
           a.memberCount != b.memberCount) {
         return true;
@@ -252,11 +310,68 @@ class ChatProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Tắt/bật thông báo cho cuộc trò chuyện (gọi API thực tế)
-  Future<bool> setMuted(String conversationId, bool muted) async {
-    final ok = await _chatService.setMuted(conversationId, muted);
+  /// Cập nhật tuỳ chọn hội thoại (ghim, tắt thông báo có thời hạn, đánh dấu chưa đọc, ẩn)
+  Future<bool> updateConversationPrefs(
+    String conversationId, {
+    bool? pinned,
+    bool? muted,
+    String? mutedUntil,
+    bool clearMutedUntil = false,
+    bool? markedUnread,
+    bool? hidden,
+  }) async {
+    final ok = await _chatService.updateConversationPrefs(
+      conversationId,
+      pinned: pinned,
+      muted: muted,
+      mutedUntil: mutedUntil,
+      clearMutedUntil: clearMutedUntil,
+      markedUnread: markedUnread,
+      hidden: hidden,
+    );
     if (ok) {
-      await loadConversations(silent: true);
+      _lastSelfPrefsChange = DateTime.now();
+      await Future.wait([
+        loadConversations(silent: true),
+        loadUnreadCount(),
+      ]);
+    }
+    return ok;
+  }
+
+  /// Tắt/bật thông báo cho cuộc trò chuyện (gọi API thực tế, hỗ trợ hạn mutedUntil)
+  Future<bool> setMuted(String conversationId, bool muted, {String? mutedUntil}) =>
+      updateConversationPrefs(
+        conversationId,
+        muted: muted,
+        mutedUntil: muted ? mutedUntil : null,
+        clearMutedUntil: !muted,
+      );
+
+  /// Xoá hội thoại phía mình (POST /conversations/:id/delete)
+  Future<bool> deleteConversation(String conversationId) async {
+    final ok = await _chatService.deleteConversation(conversationId);
+    if (ok) {
+      _threadCache.remove(conversationId);
+      await Future.wait([
+        loadConversations(silent: true),
+        loadUnreadCount(),
+      ]);
+    }
+    return ok;
+  }
+
+  /// Đặt/xoá tên gợi nhớ cho người dùng (tối đa 60 ký tự)
+  Future<bool> setAlias(String userId, String? alias) async {
+    final ok = await _chatService.setAlias(userId, alias);
+    if (ok) {
+      final trimmed = alias?.trim();
+      if (trimmed == null || trimmed.isEmpty) {
+        _aliases.remove(userId.toLowerCase());
+      } else {
+        _aliases[userId.toLowerCase()] = trimmed;
+      }
+      notifyListeners();
     }
     return ok;
   }
@@ -266,7 +381,10 @@ class ChatProvider extends ChangeNotifier {
     final ok = await _chatService.clearHistory(conversationId);
     if (ok) {
       _threadCache.remove(conversationId);
-      await loadConversations(silent: true);
+      await Future.wait([
+        loadConversations(silent: true),
+        loadUnreadCount(),
+      ]);
     }
     return ok;
   }

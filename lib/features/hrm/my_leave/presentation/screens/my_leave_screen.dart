@@ -259,9 +259,9 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                 Expanded(
                   child: _kpiCard(
                     'Còn lại',
-                    formatViDecimal(summary.remaining),
-                    const Color(0xFF059669),
-                    subtitle: 'Dùng ngay được ${formatViDecimal(summary.available)} ngày',
+                    formatViDecimal(summary.remaining < 0 ? 0 : summary.remaining),
+                    summary.remaining > 0 ? const Color(0xFF059669) : const Color(0xFF64748B),
+                    subtitle: 'Dùng ngay được ${formatViDecimal(summary.available < 0 ? 0 : summary.available)} ngày',
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -327,8 +327,8 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                           Expanded(
                             child: _miniMetric(
                               'Còn lại',
-                              formatLeaveDuration(b.remaining, b.unit),
-                              valueColor: const Color(0xFF059669),
+                              formatLeaveDuration(b.remaining < 0 ? 0 : b.remaining, b.unit),
+                              valueColor: b.remaining > 0 ? const Color(0xFF059669) : const Color(0xFF64748B),
                             ),
                           ),
                         ],

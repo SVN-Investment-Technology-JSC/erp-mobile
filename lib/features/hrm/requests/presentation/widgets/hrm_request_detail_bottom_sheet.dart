@@ -762,12 +762,12 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
               ),
             const SizedBox(height: 18),
 
-              // Bottom Action Area matching Web (chỉ hiện khi user có quyền phê duyệt đơn)
-              if (isPending &&
-                  HrmCapabilities.instance.canAny(const [
-                    'hrm.request.approve',
-                    'hrm.request.approve.all',
-                  ])) ...[
+              // Bottom Action Area matching Web (chỉ hiện khi user có quyền phê duyệt đơn & đúng QLTT nếu có)
+              if (_request.canCurrentUserApprove(
+                currentUserId: HrmCapabilities.instance.userId,
+                hasApproveAll: HrmCapabilities.instance.can('hrm.request.approve.all'),
+                hasApprove: HrmCapabilities.instance.can('hrm.request.approve'),
+              )) ...[
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton.icon(

@@ -11,6 +11,7 @@ import '../../utils/user_resolver.dart';
 import '../../widgets/avatar_crop_screen.dart';
 import '../../widgets/user_avatar.dart';
 import 'chat_attachment_widgets.dart';
+import 'chat_reminders_sheet.dart';
 import 'chat_shared_media_screen.dart';
 
 /// Màn hình Thông tin hội thoại phong cách Messenger (toàn màn hình, card nhóm gọn gàng).
@@ -56,6 +57,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
   ChatConversation? _conv;
 
   bool get _isGroup => (_conv?.kind ?? 'group') == 'group';
+  bool get _canEditMeta => _isGroup || (_conv?.kind == 'company' && (_conv?.canManage ?? false));
 
   @override
   void initState() {
@@ -101,12 +103,16 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
     if (ok) {
       setState(() => _title = newTitle);
       widget.onRenamed(newTitle);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Đã đổi tên nhóm thành "$newTitle"'), behavior: SnackBarBehavior.floating),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Đã đổi tên nhóm thành "$newTitle"'), behavior: SnackBarBehavior.floating));
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Không thể đổi tên nhóm'), backgroundColor: Colors.redAccent, behavior: SnackBarBehavior.floating),
+        const SnackBar(
+          content: Text('Không thể đổi tên nhóm'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
       );
     }
   }
@@ -177,9 +183,9 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _isMutating = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Lỗi chọn ảnh: $e'), behavior: SnackBarBehavior.floating),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Lỗi chọn ảnh: $e'), behavior: SnackBarBehavior.floating));
       }
     }
   }
@@ -199,7 +205,11 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Không thể đặt ảnh đại diện nhóm'), backgroundColor: Colors.redAccent, behavior: SnackBarBehavior.floating),
+        const SnackBar(
+          content: Text('Không thể đặt ảnh đại diện nhóm'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
       );
     }
   }
@@ -214,9 +224,9 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
     });
     if (updated != null) {
       widget.onConversationUpdated?.call(updated);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã gỡ ảnh đại diện nhóm'), behavior: SnackBarBehavior.floating),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Đã gỡ ảnh đại diện nhóm'), behavior: SnackBarBehavior.floating));
     }
   }
 
@@ -261,7 +271,11 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Không thể thêm thành viên'), backgroundColor: Colors.redAccent, behavior: SnackBarBehavior.floating),
+        const SnackBar(
+          content: Text('Không thể thêm thành viên'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
       );
     }
   }
@@ -290,12 +304,16 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
     if (ok) {
       setState(() => _memberIds.removeWhere((id) => id.toLowerCase() == userId.toLowerCase()));
       widget.onMembersChanged();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Đã xóa $displayName khỏi nhóm'), behavior: SnackBarBehavior.floating),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Đã xóa $displayName khỏi nhóm'), behavior: SnackBarBehavior.floating));
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Không thể xóa thành viên'), backgroundColor: Colors.redAccent, behavior: SnackBarBehavior.floating),
+        const SnackBar(
+          content: Text('Không thể xóa thành viên'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
       );
     }
   }
@@ -324,7 +342,10 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                   await _openAddMembersDialog(chatProvider);
                   if (mounted) setState(() {});
                 },
-                child: const Text('Thêm', style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF2563EB))),
+                child: const Text(
+                  'Thêm',
+                  style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                ),
               ),
             ],
             bottom: PreferredSize(
@@ -387,7 +408,9 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Xóa lịch sử trò chuyện?'),
-        content: const Text('Toàn bộ tin nhắn trước thời điểm này sẽ bị ẩn khỏi thiết bị của bạn. Người khác vẫn xem được bình thường.'),
+        content: const Text(
+          'Toàn bộ tin nhắn trước thời điểm này sẽ bị ẩn khỏi thiết bị của bạn. Người khác vẫn xem được bình thường.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
           ElevatedButton(
@@ -408,7 +431,11 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
       widget.onHistoryCleared?.call();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Không thể xóa lịch sử trò chuyện'), backgroundColor: Colors.redAccent, behavior: SnackBarBehavior.floating),
+        const SnackBar(
+          content: Text('Không thể xóa lịch sử trò chuyện'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
       );
     }
   }
@@ -439,7 +466,11 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
       widget.onLeftGroup();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Không thể rời nhóm'), backgroundColor: Colors.redAccent, behavior: SnackBarBehavior.floating),
+        const SnackBar(
+          content: Text('Không thể rời nhóm'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
       );
     }
   }
@@ -449,9 +480,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
     final chatProvider = context.watch<ChatProvider>();
     final subtitle = _isGroup
         ? '${_memberIds.length} thành viên'
-        : (_conv?.kind == 'company'
-            ? 'Kênh toàn công ty'
-            : (chatProvider.personById(_conv?.peerUserId)?.email ?? ''));
+        : (_conv?.kind == 'company' ? 'Kênh toàn công ty' : (chatProvider.personById(_conv?.peerUserId)?.email ?? ''));
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FA),
@@ -471,7 +500,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
           children: [
             // Hero Avatar + Title (Messenger style, tap avatar để đổi ảnh nhóm)
             GestureDetector(
-              onTap: (_isGroup && !_isMutating) ? () => _pickAndChangeGroupAvatar(chatProvider) : null,
+              onTap: (_canEditMeta && !_isMutating) ? () => _pickAndChangeGroupAvatar(chatProvider) : null,
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -488,7 +517,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                       alignment: Alignment.center,
                       child: const Icon(Icons.groups_rounded, color: Colors.white, size: 40),
                     ),
-                  if (_isGroup)
+                  if (_canEditMeta)
                     Positioned(
                       right: -2,
                       bottom: -2,
@@ -500,7 +529,11 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                           shape: BoxShape.circle,
                           border: Border.all(color: const Color(0xFFE2E8F0)),
                           boxShadow: [
-                            BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 4, offset: const Offset(0, 1)),
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.08),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1),
+                            ),
                           ],
                         ),
                         child: const Icon(Icons.camera_alt_rounded, size: 15, color: Color(0xFF0F172A)),
@@ -521,8 +554,8 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
             ],
             const SizedBox(height: 18),
 
-            // Quick Action Circular Buttons Row (chỉ giữ Đổi tên & Thêm người cho nhóm)
-            if (_isGroup) ...[
+            // Quick Action Circular Buttons Row
+            if (_canEditMeta) ...[
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -531,12 +564,14 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                     label: 'Đổi tên',
                     onTap: _isMutating ? null : _openRenameDialog,
                   ),
-                  const SizedBox(width: 24),
-                  _quickActionCircle(
-                    icon: Icons.person_add_alt_1_outlined,
-                    label: 'Thêm người',
-                    onTap: _isMutating ? null : () => _openAddMembersDialog(chatProvider),
-                  ),
+                  if (_isGroup) ...[
+                    const SizedBox(width: 24),
+                    _quickActionCircle(
+                      icon: Icons.person_add_alt_1_outlined,
+                      label: 'Thêm người',
+                      onTap: _isMutating ? null : () => _openAddMembersDialog(chatProvider),
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 24),
@@ -558,6 +593,11 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                   trailingText: '${_memberIds.length}',
                   onTap: () => _openMembersScreen(chatProvider),
                 ),
+              _menuTile(
+                icon: Icons.alarm_rounded,
+                title: 'Nhắc hẹn',
+                onTap: () => showChatRemindersSheet(context, conversationId: widget.conversationId),
+              ),
             ]),
 
             const SizedBox(height: 18),
@@ -589,16 +629,16 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                   ],
                 ),
               ),
-              if (_isGroup)
+              if (_canEditMeta)
                 _menuTile(
                   icon: Icons.photo_camera_outlined,
-                  title: 'Đổi ảnh đại diện nhóm',
+                  title: _isGroup ? 'Đổi ảnh đại diện nhóm' : 'Đổi ảnh đại diện kênh',
                   onTap: _isMutating ? null : () => _pickAndChangeGroupAvatar(chatProvider),
                 ),
-              if (_isGroup)
+              if (_canEditMeta)
                 _menuTile(
                   icon: Icons.drive_file_rename_outline_rounded,
-                  title: 'Đổi tên nhóm',
+                  title: _isGroup ? 'Đổi tên nhóm' : 'Đổi tên kênh chung',
                   onTap: _isMutating ? null : _openRenameDialog,
                 ),
               if (_isGroup)
@@ -607,10 +647,10 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                   title: 'Thêm thành viên',
                   onTap: _isMutating ? null : () => _openAddMembersDialog(chatProvider),
                 ),
-              if (_isGroup && _conv?.avatarVersion != null)
+              if (_canEditMeta && _conv?.avatarVersion != null)
                 _menuTile(
                   icon: Icons.hide_image_outlined,
-                  title: 'Gỡ ảnh đại diện nhóm',
+                  title: _isGroup ? 'Gỡ ảnh đại diện nhóm' : 'Gỡ ảnh đại diện kênh',
                   onTap: _isMutating ? null : () => _handleRemoveGroupAvatar(chatProvider),
                 ),
             ]),
@@ -663,11 +703,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                 BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 6, offset: const Offset(0, 2)),
               ],
             ),
-            child: Icon(
-              icon,
-              size: 21,
-              color: isActive ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
-            ),
+            child: Icon(icon, size: 21, color: isActive ? const Color(0xFF2563EB) : const Color(0xFF0F172A)),
           ),
           const SizedBox(height: 6),
           Text(
@@ -697,9 +733,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.025), blurRadius: 8, offset: const Offset(0, 2)),
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.025), blurRadius: 8, offset: const Offset(0, 2))],
       ),
       child: Column(
         children: [
@@ -825,8 +859,8 @@ class _AddMembersDialogState extends State<_AddMembersDialog> {
     final filtered = q.isEmpty
         ? widget.people
         : widget.people
-            .where((p) => p.fullName.toLowerCase().contains(q) || p.email.toLowerCase().contains(q))
-            .toList(growable: false);
+              .where((p) => p.fullName.toLowerCase().contains(q) || p.email.toLowerCase().contains(q))
+              .toList(growable: false);
 
     final allSelected = filtered.isNotEmpty && filtered.every((p) => _selectedIds.contains(p.id));
 

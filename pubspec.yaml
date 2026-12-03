@@ -41,6 +41,8 @@ dependencies:
   dio: ^5.8.0+1
   file_picker: ^13.3.0
   excel: any
+  archive: ^3.6.1
+  xml: ^6.6.1
   intl: ^0.20.2
   flutter_screenutil: ^5.9.3
   path_provider: any

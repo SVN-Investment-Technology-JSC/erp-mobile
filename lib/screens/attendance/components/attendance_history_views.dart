@@ -785,14 +785,31 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                       child: Container(
                         width: 44,
                         height: 52,
-                        alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: isSunday ? const Color(0xFFFFF7ED).withValues(alpha: 0.3) : Colors.white,
                           border: const Border(
                             right: BorderSide(color: Color(0xFFE2E8F0)),
                           ),
                         ),
-                        child: _buildMatrixCellBadgeForBoard(boardCell, record),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            _buildMatrixCellBadgeForBoard(boardCell, record),
+                            if (boardCell?.rawBoardDay?.requests.any((r) => r.status == 'PENDING') ?? false)
+                              Positioned(
+                                top: 6,
+                                right: 5,
+                                child: Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFEF4444),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     );
                   }),
@@ -805,9 +822,104 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
     );
   }
 
+  String _fmtWorkUnits(double v) {
+    final r = (v * 100).round() / 100.0;
+    if (r == r.truncateToDouble()) return '${r.toInt()}';
+    return r.toString().replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
+  }
+
   // Matrix Cell Badge Helper for TimesheetCell or fallback to AttendanceRecord
   Widget _buildMatrixCellBadgeForBoard(TimesheetCell? cell, AttendanceRecord? record) {
     if (cell != null) {
+      final rawDay = cell.rawBoardDay;
+      final kind = (rawDay?.kind ?? '').toUpperCase();
+      final status = cell.status.toUpperCase();
+      final isFutureOrNoSched = status == 'FUTURE' || status == 'NO_SCHEDULE';
+
+      if (isFutureOrNoSched) {
+        final remoteLabel = rawDay?.remoteBadgeLabel;
+        if (remoteLabel != null) {
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE0F2FE),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: const Color(0xFFBAE6FD)),
+            ),
+            child: Text(
+              remoteLabel,
+              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
+            ),
+          );
+        }
+        if (kind == 'HOLIDAY' || status == 'HOLIDAY') {
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: const Text(
+              'L',
+              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+            ),
+          );
+        }
+        if (cell.shiftCode.trim().isNotEmpty) {
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              cell.shiftCode.trim(),
+              style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+            ),
+          );
+        }
+        if (kind == 'OFF') {
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              'attendance.matrix.code_off'.tr(),
+              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8)),
+            ),
+          );
+        }
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            'attendance.matrix.code_none'.tr(),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8)),
+          ),
+        );
+      }
+
+      if (status == 'HOLIDAY' || (kind == 'HOLIDAY' && cell.workUnits <= 0)) {
+        final label = status == 'HOLIDAY' && cell.workUnits > 0 ? '${_fmtWorkUnits(cell.workUnits)}L' : 'L';
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+          decoration: BoxDecoration(
+            color: const Color(0xFFECFDF5),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: const Color(0xFFA7F3D0)),
+          ),
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+          ),
+        );
+      }
+
       if (cell.isLeave) {
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
@@ -822,8 +934,8 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
           ),
         );
       }
-      final remoteLabel = cell.rawBoardDay?.remoteBadgeLabel;
-      if (remoteLabel != null && !cell.status.contains('TRIP') && cell.status != 'HOLIDAY') {
+      final remoteLabel = rawDay?.remoteBadgeLabel;
+      if (remoteLabel != null && !status.contains('TRIP') && status != 'HOLIDAY') {
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
           decoration: BoxDecoration(
@@ -834,6 +946,41 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
           child: Text(
             remoteLabel,
             style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
+          ),
+        );
+      }
+      if (cell.isAbnormal || status == 'ABSENT' || status == 'ABNORMAL') {
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFEE2E2),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: const Color(0xFFFECACA)),
+          ),
+          child: Text(
+            'attendance.matrix.code_abnormal'.tr(),
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+          ),
+        );
+      }
+      if (cell.workUnits > 0 || (cell.firstIn != null && cell.firstIn!.isNotEmpty)) {
+        final cap = (rawDay?.scheduledMinutes ?? 0) > 0 && (rawDay?.scheduledMinutes ?? 0) <= 270 ? 0.5 : 1.0;
+        final isDeficitOrLate = cell.isLate || (cell.workUnits > 0 && cell.workUnits < cap - 0.005);
+        final unitsText = cell.workUnits > 0 ? _fmtWorkUnits(cell.workUnits) : 'attendance.matrix.code_present'.tr();
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+          decoration: BoxDecoration(
+            color: isDeficitOrLate ? const Color(0xFFFEE2E2) : const Color(0xFFECFDF5),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: isDeficitOrLate ? const Color(0xFFFECACA) : const Color(0xFFA7F3D0)),
+          ),
+          child: Text(
+            unitsText,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.bold,
+              color: isDeficitOrLate ? const Color(0xFFDC2626) : const Color(0xFF059669),
+            ),
           ),
         );
       }
@@ -851,35 +998,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
           ),
         );
       }
-      if (cell.isAbnormal || cell.status == 'ABSENT' || cell.status == 'ABNORMAL') {
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFEE2E2),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: const Color(0xFFFECACA)),
-          ),
-          child: Text(
-            'attendance.matrix.code_abnormal'.tr(),
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
-          ),
-        );
-      }
-      if (cell.workUnits > 0 || (cell.firstIn != null && cell.firstIn!.isNotEmpty)) {
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          decoration: BoxDecoration(
-            color: const Color(0xFFECFDF5),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: const Color(0xFFA7F3D0)),
-          ),
-          child: Text(
-            cell.workUnits == 1.0 ? 'attendance.matrix.code_present'.tr() : (cell.workUnits > 0 ? '${cell.workUnits}' : 'attendance.matrix.code_present'.tr()),
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
-          ),
-        );
-      }
-      if (cell.status == 'OFF') {
+      if (status == 'OFF' || kind == 'OFF') {
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
           decoration: BoxDecoration(
@@ -889,19 +1008,6 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
           child: Text(
             'attendance.matrix.code_off'.tr(),
             style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8)),
-          ),
-        );
-      }
-      if (cell.status == 'FUTURE' || cell.status == 'NO_SCHEDULE') {
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Text(
-            'attendance.matrix.code_none'.tr(),
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8)),
           ),
         );
       }
@@ -1036,12 +1142,16 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _buildLegendChip('attendance.matrix.code_present'.tr(), 'attendance.matrix.legend_present'.tr(), const Color(0xFFECFDF5), const Color(0xFF059669), const Color(0xFFA7F3D0)),
-              _buildLegendChip('attendance.matrix.code_late'.tr(), 'attendance.matrix.legend_late'.tr(), const Color(0xFFFEF3C7), const Color(0xFFD97706), const Color(0xFFFDE68A)),
-              _buildLegendChip('attendance.matrix.code_abnormal'.tr(), 'attendance.matrix.legend_abnormal'.tr(), const Color(0xFFFEE2E2), const Color(0xFFDC2626), const Color(0xFFFECACA)),
-              _buildLegendChip('attendance.matrix.code_leave'.tr(), 'attendance.matrix.legend_leave'.tr(), const Color(0xFFF3E8FF), const Color(0xFF7C3AED), const Color(0xFFDDD6FE)),
-              _buildLegendChip('attendance.matrix.code_off'.tr(), 'attendance.matrix.legend_off'.tr(), const Color(0xFFF1F5F9), const Color(0xFF475569), const Color(0xFFCBD5E1)),
-              _buildLegendChip('attendance.matrix.code_none'.tr(), 'attendance.matrix.legend_none'.tr(), const Color(0xFFF8FAFC), const Color(0xFF94A3B8), const Color(0xFFE2E8F0)),
+              _buildLegendChip('1', 'Công chuẩn', const Color(0xFFECFDF5), const Color(0xFF059669), const Color(0xFFA7F3D0)),
+              _buildLegendChip('1P', 'Nghỉ có lương', const Color(0xFFECFDF5), const Color(0xFF059669), const Color(0xFFA7F3D0)),
+              _buildLegendChip('1L', 'Ngày lễ', const Color(0xFFECFDF5), const Color(0xFF059669), const Color(0xFFA7F3D0)),
+              _buildLegendChip('1CT', 'Công tác', const Color(0xFFECFDF5), const Color(0xFF059669), const Color(0xFFA7F3D0)),
+              _buildLegendChip('0.49', 'Đi trễ / về sớm / thiếu công', const Color(0xFFFEE2E2), const Color(0xFFDC2626), const Color(0xFFFECACA)),
+              _buildLegendChip('0', 'Thiếu dữ liệu chấm công', const Color(0xFFFEE2E2), const Color(0xFFDC2626), const Color(0xFFFECACA)),
+              _buildLegendChip('ON', 'Làm việc từ xa cả ngày', const Color(0xFFE0F2FE), const Color(0xFF0284C7), const Color(0xFFBAE6FD)),
+              _buildLegendChip('ON/2', 'Nửa ngày làm việc từ xa', const Color(0xFFE0F2FE), const Color(0xFF0284C7), const Color(0xFFBAE6FD)),
+              _buildLegendChip('•', 'Có đơn chờ duyệt', const Color(0xFFFEF2F2), const Color(0xFFEF4444), const Color(0xFFFECACA)),
+              _buildLegendChip('OFF', 'Ngày nghỉ', const Color(0xFFF1F5F9), const Color(0xFF475569), const Color(0xFFCBD5E1)),
             ],
           ),
         ],
@@ -1289,116 +1399,136 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
         ],
         const SizedBox(height: 14),
 
-        // List of days with records
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'attendance.detail.recorded_days_title'.tr(),
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                  ),
-                  Text(
-                    'attendance.detail.days_count'.tr(args: {'count': boardCellMap.isNotEmpty ? boardCellMap.length : dayRecordMap.length}),
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (boardCellMap.isEmpty && dayRecordMap.isEmpty)
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text('attendance.detail.no_data_month'.tr(), style: const TextStyle(color: Color(0xFF94A3B8))),
-                  ),
-                )
-              else
-                ...List.generate(daysInMonth, (index) {
-                  final day = daysInMonth - index;
-                  final r = dayRecordMap[day];
-                  final cell = boardCellMap[day];
+        // List of days with records (chỉ gồm ngày đã chấm công / có công thực tế / nghỉ phép đã duyệt, không đưa ngày tương lai hoặc đơn chưa duyệt)
+        Builder(builder: (context) {
+          final activeDays = <int>[];
+          for (var index = 0; index < daysInMonth; index++) {
+            final day = daysInMonth - index;
+            final r = dayRecordMap[day];
+            final cell = boardCellMap[day];
+            final rawStatus = (cell?.status ?? '').toUpperCase();
+            final isFuture = rawStatus == 'FUTURE' || rawStatus == 'NO_SCHEDULE';
+            final hasPunch = (cell?.firstIn != null && cell!.firstIn!.isNotEmpty) ||
+                (r?.firstCheckInAt != null && r!.firstCheckInAt!.isNotEmpty);
+            final hasApprovedLeave = cell != null &&
+                cell.isLeave &&
+                !isFuture &&
+                (rawStatus == 'ANNUAL_LEAVE' ||
+                    rawStatus == 'PAID_LEAVE' ||
+                    rawStatus == 'UNPAID_LEAVE' ||
+                    rawStatus == 'TRIP' ||
+                    rawStatus == 'LEAVE');
+            final hasActivity = hasPunch ||
+                hasApprovedLeave ||
+                (cell != null && !isFuture && (cell.workUnits > 0 || cell.isLate || cell.isAbnormal));
+            if (hasActivity) activeDays.add(day);
+          }
 
-                  // Only render if cell or record has meaningful activity
-                  final hasActivity = (cell != null &&
-                          (cell.workUnits > 0 ||
-                              cell.isLate ||
-                              cell.isLeave ||
-                              cell.isAbnormal ||
-                              (cell.firstIn != null && cell.firstIn!.isNotEmpty))) ||
-                      (r != null);
+          return Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'attendance.detail.recorded_days_title'.tr(),
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    ),
+                    Text(
+                      'attendance.detail.days_count'.tr(args: {'count': activeDays.length}),
+                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (activeDays.isEmpty)
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text('attendance.detail.no_data_month'.tr(), style: const TextStyle(color: Color(0xFF94A3B8))),
+                    ),
+                  )
+                else
+                  ...activeDays.map((day) {
+                    final r = dayRecordMap[day];
+                    final cell = boardCellMap[day];
+                    final dateStr = '$year-${month.toString().padLeft(2, '0')}-${day.toString().padLeft(2, '0')}';
+                    final weekday = DateTime(year, month, day).weekday;
+                    final weekdayShort = ['attendance.weekday_short.mon'.tr(), 'attendance.weekday_short.tue'.tr(), 'attendance.weekday_short.wed'.tr(), 'attendance.weekday_short.thu'.tr(), 'attendance.weekday_short.fri'.tr(), 'attendance.weekday_short.sat'.tr(), 'attendance.weekday_short.sun'.tr()][weekday - 1];
 
-                  if (!hasActivity) return const SizedBox.shrink();
+                    final inTime = cell?.firstIn?.isNotEmpty == true ? cell!.firstIn! : _formatTime(r?.firstCheckInAt);
+                    final outTime = cell?.lastOut?.isNotEmpty == true ? cell!.lastOut! : _formatTime(r?.lastCheckOutAt);
+                    final hasTime = (inTime != '--:--' && inTime.isNotEmpty) || (outTime != '--:--' && outTime.isNotEmpty);
+                    final isLeaveOnly = !hasTime && (cell?.isLeave == true);
 
-                  final dateStr = '$year-${month.toString().padLeft(2, '0')}-${day.toString().padLeft(2, '0')}';
-                  final weekday = DateTime(year, month, day).weekday;
-                  final weekdayShort = ['attendance.weekday_short.mon'.tr(), 'attendance.weekday_short.tue'.tr(), 'attendance.weekday_short.wed'.tr(), 'attendance.weekday_short.thu'.tr(), 'attendance.weekday_short.fri'.tr(), 'attendance.weekday_short.sat'.tr(), 'attendance.weekday_short.sun'.tr()][weekday - 1];
-
-                  final inTime = cell?.firstIn?.isNotEmpty == true ? cell!.firstIn! : _formatTime(r?.firstCheckInAt);
-                  final outTime = cell?.lastOut?.isNotEmpty == true ? cell!.lastOut! : _formatTime(r?.lastCheckOutAt);
-
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: InkWell(
-                      onTap: () => widget.onDaySelected(day, dateStr, r, cell, weekdayShort),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: Row(
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '$weekdayShort, ${_formatDate(dateStr)}',
-                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                                ),
-                                if (cell?.shiftName.isNotEmpty == true)
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: InkWell(
+                        onTap: () => widget.onDaySelected(day, dateStr, r, cell, weekdayShort),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Row(
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
                                   Text(
-                                    cell!.shiftName,
-                                    style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                                    '$weekdayShort, ${_formatDate(dateStr)}',
+                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                                   ),
-                              ],
-                            ),
-                            const Spacer(),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  'attendance.detail.in_out'.tr(args: {'in': inTime, 'out': outTime}),
-                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-                                ),
-                                if (cell != null && cell.workUnits > 0)
-                                  Text(
-                                    'attendance.detail.work_units'.tr(args: {'count': cell.workUnits}),
-                                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(width: 8),
-                            _buildMatrixCellBadgeForBoard(cell, r),
-                          ],
+                                  if (cell?.shiftName.isNotEmpty == true)
+                                    Text(
+                                      cell!.shiftName,
+                                      style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                                    ),
+                                ],
+                              ),
+                              const Spacer(),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  if (isLeaveOnly)
+                                    const Text(
+                                      'Nghỉ phép (đã duyệt)',
+                                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF7C3AED)),
+                                    )
+                                  else
+                                    Text(
+                                      'attendance.detail.in_out'.tr(args: {'in': inTime, 'out': outTime}),
+                                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                    ),
+                                  if (cell != null && cell.workUnits > 0 && !isLeaveOnly)
+                                    Text(
+                                      'attendance.detail.work_units'.tr(args: {'count': cell.workUnits}),
+                                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(width: 8),
+                              _buildMatrixCellBadgeForBoard(cell, r),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                }),
-            ],
-          ),
-        ),
+                    );
+                  }),
+              ],
+            ),
+          );
+        }),
       ],
     );
   }

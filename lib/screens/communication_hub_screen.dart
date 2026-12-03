@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../features/workspace/data/datasources/workspace_chat_inbox_api.dart';
 import '../providers/chat_provider.dart';
 import 'chat/chat_internal_view.dart';
-import 'assistant_chat_screen.dart';
+import 'chat/workspace_chat_inbox_view.dart';
 
 class CommunicationHubScreen extends StatefulWidget {
   final int initialIndex;
+  final String? initialWorkChatId;
 
   const CommunicationHubScreen({
     super.key,
     this.initialIndex = 0,
+    this.initialWorkChatId,
   });
 
   @override
@@ -18,6 +21,7 @@ class CommunicationHubScreen extends StatefulWidget {
 
 class _CommunicationHubScreenState extends State<CommunicationHubScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  int _workspaceInboxUnread = 0;
 
   @override
   void initState() {
@@ -25,11 +29,16 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Si
     _tabController = TabController(
       length: 2,
       vsync: this,
-      initialIndex: widget.initialIndex,
+      initialIndex: widget.initialIndex.clamp(0, 1),
     );
     _tabController.addListener(() {
       if (_tabController.indexIsChanging) {
         setState(() {});
+      }
+    });
+    WorkspaceChatInboxApi().loadUnread().then((res) {
+      if (mounted && res.data != null) {
+        setState(() => _workspaceInboxUnread = res.data!.total);
       }
     });
   }
@@ -126,9 +135,9 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Si
                     children: [
                       const Icon(Icons.chat_bubble_outline_rounded, size: 16),
                       const SizedBox(width: 6),
-                      const Text('Chat nội bộ'),
+                      const Text('Nội bộ', style: TextStyle(fontSize: 12.5)),
                       if (unreadTotal > 0) ...[
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 5),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                           decoration: BoxDecoration(
@@ -149,14 +158,33 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Si
                     ],
                   ),
                 ),
-                const Tab(
+                Tab(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.auto_awesome, size: 16, color: Color(0xFF6366F1)),
-                      SizedBox(width: 6),
-                      Text('Trợ lý AI'),
+                      const Icon(Icons.work_outline_rounded, size: 16),
+                      const SizedBox(width: 6),
+                      const Text('Công việc', style: TextStyle(fontSize: 13)),
+                      if (_workspaceInboxUnread > 0) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            color: Colors.redAccent,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            _workspaceInboxUnread > 99 ? '99+' : '$_workspaceInboxUnread',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              height: 1.1,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -167,9 +195,16 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Si
       ),
       body: TabBarView(
         controller: _tabController,
-        children: const [
-          ChatInternalView(),
-          AssistantChatScreen(isEmbeddedInTab: true),
+        children: [
+          const ChatInternalView(),
+          WorkspaceChatInboxView(
+            initialWorkChatId: widget.initialWorkChatId,
+            onUnreadChanged: (n) {
+              if (mounted && _workspaceInboxUnread != n) {
+                setState(() => _workspaceInboxUnread = n);
+              }
+            },
+          ),
         ],
       ),
     );

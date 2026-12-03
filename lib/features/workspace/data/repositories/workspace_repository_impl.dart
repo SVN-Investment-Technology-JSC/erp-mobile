@@ -291,9 +291,115 @@ class WorkspaceRepositoryImpl with _WorkspaceChatReportsRepository implements IW
   }
 
   @override
-  Future<Map<String, dynamic>> getMyWork({Map<String, String>? customerMap}) async {
+  Future<Map<String, dynamic>> getMyWork({Map<String, String>? customerMap, String? focus}) async {
+    // 1. Ưu tiên dùng 3 route mới hỗ trợ `focus = open | overdue | completed_week` (1:1 Web)
     try {
-      final raw = await _remoteDataSource.getMyWorkRaw();
+      final overviewRaw = await _remoteDataSource.getMyWorkOverviewRaw(focus: focus);
+      if (overviewRaw is Map) {
+        final data = overviewRaw['data'] is Map ? overviewRaw['data'] as Map : overviewRaw;
+        final countersRaw = data['counters'];
+        final groupsRaw = data['groups'];
+        final standaloneMeta = data['standalone'];
+
+        final openRaw = countersRaw is Map ? (countersRaw['openItems'] ?? countersRaw['open']) : null;
+        final overdueRaw = countersRaw is Map ? (countersRaw['overdueItems'] ?? countersRaw['overdue']) : null;
+        final completedRaw = countersRaw is Map ? countersRaw['completedThisWeek'] : null;
+
+        final groupList = (groupsRaw is List)
+            ? groupsRaw.whereType<Map>().map((g) => Map<String, dynamic>.from(g)).toList()
+            : <Map<String, dynamic>>[];
+
+        final standaloneTotal = standaloneMeta is Map
+            ? CustomerItem.parseInt(standaloneMeta['total'])
+            : 0;
+
+        // Tải song song dòng việc của từng dự án + việc ngoài dự án theo cùng `focus`
+        final projectFutures = groupList.map((g) async {
+          final pId = g['projectId']?.toString() ?? '';
+          final pCode = g['projectCode']?.toString() ?? pId;
+          final pName = g['projectName']?.toString() ?? pCode;
+          final pTotal = CustomerItem.parseInt(g['total']);
+          if (pId.isEmpty) return null;
+          final itemsRes = await _remoteDataSource.getMyWorkProjectItemsRaw(pId, focus: focus);
+          final itemsContainer = itemsRes is Map ? (itemsRes['data'] ?? itemsRes) : itemsRes;
+          final rawItems = itemsContainer is Map ? itemsContainer['items'] : (itemsContainer is List ? itemsContainer : null);
+          final taskList = <StandaloneTaskItem>[];
+          if (rawItems is List) {
+            for (final entry in rawItems) {
+              if (entry is Map) {
+                final itemData = entry['item'] is Map
+                    ? Map<String, dynamic>.from(entry['item'] as Map)
+                    : Map<String, dynamic>.from(entry);
+                itemData['projectId'] = pId;
+                itemData['projectCode'] = pCode;
+                itemData['projectName'] = pName;
+                taskList.add(StandaloneTaskItem.fromJson(itemData));
+              }
+            }
+          }
+          return ProjectItem(
+            id: pId,
+            code: pCode,
+            name: pName,
+            status: 'active',
+            tasks: taskList,
+            totalItems: pTotal > 0 ? pTotal : taskList.length,
+          );
+        }).toList();
+
+        final standaloneFuture = (standaloneTotal > 0 && focus != 'completed_week')
+            ? _remoteDataSource.getMyWorkStandaloneRaw(focus: focus)
+            : Future<dynamic>.value(null);
+
+        final results = await Future.wait([
+          Future.wait(projectFutures),
+          standaloneFuture,
+        ]);
+
+        final projects = (results[0] as List<ProjectItem?>).whereType<ProjectItem>().toList();
+        final standaloneTasks = <StandaloneTaskItem>[];
+        final stRes = results[1];
+        final stContainer = stRes is Map ? (stRes['data'] ?? stRes) : stRes;
+        final stItems = stContainer is Map ? stContainer['items'] : (stContainer is List ? stContainer : null);
+        if (stItems is List) {
+          for (final entry in stItems) {
+            if (entry is Map) {
+              final taskMap = entry['task'] is Map
+                  ? Map<String, dynamic>.from(entry['task'] as Map)
+                  : Map<String, dynamic>.from(entry);
+              standaloneTasks.add(StandaloneTaskItem.fromJson(taskMap));
+            }
+          }
+        }
+
+        final mentionsRaw = data['mentions'];
+        final externalCardsRaw = data['externalCards'];
+        final mentions = (mentionsRaw is List)
+            ? mentionsRaw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+            : <Map<String, dynamic>>[];
+        final externalCards = (externalCardsRaw is List)
+            ? externalCardsRaw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+            : <Map<String, dynamic>>[];
+
+        return {
+          'projects': projects,
+          'standaloneTasks': standaloneTasks,
+          'mentions': mentions,
+          'externalCards': externalCards,
+          'openTasks': openRaw != null
+              ? CustomerItem.parseInt(openRaw)
+              : (projects.fold<int>(0, (s, p) => s + p.tasks.length) + standaloneTasks.length),
+          'overdueTasks': overdueRaw != null ? CustomerItem.parseInt(overdueRaw) : 0,
+          'completedThisWeek': completedRaw != null ? CustomerItem.parseInt(completedRaw) : 0,
+        };
+      }
+    } catch (e) {
+      debugPrint('[WorkspaceRepositoryImpl] getMyWork overview error (fallback to /my-work): $e');
+    }
+
+    // 2. Fallback route cũ GET /api/workspace/v1/my-work nếu server chưa có /overview
+    try {
+      final raw = await _remoteDataSource.getMyWorkRaw(focus: focus);
       if (raw != null && raw is Map) {
         final data = raw['data'] ?? raw;
         final itemsRaw = data['items'];
@@ -342,15 +448,29 @@ class WorkspaceRepositoryImpl with _WorkspaceChatReportsRepository implements IW
           });
         }
 
+        final openRaw = countersRaw is Map ? (countersRaw['openItems'] ?? countersRaw['open']) : null;
+        final overdueRaw = countersRaw is Map ? (countersRaw['overdueItems'] ?? countersRaw['overdue']) : null;
+        final completedRaw = countersRaw is Map ? countersRaw['completedThisWeek'] : null;
+
+        final mentionsRaw = data['mentions'];
+        final externalCardsRaw = data['externalCards'];
+        final mentions = (mentionsRaw is List)
+            ? mentionsRaw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+            : <Map<String, dynamic>>[];
+        final externalCards = (externalCardsRaw is List)
+            ? externalCardsRaw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+            : <Map<String, dynamic>>[];
+
         return {
           'projects': projects,
           'standaloneTasks': standaloneTasks,
-          'openTasks': countersRaw is Map && countersRaw['open'] != null
-              ? CustomerItem.parseInt(countersRaw['open'])
+          'mentions': mentions,
+          'externalCards': externalCards,
+          'openTasks': openRaw != null
+              ? CustomerItem.parseInt(openRaw)
               : (projects.fold<int>(0, (s, p) => s + p.tasks.length) + standaloneTasks.length),
-          'completedThisWeek': countersRaw is Map && countersRaw['completedThisWeek'] != null
-              ? CustomerItem.parseInt(countersRaw['completedThisWeek'])
-              : 0,
+          'overdueTasks': overdueRaw != null ? CustomerItem.parseInt(overdueRaw) : 0,
+          'completedThisWeek': completedRaw != null ? CustomerItem.parseInt(completedRaw) : 0,
         };
       }
     } catch (e) {
@@ -361,6 +481,7 @@ class WorkspaceRepositoryImpl with _WorkspaceChatReportsRepository implements IW
       'projects': <ProjectItem>[],
       'standaloneTasks': <StandaloneTaskItem>[],
       'openTasks': 0,
+      'overdueTasks': 0,
       'completedThisWeek': 0,
     };
   }

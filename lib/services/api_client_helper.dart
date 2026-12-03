@@ -22,6 +22,27 @@ class ApiClientHelper {
     return client;
   }
 
+  static void _applyFreshAuthHeaders(RequestOptions options, String newCookies) {
+    options.headers['cookie'] = newCookies;
+    final csrf = AuthProvider.extractCsrf(newCookies);
+    if (csrf.isNotEmpty) {
+      options.headers['x-csrf-token'] = csrf;
+    }
+    // Gỡ Bearer token cũ đã hết hạn và nạp lại ep_access mới nhất từ cookie
+    options.headers.remove('Authorization');
+    options.headers.remove('authorization');
+    for (final part in newCookies.split('; ')) {
+      final trimmed = part.trim();
+      if (trimmed.startsWith('ep_access=')) {
+        final token = trimmed.substring('ep_access='.length).trim();
+        if (token.isNotEmpty) {
+          options.headers['Authorization'] = 'Bearer $token';
+        }
+        break;
+      }
+    }
+  }
+
   /// Configure Dio with shared Keep-Alive HttpClient, cookie injection, continuous cookie updates,
   /// and automatic silent session renewal on 401 Unauthorized.
   static void configureDio(Dio dio) {
@@ -40,7 +61,19 @@ class ApiClientHelper {
             }
           }
 
-          final cookies = await AuthProvider.getStoredCookies();
+          var cookies = await AuthProvider.getStoredCookies();
+          final isAuthEndpoint = options.path.contains('/auth/v1/login') ||
+              options.path.contains('/auth/v1/refresh') ||
+              options.path.contains('/auth/v1/logout');
+          if (!isAuthEndpoint &&
+              cookies != null &&
+              cookies.isNotEmpty &&
+              AuthProvider.isAccessTokenExpiringSoon(cookies)) {
+            final refreshed = await AuthProvider.refreshSession();
+            if (refreshed) {
+              cookies = await AuthProvider.getStoredCookies();
+            }
+          }
           if (cookies != null && cookies.isNotEmpty) {
             options.headers['cookie'] = cookies;
             final csrf = AuthProvider.extractCsrf(cookies);
@@ -79,27 +112,26 @@ class ApiClientHelper {
             await AuthProvider.updateCookiesFromSetCookie(setCookies);
           }
 
-          // If 401 returned (e.g. when validateStatus allows 401) and not retried yet, renew session
-          if (response.statusCode == 401 && response.requestOptions.extra['_retry'] != true) {
-            debugPrint('[ApiClientHelper] Received 401 in onResponse on ${response.requestOptions.path}. Attempting silent relogin...');
+          // If 401 returned (e.g. when validateStatus allows 401) and not retried yet, refresh session
+          final isAuthEndpoint = response.requestOptions.path.contains('/auth/v1/login') ||
+              response.requestOptions.path.contains('/auth/v1/refresh') ||
+              response.requestOptions.path.contains('/auth/v1/logout');
+          if (!isAuthEndpoint && response.statusCode == 401 && response.requestOptions.extra['_retry'] != true) {
+            debugPrint('[ApiClientHelper] Received 401 in onResponse on ${response.requestOptions.path}. Refreshing session...');
             response.requestOptions.extra['_retry'] = true;
             try {
-              final renewed = await AuthProvider.silentRelogin();
+              final renewed = await AuthProvider.refreshSession();
               if (renewed) {
-                debugPrint('[ApiClientHelper] Silent session renewal succeeded! Retrying request ${response.requestOptions.path}');
+                debugPrint('[ApiClientHelper] Session refresh succeeded! Retrying request ${response.requestOptions.path}');
                 final newCookies = await AuthProvider.getStoredCookies();
                 if (newCookies != null && newCookies.isNotEmpty) {
-                  response.requestOptions.headers['cookie'] = newCookies;
-                  final csrf = AuthProvider.extractCsrf(newCookies);
-                  if (csrf.isNotEmpty) {
-                    response.requestOptions.headers['x-csrf-token'] = csrf;
-                  }
+                  _applyFreshAuthHeaders(response.requestOptions, newCookies);
                 }
                 final retryRes = await dio.fetch(response.requestOptions);
                 return handler.resolve(retryRes);
               }
             } catch (retryErr) {
-              debugPrint('[ApiClientHelper] Silent relogin failed from onResponse: $retryErr');
+              debugPrint('[ApiClientHelper] Session refresh failed from onResponse: $retryErr');
             }
           }
 
@@ -124,27 +156,31 @@ class ApiClientHelper {
           return handler.next(response);
         },
         onError: (DioException err, handler) async {
-          // If 401 and we haven't retried yet, attempt silent session renewal
-          if (err.response?.statusCode == 401 && err.requestOptions.extra['_retry'] != true) {
-            debugPrint('[ApiClientHelper] Received 401 on ${err.requestOptions.path}. Attempting silent relogin...');
+          final errSetCookies = err.response?.headers['set-cookie'];
+          if (errSetCookies != null && errSetCookies.isNotEmpty) {
+            await AuthProvider.updateCookiesFromSetCookie(errSetCookies);
+          }
+
+          // If 401 and we haven't retried yet, attempt single-flight token refresh
+          final isAuthEndpoint = err.requestOptions.path.contains('/auth/v1/login') ||
+              err.requestOptions.path.contains('/auth/v1/refresh') ||
+              err.requestOptions.path.contains('/auth/v1/logout');
+          if (!isAuthEndpoint && err.response?.statusCode == 401 && err.requestOptions.extra['_retry'] != true) {
+            debugPrint('[ApiClientHelper] Received 401 on ${err.requestOptions.path}. Refreshing session...');
             err.requestOptions.extra['_retry'] = true;
             try {
-              final renewed = await AuthProvider.silentRelogin();
+              final renewed = await AuthProvider.refreshSession();
               if (renewed) {
-                debugPrint('[ApiClientHelper] Silent session renewal succeeded! Retrying request ${err.requestOptions.path}');
+                debugPrint('[ApiClientHelper] Session refresh succeeded! Retrying request ${err.requestOptions.path}');
                 final newCookies = await AuthProvider.getStoredCookies();
                 if (newCookies != null && newCookies.isNotEmpty) {
-                  err.requestOptions.headers['cookie'] = newCookies;
-                  final csrf = AuthProvider.extractCsrf(newCookies);
-                  if (csrf.isNotEmpty) {
-                    err.requestOptions.headers['x-csrf-token'] = csrf;
-                  }
+                  _applyFreshAuthHeaders(err.requestOptions, newCookies);
                 }
                 final response = await dio.fetch(err.requestOptions);
                 return handler.resolve(response);
               }
             } catch (retryErr) {
-              debugPrint('[ApiClientHelper] Silent relogin failed: $retryErr');
+              debugPrint('[ApiClientHelper] Session refresh failed: $retryErr');
             }
           }
           if (DevToolkitAccess.canAccess() && DevToolkitController.instance.devModeEnabled) {

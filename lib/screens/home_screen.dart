@@ -23,6 +23,7 @@ import './user_management_screen.dart';
 import './my_requests_screen.dart';
 import './workspace_screen.dart';
 import './communication_hub_screen.dart';
+import './assistant_chat_screen.dart';
 import '../providers/chat_provider.dart';
 import '../features/crm/presentation/crm_nav.dart';
 import '../features/crm/presentation/crm_routes.dart';
@@ -336,7 +337,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } else if (key == 'calendar' || key == 'lich-bieu' || key == 'lb') {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarScreen()));
     } else if (key == 'assistant' || key == 'savina-agent' || key == 'ai' || key == 'tro-ly') {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const CommunicationHubScreen(initialIndex: 1)));
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const AssistantChatScreen()));
     } else if (key == 'correspondence' || key == 'van-thu' || key == 'correspondence/overview') {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const CorrespondenceOverviewScreen()));
     } else if (key == 'correspondence/mine') {

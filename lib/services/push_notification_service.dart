@@ -56,6 +56,9 @@ class PushNotificationService {
   /// Callback when a notification is tapped by the user
   void Function(Map<String, dynamic> data)? onNotificationTapped;
 
+  /// Callback when a foreground push indicates notification bell items were withdrawn/updated
+  void Function()? onNotificationListInvalidated;
+
   Future<void> init({void Function(Map<String, dynamic> data)? onNotificationTapped}) async {
     if (_initialized) return;
     _initialized = true;
@@ -301,45 +304,82 @@ class PushNotificationService {
   }
 
   static String _chatNotificationTag(String messageId) => 'ep-chat:$messageId';
+  static String _workspaceChatNotificationTag(String messageId) => 'ep-ws-chat:$messageId';
+  static String _procedureCommentNotificationTag(String commentId) => 'ep-proc-comment:$commentId';
 
-  static int _chatNotificationId(String messageId) {
-    // Deterministic 31-bit positive ID matching `ep-chat:<messageId>` so recalled messages can cancel cleanly.
+  static int _notificationIdForTag(String tag) {
     var hash = 0;
-    final key = _chatNotificationTag(messageId);
-    for (var i = 0; i < key.length; i++) {
-      hash = ((hash * 31) + key.codeUnitAt(i)) & 0x7fffffff;
+    for (var i = 0; i < tag.length; i++) {
+      hash = ((hash * 31) + tag.codeUnitAt(i)) & 0x7fffffff;
     }
     return hash == 0 ? 1 : hash;
   }
 
+  /// Đóng thông báo đẩy cục bộ đã hiển thị trên máy theo thẻ (tag) gắn mã tin/bình luận (Mục 6).
+  Future<void> cancelByTag(String tag) async {
+    if (tag.isEmpty) return;
+    final id = _notificationIdForTag(tag);
+    try {
+      if (!kIsWeb && Platform.isAndroid) {
+        await _localNotifications.cancel(id: id, tag: tag);
+      } else {
+        await _localNotifications.cancel(id: id);
+      }
+    } catch (e) {
+      debugPrint('[PushNotificationService] Failed to cancel notification $tag: $e');
+    }
+  }
+
+  /// Helper tiện dụng đóng thông báo đẩy theo mã tin nhắn chat lõi / chat công việc / bình luận quy trình.
+  Future<void> cancelMessageNotification({String? chatMessageId, String? workspaceMessageId, String? procedureCommentId}) async {
+    if (chatMessageId != null && chatMessageId.isNotEmpty) {
+      await cancelByTag(_chatNotificationTag(chatMessageId));
+    }
+    if (workspaceMessageId != null && workspaceMessageId.isNotEmpty) {
+      await cancelByTag(_workspaceChatNotificationTag(workspaceMessageId));
+    }
+    if (procedureCommentId != null && procedureCommentId.isNotEmpty) {
+      await cancelByTag(_procedureCommentNotificationTag(procedureCommentId));
+    }
+  }
+
   void _setupMessageListeners() {
-    // 1. Foreground message: Show local notification or cancel recalled chat notification
+    // 1. Foreground message: Show local notification or cancel recalled/deleted message notification
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
       debugPrint('[PushNotificationService] Foreground message received: ${message.messageId}');
-      final dataType = message.data['type']?.toString() ?? '';
+      final dataType = (message.data['type'] ?? message.data['eventType'] ?? '').toString();
+      final action = (message.data['action'] ?? '').toString().toLowerCase();
       final chatMessageId =
           message.data['messageId']?.toString() ?? message.data['message_id']?.toString() ?? '';
+      final commentId =
+          message.data['commentId']?.toString() ?? message.data['comment_id']?.toString() ?? '';
+      final explicitTag = message.data['tag']?.toString() ?? '';
 
-      // Mục 2.1: Khi tin nhắn bị thu hồi (`data.type == 'chat.recalled'`), xoá thông báo cục bộ của tin gốc.
-      if (dataType == 'chat.recalled') {
-        final targetMsgId = chatMessageId.isNotEmpty
-            ? chatMessageId
-            : (message.data['targetId']?.toString() ?? '');
-        if (targetMsgId.isNotEmpty) {
-          final id = _chatNotificationId(targetMsgId);
-          final tag = _chatNotificationTag(targetMsgId);
-          try {
-            if (!kIsWeb && Platform.isAndroid) {
-              await _localNotifications.cancel(id: id, tag: tag);
-            } else {
-              await _localNotifications.cancel(id: id);
-            }
-          } catch (e) {
-            debugPrint('[PushNotificationService] Failed to cancel recalled notification $tag: $e');
-          }
+      // Mục 6: Khi tin nhắn/bình luận bị thu hồi hoặc xoá, đóng thông báo đẩy theo thẻ (tag) & làm mới chuông.
+      final isWithdrawal = dataType == 'chat.recalled' ||
+          dataType == 'workspace.chat.deleted' ||
+          dataType == 'procedure.comment.deleted' ||
+          dataType == 'notification.withdrawn' ||
+          action == 'cancel' ||
+          message.data['recalled']?.toString() == 'true';
+      if (isWithdrawal) {
+        if (explicitTag.isNotEmpty) {
+          await cancelByTag(explicitTag);
         }
+        final targetId = message.data['targetId']?.toString() ?? message.data['sourceId']?.toString() ?? '';
+        if (dataType == 'workspace.chat.deleted') {
+          await cancelMessageNotification(workspaceMessageId: chatMessageId.isNotEmpty ? chatMessageId : targetId);
+        } else if (dataType == 'procedure.comment.deleted') {
+          await cancelMessageNotification(procedureCommentId: commentId.isNotEmpty ? commentId : targetId);
+        } else {
+          await cancelMessageNotification(chatMessageId: chatMessageId.isNotEmpty ? chatMessageId : targetId);
+        }
+        onNotificationListInvalidated?.call();
         return;
       }
+
+      // Làm mới danh sách chuông khi có thông báo mới đến
+      onNotificationListInvalidated?.call();
 
       // iOS đã tự hiện banner nhờ `setForegroundNotificationPresentationOptions(alert: true)`; hiện thêm thông báo
       // cục bộ sẽ thành hai banner. Bấm banner của hệ thống đi qua `onMessageOpenedApp` như khi app ở nền.
@@ -356,11 +396,18 @@ class PushNotificationService {
         payloadData.putIfAbsent('body', () => notification.body);
       }
 
-      final isChat = (message.data['module']?.toString().toLowerCase() == 'chat' ||
-              dataType.startsWith('chat.')) &&
-          chatMessageId.isNotEmpty;
-      final notifId = isChat ? _chatNotificationId(chatMessageId) : message.hashCode;
-      final notifTag = isChat ? _chatNotificationTag(chatMessageId) : null;
+      final module = (message.data['module'] ?? '').toString().toLowerCase();
+      String? notifTag;
+      if (explicitTag.isNotEmpty) {
+        notifTag = explicitTag;
+      } else if ((module == 'chat' || dataType.startsWith('chat.')) && chatMessageId.isNotEmpty) {
+        notifTag = _chatNotificationTag(chatMessageId);
+      } else if (module == 'workspace' && chatMessageId.isNotEmpty) {
+        notifTag = _workspaceChatNotificationTag(chatMessageId);
+      } else if (module == 'procedure' && commentId.isNotEmpty) {
+        notifTag = _procedureCommentNotificationTag(commentId);
+      }
+      final notifId = notifTag != null ? _notificationIdForTag(notifTag) : message.hashCode;
 
       await _localNotifications.show(
         id: notifId,
