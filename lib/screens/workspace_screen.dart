@@ -247,8 +247,18 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     switch (activeTab) {
       case 0:
         return WorkspaceMyTasksView(
-          projects: _controller.myWorkProjects.isNotEmpty ? _controller.myWorkProjects : _controller.projects,
-          tasks: _controller.tasks,
+          projects: _controller.myWorkLoaded
+              ? _controller.myWorkProjects
+              : (_controller.myWorkProjects.isNotEmpty ? _controller.myWorkProjects : _controller.projects),
+          tasks: _controller.myWorkLoaded ? _controller.myWorkStandaloneTasks : _controller.tasks,
+          mentions: _controller.myWorkMentions,
+          externalCards: _controller.myWorkExternalCards,
+          activeFocus: _controller.myWorkFocus,
+          isLoadingFocus: _controller.myWorkLoadingFocus,
+          openCount: _controller.myWorkLoaded ? _controller.myWorkOpenCount : null,
+          overdueCount: _controller.myWorkLoaded ? _controller.myWorkOverdueCount : null,
+          completedWeekCount: _controller.myWorkLoaded ? _controller.myWorkCompletedWeekCount : null,
+          onFocusChanged: _controller.setMyWorkFocus,
           onTaskTap: _showTaskStatusDialog,
           onProjectTap: _showProjectDetailSheet,
           onRefresh: _controller.reloadTab,

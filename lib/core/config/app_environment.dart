@@ -10,7 +10,7 @@ class AppEnvironment {
   AppEnvironment._();
 
   static const String productionBaseUrl = 'https://erp.svndts.com';
-  static const String stagingBaseUrl = 'https://enterprise-platform.savinatestinghub.com';
+  static const String stagingBaseUrl = productionBaseUrl;
 
   static const String _envRaw = String.fromEnvironment('APP_ENV', defaultValue: '');
   static const String _apiUrlRaw = String.fromEnvironment('API_BASE_URL', defaultValue: '');

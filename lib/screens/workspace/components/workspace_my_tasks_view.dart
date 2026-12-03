@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../models/workspace_models.dart';
-import '../../../../services/workspace_service.dart';
+import '../../../../utils/user_resolver.dart';
 
 class WorkspaceMyTasksView extends StatefulWidget {
   final List<ProjectItem> projects;
   final List<StandaloneTaskItem> tasks;
+  final List<Map<String, dynamic>> mentions;
+  final List<Map<String, dynamic>> externalCards;
+  final String? activeFocus; // null | 'open' | 'overdue' | 'completed_week'
+  final bool isLoadingFocus;
+  final int? openCount;
+  final int? overdueCount;
+  final int? completedWeekCount;
+  final ValueChanged<String?>? onFocusChanged;
   final Function(StandaloneTaskItem task)? onTaskTap;
   final Function(ProjectItem project)? onProjectTap;
   final VoidCallback onRefresh;
@@ -14,6 +22,14 @@ class WorkspaceMyTasksView extends StatefulWidget {
     super.key,
     required this.projects,
     required this.tasks,
+    this.mentions = const [],
+    this.externalCards = const [],
+    this.activeFocus,
+    this.isLoadingFocus = false,
+    this.openCount,
+    this.overdueCount,
+    this.completedWeekCount,
+    this.onFocusChanged,
     this.onTaskTap,
     this.onProjectTap,
     required this.onRefresh,
@@ -29,6 +45,8 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
   String _priorityFilter = 'ALL';
   String _projectFilter = 'ALL';
   String _searchQuery = '';
+  bool _standaloneExpanded = false;
+  bool _mentionsExpanded = false;
 
   // Track which projects are expanded (matching Web: DA-IMP-017, DA-IMP-130, DA-IMP-189 open)
   final Set<String> _expandedProjectIds = {
@@ -37,12 +55,65 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
     'proj-189', 'DA-IMP-189',
   };
 
+  String _emptyMessageForFocus() {
+    switch (widget.activeFocus) {
+      case 'open':
+        return 'Bạn không có việc nào đang mở.';
+      case 'overdue':
+        return 'Bạn không có việc nào quá hạn.';
+      case 'completed_week':
+        return 'Tuần này bạn chưa hoàn thành việc nào.';
+      default:
+        return 'workspace.task.empty'.tr();
+    }
+  }
+
+  Widget _buildFocusStatChip({
+    required String focusKey,
+    required int count,
+    required String label,
+    required IconData icon,
+    required Color activeColor,
+    required Color bgColor,
+    required Color borderColor,
+  }) {
+    final isActive = widget.activeFocus == focusKey;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: widget.onFocusChanged == null ? null : () => widget.onFocusChanged!(focusKey),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isActive ? activeColor : bgColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isActive ? activeColor : borderColor,
+            width: isActive ? 1.4 : 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: isActive ? Colors.white : activeColor),
+            const SizedBox(width: 5),
+            Text(
+              '$count $label',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: isActive ? Colors.white : activeColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Ensure data is always populated matching Web 1:1 even before API returns or if empty
-    final effectiveProjects = widget.projects.isNotEmpty
-        ? widget.projects
-        : WorkspaceService.getFallbackProjects();
+    final effectiveProjects = widget.projects;
 
     // Collect all project tasks and standalone tasks
     final allProjectTasks = <StandaloneTaskItem>[];
@@ -52,9 +123,11 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
 
     final computedOpen = allProjectTasks.where((t) => t.status != 'done' && t.status != 'cancelled').length +
         widget.tasks.where((t) => t.status != 'done' && t.status != 'cancelled').length;
-    final totalOpenTasks = computedOpen > 0 ? computedOpen : 9;
-    final totalDoneTasks = allProjectTasks.where((t) => t.status == 'done').length +
-        widget.tasks.where((t) => t.status == 'done').length;
+    final totalOpenTasks = widget.openCount ?? computedOpen;
+    final totalOverdueTasks = widget.overdueCount ?? 0;
+    final totalDoneTasks = widget.completedWeekCount ??
+        (allProjectTasks.where((t) => t.status == 'done').length +
+            widget.tasks.where((t) => t.status == 'done').length);
 
     // Filter projects
     final filteredProjects = effectiveProjects.where((p) {
@@ -104,54 +177,64 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
         ),
         const SizedBox(height: 14),
 
-        // 2. Heading & Stats Badges (Wrap for responsive small screens)
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          runSpacing: 6,
+        // 2. Heading, @ Nhắc tên toggle button & 3 Clickable KPI Focus Chips (1:1 Web)
+        Row(
           children: [
-            const Text(
-              'Công việc của tôi',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFBFDBFE)),
-              ),
+            const Expanded(
               child: Text(
-                '$totalOpenTasks việc đang mở',
-                style: const TextStyle(
-                  fontSize: 11,
+                'Công việc của tôi',
+                style: TextStyle(
+                  fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF2563EB),
+                  color: Color(0xFF0F172A),
                 ),
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFECFDF5),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFA7F3D0)),
-              ),
-              child: Text(
-                'Đã xong tuần này $totalDoneTasks',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF059669),
-                ),
-              ),
+            _buildMentionsToggleButton(),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _buildFocusStatChip(
+              focusKey: 'open',
+              count: totalOpenTasks,
+              label: 'việc đang mở',
+              icon: Icons.radio_button_checked_rounded,
+              activeColor: const Color(0xFF2563EB),
+              bgColor: const Color(0xFFEFF6FF),
+              borderColor: const Color(0xFFBFDBFE),
+            ),
+            _buildFocusStatChip(
+              focusKey: 'overdue',
+              count: totalOverdueTasks,
+              label: 'quá hạn',
+              icon: Icons.warning_amber_rounded,
+              activeColor: const Color(0xFFDC2626),
+              bgColor: const Color(0xFFFEF2F2),
+              borderColor: const Color(0xFFFECACA),
+            ),
+            _buildFocusStatChip(
+              focusKey: 'completed_week',
+              count: totalDoneTasks,
+              label: 'xong tuần này',
+              icon: Icons.check_circle_outline_rounded,
+              activeColor: const Color(0xFF059669),
+              bgColor: const Color(0xFFECFDF5),
+              borderColor: const Color(0xFFA7F3D0),
             ),
           ],
         ),
+        if (_mentionsExpanded) ...[
+          const SizedBox(height: 10),
+          _buildMentionsAndExternalPanel(effectiveProjects),
+        ],
+        if (widget.isLoadingFocus) ...[
+          const SizedBox(height: 8),
+          const LinearProgressIndicator(minHeight: 2),
+        ],
         const SizedBox(height: 12),
 
         // 3. Search Bar
@@ -275,93 +358,245 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
               children: [
                 const Icon(Icons.task_alt_rounded, size: 36, color: Color(0xFF94A3B8)),
                 const SizedBox(height: 8),
-                Text('workspace.task.empty'.tr(), style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+                Text(_emptyMessageForFocus(), style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
               ],
             ),
           )
         else ...[
           ...filteredProjects.map((p) => _buildWebAccordionProjectCard(p)),
           if (widget.tasks.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            const Text(
-              'VIỆC NGOÀI DỰ ÁN',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B), letterSpacing: 0.5),
-            ),
             const SizedBox(height: 8),
-            ...widget.tasks.map((t) => _buildStandaloneTaskRow(t)),
+            _buildStandaloneAccordionCard(widget.tasks),
           ],
         ],
-        const SizedBox(height: 16),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
 
-        // 7. Web Bottom Widgets (Matching Web Screenshot 1:1)
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildMentionsToggleButton() {
+    final totalBadge = widget.mentions.length + widget.externalCards.length;
+    final active = _mentionsExpanded;
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => setState(() => _mentionsExpanded = !_mentionsExpanded),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: active ? const Color(0xFF2563EB) : Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: active ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Row(
-                      children: [
-                        Icon(Icons.alternate_email_rounded, size: 15, color: Color(0xFF2563EB)),
-                        SizedBox(width: 6),
-                        Text(
-                          'Có người nhắc bạn',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 6),
-                    Text(
-                      'Chưa ai nhắc tên bạn.',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-                    ),
-                  ],
-                ),
+            Icon(
+              Icons.alternate_email_rounded,
+              size: 14,
+              color: active ? Colors.white : const Color(0xFF2563EB),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              'Nhắc tên',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: active ? Colors.white : const Color(0xFF0F172A),
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(12),
+            if (totalBadge > 0) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 1),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  color: active ? Colors.white.withValues(alpha: 0.22) : const Color(0xFFDBEAFE),
+                  borderRadius: BorderRadius.circular(999),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Row(
-                      children: [
-                        Icon(Icons.open_in_new_rounded, size: 15, color: Color(0xFF059669)),
-                        SizedBox(width: 6),
-                        Text(
-                          'Từ module khác',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 6),
-                    Text(
-                      'Không có hồ sơ nào từ module khác.',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-                    ),
-                  ],
+                child: Text(
+                  '$totalBadge',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: active ? Colors.white : const Color(0xFF1D4ED8),
+                  ),
                 ),
               ),
+            ],
+            const SizedBox(width: 2),
+            Icon(
+              active ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+              size: 16,
+              color: active ? Colors.white : const Color(0xFF64748B),
             ),
           ],
         ),
-        const SizedBox(height: 24),
-      ],
+      ),
+    );
+  }
+
+  Widget _buildMentionsAndExternalPanel(List<ProjectItem> projects) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFBFDBFE)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF2563EB).withValues(alpha: 0.06),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 1. Có người nhắc bạn
+          Row(
+            children: [
+              const Icon(Icons.alternate_email_rounded, size: 15, color: Color(0xFF2563EB)),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text(
+                  'Có người nhắc bạn',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                ),
+              ),
+              if (widget.mentions.isNotEmpty)
+                Text(
+                  '${widget.mentions.length}',
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (widget.mentions.isEmpty)
+            const Text(
+              'Chưa ai nhắc tên bạn.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            )
+          else
+            ...widget.mentions.take(8).map((m) {
+              final authorId = m['createdBy']?.toString() ?? '';
+              final authorName = authorId.isNotEmpty ? UserResolver.resolveName(authorId) : 'Ai đó';
+              final excerpt = m['excerpt']?.toString().trim() ?? '';
+              final projectId = m['projectId']?.toString() ?? '';
+              ProjectItem? matchedProject;
+              for (final p in projects) {
+                if (p.id == projectId) {
+                  matchedProject = p;
+                  break;
+                }
+              }
+              return InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: matchedProject != null && widget.onProjectTap != null
+                    ? () => widget.onProjectTap!(matchedProject!)
+                    : null,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 2),
+                        child: Icon(Icons.chat_bubble_outline_rounded, size: 13, color: Color(0xFF64748B)),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: RichText(
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          text: TextSpan(
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF334155), height: 1.35),
+                            children: [
+                              TextSpan(
+                                text: '$authorName: ',
+                                style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                              ),
+                              TextSpan(text: excerpt.isNotEmpty ? excerpt : 'Đã nhắc tên bạn'),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+          const Divider(height: 16, color: Color(0xFFE2E8F0)),
+          // 2. Từ module khác
+          Row(
+            children: [
+              const Icon(Icons.open_in_new_rounded, size: 15, color: Color(0xFF059669)),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text(
+                  'Từ module khác',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                ),
+              ),
+              if (widget.externalCards.isNotEmpty)
+                Text(
+                  '${widget.externalCards.length}',
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF059669)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (widget.externalCards.isEmpty)
+            const Text(
+              'Không có hồ sơ nào từ module khác.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            )
+          else
+            ...widget.externalCards.take(8).map((c) {
+              final title = c['cachedLabel']?.toString().trim().isNotEmpty == true
+                  ? c['cachedLabel'].toString()
+                  : (c['workItemTitle']?.toString() ?? 'Hồ sơ liên kết');
+              final code = c['externalCode']?.toString() ?? c['moduleKey']?.toString() ?? '';
+              final status = c['cachedStatus']?.toString() ?? '';
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    if (code.isNotEmpty) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          code,
+                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF059669)),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A)),
+                      ),
+                    ),
+                    if (status.isNotEmpty)
+                      Text(
+                        status,
+                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      ),
+                  ],
+                ),
+              );
+            }),
+        ],
+      ),
     );
   }
 
@@ -810,6 +1045,91 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildStandaloneAccordionCard(List<StandaloneTaskItem> tasks) {
+    final visibleTasks = tasks.where((t) {
+      if (_searchQuery.isNotEmpty) {
+        final q = _searchQuery.toLowerCase();
+        if (!t.title.toLowerCase().contains(q) && !t.code.toLowerCase().contains(q)) {
+          return false;
+        }
+      }
+      if (_statusFilter != 'ALL' && t.status != _statusFilter) return false;
+      if (_priorityFilter != 'ALL' && t.priority != _priorityFilter) return false;
+      return true;
+    }).toList();
+
+    if (visibleTasks.isEmpty) return const SizedBox.shrink();
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.vertical(
+              top: const Radius.circular(12),
+              bottom: Radius.circular(_standaloneExpanded ? 0 : 12),
+            ),
+            onTap: () => setState(() => _standaloneExpanded = !_standaloneExpanded),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              child: Row(
+                children: [
+                  Icon(
+                    _standaloneExpanded ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_right_rounded,
+                    size: 20,
+                    color: const Color(0xFF475569),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.assignment_outlined, size: 17, color: Color(0xFF2563EB)),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Việc ngoài dự án',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${visibleTasks.length} việc',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF2563EB),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_standaloneExpanded) ...[
+            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
+              child: Column(
+                children: visibleTasks.map((t) => _buildStandaloneTaskRow(t)).toList(),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

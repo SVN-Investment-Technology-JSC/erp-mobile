@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/utils/file_download_helper.dart';
 import '../../../../features/workspace/data/datasources/workspace_documents_api.dart';
+import '../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../../../utils/app_toast.dart';
 
 /// Tiện ích dùng chung của tab "Tài liệu" công việc (web `document-panel.tsx` + `document-preview.tsx`).
@@ -104,20 +104,29 @@ class LinkedDocsUtils {
     if (error != null && context.mounted) AppToast.show(context, error!, isError: true);
   }
 
-  /// Web `DocumentPreview`: URL chế độ `preview`, mở trong trình xem của hệ thống.
-  static Future<void> preview(BuildContext context, WorkspaceDocumentsApi api,
-      {required String documentId, String? versionId}) async {
+  /// Web `DocumentPreview`: xem trực tiếp ngay trong app bằng `InAppFileViewerScreen`.
+  static Future<void> preview(
+    BuildContext context,
+    WorkspaceDocumentsApi api, {
+    required String documentId,
+    String? versionId,
+    String? fileName,
+  }) async {
     final res = await api.downloadUrl(documentId, versionId: versionId, preview: true);
     if (!context.mounted) return;
-    final uri = res.ok ? Uri.tryParse(res.data ?? '') : null;
-    if (uri == null || !uri.hasScheme) {
+    final url = res.ok ? (res.data ?? '').trim() : '';
+    if (url.isEmpty) {
       AppToast.show(context, res.error ?? 'workspace.linked_docs.preview_failed'.tr(), isError: true);
       return;
     }
-    final opened = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
-    if (!opened && context.mounted) {
-      AppToast.show(context, 'workspace.linked_docs.preview_failed'.tr(), isError: true);
-    }
+    final inferredName = (fileName != null && fileName.trim().isNotEmpty)
+        ? fileName.trim()
+        : (Uri.tryParse(url)?.pathSegments.lastOrNull ?? 'document');
+    await InAppFileViewerScreen.open(
+      context,
+      fileName: inferredName,
+      url: url,
+    );
   }
 }
 

@@ -21,6 +21,8 @@ class NotificationService {
     int? limit,
     bool? unread,
     NotificationModule? module,
+    String? category,
+    String? query,
   }) async {
     try {
       final queryParams = <String, dynamic>{};
@@ -28,6 +30,8 @@ class NotificationService {
       if (limit != null) queryParams['limit'] = limit;
       if (unread != null) queryParams['unread'] = unread;
       if (module != null) queryParams['module'] = module.name;
+      if (category != null && category.isNotEmpty) queryParams['category'] = category;
+      if (query != null && query.trim().isNotEmpty) queryParams['query'] = query.trim();
 
       final response = await _dio.get(
         '/realtime/v1/notifications',
@@ -48,6 +52,29 @@ class NotificationService {
       }
     } catch (e) {
       debugPrint('[NotificationService] getNotifications error: $e');
+    }
+    return [];
+  }
+
+  // 1.1. Get Notification Groups (GET /realtime/v1/notifications/groups — 1:1 Web)
+  Future<List<NotificationGroup>> getGroups() async {
+    try {
+      final response = await _dio.get('/realtime/v1/notifications/groups');
+      if (response.statusCode == 200 && response.data != null) {
+        dynamic raw = response.data;
+        if (raw is Map) {
+          raw = raw['items'] ?? raw['data'] ?? raw['groups'] ?? raw;
+        }
+        if (raw is List) {
+          return raw
+              .whereType<Map>()
+              .map((item) => NotificationGroup.fromJson(Map<String, dynamic>.from(item)))
+              .where((g) => g.category.isNotEmpty)
+              .toList();
+        }
+      }
+    } catch (e) {
+      debugPrint('[NotificationService] getGroups error: $e');
     }
     return [];
   }

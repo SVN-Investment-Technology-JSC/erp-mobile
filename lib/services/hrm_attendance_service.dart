@@ -374,6 +374,40 @@ class HrmAttendanceService {
     return [];
   }
 
+  // 6.0.2 HR Adjust Attendance Events (POST /hrm/v1/attendance-events/adjust — 1:1 Web)
+  Future<Map<String, dynamic>> adjustAttendanceEvents({
+    required String employeeId,
+    required String workDate,
+    required String reason,
+    List<String> voidEventIds = const [],
+    List<Map<String, String>> addPunches = const [],
+  }) async {
+    final day = workDate.length >= 10 ? workDate.substring(0, 10) : workDate;
+    final payload = <String, dynamic>{
+      'employeeId': employeeId,
+      'workDate': day,
+      'reason': reason.trim(),
+      if (voidEventIds.isNotEmpty) 'voidEventIds': voidEventIds,
+      if (addPunches.isNotEmpty) 'addPunches': addPunches,
+    };
+    try {
+      final res = await _dio.post(
+        '/hrm/v1/attendance-events/adjust',
+        data: payload,
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if (res.statusCode == 200 || res.statusCode == 201) {
+        return {'ok': true, 'data': res.data is Map ? res.data['data'] : res.data};
+      }
+      final msg = (res.data is Map ? (res.data['message'] ?? res.data['error']) : null)?.toString() ??
+          'Không điều chỉnh được dữ liệu chấm công (HTTP ${res.statusCode}).';
+      return {'ok': false, 'message': msg};
+    } catch (e) {
+      debugPrint('[HrmAttendanceService] adjustAttendanceEvents error: $e');
+      return {'ok': false, 'message': 'Lỗi kết nối khi điều chỉnh dữ liệu chấm công.'};
+    }
+  }
+
   // 6.1. Get Timesheet Board (Bảng công ma trận & Bảng công của tôi đồng bộ Web)
   Future<HrmTimesheetBoard?> getTimesheetBoard({
     required String month,

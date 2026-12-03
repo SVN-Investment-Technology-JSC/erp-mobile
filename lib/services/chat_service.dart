@@ -85,9 +85,20 @@ class ChatService {
           );
         }
 
+        final pinsRaw = res.data['pins'];
+        final pins = <ChatPinnedMessage>[];
+        if (pinsRaw is List) {
+          pins.addAll(
+            pinsRaw
+                .whereType<Map>()
+                .map((p) => ChatPinnedMessage.fromJson(Map<String, dynamic>.from(p))),
+          );
+        }
+
         return ChatMessagePageData(
           messages: messages,
           members: members,
+          pins: pins,
           hasMore: hasMore,
         );
       }
@@ -122,8 +133,8 @@ class ChatService {
     return '${AuthProvider.authBaseUrl}/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/avatar?v=$avatarVersion';
   }
 
-  /// Gửi tin nhắn mới
-  Future<ChatMessage?> sendMessage(
+  /// Gửi tin nhắn mới (trả kèm trạng thái 429 & thông báo lỗi để UI không mất tin và retry cùng `clientId`).
+  Future<ChatSendResult> sendMessageWithStatus(
     String conversationId,
     String body, {
     List<String> mentions = const [],
@@ -145,13 +156,90 @@ class ChatService {
       if (res.statusCode == 200 || res.statusCode == 201) {
         final raw = res.data['message'] ?? res.data;
         if (raw is Map<String, dynamic>) {
-          return ChatMessage.fromJson(raw);
+          return ChatSendResult(message: ChatMessage.fromJson(raw));
+        }
+      }
+      return const ChatSendResult(errorMessage: 'Không thể gửi tin nhắn.');
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      final serverMsg = (e.response?.data is Map && e.response!.data['message'] != null)
+          ? e.response!.data['message'].toString().trim()
+          : '';
+      if (status == 429) {
+        return ChatSendResult(
+          rateLimited: true,
+          errorMessage: serverMsg.isNotEmpty ? serverMsg : 'Gửi quá nhanh, vui lòng thử lại sau giây lát.',
+        );
+      }
+      debugPrint('[ChatService] sendMessage error ($status): $e');
+      return ChatSendResult(
+        errorMessage: serverMsg.isNotEmpty ? serverMsg : 'Không thể gửi tin nhắn, vui lòng thử lại.',
+      );
+    } catch (e) {
+      debugPrint('[ChatService] sendMessage error: $e');
+      return const ChatSendResult(errorMessage: 'Không thể gửi tin nhắn, vui lòng thử lại.');
+    }
+  }
+
+  /// Gửi tin nhắn mới (giữ signature tương thích ngược)
+  Future<ChatMessage?> sendMessage(
+    String conversationId,
+    String body, {
+    List<String> mentions = const [],
+    String? replyToId,
+    List<String> attachmentIds = const [],
+    String? clientId,
+  }) async {
+    final result = await sendMessageWithStatus(
+      conversationId,
+      body,
+      mentions: mentions,
+      replyToId: replyToId,
+      attachmentIds: attachmentIds,
+      clientId: clientId,
+    );
+    return result.message;
+  }
+
+  /// Đánh dấu đã đọc tất cả cuộc hội thoại (`POST /conversations/read-all` → `{ count }`).
+  Future<int?> markAllRead() async {
+    try {
+      final res = await _dio.post('/api/platform/v1/chat/conversations/read-all');
+      if (res.statusCode == 200 || res.statusCode == 204) {
+        if (res.data is Map && res.data['count'] is num) {
+          return (res.data['count'] as num).toInt();
+        }
+        return 0;
+      }
+    } catch (e) {
+      debugPrint('[ChatService] markAllRead error: $e');
+    }
+    return null;
+  }
+
+  /// Lấy danh sách phòng ban/đơn vị & thành viên để chọn nhanh khi tạo/thêm thành viên nhóm.
+  Future<List<ChatOrgUnit>> getPeopleOrganization() async {
+    try {
+      final res = await _dio.get('/api/platform/v1/people/organization');
+      if (res.statusCode == 200 && res.data != null) {
+        final raw = res.data;
+        final list = raw is List
+            ? raw
+            : (raw is Map
+                ? (raw['units'] ?? raw['departments'] ?? raw['organization'] ?? raw['items'] ?? const [])
+                : const []);
+        if (list is List) {
+          return list
+              .whereType<Map>()
+              .map((m) => ChatOrgUnit.fromJson(Map<String, dynamic>.from(m)))
+              .where((u) => u.name.isNotEmpty)
+              .toList();
         }
       }
     } catch (e) {
-      debugPrint('[ChatService] sendMessage error: $e');
+      debugPrint('[ChatService] getPeopleOrganization error: $e');
     }
-    return null;
+    return const [];
   }
 
   /// Đánh dấu đã đọc tin nhắn
@@ -377,16 +465,293 @@ class ChatService {
     }
   }
 
-  /// Tắt/bật thông báo cho cuộc trò chuyện (khớp Web PATCH /conversations/:id { muted })
-  Future<bool> setMuted(String conversationId, bool muted) async {
+  /// Cập nhật tuỳ chọn hội thoại (khớp Web PATCH /conversations/:id: pinned, muted, mutedUntil, markedUnread, hidden, title)
+  Future<bool> updateConversationPrefs(
+    String conversationId, {
+    bool? pinned,
+    bool? muted,
+    String? mutedUntil,
+    bool clearMutedUntil = false,
+    bool? markedUnread,
+    bool? hidden,
+    String? title,
+  }) async {
+    final body = <String, dynamic>{};
+    if (pinned != null) body['pinned'] = pinned;
+    if (muted != null) body['muted'] = muted;
+    if (clearMutedUntil) {
+      body['mutedUntil'] = null;
+    } else if (mutedUntil != null) {
+      body['mutedUntil'] = mutedUntil;
+    }
+    if (markedUnread != null) body['markedUnread'] = markedUnread;
+    if (hidden != null) body['hidden'] = hidden;
+    if (title != null) body['title'] = title.trim();
+    if (body.isEmpty) return true;
     try {
       final res = await _dio.patch(
         '/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}',
-        data: {'muted': muted},
+        data: body,
       );
       return res.statusCode == 200 || res.statusCode == 204;
     } catch (e) {
-      debugPrint('[ChatService] setMuted error: $e');
+      debugPrint('[ChatService] updateConversationPrefs error: $e');
+      return false;
+    }
+  }
+
+  /// Tắt/bật thông báo cho cuộc trò chuyện (khớp Web PATCH /conversations/:id { muted, mutedUntil })
+  Future<bool> setMuted(String conversationId, bool muted, {String? mutedUntil}) =>
+      updateConversationPrefs(
+        conversationId,
+        muted: muted,
+        mutedUntil: muted ? mutedUntil : null,
+        clearMutedUntil: !muted,
+      );
+
+  /// Xoá hội thoại phía mình (ẩn lịch sử, người khác vẫn thấy — POST /conversations/:id/delete, 204)
+  Future<bool> deleteConversation(String conversationId) async {
+    try {
+      final res = await _dio.post(
+        '/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/delete',
+      );
+      return res.statusCode == 200 || res.statusCode == 204;
+    } catch (e) {
+      debugPrint('[ChatService] deleteConversation error: $e');
+      return false;
+    }
+  }
+
+  /// Lấy toàn bộ tên gợi nhớ của chính mình (GET /api/platform/v1/chat/aliases)
+  Future<Map<String, String>> getAliases() async {
+    try {
+      final res = await _dio.get('/api/platform/v1/chat/aliases');
+      if (res.statusCode == 200 && res.data != null) {
+        final raw = res.data is Map ? (res.data['aliases'] ?? res.data['data'] ?? res.data) : res.data;
+        if (raw is List) {
+          final map = <String, String>{};
+          for (final item in raw) {
+            if (item is Map) {
+              final uid = (item['userId'] ?? item['user_id'])?.toString() ?? '';
+              final alias = item['alias']?.toString().trim() ?? '';
+              if (uid.isNotEmpty && alias.isNotEmpty) {
+                map[uid.toLowerCase()] = alias;
+              }
+            }
+          }
+          return map;
+        }
+      }
+    } catch (e) {
+      debugPrint('[ChatService] getAliases error: $e');
+    }
+    return {};
+  }
+
+  /// Đặt/xoá tên gợi nhớ cho một người (PUT /api/platform/v1/chat/aliases/:userId, tối đa 60 ký tự)
+  Future<bool> setAlias(String userId, String? alias) async {
+    final trimmed = alias?.trim();
+    try {
+      final res = await _dio.put(
+        '/api/platform/v1/chat/aliases/${Uri.encodeComponent(userId)}',
+        data: {'alias': (trimmed == null || trimmed.isEmpty) ? null : trimmed},
+      );
+      return res.statusCode == 200 || res.statusCode == 204;
+    } catch (e) {
+      debugPrint('[ChatService] setAlias error: $e');
+      return false;
+    }
+  }
+
+  /// Tìm tin nhắn trong một hội thoại (GET /conversations/:id/messages/search?q=&before=)
+  Future<({List<ChatMessage> messages, bool hasMore})> searchMessages(
+    String conversationId,
+    String query, {
+    String? before,
+  }) async {
+    final q = query.trim();
+    if (q.isEmpty) return (messages: <ChatMessage>[], hasMore: false);
+    try {
+      final res = await _dio.get(
+        '/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/messages/search',
+        queryParameters: {
+          'q': q,
+          if (before != null && before.isNotEmpty) 'before': before,
+        },
+      );
+      if (res.statusCode == 200 && res.data is Map) {
+        final raw = res.data['messages'] ?? res.data['data'];
+        final list = raw is List
+            ? raw.whereType<Map>().map((m) => ChatMessage.fromJson(Map<String, dynamic>.from(m))).toList()
+            : <ChatMessage>[];
+        return (messages: list, hasMore: res.data['hasMore'] == true);
+      }
+    } catch (e) {
+      debugPrint('[ChatService] searchMessages error: $e');
+    }
+    return (messages: <ChatMessage>[], hasMore: false);
+  }
+
+  /// Ghim tin nhắn (tối đa 5 tin/hội thoại — PUT /messages/:id/pin)
+  Future<({List<ChatPinnedMessage>? pins, String? error})> pinMessage(String messageId) async {
+    try {
+      final res = await _dio.put(
+        '/api/platform/v1/chat/messages/${Uri.encodeComponent(messageId)}/pin',
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if (res.statusCode == 200 && res.data is Map) {
+        final raw = res.data['pins'];
+        final pins = raw is List
+            ? raw.whereType<Map>().map((p) => ChatPinnedMessage.fromJson(Map<String, dynamic>.from(p))).toList()
+            : <ChatPinnedMessage>[];
+        return (pins: pins, error: null);
+      }
+      final msg = res.data is Map ? res.data['message']?.toString() : null;
+      return (pins: null, error: msg ?? 'Không thể ghim tin nhắn (tối đa 5 tin/hội thoại).');
+    } catch (e) {
+      debugPrint('[ChatService] pinMessage error: $e');
+      return (pins: null, error: 'Lỗi kết nối khi ghim tin nhắn.');
+    }
+  }
+
+  /// Bỏ ghim tin nhắn (DELETE /messages/:id/pin)
+  Future<({List<ChatPinnedMessage>? pins, String? error})> unpinMessage(String messageId) async {
+    try {
+      final res = await _dio.delete(
+        '/api/platform/v1/chat/messages/${Uri.encodeComponent(messageId)}/pin',
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if (res.statusCode == 200 && res.data is Map) {
+        final raw = res.data['pins'];
+        final pins = raw is List
+            ? raw.whereType<Map>().map((p) => ChatPinnedMessage.fromJson(Map<String, dynamic>.from(p))).toList()
+            : <ChatPinnedMessage>[];
+        return (pins: pins, error: null);
+      }
+      final msg = res.data is Map ? res.data['message']?.toString() : null;
+      return (pins: null, error: msg ?? 'Không thể bỏ ghim tin nhắn.');
+    } catch (e) {
+      debugPrint('[ChatService] unpinMessage error: $e');
+      return (pins: null, error: 'Lỗi kết nối khi bỏ ghim tin nhắn.');
+    }
+  }
+
+  /// Chuyển tiếp tin nhắn sang tối đa 5 hội thoại khác (POST /messages/:id/forward)
+  Future<({bool ok, String? error})> forwardMessage(String messageId, List<String> conversationIds) async {
+    if (conversationIds.isEmpty) return (ok: false, error: 'Chọn ít nhất 1 hội thoại đích.');
+    try {
+      final res = await _dio.post(
+        '/api/platform/v1/chat/messages/${Uri.encodeComponent(messageId)}/forward',
+        data: {'conversationIds': conversationIds.take(5).toList()},
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if (res.statusCode == 200 || res.statusCode == 201) {
+        return (ok: true, error: null);
+      }
+      final msg = res.data is Map ? res.data['message']?.toString() : null;
+      return (ok: false, error: msg ?? 'Không thể chuyển tiếp tin nhắn.');
+    } catch (e) {
+      debugPrint('[ChatService] forwardMessage error: $e');
+      return (ok: false, error: 'Lỗi kết nối khi chuyển tiếp tin nhắn.');
+    }
+  }
+
+  /// Danh sách nhắc hẹn của hội thoại (GET /reminders/conversations/:conversationId)
+  Future<List<ChatReminder>> getReminders(String conversationId) async {
+    try {
+      final res = await _dio.get(
+        '/api/platform/v1/chat/reminders/conversations/${Uri.encodeComponent(conversationId)}',
+      );
+      if (res.statusCode == 200 && res.data is Map) {
+        final raw = res.data['reminders'] ?? res.data['data'];
+        if (raw is List) {
+          return raw
+              .whereType<Map>()
+              .map((r) => ChatReminder.fromJson(Map<String, dynamic>.from(r)))
+              .toList();
+        }
+      }
+    } catch (e) {
+      debugPrint('[ChatService] getReminders error: $e');
+    }
+    return [];
+  }
+
+  /// Tạo nhắc hẹn mới cho hội thoại (POST /reminders/conversations/:conversationId)
+  Future<({ChatReminder? reminder, String? error})> createReminder(
+    String conversationId, {
+    required String title,
+    required String remindAt,
+    String repeat = 'NONE',
+    String audience = 'SELF',
+    String? messageId,
+  }) async {
+    try {
+      final res = await _dio.post(
+        '/api/platform/v1/chat/reminders/conversations/${Uri.encodeComponent(conversationId)}',
+        data: {
+          'title': title.trim(),
+          'remindAt': remindAt,
+          'repeat': repeat,
+          'audience': audience,
+          if (messageId != null && messageId.isNotEmpty) 'messageId': messageId,
+        },
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if ((res.statusCode == 200 || res.statusCode == 201) && res.data is Map) {
+        final raw = res.data['reminder'] is Map ? res.data['reminder'] : res.data;
+        return (reminder: ChatReminder.fromJson(Map<String, dynamic>.from(raw as Map)), error: null);
+      }
+      final msg = res.data is Map ? res.data['message']?.toString() : null;
+      return (reminder: null, error: msg ?? 'Không thể tạo nhắc hẹn.');
+    } catch (e) {
+      debugPrint('[ChatService] createReminder error: $e');
+      return (reminder: null, error: 'Lỗi kết nối khi tạo nhắc hẹn.');
+    }
+  }
+
+  /// Sửa hoặc đánh dấu hoàn thành nhắc hẹn (PATCH /reminders/:reminderId)
+  Future<({ChatReminder? reminder, String? error})> updateReminder(
+    String reminderId, {
+    String? title,
+    String? remindAt,
+    String? repeat,
+    String? audience,
+    bool? done,
+  }) async {
+    final body = <String, dynamic>{};
+    if (title != null) body['title'] = title.trim();
+    if (remindAt != null) body['remindAt'] = remindAt;
+    if (repeat != null) body['repeat'] = repeat;
+    if (audience != null) body['audience'] = audience;
+    if (done != null) body['done'] = done;
+    try {
+      final res = await _dio.patch(
+        '/api/platform/v1/chat/reminders/${Uri.encodeComponent(reminderId)}',
+        data: body,
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if (res.statusCode == 200 && res.data is Map) {
+        final raw = res.data['reminder'] is Map ? res.data['reminder'] : res.data;
+        return (reminder: ChatReminder.fromJson(Map<String, dynamic>.from(raw as Map)), error: null);
+      }
+      final msg = res.data is Map ? res.data['message']?.toString() : null;
+      return (reminder: null, error: msg ?? 'Không thể cập nhật nhắc hẹn.');
+    } catch (e) {
+      debugPrint('[ChatService] updateReminder error: $e');
+      return (reminder: null, error: 'Lỗi kết nối khi cập nhật nhắc hẹn.');
+    }
+  }
+
+  /// Xoá nhắc hẹn (DELETE /reminders/:reminderId)
+  Future<bool> deleteReminder(String reminderId) async {
+    try {
+      final res = await _dio.delete(
+        '/api/platform/v1/chat/reminders/${Uri.encodeComponent(reminderId)}',
+      );
+      return res.statusCode == 200 || res.statusCode == 204;
+    } catch (e) {
+      debugPrint('[ChatService] deleteReminder error: $e');
       return false;
     }
   }

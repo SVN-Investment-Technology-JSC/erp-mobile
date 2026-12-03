@@ -87,11 +87,7 @@ class _SwipeableConversationRowState extends State<SwipeableConversationRow> {
                           SizedBox(height: 2),
                           Text(
                             'Xóa',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
                           ),
                         ],
                       ),
@@ -120,12 +116,7 @@ class _SwipeableConversationRowState extends State<SwipeableConversationRow> {
   }
 }
 
-enum ConversationMenuAction {
-  toggleRead,
-  togglePin,
-  toggleMute,
-  delete,
-}
+enum ConversationMenuAction { toggleRead, togglePin, toggleMute, setAlias, renameGroup, addToGroup, hide, delete }
 
 /// Hiển thị menu nổi kiểu Meta Messenger khi nhấn giữ một đoạn chat.
 Future<ConversationMenuAction?> showMessengerConversationMenu({
@@ -134,6 +125,11 @@ Future<ConversationMenuAction?> showMessengerConversationMenu({
   required bool isUnread,
   required bool isPinned,
   required bool isMuted,
+  bool canSetAlias = false,
+  bool hasAlias = false,
+  bool canRenameGroup = false,
+  bool canAddToGroup = false,
+  String? muteNote,
 }) {
   return showModalBottomSheet<ConversationMenuAction>(
     context: context,
@@ -147,11 +143,7 @@ Future<ConversationMenuAction?> showMessengerConversationMenu({
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
-                blurRadius: 20,
-                offset: const Offset(0, 6),
-              ),
+              BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 20, offset: const Offset(0, 6)),
             ],
           ),
           child: Column(
@@ -166,11 +158,7 @@ Future<ConversationMenuAction?> showMessengerConversationMenu({
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
-                        ),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
                       ),
                     ),
                   ],
@@ -178,28 +166,47 @@ Future<ConversationMenuAction?> showMessengerConversationMenu({
               ),
               const Divider(height: 1, color: Color(0xFFF1F5F9)),
               _MenuActionTile(
-                icon: isUnread
-                    ? Icons.mark_chat_read_outlined
-                    : Icons.mark_chat_unread_outlined,
+                icon: isUnread ? Icons.mark_chat_read_outlined : Icons.mark_chat_unread_outlined,
                 label: isUnread ? 'Đánh dấu đã đọc' : 'Đánh dấu chưa đọc',
                 onTap: () => Navigator.pop(ctx, ConversationMenuAction.toggleRead),
               ),
               _MenuActionTile(
                 icon: isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                label: isPinned ? 'Bỏ ghim' : 'Ghim',
+                label: isPinned ? 'Bỏ ghim' : 'Ghim hội thoại',
                 onTap: () => Navigator.pop(ctx, ConversationMenuAction.togglePin),
               ),
               _MenuActionTile(
-                icon: isMuted
-                    ? Icons.notifications_active_outlined
-                    : Icons.notifications_off_outlined,
-                label: isMuted ? 'Bật thông báo' : 'Tắt thông báo',
+                icon: isMuted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined,
+                label: isMuted ? (muteNote == null ? 'Bật thông báo' : 'Bật thông báo ($muteNote)') : 'Tắt thông báo',
                 onTap: () => Navigator.pop(ctx, ConversationMenuAction.toggleMute),
+              ),
+              if (canSetAlias)
+                _MenuActionTile(
+                  icon: Icons.badge_outlined,
+                  label: hasAlias ? 'Đổi / xoá tên gợi nhớ' : 'Đặt tên gợi nhớ',
+                  onTap: () => Navigator.pop(ctx, ConversationMenuAction.setAlias),
+                ),
+              if (canRenameGroup)
+                _MenuActionTile(
+                  icon: Icons.drive_file_rename_outline_rounded,
+                  label: 'Đổi tên nhóm',
+                  onTap: () => Navigator.pop(ctx, ConversationMenuAction.renameGroup),
+                ),
+              if (canAddToGroup)
+                _MenuActionTile(
+                  icon: Icons.group_add_outlined,
+                  label: 'Thêm vào nhóm',
+                  onTap: () => Navigator.pop(ctx, ConversationMenuAction.addToGroup),
+                ),
+              _MenuActionTile(
+                icon: Icons.visibility_off_outlined,
+                label: 'Ẩn hội thoại',
+                onTap: () => Navigator.pop(ctx, ConversationMenuAction.hide),
               ),
               const Divider(height: 1, color: Color(0xFFF1F5F9)),
               _MenuActionTile(
                 icon: Icons.delete_outline_rounded,
-                label: 'Xóa',
+                label: 'Xóa hội thoại phía mình',
                 color: const Color(0xFFEF4444),
                 onTap: () => Navigator.pop(ctx, ConversationMenuAction.delete),
               ),
@@ -210,6 +217,226 @@ Future<ConversationMenuAction?> showMessengerConversationMenu({
       ),
     ),
   );
+}
+
+/// Lựa chọn thời hạn tắt thông báo, khớp web `MUTE_CHOICES`.
+enum ChatMuteChoice { hour1, hours4, tomorrow, forever }
+
+/// Thời điểm hết tắt thông báo (ISO, UTC) của một lựa chọn; `null` là vô thời hạn (web `muteUntil`).
+String? chatMuteUntil(ChatMuteChoice choice, {DateTime? now}) {
+  final at = now ?? DateTime.now();
+  switch (choice) {
+    case ChatMuteChoice.forever:
+      return null;
+    case ChatMuteChoice.hour1:
+      return at.add(const Duration(hours: 1)).toUtc().toIso8601String();
+    case ChatMuteChoice.hours4:
+      return at.add(const Duration(hours: 4)).toUtc().toIso8601String();
+    case ChatMuteChoice.tomorrow:
+      return DateTime(at.year, at.month, at.day + 1, 8).toUtc().toIso8601String();
+  }
+}
+
+/// Chú thích hạn tắt thông báo: "đến 14:30", "đến 03/12 08:00" (khác ngày) hoặc "vô thời hạn" (web `muteNote`).
+String chatMuteNote(String? mutedUntil, {DateTime? now}) {
+  final until = (mutedUntil ?? '').isEmpty ? null : DateTime.tryParse(mutedUntil!)?.toLocal();
+  if (until == null) return 'vô thời hạn';
+  final at = now ?? DateTime.now();
+  String two(int v) => v.toString().padLeft(2, '0');
+  final clock = '${two(until.hour)}:${two(until.minute)}';
+  final sameDay = until.year == at.year && until.month == at.month && until.day == at.day;
+  return sameDay ? 'đến $clock' : 'đến ${two(until.day)}/${two(until.month)} $clock';
+}
+
+/// Chọn thời hạn tắt thông báo (1 giờ, 4 giờ, đến 8:00 sáng mai, đến khi mở lại) — khớp web.
+Future<({bool selected, String? mutedUntil})> showMuteDurationSheet(BuildContext context) async {
+  final choice = await showModalBottomSheet<ChatMuteChoice>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+        child: Container(
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(18, 14, 18, 10),
+                child: Row(
+                  children: [
+                    Text(
+                      'Tắt thông báo trong bao lâu?',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              _MenuActionTile(
+                icon: Icons.schedule_rounded,
+                label: 'Trong 1 giờ',
+                onTap: () => Navigator.pop(ctx, ChatMuteChoice.hour1),
+              ),
+              _MenuActionTile(
+                icon: Icons.schedule_rounded,
+                label: 'Trong 4 giờ',
+                onTap: () => Navigator.pop(ctx, ChatMuteChoice.hours4),
+              ),
+              _MenuActionTile(
+                icon: Icons.today_rounded,
+                label: 'Cho đến 8:00 sáng mai',
+                onTap: () => Navigator.pop(ctx, ChatMuteChoice.tomorrow),
+              ),
+              _MenuActionTile(
+                icon: Icons.notifications_off_outlined,
+                label: 'Cho đến khi mở lại',
+                onTap: () => Navigator.pop(ctx, ChatMuteChoice.forever),
+              ),
+              const SizedBox(height: 6),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  if (choice == null) return (selected: false, mutedUntil: null);
+  return (selected: true, mutedUntil: chatMuteUntil(choice));
+}
+
+/// Hộp thoại đổi tên nhóm (mọi thành viên đều thấy tên mới); trả tên mới hoặc null nếu huỷ.
+Future<String?> showChatGroupRenameDialog(BuildContext context, {required String currentTitle}) {
+  return showDialog<String>(
+    context: context,
+    builder: (_) => _ChatGroupRenameDialog(currentTitle: currentTitle),
+  );
+}
+
+class _ChatGroupRenameDialog extends StatefulWidget {
+  final String currentTitle;
+  const _ChatGroupRenameDialog({required this.currentTitle});
+
+  @override
+  State<_ChatGroupRenameDialog> createState() => _ChatGroupRenameDialogState();
+}
+
+class _ChatGroupRenameDialogState extends State<_ChatGroupRenameDialog> {
+  late final TextEditingController _ctrl = TextEditingController(text: widget.currentTitle);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Đổi tên nhóm', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Mọi thành viên trong nhóm đều thấy tên mới.',
+            style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _ctrl,
+            autofocus: true,
+            maxLength: 120,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (v) => Navigator.pop(context, v.trim()),
+            decoration: InputDecoration(
+              labelText: 'Tên nhóm',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              isDense: true,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
+        ElevatedButton(
+          onPressed: () => Navigator.pop(context, _ctrl.text.trim()),
+          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2563EB), foregroundColor: Colors.white),
+          child: const Text('Lưu'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Hộp thoại đặt/xoá tên gợi nhớ cho một người (chỉ người đặt thấy, tối đa 60 ký tự).
+Future<({bool saved, String? alias})> showChatAliasDialog(
+  BuildContext context, {
+  required String personName,
+  String? currentAlias,
+}) async {
+  final res = await showDialog<({bool saved, String? alias})>(
+    context: context,
+    builder: (_) => _ChatAliasDialog(personName: personName, currentAlias: currentAlias),
+  );
+  return res ?? (saved: false, alias: null);
+}
+
+class _ChatAliasDialog extends StatefulWidget {
+  final String personName;
+  final String? currentAlias;
+
+  const _ChatAliasDialog({required this.personName, this.currentAlias});
+
+  @override
+  State<_ChatAliasDialog> createState() => _ChatAliasDialogState();
+}
+
+class _ChatAliasDialogState extends State<_ChatAliasDialog> {
+  late final TextEditingController _ctrl = TextEditingController(text: widget.currentAlias ?? '');
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Tên gợi nhớ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Chỉ riêng bạn thấy tên gợi nhớ này cho ${widget.personName}. Để trống để xoá tên gợi nhớ.',
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _ctrl,
+            autofocus: true,
+            maxLength: 60,
+            decoration: const InputDecoration(
+              labelText: 'Tên gợi nhớ',
+              hintText: 'Ví dụ: Anh Minh (Kỹ thuật)',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Huỷ')),
+        FilledButton(
+          onPressed: () {
+            final v = _ctrl.text.trim();
+            Navigator.pop(context, (saved: true, alias: v.isEmpty ? null : v));
+          },
+          child: const Text('Lưu'),
+        ),
+      ],
+    );
+  }
 }
 
 class _MenuActionTile extends StatelessWidget {
@@ -237,11 +464,7 @@ class _MenuActionTile extends StatelessWidget {
             const SizedBox(width: 14),
             Text(
               label,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-                color: color,
-              ),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: color),
             ),
           ],
         ),

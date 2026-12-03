@@ -13,14 +13,138 @@ class NotificationCenterScreen extends StatefulWidget {
 }
 
 class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
-  String _activeFilter = 'ALL'; // ALL, UNREAD, hrm, procedure, maintenance, inventory, identity
+  bool _onlyUnread = false;
+  String? _selectedGroupKey; // null = tất cả | 'mod:<module>' | 'cat:<module>:<category>'
+  String _selectedGroupLabel = '';
   String _searchKeyword = '';
   final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final p = context.read<NotificationProvider>();
+      if (p.groups.isEmpty) {
+        p.refresh();
+      }
+    });
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  List<({String key, String label, int count, IconData icon, Color color})> _buildGroupOptions(
+    List<NotificationGroup> serverGroups,
+    List<NotificationRecord> notifications,
+    List<NotificationPreference> prefs,
+  ) {
+    final Map<NotificationModule, Set<String>> catsByModule = {};
+    final Map<String, int> countByKey = {};
+
+    for (final g in serverGroups) {
+      catsByModule.putIfAbsent(g.module, () => <String>{});
+      if (g.category.isNotEmpty) catsByModule[g.module]!.add(g.category);
+    }
+    for (final n in notifications) {
+      catsByModule.putIfAbsent(n.module, () => <String>{}).add(n.category);
+      final modKey = 'mod:${n.module.name}';
+      final catKey = 'cat:${n.module.name}:${n.category}';
+      countByKey[modKey] = (countByKey[modKey] ?? 0) + 1;
+      countByKey[catKey] = (countByKey[catKey] ?? 0) + 1;
+    }
+    for (final p in prefs) {
+      catsByModule.putIfAbsent(p.module, () => <String>{});
+      if (p.category.isNotEmpty) catsByModule[p.module]!.add(p.category);
+    }
+
+    final modules = catsByModule.keys.toList()
+      ..sort((a, b) => a.displayName.compareTo(b.displayName));
+
+    final result = <({String key, String label, int count, IconData icon, Color color})>[];
+    for (final mod in modules) {
+      final cats = catsByModule[mod]!.toList()
+        ..sort((a, b) => NotificationRecord.formatCategoryLabel(a).compareTo(NotificationRecord.formatCategoryLabel(b)));
+      final modKey = 'mod:${mod.name}';
+      if (cats.length > 1) {
+        result.add((
+          key: modKey,
+          label: '${mod.displayName} (tất cả)',
+          count: countByKey[modKey] ?? 0,
+          icon: mod.icon,
+          color: mod.color,
+        ));
+      }
+      if (cats.isEmpty) {
+        result.add((
+          key: modKey,
+          label: mod.displayName,
+          count: countByKey[modKey] ?? 0,
+          icon: mod.icon,
+          color: mod.color,
+        ));
+      } else {
+        for (final cat in cats) {
+          final catKey = 'cat:${mod.name}:$cat';
+          result.add((
+            key: catKey,
+            label: '${mod.displayName} · ${NotificationRecord.formatCategoryLabel(cat)}',
+            count: countByKey[catKey] ?? 0,
+            icon: mod.icon,
+            color: mod.color,
+          ));
+        }
+      }
+    }
+    return result;
+  }
+
+  void _applyProviderFilters(BuildContext context) {
+    NotificationModule? mod;
+    String? cat;
+    if (_selectedGroupKey != null) {
+      if (_selectedGroupKey!.startsWith('mod:')) {
+        mod = NotificationModule.fromString(_selectedGroupKey!.substring(4));
+      } else if (_selectedGroupKey!.startsWith('cat:')) {
+        final rest = _selectedGroupKey!.substring(4);
+        final sep = rest.indexOf(':');
+        if (sep > 0) {
+          mod = NotificationModule.fromString(rest.substring(0, sep));
+          cat = rest.substring(sep + 1);
+        }
+      }
+    }
+    context.read<NotificationProvider>().setFilters(
+          unread: _onlyUnread,
+          module: mod,
+          category: cat,
+        );
+  }
+
+  Future<void> _openGroupPicker(
+    List<NotificationGroup> serverGroups,
+    List<NotificationRecord> notifications,
+    List<NotificationPreference> prefs,
+  ) async {
+    final options = _buildGroupOptions(serverGroups, notifications, prefs);
+    final chosen = await showModalBottomSheet<({String? key, String label})>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _NotificationGroupPickerSheet(
+        options: options,
+        selectedKey: _selectedGroupKey,
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    setState(() {
+      _selectedGroupKey = chosen.key;
+      _selectedGroupLabel = chosen.label;
+    });
+    _applyProviderFilters(context);
   }
 
   void _handleDeepLink(BuildContext context, NotificationRecord notification) {
@@ -173,16 +297,30 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     final notiProvider = context.watch<NotificationProvider>();
     final allNotifications = notiProvider.notifications;
 
-    // Apply Filter
+    // Apply Filter (Tất cả / Chưa đọc + Lọc theo nhóm 1:1 Web)
     final filtered = allNotifications.where((n) {
-      if (_activeFilter == 'UNREAD' && n.isRead) return false;
-      if (_activeFilter != 'ALL' && _activeFilter != 'UNREAD' && n.module.name != _activeFilter) return false;
+      if (_onlyUnread && n.isRead) return false;
+      if (_selectedGroupKey != null) {
+        if (_selectedGroupKey!.startsWith('mod:')) {
+          final targetMod = _selectedGroupKey!.substring(4);
+          if (n.module.name != targetMod) return false;
+        } else if (_selectedGroupKey!.startsWith('cat:')) {
+          final rest = _selectedGroupKey!.substring(4);
+          final sep = rest.indexOf(':');
+          if (sep > 0) {
+            final targetMod = rest.substring(0, sep);
+            final targetCat = rest.substring(sep + 1);
+            if (n.module.name != targetMod || n.category != targetCat) return false;
+          }
+        }
+      }
 
       if (_searchKeyword.trim().isNotEmpty) {
         final kw = _searchKeyword.toLowerCase().trim();
         final match = n.title.toLowerCase().contains(kw) ||
             n.body.toLowerCase().contains(kw) ||
-            n.categoryVietnamese.toLowerCase().contains(kw);
+            n.categoryVietnamese.toLowerCase().contains(kw) ||
+            n.module.displayName.toLowerCase().contains(kw);
         if (!match) return false;
       }
       return true;
@@ -298,36 +436,97 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
               ),
             ),
 
-            // 2. Filter Tabs
+            // 2. Filter Bar 1:1 Web: [Tất cả | Chưa đọc] + [Tìm nhóm... ▾]
             Container(
               color: Colors.white,
-              padding: const EdgeInsets.only(bottom: 12),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    _buildFilterChip('ALL', 'notif.filter.all_count'.tr(args: {'count': allNotifications.length})),
-                    const SizedBox(width: 6),
-                    _buildFilterChip('UNREAD', 'notif.filter.unread_count'.tr(args: {'count': notiProvider.unreadCount}), isUnreadTab: true),
-                    const SizedBox(width: 6),
-                    _buildFilterChip('hrm', 'notif.filter.hrm'.tr()),
-                    const SizedBox(width: 6),
-                    _buildFilterChip('calendar', 'Lịch biểu'),
-                    const SizedBox(width: 6),
-                    _buildFilterChip('social', 'Mạng nội bộ'),
-                    const SizedBox(width: 6),
-                    _buildFilterChip('correspondence', 'notif.filter.correspondence'.tr()),
-                    const SizedBox(width: 6),
-                    _buildFilterChip('procedure', 'notif.filter.procedure'.tr()),
-                    const SizedBox(width: 6),
-                    _buildFilterChip('maintenance', 'notif.filter.maintenance'.tr()),
-                    const SizedBox(width: 6),
-                    _buildFilterChip('inventory', 'notif.filter.inventory'.tr()),
-                    const SizedBox(width: 6),
-                    _buildFilterChip('identity', 'notif.filter.identity'.tr()),
-                  ],
-                ),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(2.5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildReadModeTab(
+                          label: 'Tất cả',
+                          active: !_onlyUnread,
+                          onTap: () {
+                            setState(() => _onlyUnread = false);
+                            _applyProviderFilters(context);
+                          },
+                        ),
+                        _buildReadModeTab(
+                          label: 'Chưa đọc',
+                          active: _onlyUnread,
+                          onTap: () {
+                            setState(() => _onlyUnread = true);
+                            _applyProviderFilters(context);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => _openGroupPicker(notiProvider.groups, allNotifications, notiProvider.preferences),
+                      child: Container(
+                        height: 36,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: _selectedGroupKey != null ? const Color(0xFFEFF6FF) : Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: _selectedGroupKey != null ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.search_rounded,
+                              size: 15,
+                              color: _selectedGroupKey != null ? const Color(0xFF2563EB) : const Color(0xFF94A3B8),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                _selectedGroupKey != null ? _selectedGroupLabel : 'Tìm nhóm...',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: _selectedGroupKey != null ? FontWeight.w600 : FontWeight.w500,
+                                  color: _selectedGroupKey != null ? const Color(0xFF1D4ED8) : const Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                            if (_selectedGroupKey != null)
+                              GestureDetector(
+                                onTap: () {
+                                  setState(() {
+                                    _selectedGroupKey = null;
+                                    _selectedGroupLabel = '';
+                                  });
+                                  _applyProviderFilters(context);
+                                },
+                                child: const Padding(
+                                  padding: EdgeInsets.only(left: 4),
+                                  child: Icon(Icons.close_rounded, size: 15, color: Color(0xFF2563EB)),
+                                ),
+                              )
+                            else
+                              const Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: Color(0xFF64748B)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             Container(color: const Color(0xFFE2E8F0), height: 1),
@@ -354,28 +553,30 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     );
   }
 
-  Widget _buildFilterChip(String key, String label, {bool isUnreadTab = false}) {
-    final isSelected = _activeFilter == key;
+  Widget _buildReadModeTab({
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
     return InkWell(
-      onTap: () => setState(() => _activeFilter = key),
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected
-              ? (isUnreadTab ? const Color(0xFFEF4444) : const Color(0xFF0F172A))
-              : const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? Colors.transparent : const Color(0xFFE2E8F0),
-          ),
+          color: active ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: active
+              ? [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 3, offset: const Offset(0, 1))]
+              : null,
         ),
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
+            fontSize: 12,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+            color: active ? const Color(0xFF0F172A) : const Color(0xFF64748B),
           ),
         ),
       ),
@@ -542,7 +743,175 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
             Text(
               'notif.empty.desc'.tr(),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.4),
+              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.4),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// BottomSheet chọn nhóm thông báo có ô tìm kiếm tức thì (1:1 Web `Tìm nhóm...`).
+class _NotificationGroupPickerSheet extends StatefulWidget {
+  final List<({String key, String label, int count, IconData icon, Color color})> options;
+  final String? selectedKey;
+
+  const _NotificationGroupPickerSheet({
+    required this.options,
+    required this.selectedKey,
+  });
+
+  @override
+  State<_NotificationGroupPickerSheet> createState() => _NotificationGroupPickerSheetState();
+}
+
+class _NotificationGroupPickerSheetState extends State<_NotificationGroupPickerSheet> {
+  final TextEditingController _queryCtrl = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _queryCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _query.trim().toLowerCase();
+    final filtered = q.isEmpty
+        ? widget.options
+        : widget.options.where((o) => o.label.toLowerCase().contains(q)).toList();
+
+    return Container(
+      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.72),
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 38,
+              height: 4,
+              decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Lọc theo nhóm thông báo',
+                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: TextField(
+                controller: _queryCtrl,
+                autofocus: false,
+                onChanged: (v) => setState(() => _query = v),
+                decoration: InputDecoration(
+                  hintText: 'Tìm nhóm...',
+                  hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                  prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF94A3B8)),
+                  suffixIcon: _query.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear_rounded, size: 16),
+                          onPressed: () {
+                            _queryCtrl.clear();
+                            setState(() => _query = '');
+                          },
+                        )
+                      : null,
+                  isDense: true,
+                  filled: true,
+                  fillColor: const Color(0xFFF1F5F9),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            Flexible(
+              child: Scrollbar(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  children: [
+                    ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.all_inbox_rounded, size: 18, color: Color(0xFF475569)),
+                      title: const Text('Tất cả nhóm', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                      trailing: widget.selectedKey == null
+                          ? const Icon(Icons.check_rounded, size: 18, color: Color(0xFF2563EB))
+                          : null,
+                      onTap: () => Navigator.pop(context, (key: null, label: '')),
+                    ),
+                    const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFF1F5F9)),
+                    if (filtered.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Center(
+                          child: Text('Không tìm thấy nhóm phù hợp.', style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
+                        ),
+                      )
+                    else
+                      ...filtered.map((opt) {
+                        final selected = widget.selectedKey == opt.key;
+                        return ListTile(
+                          dense: true,
+                          leading: Icon(opt.icon, size: 18, color: opt.color),
+                          title: Text(
+                            opt.label,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                              color: selected ? const Color(0xFF1D4ED8) : const Color(0xFF0F172A),
+                            ),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (opt.count > 0)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF1F5F9),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    '${opt.count}',
+                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                                  ),
+                                ),
+                              if (selected) ...[
+                                const SizedBox(width: 6),
+                                const Icon(Icons.check_rounded, size: 18, color: Color(0xFF2563EB)),
+                              ],
+                            ],
+                          ),
+                          onTap: () => Navigator.pop(context, (key: opt.key, label: opt.label)),
+                        );
+                      }),
+                  ],
+                ),
+              ),
             ),
           ],
         ),

@@ -882,18 +882,36 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
                                       final isToday = (y == now.year && m == now.month && d == now.day);
                                       final isFuture = (y > now.year) || (y == now.year && m > now.month) || (y == now.year && m == now.month && d > now.day);
 
+                                      final hasPending = dayObj?.requests.any((r) => r.status == 'PENDING') ?? false;
                                       return InkWell(
                                         onTap: () => _showDayDetailModal(emp, d, dayObj, isFuture: isFuture),
                                         child: Container(
                                           width: 36,
                                           height: 52,
-                                          alignment: Alignment.center,
                                           decoration: BoxDecoration(
                                             color: isToday
                                                 ? const Color(0xFFFEF9C3).withValues(alpha: 0.6)
                                                 : (isFuture ? const Color(0xFFF8FAFC).withValues(alpha: 0.5) : Colors.transparent),
                                           ),
-                                          child: _buildMatrixCellText(dayObj, isSunday, isFuture),
+                                          child: Stack(
+                                            alignment: Alignment.center,
+                                            children: [
+                                              _buildMatrixCellText(dayObj, isSunday, isFuture),
+                                              if (hasPending)
+                                                Positioned(
+                                                  top: 6,
+                                                  right: 5,
+                                                  child: Container(
+                                                    width: 6,
+                                                    height: 6,
+                                                    decoration: const BoxDecoration(
+                                                      color: Color(0xFFEF4444),
+                                                      shape: BoxShape.circle,
+                                                    ),
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
                                         ),
                                       );
                                     }),
@@ -1006,9 +1024,10 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
           ),
           const SizedBox(height: 12),
 
-          // 8. Legend Box (Matching Screenshot: 0 Vắng không phép, HC Hành chính (đủ), OFF Nghỉ tuần/Lễ, P Nghỉ phép)
+          // 8. Legend Box (Hiển thị đầy đủ bằng Wrap 1:1 Web — không phải scroll ngang)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(10),
@@ -1021,19 +1040,10 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
                 ),
               ],
             ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _buildLegendItem('0', const Color(0xFFEF4444), 'hrm_ops.timesheet.legend_short.absent_full'.tr(), bgColor: const Color(0xFFFEE2E2)),
-                  const SizedBox(width: 14),
-                  _buildLegendItem('HC', const Color(0xFF0284C7), 'hrm_ops.timesheet.legend_short.hc'.tr(), bgColor: const Color(0xFFE0F2FE)),
-                  const SizedBox(width: 14),
-                  _buildLegendItem('OFF', const Color(0xFFEF4444), 'hrm_ops.timesheet.legend_short.off'.tr(), bgColor: const Color(0xFFFEE2E2)),
-                  const SizedBox(width: 14),
-                  _buildLegendItem('P', const Color(0xFF9333EA), 'hrm_ops.timesheet.legend_short.leave'.tr(), bgColor: const Color(0xFFF3E8FF)),
-                ],
-              ),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: _buildWebLegendPills(),
             ),
           ),
           const SizedBox(height: 24),
@@ -1164,19 +1174,19 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
     final isFutureOrNoSched = isFuture || st == 'FUTURE' || st == 'NO_SCHEDULE';
 
     // 1. Ngày chưa tới / chưa có lịch -> đồng bộ 1:1 với Web myCellText():
-    //    nếu có làm việc từ xa (ON / ON/2) hiện ON; ngược lại hiện shiftCode (HC / T7), L, OFF hoặc -.
+    //    ưu tiên ON/ON2, sau đó ngày lễ L (trước shiftCode), rồi shiftCode (HC / T7), OFF hoặc -.
     if (isFutureOrNoSched) {
       if (remoteLabel != null) return cellText(remoteLabel, remoteColor, fontSize: 9.5);
+      if (kind == 'HOLIDAY' || st == 'HOLIDAY') return cellText('L', mutedColor, fontSize: 10, weight: FontWeight.w600);
       final sc = dayObj?.shiftCode?.trim() ?? '';
       if (sc.isNotEmpty) return cellText(sc, mutedColor, fontSize: 9.5, weight: FontWeight.w600);
-      if (kind == 'HOLIDAY' || st == 'HOLIDAY') return cellText('L', mutedColor, fontSize: 10, weight: FontWeight.w600);
-      if (isSunday || kind == 'OFF' || st == 'OFF') return cellText('OFF', mutedColor, fontSize: 9.5, weight: FontWeight.w600);
+      if (kind == 'OFF' || st == 'OFF' || isSunday) return cellText('OFF', mutedColor, fontSize: 9.5, weight: FontWeight.w600);
       return cellText('-', const Color(0xFFCBD5E1), fontSize: 11, weight: FontWeight.w500);
     }
 
     // 2. Ngày đã qua / hôm nay -> đồng bộ 1:1 với Web monthCellNumber()
     if (st == 'ABSENT') return cellText('0', badColor, fontSize: 11);
-    if (isSunday || st == 'OFF') return cellText('OFF', mutedColor, fontSize: 9.5, weight: FontWeight.w600);
+    if (st == 'OFF') return cellText('OFF', mutedColor, fontSize: 9.5, weight: FontWeight.w600);
     if (st == 'HOLIDAY') {
       final u = dayObj?.workdayUnits ?? 0;
       return cellText('${fmtUnits(u > 0 ? u : 1)}L', okColor, fontSize: 10);
@@ -1217,7 +1227,7 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
     if (units > 0) {
       final cap = (dayObj?.scheduledMinutes ?? 0) > 0 && (dayObj?.scheduledMinutes ?? 0) <= 270 ? 0.5 : 1.0;
       if (isLateOrEarly || units < cap - 0.005) {
-        return cellText(fmtUnits(cap), badColor, fontSize: 11);
+        return cellText(fmtUnits(units), badColor, fontSize: 10.5);
       }
       return cellText(fmtUnits(units), okColor, fontSize: 11);
     }
@@ -1227,89 +1237,103 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
     return cellText('0', badColor, fontSize: 11);
   }
 
-  Widget _buildLegendItem(String tag, Color tagColor, String text, {Color? bgColor}) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-          decoration: BoxDecoration(
-            color: bgColor ?? const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Text(
-            tag,
-            style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: tagColor),
-          ),
+  List<Widget> _buildWebLegendPills() {
+    const okColor = Color(0xFF047857);
+    const badColor = Color(0xFFDC2626);
+    const remoteColor = Color(0xFF0284C7);
+    const mutedColor = Color(0xFF64748B);
+
+    Widget pill({required Widget leading, required String label}) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFAFAFA),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
         ),
-        const SizedBox(width: 5),
-        Text(
-          text,
-          style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            leading,
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: 11, color: Color(0xFF334155), height: 1.25),
+              ),
+            ),
+          ],
         ),
-      ],
-    );
+      );
+    }
+
+    Widget codeTag(String code, Color color) => Text(
+          code,
+          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color),
+        );
+
+    return [
+      pill(leading: codeTag('1', okColor), label: 'Công chuẩn'),
+      pill(leading: codeTag('1P', okColor), label: 'Nghỉ có lương'),
+      pill(leading: codeTag('1L', okColor), label: 'Ngày lễ'),
+      pill(leading: codeTag('1CT', okColor), label: 'Công tác'),
+      pill(leading: codeTag('0', okColor), label: 'Nghỉ không lương'),
+      pill(leading: codeTag('0', badColor), label: 'Thiếu dữ liệu chấm công'),
+      pill(leading: codeTag('0.49', badColor), label: 'Đi trễ, về sớm hoặc thiếu công (số công thực tế theo giờ chấm)'),
+      pill(leading: codeTag('ON', remoteColor), label: 'Làm việc từ xa cả ngày (đơn đã duyệt, không tính cơm ca)'),
+      pill(leading: codeTag('ON/2', remoteColor), label: 'Nửa ngày làm việc từ xa (nửa còn lại làm tại văn phòng)'),
+      pill(
+        leading: Container(
+          width: 7,
+          height: 7,
+          decoration: const BoxDecoration(color: Color(0xFFEF4444), shape: BoxShape.circle),
+        ),
+        label: 'Có đơn chờ duyệt (số công tính lại khi đơn được duyệt)',
+      ),
+      pill(leading: codeTag('OFF', mutedColor), label: 'Ngày nghỉ'),
+    ];
   }
 
   void _showTimesheetLegendBottomSheet() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.78),
         padding: const EdgeInsets.all(20),
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
-                  borderRadius: BorderRadius.circular(2),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFCBD5E1),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Text('hrm_ops.timesheet.legend.title'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-            const SizedBox(height: 14),
-            _buildLegendDetailRow('0', const Color(0xFFEF4444), 'hrm_ops.timesheet.legend_detail.absent'.tr(), bgColor: const Color(0xFFFEE2E2)),
-            const SizedBox(height: 8),
-            _buildLegendDetailRow('HC', const Color(0xFF0284C7), 'hrm_ops.timesheet.legend_detail.hc'.tr(), bgColor: const Color(0xFFE0F2FE)),
-            const SizedBox(height: 8),
-            _buildLegendDetailRow('OFF', const Color(0xFFEF4444), 'hrm_ops.timesheet.legend_detail.off'.tr(), bgColor: const Color(0xFFFEE2E2)),
-            const SizedBox(height: 8),
-            _buildLegendDetailRow('P', const Color(0xFF9333EA), 'hrm_ops.timesheet.legend_detail.leave'.tr(), bgColor: const Color(0xFFF3E8FF)),
-            const SizedBox(height: 8),
-            _buildLegendDetailRow('hrm_ops.timesheet.legend_detail.future_tag'.tr(), const Color(0xFF94A3B8), 'hrm_ops.timesheet.legend_detail.future'.tr(), bgColor: const Color(0xFFF1F5F9)),
-            const SizedBox(height: 20),
-          ],
+              const SizedBox(height: 14),
+              Text('hrm_ops.timesheet.legend.title'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _buildWebLegendPills(),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
         ),
       ),
-    );
-  }
-
-  Widget _buildLegendDetailRow(String tag, Color tagColor, String desc, {Color? bgColor}) {
-    return Row(
-      children: [
-        Container(
-          width: 48,
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: bgColor ?? const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Text(tag, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: tagColor)),
-        ),
-        const SizedBox(width: 10),
-        Expanded(child: Text(desc, style: const TextStyle(fontSize: 12, color: Color(0xFF334155)))),
-      ],
     );
   }
 

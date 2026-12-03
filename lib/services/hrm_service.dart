@@ -214,7 +214,9 @@ class HrmService {
       {'path': '/hrm/v1/custom-requests$q', 'type': null},
     ];
 
-    final approversFuture = getDirectApprovers().catchError((_) => <String, String>{});
+    final approversFuture = getDirectApprovers().catchError(
+      (_) => <String, ({String assigneeName, String? actingManagerUserId})>{},
+    );
     final endpointResponses = await Future.wait(
       endpoints.map((ep) async {
         try {
@@ -266,18 +268,19 @@ class HrmService {
       }
     }
 
-    // Fetch direct approvers to enrich pending requests
+    // Fetch direct approvers (kèm `actingManagerUserId` cho QLTT) to enrich pending requests
     try {
       final approvers = await approversFuture;
       if (approvers.isNotEmpty) {
         for (var i = 0; i < all.length; i++) {
           final req = all[i];
-          final directApprover = approvers[req.id];
-          if (directApprover != null && directApprover.isNotEmpty) {
+          final info = approvers[req.id];
+          if (info != null && (info.assigneeName.isNotEmpty || (info.actingManagerUserId ?? '').isNotEmpty)) {
             all[i] = req.copyWith(
-              currentAssigneeName: directApprover,
+              currentAssigneeName: info.assigneeName.isNotEmpty ? info.assigneeName : req.currentAssigneeName,
+              actingManagerUserId: info.actingManagerUserId,
               approverName: (req.approverName == null || req.approverName!.isEmpty || req.approverName == 'Cấp quản lý')
-                  ? directApprover
+                  ? (info.assigneeName.isNotEmpty ? info.assigneeName : req.approverName)
                   : req.approverName,
             );
           }
@@ -1031,9 +1034,9 @@ class HrmService {
     return [];
   }
 
-  // 12. Direct Approvers (Người duyệt trực tiếp theo luồng đơn)
-  Future<Map<String, String>> getDirectApprovers() async {
-    final Map<String, String> map = {};
+  // 12. Direct Approvers (Người duyệt trực tiếp theo luồng đơn — kèm `actingManagerUserId` cho QLTT)
+  Future<Map<String, ({String assigneeName, String? actingManagerUserId})>> getDirectApprovers() async {
+    final Map<String, ({String assigneeName, String? actingManagerUserId})> map = {};
     try {
       final endpoints = [
         '/hrm/v1/request-direct-approvers',
@@ -1050,8 +1053,12 @@ class HrmService {
                 if (item is Map) {
                   final reqId = item['requestId']?.toString() ?? '';
                   final name = item['assigneeName']?.toString() ?? '';
-                  if (reqId.isNotEmpty && name.isNotEmpty) {
-                    map[reqId] = name;
+                  final actingId = (item['actingManagerUserId'] ?? item['acting_manager_user_id'])?.toString().trim();
+                  if (reqId.isNotEmpty && (name.isNotEmpty || (actingId != null && actingId.isNotEmpty))) {
+                    map[reqId] = (
+                      assigneeName: name,
+                      actingManagerUserId: (actingId != null && actingId.isNotEmpty) ? actingId : null,
+                    );
                   }
                 }
               }

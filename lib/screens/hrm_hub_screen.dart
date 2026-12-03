@@ -16,6 +16,7 @@ import '../features/hrm/my_leave/presentation/screens/my_leave_screen.dart';
 import 'my_requests_screen.dart';
 import 'profile_income_screen.dart';
 import 'account_screen.dart';
+import '../features/hrm/secondments/presentation/views/hrm_secondments_view.dart';
 import '../features/hrm/dashboard/presentation/views/hrm_dashboard_view.dart';
 import 'hrm/components/hrm_dependents_view.dart';
 import 'hrm/components/hrm_shifts_modals.dart';
@@ -76,6 +77,7 @@ class HrmHubScreen extends StatefulWidget {
   final int initialWorkforceSubTab;
   final String? initialView;
   final String? initialRequestId;
+  final String? initialSecondmentId;
   final String? initialEmployeeName;
   final HrmRequestType? initialRequestType;
 
@@ -85,6 +87,7 @@ class HrmHubScreen extends StatefulWidget {
     this.initialWorkforceSubTab = 0,
     this.initialView,
     this.initialRequestId,
+    this.initialSecondmentId,
     this.initialEmployeeName,
     this.initialRequestType,
   });
@@ -146,6 +149,8 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
         return _caps.tabAllowed('/profile', 'payslips');
       case 'employees':
         return _caps.pageAllowed('/employees');
+      case 'secondments':
+        return _caps.pageAllowed('/secondments');
       case 'shifts':
         return _caps.tabAllowed('/settings', 'shifts');
       case 'timesheet':
@@ -484,6 +489,8 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
         return 'hrm_hub.title.my_payslips'.tr();
       case 'employees':
         return 'hrm_hub.title.employees'.tr();
+      case 'secondments':
+        return 'Điều động nhân viên';
       case 'dependents':
         return 'hrm_hub.title.dependents'.tr();
       case 'shifts':
@@ -655,6 +662,8 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
         return const AccountScreen();
       case 'employees':
         return _buildEmployeesDirectoryView();
+      case 'secondments':
+        return HrmSecondmentsView(initialOrderId: widget.initialSecondmentId);
       case 'dependents':
         return _buildDependentsView();
       case 'shifts':

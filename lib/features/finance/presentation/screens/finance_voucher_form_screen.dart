@@ -1,7 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../../../utils/app_toast.dart';
 import '../../domain/models/finance_models.dart';
 import '../finance_routes.dart';
@@ -285,8 +285,13 @@ class _FinanceVoucherFormScreenState extends State<FinanceVoucherFormScreen> {
     if (id == null) return;
     try {
       final url = await _repo.getAttachmentDownloadUrl(id, file.id);
-      if (url == null) return;
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (url == null || !mounted) return;
+      await InAppFileViewerScreen.open(
+        context,
+        fileName: file.fileName,
+        url: url,
+        contentType: file.contentType,
+      );
     } catch (e) {
       FinanceScope.instance.onError(e);
       if (!mounted) return;

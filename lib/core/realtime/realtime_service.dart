@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io' as io;
+import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 import 'package:socket_io_client/socket_io_client.dart' as sio;
@@ -31,6 +32,7 @@ class RealtimeService with WidgetsBindingObserver {
 
   final Map<String, Set<RealtimeDataHandler>> _handlers = {};
   final Set<VoidCallback> _reconnectHandlers = {};
+  final Random _rng = Random();
   int _listeners = 0;
 
   /// Tăng mỗi lần [reset]: hàm huỷ của đăng ký cũ không được trừ vào đếm của đăng ký mới.
@@ -40,6 +42,7 @@ class RealtimeService with WidgetsBindingObserver {
   bool _observing = false;
   bool _hasConnected = false;
   Timer? _backgroundTimer;
+  Timer? _reconnectJitterTimer;
 
   bool get isConnected => _socket?.connected ?? false;
 
@@ -137,9 +140,16 @@ class RealtimeService with WidgetsBindingObserver {
       final again = _hasConnected;
       _hasConnected = true;
       if (again) {
-        for (final handler in List<VoidCallback>.of(_reconnectHandlers)) {
-          _safely(handler);
-        }
+        // Rải ngẫu nhiên 0–2 giây khi nối lại để tránh thundering herd (300 máy gọi lại cùng lúc).
+        _reconnectJitterTimer?.cancel();
+        final jitterMs = _rng.nextInt(2001);
+        _reconnectJitterTimer = Timer(Duration(milliseconds: jitterMs), () {
+          _reconnectJitterTimer = null;
+          if (!isConnected) return;
+          for (final handler in List<VoidCallback>.of(_reconnectHandlers)) {
+            _safely(handler);
+          }
+        });
       }
     });
     socket.onConnectError((e) => debugPrint('[Realtime] connect_error: $e'));
@@ -178,6 +188,8 @@ class RealtimeService with WidgetsBindingObserver {
   }
 
   void _closeSocket() {
+    _reconnectJitterTimer?.cancel();
+    _reconnectJitterTimer = null;
     final socket = _socket;
     _socket = null;
     _hasConnected = false;

@@ -890,28 +890,74 @@ class ProjectChatFeedPage {
   }
 }
 
+/// Tin được trích dẫn khi "Trả lời" trong chat công việc (contract `ChatMessageQuote`).
+class ProjectChatQuote {
+  final String id;
+  final String createdBy;
+  final String excerpt;
+  final bool isDeleted;
+  final bool hasAttachment;
+
+  const ProjectChatQuote({
+    required this.id,
+    required this.createdBy,
+    required this.excerpt,
+    this.isDeleted = false,
+    this.hasAttachment = false,
+  });
+
+  factory ProjectChatQuote.fromJson(Map<String, dynamic> json) => ProjectChatQuote(
+        id: json['id']?.toString() ?? '',
+        createdBy: json['createdBy']?.toString() ?? '',
+        excerpt: json['excerpt']?.toString() ?? '',
+        isDeleted: json['isDeleted'] == true,
+        hasAttachment: json['hasAttachment'] == true,
+      );
+}
+
+/// Cảm xúc đã thả cho một tin, gom theo loại (`like|love|haha|wow|sad|angry`).
+class ProjectChatReaction {
+  final String reaction;
+  final List<String> userIds;
+
+  const ProjectChatReaction({required this.reaction, this.userIds = const []});
+
+  factory ProjectChatReaction.fromJson(Map<String, dynamic> json) => ProjectChatReaction(
+        reaction: json['reaction']?.toString() ?? '',
+        userIds: (json['userIds'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+      );
+}
+
 /// Tin nhắn trao đổi công việc
 class ProjectChatMessage {
   final String id;
   final String body;
   final String createdBy;
   final String createdAt;
+  final String updatedAt;
   final bool isDeleted;
   final bool isEdited;
   final String? parentId;
   final String? attachmentDocumentId;
   final List<String> attachmentDocumentIds;
+  final List<String> mentions;
+  final ProjectChatQuote? replyTo;
+  final List<ProjectChatReaction> reactions;
 
   const ProjectChatMessage({
     required this.id,
     required this.body,
     required this.createdBy,
     required this.createdAt,
+    this.updatedAt = '',
     this.isDeleted = false,
     this.isEdited = false,
     this.parentId,
     this.attachmentDocumentId,
     this.attachmentDocumentIds = const [],
+    this.mentions = const [],
+    this.replyTo,
+    this.reactions = const [],
   });
 
   factory ProjectChatMessage.fromJson(Map<String, dynamic> json) {
@@ -922,19 +968,65 @@ class ProjectChatMessage {
     if (list.isEmpty && singleId != null && singleId.isNotEmpty) {
       list.add(singleId);
     }
+    final quote = json['replyTo'];
+    final reactions = json['reactions'];
 
     return ProjectChatMessage(
       id: json['id']?.toString() ?? '',
       body: json['body']?.toString() ?? '',
       createdBy: json['createdBy']?.toString() ?? '',
       createdAt: json['createdAt']?.toString() ?? '',
+      updatedAt: json['updatedAt']?.toString() ?? json['createdAt']?.toString() ?? '',
       isDeleted: json['isDeleted'] == true,
       isEdited: json['isEdited'] == true,
       parentId: json['parentId']?.toString(),
       attachmentDocumentId: singleId,
       attachmentDocumentIds: list,
+      mentions: (json['mentions'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+      replyTo: quote is Map ? ProjectChatQuote.fromJson(Map<String, dynamic>.from(quote)) : null,
+      reactions: reactions is List
+          ? reactions
+              .whereType<Map>()
+              .map((r) => ProjectChatReaction.fromJson(Map<String, dynamic>.from(r)))
+              .toList()
+          : const [],
     );
   }
+}
+
+/// Người đã đọc tới tin nào trong luồng (`messageId` vắng nếu mốc đọc cũ hơn mọi tin còn lại).
+class ProjectChatReader {
+  final String userId;
+  final String? messageId;
+
+  const ProjectChatReader({required this.userId, this.messageId});
+
+  factory ProjectChatReader.fromJson(Map<String, dynamic> json) => ProjectChatReader(
+        userId: json['userId']?.toString() ?? '',
+        messageId: json['messageId']?.toString(),
+      );
+}
+
+/// Một tin được ghim ở đầu luồng.
+class ProjectChatPin {
+  final ProjectChatMessage message;
+  final String pinnedBy;
+  final String pinnedAt;
+
+  const ProjectChatPin({required this.message, required this.pinnedBy, required this.pinnedAt});
+
+  factory ProjectChatPin.fromJson(Map<String, dynamic> json) {
+    final raw = json['message'];
+    return ProjectChatPin(
+      message: ProjectChatMessage.fromJson(raw is Map ? Map<String, dynamic>.from(raw) : const {}),
+      pinnedBy: json['pinnedBy']?.toString() ?? '',
+      pinnedAt: json['pinnedAt']?.toString() ?? '',
+    );
+  }
+
+  static List<ProjectChatPin> listFrom(dynamic raw) => raw is List
+      ? raw.whereType<Map>().map((p) => ProjectChatPin.fromJson(Map<String, dynamic>.from(p))).toList()
+      : const [];
 }
 
 /// Luồng trao đổi của một công việc
@@ -942,9 +1034,19 @@ class ProjectChatThread {
   final List<ProjectChatMessage> messages;
   final bool hasMore;
 
+  /// Chỉ có ở trang mới nhất.
+  final List<ProjectChatReader> readers;
+  final List<ProjectChatPin> pins;
+
+  /// Chỉ có khi xin theo `until`: danh sách bắt đầu đúng từ tin đó.
+  final bool focusFound;
+
   const ProjectChatThread({
     this.messages = const [],
     this.hasMore = false,
+    this.readers = const [],
+    this.pins = const [],
+    this.focusFound = false,
   });
 
   factory ProjectChatThread.fromJson(Map<String, dynamic> json) {
@@ -952,14 +1054,23 @@ class ProjectChatThread {
     final list = <ProjectChatMessage>[];
     if (rawMessages is List) {
       for (final m in rawMessages) {
-        if (m is Map<String, dynamic>) {
-          list.add(ProjectChatMessage.fromJson(m));
+        if (m is Map) {
+          list.add(ProjectChatMessage.fromJson(Map<String, dynamic>.from(m)));
         }
       }
     }
+    final rawReaders = json['readers'];
     return ProjectChatThread(
       messages: list,
       hasMore: json['hasMore'] == true,
+      readers: rawReaders is List
+          ? rawReaders
+              .whereType<Map>()
+              .map((r) => ProjectChatReader.fromJson(Map<String, dynamic>.from(r)))
+              .toList()
+          : const [],
+      pins: ProjectChatPin.listFrom(json['pins']),
+      focusFound: json['focusFound'] == true,
     );
   }
 }

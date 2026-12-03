@@ -63,8 +63,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _handleLogin() async {
+    final authProvider = context.read<AuthProvider>();
+    if (authProvider.isLoading) return;
     if (_formKey.currentState!.validate()) {
-      final authProvider = context.read<AuthProvider>();
       final success = await authProvider.login(
         email: _emailController.text.trim(),
         password: _passwordController.text,
@@ -645,7 +646,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 }
                 return null;
               },
-              onFieldSubmitted: (_) => _handleLogin(),
+              onFieldSubmitted: (_) {
+                if (!authProvider.isLoading) _handleLogin();
+              },
             ),
 
             // Remember me checkbox

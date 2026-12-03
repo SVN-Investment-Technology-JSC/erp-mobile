@@ -4,27 +4,46 @@ import 'package:flutter/material.dart';
 
 import '../../../core/i18n/app_i18n.dart';
 import '../../../core/realtime/realtime_service.dart';
+import '../../../features/workspace/data/datasources/workspace_chat_inbox_api.dart';
 import '../../../features/workspace/data/datasources/workspace_chat_timeline_api.dart';
 import '../../../features/workspace/data/datasources/workspace_remote_datasource.dart';
+import '../../../models/chat_models.dart' show kChatMentionAllId;
 import '../../../models/workspace_models.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../services/workspace_service.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/user_resolver.dart';
 import '../../../widgets/comment_thread_view.dart';
+import '../../chat/thread/work_chat_thread_backend.dart' show WorkChatChannel;
+import '../../chat/work_chat_thread_launcher.dart';
 import 'workspace_upload_document_dialog.dart';
 
-/// Bảng trượt trao đổi của công việc (web `ChatDrawer`, luồng `work_item`), mở từ nút "Trao đổi".
+/// Mở trao đổi của công việc hoặc dự án (`entityType`: `'work_item'` | `'project'`) bằng khung chat kiểu Messenger
+/// dùng chung với chat nội bộ (trả lời, biểu cảm, ghim, tìm tin, chuyển tiếp, đã xem, đang nhập...), giống web.
 void showWorkspaceTaskChatSheet(
   BuildContext context, {
   required StandaloneTaskItem task,
   required WorkspaceService service,
+  String entityType = 'work_item',
 }) {
-  showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (ctx) => _TaskChatSheet(task: task, service: service),
+  final isProject = entityType == 'project';
+  final title = isProject
+      ? (task.title.startsWith('Trao đổi chung') ? task.title : 'Trao đổi chung · ${task.title}')
+      : (task.code.isNotEmpty ? '${task.code} · ${task.title}' : task.title);
+  final projectLabel = [task.projectCode ?? '', task.projectName ?? ''].where((e) => e.isNotEmpty).join(' · ');
+  openWorkChatThread(
+    context,
+    channel: WorkChatChannel(
+      entityType: entityType,
+      entityId: task.id,
+      projectId: isProject ? task.id : (task.projectId ?? ''),
+      code: isProject ? '' : task.code,
+      title: task.title,
+      projectLabel: projectLabel,
+    ),
+    workspace: service,
+    title: title,
+    subtitle: projectLabel,
   );
 }
 
@@ -46,61 +65,17 @@ class WorkspaceTaskChatPanel extends StatelessWidget {
       );
 }
 
-class _TaskChatSheet extends StatelessWidget {
-  final StandaloneTaskItem task;
-  final WorkspaceService service;
-  const _TaskChatSheet({required this.task, required this.service});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: MediaQuery.sizeOf(context).height * 0.85,
-      margin: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(18, 10, 8, 10),
-            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9)))),
-            child: Row(children: [
-              Expanded(
-                child: Text(
-                  '${task.code} · ${task.title}',
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
-                onPressed: () => Navigator.pop(context),
-              ),
-            ]),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              reverse: true,
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-              child: WorkspaceTaskChatThread(task: task, service: service),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Dữ liệu trao đổi của một công việc: tải luồng `work_item`, làm mới khi có tín hiệu realtime
-/// `workspace.chat.changed`, nhắc thành viên dự án bằng handle, đính kèm tài liệu dự án hoặc tải tệp mới lên.
-/// Giao diện là [CommentThreadView] (cùng khối với "Trao đổi và ý kiến" của đơn từ).
+/// Dữ liệu trao đổi của một công việc hoặc dự án (`entityType`: `'work_item'` | `'project'`).
 class WorkspaceTaskChatThread extends StatefulWidget {
   final StandaloneTaskItem task;
   final WorkspaceService service;
-  const WorkspaceTaskChatThread({super.key, required this.task, required this.service});
+  final String entityType;
+  const WorkspaceTaskChatThread({
+    super.key,
+    required this.task,
+    required this.service,
+    this.entityType = 'work_item',
+  });
 
   @override
   State<WorkspaceTaskChatThread> createState() => _WorkspaceTaskChatThreadState();
@@ -113,13 +88,17 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
   final Map<String, String> _handles = {};
 
   final WorkspaceChatTimelineApi _docsApi = WorkspaceChatTimelineApi();
+  final WorkspaceChatInboxApi _inboxApi = WorkspaceChatInboxApi();
   List<WorkspaceDocumentItem> _documents = [];
   List<WorkspaceFolderItem> _folders = [];
   final List<String> _attachmentIds = [];
+  final Set<String> _sessionUploadedIds = {};
+  ProjectChatMessage? _replyTo;
   VoidCallback? _offRealtime;
   Timer? _realtimeTimer;
 
-  String get _projectId => widget.task.projectId ?? '';
+  String get _projectId =>
+      widget.entityType == 'project' ? widget.task.id : (widget.task.projectId ?? '');
 
   @override
   void initState() {
@@ -127,12 +106,21 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
     _loadMessages();
     _loadMembers();
     _loadDocuments();
-    // Web chat-drawer: máy chủ đẩy `workspace.chat.changed` (chỉ có id) → tải lại luồng của đúng công việc này.
+    // Web chat-drawer (Mục 5 & 6): bỏ qua `read` và `prefs` để không vô tình tải lại/đánh dấu đã đọc luồng đang mở;
+    // tin `deleted` thì bỏ ngay khỏi danh sách mà không cần chờ tải lại.
     _offRealtime = RealtimeService.instance.listen(
       'workspace.chat.changed',
       (data) {
-        if (data['entityType'] != 'work_item' || data['entityId'] != widget.task.id) return;
-        if (data['change'] == 'read') return;
+        final change = data['change']?.toString() ?? '';
+        if (change == 'read' || change == 'prefs') return;
+        if (data['entityType'] != widget.entityType || data['entityId'] != widget.task.id) return;
+        if (change == 'deleted') {
+          final deletedId = data['messageId']?.toString() ?? '';
+          if (deletedId.isNotEmpty && mounted) {
+            setState(() => _messages = _messages.where((m) => m.id != deletedId).toList());
+            return;
+          }
+        }
         _scheduleReload();
       },
       onReconnected: _scheduleReload,
@@ -156,14 +144,15 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
   Future<void> _loadMessages({bool silent = false}) async {
     if (!silent) setState(() => _loading = true);
     try {
-      // Web chat-drawer: luồng `work_item` là nguồn chính; chỉ đọc luồng của bảng trao đổi dự án khi luồng chính rỗng.
-      var thread = await widget.service.getChatThread('work_item', widget.task.id);
-      if (thread.messages.isEmpty && _projectId.isNotEmpty) {
+      // Web chat-drawer: luồng theo `entityType` (`work_item` hoặc `project`) là nguồn chính.
+      var thread = await widget.service.getChatThread(widget.entityType, widget.task.id);
+      if (widget.entityType == 'work_item' && thread.messages.isEmpty && _projectId.isNotEmpty) {
         thread = await widget.service.getProjectChatFeedThread(_projectId, widget.task.id);
       }
       if (!mounted) return;
       setState(() {
-        _messages = thread.messages;
+        // Mục 2: tin đã xoá trong chat công việc bị xoá hẳn, không hiện dòng "đã thu hồi".
+        _messages = thread.messages.where((m) => !m.isDeleted).toList();
         _loading = false;
       });
     } catch (_) {
@@ -240,6 +229,13 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
   Future<List<CommentMentionCandidate>> _search(String query) async {
     final term = _plain(query.trim()).toLowerCase();
     return [
+      if (term.isEmpty || 'all'.startsWith(term))
+        const CommentMentionCandidate(
+          userId: kChatMentionAllId,
+          name: 'Nhắc tất cả thành viên dự án',
+          insertText: 'all',
+          subtitle: '@all',
+        ),
       for (final m in _members)
         if (term.isEmpty ||
             _plain(_nameOf(m)).toLowerCase().contains(term) ||
@@ -256,24 +252,49 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
   Future<bool> _send(String body, List<String> mentionUserIds) async {
     final attachments = List<String>.of(_attachmentIds);
     if (body.isEmpty && attachments.isEmpty) return false;
+    final hasMentionAll = RegExp(r'(?:^|\s)@all(?=\s|$)', caseSensitive: false).hasMatch(body);
+    final effectiveMentions = <String>{
+      ...mentionUserIds,
+      if (hasMentionAll) kChatMentionAllId,
+    }.toList();
+    final replyId = _replyTo?.id;
     bool ok;
+    String? errMsg;
     try {
-      ok = await widget.service.sendChatMessage(
-        entityType: 'work_item',
-        entityId: widget.task.id,
-        body: body,
-        mentions: mentionUserIds.isEmpty ? null : mentionUserIds,
-        attachmentDocumentIds: attachments.isEmpty ? null : attachments,
-      );
+      if (replyId != null && replyId.isNotEmpty) {
+        final res = await _inboxApi.sendMessage(
+          entityType: widget.entityType,
+          entityId: widget.task.id,
+          body: body,
+          mentions: effectiveMentions,
+          attachmentDocumentIds: attachments,
+          replyToMessageId: replyId,
+        );
+        ok = res.ok;
+        errMsg = res.error;
+      } else {
+        ok = await widget.service.sendChatMessage(
+          entityType: widget.entityType,
+          entityId: widget.task.id,
+          body: body,
+          mentions: effectiveMentions.isEmpty ? null : effectiveMentions,
+          attachmentDocumentIds: attachments.isEmpty ? null : attachments,
+        );
+        errMsg = widget.service.lastError;
+      }
     } catch (_) {
       ok = false;
     }
     if (!mounted) return ok;
     if (!ok) {
-      AppToast.error(context, widget.service.lastError ?? 'workspace.task_chat.send_failed'.tr());
+      AppToast.error(context, errMsg ?? 'workspace.task_chat.send_failed'.tr());
       return false;
     }
-    setState(_attachmentIds.clear);
+    setState(() {
+      _attachmentIds.clear();
+      _sessionUploadedIds.clear();
+      _replyTo = null;
+    });
     await _loadMessages(silent: true);
     return true;
   }
@@ -301,8 +322,31 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
     setState(() {
       for (final id in ids) {
         if (!_attachmentIds.contains(id)) _attachmentIds.add(id);
+        _sessionUploadedIds.add(id);
       }
     });
+  }
+
+  Future<void> _removeAttachmentChip(String docId) async {
+    setState(() => _attachmentIds.remove(docId));
+    // Mục 2: bỏ tệp vừa tải lên mà chưa gửi (`POST /v1/documents/:id/discard-chat-upload`).
+    if (_sessionUploadedIds.remove(docId)) {
+      unawaited(_inboxApi.discardChatUpload(docId));
+    }
+  }
+
+  Future<void> _openThreadSearch() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      builder: (_) => _WorkspaceThreadSearchSheet(
+        api: _inboxApi,
+        entityType: widget.entityType,
+        workItemId: widget.task.id,
+      ),
+    );
   }
 
   Future<void> _pickExisting() async {
@@ -346,23 +390,68 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
   Widget _composerHeader() => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Web: chọn một tài liệu đã có của dự án, hoặc tải tệp mới lên (nút kẹp giấy trong ô nhập).
-          if (_documents.isNotEmpty)
-            InkWell(
-              onTap: _pickExisting,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.add_link_rounded, size: 15, color: Color(0xFF2563EB)),
-                const SizedBox(width: 4),
-                Text(
-                  (_attachmentIds.isEmpty ? 'workspace.task_chat.attach_existing' : 'workspace.task_chat.attach_more')
-                      .tr(),
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF2563EB), fontWeight: FontWeight.w600),
+          Row(
+            children: [
+              Expanded(
+                child: _documents.isNotEmpty
+                    ? InkWell(
+                        onTap: _pickExisting,
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(Icons.add_link_rounded, size: 15, color: Color(0xFF2563EB)),
+                          const SizedBox(width: 4),
+                          Text(
+                            (_attachmentIds.isEmpty ? 'workspace.task_chat.attach_existing' : 'workspace.task_chat.attach_more')
+                                .tr(),
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF2563EB), fontWeight: FontWeight.w600),
+                          ),
+                        ]),
+                      )
+                    : Text('workspace.task_chat.no_documents'.tr(),
+                        style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+              ),
+              InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: _openThreadSearch,
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.search_rounded, size: 14, color: Color(0xFF64748B)),
+                      SizedBox(width: 3),
+                      Text('Tìm tin', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+                    ],
+                  ),
                 ),
-              ]),
-            )
-          else
-            Text('workspace.task_chat.no_documents'.tr(),
-                style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+              ),
+            ],
+          ),
+          if (_replyTo != null)
+            Container(
+              margin: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(8),
+                border: const Border(left: BorderSide(color: Color(0xFF2563EB), width: 3)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Trả lời ${UserResolver.resolveName(_replyTo!.createdBy)}: ${_replyTo!.body}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
+                    ),
+                  ),
+                  InkWell(
+                    onTap: () => setState(() => _replyTo = null),
+                    child: const Icon(Icons.close_rounded, size: 15, color: Color(0xFF64748B)),
+                  ),
+                ],
+              ),
+            ),
           if (_attachmentIds.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -372,7 +461,7 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
                     visualDensity: VisualDensity.compact,
                     avatar: const Icon(Icons.attach_file_rounded, size: 14),
                     label: Text(_documentName(id), style: const TextStyle(fontSize: 12)),
-                    onDeleted: () => setState(() => _attachmentIds.remove(id)),
+                    onDeleted: () => _removeAttachmentChip(id),
                   ),
               ]),
             ),
@@ -410,6 +499,105 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
             ],
           ),
       ],
+    );
+  }
+}
+
+class _WorkspaceThreadSearchSheet extends StatefulWidget {
+  final WorkspaceChatInboxApi api;
+  final String entityType;
+  final String workItemId;
+  const _WorkspaceThreadSearchSheet({
+    required this.api,
+    this.entityType = 'work_item',
+    required this.workItemId,
+  });
+
+  @override
+  State<_WorkspaceThreadSearchSheet> createState() => _WorkspaceThreadSearchSheetState();
+}
+
+class _WorkspaceThreadSearchSheetState extends State<_WorkspaceThreadSearchSheet> {
+  final TextEditingController _queryCtrl = TextEditingController();
+  List<ProjectChatMessage> _hits = [];
+  bool _searching = false;
+
+  @override
+  void dispose() {
+    _queryCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _runSearch() async {
+    final q = _queryCtrl.text.trim();
+    if (q.isEmpty) return;
+    setState(() => _searching = true);
+    final res = await widget.api.searchThread(widget.entityType, widget.workItemId, q);
+    if (!mounted) return;
+    setState(() {
+      _hits = res.data ?? [];
+      _searching = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: MediaQuery.sizeOf(context).height * 0.65,
+      padding: EdgeInsets.fromLTRB(16, 14, 16, MediaQuery.viewInsetsOf(context).bottom + 14),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text('Tìm tin trong công việc', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+              ),
+              IconButton(icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => Navigator.pop(context)),
+            ],
+          ),
+          TextField(
+            controller: _queryCtrl,
+            autofocus: true,
+            onSubmitted: (_) => _runSearch(),
+            decoration: InputDecoration(
+              hintText: 'Nhập từ khoá rồi nhấn tìm...',
+              prefixIcon: const Icon(Icons.search_rounded, size: 18),
+              suffixIcon: IconButton(icon: const Icon(Icons.arrow_forward_rounded, size: 18), onPressed: _runSearch),
+              isDense: true,
+              filled: true,
+              fillColor: const Color(0xFFF1F5F9),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: _searching
+                ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                : _hits.isEmpty
+                    ? const Center(child: Text('Không có kết quả.', style: TextStyle(color: Color(0xFF94A3B8))))
+                    : ListView.separated(
+                        itemCount: _hits.length,
+                        separatorBuilder: (_, _) => const Divider(height: 12),
+                        itemBuilder: (_, i) {
+                          final m = _hits[i];
+                          return ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              UserResolver.resolveName(m.createdBy),
+                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                            ),
+                            subtitle: Text(
+                              m.body.isNotEmpty ? m.body : '[Tệp đính kèm]',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
     );
   }
 }

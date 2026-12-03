@@ -355,12 +355,58 @@ class WorkspaceRemoteDataSource {
   }
 
   // 3. Công việc của tôi & Công việc dự án
-  Future<dynamic> getMyWorkRaw() async {
+  Future<dynamic> getMyWorkRaw({String? focus}) async {
     final res = await _dio.get(
       '/api/workspace/v1/my-work',
+      queryParameters: (focus != null && focus.isNotEmpty) ? {'focus': focus} : null,
       options: Options(validateStatus: (s) => s != null && s < 500),
     );
     return res.data;
+  }
+
+  /// Mục 3 (2026-12-02): 3 route my-work hỗ trợ query `focus = open | overdue | completed_week`.
+  Future<dynamic> getMyWorkOverviewRaw({String? focus}) async {
+    final res = await _dio.get(
+      '/api/workspace/v1/my-work/overview',
+      queryParameters: (focus != null && focus.isNotEmpty) ? {'focus': focus} : null,
+      options: Options(validateStatus: (s) => s != null && s < 500),
+    );
+    return res.statusCode == 200 ? res.data : null;
+  }
+
+  Future<dynamic> getMyWorkProjectItemsRaw(
+    String projectId, {
+    String? focus,
+    int page = 1,
+    int pageSize = 60,
+  }) async {
+    final res = await _dio.get(
+      '/api/workspace/v1/my-work/projects/$projectId/items',
+      queryParameters: {
+        'page': page,
+        'pageSize': pageSize,
+        if (focus != null && focus.isNotEmpty) 'focus': focus,
+      },
+      options: Options(validateStatus: (s) => s != null && s < 500),
+    );
+    return res.statusCode == 200 ? res.data : null;
+  }
+
+  Future<dynamic> getMyWorkStandaloneRaw({
+    String? focus,
+    int page = 1,
+    int pageSize = 60,
+  }) async {
+    final res = await _dio.get(
+      '/api/workspace/v1/my-work/standalone',
+      queryParameters: {
+        'page': page,
+        'pageSize': pageSize,
+        if (focus != null && focus.isNotEmpty) 'focus': focus,
+      },
+      options: Options(validateStatus: (s) => s != null && s < 500),
+    );
+    return res.statusCode == 200 ? res.data : null;
   }
 
   Future<dynamic> getProjectWorkItemsRaw(String projectId) async {

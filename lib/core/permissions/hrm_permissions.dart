@@ -80,6 +80,7 @@ final Map<String, List<String>> hrmPagePermissions = {
   '/requests': ['hrm.self.read'],
   '/profile': _hubPagePermissions('/profile'),
   '/employees': _hubPagePermissions('/employees'),
+  '/secondments': ['hrm.secondment.manage'],
   '/leave': _hubPagePermissions('/leave'),
   '/timekeeping': _hubPagePermissions('/timekeeping'),
   '/payroll': _hubPagePermissions('/payroll'),
@@ -123,12 +124,14 @@ class HrmCapabilities extends ChangeNotifier {
   }();
 
   Set<String> _actions = {};
+  String? _userId;
   bool _loaded = false;
   bool _loading = false;
 
   bool get loaded => _loaded;
   bool get loading => _loading;
   Set<String> get actions => _actions;
+  String? get userId => _userId;
 
   Future<void> initFromCache() async {
     try {
@@ -146,8 +149,15 @@ class HrmCapabilities extends ChangeNotifier {
     if (_loading || (_loaded && !force)) return;
     _loading = true;
     try {
-      final res = await _dio.get('/hrm/v1/capabilities');
+      final res = await _dio.get(
+        '/hrm/v1/capabilities',
+        queryParameters: force ? const {'fresh': '1'} : null,
+      );
       final data = res.data is Map ? (res.data['data'] ?? res.data) : null;
+      if (data is Map && data['userId'] != null) {
+        final uid = data['userId'].toString().trim();
+        if (uid.isNotEmpty) _userId = uid;
+      }
       final list = data is Map ? data['actions'] : null;
       if (list is List) {
         _actions = list.map((e) => e.toString()).toSet();
@@ -182,6 +192,7 @@ class HrmCapabilities extends ChangeNotifier {
 
   void clear() {
     _actions = {};
+    _userId = null;
     _loaded = false;
     SharedPreferences.getInstance().then((prefs) => prefs.remove('cached_hrm_actions'));
     notifyListeners();

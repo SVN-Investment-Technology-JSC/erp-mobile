@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../../models/procedure_models.dart';
 
 class ProcedureActionResult {
@@ -137,6 +137,32 @@ class ProcedureRuntimeApi {
   }
 
   /// Upload tệp đính kèm theo đúng 3 bước của Web:
+  /// Ánh xạ đuôi tệp sang MIME type chuẩn khớp 1:1 `PROCEDURE_ATTACHMENT_TYPES` của backend.
+  static String resolveContentType(String fileName, [String? fallback]) {
+    final lower = fileName.toLowerCase().trim();
+    final dot = lower.lastIndexOf('.');
+    final ext = dot >= 0 && dot < lower.length - 1 ? lower.substring(dot + 1) : '';
+    switch (ext) {
+      case 'jpg':
+      case 'jpeg':
+        return 'image/jpeg';
+      case 'png':
+        return 'image/png';
+      case 'pdf':
+        return 'application/pdf';
+      case 'docx':
+        return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      case 'xlsx':
+        return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      case 'txt':
+        return 'text/plain';
+      case 'csv':
+        return 'text/csv';
+      default:
+        return (fallback != null && fallback.isNotEmpty) ? fallback : 'application/octet-stream';
+    }
+  }
+
   /// 1) POST `/attachments` xin signed `uploadUrl`
   /// 2) PUT raw bytes thẳng lên `uploadUrl`
   /// 3) POST `/attachments/:id/complete` xác nhận hoàn tất
@@ -149,19 +175,24 @@ class ProcedureRuntimeApi {
     String? subtaskId,
     bool supplement = false,
   }) async {
+    final effectiveContentType = (contentType.isEmpty || contentType == 'application/octet-stream')
+        ? resolveContentType(fileName, contentType)
+        : contentType;
     try {
       final createRes = await dio.post(
         '/api/procedure/v1/instances/$instanceId/attachments',
         data: {
           'fileName': fileName,
-          'contentType': contentType.isNotEmpty ? contentType : 'application/octet-stream',
+          'contentType': effectiveContentType,
           'sizeBytes': bytes.length,
           if (subtaskId != null && subtaskId.isNotEmpty) 'subtaskId': subtaskId,
           if (supplement) 'supplement': true,
         },
+        options: Options(validateStatus: (s) => s != null && s < 500),
       );
       if (createRes.statusCode != 200 && createRes.statusCode != 201 || createRes.data is! Map) {
-        return (attachment: null, error: 'Không tạo được phiên tải tệp.');
+        final msg = createRes.data is Map ? createRes.data['message']?.toString() : null;
+        return (attachment: null, error: msg ?? 'Không tạo được phiên tải tệp.');
       }
       final created = Map<String, dynamic>.from(createRes.data as Map);
       final uploadUrl = created['uploadUrl']?.toString() ?? '';
@@ -180,7 +211,7 @@ class ProcedureRuntimeApi {
         data: Stream.fromIterable([bytes]),
         options: Options(
           headers: {
-            Headers.contentTypeHeader: contentType.isNotEmpty ? contentType : 'application/octet-stream',
+            Headers.contentTypeHeader: effectiveContentType,
             Headers.contentLengthHeader: bytes.length,
           },
         ),
@@ -201,6 +232,91 @@ class ProcedureRuntimeApi {
       return (attachment: ProcedureAttachment.fromJson(attMap), error: null);
     } catch (e) {
       return (attachment: null, error: _extractErrorMessage(e));
+    }
+  }
+
+  /// Sửa trao đổi của chính mình (`PATCH /api/procedure/v1/instances/:instanceId/comments/:commentId`).
+  static Future<({ProcedureInstance? instance, String? error})> editComment(
+    Dio dio, {
+    required String instanceId,
+    required String commentId,
+    required String body,
+    List<String> mentions = const [],
+  }) async {
+    try {
+      final res = await dio.patch(
+        '/api/procedure/v1/instances/$instanceId/comments/$commentId',
+        data: {
+          'body': body.trim(),
+          'mentions': mentions,
+        },
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if ((res.statusCode == 200 || res.statusCode == 201) && res.data is Map) {
+        final raw = Map<String, dynamic>.from(res.data as Map);
+        final inner = raw['data'] is Map ? Map<String, dynamic>.from(raw['data'] as Map) : raw;
+        return (instance: ProcedureInstance.fromJson(inner), error: null);
+      }
+      final msg = res.data is Map ? res.data['message']?.toString() : null;
+      return (instance: null, error: msg ?? 'Không sửa được trao đổi.');
+    } catch (e) {
+      return (instance: null, error: _extractErrorMessage(e));
+    }
+  }
+
+  /// Xoá trao đổi (`POST /api/procedure/v1/instances/:instanceId/comments/:commentId/delete`).
+  static Future<({ProcedureInstance? instance, String? error})> deleteComment(
+    Dio dio, {
+    required String instanceId,
+    required String commentId,
+    String? reason,
+  }) async {
+    try {
+      final trimmed = reason?.trim();
+      final res = await dio.post(
+        '/api/procedure/v1/instances/$instanceId/comments/$commentId/delete',
+        data: {
+          if (trimmed != null && trimmed.isNotEmpty) 'reason': trimmed,
+        },
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if ((res.statusCode == 200 || res.statusCode == 201) && res.data is Map) {
+        final raw = Map<String, dynamic>.from(res.data as Map);
+        final inner = raw['data'] is Map ? Map<String, dynamic>.from(raw['data'] as Map) : raw;
+        return (instance: ProcedureInstance.fromJson(inner), error: null);
+      }
+      final msg = res.data is Map ? res.data['message']?.toString() : null;
+      return (instance: null, error: msg ?? 'Không xoá được trao đổi.');
+    } catch (e) {
+      return (instance: null, error: _extractErrorMessage(e));
+    }
+  }
+
+  /// Xoá tài liệu của hồ sơ (`POST /api/procedure/v1/instances/:instanceId/attachments/:attachmentId/delete`).
+  static Future<({bool ok, bool alreadyDeleted, String? error})> deleteAttachment(
+    Dio dio, {
+    required String instanceId,
+    required String attachmentId,
+    String? reason,
+  }) async {
+    try {
+      final trimmed = reason?.trim();
+      final res = await dio.post(
+        '/api/procedure/v1/instances/$instanceId/attachments/$attachmentId/delete',
+        data: {
+          if (trimmed != null && trimmed.isNotEmpty) 'reason': trimmed,
+        },
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if (res.statusCode == 200 || res.statusCode == 201 || res.statusCode == 204) {
+        final raw = res.data is Map ? res.data as Map : const {};
+        final inner = raw['data'] is Map ? raw['data'] as Map : raw;
+        return (ok: true, alreadyDeleted: inner['alreadyDeleted'] == true, error: null);
+      }
+      final msg = res.data is Map ? res.data['message']?.toString() : null;
+      return (ok: false, alreadyDeleted: false, error: msg ?? 'Không xoá được tài liệu.');
+    } catch (e) {
+      return (ok: false, alreadyDeleted: false, error: _extractErrorMessage(e));
     }
   }
 
@@ -241,8 +357,34 @@ class ProcedureRuntimeApi {
         lower.endsWith('.gif');
   }
 
-  /// Mở xem trước tệp đính kèm (ảnh hiển thị trực tiếp trong dialog, PDF/tài liệu mở bằng trình xem hệ thống).
+  /// Mở xem trước tệp đính kèm trực tiếp ngay trong app (ảnh, PDF, Excel, văn bản, tải về & xoá).
   static Future<void> openAttachmentPreview(
+    BuildContext context,
+    Dio dio, {
+    required String instanceId,
+    required ProcedureAttachment attachment,
+    Future<bool> Function()? onDelete,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final res = await getAttachmentPreviewUrl(dio, instanceId: instanceId, attachmentId: attachment.id);
+    if (!context.mounted) return;
+    final targetUrl = (res.url != null && res.url!.isNotEmpty) ? res.url! : (attachment.downloadUrl ?? '');
+    if (targetUrl.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(res.error ?? 'Không có đường dẫn xem tệp'), behavior: SnackBarBehavior.floating));
+      return;
+    }
+    await InAppFileViewerScreen.open(
+      context,
+      fileName: attachment.fileName,
+      url: targetUrl,
+      contentType: attachment.contentType,
+      canDelete: attachment.canDelete && onDelete != null,
+      onDelete: onDelete,
+    );
+  }
+
+  /// Tải tệp đính kèm về máy / chia sẻ ngay (không nhảy ra trình duyệt ngoài).
+  static Future<void> downloadAttachment(
     BuildContext context,
     Dio dio, {
     required String instanceId,
@@ -253,65 +395,14 @@ class ProcedureRuntimeApi {
     if (!context.mounted) return;
     final targetUrl = (res.url != null && res.url!.isNotEmpty) ? res.url! : (attachment.downloadUrl ?? '');
     if (targetUrl.isEmpty) {
-      messenger.showSnackBar(SnackBar(content: Text(res.error ?? 'Không có đường dẫn xem tệp'), behavior: SnackBarBehavior.floating));
+      messenger.showSnackBar(SnackBar(content: Text(res.error ?? 'Không có đường dẫn tải tệp'), behavior: SnackBarBehavior.floating));
       return;
     }
-    final isImage = isPreviewableImage(contentType: attachment.contentType, fileName: attachment.fileName);
-    if (isImage) {
-      await showDialog(
-        context: context,
-        builder: (ctx) => Dialog(
-          insetPadding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 6, 6),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(attachment.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5))),
-                    IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
-                  ],
-                ),
-              ),
-              Flexible(
-                child: InteractiveViewer(
-                  child: Image.network(
-                    targetUrl,
-                    fit: BoxFit.contain,
-                    loadingBuilder: (context, child, progress) {
-                      if (progress == null) return child;
-                      return const Padding(
-                        padding: EdgeInsets.all(32),
-                        child: CircularProgressIndicator(),
-                      );
-                    },
-                    errorBuilder: (context, error, stackTrace) => const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.broken_image_outlined, size: 40, color: Color(0xFF94A3B8)),
-                          SizedBox(height: 8),
-                          Text('Không tải được ảnh xem trước', style: TextStyle(color: Color(0xFF64748B))),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-      return;
-    }
-    final uri = Uri.tryParse(targetUrl);
-    if (uri != null && await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else if (context.mounted) {
-      messenger.showSnackBar(const SnackBar(content: Text('Không thể mở tệp trên thiết bị này'), behavior: SnackBarBehavior.floating));
-    }
+    await InAppFileViewerScreen.downloadAndShare(
+      context,
+      fileName: attachment.fileName,
+      url: targetUrl,
+    );
   }
 
   /// Đổi dự án / công việc liên kết (`POST /api/procedure/v1/instances/:id/workspace-relink`).

@@ -1,0 +1,329 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:power_quality_analysis/models/chat_models.dart';
+import 'package:power_quality_analysis/providers/auth_provider.dart';
+import 'package:power_quality_analysis/providers/chat_provider.dart';
+import 'package:power_quality_analysis/screens/chat/chat_thread_screen.dart';
+import 'package:power_quality_analysis/screens/chat/thread/chat_thread_backend.dart';
+
+class _FakeAuth extends AuthProvider {
+  @override
+  Future<void> init() async {}
+  @override
+  String? get userId => 'me';
+}
+
+class _FakeChat extends ChatProvider {
+  @override
+  void init() {}
+  @override
+  Future<void> loadPeople({bool force = false}) async {}
+  @override
+  Future<void> loadPresence({bool silent = false}) async {}
+  @override
+  Future<void> loadConversations({bool silent = false}) async {}
+}
+
+ChatMessage _m(String id, String sender, String body, String at, {List<ChatReactionSummary> reactions = const []}) => ChatMessage(
+      id: id,
+      conversationId: 'conv',
+      senderId: sender,
+      body: body,
+      reactions: reactions,
+      createdAt: at,
+      updatedAt: at,
+    );
+
+/// Nguồn dữ liệu giả ghi lại mọi lời gọi để kiểm tra khung chat dùng chung hoạt động đúng với cả hai loại backend.
+class _FakeBackend extends ChatThreadBackend {
+  _FakeBackend({this.work = false, List<ChatMessage>? messages}) : _messages = messages ?? [];
+
+  final bool work;
+  List<ChatMessage> _messages;
+  List<ChatMember> members = [];
+  List<ChatPinnedMessage> pins = [];
+  final calls = <String>[];
+  ChatThreadListener? listener;
+
+  @override
+  ChatConversation get conversation => ChatConversation(id: 'conv', kind: work ? 'work' : 'group', title: 'Kênh', memberCount: 3, createdAt: '');
+
+  @override
+  bool get tombstoneOnRecall => !work;
+  @override
+  bool get supportsMentionAll => true;
+  @override
+  bool get hasInfoScreen => !work;
+  @override
+  bool get hasImageButton => !work;
+  @override
+  bool get hasMessageReminder => !work;
+
+  @override
+  Future<ChatMessagePageData?> loadLatest() async =>
+      ChatMessagePageData(messages: List.of(_messages), members: members, pins: pins, hasMore: false);
+
+  @override
+  Future<ChatMessagePageData?> loadOlder(String beforeId) async => null;
+
+  @override
+  Future<ChatSendResult> send({
+    required String body,
+    required List<String> mentions,
+    String? replyToId,
+    required List<String> attachmentIds,
+    required String clientId,
+  }) async {
+    calls.add('send:$body|${mentions.join(",")}|reply=$replyToId');
+    final sent = _m('new${_messages.length}', 'me', body, '2026-12-02T10:00:00Z');
+    _messages = [..._messages, sent];
+    return ChatSendResult(message: sent);
+  }
+
+  @override
+  Future<ChatEditResult> edit(String messageId, String body, List<String> mentions) async {
+    calls.add('edit:$messageId:$body');
+    final old = _messages.firstWhere((m) => m.id == messageId);
+    final updated = ChatMessage(
+      id: old.id,
+      conversationId: old.conversationId,
+      senderId: old.senderId,
+      body: body,
+      isEdited: true,
+      createdAt: old.createdAt,
+      updatedAt: '2026-12-02T10:01:00Z',
+    );
+    return (message: updated, error: null);
+  }
+
+  @override
+  Future<bool> remove(String messageId) async {
+    calls.add('remove:$messageId');
+    return true;
+  }
+
+  @override
+  Future<ChatMessage?> react(String messageId, String? reaction) async {
+    calls.add('react:$messageId:$reaction');
+    final old = _messages.firstWhere((m) => m.id == messageId);
+    return _m(old.id, old.senderId, old.body, old.createdAt,
+        reactions: reaction == null ? const [] : [ChatReactionSummary(reaction: reaction, userIds: ['me'])]);
+  }
+
+  @override
+  Future<ChatPinResult> setPinned(String messageId, {required bool pinned}) async {
+    calls.add('pin:$messageId:$pinned');
+    final msg = _messages.firstWhere((m) => m.id == messageId);
+    pins = pinned ? [ChatPinnedMessage(message: msg, pinnedBy: 'me', pinnedAt: '2026-12-02T10:00:00Z')] : [];
+    return (pins: pins, error: null);
+  }
+
+  @override
+  Future<List<ChatAttachment>> pickAndUpload(BuildContext context, {required bool imagesOnly}) async => const [];
+
+  @override
+  void markRead(String lastMessageId) => calls.add('read:$lastMessageId');
+
+  @override
+  VoidCallback subscribe(ChatThreadListener l) {
+    listener = l;
+    return () => listener = null;
+  }
+
+  @override
+  void emitTyping(bool typing) => calls.add('typing:$typing');
+
+  @override
+  List<ChatMember> applyRead(List<ChatMember> members, List<ChatMessage> messages, ChatThreadSignal signal) => [
+        ...members.where((m) => m.userId != signal.actorUserId),
+        ChatMember(userId: signal.actorUserId!, lastReadAt: messages.firstWhere((m) => m.id == signal.messageId).createdAt),
+      ];
+
+  @override
+  Future<String?> openSearch(BuildContext context) async => null;
+
+  @override
+  Future<void> forward(BuildContext context, ChatMessage message) async => calls.add('forward:${message.id}');
+
+  @override
+  Future<void> openReminders(BuildContext context, {ChatMessage? message}) async => calls.add('reminders:${message?.id}');
+
+  @override
+  Future<String?> attachmentUrl(ChatAttachment attachment) async => null;
+}
+
+Future<void> _pump(WidgetTester tester, _FakeBackend backend) async {
+  tester.view.physicalSize = const Size(900, 1800);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: _FakeAuth()),
+        ChangeNotifierProvider<ChatProvider>.value(value: _FakeChat()),
+      ],
+      child: MaterialApp(
+        home: ChatThreadScreen(key: UniqueKey(), conversation: backend.conversation, title: 'Kênh', subtitle: 'Dự án A', backend: backend),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
+}
+
+/// Tin của mình gửi "vừa xong" để còn trong cửa sổ sửa 15 phút.
+List<ChatMessage> _thread() {
+  final now = DateTime.now().toUtc();
+  return [
+    _m('m1', 'u2', 'Chào cả nhà', now.subtract(const Duration(hours: 3)).toIso8601String()),
+    _m('m2', 'me', 'Báo giá xong rồi', now.subtract(const Duration(minutes: 2)).toIso8601String()),
+  ];
+}
+
+Future<void> _openMenu(WidgetTester tester, String text) async {
+  await tester.longPress(find.text(text));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('shows messages and subtitle, marks the thread read', (tester) async {
+    final backend = _FakeBackend(work: true, messages: _thread());
+    await _pump(tester, backend);
+    expect(find.text('Chào cả nhà'), findsOneWidget);
+    expect(find.text('Báo giá xong rồi'), findsOneWidget);
+    expect(find.text('Dự án A'), findsOneWidget);
+    expect(backend.calls, contains('read:m2'));
+    // Tin cuối của mình chưa ai đọc: "Đã gửi"
+    expect(find.text('Đã gửi'), findsOneWidget);
+  });
+
+  testWidgets('work chat menu: delete (not recall), no per-message reminder, has forward/pin/copy/reply', (tester) async {
+    final backend = _FakeBackend(work: true, messages: _thread());
+    await _pump(tester, backend);
+    await _openMenu(tester, 'Báo giá xong rồi');
+    for (final label in ['Trả lời', 'Sao chép', 'Ghim tin', 'Chuyển tiếp', 'Chỉnh sửa', 'Xóa tin nhắn']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    expect(find.text('Nhắc về tin này'), findsNothing);
+    expect(find.text('Xóa / Thu hồi'), findsNothing);
+  });
+
+  testWidgets('internal chat menu keeps recall + per-message reminder', (tester) async {
+    final backend = _FakeBackend(messages: _thread());
+    await _pump(tester, backend);
+    await _openMenu(tester, 'Báo giá xong rồi');
+    expect(find.text('Nhắc về tin này'), findsOneWidget);
+    expect(find.text('Xóa / Thu hồi'), findsOneWidget);
+    // Tin của người khác: không sửa / xoá được
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    await _openMenu(tester, 'Chào cả nhà');
+    expect(find.text('Chỉnh sửa'), findsNothing);
+    expect(find.text('Xóa / Thu hồi'), findsNothing);
+  });
+
+  testWidgets('reaction from the menu goes through the backend and shows under the bubble', (tester) async {
+    final backend = _FakeBackend(work: true, messages: _thread());
+    await _pump(tester, backend);
+    await _openMenu(tester, 'Chào cả nhà');
+    await tester.tap(find.text('❤️'));
+    await tester.pumpAndSettle();
+    expect(backend.calls, contains('react:m1:love'));
+    expect(find.text('❤️'), findsOneWidget);
+  });
+
+  testWidgets('pin from the menu shows the pinned bar', (tester) async {
+    final backend = _FakeBackend(work: true, messages: _thread());
+    await _pump(tester, backend);
+    await _openMenu(tester, 'Chào cả nhà');
+    await tester.tap(find.text('Ghim tin'));
+    await tester.pumpAndSettle();
+    expect(backend.calls, contains('pin:m1:true'));
+    expect(find.byIcon(Icons.push_pin_rounded), findsWidgets);
+  });
+
+  testWidgets('delete in work chat removes the message completely (no "đã thu hồi" line)', (tester) async {
+    final backend = _FakeBackend(work: true, messages: _thread());
+    await _pump(tester, backend);
+    await _openMenu(tester, 'Báo giá xong rồi');
+    await tester.tap(find.text('Xóa tin nhắn'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xóa').last);
+    await tester.pumpAndSettle();
+    expect(backend.calls, contains('remove:m2'));
+    expect(find.text('Báo giá xong rồi'), findsNothing);
+    expect(find.text('Tin nhắn đã được thu hồi'), findsNothing);
+  });
+
+  testWidgets('sending a message calls the backend with body and reply id, then clears the composer', (tester) async {
+    final backend = _FakeBackend(work: true, messages: _thread());
+    await _pump(tester, backend);
+    await _openMenu(tester, 'Chào cả nhà');
+    await tester.tap(find.text('Trả lời'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Đã nhận');
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.pumpAndSettle();
+    expect(backend.calls, contains('send:Đã nhận||reply=m1'));
+    expect(find.text('Đã nhận'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+  });
+
+  testWidgets('typing emits typing:true to the backend', (tester) async {
+    final backend = _FakeBackend(work: true, messages: _thread());
+    await _pump(tester, backend);
+    await tester.enterText(find.byType(TextField), 'xin');
+    await tester.pump();
+    expect(backend.calls, contains('typing:true'));
+    // dọn timer dừng-gõ
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('realtime: typing signal shows indicator; deleted signal removes the message; read signal turns "Đã gửi" into "Đã xem"', (tester) async {
+    final backend = _FakeBackend(work: true, messages: _thread());
+    await _pump(tester, backend);
+
+    backend.listener!.onTyping('u2', true);
+    await tester.pump();
+    expect(find.textContaining('đang nhập'), findsOneWidget);
+    backend.listener!.onTyping('u2', false);
+    await tester.pump();
+    expect(find.textContaining('đang nhập'), findsNothing);
+
+    backend.listener!.onChanged(const ChatThreadSignal(ChatThreadChange.read, messageId: 'm2', actorUserId: 'u2'));
+    await tester.pump();
+    expect(find.text('Đã xem'), findsOneWidget);
+    expect(find.text('Đã gửi'), findsNothing);
+
+    backend.listener!.onChanged(const ChatThreadSignal(ChatThreadChange.deleted, messageId: 'm1'));
+    await tester.pump();
+    expect(find.text('Chào cả nhà'), findsNothing);
+  });
+
+  testWidgets('a reload signal merges new messages without dropping what is loaded', (tester) async {
+    final backend = _FakeBackend(work: true, messages: _thread());
+    await _pump(tester, backend);
+    backend._messages = [...backend._messages, _m('m3', 'u2', 'Tin mới', DateTime.now().toUtc().add(const Duration(minutes: 1)).toIso8601String())];
+    backend.listener!.onChanged(const ChatThreadSignal(ChatThreadChange.reload));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    expect(find.text('Tin mới'), findsOneWidget);
+    expect(find.text('Chào cả nhà'), findsOneWidget);
+  });
+
+  testWidgets('header: work chat has search + reminders but no info button; internal chat has info', (tester) async {
+    final work = _FakeBackend(work: true, messages: _thread());
+    await _pump(tester, work);
+    expect(find.byIcon(Icons.search_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.alarm_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.info_outline_rounded), findsNothing);
+    expect(find.byIcon(Icons.image_outlined), findsNothing);
+
+    final core = _FakeBackend(messages: _thread());
+    await _pump(tester, core);
+    expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+  });
+}

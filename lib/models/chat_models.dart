@@ -114,6 +114,59 @@ String? formatChatSystemEvent(
   }
 }
 
+/// Token `@all` trong danh sách `mentions` (chỉ dùng cho nhóm ≥2 người và cuộc chung "Tất cả nội bộ").
+const String kChatMentionAllId = '00000000-0000-0000-0000-000000000000';
+
+class ChatSendResult {
+  final ChatMessage? message;
+  final bool rateLimited;
+  final String? errorMessage;
+
+  /// Người được nhắc nhưng không phải thành viên (chat công việc/dự án): họ sẽ không nhận được thông báo.
+  final List<String> droppedMentions;
+
+  const ChatSendResult({
+    this.message,
+    this.rateLimited = false,
+    this.errorMessage,
+    this.droppedMentions = const [],
+  });
+
+  bool get ok => message != null;
+}
+
+class ChatOrgUnit {
+  final String id;
+  final String name;
+  final List<String> memberIds;
+
+  const ChatOrgUnit({
+    required this.id,
+    required this.name,
+    this.memberIds = const [],
+  });
+
+  factory ChatOrgUnit.fromJson(Map<String, dynamic> json) {
+    final rawMembers = json['members'] ?? json['people'] ?? json['users'] ?? json['memberIds'];
+    final ids = <String>[];
+    if (rawMembers is List) {
+      for (final m in rawMembers) {
+        if (m is String && m.isNotEmpty) {
+          ids.add(m);
+        } else if (m is Map) {
+          final uid = (m['userId'] ?? m['id'] ?? m['sub'])?.toString().trim() ?? '';
+          if (uid.isNotEmpty) ids.add(uid);
+        }
+      }
+    }
+    return ChatOrgUnit(
+      id: (json['id'] ?? json['unitId'] ?? json['departmentId'] ?? '').toString(),
+      name: (json['name'] ?? json['title'] ?? json['label'] ?? 'Đơn vị').toString(),
+      memberIds: ids,
+    );
+  }
+}
+
 class ChatConversation {
   final String id;
   final String kind; // 'company', 'direct', 'group'
@@ -122,13 +175,19 @@ class ChatConversation {
   final List<String> memberIds;
   final int memberCount;
   final String? myRole;
+  final bool canManage;
   final int? avatarVersion;
   final bool muted;
+  final String? mutedUntil;
+  final String? pinnedAt;
+  final bool markedUnread;
   final int unreadCount;
   final int unreadMentionCount;
   final ChatMessagePreview? lastMessage;
   final String? lastMessageAt;
   final String createdAt;
+
+  bool get isPinned => (pinnedAt ?? '').isNotEmpty;
 
   ChatConversation({
     required this.id,
@@ -138,8 +197,12 @@ class ChatConversation {
     this.memberIds = const [],
     this.memberCount = 0,
     this.myRole,
+    this.canManage = false,
     this.avatarVersion,
     this.muted = false,
+    this.mutedUntil,
+    this.pinnedAt,
+    this.markedUnread = false,
     this.unreadCount = 0,
     this.unreadMentionCount = 0,
     this.lastMessage,
@@ -161,10 +224,14 @@ class ChatConversation {
           ? json['memberCount'] as int
           : (json['member_count'] is int ? json['member_count'] as int : membersList.length),
       myRole: json['myRole']?.toString() ?? json['my_role']?.toString(),
+      canManage: json['canManage'] == true || json['can_manage'] == true,
       avatarVersion: json['avatarVersion'] is int
           ? json['avatarVersion'] as int
           : (json['avatar_version'] is int ? json['avatar_version'] as int : null),
       muted: json['muted'] == true,
+      mutedUntil: json['mutedUntil']?.toString() ?? json['muted_until']?.toString(),
+      pinnedAt: json['pinnedAt']?.toString() ?? json['pinned_at']?.toString(),
+      markedUnread: json['markedUnread'] == true || json['marked_unread'] == true,
       unreadCount: json['unreadCount'] is int
           ? json['unreadCount'] as int
           : (json['unread_count'] is int ? json['unread_count'] as int : 0),
@@ -351,14 +418,99 @@ class ChatMember {
   }
 }
 
+class ChatPinnedMessage {
+  final ChatMessage message;
+  final String pinnedBy;
+  final String pinnedAt;
+
+  ChatPinnedMessage({
+    required this.message,
+    required this.pinnedBy,
+    required this.pinnedAt,
+  });
+
+  factory ChatPinnedMessage.fromJson(Map<String, dynamic> json) {
+    final msgRaw = json['message'];
+    return ChatPinnedMessage(
+      message: msgRaw is Map<String, dynamic>
+          ? ChatMessage.fromJson(msgRaw)
+          : ChatMessage.fromJson(msgRaw is Map ? Map<String, dynamic>.from(msgRaw) : const {}),
+      pinnedBy: json['pinnedBy']?.toString() ?? json['pinned_by']?.toString() ?? '',
+      pinnedAt: json['pinnedAt']?.toString() ?? json['pinned_at']?.toString() ?? '',
+    );
+  }
+}
+
+class ChatReminder {
+  final String id;
+  final String conversationId;
+  final String? messageId;
+  final String title;
+  final String remindAt;
+  final String repeat; // 'NONE' | 'DAILY' | 'WEEKLY' | 'MONTHLY'
+  final String audience; // 'SELF' | 'ALL'
+  final String createdBy;
+  final String createdByName;
+  final bool done;
+  final bool fired;
+  final bool canManage;
+
+  ChatReminder({
+    required this.id,
+    required this.conversationId,
+    this.messageId,
+    required this.title,
+    required this.remindAt,
+    this.repeat = 'NONE',
+    this.audience = 'SELF',
+    this.createdBy = '',
+    this.createdByName = '',
+    this.done = false,
+    this.fired = false,
+    this.canManage = false,
+  });
+
+  factory ChatReminder.fromJson(Map<String, dynamic> json) {
+    return ChatReminder(
+      id: json['id']?.toString() ?? '',
+      conversationId: json['conversationId']?.toString() ?? json['conversation_id']?.toString() ?? '',
+      messageId: json['messageId']?.toString() ?? json['message_id']?.toString(),
+      title: json['title']?.toString() ?? '',
+      remindAt: json['remindAt']?.toString() ?? json['remind_at']?.toString() ?? '',
+      repeat: json['repeat']?.toString() ?? 'NONE',
+      audience: json['audience']?.toString() ?? 'SELF',
+      createdBy: json['createdBy']?.toString() ?? json['created_by']?.toString() ?? '',
+      createdByName: json['createdByName']?.toString() ?? json['created_by_name']?.toString() ?? '',
+      done: json['done'] == true,
+      fired: json['fired'] == true,
+      canManage: json['canManage'] == true || json['can_manage'] == true,
+    );
+  }
+
+  static String repeatLabel(String repeat) {
+    switch (repeat) {
+      case 'DAILY':
+        return 'Hằng ngày';
+      case 'WEEKLY':
+        return 'Hằng tuần';
+      case 'MONTHLY':
+        return 'Hằng tháng';
+      default:
+        return 'Không lặp lại';
+    }
+  }
+}
+
 class ChatMessagePageData {
   final List<ChatMessage> messages;
   final List<ChatMember> members;
+  final List<ChatPinnedMessage> pins;
   final bool hasMore;
 
   ChatMessagePageData({
     required this.messages,
     required this.members,
+    this.pins = const [],
     this.hasMore = false,
   });
 }

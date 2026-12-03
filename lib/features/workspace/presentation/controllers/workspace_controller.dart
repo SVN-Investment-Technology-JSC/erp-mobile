@@ -71,6 +71,45 @@ class WorkspaceController extends ChangeNotifier {
   List<ProjectItem> _myWorkProjects = [];
   List<ProjectItem> get myWorkProjects => _myWorkProjects;
 
+  List<StandaloneTaskItem> _myWorkStandaloneTasks = [];
+  List<StandaloneTaskItem> get myWorkStandaloneTasks => _myWorkStandaloneTasks;
+
+  List<Map<String, dynamic>> _myWorkMentions = [];
+  List<Map<String, dynamic>> get myWorkMentions => _myWorkMentions;
+
+  List<Map<String, dynamic>> _myWorkExternalCards = [];
+  List<Map<String, dynamic>> get myWorkExternalCards => _myWorkExternalCards;
+
+  String? _myWorkFocus; // null | 'open' | 'overdue' | 'completed_week'
+  String? get myWorkFocus => _myWorkFocus;
+
+  bool _myWorkLoaded = false;
+  bool get myWorkLoaded => _myWorkLoaded;
+
+  bool _myWorkLoadingFocus = false;
+  bool get myWorkLoadingFocus => _myWorkLoadingFocus;
+
+  int _myWorkOpenCount = 0;
+  int get myWorkOpenCount => _myWorkOpenCount;
+
+  int _myWorkOverdueCount = 0;
+  int get myWorkOverdueCount => _myWorkOverdueCount;
+
+  int _myWorkCompletedWeekCount = 0;
+  int get myWorkCompletedWeekCount => _myWorkCompletedWeekCount;
+
+  /// Bấm vào 1 trong 3 ô số liệu đầu trang Công việc của tôi (bấm lại ô đang chọn để bỏ lọc).
+  Future<void> setMyWorkFocus(String? focus) async {
+    final next = (_myWorkFocus == focus) ? null : focus;
+    _myWorkFocus = next;
+    _myWorkLoadingFocus = true;
+    _safeNotify();
+    await _fetchMyWork();
+    if (_disposed) return;
+    _myWorkLoadingFocus = false;
+    _safeNotify();
+  }
+
   List<CustomerItem> _customers = [];
   List<CustomerItem> get customers => _customers;
 
@@ -214,17 +253,35 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> _fetchMyWork() async {
     try {
-      final myWork = await _repository.getMyWork(customerMap: _customerMap);
-      if (_disposed) return;
+      final requestedFocus = _myWorkFocus;
+      final myWork = await _repository.getMyWork(customerMap: _customerMap, focus: requestedFocus);
+      if (_disposed || requestedFocus != _myWorkFocus) return;
       final myWorkList = myWork['projects'] as List<ProjectItem>?;
       if (myWorkList != null) {
         _myWorkProjects = myWorkList;
-        _cachedMyWork = List.unmodifiable(myWorkList);
+        if (requestedFocus == null) {
+          _cachedMyWork = List.unmodifiable(myWorkList);
+        }
       }
       final standalone = myWork['standaloneTasks'] as List<StandaloneTaskItem>?;
-      if (standalone != null && _tasks.isEmpty) {
-        _tasks = standalone;
+      if (standalone != null) {
+        _myWorkStandaloneTasks = standalone;
+        if (_tasks.isEmpty && requestedFocus == null) {
+          _tasks = standalone;
+        }
       }
+      final mentions = myWork['mentions'] as List<Map<String, dynamic>>?;
+      if (mentions != null) {
+        _myWorkMentions = mentions;
+      }
+      final externalCards = myWork['externalCards'] as List<Map<String, dynamic>>?;
+      if (externalCards != null) {
+        _myWorkExternalCards = externalCards;
+      }
+      _myWorkOpenCount = (myWork['openTasks'] as int?) ?? 0;
+      _myWorkOverdueCount = (myWork['overdueTasks'] as int?) ?? 0;
+      _myWorkCompletedWeekCount = (myWork['completedThisWeek'] as int?) ?? 0;
+      _myWorkLoaded = true;
       _cachedAt = DateTime.now();
       _safeNotify();
     } catch (e) {

@@ -181,6 +181,10 @@ class FinanceRepositoryImpl implements IFinanceRepository {
       _voucher(_ds.post('/vouchers/$id/return-source', {'reason': reason.trim(), 'revision': ?revision}));
 
   @override
+  Future<FinanceVoucher> unpostSource(String id, {required String reason, int? revision}) =>
+      _voucher(_ds.post('/vouchers/$id/unpost-source', {'reason': reason.trim(), 'revision': ?revision}));
+
+  @override
   Future<FinanceVoucher> takeOver(String id) => _voucher(_ds.post('/vouchers/$id/take-over'));
 
   @override

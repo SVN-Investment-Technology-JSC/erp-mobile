@@ -1,6 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../features/inventory/data/assets/inventory_asset_repository.dart';
 import '../../../../features/inventory/domain/assets/inventory_asset_models.dart';
@@ -97,9 +97,12 @@ class _AssetDocumentsTabViewState extends State<AssetDocumentsTabView> {
   Future<void> _open(InvAssetDocument d) async {
     try {
       final url = await _repo.documentDownloadUrl(widget.assetCode, d.id);
-      final uri = Uri.tryParse(url);
-      if (uri == null || url.isEmpty) throw const FormatException();
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (url.isEmpty || !mounted) throw const FormatException();
+      await InAppFileViewerScreen.open(
+        context,
+        fileName: d.fileName,
+        url: url,
+      );
     } catch (e) {
       InventoryScope.instance.onError(e);
       if (mounted) invToast(context, inventoryErrorMessage(e, 'inventory.assets.doc_open_error'), error: true);
