@@ -7,14 +7,15 @@ import 'core/i18n/app_i18n.dart';
 import 'core/permissions/hrm_permissions.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'services/push_notification_service.dart';
-import 'providers/auth_provider.dart';
-import 'providers/analysis_provider.dart';
-import 'providers/notification_provider.dart';
-import 'providers/chat_provider.dart';
-import 'screens/login_screen.dart';
-import 'screens/home_screen.dart';
-import 'services/notification_router.dart';
+import 'features/notifications/data/services/push_notification_service.dart';
+import 'features/auth/presentation/providers/auth_provider.dart';
+import 'features/analysis/presentation/providers/analysis_provider.dart';
+import 'features/notifications/presentation/providers/notification_provider.dart';
+import 'features/chat/presentation/providers/chat_provider.dart';
+import 'features/auth/presentation/screens/login_screen.dart';
+import 'features/home/presentation/screens/home_screen.dart';
+import 'features/notifications/data/services/notification_router.dart';
+import 'services/deep_link_service.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKey;
 
@@ -54,8 +55,45 @@ Future<void> main() async {
   );
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final initialRoute = WidgetsBinding.instance.platformDispatcher.defaultRouteName;
+      if (initialRoute.isNotEmpty && initialRoute != '/') {
+        final loggedIn = context.read<AuthProvider>().isLoggedIn;
+        DeepLinkService.instance.handleIncomingLink(initialRoute, isLoggedIn: loggedIn);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
+    final uriStr = routeInformation.uri.toString();
+    final webPath = DeepLinkService.normalizeToWebPath(uriStr);
+    if (webPath != null && mounted) {
+      final loggedIn = context.read<AuthProvider>().isLoggedIn;
+      DeepLinkService.instance.handleIncomingLink(uriStr, isLoggedIn: loggedIn);
+      return true;
+    }
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +104,11 @@ class MyApp extends StatelessWidget {
       builder: (context, child) {
         final authProvider = context.watch<AuthProvider>();
         final i18n = context.watch<AppI18n>();
+        if (authProvider.isLoggedIn) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            DeepLinkService.instance.flushPendingIfLoggedIn(isLoggedIn: true);
+          });
+        }
 
         return MaterialApp(
           navigatorKey: appNavigatorKey,
@@ -112,6 +155,17 @@ class MyApp extends StatelessWidget {
               ),
             ),
           ),
+          onGenerateRoute: (settings) {
+            final name = settings.name ?? '';
+            if (name.isNotEmpty && name != '/') {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                DeepLinkService.instance.handleIncomingLink(name, isLoggedIn: authProvider.isLoggedIn);
+              });
+            }
+            return MaterialPageRoute(
+              builder: (_) => authProvider.isLoggedIn ? const HomeScreen() : const LoginScreen(),
+            );
+          },
           home: authProvider.isLoggedIn
               ? const HomeScreen()
               : const LoginScreen(),

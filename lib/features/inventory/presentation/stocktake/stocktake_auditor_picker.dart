@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
-import '../../../../theme/colors.dart';
+import '../../../../core/theme/colors.dart';
 import '../../domain/stocktake/stocktake_models.dart';
-import '../../../../widgets/user_avatar.dart';
+import '../../../../shared/widgets/user_avatar.dart';
 import 'stocktake_ui.dart';
 
 /// Chọn thành viên tổ kiểm kê (web `AuditorPicker` trong create-stocktake-dialog).

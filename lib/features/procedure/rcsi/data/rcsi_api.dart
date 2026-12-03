@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 
-import '../../../../providers/auth_provider.dart';
-import '../../../../services/api_client_helper.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../core/network/api_client_helper.dart';
 import '../domain/logic/rcsi_board_ops.dart';
 import '../domain/organization_snapshot.dart';
 import '../domain/rcsi_definition_models.dart';

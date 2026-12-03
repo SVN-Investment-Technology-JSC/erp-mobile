@@ -31,6 +31,7 @@ class CalendarScope {
   final bool canViewAll;
   final bool canManage;
   final bool canBookRooms;
+  final bool canDispatch;
   final List<CalendarScopePerson> people;
 
   const CalendarScope({
@@ -38,6 +39,7 @@ class CalendarScope {
     required this.canViewAll,
     required this.canManage,
     required this.canBookRooms,
+    this.canDispatch = false,
     required this.people,
   });
 
@@ -48,6 +50,7 @@ class CalendarScope {
       canViewAll: json['canViewAll'] == true || json['can_view_all'] == true,
       canManage: json['canManage'] == true || json['can_manage'] == true,
       canBookRooms: json['canBookRooms'] == true || json['can_book_rooms'] == true,
+      canDispatch: json['canDispatch'] == true || json['can_dispatch'] == true,
       people: rawPeople
           .whereType<Map>()
           .map((e) => CalendarScopePerson.fromJson(Map<String, dynamic>.from(e)))
@@ -708,6 +711,8 @@ Color parseCalendarColor(String? hex, {String source = 'EVENT'}) {
       return const Color(0xFFEC4899);
     case 'HOLIDAY':
       return const Color(0xFFEF4444);
+    case 'DISPATCH':
+      return const Color(0xFF0EA5E9);
     default:
       return const Color(0xFF2563EB);
   }
@@ -725,7 +730,155 @@ String calendarSourceLabel(String source) {
       return 'Sinh nhật';
     case 'HOLIDAY':
       return 'Ngày lễ';
+    case 'DISPATCH':
+      return 'Điều xe';
     default:
       return source;
   }
+}
+
+/// Xe trong danh mục điều xe của Lịch biểu (`GET /api/platform/v1/calendar/fleet`).
+class CalendarFleetVehicle {
+  final String id;
+  final String plateNo;
+  final String name;
+  final int? seats;
+  final String? color;
+  final bool active;
+  final int sortOrder;
+  final String? note;
+
+  const CalendarFleetVehicle({
+    required this.id,
+    required this.plateNo,
+    required this.name,
+    this.seats,
+    this.color,
+    this.active = true,
+    this.sortOrder = 0,
+    this.note,
+  });
+
+  String get displayLabel => plateNo.isNotEmpty ? '$name ($plateNo)' : name;
+
+  factory CalendarFleetVehicle.fromJson(Map<String, dynamic> json) => CalendarFleetVehicle(
+        id: (json['id'] ?? '').toString(),
+        plateNo: (json['plateNo'] ?? json['plate_no'] ?? '').toString(),
+        name: (json['name'] ?? '').toString(),
+        seats: (json['seats'] as num?)?.toInt(),
+        color: json['color']?.toString(),
+        active: json['active'] != false,
+        sortOrder: (json['sortOrder'] ?? json['sort_order'] as num?)?.toInt() ?? 0,
+        note: json['note']?.toString(),
+      );
+}
+
+/// Tài xế trong danh mục điều xe của Lịch biểu.
+class CalendarFleetDriver {
+  final String id;
+  final String? userId;
+  final String name;
+  final String? phone;
+  final String? licenseNo;
+  final bool active;
+  final String? note;
+
+  const CalendarFleetDriver({
+    required this.id,
+    this.userId,
+    required this.name,
+    this.phone,
+    this.licenseNo,
+    this.active = true,
+    this.note,
+  });
+
+  factory CalendarFleetDriver.fromJson(Map<String, dynamic> json) => CalendarFleetDriver(
+        id: (json['id'] ?? '').toString(),
+        userId: (json['userId'] ?? json['user_id'])?.toString(),
+        name: (json['name'] ?? json['fullName'] ?? json['full_name'] ?? '').toString(),
+        phone: json['phone']?.toString(),
+        licenseNo: (json['licenseNo'] ?? json['license_no'])?.toString(),
+        active: json['active'] != false,
+        note: json['note']?.toString(),
+      );
+}
+
+/// Một lịch điều xe (`GET /api/platform/v1/calendar/fleet/dispatches`).
+class CalendarFleetDispatch {
+  final String id;
+  final String vehicleId;
+  final String vehicleName;
+  final String vehiclePlateNo;
+  final String? driverId;
+  final String? driverName;
+  final DateTime startAt;
+  final DateTime endAt;
+  final String destination;
+  final String purpose;
+  final String passengers;
+  final String? requesterUserId;
+  final String? requesterName;
+  final String note;
+  final String status; // ACTIVE | CANCELLED
+
+  const CalendarFleetDispatch({
+    required this.id,
+    required this.vehicleId,
+    this.vehicleName = '',
+    this.vehiclePlateNo = '',
+    this.driverId,
+    this.driverName,
+    required this.startAt,
+    required this.endAt,
+    this.destination = '',
+    this.purpose = '',
+    this.passengers = '',
+    this.requesterUserId,
+    this.requesterName,
+    this.note = '',
+    this.status = 'ACTIVE',
+  });
+
+  bool get isCancelled => status.toUpperCase() == 'CANCELLED';
+
+  factory CalendarFleetDispatch.fromJson(Map<String, dynamic> json) {
+    final vehicle = json['vehicle'] is Map ? Map<String, dynamic>.from(json['vehicle'] as Map) : null;
+    final driver = json['driver'] is Map ? Map<String, dynamic>.from(json['driver'] as Map) : null;
+    final start = DateTime.tryParse((json['startAt'] ?? json['start_at'] ?? '').toString())?.toLocal() ?? DateTime.now();
+    final end = DateTime.tryParse((json['endAt'] ?? json['end_at'] ?? '').toString())?.toLocal() ?? start;
+    return CalendarFleetDispatch(
+      id: (json['id'] ?? '').toString(),
+      vehicleId: (json['vehicleId'] ?? json['vehicle_id'] ?? vehicle?['id'] ?? '').toString(),
+      vehicleName: (json['vehicleName'] ?? json['vehicle_name'] ?? vehicle?['name'] ?? '').toString(),
+      vehiclePlateNo: (json['vehiclePlateNo'] ?? json['plateNo'] ?? vehicle?['plateNo'] ?? '').toString(),
+      driverId: (json['driverId'] ?? json['driver_id'] ?? driver?['id'])?.toString(),
+      driverName: (json['driverName'] ?? json['driver_name'] ?? driver?['name'])?.toString(),
+      startAt: start,
+      endAt: end,
+      destination: (json['destination'] ?? '').toString(),
+      purpose: (json['purpose'] ?? '').toString(),
+      passengers: (json['passengers'] ?? '').toString(),
+      requesterUserId: (json['requesterUserId'] ?? json['requester_user_id'])?.toString(),
+      requesterName: (json['requesterName'] ?? json['requester_name'])?.toString(),
+      note: (json['note'] ?? '').toString(),
+      status: (json['status'] ?? (json['cancelledAt'] != null ? 'CANCELLED' : 'ACTIVE')).toString().toUpperCase(),
+    );
+  }
+}
+
+/// Lỗi trùng giờ xe hoặc tài xế (HTTP 409, `code: FLEET_CONFLICT`).
+class FleetConflictException implements Exception {
+  final String message;
+  final String resource; // 'vehicle' | 'driver'
+  final List<Map<String, dynamic>> conflicts;
+
+  const FleetConflictException(
+    this.message, {
+    this.resource = 'vehicle',
+    this.conflicts = const [],
+  });
+
+  @override
+  String toString() => message;
 }

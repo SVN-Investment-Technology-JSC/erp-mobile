@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
+import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../shared/widgets/in_app_file_viewer_screen.dart';
 
 /// Helper tiện ích tải tệp tin và lưu trữ trực tiếp vào bộ nhớ máy (Download directory)
@@ -76,8 +77,12 @@ class FileDownloadHelper {
       }
 
       // 4. Tiến hành tải xuống bằng Dio
-      final dio = dioClient ?? Dio();
       final isAbsoluteUrl = downloadUrl.startsWith('http://') || downloadUrl.startsWith('https://');
+      // URL ký sẵn của kho tệp (MinIO, tên miền khác máy chủ API) phải tải bằng Dio TRẦN: Dio của app tự gắn
+      // cookie + Authorization, kho sẽ từ chối (hai kiểu xác thực) và token bị gửi sang máy chủ khác.
+      final apiHost = Uri.tryParse(AuthProvider.authBaseUrl)?.host.toLowerCase();
+      final sameOrigin = !isAbsoluteUrl || Uri.tryParse(downloadUrl)?.host.toLowerCase() == apiHost;
+      final dio = (sameOrigin ? dioClient : null) ?? Dio();
       final finalUrl = isAbsoluteUrl
           ? downloadUrl
           : (dio.options.baseUrl.isNotEmpty ? '${dio.options.baseUrl}$downloadUrl' : downloadUrl);

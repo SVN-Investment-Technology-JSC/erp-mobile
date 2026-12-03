@@ -1,0 +1,161 @@
+import 'package:flutter/material.dart';
+import '../../data/models/chat_models.dart';
+import '../../data/services/chat_service.dart';
+
+/// Kết quả ghim / bỏ ghim: danh sách ghim mới hoặc lời nhắn lỗi.
+typedef ChatPinResult = ({List<ChatPinnedMessage>? pins, String? error});
+
+/// Kết quả sửa tin: tin đã sửa hoặc lời nhắn lỗi.
+typedef ChatEditResult = ({ChatMessage? message, String? error});
+
+/// Kết quả tìm tin trong luồng (mới → cũ).
+typedef ChatSearchPage = ({List<ChatMessage> messages, bool hasMore});
+
+/// Loại thay đổi mà tín hiệu realtime báo cho một luồng đang mở.
+enum ChatThreadChange {
+  /// Có tin mới / sửa / xoá / cảm xúc / ghim: tải lại trang mới nhất (đã gộp tín hiệu).
+  reload,
+
+  /// Ai đó vừa đọc tới một tin: cập nhật "Đã xem" tại chỗ, không tải lại.
+  read,
+
+  /// Một tin vừa bị xoá hẳn (chat công việc): bỏ khỏi danh sách ngay.
+  deleted,
+}
+
+class ChatThreadSignal {
+  final ChatThreadChange change;
+  final String? messageId;
+  final String? actorUserId;
+
+  const ChatThreadSignal(this.change, {this.messageId, this.actorUserId});
+}
+
+/// Các callback màn thread đăng ký với [ChatThreadBackend.subscribe].
+class ChatThreadListener {
+  final void Function(ChatThreadSignal signal) onChanged;
+  final void Function(String userId, bool typing) onTyping;
+  final VoidCallback onReconnected;
+
+  const ChatThreadListener({required this.onChanged, required this.onTyping, required this.onReconnected});
+}
+
+/// Lớp trừu tượng giữa màn thread (giao diện kiểu Messenger dùng chung) và nguồn dữ liệu:
+/// chat nội bộ (`/api/platform/v1/chat`) hoặc chat công việc / dự án (`/api/workspace/v1/chat`).
+/// Giống web: một khung chat, hai nguồn, nơi nào chưa hỗ trợ thì trả `false`/`null` để màn ẩn tính năng.
+abstract class ChatThreadBackend {
+  /// Hội thoại (hoặc kênh công việc dựng giả) mà màn thread hiển thị.
+  ChatConversation get conversation;
+
+  /// Chat công việc / dự án xoá tin là xoá hẳn; chat nội bộ để lại dòng "Tin nhắn đã được thu hồi".
+  bool get tombstoneOnRecall;
+
+  /// `@all` dùng được (nhóm, cuộc chung, kênh công việc/dự án), không dùng ở 1-1.
+  bool get supportsMentionAll;
+
+  /// Có màn thông tin hội thoại (chỉ chat nội bộ).
+  bool get hasInfoScreen => false;
+
+  /// Có nút "Gửi ảnh" riêng cạnh nút đính kèm tệp (chat công việc dùng chung một hộp tải tài liệu).
+  bool get hasImageButton => true;
+
+  /// Có "Nhắc về tin này" trong menu tin nhắn.
+  bool get hasMessageReminder => true;
+
+  /// Người để gợi ý `@`; null là dùng danh bạ toàn công ty của [ChatProvider].
+  List<ChatPerson>? get mentionPeople => null;
+
+  /// Tin đã tải gần nhất (cache), hiện ngay khi mở màn.
+  ChatMessagePageData? cachedPage() => null;
+
+  /// Trang mới nhất; null là tải lỗi (giữ nguyên dữ liệu đang có).
+  Future<ChatMessagePageData?> loadLatest();
+
+  /// Trang liền trước tin có id [beforeId].
+  Future<ChatMessagePageData?> loadOlder(String beforeId);
+
+  /// Luồng "từ tin [messageId] tới mới nhất" để nhảy tới tin chưa tải; null là không hỗ trợ/không có.
+  Future<ChatMessagePageData?> loadAround(String messageId) async => null;
+
+  Future<ChatSendResult> send({
+    required String body,
+    required List<String> mentions,
+    String? replyToId,
+    required List<String> attachmentIds,
+    required String clientId,
+  });
+
+  Future<ChatEditResult> edit(String messageId, String body, List<String> mentions);
+
+  /// Thu hồi (chat nội bộ) hoặc xoá hẳn (chat công việc).
+  Future<bool> remove(String messageId);
+
+  Future<ChatMessage?> react(String messageId, String? reaction);
+
+  Future<ChatPinResult> setPinned(String messageId, {required bool pinned});
+
+  /// Mở bộ chọn tệp / ảnh và tải lên; trả các tệp đã sẵn sàng để đính kèm (rỗng nếu huỷ hoặc lỗi).
+  Future<List<ChatAttachment>> pickAndUpload(BuildContext context, {required bool imagesOnly});
+
+  /// Bỏ một tệp đã tải lên mà chưa gửi (chat công việc dọn tệp mồ côi).
+  Future<void> discardAttachment(ChatAttachment attachment) async {}
+
+  /// Báo đã đọc tới tin [lastMessageId].
+  void markRead(String lastMessageId);
+
+  /// Gọi sau khi gửi thành công (làm mới danh sách hội thoại bên ngoài).
+  void afterSent() {}
+
+  /// Đăng ký nghe realtime; trả hàm huỷ.
+  VoidCallback subscribe(ChatThreadListener listener);
+
+  /// Báo "đang nhập".
+  void emitTyping(bool typing);
+
+  /// Cập nhật mốc đọc theo tín hiệu `read`; mặc định không đổi.
+  List<ChatMember> applyRead(List<ChatMember> members, List<ChatMessage> messages, ChatThreadSignal signal) => members;
+
+  /// Mở tìm tin; trả id tin được chọn.
+  Future<String?> openSearch(BuildContext context);
+
+  /// Chuyển tiếp một tin sang cuộc khác.
+  Future<void> forward(BuildContext context, ChatMessage message);
+
+  /// Mở danh sách nhắc hẹn (kèm tin nguồn nếu có).
+  Future<void> openReminders(BuildContext context, {ChatMessage? message});
+
+  /// Lấy đường dẫn tải/xem một tệp đính kèm.
+  Future<String?> attachmentUrl(ChatAttachment attachment);
+
+  /// Mở (hoặc tạo) chat 1-1 với [userId] khi bấm avatar / tên người gửi (web `onOpenDirect`).
+  Future<ChatConversation?> openDirect(String userId) => ChatService().createDirectChat(userId);
+
+  /// Nút phụ trên thanh tiêu đề (vd. "Mở công việc").
+  List<Widget> headerActions(BuildContext context) => const [];
+
+  void dispose() {}
+}
+
+/// Gộp [incoming] vào [current]: trùng id lấy bản mới, sắp theo thời gian rồi id; bỏ tin đã xoá nếu [dropDeleted].
+/// Tin không đổi giữ nguyên đối tượng cũ để danh sách không vẽ lại thừa.
+List<ChatMessage> mergeChatMessages(List<ChatMessage> current, List<ChatMessage> incoming, {bool dropDeleted = false}) {
+  final byId = <String, ChatMessage>{for (final m in current) m.id: m};
+  for (final m in incoming) {
+    final existing = byId[m.id];
+    if (existing != null && chatMessageSignature(existing) == chatMessageSignature(m)) continue;
+    byId[m.id] = m;
+  }
+  final merged = byId.values.where((m) => !(dropDeleted && m.isDeleted)).toList()
+    ..sort((a, b) {
+      final byTime = a.createdAt.compareTo(b.createdAt);
+      return byTime != 0 ? byTime : a.id.compareTo(b.id);
+    });
+  return merged;
+}
+
+/// Dấu vết nội dung hiển thị của một tin (so sánh khi gộp, bắt cả sửa, xoá, cảm xúc).
+String chatMessageSignature(ChatMessage m) {
+  final reactions = [for (final r in m.reactions) '${r.reaction}:${(List<String>.of(r.userIds)..sort()).join(",")}']
+    ..sort();
+  return '${m.id}|${m.updatedAt}|${m.body}|${m.isDeleted}|${m.isEdited}|${m.attachments.length}|${reactions.join(";")}';
+}

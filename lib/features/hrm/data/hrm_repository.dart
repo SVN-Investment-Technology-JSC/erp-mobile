@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../../../core/i18n/app_i18n.dart';
-import '../../../models/hrm_models.dart';
-import '../../../services/hrm_service.dart';
+import 'models/hrm_models.dart';
+import 'services/hrm_service.dart';
 
 /// Clean Architecture Repository for HRM Workforce & Position Hub
 abstract class HrmRepository {

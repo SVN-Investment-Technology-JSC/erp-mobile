@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../../models/workspace_models.dart';
+import '../../../data/models/workspace_models.dart';
 import '../../../domain/models/workspace_report_models.dart';
 import '../searchable_dropdown_field.dart';
 

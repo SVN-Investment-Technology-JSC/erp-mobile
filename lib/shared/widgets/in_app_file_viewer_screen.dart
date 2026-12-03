@@ -12,12 +12,14 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:xml/xml.dart';
 
-import '../../providers/auth_provider.dart';
-import '../../services/api_client_helper.dart';
+import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../core/network/api_client_helper.dart';
 
-enum InAppFileKind { image, pdf, excel, text, other }
+enum InAppFileKind { image, pdf, excel, docx, zip, text, other }
 
 typedef ParsedExcelSheet = ({String name, List<List<String>> rows, int totalRows});
+typedef ParsedDocxBlock = ({String text, bool isHeading, List<List<String>>? tableRows});
+typedef ParsedZipEntry = ({String name, int sizeBytes, bool isDir});
 
 /// Màn hình xem tệp trực tiếp ngay trong app (không đá ra trình duyệt ngoài):
 /// - Ảnh: zoom/pan bằng `InteractiveViewer`
@@ -63,6 +65,12 @@ class InAppFileViewerScreen extends StatefulWidget {
     }
     if (ct.contains('spreadsheetml') || lower.endsWith('.xlsx')) {
       return InAppFileKind.excel;
+    }
+    if (ct.contains('wordprocessingml') || lower.endsWith('.docx')) {
+      return InAppFileKind.docx;
+    }
+    if (ct == 'application/zip' || ct == 'application/x-zip-compressed' || lower.endsWith('.zip')) {
+      return InAppFileKind.zip;
     }
     if (ct.startsWith('text/') ||
         ct == 'application/json' ||
@@ -342,6 +350,63 @@ class InAppFileViewerScreen extends StatefulWidget {
     return col - 1;
   }
 
+  /// Parse `.docx` trực tiếp từ `word/document.xml` (đoạn văn, tiêu đề & bảng) — xem ngay trong app.
+  static List<ParsedDocxBlock> parseDocxBytes(Uint8List bytes) {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    ArchiveFile? docEntry;
+    for (final f in archive.files) {
+      if (f.name.toLowerCase() == 'word/document.xml') {
+        docEntry = f;
+        break;
+      }
+    }
+    if (docEntry == null || docEntry.content is! List<int>) return const [];
+    final xmlStr = utf8.decode(docEntry.content as List<int>, allowMalformed: true);
+    final doc = XmlDocument.parse(xmlStr);
+    final body = doc.findAllElements('body', namespace: '*').firstOrNull;
+    if (body == null) return const [];
+
+    final blocks = <ParsedDocxBlock>[];
+    for (final child in body.childElements) {
+      final local = child.name.local;
+      if (local == 'p') {
+        final styleVal = child
+                .findAllElements('pStyle', namespace: '*')
+                .firstOrNull
+                ?.getAttribute('val', namespace: '*') ??
+            '';
+        final isHeading = styleVal.toLowerCase().contains('heading') || styleVal.toLowerCase() == 'title';
+        final text = child.findAllElements('t', namespace: '*').map((e) => e.innerText).join().trim();
+        if (text.isNotEmpty) {
+          blocks.add((text: text, isHeading: isHeading, tableRows: null));
+        }
+      } else if (local == 'tbl') {
+        final rows = <List<String>>[];
+        for (final tr in child.findElements('tr', namespace: '*')) {
+          final cells = <String>[];
+          for (final tc in tr.findElements('tc', namespace: '*')) {
+            final cellText = tc.findAllElements('t', namespace: '*').map((e) => e.innerText).join().trim();
+            cells.add(cellText);
+          }
+          if (cells.isNotEmpty) rows.add(cells);
+        }
+        if (rows.isNotEmpty) {
+          blocks.add((text: '', isHeading: false, tableRows: rows));
+        }
+      }
+    }
+    return blocks;
+  }
+
+  /// Parse `.zip`: liệt kê danh sách tệp bên trong để xem trước ngay trong app.
+  static List<ParsedZipEntry> parseZipBytes(Uint8List bytes) {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    return archive.files
+        .where((f) => !f.name.startsWith('__MACOSX/'))
+        .map((f) => (name: f.name, sizeBytes: f.size, isDir: !f.isFile))
+        .toList();
+  }
+
   @override
   State<InAppFileViewerScreen> createState() => _InAppFileViewerScreenState();
 }
@@ -355,7 +420,12 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
   String? _error;
 
   List<ParsedExcelSheet> _sheets = const [];
+  List<ParsedDocxBlock> _docxBlocks = const [];
+  List<ParsedZipEntry> _zipEntries = const [];
   int _selectedSheetIndex = 0;
+
+  final TransformationController _excelTransformController = TransformationController();
+  double _excelScale = 1.0;
 
   @override
   void initState() {
@@ -364,7 +434,38 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
       fileName: widget.fileName,
       contentType: widget.contentType,
     );
+    _excelTransformController.addListener(_onExcelTransformChanged);
     _load();
+  }
+
+  @override
+  void dispose() {
+    _excelTransformController.removeListener(_onExcelTransformChanged);
+    _excelTransformController.dispose();
+    super.dispose();
+  }
+
+  void _onExcelTransformChanged() {
+    final nextScale = _excelTransformController.value.getMaxScaleOnAxis();
+    if ((nextScale - _excelScale).abs() >= 0.02 && mounted) {
+      setState(() => _excelScale = nextScale);
+    }
+  }
+
+  void _setExcelZoom(double targetScale) {
+    final clamped = targetScale.clamp(0.35, 4.0);
+    final current = _excelTransformController.value.clone();
+    final curScale = current.getMaxScaleOnAxis();
+    if (curScale <= 0) return;
+    final factor = clamped / curScale;
+    final m = Matrix4.identity()..scaleByDouble(factor, factor, 1.0, 1.0);
+    _excelTransformController.value = m.multiplied(current);
+    setState(() => _excelScale = clamped);
+  }
+
+  void _resetExcelZoom() {
+    _excelTransformController.value = Matrix4.identity();
+    setState(() => _excelScale = 1.0);
   }
 
   Future<void> _load() async {
@@ -395,6 +496,10 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
 
       if (_kind == InAppFileKind.excel) {
         _sheets = InAppFileViewerScreen.parseXlsxBytes(bytes);
+      } else if (_kind == InAppFileKind.docx) {
+        _docxBlocks = InAppFileViewerScreen.parseDocxBytes(bytes);
+      } else if (_kind == InAppFileKind.zip) {
+        _zipEntries = InAppFileViewerScreen.parseZipBytes(bytes);
       }
 
       if (!mounted) return;
@@ -461,6 +566,12 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
           style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
         ),
         actions: [
+          if ((widget.url ?? '').isNotEmpty && _kind != InAppFileKind.image && _kind != InAppFileKind.other)
+            IconButton(
+              tooltip: 'Mở bằng trình xem hệ thống',
+              onPressed: _openInAppBrowser,
+              icon: const Icon(Icons.open_in_new_rounded, color: Color(0xFF475569), size: 21),
+            ),
           IconButton(
             tooltip: 'Tải về / Chia sẻ',
             onPressed: _downloading ? null : _handleDownload,
@@ -532,98 +643,296 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
         final maxCols = current.rows.fold<int>(0, (acc, r) => r.length > acc ? r.length : acc);
         return Column(
           children: [
-            if (_sheets.length > 1)
-              Container(
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: const BoxDecoration(
                 color: Colors.white,
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _sheets.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 6),
-                  itemBuilder: (_, idx) => ChoiceChip(
-                    label: Text(_sheets[idx].name, style: const TextStyle(fontSize: 12)),
-                    selected: idx == _selectedSheetIndex,
-                    onSelected: (_) => setState(() => _selectedSheetIndex = idx),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ),
+                border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 0.7)),
               ),
+              child: Row(
+                children: [
+                  if (_sheets.length > 1)
+                    Expanded(
+                      child: SizedBox(
+                        height: 34,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _sheets.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 6),
+                          itemBuilder: (_, idx) => ChoiceChip(
+                            label: Text(_sheets[idx].name, style: const TextStyle(fontSize: 12)),
+                            selected: idx == _selectedSheetIndex,
+                            onSelected: (_) {
+                              setState(() => _selectedSheetIndex = idx);
+                              _resetExcelZoom();
+                            },
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    Expanded(
+                      child: Text(
+                        current.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                      ),
+                    ),
+                  const SizedBox(width: 8),
+                  _buildZoomToolbar(),
+                ],
+              ),
+            ),
             if (current.totalRows > current.rows.length)
               Container(
                 width: double.infinity,
                 color: const Color(0xFFFEF3C7),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: Text(
-                  'Đang hiển thị ${current.rows.length}/${current.totalRows} dòng đầu. Bấm nút Tải về ở góc trên để mở toàn bộ.',
+                  'Đang hiển thị ${current.rows.length}/${current.totalRows} dòng đầu. Bấm Tải về hoặc Mở ngoài để xem toàn bộ.',
                   style: const TextStyle(fontSize: 11.5, color: Color(0xFF92400E)),
                 ),
               ),
             Expanded(
               child: current.rows.isEmpty || maxCols == 0
                   ? const Center(child: Text('Sheet trống.', style: TextStyle(color: Color(0xFF94A3B8))))
-                  : Scrollbar(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: SizedBox(
-                          width: (maxCols * 140.0).clamp(MediaQuery.sizeOf(context).width, 4000.0),
-                          child: ListView.builder(
-                            itemCount: current.rows.length,
-                            itemBuilder: (_, rowIdx) {
-                              final row = current.rows[rowIdx];
-                              final isHeader = rowIdx == 0;
-                              return Container(
-                                decoration: BoxDecoration(
-                                  color: isHeader
-                                      ? const Color(0xFFEFF6FF)
-                                      : (rowIdx.isEven ? Colors.white : const Color(0xFFF8FAFC)),
-                                  border: const Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 0.7)),
-                                ),
-                                child: Row(
-                                  children: List.generate(maxCols, (colIdx) {
-                                    final val = colIdx < row.length ? row[colIdx] : '';
-                                    return Container(
-                                      width: 140,
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                      decoration: const BoxDecoration(
-                                        border: Border(right: BorderSide(color: Color(0xFFE2E8F0), width: 0.5)),
-                                      ),
-                                      child: Text(
-                                        val,
-                                        maxLines: 3,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: isHeader ? FontWeight.w700 : FontWeight.w400,
-                                          color: const Color(0xFF0F172A),
-                                        ),
-                                      ),
-                                    );
-                                  }),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                    ),
+                  : _buildZoomableExcelTable(current.rows, maxCols),
             ),
           ],
         );
 
+      case InAppFileKind.docx:
+        if (_docxBlocks.isEmpty) return _buildFallbackCard('Tài liệu Word trống hoặc không đọc được nội dung.');
+        return InteractiveViewer(
+          minScale: 0.75,
+          maxScale: 3.5,
+          child: ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: _docxBlocks.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (_, idx) {
+              final b = _docxBlocks[idx];
+              if (b.tableRows != null) {
+                final rows = b.tableRows!;
+                final maxCols = rows.fold<int>(0, (acc, r) => r.length > acc ? r.length : acc);
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Table(
+                    defaultColumnWidth: const FixedColumnWidth(140),
+                    border: TableBorder.all(color: const Color(0xFFCBD5E1), width: 0.7),
+                    children: rows.asMap().entries.map((entry) {
+                      final isHdr = entry.key == 0;
+                      final r = entry.value;
+                      return TableRow(
+                        decoration: BoxDecoration(color: isHdr ? const Color(0xFFEFF6FF) : Colors.white),
+                        children: List.generate(maxCols, (c) {
+                          final val = c < r.length ? r[c] : '';
+                          return Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Text(
+                              val,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: isHdr ? FontWeight.w700 : FontWeight.w400,
+                                color: const Color(0xFF0F172A),
+                              ),
+                            ),
+                          );
+                        }),
+                      );
+                    }).toList(),
+                  ),
+                );
+              }
+              return SelectableText(
+                b.text,
+                style: TextStyle(
+                  fontSize: b.isHeading ? 16 : 14,
+                  fontWeight: b.isHeading ? FontWeight.w700 : FontWeight.w400,
+                  height: 1.5,
+                  color: const Color(0xFF0F172A),
+                ),
+              );
+            },
+          ),
+        );
+
+      case InAppFileKind.zip:
+        if (_zipEntries.isEmpty) return _buildFallbackCard('Tệp nén trống.');
+        return ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: _zipEntries.length,
+          separatorBuilder: (_, _) => const Divider(height: 12),
+          itemBuilder: (_, idx) {
+            final e = _zipEntries[idx];
+            final kb = (e.sizeBytes / 1024).toStringAsFixed(1);
+            return Row(
+              children: [
+                Icon(
+                  e.isDir ? Icons.folder_outlined : Icons.insert_drive_file_outlined,
+                  size: 18,
+                  color: e.isDir ? const Color(0xFFD97706) : const Color(0xFF2563EB),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    e.name,
+                    style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                  ),
+                ),
+                if (!e.isDir)
+                  Text('$kb KB', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+              ],
+            );
+          },
+        );
+
       case InAppFileKind.text:
         final content = _bytes == null ? '' : utf8.decode(_bytes!, allowMalformed: true);
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: SelectableText(
-            content.isEmpty ? '(Tệp trống)' : content,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 12.5, height: 1.45, color: Color(0xFF0F172A)),
+        return InteractiveViewer(
+          minScale: 0.75,
+          maxScale: 3.5,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: SelectableText(
+              content.isEmpty ? '(Tệp trống)' : content,
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12.5, height: 1.45, color: Color(0xFF0F172A)),
+            ),
           ),
         );
 
       case InAppFileKind.other:
         return _buildFallbackCard('Đang mở tệp trong trình xem nội bộ...');
     }
+  }
+
+  Widget _buildZoomToolbar() {
+    final pct = (_excelScale * 100).round();
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            onTap: () => _setExcelZoom(_excelScale - 0.25),
+            borderRadius: const BorderRadius.horizontal(left: Radius.circular(8)),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+              child: Icon(Icons.remove_rounded, size: 16, color: Color(0xFF334155)),
+            ),
+          ),
+          InkWell(
+            onTap: _resetExcelZoom,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              child: Text(
+                '$pct%',
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+              ),
+            ),
+          ),
+          InkWell(
+            onTap: () => _setExcelZoom(_excelScale + 0.25),
+            borderRadius: const BorderRadius.horizontal(right: Radius.circular(8)),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+              child: Icon(Icons.add_rounded, size: 16, color: Color(0xFF334155)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildZoomableExcelTable(List<List<String>> rows, int maxCols) {
+    final colWidths = <int, TableColumnWidth>{
+      0: const FixedColumnWidth(40),
+    };
+    for (var c = 0; c < maxCols; c++) {
+      var maxLen = 4;
+      final sampleLimit = rows.length > 80 ? 80 : rows.length;
+      for (var r = 0; r < sampleLimit; r++) {
+        if (c < rows[r].length) {
+          final len = rows[r][c].trim().length;
+          if (len > maxLen) maxLen = len;
+        }
+      }
+      final width = (maxLen * 7.5 + 24).clamp(64.0, 240.0);
+      colWidths[c + 1] = FixedColumnWidth(width);
+    }
+
+    return Container(
+      color: const Color(0xFFF1F5F9),
+      width: double.infinity,
+      height: double.infinity,
+      child: InteractiveViewer(
+        transformationController: _excelTransformController,
+        constrained: false,
+        minScale: 0.35,
+        maxScale: 4.0,
+        boundaryMargin: const EdgeInsets.all(24),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: const Color(0xFFCBD5E1), width: 0.8),
+            ),
+            child: Table(
+              columnWidths: colWidths,
+              border: TableBorder.all(color: const Color(0xFFE2E8F0), width: 0.7),
+              defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+              children: List.generate(rows.length, (rowIdx) {
+                final row = rows[rowIdx];
+                final isHeader = rowIdx == 0;
+                return TableRow(
+                  decoration: BoxDecoration(
+                    color: isHeader
+                        ? const Color(0xFFEFF6FF)
+                        : (rowIdx.isEven ? Colors.white : const Color(0xFFF8FAFC)),
+                  ),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+                      child: Text(
+                        '${rowIdx + 1}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF94A3B8),
+                        ),
+                      ),
+                    ),
+                    ...List.generate(maxCols, (colIdx) {
+                      final val = colIdx < row.length ? row[colIdx] : '';
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+                        child: Text(
+                          val,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: isHeader ? FontWeight.w700 : FontWeight.w400,
+                            color: const Color(0xFF0F172A),
+                            height: 1.3,
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                );
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildFallbackCard(String message) {

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
-import '../../../../../models/hrm_models.dart';
+import '../../../data/models/hrm_models.dart';
 import '../../../../../shared/widgets/empty_state_view.dart';
-import '../../../../../widgets/hrm_employee_action_modals.dart';
-import '../../../../../widgets/hrm_profile_modals.dart';
+import '../../../presentation/widgets/dialogs/hrm_employee_action_modals.dart';
+import '../../../presentation/widgets/dialogs/hrm_profile_modals.dart';
 import '../../../widgets/employee_directory_card.dart';
 import '../../../widgets/hrm_metric_header.dart';
 import '../../../decisions/presentation/views/hrm_personnel_decisions_view.dart';

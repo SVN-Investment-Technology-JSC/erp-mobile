@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
-import '../../../../../models/workspace_models.dart';
+import '../../../data/models/workspace_models.dart';
 import '../../controllers/workspace_controller.dart';
 
 class WorkspaceCustomersTabView extends StatelessWidget {

@@ -1,4 +1,4 @@
-import '../../../../models/workspace_models.dart';
+import '../models/workspace_models.dart';
 import 'workspace_api_base.dart';
 
 /// Một dòng trong Hộp thư trao đổi công việc (`GET /api/workspace/v1/chat-inbox`).

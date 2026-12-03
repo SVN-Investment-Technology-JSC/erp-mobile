@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
-import '../../../../providers/auth_provider.dart';
-import '../../../../services/api_client_helper.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../core/network/api_client_helper.dart';
 
 /// Kết quả một lời gọi API Workspace: dữ liệu khi thành công, hoặc lời nhắn lỗi của server
 /// (`{code, message}` tiếng Việt, hiện thẳng như web) khi thất bại.

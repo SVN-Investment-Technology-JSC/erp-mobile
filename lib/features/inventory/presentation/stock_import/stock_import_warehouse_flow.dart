@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
-import '../../../../utils/app_toast.dart';
+import '../../../../core/utils/app_toast.dart';
 import '../utils/inventory_scope.dart';
 import 'stock_import_service.dart';
 import 'stock_import_sheet.dart';

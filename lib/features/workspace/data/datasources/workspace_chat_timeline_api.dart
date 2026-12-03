@@ -1,4 +1,4 @@
-import '../../../../models/workspace_models.dart';
+import '../models/workspace_models.dart';
 import 'workspace_api_base.dart';
 
 /// Tin được trả lời, rút gọn để hiện dòng trích phía trên câu trả lời (contract `ChatTimelineParent`).

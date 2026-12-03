@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
-import 'package:power_quality_analysis/models/chat_models.dart';
-import 'package:power_quality_analysis/providers/auth_provider.dart';
-import 'package:power_quality_analysis/providers/chat_provider.dart';
-import 'package:power_quality_analysis/screens/chat/chat_thread_screen.dart';
-import 'package:power_quality_analysis/screens/chat/thread/chat_thread_backend.dart';
+import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
+import 'package:power_quality_analysis/features/auth/presentation/providers/auth_provider.dart';
+import 'package:power_quality_analysis/features/chat/presentation/providers/chat_provider.dart';
+import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
+import 'package:power_quality_analysis/features/chat/presentation/thread/chat_thread_backend.dart';
 
 class _FakeAuth extends AuthProvider {
   @override

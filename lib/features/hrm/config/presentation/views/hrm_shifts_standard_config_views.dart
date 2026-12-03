@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
-import '../../../../../models/hrm_attendance_models.dart';
+import '../../../../attendance/data/models/hrm_attendance_models.dart';
 
 /// 1. Cấu hình Chấm công tự động
 class HrmAutoAttendanceConfigView extends StatefulWidget {

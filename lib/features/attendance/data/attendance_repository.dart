@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import '../../../models/hrm_attendance_models.dart';
-import '../../../services/hrm_attendance_service.dart';
+import 'models/hrm_attendance_models.dart';
+import 'services/hrm_attendance_service.dart';
 
 /// Clean Architecture Repository for Attendance, Shifts, GPS Check-in, and Timesheets
 abstract class AttendanceRepository {

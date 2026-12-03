@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import '../../../services/hrm_attendance_service.dart';
+import '../../attendance/data/services/hrm_attendance_service.dart';
 
 /// Data Repository for Payroll, Payslips, and Personal Income
 abstract class PayrollRepository {

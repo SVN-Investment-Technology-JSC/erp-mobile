@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
-import '../../../../screens/procedure/components/procedure_modals.dart';
-import '../../../../services/module_business_service.dart';
+import '../../../procedure/presentation/widgets/dialogs/procedure_modals.dart';
+import '../../../../core/services/module_business_service.dart';
 import '../../data/opportunities/tender_repository.dart';
 import '../../data/orders/orders_repository.dart';
 import '../../data/quotes/crm_quotes_repository.dart';

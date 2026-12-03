@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/config/app_environment.dart';
-import '../../../../services/device_location_service.dart';
-import '../../../../services/hrm_attendance_service.dart';
-import '../../../../utils/error_handler.dart';
+import '../../../../core/location/device_location_service.dart';
+import '../../../attendance/data/services/hrm_attendance_service.dart';
+import '../../../../core/utils/error_handler.dart';
 import '../../data/dev_toolkit_controller.dart';
 
 /// Tab 1 của Developer Toolkit:

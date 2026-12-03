@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:power_quality_analysis/models/hrm_models.dart';
-import 'package:power_quality_analysis/services/hrm_service.dart';
+import 'package:power_quality_analysis/features/hrm/data/models/hrm_models.dart';
+import 'package:power_quality_analysis/features/hrm/data/services/hrm_service.dart';
 
 import '../../../../../core/i18n/app_i18n.dart';
-import '../../../../../widgets/comment_thread_view.dart';
+import '../../../../../shared/widgets/comment_thread_view.dart';
 
 /// Khối "Trao đổi và ý kiến" của một đơn (web `RequestComments`): tải bình luận và tự làm mới 15 giây/lần, nhắc tên
 /// bằng @, gửi trao đổi; đơn đã duyệt/từ chối/huỷ (hoặc server báo `closed`) thì chỉ xem.

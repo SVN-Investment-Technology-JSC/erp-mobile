@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../../models/workspace_models.dart';
-import '../../../../../utils/user_resolver.dart';
+import '../../../data/models/workspace_models.dart';
+import '../../../../../core/utils/user_resolver.dart';
 import '../../controllers/workspace_controller.dart';
 
 class WorkspaceOtherTasksTabView extends StatelessWidget {

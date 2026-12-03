@@ -2,8 +2,8 @@ import 'dart:math';
 
 import 'package:dio/dio.dart';
 
-import '../../../../providers/auth_provider.dart';
-import '../../../../services/api_client_helper.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../core/network/api_client_helper.dart';
 import '../../domain/ledger/ledger_models.dart';
 import '../../domain/ledger/movement_models.dart';
 import '../inventory_api_client.dart';

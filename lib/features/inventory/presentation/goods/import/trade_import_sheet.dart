@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
-import '../../../../../theme/colors.dart';
+import '../../../../../core/theme/colors.dart';
 import '../../../data/goods/goods_models.dart';
 import '../../utils/inventory_scope.dart';
 import '../../utils/inventory_sheet_io.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
-import '../../../../../services/hrm_service.dart';
+import '../../../data/services/hrm_service.dart';
 
 /// Cấu hình Quy định chấm công (Attendance Policy Sub-view) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmAttendancePolicyConfigView extends StatefulWidget {

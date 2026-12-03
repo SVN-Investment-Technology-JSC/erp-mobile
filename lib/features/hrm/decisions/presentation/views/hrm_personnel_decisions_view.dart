@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../../../../models/hrm_models.dart';
-import '../../../../../models/hrm_personnel_decision_model.dart';
-import '../../../../../services/hrm_service.dart';
+import '../../../data/models/hrm_models.dart';
+import '../../../data/models/hrm_personnel_decision_model.dart';
+import '../../../data/services/hrm_service.dart';
 import '../widgets/personnel_decision_card.dart';
 import '../widgets/personnel_decision_detail_sheet.dart';
 import '../widgets/personnel_decision_dialog.dart';
-import '../../../../../utils/user_resolver.dart';
+import '../../../../../core/utils/user_resolver.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/i18n/app_i18n.dart';
-import '../../../../screens/procedure/components/procedure_modals.dart';
-import '../../../../services/module_business_service.dart';
+import '../../../../shared/widgets/in_app_file_viewer_screen.dart';
+import '../../../procedure/presentation/widgets/dialogs/procedure_modals.dart';
+import '../../../../core/services/module_business_service.dart';
 import '../../data/quotes/crm_quotes_repository.dart';
 import '../../domain/common/crm_directory_models.dart';
 import '../../domain/quotes/crm_quote_models.dart';
@@ -839,7 +839,12 @@ class _CrmQuoteDocumentReferencesState extends State<CrmQuoteDocumentReferences>
   Future<void> _download(CrmQuoteDocumentItem ref) async {
     try {
       final url = await _repo.documentReferenceDownloadUrl(widget.quoteId, ref.id);
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!mounted) return;
+      await InAppFileViewerScreen.open(
+        context,
+        fileName: ref.document.name.isNotEmpty ? ref.document.name : 'document',
+        url: url,
+      );
     } catch (e) {
       if (mounted) showCrmSnack(context, crmErrorMessage(e, 'crm.quotes.docs.download_error'), error: true);
     }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
-import '../../../../../models/hrm_models.dart';
+import '../../../data/models/hrm_models.dart';
 
 /// 1. Cấu hình Quyền và vai trò
 class HrmPermissionsConfigView extends StatelessWidget {

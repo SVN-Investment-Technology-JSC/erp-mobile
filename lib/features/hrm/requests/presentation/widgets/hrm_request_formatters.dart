@@ -1,5 +1,5 @@
 import 'package:intl/intl.dart';
-import '../../../../../models/hrm_attendance_models.dart';
+import '../../../../attendance/data/models/hrm_attendance_models.dart';
 
 /// Mục 3.6: Định dạng số giờ OT (làm tròn 2 chữ số thập phân, bỏ số 0 thừa, dấu phẩy).
 /// Ví dụ: 42.0 -> "42 giờ", 1.5 -> "1,5 giờ", 0.75 -> "0,75 giờ".

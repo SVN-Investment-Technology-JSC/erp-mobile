@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/config/app_environment.dart';
-import '../../../providers/auth_provider.dart';
+import '../../auth/presentation/providers/auth_provider.dart';
 
 /// Một địa điểm mô phỏng đã lưu trong lịch sử (tối đa 5 địa điểm).
 class DevMockLocationItem {

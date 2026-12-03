@@ -1,20 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../../providers/auth_provider.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../shared/widgets/no_access_view.dart';
-import '../../../../screens/hrm_hub_screen.dart';
-import '../../../../screens/my_requests_screen.dart';
+import '../../../hrm/presentation/screens/hrm_hub_screen.dart';
+import '../../../requests/presentation/screens/my_requests_screen.dart';
 import '../../data/calendar_service.dart';
 import '../../domain/calendar_models.dart';
 import '../widgets/calendar_event_detail_sheet.dart';
 import '../widgets/calendar_event_form_sheet.dart';
+import '../widgets/calendar_fleet_tab.dart';
 
 class CalendarScreen extends StatefulWidget {
   final String? initialEventId;
   final String? initialAt;
+  final int initialTabIndex;
 
-  const CalendarScreen({super.key, this.initialEventId, this.initialAt});
+  const CalendarScreen({
+    super.key,
+    this.initialEventId,
+    this.initialAt,
+    this.initialTabIndex = 0,
+  });
 
   @override
   State<CalendarScreen> createState() => _CalendarScreenState();
@@ -34,7 +41,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
   List<CalendarRoomBooking> _roomBookings = const [];
 
   final Set<String> _selectedUserIds = {};
-  final Set<String> _selectedSources = {'EVENT', 'LEAVE', 'TRIP', 'BIRTHDAY', 'HOLIDAY'};
+  final Set<String> _selectedSources = {'EVENT', 'LEAVE', 'TRIP', 'BIRTHDAY', 'HOLIDAY', 'DISPATCH'};
 
   bool _loading = true;
   bool _loadingRooms = false;
@@ -44,7 +51,11 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: 3,
+      vsync: this,
+      initialIndex: widget.initialTabIndex.clamp(0, 2),
+    );
     _tabController.addListener(() {
       if (_tabController.index == 1 && _roomBookings.isEmpty && !_loadingRooms) {
         _loadRoomBookings();
@@ -110,7 +121,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
         from: from,
         to: to,
         userIds: effectiveUserIds.isNotEmpty ? effectiveUserIds : null,
-        sources: _selectedSources.length < 5 ? _selectedSources.toList() : null,
+        sources: _selectedSources.length < 6 ? _selectedSources.toList() : null,
       );
       if (!mounted) return;
       setState(() {
@@ -420,6 +431,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
           tabs: const [
             Tab(text: 'Lịch công tác & Họp'),
             Tab(text: 'Phòng họp'),
+            Tab(text: 'Điều xe'),
           ],
         ),
       ),
@@ -437,6 +449,12 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
         children: [
           _buildCalendarTab(dayItems),
           _buildRoomsTab(),
+          CalendarFleetTab(
+            service: _service,
+            focusedMonth: _focusedMonth,
+            canDispatch: (_scope?.canDispatch ?? false) || auth.canDispatchFleet,
+            onChanged: _loadItems,
+          ),
         ],
       ),
     );
@@ -482,7 +500,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                   ),
                   const SizedBox(width: 6),
                 ],
-                ...const ['EVENT', 'LEAVE', 'TRIP', 'BIRTHDAY', 'HOLIDAY'].map((src) {
+                ...const ['EVENT', 'LEAVE', 'TRIP', 'BIRTHDAY', 'HOLIDAY', 'DISPATCH'].map((src) {
                   final active = _selectedSources.contains(src);
                   return Padding(
                     padding: const EdgeInsets.only(right: 6),

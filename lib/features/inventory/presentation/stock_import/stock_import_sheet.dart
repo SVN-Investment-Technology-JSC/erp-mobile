@@ -2,7 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
-import '../../../../theme/colors.dart';
+import '../../../../core/theme/colors.dart';
 import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../domain/ledger/movement_models.dart';
 import '../ledger/ledger_format.dart';

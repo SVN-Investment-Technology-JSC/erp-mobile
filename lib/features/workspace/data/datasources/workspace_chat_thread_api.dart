@@ -1,4 +1,4 @@
-import '../../../../models/workspace_models.dart';
+import '../models/workspace_models.dart';
 import 'workspace_api_base.dart';
 
 /// Kết quả gửi tin chat công việc: tin đã lưu và danh sách người được nhắc nhưng không phải thành viên dự án.

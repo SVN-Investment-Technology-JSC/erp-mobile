@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
-import '../../../../../widgets/user_avatar.dart';
+import '../../../../../shared/widgets/user_avatar.dart';
 
 /// Modal BottomSheet tìm kiếm và chọn nhân sự xử lý trong phòng ban (Rule 5.2)
 class UnitMemberPickerSheet extends StatefulWidget {

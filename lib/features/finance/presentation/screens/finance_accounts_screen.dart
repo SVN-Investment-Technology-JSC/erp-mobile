@@ -3,7 +3,7 @@ import '../../../../shared/widgets/app_create_fab.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../utils/finance_csv_exporter.dart';
 import '../widgets/common/finance_export_button.dart';
-import '../../../../utils/app_toast.dart';
+import '../../../../core/utils/app_toast.dart';
 import '../../domain/models/finance_models.dart';
 import '../finance_routes.dart';
 import '../utils/finance_format.dart';

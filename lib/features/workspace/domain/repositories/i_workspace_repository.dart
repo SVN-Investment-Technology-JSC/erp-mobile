@@ -1,4 +1,4 @@
-import '../../../../models/workspace_models.dart';
+import '../../data/models/workspace_models.dart';
 import '../models/workspace_report_models.dart';
 
 /// Contract định nghĩa toàn bộ thao tác dữ liệu của phân hệ Workspace

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../../models/hrm_models.dart';
-import '../../../../../services/hrm_service.dart';
+import '../../../data/models/hrm_models.dart';
+import '../../../data/services/hrm_service.dart';
 import '../widgets/hrm_request_detail_bottom_sheet.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';

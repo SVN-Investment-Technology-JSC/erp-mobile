@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
-import '../../../../screens/procedure/components/procedure_modals.dart';
-import '../../../../screens/workspace/components/workspace_sheets.dart';
-import '../../../../services/module_business_service.dart';
-import '../../../../services/workspace_service.dart';
-import '../../../../utils/app_toast.dart';
+import '../../../procedure/presentation/widgets/dialogs/procedure_modals.dart';
+import '../../../workspace/presentation/widgets/sheets/workspace_sheets.dart';
+import '../../../../core/services/module_business_service.dart';
+import '../../../workspace/data/services/workspace_service.dart';
+import '../../../../core/utils/app_toast.dart';
 
 /// Liên kết từ phiếu sang module khác, như các link của web `voucher-detail-screen.tsx`:
 /// dự án / công việc → trang dự án Workspace (`projectHref`), hồ sơ → hồ sơ quy trình (`/modules/procedure#workspace/<id>`).
