@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:power_quality_analysis/screens/chat/thread/chat_thread_parts.dart';
+import 'package:power_quality_analysis/features/chat/presentation/thread/chat_thread_parts.dart';
 
 void main() {
   testWidgets('@tên đầy đủ được tô cả cụm, không chỉ chữ đầu', (tester) async {

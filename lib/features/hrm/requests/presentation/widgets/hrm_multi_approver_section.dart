@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../../services/hrm_service.dart';
+import '../../../data/services/hrm_service.dart';
 
 /// Mục 3.3: Hiển thị danh sách nhiều người duyệt (ANY/ALL), trạng thái từng người và `procedureApprovalNotes`.
 class HrmMultiApproverSection extends StatefulWidget {

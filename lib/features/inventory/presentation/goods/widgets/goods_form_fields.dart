@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
-import '../../../../../theme/colors.dart';
+import '../../../../../core/theme/colors.dart';
 import 'goods_ui.dart';
 
 /// Ô nhập của form Hàng hóa: nhãn (dấu * khi bắt buộc), ô nhập, dòng lỗi hoặc gợi ý.

@@ -1,4 +1,4 @@
-import '../../../../models/workspace_models.dart';
+import '../../data/models/workspace_models.dart';
 import '../../domain/models/project_access.dart';
 
 export '../../domain/models/project_access.dart';

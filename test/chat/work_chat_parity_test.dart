@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:power_quality_analysis/models/chat_models.dart';
-import 'package:power_quality_analysis/models/workspace_models.dart';
-import 'package:power_quality_analysis/screens/chat/chat_conversation_actions.dart';
-import 'package:power_quality_analysis/screens/chat/thread/chat_thread_backend.dart';
-import 'package:power_quality_analysis/screens/chat/thread/work_chat_mapper.dart';
+import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
+import 'package:power_quality_analysis/features/workspace/data/models/workspace_models.dart';
+import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_conversation_actions.dart';
+import 'package:power_quality_analysis/features/chat/presentation/thread/chat_thread_backend.dart';
+import 'package:power_quality_analysis/features/chat/presentation/thread/work_chat_mapper.dart';
 
 ChatMessage _msg(String id, String at, {String body = 'x', bool deleted = false, List<ChatReactionSummary> reactions = const []}) =>
     ChatMessage(

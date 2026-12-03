@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../theme/colors.dart';
-import '../../../../utils/user_resolver.dart';
+import '../../../../core/theme/colors.dart';
+import '../../../../core/utils/user_resolver.dart';
 import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../domain/documents/stock_document_logic.dart';
 

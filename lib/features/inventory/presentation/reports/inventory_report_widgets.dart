@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
-import '../../../../theme/colors.dart';
+import '../../../../core/theme/colors.dart';
 import 'inventory_report_labels.dart';
 
 /// Thành phần giao diện dùng chung của các bảng báo cáo kho trên mobile

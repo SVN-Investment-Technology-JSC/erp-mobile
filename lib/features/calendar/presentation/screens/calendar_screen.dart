@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../../providers/auth_provider.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../shared/widgets/no_access_view.dart';
-import '../../../../screens/hrm_hub_screen.dart';
-import '../../../../screens/my_requests_screen.dart';
+import '../../../hrm/presentation/screens/hrm_hub_screen.dart';
+import '../../../requests/presentation/screens/my_requests_screen.dart';
 import '../../data/calendar_service.dart';
 import '../../domain/calendar_models.dart';
 import '../widgets/calendar_event_detail_sheet.dart';

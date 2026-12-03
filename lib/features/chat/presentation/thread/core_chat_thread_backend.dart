@@ -1,0 +1,177 @@
+import 'dart:async';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import '../../../../core/realtime/realtime_service.dart';
+import '../../data/models/chat_models.dart';
+import '../providers/chat_provider.dart';
+import '../../data/services/chat_service.dart';
+import '../widgets/sheets/chat_forward_sheet.dart';
+import '../widgets/sheets/chat_reminders_sheet.dart';
+import '../widgets/sheets/chat_thread_search_sheet.dart';
+import 'chat_attachment_mime.dart';
+import 'chat_thread_backend.dart';
+
+/// Nguồn dữ liệu chat nội bộ (`/api/platform/v1/chat`): 1-1, nhóm và cuộc chung "Tất cả nội bộ".
+class CoreChatThreadBackend extends ChatThreadBackend {
+  final ChatService _service;
+  final ChatProvider _chat;
+  @override
+  final ChatConversation conversation;
+  int _pollCount = 0;
+
+  CoreChatThreadBackend({required this.conversation, required ChatProvider chat, ChatService? service})
+    : _chat = chat,
+      _service = service ?? ChatService();
+
+  @override
+  bool get tombstoneOnRecall => true;
+
+  @override
+  bool get supportsMentionAll => conversation.kind == 'group' || conversation.kind == 'company';
+
+  @override
+  bool get hasInfoScreen => true;
+
+  @override
+  ChatMessagePageData? cachedPage() => _chat.getCachedThread(conversation.id);
+
+  @override
+  Future<ChatMessagePageData?> loadLatest() async {
+    _pollCount++;
+    if (_pollCount % 3 == 0) unawaited(_chat.loadPresence(silent: true));
+    final page = await _service.getMessagesPage(conversation.id);
+    _chat.setCachedThread(conversation.id, page);
+    return page;
+  }
+
+  @override
+  Future<ChatMessagePageData?> loadOlder(String beforeId) =>
+      _service.getMessagesPage(conversation.id, before: beforeId);
+
+  @override
+  Future<ChatSendResult> send({
+    required String body,
+    required List<String> mentions,
+    String? replyToId,
+    required List<String> attachmentIds,
+    required String clientId,
+  }) => _service.sendMessageWithStatus(
+    conversation.id,
+    body,
+    mentions: mentions,
+    replyToId: replyToId,
+    attachmentIds: attachmentIds,
+    clientId: clientId,
+  );
+
+  @override
+  Future<ChatEditResult> edit(String messageId, String body, List<String> mentions) async {
+    final updated = await _service.editMessage(messageId, body, mentions: mentions);
+    return (message: updated, error: null);
+  }
+
+  @override
+  Future<bool> remove(String messageId) => _service.recallMessage(messageId);
+
+  @override
+  Future<ChatMessage?> react(String messageId, String? reaction) => _service.reactToMessage(messageId, reaction);
+
+  @override
+  Future<ChatPinResult> setPinned(String messageId, {required bool pinned}) =>
+      pinned ? _service.pinMessage(messageId) : _service.unpinMessage(messageId);
+
+  @override
+  Future<List<ChatAttachment>> pickAndUpload(BuildContext context, {required bool imagesOnly}) async {
+    final files = await FilePicker.pickFiles(type: imagesOnly ? FileType.image : FileType.any);
+    if (files.isEmpty) return const [];
+    final uploaded = <ChatAttachment>[];
+    var failed = 0;
+    for (final file in files) {
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) {
+        failed++;
+        continue;
+      }
+      final attachment = await _service.uploadAttachment(
+        conversationId: conversation.id,
+        bytes: bytes,
+        fileName: file.name,
+        contentType: guessChatMimeType(file.name),
+      );
+      if (attachment != null) {
+        uploaded.add(attachment);
+      } else {
+        failed++;
+      }
+    }
+    if (failed > 0) throw ChatUploadFailure(failed);
+    return uploaded;
+  }
+
+  @override
+  void markRead(String lastMessageId) {
+    unawaited(_service.markRead(conversation.id, lastMessageId));
+    if (conversation.unreadCount > 0) _chat.decrementUnread(conversation.unreadCount);
+  }
+
+  @override
+  void afterSent() => unawaited(_chat.loadConversations(silent: true));
+
+  @override
+  VoidCallback subscribe(ChatThreadListener listener) {
+    final offChanged = RealtimeService.instance.listen('core.chat.changed', (data) {
+      final change = data['change']?.toString() ?? '';
+      // `prefs.changed`, `delivered`, `read` không cần tải lại trang tin nhắn.
+      if (change == 'prefs.changed' || change == 'delivered' || change == 'read') return;
+      if (data['conversationId']?.toString() == conversation.id) {
+        listener.onChanged(const ChatThreadSignal(ChatThreadChange.reload));
+      }
+    }, onReconnected: listener.onReconnected);
+    final offTyping = RealtimeService.instance.listen('core.chat.typing', (data) {
+      if (data['conversationId']?.toString() != conversation.id) return;
+      final uid = data['userId']?.toString() ?? '';
+      if (uid.isEmpty) return;
+      listener.onTyping(uid, data['typing'] == true);
+    });
+    return () {
+      offChanged();
+      offTyping();
+    };
+  }
+
+  @override
+  void emitTyping(bool typing) {
+    RealtimeService.instance.emit('core-chat.typing', {'conversationId': conversation.id, 'typing': typing});
+  }
+
+  @override
+  Future<String?> openSearch(BuildContext context) => showChatThreadSearchSheet(
+    context,
+    search: (q, {before}) => _service.searchMessages(conversation.id, q, before: before),
+  );
+
+  @override
+  Future<void> forward(BuildContext context, ChatMessage message) => showChatForwardSheet(
+    context,
+    message: message,
+    currentConversationId: conversation.id,
+    forward: (ids) => _service.forwardMessage(message.id, ids),
+  ).then((_) {});
+
+  @override
+  Future<void> openReminders(BuildContext context, {ChatMessage? message}) => showChatRemindersSheet(
+    context,
+    conversationId: conversation.id,
+    initialMessageId: message?.id,
+    initialTitle: (message?.body.trim().isNotEmpty ?? false) ? message!.body.trim() : null,
+  );
+
+  @override
+  Future<String?> attachmentUrl(ChatAttachment attachment) => _service.getAttachmentUrl(attachment.id);
+}
+
+/// Một số tệp không tải lên được (hiện thông báo kèm số lượng).
+class ChatUploadFailure implements Exception {
+  final int count;
+  const ChatUploadFailure(this.count);
+}

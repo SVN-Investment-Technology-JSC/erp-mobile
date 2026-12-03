@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../../utils/app_toast.dart';
+import '../../../../../core/utils/app_toast.dart';
 import '../../data/hrm_secondment_api.dart';
 
 /// Màn hình Điều động nhân viên & QLTT cho HCNS (`hrm.secondment.manage`).

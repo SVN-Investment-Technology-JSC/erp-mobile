@@ -1,0 +1,113 @@
+import 'package:flutter/foundation.dart';
+import '../features/notifications/data/services/notification_router.dart';
+
+/// Quản lý liên kết mở thẳng vào app (Universal Links `https://erp.svndts.com/...`
+/// và Custom URL Scheme `savinaerp://...`), định tuyến trực tiếp qua [NotificationRouter].
+class DeepLinkService {
+  DeepLinkService._();
+  static final DeepLinkService instance = DeepLinkService._();
+
+  static const String customScheme = 'savinaerp';
+  static const String webHost = 'erp.svndts.com';
+
+  String? _pendingWebPath;
+  String? _lastDispatchedKey;
+  DateTime? _lastDispatchedAt;
+
+  /// Chuẩn hoá URL vào thành đường dẫn nội bộ dạng `/...` (kèm query & fragment `#...`)
+  /// để [NotificationRouter] mở đúng màn hình tương ứng.
+  /// Trả về `null` nếu chỉ là root `/` hoặc link không hợp lệ.
+  static String? normalizeToWebPath(String rawLink) {
+    final trimmed = rawLink.trim();
+    if (trimmed.isEmpty || trimmed == '/') return null;
+
+    // 1. Đường dẫn tương đối đã sẵn `/modules/...`, `/chat/...`, `/calendar...`
+    if (trimmed.startsWith('/')) {
+      final cleaned = trimmed.replaceAll(RegExp(r'^/+'), '/');
+      if (cleaned == '/' || cleaned.startsWith('/login')) return null;
+      return cleaned;
+    }
+
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return null;
+
+    final scheme = uri.scheme.toLowerCase();
+    // 2. Universal Link / App Link: https://erp.svndts.com/...
+    if (scheme == 'https' || scheme == 'http') {
+      if (uri.host.toLowerCase() != webHost) return null;
+      return _assemblePath(uri.path, uri.query, uri.fragment);
+    }
+
+    // 3. Custom URL Scheme: savinaerp://...
+    // - `savinaerp://open?url=/modules/hrm/approvals?request=123`
+    // - `savinaerp://chat/conv-1` -> `/chat/conv-1`
+    // - `savinaerp://modules/procedure/PR-1` -> `/modules/procedure/PR-1`
+    // - `savinaerp://dashboard#chat/work/wi-1` -> `/dashboard#chat/work/wi-1`
+    if (scheme == customScheme) {
+      if (uri.host.toLowerCase() == 'open' && uri.queryParameters['url'] != null) {
+        return normalizeToWebPath(uri.queryParameters['url']!);
+      }
+      final hostPart = uri.host.trim();
+      final pathPart = uri.path.trim();
+      final combined = hostPart.isNotEmpty
+          ? '/$hostPart${pathPart.startsWith('/') ? pathPart : (pathPart.isEmpty ? '' : '/$pathPart')}'
+          : pathPart;
+      return _assemblePath(combined, uri.query, uri.fragment);
+    }
+
+    return null;
+  }
+
+  static String? _assemblePath(String path, String query, String fragment) {
+    var normalized = path.trim();
+    if (normalized.isEmpty) normalized = '/';
+    if (!normalized.startsWith('/')) normalized = '/$normalized';
+    if (normalized == '/' && query.isEmpty && fragment.isEmpty) return null;
+    if (normalized.startsWith('/login')) return null;
+
+    final buf = StringBuffer(normalized);
+    if (query.isNotEmpty) buf.write('?$query');
+    if (fragment.isNotEmpty) buf.write('#$fragment');
+    return buf.toString();
+  }
+
+  /// Tiếp nhận URL đến từ hệ điều hành (Cold Start hoặc Warm Start).
+  void handleIncomingLink(String rawLink, {required bool isLoggedIn}) {
+    final webPath = normalizeToWebPath(rawLink);
+    if (webPath == null || webPath.isEmpty) return;
+
+    // Chống trùng sự kiện trong vòng 2 giây (ví dụ OS gửi cả initialRoute lẫn didPushRouteInformation)
+    final now = DateTime.now();
+    if (_lastDispatchedKey == webPath &&
+        _lastDispatchedAt != null &&
+        now.difference(_lastDispatchedAt!).inSeconds < 2) {
+      return;
+    }
+
+    debugPrint('[DeepLinkService] Incoming link -> $webPath (loggedIn=$isLoggedIn)');
+    if (!isLoggedIn) {
+      _pendingWebPath = webPath;
+      return;
+    }
+
+    _dispatch(webPath);
+  }
+
+  /// Khi user vừa đăng nhập xong, tự động mở lại link đã bấm trước đó (nếu có).
+  void flushPendingIfLoggedIn({required bool isLoggedIn}) {
+    if (!isLoggedIn) return;
+    final pending = _pendingWebPath;
+    if (pending == null || pending.isEmpty) return;
+    _pendingWebPath = null;
+    _dispatch(pending);
+  }
+
+  void _dispatch(String webPath) {
+    _lastDispatchedKey = webPath;
+    _lastDispatchedAt = DateTime.now();
+    NotificationRouter.handleAppNotificationTap(<String, dynamic>{
+      'deepLink': webPath,
+      'webLink': webPath,
+    });
+  }
+}

@@ -137,7 +137,6 @@ class VoucherGeneralSection extends StatelessWidget {
       ),
       VoucherField(
         label: kind.label('counterparty_label'),
-        required: true,
         child: VoucherSelectField(
           options: groupOptions,
           value: form.counterpartyGroupId,

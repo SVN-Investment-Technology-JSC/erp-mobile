@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/workspace/data/datasources/workspace_chat_thread_api.dart';
-import 'package:power_quality_analysis/screens/chat/thread/chat_thread_backend.dart';
-import 'package:power_quality_analysis/screens/chat/thread/work_chat_thread_backend.dart';
-import 'package:power_quality_analysis/services/workspace_service.dart';
+import 'package:power_quality_analysis/features/chat/presentation/thread/chat_thread_backend.dart';
+import 'package:power_quality_analysis/features/chat/presentation/thread/work_chat_thread_backend.dart';
+import 'package:power_quality_analysis/features/workspace/data/services/workspace_service.dart';
 
 /// Chặn mọi request của [api] (chèn đầu chuỗi interceptor nên không ra mạng) và trả [respond].
 class _Captured {

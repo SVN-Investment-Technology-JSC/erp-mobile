@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../models/workspace_models.dart';
-import '../../../../utils/user_resolver.dart';
+import '../../data/models/workspace_models.dart';
+import '../../../../core/utils/user_resolver.dart';
 import '../../domain/repositories/i_workspace_repository.dart';
 import '../../data/repositories/workspace_repository_impl.dart';
 

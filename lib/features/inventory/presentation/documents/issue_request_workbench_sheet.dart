@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../theme/colors.dart';
+import '../../../../core/theme/colors.dart';
 import '../../data/documents/stock_document_api.dart';
 import '../../domain/documents/stock_document_logic.dart';
 import '../../domain/documents/stock_document_models.dart';

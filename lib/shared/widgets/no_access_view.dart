@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/i18n/app_i18n.dart';
-import '../../theme/colors.dart';
+import '../../core/theme/colors.dart';
 
 /// Shown instead of a screen the signed-in user has no permission for.
 class NoAccessView extends StatelessWidget {

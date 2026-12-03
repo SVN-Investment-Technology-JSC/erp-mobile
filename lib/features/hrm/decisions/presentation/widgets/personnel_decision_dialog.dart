@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../../../models/hrm_models.dart';
-import '../../../../../models/hrm_personnel_decision_model.dart';
-import '../../../../../services/hrm_service.dart';
+import '../../../data/models/hrm_models.dart';
+import '../../../data/models/hrm_personnel_decision_model.dart';
+import '../../../data/services/hrm_service.dart';
 import 'dialog_parts/decision_dialog_helpers.dart';
 import 'dialog_parts/decision_employee_picker.dart';
 import 'dialog_parts/decision_position_picker.dart';

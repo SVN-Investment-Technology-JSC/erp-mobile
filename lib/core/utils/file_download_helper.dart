@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
-import '../../providers/auth_provider.dart';
+import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../shared/widgets/in_app_file_viewer_screen.dart';
 
 /// Helper tiện ích tải tệp tin và lưu trữ trực tiếp vào bộ nhớ máy (Download directory)

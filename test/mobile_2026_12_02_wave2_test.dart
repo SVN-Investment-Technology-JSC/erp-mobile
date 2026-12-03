@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/hrm/secondments/data/hrm_secondment_api.dart';
 import 'package:power_quality_analysis/features/workspace/data/datasources/workspace_chat_inbox_api.dart';
-import 'package:power_quality_analysis/models/chat_models.dart';
-import 'package:power_quality_analysis/models/hrm_models.dart';
-import 'package:power_quality_analysis/models/notification_models.dart';
-import 'package:power_quality_analysis/providers/auth_provider.dart';
-import 'package:power_quality_analysis/providers/notification_provider.dart';
-import 'package:power_quality_analysis/services/notification_router.dart';
+import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
+import 'package:power_quality_analysis/features/hrm/data/models/hrm_models.dart';
+import 'package:power_quality_analysis/features/notifications/data/models/notification_models.dart';
+import 'package:power_quality_analysis/features/auth/presentation/providers/auth_provider.dart';
+import 'package:power_quality_analysis/features/notifications/presentation/providers/notification_provider.dart';
+import 'package:power_quality_analysis/features/notifications/data/services/notification_router.dart';
 
 void main() {
   group('Cluster 1 — Auth cookie & token expiry helpers', () {

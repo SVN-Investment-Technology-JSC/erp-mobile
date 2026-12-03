@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
-import '../../../../../models/hrm_attendance_models.dart';
-import '../../../../../services/hrm_attendance_service.dart';
+import '../../../../attendance/data/models/hrm_attendance_models.dart';
+import '../../../../attendance/data/services/hrm_attendance_service.dart';
 
 /// Sub-tab "Dữ liệu chấm công" đồng bộ Web (`/timekeeping?tab=data`):
 /// lọc theo tháng/từ khóa/trạng thái, xem lượt quẹt gốc (`getAttendanceEvents`).

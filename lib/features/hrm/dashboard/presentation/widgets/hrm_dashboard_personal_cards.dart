@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../../models/hrm_attendance_models.dart';
+import '../../../../attendance/data/models/hrm_attendance_models.dart';
 
 class HrmAnnualLeaveSummary {
   final double total;

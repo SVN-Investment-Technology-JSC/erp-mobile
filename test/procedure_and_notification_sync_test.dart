@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:power_quality_analysis/models/notification_models.dart';
-import 'package:power_quality_analysis/screens/procedure/services/procedure_runtime_api.dart';
-import 'package:power_quality_analysis/services/notification_router.dart';
+import 'package:power_quality_analysis/features/notifications/data/models/notification_models.dart';
+import 'package:power_quality_analysis/features/procedure/presentation/services/procedure_runtime_api.dart';
+import 'package:power_quality_analysis/features/notifications/data/services/notification_router.dart';
 
 class _StubAdapter implements HttpClientAdapter {
   final int statusCode;

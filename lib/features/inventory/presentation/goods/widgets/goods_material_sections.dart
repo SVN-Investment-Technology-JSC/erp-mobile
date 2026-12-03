@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
-import '../../../../../theme/colors.dart';
-import '../../../../../utils/user_resolver.dart';
+import '../../../../../core/theme/colors.dart';
+import '../../../../../core/utils/user_resolver.dart';
 import '../../../data/goods/goods_models.dart';
 import '../../../data/goods/goods_repository.dart';
 import '../goods_format.dart';

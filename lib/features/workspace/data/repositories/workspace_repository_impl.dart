@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import '../../../../models/platform_models.dart';
-import '../../../../models/workspace_models.dart';
-import '../../../../services/platform_service.dart';
-import '../../../../utils/user_resolver.dart';
+import '../../../auth/data/models/platform_models.dart';
+import '../models/workspace_models.dart';
+import '../../../auth/data/services/platform_service.dart';
+import '../../../../core/utils/user_resolver.dart';
 import '../../domain/repositories/i_workspace_repository.dart';
 import '../../domain/models/workspace_report_models.dart';
 import '../datasources/workspace_remote_datasource.dart';

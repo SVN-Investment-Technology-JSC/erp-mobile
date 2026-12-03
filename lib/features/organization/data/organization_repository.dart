@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import '../../../models/platform_models.dart';
-import '../../../services/platform_service.dart';
+import '../../auth/data/models/platform_models.dart';
+import '../../auth/data/services/platform_service.dart';
 
 /// Clean Architecture Repository for Organization Chart, Users, and Roles
 abstract class OrganizationRepository {

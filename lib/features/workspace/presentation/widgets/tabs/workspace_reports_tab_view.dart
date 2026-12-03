@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import '../../../../../models/workspace_models.dart';
-import '../../../../../services/workspace_service.dart';
+import '../../../data/models/workspace_models.dart';
+import '../../../data/services/workspace_service.dart';
 import '../../../domain/models/workspace_report_models.dart';
 import '../reports/workspace_report_charts_section.dart';
 import '../reports/workspace_report_filter_bar.dart';
 import '../reports/workspace_report_filter_dropdowns.dart';
 import '../reports/workspace_report_groups_section.dart';
 import '../reports/workspace_report_items_sheet.dart';
-import '../../../../../screens/workspace/components/workspace_standalone_task_detail_sheet.dart';
+import '../sheets/workspace_standalone_task_detail_sheet.dart';
 import '../reports/workspace_report_kpi_section.dart';
 import '../reports/workspace_report_performance_section.dart';
 import '../reports/workspace_report_projects_progress_section.dart';

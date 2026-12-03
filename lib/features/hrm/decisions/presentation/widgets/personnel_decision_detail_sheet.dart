@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../../models/hrm_personnel_decision_model.dart';
-import '../../../../../utils/user_resolver.dart';
+import '../../../data/models/hrm_personnel_decision_model.dart';
+import '../../../../../core/utils/user_resolver.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 
 class PersonnelDecisionDetailSheet extends StatefulWidget {
