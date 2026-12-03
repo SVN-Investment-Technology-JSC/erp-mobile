@@ -203,36 +203,58 @@ class _FleetScheduleScreenState extends State<FleetScheduleScreen> with SingleTi
               unselectedLabelColor: const Color(0xFF64748B),
               indicatorColor: const Color(0xFF2563EB),
               indicatorWeight: 2.5,
-              labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-              unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+              labelStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+              unselectedLabelStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+              labelPadding: const EdgeInsets.symmetric(horizontal: 6),
               tabs: [
                 Tab(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.calendar_month_outlined, size: 16),
-                      SizedBox(width: 6),
-                      Text('fleet.title.schedule'.tr()),
+                      const Icon(Icons.calendar_month_outlined, size: 15),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          'fleet.title.schedule'.tr(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ],
                   ),
                 ),
                 Tab(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.directions_car_outlined, size: 16),
-                      SizedBox(width: 6),
-                      Text('fleet.tab.vehicles'.tr()),
+                      const Icon(Icons.directions_car_outlined, size: 15),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          'fleet.tab.vehicles'.tr(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ],
                   ),
                 ),
                 Tab(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.person_pin_outlined, size: 16),
-                      SizedBox(width: 6),
-                      Text('fleet.tab.drivers'.tr()),
+                      const Icon(Icons.person_pin_outlined, size: 15),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          'fleet.tab.drivers'.tr(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ],
                   ),
                 ),

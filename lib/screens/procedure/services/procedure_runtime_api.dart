@@ -383,7 +383,7 @@ class ProcedureRuntimeApi {
     );
   }
 
-  /// Tải tệp đính kèm về máy / chia sẻ ngay (không nhảy ra trình duyệt ngoài).
+  /// Tải tệp đính kèm về máy / chia sẻ ngay (ưu tiên `attachment.downloadUrl` theo Mục 1.2, fallback `/preview`).
   static Future<void> downloadAttachment(
     BuildContext context,
     Dio dio, {
@@ -391,11 +391,16 @@ class ProcedureRuntimeApi {
     required ProcedureAttachment attachment,
   }) async {
     final messenger = ScaffoldMessenger.of(context);
-    final res = await getAttachmentPreviewUrl(dio, instanceId: instanceId, attachmentId: attachment.id);
-    if (!context.mounted) return;
-    final targetUrl = (res.url != null && res.url!.isNotEmpty) ? res.url! : (attachment.downloadUrl ?? '');
+    var targetUrl = (attachment.downloadUrl ?? '').trim();
+    String? error;
     if (targetUrl.isEmpty) {
-      messenger.showSnackBar(SnackBar(content: Text(res.error ?? 'Không có đường dẫn tải tệp'), behavior: SnackBarBehavior.floating));
+      final res = await getAttachmentPreviewUrl(dio, instanceId: instanceId, attachmentId: attachment.id);
+      targetUrl = (res.url ?? '').trim();
+      error = res.error;
+    }
+    if (!context.mounted) return;
+    if (targetUrl.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(error ?? 'Không có đường dẫn tải tệp'), behavior: SnackBarBehavior.floating));
       return;
     }
     await InAppFileViewerScreen.downloadAndShare(

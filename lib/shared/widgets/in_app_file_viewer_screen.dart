@@ -15,9 +15,11 @@ import 'package:xml/xml.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_client_helper.dart';
 
-enum InAppFileKind { image, pdf, excel, text, other }
+enum InAppFileKind { image, pdf, excel, docx, zip, text, other }
 
 typedef ParsedExcelSheet = ({String name, List<List<String>> rows, int totalRows});
+typedef ParsedDocxBlock = ({String text, bool isHeading, List<List<String>>? tableRows});
+typedef ParsedZipEntry = ({String name, int sizeBytes, bool isDir});
 
 /// Màn hình xem tệp trực tiếp ngay trong app (không đá ra trình duyệt ngoài):
 /// - Ảnh: zoom/pan bằng `InteractiveViewer`
@@ -63,6 +65,12 @@ class InAppFileViewerScreen extends StatefulWidget {
     }
     if (ct.contains('spreadsheetml') || lower.endsWith('.xlsx')) {
       return InAppFileKind.excel;
+    }
+    if (ct.contains('wordprocessingml') || lower.endsWith('.docx')) {
+      return InAppFileKind.docx;
+    }
+    if (ct == 'application/zip' || ct == 'application/x-zip-compressed' || lower.endsWith('.zip')) {
+      return InAppFileKind.zip;
     }
     if (ct.startsWith('text/') ||
         ct == 'application/json' ||
@@ -342,6 +350,63 @@ class InAppFileViewerScreen extends StatefulWidget {
     return col - 1;
   }
 
+  /// Parse `.docx` trực tiếp từ `word/document.xml` (đoạn văn, tiêu đề & bảng) — xem ngay trong app.
+  static List<ParsedDocxBlock> parseDocxBytes(Uint8List bytes) {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    ArchiveFile? docEntry;
+    for (final f in archive.files) {
+      if (f.name.toLowerCase() == 'word/document.xml') {
+        docEntry = f;
+        break;
+      }
+    }
+    if (docEntry == null || docEntry.content is! List<int>) return const [];
+    final xmlStr = utf8.decode(docEntry.content as List<int>, allowMalformed: true);
+    final doc = XmlDocument.parse(xmlStr);
+    final body = doc.findAllElements('body', namespace: '*').firstOrNull;
+    if (body == null) return const [];
+
+    final blocks = <ParsedDocxBlock>[];
+    for (final child in body.childElements) {
+      final local = child.name.local;
+      if (local == 'p') {
+        final styleVal = child
+                .findAllElements('pStyle', namespace: '*')
+                .firstOrNull
+                ?.getAttribute('val', namespace: '*') ??
+            '';
+        final isHeading = styleVal.toLowerCase().contains('heading') || styleVal.toLowerCase() == 'title';
+        final text = child.findAllElements('t', namespace: '*').map((e) => e.innerText).join().trim();
+        if (text.isNotEmpty) {
+          blocks.add((text: text, isHeading: isHeading, tableRows: null));
+        }
+      } else if (local == 'tbl') {
+        final rows = <List<String>>[];
+        for (final tr in child.findElements('tr', namespace: '*')) {
+          final cells = <String>[];
+          for (final tc in tr.findElements('tc', namespace: '*')) {
+            final cellText = tc.findAllElements('t', namespace: '*').map((e) => e.innerText).join().trim();
+            cells.add(cellText);
+          }
+          if (cells.isNotEmpty) rows.add(cells);
+        }
+        if (rows.isNotEmpty) {
+          blocks.add((text: '', isHeading: false, tableRows: rows));
+        }
+      }
+    }
+    return blocks;
+  }
+
+  /// Parse `.zip`: liệt kê danh sách tệp bên trong để xem trước ngay trong app.
+  static List<ParsedZipEntry> parseZipBytes(Uint8List bytes) {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    return archive.files
+        .where((f) => !f.name.startsWith('__MACOSX/'))
+        .map((f) => (name: f.name, sizeBytes: f.size, isDir: !f.isFile))
+        .toList();
+  }
+
   @override
   State<InAppFileViewerScreen> createState() => _InAppFileViewerScreenState();
 }
@@ -355,6 +420,8 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
   String? _error;
 
   List<ParsedExcelSheet> _sheets = const [];
+  List<ParsedDocxBlock> _docxBlocks = const [];
+  List<ParsedZipEntry> _zipEntries = const [];
   int _selectedSheetIndex = 0;
 
   @override
@@ -395,6 +462,10 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
 
       if (_kind == InAppFileKind.excel) {
         _sheets = InAppFileViewerScreen.parseXlsxBytes(bytes);
+      } else if (_kind == InAppFileKind.docx) {
+        _docxBlocks = InAppFileViewerScreen.parseDocxBytes(bytes);
+      } else if (_kind == InAppFileKind.zip) {
+        _zipEntries = InAppFileViewerScreen.parseZipBytes(bytes);
       }
 
       if (!mounted) return;
@@ -566,7 +637,9 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                       child: SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: SizedBox(
-                          width: (maxCols * 140.0).clamp(MediaQuery.sizeOf(context).width, 4000.0),
+                          width: (maxCols * 140.0) < MediaQuery.sizeOf(context).width
+                              ? MediaQuery.sizeOf(context).width
+                              : (maxCols * 140.0),
                           child: ListView.builder(
                             itemCount: current.rows.length,
                             itemBuilder: (_, rowIdx) {
@@ -609,6 +682,88 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                     ),
             ),
           ],
+        );
+
+      case InAppFileKind.docx:
+        if (_docxBlocks.isEmpty) return _buildFallbackCard('Tài liệu Word trống hoặc không đọc được nội dung.');
+        return ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: _docxBlocks.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (_, idx) {
+            final b = _docxBlocks[idx];
+            if (b.tableRows != null) {
+              final rows = b.tableRows!;
+              final maxCols = rows.fold<int>(0, (acc, r) => r.length > acc ? r.length : acc);
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Table(
+                  defaultColumnWidth: const FixedColumnWidth(140),
+                  border: TableBorder.all(color: const Color(0xFFCBD5E1), width: 0.7),
+                  children: rows.asMap().entries.map((entry) {
+                    final isHdr = entry.key == 0;
+                    final r = entry.value;
+                    return TableRow(
+                      decoration: BoxDecoration(color: isHdr ? const Color(0xFFEFF6FF) : Colors.white),
+                      children: List.generate(maxCols, (c) {
+                        final val = c < r.length ? r[c] : '';
+                        return Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Text(
+                            val,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: isHdr ? FontWeight.w700 : FontWeight.w400,
+                              color: const Color(0xFF0F172A),
+                            ),
+                          ),
+                        );
+                      }),
+                    );
+                  }).toList(),
+                ),
+              );
+            }
+            return SelectableText(
+              b.text,
+              style: TextStyle(
+                fontSize: b.isHeading ? 16 : 14,
+                fontWeight: b.isHeading ? FontWeight.w700 : FontWeight.w400,
+                height: 1.5,
+                color: const Color(0xFF0F172A),
+              ),
+            );
+          },
+        );
+
+      case InAppFileKind.zip:
+        if (_zipEntries.isEmpty) return _buildFallbackCard('Tệp nén trống.');
+        return ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: _zipEntries.length,
+          separatorBuilder: (_, _) => const Divider(height: 12),
+          itemBuilder: (_, idx) {
+            final e = _zipEntries[idx];
+            final kb = (e.sizeBytes / 1024).toStringAsFixed(1);
+            return Row(
+              children: [
+                Icon(
+                  e.isDir ? Icons.folder_outlined : Icons.insert_drive_file_outlined,
+                  size: 18,
+                  color: e.isDir ? const Color(0xFFD97706) : const Color(0xFF2563EB),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    e.name,
+                    style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                  ),
+                ),
+                if (!e.isDir)
+                  Text('$kb KB', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+              ],
+            );
+          },
         );
 
       case InAppFileKind.text:

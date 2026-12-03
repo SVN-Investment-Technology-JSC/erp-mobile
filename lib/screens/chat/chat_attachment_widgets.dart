@@ -1,10 +1,4 @@
-import 'dart:io' as io;
-import 'package:dio/dio.dart';
-import 'package:dio/io.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../models/chat_models.dart';
 import '../../providers/auth_provider.dart';
@@ -17,6 +11,8 @@ import '../../widgets/user_avatar.dart';
 typedef ChatAttachmentUrlLoader = Future<String?> Function(ChatAttachment attachment);
 
 Future<String?> _defaultAttachmentUrl(ChatAttachment attachment) => ChatService().getAttachmentUrl(attachment.id);
+Future<String?> _defaultDownloadAttachmentUrl(ChatAttachment attachment) =>
+    ChatService().getAttachmentUrl(attachment.id, download: true);
 
 /// Mở xem tệp đính kèm trực tiếp ngay trong app (PDF, Excel, Ảnh, Văn bản + nút Tải về).
 Future<void> previewChatAttachment(
@@ -43,68 +39,29 @@ Future<void> previewChatAttachment(
   );
 }
 
-/// Tải tệp/ảnh đính kèm về thư mục tạm và mở bảng chia sẻ/lưu gốc của iOS/Android
-/// (Lưu vào Tệp, Lưu ảnh, hoặc mở bằng ứng dụng tương ứng như Excel/PDF).
+/// Tải tệp/ảnh đính kèm bằng URL tải về (`?download=1` cho chat nội bộ) và mở bảng chia sẻ/lưu gốc của iOS/Android.
 Future<void> downloadAndShareChatAttachment(
   BuildContext context,
   ChatAttachment attachment, {
   String? prefetchedUrl,
   ChatAttachmentUrlLoader? urlLoader,
 }) async {
-  final url = (prefetchedUrl != null && prefetchedUrl.isNotEmpty)
-      ? prefetchedUrl
-      : await (urlLoader ?? _defaultAttachmentUrl)(attachment);
+  // Mục 1.2: nút "Tải về" của chat nội bộ luôn xin URL mới có `?download=1` (Content-Disposition: attachment).
+  final url = (urlLoader != null)
+      ? ((prefetchedUrl != null && prefetchedUrl.isNotEmpty) ? prefetchedUrl : await urlLoader(attachment))
+      : await _defaultDownloadAttachmentUrl(attachment);
+  if (!context.mounted) return;
   if (url == null || url.isEmpty) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Không lấy được đường dẫn tệp'), behavior: SnackBarBehavior.floating),
-      );
-    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Không lấy được đường dẫn tệp'), behavior: SnackBarBehavior.floating),
+    );
     return;
   }
-
-  try {
-    final dio = Dio(
-      BaseOptions(connectTimeout: const Duration(seconds: 20), receiveTimeout: const Duration(minutes: 2)),
-    );
-    if (!kIsWeb) {
-      dio.httpClientAdapter = IOHttpClientAdapter(
-        createHttpClient: () => io.HttpClient()..badCertificateCallback = (_, _, _) => true,
-      );
-    }
-    final res = await dio.get<List<int>>(url, options: Options(responseType: ResponseType.bytes));
-    final bytes = res.data;
-    if (bytes == null || bytes.isEmpty) throw Exception('Empty file');
-
-    final dir = await getTemporaryDirectory();
-    final rawName = attachment.fileName.trim();
-    final safeName = rawName.isNotEmpty ? rawName.replaceAll(RegExp(r'[^\w.\-\u00C0-\u1EF9]+'), '_') : 'chat_file';
-    final file = io.File('${dir.path}/$safeName');
-    await file.writeAsBytes(bytes, flush: true);
-
-    if (!context.mounted) return;
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [
-          XFile(
-            file.path,
-            name: rawName.isNotEmpty ? rawName : safeName,
-            mimeType: attachment.contentType.isNotEmpty ? attachment.contentType : null,
-          ),
-        ],
-      ),
-    );
-  } catch (e) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Không thể tải tệp xuống: $e'),
-          backgroundColor: Colors.redAccent,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
+  await InAppFileViewerScreen.downloadAndShare(
+    context,
+    fileName: attachment.fileName,
+    url: url,
+  );
 }
 
 /// Format kích thước tệp dễ đọc (B, KB, MB).
@@ -529,6 +486,7 @@ class _ChatFileCard extends StatefulWidget {
 
 class _ChatFileCardState extends State<_ChatFileCard> {
   bool _opening = false;
+  bool _downloading = false;
 
   Future<void> _openFile() async {
     if (_opening) return;
@@ -537,10 +495,18 @@ class _ChatFileCardState extends State<_ChatFileCard> {
     if (mounted) setState(() => _opening = false);
   }
 
+  Future<void> _downloadFile() async {
+    if (_downloading) return;
+    setState(() => _downloading = true);
+    await downloadAndShareChatAttachment(context, widget.attachment, urlLoader: widget.urlLoader);
+    if (mounted) setState(() => _downloading = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final fg = widget.isMe ? Colors.white : const Color(0xFF0F172A);
     final sub = widget.isMe ? Colors.white70 : const Color(0xFF64748B);
+    final actionBg = widget.isMe ? Colors.white.withValues(alpha: 0.16) : Colors.white;
     return InkWell(
       onTap: _openFile,
       borderRadius: BorderRadius.circular(10),
@@ -572,10 +538,30 @@ class _ChatFileCardState extends State<_ChatFileCard> {
                 ],
               ),
             ),
-            const SizedBox(width: 6),
-            _opening
-                ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: fg))
-                : Icon(Icons.download_rounded, size: 17, color: sub),
+            const SizedBox(width: 8),
+            InkWell(
+              onTap: _opening ? null : _openFile,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(color: actionBg, borderRadius: BorderRadius.circular(8)),
+                child: _opening
+                    ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: fg))
+                    : Icon(Icons.visibility_outlined, size: 16, color: fg),
+              ),
+            ),
+            const SizedBox(width: 5),
+            InkWell(
+              onTap: _downloading ? null : _downloadFile,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(color: actionBg, borderRadius: BorderRadius.circular(8)),
+                child: _downloading
+                    ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: fg))
+                    : Icon(Icons.download_rounded, size: 16, color: widget.isMe ? Colors.white : const Color(0xFF2563EB)),
+              ),
+            ),
           ],
         ),
       ),

@@ -212,8 +212,12 @@ class NotificationRouter {
       return;
     }
 
-    // Lịch biểu (web `/calendar?event=<id>[&at=<ISO>]`): mở màn Lịch biểu tới đúng sự kiện.
-    final isCalendar = module == 'calendar' ||
+    // Lịch biểu (web `/calendar?event=<id>[&at=<ISO>]`, kể cả `core.calendar-fleet.dispatched`): mở màn Lịch biểu.
+    final isFleetDispatched = type == 'core.calendar-fleet.dispatched' ||
+        sourceType == 'calendar_fleet_dispatch' ||
+        sourceType == 'fleet_dispatch';
+    final isCalendar = isFleetDispatched ||
+        module == 'calendar' ||
         category == 'calendar' ||
         category == 'calendar-reminder' ||
         webLink.startsWith('/calendar') ||
@@ -228,7 +232,13 @@ class NotificationRouter {
           data['eventId']?.toString() ??
           (targetId.isNotEmpty ? targetId : null);
       final at = parsedUri?.queryParameters['at'] ?? data['at']?.toString();
-      nav.push(MaterialPageRoute(builder: (_) => CalendarScreen(initialEventId: eventId, initialAt: at)));
+      nav.push(MaterialPageRoute(
+        builder: (_) => CalendarScreen(
+          initialEventId: isFleetDispatched ? null : eventId,
+          initialAt: at,
+          initialTabIndex: isFleetDispatched ? 2 : 0,
+        ),
+      ));
       return;
     }
 

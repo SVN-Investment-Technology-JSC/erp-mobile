@@ -2195,9 +2195,9 @@ Widget _buildBusinessTripForm({
     'Công tác nội bộ liên chi nhánh',
   ];
 
+  // Mục 4 (2026-12-03): Gỡ chọn "Xe công ty" cũ ở đơn công tác (điều xe làm trong Lịch biểu).
   final transportOptions = [
     'Không cần phương tiện',
-    'Xe công ty',
     'Phương tiện ngoài (tự sắp xếp)',
   ];
 

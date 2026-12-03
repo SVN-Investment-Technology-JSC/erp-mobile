@@ -829,22 +829,27 @@ class ChatService {
     return null;
   }
 
-  /// Lấy URL ký sẵn (có cache tạm theo expiresAt) để xem/tải tệp đính kèm
-  Future<String?> getAttachmentUrl(String attachmentId) async {
-    final cached = _attachmentUrlCache[attachmentId];
-    if (cached != null && DateTime.now().isBefore(cached.expiresAt.subtract(const Duration(seconds: 30)))) {
-      return cached.url;
+  /// Lấy URL ký sẵn (inline cho xem trước, hoặc `?download=1` cho tải về — không lưu URL tải về).
+  Future<String?> getAttachmentUrl(String attachmentId, {bool download = false}) async {
+    if (!download) {
+      final cached = _attachmentUrlCache[attachmentId];
+      if (cached != null && DateTime.now().isBefore(cached.expiresAt.subtract(const Duration(seconds: 30)))) {
+        return cached.url;
+      }
     }
     try {
       final res = await _dio.get(
         '/api/platform/v1/chat/attachments/${Uri.encodeComponent(attachmentId)}/url',
+        queryParameters: download ? const {'download': '1'} : null,
       );
       if (res.statusCode == 200 && res.data is Map<String, dynamic>) {
         final parsed = ChatAttachmentUrl.fromJson(res.data as Map<String, dynamic>);
         if (parsed.url.isNotEmpty) {
-          final exp = DateTime.tryParse(parsed.expiresAt)?.toLocal() ??
-              DateTime.now().add(const Duration(minutes: 5));
-          _attachmentUrlCache[attachmentId] = (url: parsed.url, expiresAt: exp);
+          if (!download) {
+            final exp = DateTime.tryParse(parsed.expiresAt)?.toLocal() ??
+                DateTime.now().add(const Duration(minutes: 2));
+            _attachmentUrlCache[attachmentId] = (url: parsed.url, expiresAt: exp);
+          }
           return parsed.url;
         }
       }

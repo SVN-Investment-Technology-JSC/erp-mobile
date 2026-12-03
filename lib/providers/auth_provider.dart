@@ -74,8 +74,15 @@ class AuthProvider extends ChangeNotifier {
   bool get canUpdateOrganization => hasTenantAction('core.organization.update');
   bool get canDeleteOrganization => hasTenantAction('core.organization.delete');
 
+  bool get canManageAppearance =>
+      canManageTenant || hasTenantAction('core.appearance.manage');
+
   // Lịch biểu (core.calendar.*): quyền cao bao hàm quyền thấp; tenant.manage bao hàm tất cả.
   bool get canManageCalendarSettings => hasTenantAction('core.calendar.settings');
+  bool get canDispatchFleet =>
+      canManageTenant ||
+      hasTenantAction('core.calendar.fleet.dispatch') ||
+      canManageCalendarSettings;
   bool get canManageCalendarEvents => hasTenantAction('core.calendar.event.manage');
   bool get canBookCalendarRooms => hasTenantAction('core.calendar.room.book');
   bool get canCreateCalendar => hasTenantAction('core.calendar.create');

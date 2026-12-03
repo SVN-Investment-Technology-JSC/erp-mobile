@@ -1358,8 +1358,8 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                       value: _transportMode,
                       isExpanded: true,
                       style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
-                      items: const [
-                        DropdownMenuItem(
+                      items: [
+                        const DropdownMenuItem(
                           value: 'none',
                           child: Row(
                             children: [
@@ -1369,23 +1369,25 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                             ],
                           ),
                         ),
-                        DropdownMenuItem(
-                          value: 'company_car',
-                          child: Row(
-                            children: [
-                              Icon(Icons.directions_car_outlined, size: 16, color: Color(0xFF2563EB)),
-                              SizedBox(width: 8),
-                              Text('Xe công ty (HRM giữ chỗ)'),
-                            ],
+                        // Giữ tương thích hiển thị nếu công việc cũ đã lưu "Xe công ty", nhưng không cho chọn mới.
+                        if (_transportMode == 'company_car')
+                          const DropdownMenuItem(
+                            value: 'company_car',
+                            child: Row(
+                              children: [
+                                Icon(Icons.directions_car_outlined, size: 16, color: Color(0xFF64748B)),
+                                SizedBox(width: 8),
+                                Text('Xe công ty (dữ liệu cũ)', style: TextStyle(color: Color(0xFF64748B))),
+                              ],
+                            ),
                           ),
-                        ),
-                        DropdownMenuItem(
+                        const DropdownMenuItem(
                           value: 'personal',
                           child: Row(
                             children: [
                               Icon(Icons.commute_outlined, size: 16, color: Color(0xFF475569)),
                               SizedBox(width: 8),
-                              Text('Phương tiện tự sắp xếp / tự túc'),
+                              Text('Phương tiện ngoài (tự sắp xếp)'),
                             ],
                           ),
                         ),

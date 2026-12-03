@@ -9,7 +9,6 @@ import '../../my_requests_screen.dart';
 import '../../profile_income_screen.dart';
 import '../../account_screen.dart';
 import '../../leave_balances_screen.dart';
-import '../../fleet_schedule_screen.dart';
 import '../../maintenance_screen.dart';
 import '../../inventory/inventory_overview_screen.dart';
 import '../../inventory/inventory_items_screen.dart';
@@ -474,15 +473,6 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'bg': const Color(0xFFFFFBEB), // Amber 50
                   'iconColor': const Color(0xFFD97706),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'payroll'))),
-                },
-                {
-                  'title': 'Lịch xe',
-                  'visible': _hrm('/fleet'),
-                  'icon': Icons.directions_car_filled_outlined,
-                  'imageAsset': 'assets/images/icons/sidebar_hrm_fleet.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF1D4ED8),
-                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FleetScheduleScreen())),
                 },
               ],
             ),

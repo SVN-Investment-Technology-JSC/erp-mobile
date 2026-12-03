@@ -3,11 +3,9 @@ import 'package:file_picker/file_picker.dart';
 import '../../../features/workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../../models/inventory_models.dart';
 import '../../../models/procedure_models.dart';
-import '../../../models/hrm_fleet_models.dart';
 import '../../../core/i18n/app_i18n.dart';
 import '../../../services/maintenance_incident_api.dart';
 import '../../../services/module_business_service.dart';
-import '../../../services/fleet_service.dart';
 import '../../../utils/user_resolver.dart';
 import '../../../providers/auth_provider.dart';
 
@@ -53,7 +51,6 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
   final _formKey = GlobalKey<FormState>();
   final ModuleBusinessService _service = ModuleBusinessService();
   final MaintenanceIncidentApi _incidentApi = MaintenanceIncidentApi();
-  final FleetService _fleetService = FleetService();
 
   // Selected values
   String? _selectedAssetCode;
@@ -63,13 +60,11 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
 
   String? _selectedEmployeeId;
   String? _selectedProcedureId;
-  String? _selectedVehicleId;
 
   // Data lists
   List<AssetItem> _assets = [];
   List<Map<String, String>> _employees = [];
   List<ProcedureDefinition> _procedures = [];
-  List<HrmFleetVehicle> _vehicles = [];
   final List<PlatformFile> _selectedFiles = [];
 
   bool _isSubmitting = false;
@@ -103,15 +98,13 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
       final results = await Future.wait([
         _service.getAssets(),
         _service.getProcedureWorkspace(),
-        _fleetService.getVehicles(),
         _incidentApi.members(),
       ]);
 
       if (mounted) {
         final assets = results[0] as List<AssetItem>;
         final procWs = results[1] as ProcedureWorkspaceData;
-        final vehicles = results[2] as List<HrmFleetVehicle>;
-        final members = results[3] as List<MaintenanceMember>;
+        final members = results[2] as List<MaintenanceMember>;
 
         // Merge employees: người phụ trách là `userId` của tenant (web `members[]` của organization-context).
         final employeeMapList = List<Map<String, String>>.from(_employees);
@@ -124,7 +117,6 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
         setState(() {
           _assets = assets;
           _procedures = procWs.definitions.where((d) => d.status == 'published').toList();
-          _vehicles = vehicles;
           _employees = employeeMapList;
           _applyListPrefill(members.map((m) => m.userId).toList());
         });
@@ -657,28 +649,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-
-                // Phương tiện di chuyển
-                const Text(
-                  'Phương tiện di chuyển',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
-                ),
-                const SizedBox(height: 6),
-                SearchableDropdownField<String>(
-                  value: _selectedVehicleId,
-                  items: _vehicles.map((v) => v.id).toList(),
-                  hintText: 'Không cần phương tiện',
-                  itemLabel: (id) {
-                    final v = _vehicles.firstWhere((x) => x.id == id, orElse: () => HrmFleetVehicle(id: id, plateNo: id, name: id, seats: 4, status: 'ACTIVE'));
-                    return '${v.plateNo} - ${v.name} (${v.seats} chỗ)';
-                  },
-                  showClear: true,
-                  onClear: () => setState(() => _selectedVehicleId = null),
-                  onChanged: (id) => setState(() => _selectedVehicleId = id),
-                  maxHeight: 200,
-                ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
                 // Footer Buttons matching Web ERP 1:1
                 Row(

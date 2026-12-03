@@ -54,6 +54,15 @@ class CalendarService {
         final conflicts = rawConflicts.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
         throw RoomConflictException(msg, conflicts: conflicts);
       }
+      if (e.response?.statusCode == 409 && code == 'FLEET_CONFLICT') {
+        final rawConflicts = (data['conflicts'] as List?) ?? const [];
+        final conflicts = rawConflicts.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+        throw FleetConflictException(
+          msg,
+          resource: data['resource']?.toString() ?? 'vehicle',
+          conflicts: conflicts,
+        );
+      }
       throw Exception(msg);
     }
     throw Exception(e.message ?? 'Không thể kết nối máy chủ Lịch biểu');
@@ -198,6 +207,96 @@ class CalendarService {
           .whereType<Map>()
           .map((e) => CalendarAttendeeGroup.fromJson(Map<String, dynamic>.from(e)))
           .toList();
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  // =========================================================================
+  // LỊCH ĐIỀU XE (`/api/platform/v1/calendar/fleet...` — Mục 2.2)
+  // =========================================================================
+
+  Future<({List<CalendarFleetVehicle> vehicles, List<CalendarFleetDriver> drivers})> getFleet() async {
+    try {
+      final res = await _dio.get('$_base/fleet');
+      final map = _unwrapMap(res.data);
+      final vehiclesRaw = (map['vehicles'] as List?) ?? const [];
+      final driversRaw = (map['drivers'] as List?) ?? const [];
+      return (
+        vehicles: vehiclesRaw
+            .whereType<Map>()
+            .map((e) => CalendarFleetVehicle.fromJson(Map<String, dynamic>.from(e)))
+            .where((v) => v.id.isNotEmpty)
+            .toList(),
+        drivers: driversRaw
+            .whereType<Map>()
+            .map((e) => CalendarFleetDriver.fromJson(Map<String, dynamic>.from(e)))
+            .where((d) => d.id.isNotEmpty)
+            .toList(),
+      );
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  Future<List<CalendarFleetDispatch>> getFleetDispatches({
+    required DateTime from,
+    required DateTime to,
+    List<String>? vehicleIds,
+  }) async {
+    try {
+      final res = await _dio.get(
+        '$_base/fleet/dispatches',
+        queryParameters: {
+          'from': from.toUtc().toIso8601String(),
+          'to': to.toUtc().toIso8601String(),
+          if (vehicleIds != null && vehicleIds.isNotEmpty) 'vehicleIds': vehicleIds.join(','),
+        },
+      );
+      final list = _unwrapList(res.data, const ['dispatches', 'items', 'data']);
+      return list
+          .whereType<Map>()
+          .map((e) => CalendarFleetDispatch.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  Future<CalendarFleetDispatch> createFleetDispatch(Map<String, dynamic> payload) async {
+    try {
+      final res = await _dio.post('$_base/fleet/dispatches', data: payload);
+      return CalendarFleetDispatch.fromJson(_unwrapMap(res.data));
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  Future<List<CalendarFleetDispatch>> createFleetDispatchesBatch(Map<String, dynamic> payload) async {
+    try {
+      final res = await _dio.post('$_base/fleet/dispatches/batch', data: payload);
+      final list = _unwrapList(res.data, const ['dispatches', 'items', 'data']);
+      return list
+          .whereType<Map>()
+          .map((e) => CalendarFleetDispatch.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  Future<CalendarFleetDispatch> updateFleetDispatch(String id, Map<String, dynamic> payload) async {
+    try {
+      final res = await _dio.put('$_base/fleet/dispatches/${Uri.encodeComponent(id)}', data: payload);
+      return CalendarFleetDispatch.fromJson(_unwrapMap(res.data));
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  Future<void> cancelFleetDispatch(String id) async {
+    try {
+      await _dio.delete('$_base/fleet/dispatches/${Uri.encodeComponent(id)}');
     } on DioException catch (e) {
       _rethrowApiError(e);
     }
