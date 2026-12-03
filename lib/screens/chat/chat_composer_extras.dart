@@ -14,8 +14,8 @@ class ChatTypingIndicatorBar extends StatelessWidget {
     final label = typingNames.length == 1
         ? '${typingNames.first} đang nhập...'
         : (typingNames.length == 2
-            ? '${typingNames[0]} và ${typingNames[1]} đang nhập...'
-            : '${typingNames.first} và ${typingNames.length - 1} người khác đang nhập...');
+              ? '${typingNames[0]} và ${typingNames[1]} đang nhập...'
+              : '${typingNames.first} và ${typingNames.length - 1} người khác đang nhập...');
 
     return Container(
       width: double.infinity,
@@ -34,11 +34,7 @@ class ChatTypingIndicatorBar extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontStyle: FontStyle.italic,
-                color: Color(0xFF64748B),
-              ),
+              style: const TextStyle(fontSize: 11.5, fontStyle: FontStyle.italic, color: Color(0xFF64748B)),
             ),
           ),
         ],
@@ -52,11 +48,7 @@ class ChatMentionSuggestionsBar extends StatelessWidget {
   final List<ChatPerson> suggestions;
   final ValueChanged<ChatPerson> onSelect;
 
-  const ChatMentionSuggestionsBar({
-    super.key,
-    required this.suggestions,
-    required this.onSelect,
-  });
+  const ChatMentionSuggestionsBar({super.key, required this.suggestions, required this.onSelect});
 
   @override
   Widget build(BuildContext context) {
@@ -127,40 +119,42 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         child: Row(
           children: [
-            ...attachments.map((att) => Container(
-                  margin: const EdgeInsets.only(right: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        att.isImage ? Icons.image_outlined : Icons.attach_file_rounded,
-                        size: 16,
-                        color: const Color(0xFF2563EB),
+            ...attachments.map(
+              (att) => Container(
+                margin: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      att.isImage ? Icons.image_outlined : Icons.attach_file_rounded,
+                      size: 16,
+                      color: const Color(0xFF2563EB),
+                    ),
+                    const SizedBox(width: 6),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 140),
+                      child: Text(
+                        att.fileName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
                       ),
-                      const SizedBox(width: 6),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 140),
-                        child: Text(
-                          att.fileName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      GestureDetector(
-                        onTap: () => onRemove(att.id),
-                        child: const Icon(Icons.close_rounded, size: 16, color: Color(0xFF64748B)),
-                      ),
-                    ],
-                  ),
-                )),
+                    ),
+                    const SizedBox(width: 4),
+                    GestureDetector(
+                      onTap: () => onRemove(att.id),
+                      child: const Icon(Icons.close_rounded, size: 16, color: Color(0xFF64748B)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             if (isUploading)
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8),

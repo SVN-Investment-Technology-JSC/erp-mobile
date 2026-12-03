@@ -62,7 +62,8 @@ enum NotificationModule {
   correspondence,
   finance,
   calendar,
-  social;
+  social,
+  chat;
 
   static NotificationModule fromString(String? val) {
     switch (val?.toLowerCase()) {
@@ -85,6 +86,8 @@ enum NotificationModule {
         return NotificationModule.calendar;
       case 'social':
         return NotificationModule.social;
+      case 'chat':
+        return NotificationModule.chat;
       case 'hrm':
       default:
         return NotificationModule.hrm;
@@ -113,6 +116,8 @@ enum NotificationModule {
         return 'Lịch biểu';
       case NotificationModule.social:
         return 'Mạng nội bộ';
+      case NotificationModule.chat:
+        return 'Trò chuyện';
     }
   }
 
@@ -138,6 +143,8 @@ enum NotificationModule {
         return Icons.calendar_month_outlined;
       case NotificationModule.social:
         return Icons.forum_outlined;
+      case NotificationModule.chat:
+        return Icons.chat_bubble_outline_rounded;
     }
   }
 
@@ -163,6 +170,8 @@ enum NotificationModule {
         return const Color(0xFF0EA5E9);
       case NotificationModule.social:
         return const Color(0xFFEC4899);
+      case NotificationModule.chat:
+        return const Color(0xFF2563EB);
     }
   }
 }
@@ -302,14 +311,63 @@ class NotificationRecord {
 
   static String formatCategoryLabel(String category) {
     switch (category) {
+      case 'announcement':
+        return 'Thông báo và bài cần đọc';
       case 'calendar':
-        return 'Lịch biểu';
+        return 'Lịch';
       case 'calendar-reminder':
-        return 'Nhắc giờ họp';
+        return 'Nhắc lịch';
+      case 'chat-reminder':
+      case 'core.chat.reminder.due':
+      case 'core_chat_reminder':
+        return 'Nhắc hẹn trong chat';
+      case 'workspace.chat.reminder.due':
+      case 'workspace_chat_reminder':
+        return 'Nhắc hẹn trao đổi công việc';
+      case 'secondment':
+      case 'hrm.secondment':
+        return 'Điều động nhân viên';
+      case 'dispatch':
+        return 'Điều phối';
+      case 'document':
+        return 'Tài liệu';
+      case 'entitlement':
+        return 'Quyền sử dụng module';
+      case 'group':
+        return 'Nhóm thảo luận';
+      case 'low-stock':
+        return 'Tồn kho thấp';
+      case 'moderation':
+        return 'Kiểm duyệt nội dung';
+      case 'payslip':
+        return 'Phiếu lương';
+      case 'project':
+        return 'Dự án';
+      case 'request-comment':
+        return 'Trao đổi đơn từ';
+      case 'request-status':
+        return 'Trạng thái yêu cầu';
+      case 'voucher-status':
+        return 'Trạng thái phiếu';
+      case 'reservation':
+        return 'Giữ chỗ vật tư';
+      case 'security':
+        return 'Bảo mật';
+      case 'sla':
+        return 'SLA';
+      case 'stocktake':
+        return 'Kiểm kê';
+      case 'wall-post':
       case 'social.wall.post.published':
       case 'wall_post':
       case 'social_wall_post':
-        return 'Bài mới trên Tường công ty';
+        return 'Bài viết mới trên Tường công ty';
+      case 'finance.voucher.unposted':
+        return 'Huỷ ghi sổ phiếu tài chính';
+      case 'procedure.instance.reopened':
+        return 'Mở lại hồ sơ quy trình';
+      case 'procedure.comment.deleted':
+        return 'Xoá trao đổi quy trình';
       case 'procedure.approval.not_required':
         return 'Không cần duyệt nữa';
       case 'deadline':
@@ -387,6 +445,23 @@ class NotificationRecord {
     }
 
     return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}';
+  }
+}
+
+class NotificationGroup {
+  final NotificationModule module;
+  final String category;
+
+  const NotificationGroup({
+    required this.module,
+    required this.category,
+  });
+
+  factory NotificationGroup.fromJson(Map<String, dynamic> json) {
+    return NotificationGroup(
+      module: NotificationModule.fromString(json['module']?.toString()),
+      category: json['category']?.toString() ?? '',
+    );
   }
 }
 

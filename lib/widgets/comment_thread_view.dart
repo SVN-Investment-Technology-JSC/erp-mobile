@@ -407,8 +407,8 @@ class _CommentThreadViewState extends State<CommentThreadView> {
                     isDense: true,
                     contentPadding: EdgeInsets.zero,
                   ),
-                  maxLines: 3,
-                  minLines: 1,
+                  maxLines: 9,
+                  minLines: 2,
                 ),
               ),
               if (widget.onAttach != null)

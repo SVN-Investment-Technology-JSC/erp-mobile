@@ -129,14 +129,10 @@ class AuthProvider extends ChangeNotifier {
     _cookies = prefs.getString('session_cookies');
     notifyListeners();
 
-    // If logged in and saved credentials exist, trigger silent renewal to ensure fresh session
+    // If logged in, register push token & proactively refresh access token if expiring soon
     if (_isLoggedIn) {
       unawaited(PushNotificationService.instance.registerDeviceToken());
-      final savedEmail = prefs.getString('saved_login_email');
-      final savedPassword = prefs.getString('saved_login_password');
-      if (savedEmail != null && savedEmail.isNotEmpty && savedPassword != null && savedPassword.isNotEmpty) {
-        silentRelogin();
-      }
+      unawaited(refreshIfExpiringSoon());
     }
   }
 
@@ -175,40 +171,28 @@ class AuthProvider extends ChangeNotifier {
     return true;
   }
 
-  // Perform unified login with automatic portal discovery and fallback
+  // Perform login — strictly 1 request per tap (no automatic double-request fallback)
   Future<bool> login({
     required String email,
     required String password,
     String? portal,
     String? tenantSlug,
   }) async {
+    if (_isLoading) return false;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     final cleanEmail = email.trim();
-    // Intelligent auto-detection of initial portal if not explicitly provided
-    final String initialPortal = portal ?? (cleanEmail.toLowerCase().endsWith('@platform.local') ? 'platform' : 'tenant');
+    final String targetPortal =
+        portal ?? (cleanEmail.toLowerCase().endsWith('@platform.local') ? 'platform' : 'tenant');
 
-    bool success = await _executeLoginAttempt(
+    final bool success = await _executeLoginAttempt(
       email: cleanEmail,
       password: password,
-      portal: initialPortal,
+      portal: targetPortal,
       tenantSlug: tenantSlug,
     );
-
-    // If failed on tenant with bad credentials, transparently attempt platform portal as fallback
-    if (!success && initialPortal == 'tenant') {
-      final platformSuccess = await _executeLoginAttempt(
-        email: cleanEmail,
-        password: password,
-        portal: 'platform',
-        tenantSlug: tenantSlug,
-      );
-      if (platformSuccess) {
-        success = true;
-      }
-    }
 
     _isLoading = false;
     notifyListeners();
@@ -297,12 +281,20 @@ class AuthProvider extends ChangeNotifier {
       return false;
     } on DioException catch (e) {
       debugPrint("DioException ($portal): ${e.toString()}");
-      if (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout) {
+      final statusCode = e.response?.statusCode;
+      final serverMessage = (e.response?.data is Map && e.response!.data['message'] != null)
+          ? e.response!.data['message'].toString().trim()
+          : '';
+      if (statusCode == 429) {
+        _errorMessage = serverMessage.isNotEmpty
+            ? serverMessage
+            : 'Đăng nhập sai quá nhiều lần nên tạm bị chặn. Vui lòng thử lại sau ít phút hoặc liên hệ quản trị viên để mở khoá.';
+      } else if (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout) {
         _errorMessage = 'core_misc.auth.timeout'.tr();
       } else if (e.type == DioExceptionType.connectionError) {
         _errorMessage = 'core_misc.auth.conn_error'.tr(args: {'url': AuthProvider.authBaseUrl});
-      } else if (e.response != null && e.response!.data != null && e.response!.data['message'] != null) {
-        _errorMessage = e.response!.data['message'].toString();
+      } else if (serverMessage.isNotEmpty) {
+        _errorMessage = serverMessage;
       } else {
         _errorMessage = 'core_misc.auth.bad_credentials'.tr();
       }
@@ -385,6 +377,8 @@ class AuthProvider extends ChangeNotifier {
     await prefs.remove('roles');
     await prefs.remove('permissions');
     _cachedCookies = null;
+    _lastRefreshTime = null;
+    _lastRefreshSucceeded = false;
     await prefs.remove('session_cookies');
 
     final rememberMe = prefs.getBool('saved_remember_me') ?? true;
@@ -402,15 +396,36 @@ class AuthProvider extends ChangeNotifier {
     return extractCsrf(_cookies);
   }
 
-  static String extractCsrf(String? cookies) {
+  static String extractCookieValue(String? cookies, String name) {
     if (cookies == null || cookies.isEmpty) return '';
-    final parts = cookies.split('; ');
-    for (var part in parts) {
-      if (part.startsWith('ep_csrf=')) {
-        return part.substring('ep_csrf='.length);
+    final prefix = '$name=';
+    for (final part in cookies.split(';')) {
+      final trimmed = part.trim();
+      if (trimmed.startsWith(prefix)) {
+        return trimmed.substring(prefix.length).trim();
       }
     }
     return '';
+  }
+
+  static String extractCsrf(String? cookies) => extractCookieValue(cookies, 'ep_csrf');
+
+  /// Parse `ep_access_expiry` (epoch milliseconds) from stored cookies.
+  static int? extractAccessExpiryMs(String? cookies) {
+    final raw = extractCookieValue(cookies, 'ep_access_expiry');
+    if (raw.isEmpty) return null;
+    return int.tryParse(raw);
+  }
+
+  /// True when `ep_access_expiry` is present and within [leadMargin] (~5 min) of expiry.
+  static bool isAccessTokenExpiringSoon(
+    String? cookies, {
+    Duration leadMargin = const Duration(minutes: 5),
+  }) {
+    final expiryMs = extractAccessExpiryMs(cookies);
+    if (expiryMs == null) return false;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    return nowMs >= expiryMs - leadMargin.inMilliseconds;
   }
 
   static String? _cachedCookies;
@@ -464,43 +479,51 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  static DateTime? _lastSilentReloginTime;
-  static bool _isSilentRelogging = false;
-  static Completer<bool>? _silentReloginCompleter;
+  static DateTime? _lastRefreshTime;
+  static bool _lastRefreshSucceeded = false;
+  static bool _isRefreshing = false;
+  static Completer<bool>? _refreshCompleter;
 
-  // Silent automatic background login to renew session seamlessly
-  static Future<bool> silentRelogin() async {
-    if (_isSilentRelogging && _silentReloginCompleter != null) {
-      debugPrint('[AuthProvider] silentRelogin: Another silent relogin already in progress. Waiting for its result...');
-      return _silentReloginCompleter!.future;
+  /// Proactively refresh session when `ep_access_expiry` is within ~5 minutes.
+  static Future<bool> refreshIfExpiringSoon() async {
+    final cookies = await getStoredCookies();
+    if (cookies == null || cookies.isEmpty) return false;
+    if (!isAccessTokenExpiringSoon(cookies)) return true;
+    return refreshSession();
+  }
+
+  /// Single-flight rotating refresh via `POST /api/auth/v1/refresh`.
+  /// - Only 1 refresh runs at a time (concurrent callers await the same Completer).
+  /// - Immediately persists new rotating cookies (`ep_access`, refresh, `ep_csrf`, `ep_access_expiry`).
+  /// - On HTTP 401, clears session so user must log in again (never loops).
+  static Future<bool> refreshSession() async {
+    if (_isRefreshing && _refreshCompleter != null) {
+      return _refreshCompleter!.future;
     }
-    if (_lastSilentReloginTime != null && DateTime.now().difference(_lastSilentReloginTime!).inSeconds < 5) {
-      return false;
+    if (_lastRefreshSucceeded &&
+        _lastRefreshTime != null &&
+        DateTime.now().difference(_lastRefreshTime!).inSeconds < 2) {
+      return true;
     }
 
-    _isSilentRelogging = true;
+    _isRefreshing = true;
+    _lastRefreshSucceeded = false;
     final completer = Completer<bool>();
-    _silentReloginCompleter = completer;
-    _lastSilentReloginTime = DateTime.now();
+    _refreshCompleter = completer;
 
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final savedEmail = prefs.getString('saved_login_email');
-      final savedPassword = prefs.getString('saved_login_password');
-      final savedPortal = prefs.getString('saved_login_portal') ?? 'tenant';
-      final savedTenantSlug = prefs.getString('tenant_slug');
-
-      if (savedEmail == null || savedEmail.trim().isEmpty || savedPassword == null || savedPassword.trim().isEmpty) {
-        debugPrint('[AuthProvider] silentRelogin: No saved credentials found.');
+      final cookies = await getStoredCookies();
+      if (cookies == null || cookies.isEmpty) {
         completer.complete(false);
         return false;
       }
 
-      debugPrint('[AuthProvider] silentRelogin: Attempting silent renewal for $savedEmail...');
+      final csrf = extractCsrf(cookies);
       final standaloneDio = Dio(BaseOptions(
         baseUrl: authBaseUrl,
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 15),
+        validateStatus: (status) => status != null && status < 500,
       ));
       (standaloneDio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () {
         final client = HttpClient();
@@ -508,61 +531,102 @@ class AuthProvider extends ChangeNotifier {
         return client;
       };
 
-      final Map<String, dynamic> body = {
-        'email': savedEmail.trim(),
-        'password': savedPassword,
-        'portal': savedPortal,
+      final headers = <String, dynamic>{
+        'cookie': cookies,
+        'Origin': authBaseUrl,
+        'Referer': '$authBaseUrl/applications',
       };
-      if (savedTenantSlug != null && savedTenantSlug.isNotEmpty && savedPortal == 'tenant') {
-        body['tenantSlug'] = savedTenantSlug.trim().toLowerCase();
+      if (csrf.isNotEmpty) {
+        headers['x-csrf-token'] = csrf;
       }
 
-      final response = await standaloneDio.post('/api/auth/v1/login', data: body);
-      if (response.statusCode == 200 && response.data != null) {
-        final data = response.data;
-        final principal = data['principal'];
-        if (principal != null) {
-          final setCookies = response.headers['set-cookie'];
-          if (setCookies != null && setCookies.isNotEmpty) {
-            final newCookies = setCookies.map((c) => c.split(';').first).join('; ');
-            _cachedCookies = newCookies;
-            await prefs.setString('session_cookies', newCookies);
-            if (instance != null) {
-              instance!._cookies = newCookies;
-              instance!._isLoggedIn = true;
-              final uid = principal['userId']?.toString() ?? principal['id']?.toString() ?? principal['sub']?.toString();
-              if (uid != null) {
-                instance!._userId = uid;
-                await prefs.setString('user_id', uid);
-              }
-              instance!._fullName = principal['displayName']?.toString() ?? principal['fullName']?.toString();
-              instance!._email = principal['email']?.toString() ?? savedEmail;
-              instance!._tenantId = principal['tenantId']?.toString();
-              instance!._tenantSlug = principal['tenantSlug']?.toString() ?? savedTenantSlug;
-              final List<dynamic> rolesList = principal['roles'] ?? [];
-              instance!._roles = rolesList.map((r) => r.toString()).toList();
-              final List<dynamic> permsList = principal['permissions'] ?? [];
-              instance!._permissions = permsList.map((p) => p.toString()).toList();
-              instance!.notifyListeners();
-            }
-          }
-          debugPrint('[AuthProvider] silentRelogin: Session renewed successfully!');
-          completer.complete(true);
-          return true;
+      final response = await standaloneDio.post(
+        '/api/auth/v1/refresh',
+        options: Options(headers: headers),
+      );
+
+      final status = response.statusCode ?? 0;
+      if (status >= 200 && status < 300) {
+        final setCookies = response.headers['set-cookie'];
+        if (setCookies != null && setCookies.isNotEmpty) {
+          await updateCookiesFromSetCookie(setCookies);
         }
+        final data = response.data;
+        if (data is Map && data['principal'] is Map && instance != null) {
+          final principal = data['principal'] as Map;
+          final prefs = await SharedPreferences.getInstance();
+          final uid = principal['userId']?.toString() ??
+              principal['id']?.toString() ??
+              principal['sub']?.toString();
+          if (uid != null && uid.isNotEmpty) {
+            instance!._userId = uid;
+            await prefs.setString('user_id', uid);
+          }
+          if (principal['displayName'] != null || principal['fullName'] != null) {
+            instance!._fullName =
+                principal['displayName']?.toString() ?? principal['fullName']?.toString();
+          }
+          if (principal['email'] != null) {
+            instance!._email = principal['email'].toString();
+          }
+          if (principal['tenantId'] != null) {
+            instance!._tenantId = principal['tenantId'].toString();
+          }
+          if (principal['tenantSlug'] != null) {
+            instance!._tenantSlug = principal['tenantSlug'].toString();
+          }
+          if (principal['roles'] is List) {
+            instance!._roles = (principal['roles'] as List).map((r) => r.toString()).toList();
+          }
+          if (principal['permissions'] is List) {
+            instance!._permissions =
+                (principal['permissions'] as List).map((p) => p.toString()).toList();
+          }
+          instance!._isLoggedIn = true;
+          instance!.notifyListeners();
+        }
+        _lastRefreshTime = DateTime.now();
+        _lastRefreshSucceeded = true;
+        completer.complete(true);
+        return true;
+      }
+
+      if (status == 401 || status == 403) {
+        debugPrint('[AuthProvider] refreshSession returned $status — forcing re-login.');
+        await _clearExpiredSession();
       }
       completer.complete(false);
+      return false;
     } catch (e) {
-      debugPrint('[AuthProvider] silentRelogin failed: $e');
+      debugPrint('[AuthProvider] refreshSession failed: $e');
       if (!completer.isCompleted) {
         completer.complete(false);
       }
+      return false;
     } finally {
-      _isSilentRelogging = false;
-      _silentReloginCompleter = null;
+      _isRefreshing = false;
+      _refreshCompleter = null;
     }
-    return false;
   }
+
+  static Future<void> _clearExpiredSession() async {
+    _cachedCookies = null;
+    _lastRefreshTime = null;
+    _lastRefreshSucceeded = false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('is_logged_in');
+      await prefs.remove('session_cookies');
+    } catch (_) {}
+    if (instance != null) {
+      instance!._cookies = null;
+      instance!._isLoggedIn = false;
+      instance!.notifyListeners();
+    }
+  }
+
+  /// Backwards-compatible alias for callers still invoking `AuthProvider.silentRelogin()`.
+  static Future<bool> silentRelogin() => refreshSession();
 
   // Self-service password change (POST /auth/v1/password)
   Future<Map<String, dynamic>> changePassword({

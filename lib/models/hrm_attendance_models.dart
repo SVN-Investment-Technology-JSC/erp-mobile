@@ -695,7 +695,7 @@ class AttendanceCorrection {
     }
 
     if (approverName == null || approverName.isEmpty || uuidPattern.hasMatch(approverName)) {
-      approverName = 'Hà Nguyên Hoàng';
+      approverName = 'Quản lý trực tiếp';
     }
 
     // 7. Employee info:
@@ -1725,6 +1725,7 @@ class HrmAttendanceRawEvent {
   final String? deviceId;
   final Map<String, dynamic>? gpsCoordinates;
   final String? voidedByCorrectionId;
+  final String? voidedReasonName;
 
   HrmAttendanceRawEvent({
     required this.id,
@@ -1734,6 +1735,7 @@ class HrmAttendanceRawEvent {
     this.deviceId,
     this.gpsCoordinates,
     this.voidedByCorrectionId,
+    this.voidedReasonName,
   });
 
   factory HrmAttendanceRawEvent.fromJson(Map<String, dynamic> json) {
@@ -1745,6 +1747,7 @@ class HrmAttendanceRawEvent {
       deviceId: json['device_id']?.toString() ?? json['deviceId']?.toString(),
       gpsCoordinates: json['gps_coordinates'] is Map ? (json['gps_coordinates'] as Map<String, dynamic>) : null,
       voidedByCorrectionId: json['voided_by_correction_id']?.toString() ?? json['voidedByCorrectionId']?.toString(),
+      voidedReasonName: json['voided_reason_name']?.toString() ?? json['voidedReasonName']?.toString(),
     );
   }
 }

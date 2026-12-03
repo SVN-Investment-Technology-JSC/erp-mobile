@@ -15,6 +15,7 @@ import '../services/chat_service.dart';
 // Screens
 import '../screens/attendance_screen.dart';
 import '../screens/chat/chat_thread_screen.dart';
+import '../screens/communication_hub_screen.dart';
 import '../screens/fleet_schedule_screen.dart';
 import '../screens/hrm_hub_screen.dart';
 import '../screens/inventory/inventory_assets_screen.dart';
@@ -46,6 +47,22 @@ import '../features/finance/presentation/utils/finance_scope.dart';
 /// Bộ điều hướng tập trung chuyển màn hình dựa trên dữ liệu sự kiện thông báo (Deep Linking)
 class NotificationRouter {
   static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+  /// Trích xuất id công việc/dự án từ link `/dashboard#chat/work/<id>` hoặc `#chat/work/<id>`.
+  static String? extractWorkspaceChatId(String link) {
+    if (link.isEmpty) return null;
+    final match = RegExp(r'#chat/work/([a-zA-Z0-9_-]+)').firstMatch(link);
+    return match?.group(1);
+  }
+
+  /// Trích xuất conversationId của chat nội bộ lõi (loại trừ `#chat/work/...`).
+  static String? extractCoreChatId(String link) {
+    if (link.isEmpty || link.contains('#chat/work/')) return null;
+    final match = RegExp(r'(?:#chat/|/chat/)([a-zA-Z0-9_-]+)').firstMatch(link);
+    final id = match?.group(1);
+    if (id == null || id.isEmpty || id.toLowerCase() == 'work') return null;
+    return id;
+  }
 
   /// Xử lý sự kiện nhấn thông báo khi app đang chạy hoặc mở từ nền/terminated
   static void handleAppNotificationTap(Map<String, dynamic> data) {
@@ -114,13 +131,33 @@ class NotificationRouter {
       } catch (_) {}
     }
 
-    // 2. Trích xuất conversationId cho Chat (từ conversationId, webLink /dashboard#chat/<id>, hoặc targetId)
-    String? conversationId = (data['conversationId'] ?? data['conversation_id'] ?? (module == 'chat' ? targetId : null))?.toString().trim();
-    if (webLink.isNotEmpty && (conversationId == null || conversationId.isEmpty)) {
-      if (webLink.contains('#chat/')) {
-        final match = RegExp(r'#chat/([a-zA-Z0-9_-]+)').firstMatch(webLink);
-        if (match != null) conversationId = match.group(1);
+    // 2a. Trích xuất workspace chat id từ `#chat/work/<id>` TRƯỚC chat nội bộ (tránh nhầm `work` là conversationId).
+    String? workspaceChatId;
+    for (final candidate in [webLink, rawDeepLink]) {
+      final extracted = extractWorkspaceChatId(candidate);
+      if (extracted != null && extracted.isNotEmpty) {
+        workspaceChatId = extracted;
+        break;
       }
+    }
+
+    // 2b. Trích xuất conversationId cho Chat nội bộ (loại trừ `#chat/work/...`).
+    String? conversationId = (data['conversationId'] ?? data['conversation_id'])?.toString().trim();
+    if (conversationId == null || conversationId.isEmpty) {
+      for (final candidate in [webLink, rawDeepLink]) {
+        final extracted = extractCoreChatId(candidate);
+        if (extracted != null && extracted.isNotEmpty) {
+          conversationId = extracted;
+          break;
+        }
+      }
+    }
+    if ((conversationId == null || conversationId.isEmpty) &&
+        workspaceChatId == null &&
+        module == 'chat' &&
+        targetId.isNotEmpty &&
+        !targetId.contains(':')) {
+      conversationId = targetId;
     }
 
     // Tự động đánh dấu đã đọc nếu có notificationId
@@ -133,6 +170,25 @@ class NotificationRouter {
 
     final nav = Navigator.of(context);
     final linkForMatching = webLink.isNotEmpty ? webLink.toLowerCase() : deepLink;
+
+    // =========================================================================
+    // 0. CHAT CÔNG VIỆC / DỰ ÁN (`/dashboard#chat/work/<id>`, `workspace.chat.reminder.due`)
+    // =========================================================================
+    if (workspaceChatId != null && workspaceChatId.isNotEmpty) {
+      nav.push(MaterialPageRoute(
+        builder: (_) => CommunicationHubScreen(
+          initialIndex: 1,
+          initialWorkChatId: workspaceChatId,
+        ),
+      ));
+      return;
+    }
+    if (type == 'workspace.chat.reminder.due' || category == 'workspace.chat.reminder.due') {
+      nav.push(MaterialPageRoute(
+        builder: (_) => const CommunicationHubScreen(initialIndex: 1),
+      ));
+      return;
+    }
 
     // =========================================================================
     // 1. CHAT NỘI BỘ (Tin nhắn mới, Nhắc tên @mention)
@@ -215,6 +271,20 @@ class NotificationRouter {
 
     if (isProcedure) {
       await _openProcedure(nav, webLink, fallbackInstanceId: targetId);
+      return;
+    }
+
+    // =========================================================================
+    // 1e. HRM: ĐIỀU ĐỘNG NHÂN VIÊN (`/modules/hrm/secondments?order=<id>`)
+    // =========================================================================
+    if (webLink.contains('/modules/hrm/secondments') ||
+        rawDeepLink.contains('/modules/hrm/secondments') ||
+        category.contains('secondment') ||
+        sourceType.contains('secondment')) {
+      final orderId = Uri.tryParse(webLink.isNotEmpty ? webLink : rawDeepLink)?.queryParameters['order'] ?? targetId;
+      nav.push(MaterialPageRoute(
+        builder: (_) => HrmHubScreen(initialView: 'secondments', initialSecondmentId: orderId),
+      ));
       return;
     }
 

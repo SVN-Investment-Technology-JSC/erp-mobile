@@ -45,8 +45,8 @@ abstract class IWorkspaceRepository {
   /// Xóa / hủy dự án: DELETE /projects/{id}
   Future<bool> deleteProject(String id);
 
-  /// Lấy tổng hợp công việc của tôi (theo dõi dự án + việc con): GET /my-work
-  Future<Map<String, dynamic>> getMyWork({Map<String, String>? customerMap});
+  /// Lấy tổng hợp công việc của tôi (theo dõi dự án + việc con): GET /my-work?focus=open|overdue|completed_week
+  Future<Map<String, dynamic>> getMyWork({Map<String, String>? customerMap, String? focus});
 
   /// Lấy cây công việc của dự án: GET /projects/{id}/work-items
   Future<List<StandaloneTaskItem>> getProjectWorkItems(String projectId);

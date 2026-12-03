@@ -12,12 +12,7 @@ class ChatSharedMediaScreen extends StatefulWidget {
   final bool isGroup;
   final ValueChanged<String>? onSetGroupAvatar;
 
-  const ChatSharedMediaScreen({
-    super.key,
-    required this.conversationId,
-    this.isGroup = false,
-    this.onSetGroupAvatar,
-  });
+  const ChatSharedMediaScreen({super.key, required this.conversationId, this.isGroup = false, this.onSetGroupAvatar});
 
   @override
   State<ChatSharedMediaScreen> createState() => _ChatSharedMediaScreenState();
@@ -111,12 +106,12 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
       body: isLoading && items.isEmpty
           ? const Center(child: CircularProgressIndicator(strokeWidth: 2.2))
           : items.isEmpty
-              ? _buildEmptyState()
-              : _tabIndex == 0
-                  ? _buildMediaGrid(items, isLoading)
-                  : _tabIndex == 1
-                      ? _buildFileList(items, isLoading)
-                      : _buildLinkList(items, isLoading),
+          ? _buildEmptyState()
+          : _tabIndex == 0
+          ? _buildMediaGrid(items, isLoading)
+          : _tabIndex == 1
+          ? _buildFileList(items, isLoading)
+          : _buildLinkList(items, isLoading),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: Colors.white,
@@ -196,34 +191,31 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
               mainAxisSpacing: 2,
               childAspectRatio: 1,
             ),
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final it = mediaItems[index];
-                return _SharedMediaGridTile(
-                  attachment: it.attachment!,
-                  isVideo: it.isVideo,
-                  onTap: () {
-                    if (it.isVideo) {
-                      _chatService.getAttachmentUrl(it.attachment!.id).then((url) {
-                        if (url != null && url.isNotEmpty) {
-                          launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-                        }
-                      });
-                    } else {
-                      final idx = imageAttachments.indexWhere((a) => a.id == it.attachment!.id);
-                      showChatImageGallery(
-                        context,
-                        attachments: imageAttachments,
-                        initialIndex: idx < 0 ? 0 : idx,
-                        isGroup: widget.isGroup,
-                        onSetGroupAvatar: widget.onSetGroupAvatar,
-                      );
-                    }
-                  },
-                );
-              },
-              childCount: mediaItems.length,
-            ),
+            delegate: SliverChildBuilderDelegate((context, index) {
+              final it = mediaItems[index];
+              return _SharedMediaGridTile(
+                attachment: it.attachment!,
+                isVideo: it.isVideo,
+                onTap: () {
+                  if (it.isVideo) {
+                    _chatService.getAttachmentUrl(it.attachment!.id).then((url) {
+                      if (url != null && url.isNotEmpty) {
+                        launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                      }
+                    });
+                  } else {
+                    final idx = imageAttachments.indexWhere((a) => a.id == it.attachment!.id);
+                    showChatImageGallery(
+                      context,
+                      attachments: imageAttachments,
+                      initialIndex: idx < 0 ? 0 : idx,
+                      isGroup: widget.isGroup,
+                      onSetGroupAvatar: widget.onSetGroupAvatar,
+                    );
+                  }
+                },
+              );
+            }, childCount: mediaItems.length),
           ),
         ),
         if (isLoadingMore)
@@ -256,10 +248,7 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
           leading: Container(
             width: 42,
             height: 42,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
-              borderRadius: BorderRadius.circular(10),
-            ),
+            decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(10)),
             child: const Icon(Icons.insert_drive_file_rounded, color: Color(0xFF2563EB), size: 22),
           ),
           title: Text(
@@ -272,8 +261,12 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
             formatChatFileSize(att.sizeBytes),
             style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
           ),
-          trailing: const Icon(Icons.download_rounded, size: 20, color: Color(0xFF64748B)),
-          onTap: () => downloadAndShareChatAttachment(context, att),
+          trailing: IconButton(
+            icon: const Icon(Icons.download_rounded, size: 20, color: Color(0xFF64748B)),
+            tooltip: 'Tải về',
+            onPressed: () => downloadAndShareChatAttachment(context, att),
+          ),
+          onTap: () => previewChatAttachment(context, att),
         );
       },
     );
@@ -298,10 +291,7 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
           leading: Container(
             width: 42,
             height: 42,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(10),
-            ),
+            decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
             child: const Icon(Icons.link_rounded, color: Color(0xFF2563EB), size: 22),
           ),
           title: Text(
@@ -323,11 +313,7 @@ class _SharedMediaGridTile extends StatefulWidget {
   final bool isVideo;
   final VoidCallback onTap;
 
-  const _SharedMediaGridTile({
-    required this.attachment,
-    required this.isVideo,
-    required this.onTap,
-  });
+  const _SharedMediaGridTile({required this.attachment, required this.isVideo, required this.onTap});
 
   @override
   State<_SharedMediaGridTile> createState() => _SharedMediaGridTileState();

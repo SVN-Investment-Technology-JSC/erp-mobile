@@ -5487,6 +5487,7 @@
   "finance.event.cancelled": "Cancelled",
   "finance.event.reversed": "Posted voucher cancelled (reversed)",
   "finance.event.taken_over": "Taken over",
+  "finance.event.unposted": "Unposted sourced voucher",
   "finance.kind.receipt.name": "Receipt",
   "finance.kind.receipt.list_title": "Receipts",
   "finance.kind.receipt.create_title": "New receipt",
@@ -5831,6 +5832,12 @@
   "finance.voucher_detail.action.take_over_message": "{name} is handling this voucher. Taking over is recorded in the voucher history.",
   "finance.voucher_detail.action.take_over_ok": "Take over",
   "finance.voucher_detail.action.take_over_success": "You are now handling the voucher",
+  "finance.voucher_detail.action.unpost_source": "Unpost",
+  "finance.voucher_detail.action.unpost_title": "Unpost this voucher?",
+  "finance.voucher_detail.action.unpost_message": "The system posts a reversal entry today, returns the voucher to draft (keeping its code), and reopens the procedure dossier and linked tasks until the voucher is posted again.",
+  "finance.voucher_detail.action.unpost_label": "Unpost reason",
+  "finance.voucher_detail.action.unpost_hint": "Enter the reason for unposting (recorded in voucher and dossier history)",
+  "finance.voucher_detail.action.unpost_success": "Unposted; dossier returned to awaiting posting",
   "finance.voucher_detail.action.retry_reversal": "Reverse again",
   "finance.voucher_detail.action.retry_reversal_success": "Voucher reversed per dossier",
   "finance.voucher_detail.action.edit": "Edit",
@@ -10755,5 +10762,7 @@
   "crm.receivables.voucher_load_error": "Could not load the Finance voucher.",
   "crm.receivables.voucher_counterparty": "Counterparty",
   "crm.receivables.voucher_lines": "Voucher lines",
-  "crm.receivables.col.status": "Status"
+  "crm.receivables.col.status": "Status",
+  "chat.thread.dropped_mentions": "Some mentioned people are not project members, so they will not be notified.",
+  "chat.thread.jump_failed": "Cannot open this message (deleted, too old, or before you cleared the conversation)."
 }

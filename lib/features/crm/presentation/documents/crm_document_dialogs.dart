@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/documents/crm_documents_repository.dart';
 import '../../domain/documents/crm_document_models.dart';
@@ -44,14 +44,27 @@ String crmUploadProblemMessage(CrmUploadFileProblem problem) => switch (problem)
   CrmUploadFileProblem.unsupported => 'crm.documents.file_unsupported'.tr(),
 };
 
-/// Mở file bằng URL ký ngắn hạn (web `openDownload`: mỗi lần bấm xin URL mới, mở ngoài ứng dụng).
-Future<void> openCrmDocumentDownload(BuildContext context, String documentId, {int? version}) async {
+/// Mở xem & tải tài liệu trực tiếp ngay trong app bằng URL ký ngắn hạn.
+Future<void> openCrmDocumentDownload(
+  BuildContext context,
+  String documentId, {
+  int? version,
+  String? fileName,
+}) async {
   try {
     final ticket = await CrmDocumentsRepository.instance.download(documentId, version: version);
-    final uri = Uri.tryParse(ticket.downloadUrl);
-    if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+    if (!context.mounted) return;
+    if (ticket.downloadUrl.trim().isEmpty) {
       throw StateError('launch');
     }
+    final resolvedName = (fileName != null && fileName.trim().isNotEmpty)
+        ? fileName.trim()
+        : (Uri.tryParse(ticket.downloadUrl)?.pathSegments.lastOrNull ?? 'document');
+    await InAppFileViewerScreen.open(
+      context,
+      fileName: resolvedName,
+      url: ticket.downloadUrl,
+    );
   } catch (e) {
     CrmScope.instance.onError(e);
     if (!context.mounted) return;

@@ -337,7 +337,33 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
     return fix;
   }
 
+  bool get _isCurrentMonthClosed {
+    final st = _currentMonthBoard?.month.state ?? '';
+    return st == 'REQUESTS_CLOSED' || st == 'LOCKED';
+  }
+
+  bool _isMonthClosedForDate(String? workDate) {
+    final prefix = (workDate != null && workDate.length >= 7) ? workDate.substring(0, 7) : null;
+    final boards = [_timesheetBoard, _currentMonthBoard];
+    for (final b in boards) {
+      if (b == null) continue;
+      final st = b.month.state;
+      if (st != 'REQUESTS_CLOSED' && st != 'LOCKED') continue;
+      if (prefix == null || b.month.month == prefix) return true;
+    }
+    return false;
+  }
+
   Future<void> _handleCheckIn() async {
+    if (_isCurrentMonthClosed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tháng này đã chốt đơn từ, không thể chấm công vào kỳ đã chốt.'),
+          backgroundColor: Color(0xFFDC2626),
+        ),
+      );
+      return;
+    }
     setState(() => _isPunching = true);
     try {
       final fix = await _fixForPunch();
@@ -405,6 +431,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
   }
 
   Future<void> _handleCheckOut() async {
+    if (_isCurrentMonthClosed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tháng này đã chốt đơn từ, không thể chấm công vào kỳ đã chốt.'),
+          backgroundColor: Color(0xFFDC2626),
+        ),
+      );
+      return;
+    }
     setState(() => _isPunching = true);
     try {
       final fix = await _fixForPunch();
@@ -848,7 +883,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
             final monthKey = _parseSelectedMonthKey(_monthLabel(_currentTime));
             String v(String Function() f) => me == null ? '--' : f();
             final onTime = me?.days.values.where((d) => d.status == 'PRESENT').length ?? 0;
-            final explanations = _corrections.where((c) => (c.requestDate.isNotEmpty ? c.requestDate : c.createdAt).startsWith(monthKey)).length;
+            final explanations = _corrections.where((c) {
+              final st = c.status.toUpperCase();
+              if (st == 'CANCELLED' || st == 'REJECTED') return false;
+              return (c.requestDate.isNotEmpty ? c.requestDate : c.createdAt).startsWith(monthKey);
+            }).length;
             return Row(
               children: [
                 Expanded(child: _buildKpiCard(label: 'attendance.kpi.total_days'.tr(), value: v(() => _fmtDays(me!.totals.workdayUnits)), unit: 'attendance.kpi.unit_days'.tr(), color: const Color(0xFF2563EB))),
@@ -1248,6 +1287,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
   // WEB-MATCHED CREATE REQUEST MODAL
   // ==========================================
   void _showCorrectionDialog(AttendanceRecord? item, {String? initialType, AttendanceCorrection? draftItem}) {
+    if (draftItem == null && _isMonthClosedForDate(item?.workDate)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Kỳ công đã chốt đơn từ, không thể tạo đơn vào tháng đã chốt.'),
+          backgroundColor: Color(0xFFDC2626),
+        ),
+      );
+      return;
+    }
     showAttendanceCorrectionDialog(
       context,
       item: item,

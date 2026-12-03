@@ -2,8 +2,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:printing/printing.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../../shared/widgets/in_app_file_viewer_screen.dart';
 
 /// Helper tiện ích tải tệp tin và lưu trữ trực tiếp vào bộ nhớ máy (Download directory)
 /// Giải quyết triệt để vấn đề: bấm tải chỉ mở trình duyệt web xem trước chứ không lưu vào máy.
@@ -85,33 +84,34 @@ class FileDownloadHelper {
 
       await dio.download(finalUrl, savePath);
 
-      // 5. Thông báo tải thành công kèm tuỳ chọn mở/chia sẻ
+      // 5. Thông báo tải thành công kèm tuỳ chọn xem ngay trong app (không nhảy ra trình duyệt ngoài)
       messenger.hideCurrentSnackBar();
-      final isPdf = safeName.toLowerCase().endsWith('.pdf');
-
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'Đã tải về máy: $safeName\nThư mục: ${saveDirectory.path}',
+            'Đã tải về máy: $safeName',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           backgroundColor: const Color(0xFF16A34A),
           duration: const Duration(seconds: 7),
           action: SnackBarAction(
-            label: isPdf ? 'Mở PDF' : 'Xem web',
+            label: 'Xem ngay',
             textColor: Colors.white,
             onPressed: () async {
-              if (isPdf) {
-                try {
-                  final bytes = await File(savePath).readAsBytes();
-                  await Printing.sharePdf(bytes: bytes, filename: safeName);
-                  return;
-                } catch (_) {}
-              }
-              final uri = Uri.tryParse(finalUrl);
-              if (uri != null) {
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              if (!context.mounted) return;
+              try {
+                final bytes = await File(savePath).readAsBytes();
+                if (!context.mounted) return;
+                await InAppFileViewerScreen.open(
+                  context,
+                  fileName: safeName,
+                  url: finalUrl,
+                  initialBytes: bytes,
+                );
+              } catch (_) {
+                if (!context.mounted) return;
+                await InAppFileViewerScreen.open(context, fileName: safeName, url: finalUrl);
               }
             },
           ),
@@ -121,16 +121,14 @@ class FileDownloadHelper {
       return true;
     } catch (e) {
       messenger.hideCurrentSnackBar();
-      // Fallback: Nếu không tải được vào filesystem, thử mở bằng trình duyệt ngoài
+      // Fallback: mở trực tiếp trong InAppFileViewerScreen thay vì đá ra trình duyệt ngoài
       try {
         final fallbackUrl = await fetchDownloadUrl();
-        final uri = fallbackUrl == null ? null : Uri.tryParse(fallbackUrl);
-        if (uri != null && await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-          messenger.showSnackBar(
-            SnackBar(
-              content: Text('Đang mở tải qua trình duyệt: $fileName'),
-              backgroundColor: const Color(0xFF2563EB),
-            ),
+        if (fallbackUrl != null && fallbackUrl.isNotEmpty && context.mounted) {
+          await InAppFileViewerScreen.open(
+            context,
+            fileName: fileName,
+            url: fallbackUrl,
           );
           return true;
         }

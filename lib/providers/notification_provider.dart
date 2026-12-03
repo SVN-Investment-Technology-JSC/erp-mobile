@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../core/realtime/realtime_service.dart';
 import '../models/notification_models.dart';
 import '../services/notification_service.dart';
+import '../services/push_notification_service.dart';
 
 class NotificationProvider extends ChangeNotifier {
   final NotificationService _service = NotificationService();
@@ -9,14 +11,23 @@ class NotificationProvider extends ChangeNotifier {
   List<NotificationRecord> _notifications = [];
   NotificationSummary _summary = NotificationSummary();
   List<NotificationPreference> _preferences = [];
+  List<NotificationGroup> _groups = [];
+  bool _filterUnread = false;
+  NotificationModule? _filterModule;
+  String? _filterCategory;
   bool _isLoading = false;
   String? _errorMessage;
   Timer? _pollingTimer;
+  Timer? _realtimeDebounce;
+  VoidCallback? _unsubSummary;
+  VoidCallback? _unsubCreated;
+  bool _disposed = false;
 
   List<NotificationRecord> get notifications => _notifications;
   NotificationSummary get summary => _summary;
   int get unreadCount => _summary.unreadCount;
   List<NotificationPreference> get preferences => _preferences;
+  List<NotificationGroup> get groups => _groups;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
@@ -24,17 +35,118 @@ class NotificationProvider extends ChangeNotifier {
     _init();
   }
 
+  /// Kiểm tra cờ `toastEnabled` từ payload realtime — server gắn `toastEnabled: false` thì không bật toast.
+  static bool shouldShowRealtimeToast(Map<String, dynamic> payload) {
+    if (payload['toastEnabled'] == false || payload['toast_enabled'] == false) {
+      return false;
+    }
+    final nested = payload['notification'];
+    if (nested is Map && (nested['toastEnabled'] == false || nested['toast_enabled'] == false)) {
+      return false;
+    }
+    return true;
+  }
+
+  /// Optional UI hook to surface realtime toast when allowed.
+  void Function(Map<String, dynamic> payload)? onRealtimeToast;
+
   void _init() {
     refresh();
     _pollingTimer = Timer.periodic(const Duration(seconds: 25), (_) {
       _fetchSummarySilently();
     });
+    // Mục 6: nhận tín hiệu tổng hợp (`notification.summary-updated`) hoặc thông báo mới (`notification.created`)
+    // để làm mới danh sách chuông ngay lập tức (kể cả khi tin nhắn bị xoá/thu hồi làm giảm tổng).
+    _unsubSummary = RealtimeService.instance.listen(
+      'notification.summary-updated',
+      (payload) {
+        _scheduleSilentListRefresh();
+        if (shouldShowRealtimeToast(payload) && payload['title'] != null) {
+          onRealtimeToast?.call(payload);
+        }
+      },
+      onReconnected: _scheduleSilentListRefresh,
+    );
+    _unsubCreated = RealtimeService.instance.listen(
+      'notification.created',
+      (payload) {
+        _scheduleSilentListRefresh();
+        if (shouldShowRealtimeToast(payload)) {
+          onRealtimeToast?.call(payload);
+        }
+      },
+    );
+    PushNotificationService.instance.onNotificationListInvalidated = _scheduleSilentListRefresh;
+  }
+
+  void _scheduleSilentListRefresh() {
+    if (_disposed) return;
+    _realtimeDebounce?.cancel();
+    _realtimeDebounce = Timer(const Duration(milliseconds: 300), () {
+      _fetchListAndSummarySilently();
+    });
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _pollingTimer?.cancel();
+    _realtimeDebounce?.cancel();
+    _unsubSummary?.call();
+    _unsubCreated?.call();
+    if (PushNotificationService.instance.onNotificationListInvalidated == _scheduleSilentListRefresh) {
+      PushNotificationService.instance.onNotificationListInvalidated = null;
+    }
     super.dispose();
+  }
+
+  Future<void> _fetchListAndSummarySilently() async {
+    try {
+      final results = await Future.wait([
+        _service.getSummary(),
+        _service.getNotifications(
+          limit: 50,
+          unread: _filterUnread ? true : null,
+          module: _filterModule,
+          category: _filterCategory,
+        ),
+        _service.getGroups(),
+      ]);
+      if (_disposed) return;
+      _summary = results[0] as NotificationSummary;
+      _notifications = results[1] as List<NotificationRecord>;
+      final fetchedGroups = results[2] as List<NotificationGroup>;
+      if (fetchedGroups.isNotEmpty) _groups = fetchedGroups;
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> setFilters({
+    required bool unread,
+    NotificationModule? module,
+    String? category,
+  }) async {
+    _filterUnread = unread;
+    _filterModule = module;
+    _filterCategory = category;
+    _isLoading = true;
+    notifyListeners();
+    try {
+      _notifications = await _service.getNotifications(
+        limit: 50,
+        unread: _filterUnread ? true : null,
+        module: _filterModule,
+        category: _filterCategory,
+      );
+      _errorMessage = null;
+    } catch (e) {
+      _errorMessage = e.toString();
+    } finally {
+      if (!_disposed) {
+        _isLoading = false;
+        notifyListeners();
+      }
+    }
   }
 
   Future<void> refresh() async {
@@ -43,14 +155,21 @@ class NotificationProvider extends ChangeNotifier {
 
     try {
       final results = await Future.wait([
-        _service.getNotifications(limit: 50),
+        _service.getNotifications(
+          limit: 50,
+          unread: _filterUnread ? true : null,
+          module: _filterModule,
+          category: _filterCategory,
+        ),
         _service.getSummary(),
         _service.getPreferences(),
+        _service.getGroups(),
       ]);
 
       _notifications = results[0] as List<NotificationRecord>;
       _summary = results[1] as NotificationSummary;
       _preferences = results[2] as List<NotificationPreference>;
+      _groups = results[3] as List<NotificationGroup>;
       _errorMessage = null;
     } catch (e) {
       _errorMessage = e.toString();
@@ -66,7 +185,12 @@ class NotificationProvider extends ChangeNotifier {
       if (newSummary.unreadCount != _summary.unreadCount ||
           newSummary.lastSequence != _summary.lastSequence) {
         _summary = newSummary;
-        final latestList = await _service.getNotifications(limit: 50);
+        final latestList = await _service.getNotifications(
+          limit: 50,
+          unread: _filterUnread ? true : null,
+          module: _filterModule,
+          category: _filterCategory,
+        );
         _notifications = latestList;
         notifyListeners();
       }

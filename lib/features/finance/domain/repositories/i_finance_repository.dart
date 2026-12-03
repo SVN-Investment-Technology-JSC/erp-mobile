@@ -65,6 +65,7 @@ abstract class IFinanceRepository {
   /* Phiếu có nguồn hồ sơ quy trình (INHERITED) */
   Future<FinanceVoucher> postSourced(String id, {String? note, int? revision});
   Future<FinanceVoucher> returnSource(String id, {required String reason, int? revision});
+  Future<FinanceVoucher> unpostSource(String id, {required String reason, int? revision});
   Future<FinanceVoucher> takeOver(String id);
   Future<FinanceVoucher> retrySourceReversal(String id);
 

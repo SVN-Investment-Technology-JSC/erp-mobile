@@ -1,0 +1,681 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:dio/dio.dart';
+import 'package:excel/excel.dart' as xls;
+import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:xml/xml.dart';
+
+import '../../providers/auth_provider.dart';
+import '../../services/api_client_helper.dart';
+
+enum InAppFileKind { image, pdf, excel, text, other }
+
+typedef ParsedExcelSheet = ({String name, List<List<String>> rows, int totalRows});
+
+/// Màn hình xem tệp trực tiếp ngay trong app (không đá ra trình duyệt ngoài):
+/// - Ảnh: zoom/pan bằng `InteractiveViewer`
+/// - PDF: xem từng trang, zoom bằng `PdfPreview` (`printing`)
+/// - Excel (`.xlsx`): đọc sheet & hiển thị bảng cuộn 2 chiều (có XML fallback chống lỗi `numFmtId`)
+/// - Văn bản (`.txt`, `.csv`, `.json`, `.md`, `.xml`): hiển thị trực tiếp
+/// - Định dạng khác (`.docx`, `.doc`, `.xls`, ...): tự động mở ngay `inAppBrowserView` (không bắt chọn option)
+///
+/// Luôn tích hợp đủ 3 thao tác: **Xem trực tiếp**, **Tải về**, và **Xoá** (khi có quyền).
+class InAppFileViewerScreen extends StatefulWidget {
+  final String fileName;
+  final String? url;
+  final Uint8List? initialBytes;
+  final String? contentType;
+  final bool canDelete;
+  final Future<bool> Function()? onDelete;
+
+  const InAppFileViewerScreen({
+    super.key,
+    required this.fileName,
+    this.url,
+    this.initialBytes,
+    this.contentType,
+    this.canDelete = false,
+    this.onDelete,
+  });
+
+  /// Phân loại tệp từ `contentType` và đuôi `fileName`.
+  static InAppFileKind detectKind({required String fileName, String? contentType}) {
+    final ct = (contentType ?? '').toLowerCase().trim();
+    final lower = fileName.toLowerCase().trim();
+    if (!ct.contains('svg') &&
+        (ct.startsWith('image/') ||
+            lower.endsWith('.png') ||
+            lower.endsWith('.jpg') ||
+            lower.endsWith('.jpeg') ||
+            lower.endsWith('.webp') ||
+            lower.endsWith('.gif'))) {
+      return InAppFileKind.image;
+    }
+    if (ct == 'application/pdf' || lower.endsWith('.pdf')) {
+      return InAppFileKind.pdf;
+    }
+    if (ct.contains('spreadsheetml') || lower.endsWith('.xlsx')) {
+      return InAppFileKind.excel;
+    }
+    if (ct.startsWith('text/') ||
+        ct == 'application/json' ||
+        lower.endsWith('.txt') ||
+        lower.endsWith('.csv') ||
+        lower.endsWith('.json') ||
+        lower.endsWith('.md') ||
+        lower.endsWith('.xml') ||
+        lower.endsWith('.log')) {
+      return InAppFileKind.text;
+    }
+    return InAppFileKind.other;
+  }
+
+  /// Mở xem tệp trực tiếp trong app:
+  /// - Ảnh, PDF, Excel `.xlsx`, Văn bản → mở `InAppFileViewerScreen` xem trực tiếp ngay.
+  /// - Định dạng khác (`.docx`, `.xls`, ...) không có nút Xoá → mở thẳng `inAppBrowserView` luôn, không bắt chọn option!
+  static Future<bool?> open(
+    BuildContext context, {
+    required String fileName,
+    String? url,
+    Uint8List? initialBytes,
+    String? contentType,
+    bool canDelete = false,
+    Future<bool> Function()? onDelete,
+  }) async {
+    final kind = detectKind(fileName: fileName, contentType: contentType);
+    if (kind == InAppFileKind.other && (url ?? '').isNotEmpty && !canDelete) {
+      final uri = Uri.tryParse(url!.trim());
+      if (uri != null) {
+        final opened = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+        if (opened) return null;
+      }
+    }
+    if (!context.mounted) return null;
+    return Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => InAppFileViewerScreen(
+          fileName: fileName,
+          url: url,
+          initialBytes: initialBytes,
+          contentType: contentType,
+          canDelete: canDelete,
+          onDelete: onDelete,
+        ),
+      ),
+    );
+  }
+
+  /// Tải tệp về máy / chia sẻ (chống lỗi FFI `objective_c` trên iOS Simulator và chống tràn SnackBar).
+  static Future<bool> downloadAndShare(
+    BuildContext context, {
+    required String fileName,
+    String? url,
+    Uint8List? bytes,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final safeName = _sanitizeFileName(fileName);
+    try {
+      final data = bytes ?? await fetchFileBytes(url ?? '');
+      if (data == null || data.isEmpty) {
+        if (context.mounted) {
+          _showShortSnack(messenger, 'Không thể tải dữ liệu tệp.', isError: true);
+        }
+        return false;
+      }
+
+      // 1. Lưu file tạm (fallback sang Directory.systemTemp nếu path_provider lỗi FFI trên iOS Simulator)
+      Directory dir;
+      try {
+        dir = await getTemporaryDirectory();
+      } catch (_) {
+        dir = Directory.systemTemp;
+      }
+      final outFile = File('${dir.path}/$safeName');
+      await outFile.writeAsBytes(data, flush: true);
+
+      // 2. Mở Share/Save sheet hệ thống
+      try {
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile(outFile.path)],
+            fileNameOverrides: [safeName],
+          ),
+        );
+        return true;
+      } catch (_) {
+        // Fallback 1: PDF dùng Printing.sharePdf
+        if (safeName.toLowerCase().endsWith('.pdf')) {
+          try {
+            await Printing.sharePdf(bytes: data, filename: safeName);
+            return true;
+          } catch (_) {}
+        }
+        // Fallback 2: Mở in-app browser để lưu trực tiếp nếu SharePlus gặp lỗi dyld trên Simulator
+        final uri = Uri.tryParse((url ?? '').trim());
+        if (uri != null && await launchUrl(uri, mode: LaunchMode.inAppBrowserView)) {
+          return true;
+        }
+        if (context.mounted) {
+          _showShortSnack(messenger, 'Đã lưu tạm tệp: $safeName');
+        }
+        return true;
+      }
+    } catch (_) {
+      final uri = Uri.tryParse((url ?? '').trim());
+      if (uri != null && await launchUrl(uri, mode: LaunchMode.inAppBrowserView)) {
+        return true;
+      }
+      if (context.mounted) {
+        _showShortSnack(messenger, 'Không thể tải tệp xuống lúc này.', isError: true);
+      }
+      return false;
+    }
+  }
+
+  static void _showShortSnack(ScaffoldMessengerState messenger, String msg, {bool isError = false}) {
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(msg, maxLines: 2, overflow: TextOverflow.ellipsis),
+        backgroundColor: isError ? const Color(0xFFDC2626) : const Color(0xFF16A34A),
+      ),
+    );
+  }
+
+  static String _sanitizeFileName(String raw) {
+    final clean = raw.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
+    return clean.isEmpty ? 'document_${DateTime.now().millisecondsSinceEpoch}' : clean;
+  }
+
+  /// Tải bytes từ URL: tự gắn cookie nếu là URL cùng domain ERP, không gắn auth header cho presigned S3/MinIO URL.
+  static Future<Uint8List?> fetchFileBytes(String rawUrl) async {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return null;
+    final isAbsolute = trimmed.startsWith('http://') || trimmed.startsWith('https://');
+    final baseUri = Uri.tryParse(AuthProvider.authBaseUrl);
+    final targetUri = isAbsolute ? Uri.tryParse(trimmed) : Uri.tryParse('${AuthProvider.authBaseUrl}$trimmed');
+    if (targetUri == null) return null;
+
+    final isSameOrigin = baseUri != null && targetUri.host.toLowerCase() == baseUri.host.toLowerCase();
+    final dio = Dio(BaseOptions(
+      baseUrl: AuthProvider.authBaseUrl,
+      connectTimeout: const Duration(seconds: 20),
+      receiveTimeout: const Duration(seconds: 60),
+      responseType: ResponseType.bytes,
+      validateStatus: (s) => s != null && s < 400,
+    ));
+    if (isSameOrigin) {
+      ApiClientHelper.configureDio(dio);
+    }
+    final res = await dio.get<List<int>>(isSameOrigin && !isAbsolute ? trimmed : targetUri.toString());
+    final data = res.data;
+    if (data == null || data.isEmpty) return null;
+    return Uint8List.fromList(data);
+  }
+
+  /// Parse `.xlsx`: ưu tiên `excel`, nếu gặp lỗi `numFmtId` (file xuất từ WPS/LibreOffice/Excel cũ)
+  /// thì tự động đọc thẳng XML (`xl/workbook.xml`, `xl/sharedStrings.xml`, `xl/worksheets/*.xml`), bỏ qua `styles.xml`.
+  static List<ParsedExcelSheet> parseXlsxBytes(Uint8List bytes) {
+    try {
+      final decoded = xls.Excel.decodeBytes(bytes);
+      final parsed = <ParsedExcelSheet>[];
+      for (final entry in decoded.tables.entries) {
+        final allRows = entry.value.rows;
+        final limited = allRows.take(300).map((row) {
+          return row.map((cell) => cell?.value?.toString() ?? '').toList();
+        }).toList();
+        parsed.add((name: entry.key, rows: limited, totalRows: allRows.length));
+      }
+      if (parsed.isNotEmpty) return parsed;
+    } catch (_) {
+      // Fallback sang XML parser trực tiếp (không phụ thuộc styles.xml / numFmtId).
+    }
+    return _decodeXlsxXmlFallback(bytes);
+  }
+
+  static List<ParsedExcelSheet> _decodeXlsxXmlFallback(Uint8List bytes) {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    ArchiveFile? findEntry(String path) {
+      final target = path.toLowerCase();
+      for (final f in archive.files) {
+        if (f.name.toLowerCase() == target) return f;
+      }
+      return null;
+    }
+
+    String readUtf8(ArchiveFile f) {
+      final content = f.content;
+      if (content is List<int>) return utf8.decode(content, allowMalformed: true);
+      return '';
+    }
+
+    // 1. Shared strings table
+    final sharedStrings = <String>[];
+    final ssFile = findEntry('xl/sharedStrings.xml');
+    if (ssFile != null) {
+      final doc = XmlDocument.parse(readUtf8(ssFile));
+      for (final si in doc.findAllElements('si')) {
+        final buf = StringBuffer();
+        for (final t in si.findAllElements('t')) {
+          buf.write(t.innerText);
+        }
+        sharedStrings.add(buf.toString());
+      }
+    }
+
+    // 2. Sheet names from workbook.xml
+    final sheetNames = <String>[];
+    final wbFile = findEntry('xl/workbook.xml');
+    if (wbFile != null) {
+      final doc = XmlDocument.parse(readUtf8(wbFile));
+      for (final sh in doc.findAllElements('sheet')) {
+        final name = sh.getAttribute('name')?.trim();
+        if (name != null && name.isNotEmpty) sheetNames.add(name);
+      }
+    }
+
+    // 3. Collect worksheet files sorted numerically (sheet1.xml, sheet2.xml, ...)
+    final sheetFiles = archive.files
+        .where((f) {
+          final n = f.name.toLowerCase();
+          return n.startsWith('xl/worksheets/sheet') && n.endsWith('.xml');
+        })
+        .toList()
+      ..sort((a, b) {
+        final na = int.tryParse(RegExp(r'sheet(\d+)\.xml$', caseSensitive: false).firstMatch(a.name)?.group(1) ?? '') ?? 0;
+        final nb = int.tryParse(RegExp(r'sheet(\d+)\.xml$', caseSensitive: false).firstMatch(b.name)?.group(1) ?? '') ?? 0;
+        return na.compareTo(nb);
+      });
+
+    final result = <ParsedExcelSheet>[];
+    for (var idx = 0; idx < sheetFiles.length; idx++) {
+      final name = idx < sheetNames.length ? sheetNames[idx] : 'Sheet ${idx + 1}';
+      final doc = XmlDocument.parse(readUtf8(sheetFiles[idx]));
+      final rowEls = doc.findAllElements('row').toList();
+      final rows = <List<String>>[];
+
+      for (final rowEl in rowEls.take(300)) {
+        final rowCells = <String>[];
+        for (final c in rowEl.findElements('c')) {
+          final ref = c.getAttribute('r') ?? '';
+          final colIdx = _colIndexFromRef(ref);
+          final targetIdx = colIdx ?? rowCells.length;
+          while (rowCells.length <= targetIdx) {
+            rowCells.add('');
+          }
+          final type = c.getAttribute('t') ?? '';
+          String value = '';
+          if (type == 's') {
+            final vText = c.findElements('v').firstOrNull?.innerText.trim() ?? '';
+            final sIdx = int.tryParse(vText);
+            if (sIdx != null && sIdx >= 0 && sIdx < sharedStrings.length) {
+              value = sharedStrings[sIdx];
+            }
+          } else if (type == 'inlineStr') {
+            value = c.findAllElements('t').map((e) => e.innerText).join();
+          } else {
+            value = c.findElements('v').firstOrNull?.innerText ?? '';
+          }
+          rowCells[targetIdx] = value;
+        }
+        rows.add(rowCells);
+      }
+      result.add((name: name, rows: rows, totalRows: rowEls.length));
+    }
+    return result;
+  }
+
+  static int? _colIndexFromRef(String cellRef) {
+    final letters = RegExp(r'^([A-Za-z]+)').firstMatch(cellRef)?.group(1);
+    if (letters == null || letters.isEmpty) return null;
+    int col = 0;
+    for (final code in letters.toUpperCase().codeUnits) {
+      col = col * 26 + (code - 64);
+    }
+    return col - 1;
+  }
+
+  @override
+  State<InAppFileViewerScreen> createState() => _InAppFileViewerScreenState();
+}
+
+class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
+  late final InAppFileKind _kind;
+  Uint8List? _bytes;
+  bool _loading = true;
+  bool _downloading = false;
+  bool _deleting = false;
+  String? _error;
+
+  List<ParsedExcelSheet> _sheets = const [];
+  int _selectedSheetIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _kind = InAppFileViewerScreen.detectKind(
+      fileName: widget.fileName,
+      contentType: widget.contentType,
+    );
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      if (_kind == InAppFileKind.other && widget.initialBytes == null) {
+        setState(() => _loading = false);
+        // Tự mở luôn trong trình duyệt nội bộ, không bắt chọn option lại!
+        if ((widget.url ?? '').isNotEmpty) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _openInAppBrowser();
+          });
+        }
+        return;
+      }
+      final bytes = widget.initialBytes ?? await InAppFileViewerScreen.fetchFileBytes(widget.url ?? '');
+      if (!mounted) return;
+      if (bytes == null || bytes.isEmpty) {
+        setState(() {
+          _loading = false;
+          _error = 'Không tải được nội dung tệp để xem trước.';
+        });
+        return;
+      }
+
+      if (_kind == InAppFileKind.excel) {
+        _sheets = InAppFileViewerScreen.parseXlsxBytes(bytes);
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _bytes = bytes;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      // Nếu lỗi đọc native và có URL → mở thẳng inAppBrowserView luôn!
+      if ((widget.url ?? '').isNotEmpty) {
+        setState(() => _loading = false);
+        await _openInAppBrowser();
+        return;
+      }
+      setState(() {
+        _loading = false;
+        _error = 'Định dạng tệp này chưa hỗ trợ xem trực tiếp.';
+      });
+    }
+  }
+
+  Future<void> _handleDownload() async {
+    if (_downloading) return;
+    setState(() => _downloading = true);
+    await InAppFileViewerScreen.downloadAndShare(
+      context,
+      fileName: widget.fileName,
+      url: widget.url,
+      bytes: _bytes,
+    );
+    if (mounted) setState(() => _downloading = false);
+  }
+
+  Future<void> _handleDelete() async {
+    if (_deleting || widget.onDelete == null) return;
+    setState(() => _deleting = true);
+    final deleted = await widget.onDelete!();
+    if (!mounted) return;
+    setState(() => _deleting = false);
+    if (deleted) {
+      Navigator.of(context).pop(true);
+    }
+  }
+
+  Future<void> _openInAppBrowser() async {
+    final uri = Uri.tryParse((widget.url ?? '').trim());
+    if (uri == null) return;
+    await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0.5,
+        title: Text(
+          widget.fileName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Tải về / Chia sẻ',
+            onPressed: _downloading ? null : _handleDownload,
+            icon: _downloading
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.download_rounded, color: Color(0xFF2563EB)),
+          ),
+          if (widget.canDelete && widget.onDelete != null)
+            IconButton(
+              tooltip: 'Xoá tệp',
+              onPressed: _deleting ? null : _handleDelete,
+              icon: _deleting
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626)),
+            ),
+        ],
+      ),
+      body: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_loading) {
+      return const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(strokeWidth: 2.5),
+            SizedBox(height: 12),
+            Text('Đang mở tệp xem trước...', style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+          ],
+        ),
+      );
+    }
+
+    if (_error != null) {
+      return _buildFallbackCard(_error!);
+    }
+
+    switch (_kind) {
+      case InAppFileKind.image:
+        if (_bytes == null) return _buildFallbackCard('Không có dữ liệu ảnh.');
+        return Container(
+          color: const Color(0xFF0F172A),
+          width: double.infinity,
+          height: double.infinity,
+          child: InteractiveViewer(
+            minScale: 0.5,
+            maxScale: 5.0,
+            child: Center(child: Image.memory(_bytes!, fit: BoxFit.contain)),
+          ),
+        );
+
+      case InAppFileKind.pdf:
+        if (_bytes == null) return _buildFallbackCard('Không có dữ liệu PDF.');
+        return PdfPreview(
+          build: (_) async => _bytes!,
+          canChangePageFormat: false,
+          canChangeOrientation: false,
+          canDebug: false,
+          allowPrinting: true,
+          allowSharing: true,
+          pdfFileName: widget.fileName,
+        );
+
+      case InAppFileKind.excel:
+        if (_sheets.isEmpty) return _buildFallbackCard('Tệp Excel không có dữ liệu bảng.');
+        final current = _sheets[_selectedSheetIndex.clamp(0, _sheets.length - 1)];
+        final maxCols = current.rows.fold<int>(0, (acc, r) => r.length > acc ? r.length : acc);
+        return Column(
+          children: [
+            if (_sheets.length > 1)
+              Container(
+                color: Colors.white,
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _sheets.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 6),
+                  itemBuilder: (_, idx) => ChoiceChip(
+                    label: Text(_sheets[idx].name, style: const TextStyle(fontSize: 12)),
+                    selected: idx == _selectedSheetIndex,
+                    onSelected: (_) => setState(() => _selectedSheetIndex = idx),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+              ),
+            if (current.totalRows > current.rows.length)
+              Container(
+                width: double.infinity,
+                color: const Color(0xFFFEF3C7),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: Text(
+                  'Đang hiển thị ${current.rows.length}/${current.totalRows} dòng đầu. Bấm nút Tải về ở góc trên để mở toàn bộ.',
+                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF92400E)),
+                ),
+              ),
+            Expanded(
+              child: current.rows.isEmpty || maxCols == 0
+                  ? const Center(child: Text('Sheet trống.', style: TextStyle(color: Color(0xFF94A3B8))))
+                  : Scrollbar(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: SizedBox(
+                          width: (maxCols * 140.0).clamp(MediaQuery.sizeOf(context).width, 4000.0),
+                          child: ListView.builder(
+                            itemCount: current.rows.length,
+                            itemBuilder: (_, rowIdx) {
+                              final row = current.rows[rowIdx];
+                              final isHeader = rowIdx == 0;
+                              return Container(
+                                decoration: BoxDecoration(
+                                  color: isHeader
+                                      ? const Color(0xFFEFF6FF)
+                                      : (rowIdx.isEven ? Colors.white : const Color(0xFFF8FAFC)),
+                                  border: const Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 0.7)),
+                                ),
+                                child: Row(
+                                  children: List.generate(maxCols, (colIdx) {
+                                    final val = colIdx < row.length ? row[colIdx] : '';
+                                    return Container(
+                                      width: 140,
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                      decoration: const BoxDecoration(
+                                        border: Border(right: BorderSide(color: Color(0xFFE2E8F0), width: 0.5)),
+                                      ),
+                                      child: Text(
+                                        val,
+                                        maxLines: 3,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: isHeader ? FontWeight.w700 : FontWeight.w400,
+                                          color: const Color(0xFF0F172A),
+                                        ),
+                                      ),
+                                    );
+                                  }),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+            ),
+          ],
+        );
+
+      case InAppFileKind.text:
+        final content = _bytes == null ? '' : utf8.decode(_bytes!, allowMalformed: true);
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: SelectableText(
+            content.isEmpty ? '(Tệp trống)' : content,
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 12.5, height: 1.45, color: Color(0xFF0F172A)),
+          ),
+        );
+
+      case InAppFileKind.other:
+        return _buildFallbackCard('Đang mở tệp trong trình xem nội bộ...');
+    }
+  }
+
+  Widget _buildFallbackCard(String message) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.insert_drive_file_outlined, size: 44, color: Color(0xFF2563EB)),
+              const SizedBox(height: 12),
+              Text(
+                widget.fileName,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  if ((widget.url ?? '').isNotEmpty)
+                    OutlinedButton.icon(
+                      onPressed: _openInAppBrowser,
+                      icon: const Icon(Icons.open_in_browser_rounded, size: 17),
+                      label: const Text('Mở lại trình xem'),
+                    ),
+                  FilledButton.icon(
+                    onPressed: _downloading ? null : _handleDownload,
+                    icon: const Icon(Icons.download_rounded, size: 17),
+                    label: const Text('Tải về'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

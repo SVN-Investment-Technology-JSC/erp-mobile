@@ -42,6 +42,7 @@ class HrmRequestItem {
   final String? note;
   final String? rawStatus;
   final String? currentAssigneeName;
+  final String? actingManagerUserId;
   final String? projectId;
   final String? projectCode;
   final String? projectName;
@@ -103,6 +104,27 @@ class HrmRequestItem {
     return durationHours;
   }
 
+  bool get hasActingManager => (actingManagerUserId ?? '').trim().isNotEmpty;
+
+  /// Luật QLTT (Mục 2.1):
+  /// - HCNS có quyền `hrm.request.approve.all` luôn duyệt được mọi đơn.
+  /// - Nếu đơn có `actingManagerUserId` (QLTT) và user hiện tại KHÔNG phải QLTT đó (và không có `approve.all`)
+  ///   thì quản lý cũ chỉ xem, KHÔNG có nút duyệt.
+  bool canCurrentUserApprove({
+    required String? currentUserId,
+    required bool hasApproveAll,
+    required bool hasApprove,
+  }) {
+    if (status != HrmRequestStatus.pending) return false;
+    if (hasApproveAll) return true;
+    if (!hasApprove) return false;
+    final acting = (actingManagerUserId ?? '').trim().toLowerCase();
+    if (acting.isEmpty) return true;
+    final me = (currentUserId ?? '').trim().toLowerCase();
+    if (me.isEmpty) return true;
+    return me == acting;
+  }
+
   const HrmRequestItem({
     required this.id,
     required this.type,
@@ -126,6 +148,7 @@ class HrmRequestItem {
     this.note,
     this.rawStatus,
     this.currentAssigneeName,
+    this.actingManagerUserId,
     this.projectId,
     this.projectCode,
     this.projectName,
@@ -143,6 +166,7 @@ class HrmRequestItem {
 
   HrmRequestItem copyWith({
     String? currentAssigneeName,
+    String? actingManagerUserId,
     String? approverName,
     DateTime? approvedAt,
     HrmRequestStatus? status,
@@ -173,6 +197,7 @@ class HrmRequestItem {
       note: note,
       rawStatus: rawStatus,
       currentAssigneeName: currentAssigneeName ?? this.currentAssigneeName,
+      actingManagerUserId: actingManagerUserId ?? this.actingManagerUserId,
       projectId: projectId,
       projectCode: projectCode,
       projectName: projectName,
@@ -469,6 +494,7 @@ class HrmRequestItem {
       note: json['note']?.toString(),
       rawStatus: rawStat,
       currentAssigneeName: json['currentAssigneeName']?.toString() ?? json['assigneeName']?.toString(),
+      actingManagerUserId: json['actingManagerUserId']?.toString() ?? json['acting_manager_user_id']?.toString(),
       projectId: (json['projectLink'] is Map ? (json['projectLink'] as Map)['projectId']?.toString() : null) ?? json['projectId']?.toString() ?? (json['attributes'] is Map ? (json['attributes'] as Map)['projectId']?.toString() : null),
       projectCode: (json['projectLink'] is Map ? (json['projectLink'] as Map)['projectCode']?.toString() : null) ?? json['projectCode']?.toString() ?? (json['attributes'] is Map ? (json['attributes'] as Map)['projectCode']?.toString() : null),
       projectName: (json['projectLink'] is Map ? (json['projectLink'] as Map)['projectName']?.toString() : null) ?? json['projectName']?.toString() ?? (json['attributes'] is Map ? (json['attributes'] as Map)['projectName']?.toString() : null),

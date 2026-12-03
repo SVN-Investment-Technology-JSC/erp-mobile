@@ -237,6 +237,9 @@ class ProcedureActivity {
   final String summary;
   final String? comment;
   final String createdAt;
+  final String? editedAt;
+  final bool canEdit;
+  final bool canDelete;
   final String? stepInstanceId;
 
   ProcedureActivity({
@@ -247,6 +250,9 @@ class ProcedureActivity {
     required this.summary,
     this.comment,
     required this.createdAt,
+    this.editedAt,
+    this.canEdit = false,
+    this.canDelete = false,
     this.stepInstanceId,
   });
 
@@ -259,6 +265,9 @@ class ProcedureActivity {
       summary: json['summary']?.toString() ?? '',
       comment: json['comment']?.toString(),
       createdAt: json['createdAt']?.toString() ?? '',
+      editedAt: json['editedAt']?.toString(),
+      canEdit: json['canEdit'] == true,
+      canDelete: json['canDelete'] == true,
       stepInstanceId: json['stepInstanceId']?.toString(),
     );
   }
@@ -273,6 +282,8 @@ class ProcedureAttachment {
   final String uploadedBy;
   final String createdAt;
   final String? downloadUrl;
+  final String? origin; // 'step' | 'supplement' | 'system'
+  final bool canDelete;
 
   ProcedureAttachment({
     required this.id,
@@ -283,6 +294,8 @@ class ProcedureAttachment {
     required this.uploadedBy,
     required this.createdAt,
     this.downloadUrl,
+    this.origin,
+    this.canDelete = false,
   });
 
   factory ProcedureAttachment.fromJson(Map<String, dynamic> json) {
@@ -295,6 +308,8 @@ class ProcedureAttachment {
       uploadedBy: json['uploadedBy']?.toString() ?? '',
       createdAt: json['createdAt']?.toString() ?? '',
       downloadUrl: json['downloadUrl']?.toString(),
+      origin: json['origin']?.toString(),
+      canDelete: json['canDelete'] == true,
     );
   }
 }

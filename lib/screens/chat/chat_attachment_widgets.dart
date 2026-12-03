@@ -9,8 +9,39 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../models/chat_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/chat_service.dart';
+import '../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../theme/colors.dart';
 import '../../widgets/user_avatar.dart';
+
+/// Lấy đường dẫn tải/xem của một tệp đính kèm (chat nội bộ: `/attachments/:id/url`; chat công việc: tài liệu dự án).
+typedef ChatAttachmentUrlLoader = Future<String?> Function(ChatAttachment attachment);
+
+Future<String?> _defaultAttachmentUrl(ChatAttachment attachment) => ChatService().getAttachmentUrl(attachment.id);
+
+/// Mở xem tệp đính kèm trực tiếp ngay trong app (PDF, Excel, Ảnh, Văn bản + nút Tải về).
+Future<void> previewChatAttachment(
+  BuildContext context,
+  ChatAttachment attachment, {
+  String? prefetchedUrl,
+  ChatAttachmentUrlLoader? urlLoader,
+}) async {
+  final url = (prefetchedUrl != null && prefetchedUrl.isNotEmpty)
+      ? prefetchedUrl
+      : await (urlLoader ?? _defaultAttachmentUrl)(attachment);
+  if (!context.mounted) return;
+  if (url == null || url.isEmpty) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Không lấy được đường dẫn tệp'), behavior: SnackBarBehavior.floating));
+    return;
+  }
+  await InAppFileViewerScreen.open(
+    context,
+    fileName: attachment.fileName,
+    url: url,
+    contentType: attachment.contentType,
+  );
+}
 
 /// Tải tệp/ảnh đính kèm về thư mục tạm và mở bảng chia sẻ/lưu gốc của iOS/Android
 /// (Lưu vào Tệp, Lưu ảnh, hoặc mở bằng ứng dụng tương ứng như Excel/PDF).
@@ -18,10 +49,11 @@ Future<void> downloadAndShareChatAttachment(
   BuildContext context,
   ChatAttachment attachment, {
   String? prefetchedUrl,
+  ChatAttachmentUrlLoader? urlLoader,
 }) async {
   final url = (prefetchedUrl != null && prefetchedUrl.isNotEmpty)
       ? prefetchedUrl
-      : await ChatService().getAttachmentUrl(attachment.id);
+      : await (urlLoader ?? _defaultAttachmentUrl)(attachment);
   if (url == null || url.isEmpty) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -32,7 +64,9 @@ Future<void> downloadAndShareChatAttachment(
   }
 
   try {
-    final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 20), receiveTimeout: const Duration(minutes: 2)));
+    final dio = Dio(
+      BaseOptions(connectTimeout: const Duration(seconds: 20), receiveTimeout: const Duration(minutes: 2)),
+    );
     if (!kIsWeb) {
       dio.httpClientAdapter = IOHttpClientAdapter(
         createHttpClient: () => io.HttpClient()..badCertificateCallback = (_, _, _) => true,
@@ -170,6 +204,20 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
       );
     }
 
+    // Kênh chat công việc / Trao đổi chung của dự án
+    if (conv.kind == 'work') {
+      return Container(
+        width: widget.size,
+        height: widget.size,
+        decoration: BoxDecoration(
+          color: const Color(0xFF2563EB),
+          borderRadius: BorderRadius.circular(widget.size * 0.28),
+        ),
+        alignment: Alignment.center,
+        child: Icon(Icons.assignment_outlined, color: Colors.white, size: widget.size * 0.52),
+      );
+    }
+
     // Group chat: chỉ tải ảnh khi đã có Cookie phiên để tránh 401 khi headers: null
     if (conv.avatarVersion != null && !_failed && _cookie != null && _cookie!.isNotEmpty) {
       final url = ChatService.groupAvatarUrl(conv.id, conv.avatarVersion!);
@@ -197,10 +245,7 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
     return Container(
       width: widget.size,
       height: widget.size,
-      decoration: const BoxDecoration(
-        color: Color(0xFF6366F1),
-        shape: BoxShape.circle,
-      ),
+      decoration: const BoxDecoration(color: Color(0xFF6366F1), shape: BoxShape.circle),
       alignment: Alignment.center,
       child: Icon(Icons.groups_rounded, color: Colors.white, size: widget.size * 0.5),
     );
@@ -213,6 +258,7 @@ class ChatAttachmentBubbleList extends StatelessWidget {
   final bool isMe;
   final bool isGroup;
   final ValueChanged<String>? onSetGroupAvatar;
+  final ChatAttachmentUrlLoader? urlLoader;
 
   const ChatAttachmentBubbleList({
     super.key,
@@ -220,6 +266,7 @@ class ChatAttachmentBubbleList extends StatelessWidget {
     required this.isMe,
     this.isGroup = false,
     this.onSetGroupAvatar,
+    this.urlLoader,
   });
 
   @override
@@ -240,18 +287,20 @@ class ChatAttachmentBubbleList extends StatelessWidget {
                 _ChatImageThumbnail(
                   attachment: images[i],
                   size: images.length == 1 ? 200 : 108,
+                  urlLoader: urlLoader,
                   onTap: () => showChatImageGallery(
                     context,
                     attachments: images,
                     initialIndex: i,
                     isGroup: isGroup,
                     onSetGroupAvatar: onSetGroupAvatar,
+                    urlLoader: urlLoader,
                   ),
                 ),
             ],
           ),
         if (images.isNotEmpty && files.isNotEmpty) const SizedBox(height: 6),
-        ...files.map((att) => _ChatFileCard(attachment: att, isMe: isMe)),
+        ...files.map((att) => _ChatFileCard(attachment: att, isMe: isMe, urlLoader: urlLoader)),
       ],
     );
   }
@@ -264,6 +313,7 @@ Future<void> showChatImageGallery(
   int initialIndex = 0,
   bool isGroup = false,
   ValueChanged<String>? onSetGroupAvatar,
+  ChatAttachmentUrlLoader? urlLoader,
 }) {
   if (attachments.isEmpty) return Future.value();
   return Navigator.of(context).push<void>(
@@ -274,6 +324,7 @@ Future<void> showChatImageGallery(
         initialIndex: initialIndex.clamp(0, attachments.length - 1),
         isGroup: isGroup,
         onSetGroupAvatar: onSetGroupAvatar,
+        urlLoader: urlLoader,
       ),
     ),
   );
@@ -284,12 +335,14 @@ class _ChatImageGalleryScreen extends StatefulWidget {
   final int initialIndex;
   final bool isGroup;
   final ValueChanged<String>? onSetGroupAvatar;
+  final ChatAttachmentUrlLoader? urlLoader;
 
   const _ChatImageGalleryScreen({
     required this.attachments,
     required this.initialIndex,
     required this.isGroup,
     this.onSetGroupAvatar,
+    this.urlLoader,
   });
 
   @override
@@ -308,7 +361,7 @@ class _ChatImageGalleryScreenState extends State<_ChatImageGalleryScreen> {
     _currentIndex = widget.initialIndex;
     _pageController = PageController(initialPage: widget.initialIndex);
     for (final att in widget.attachments) {
-      _loadUrl(att.id);
+      _loadUrl(att);
     }
   }
 
@@ -318,10 +371,10 @@ class _ChatImageGalleryScreenState extends State<_ChatImageGalleryScreen> {
     super.dispose();
   }
 
-  Future<void> _loadUrl(String attachmentId) async {
-    final url = await ChatService().getAttachmentUrl(attachmentId);
+  Future<void> _loadUrl(ChatAttachment attachment) async {
+    final url = await (widget.urlLoader ?? _defaultAttachmentUrl)(attachment);
     if (mounted && url != null && url.isNotEmpty) {
-      setState(() => _urls[attachmentId] = url);
+      setState(() => _urls[attachment.id] = url);
     }
   }
 
@@ -329,7 +382,7 @@ class _ChatImageGalleryScreenState extends State<_ChatImageGalleryScreen> {
     if (_downloading) return;
     final att = widget.attachments[_currentIndex];
     setState(() => _downloading = true);
-    await downloadAndShareChatAttachment(context, att, prefetchedUrl: _urls[att.id]);
+    await downloadAndShareChatAttachment(context, att, prefetchedUrl: _urls[att.id], urlLoader: widget.urlLoader);
     if (mounted) setState(() => _downloading = false);
   }
 
@@ -368,7 +421,11 @@ class _ChatImageGalleryScreenState extends State<_ChatImageGalleryScreen> {
             tooltip: 'Tải ảnh xuống điện thoại',
             onPressed: _downloading ? null : _downloadCurrentImage,
             icon: _downloading
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
                 : const Icon(Icons.download_rounded, color: Colors.white),
           ),
         ],
@@ -404,12 +461,9 @@ class _ChatImageThumbnail extends StatefulWidget {
   final ChatAttachment attachment;
   final double size;
   final VoidCallback? onTap;
+  final ChatAttachmentUrlLoader? urlLoader;
 
-  const _ChatImageThumbnail({
-    required this.attachment,
-    required this.size,
-    this.onTap,
-  });
+  const _ChatImageThumbnail({required this.attachment, required this.size, this.onTap, this.urlLoader});
 
   @override
   State<_ChatImageThumbnail> createState() => _ChatImageThumbnailState();
@@ -426,7 +480,7 @@ class _ChatImageThumbnailState extends State<_ChatImageThumbnail> {
   }
 
   Future<void> _loadUrl() async {
-    final url = await ChatService().getAttachmentUrl(widget.attachment.id);
+    final url = await (widget.urlLoader ?? _defaultAttachmentUrl)(widget.attachment);
     if (mounted) {
       setState(() {
         _url = url;
@@ -448,15 +502,14 @@ class _ChatImageThumbnailState extends State<_ChatImageThumbnail> {
           child: _loading
               ? const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
               : (_url != null && _url!.isNotEmpty)
-                  ? Image.network(
-                      _url!,
-                      fit: BoxFit.cover,
-                      cacheWidth: 480,
-                      errorBuilder: (_, _, _) => const Center(
-                        child: Icon(Icons.broken_image_outlined, color: Color(0xFF94A3B8)),
-                      ),
-                    )
-                  : const Center(child: Icon(Icons.image_not_supported_outlined, color: Color(0xFF94A3B8))),
+              ? Image.network(
+                  _url!,
+                  fit: BoxFit.cover,
+                  cacheWidth: 480,
+                  errorBuilder: (_, _, _) =>
+                      const Center(child: Icon(Icons.broken_image_outlined, color: Color(0xFF94A3B8))),
+                )
+              : const Center(child: Icon(Icons.image_not_supported_outlined, color: Color(0xFF94A3B8))),
         ),
       ),
     );
@@ -466,8 +519,9 @@ class _ChatImageThumbnailState extends State<_ChatImageThumbnail> {
 class _ChatFileCard extends StatefulWidget {
   final ChatAttachment attachment;
   final bool isMe;
+  final ChatAttachmentUrlLoader? urlLoader;
 
-  const _ChatFileCard({required this.attachment, required this.isMe});
+  const _ChatFileCard({required this.attachment, required this.isMe, this.urlLoader});
 
   @override
   State<_ChatFileCard> createState() => _ChatFileCardState();
@@ -479,7 +533,7 @@ class _ChatFileCardState extends State<_ChatFileCard> {
   Future<void> _openFile() async {
     if (_opening) return;
     setState(() => _opening = true);
-    await downloadAndShareChatAttachment(context, widget.attachment);
+    await previewChatAttachment(context, widget.attachment, urlLoader: widget.urlLoader);
     if (mounted) setState(() => _opening = false);
   }
 
@@ -514,10 +568,7 @@ class _ChatFileCardState extends State<_ChatFileCard> {
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: fg),
                   ),
                   if (widget.attachment.sizeBytes > 0)
-                    Text(
-                      formatChatFileSize(widget.attachment.sizeBytes),
-                      style: TextStyle(fontSize: 10.5, color: sub),
-                    ),
+                    Text(formatChatFileSize(widget.attachment.sizeBytes), style: TextStyle(fontSize: 10.5, color: sub)),
                 ],
               ),
             ),
@@ -538,12 +589,7 @@ class ChatSharedMediaSection extends StatefulWidget {
   final bool isGroup;
   final ValueChanged<String>? onSetGroupAvatar;
 
-  const ChatSharedMediaSection({
-    super.key,
-    required this.conversationId,
-    this.isGroup = false,
-    this.onSetGroupAvatar,
-  });
+  const ChatSharedMediaSection({super.key, required this.conversationId, this.isGroup = false, this.onSetGroupAvatar});
 
   @override
   State<ChatSharedMediaSection> createState() => _ChatSharedMediaSectionState();
@@ -600,21 +646,14 @@ class _ChatSharedMediaSectionState extends State<ChatSharedMediaSection> {
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Row(
-            children: [
-              _kindTab('media', 'Ảnh/Video'),
-              _kindTab('file', 'Tệp'),
-              _kindTab('link', 'Liên kết'),
-            ],
-          ),
+          decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
+          child: Row(children: [_kindTab('media', 'Ảnh/Video'), _kindTab('file', 'Tệp'), _kindTab('link', 'Liên kết')]),
         ),
         const SizedBox(height: 10),
         if (isLoading && items.isEmpty)
-          const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator(strokeWidth: 2)))
+          const Center(
+            child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator(strokeWidth: 2)),
+          )
         else if (items.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 14),
@@ -655,18 +694,20 @@ class _ChatSharedMediaSectionState extends State<ChatSharedMediaSection> {
           Column(
             children: items
                 .where((it) => it.url != null && it.url!.isNotEmpty)
-                .map((it) => ListTile(
-                      dense: true,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                      leading: const Icon(Icons.link_rounded, size: 18, color: Color(0xFF2563EB)),
-                      title: Text(
-                        it.url!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF2563EB)),
-                      ),
-                      onTap: () => launchUrl(Uri.parse(it.url!), mode: LaunchMode.externalApplication),
-                    ))
+                .map(
+                  (it) => ListTile(
+                    dense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                    leading: const Icon(Icons.link_rounded, size: 18, color: Color(0xFF2563EB)),
+                    title: Text(
+                      it.url!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF2563EB)),
+                    ),
+                    onTap: () => launchUrl(Uri.parse(it.url!), mode: LaunchMode.externalApplication),
+                  ),
+                )
                 .toList(),
           ),
         if (hasMore)

@@ -5,8 +5,9 @@ import '../../../core/i18n/app_i18n.dart';
 import '../../../models/procedure_models.dart';
 import '../../../services/module_business_service.dart';
 import '../../../theme/colors.dart';
-import '../../../widgets/user_avatar.dart';
 import '../services/procedure_runtime_api.dart';
+import 'procedure_instance_attachments_tab.dart';
+import 'procedure_instance_comments_tab.dart';
 import 'procedure_admin_dialogs.dart';
 import 'procedure_modals.dart';
 import 'procedure_step_extras.dart';
@@ -79,7 +80,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
         widget.service.dio,
         instanceId: currentItem.id,
         fileName: file.name,
-        contentType: 'application/octet-stream',
+        contentType: ProcedureRuntimeApi.resolveContentType(file.name),
         bytes: bytes,
         supplement: supplement,
       );
@@ -731,7 +732,21 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                     ],
                   ),
                 ),
-                Tab(text: 'procedure.detail.tab_files'.tr()),
+                Tab(
+                  child: Row(
+                    children: [
+                      Text('procedure.detail.tab_files'.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                      if (_attachments.isNotEmpty) ...[
+                        const SizedBox(width: 5),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                          decoration: BoxDecoration(color: const Color(0xFFDBEAFE), borderRadius: BorderRadius.circular(10)),
+                          child: Text('${_attachments.length}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
                 Tab(
                   child: Row(
                     children: [
@@ -1258,170 +1273,41 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                   // ==========================================
                   // TAB 2: TRAO ĐỔI (CHAT / COMMENTS)
                   // ==========================================
-                  Column(
-                    children: [
-                      Expanded(
-                        child: comments.isEmpty
-                            ? Center(
-                                child: Text('procedure.detail.no_discussion'.tr(), style: const TextStyle(color: AppColors.slate400, fontSize: 13)),
-                              )
-                            : ListView.separated(
-                                padding: const EdgeInsets.all(16),
-                                itemCount: comments.length,
-                                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                                itemBuilder: (context, index) {
-                                  final act = comments[index];
-                                  return Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF8FAFC),
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            UserAvatar(
-                                              userId: act.actorId,
-                                              name: act.actorName,
-                                              size: 20,
-                                              background: const Color(0xFFDBEAFE),
-                                              foreground: const Color(0xFF2563EB),
-                                              fontSize: 8,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Text(act.actorName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-                                            const Spacer(),
-                                            Text(formatProcedureDateTime(act.createdAt), style: const TextStyle(fontSize: 10, color: AppColors.slate400)),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Text(act.comment ?? act.summary, style: const TextStyle(fontSize: 12, color: Color(0xFF334155))),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: chatController,
-                                decoration: InputDecoration(
-                                  hintText: 'procedure.detail.discussion_hint'.tr(),
-                                  hintStyle: const TextStyle(fontSize: 13, color: AppColors.slate400),
-                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                  filled: true,
-                                  fillColor: const Color(0xFFF8FAFC),
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            IconButton(
-                              icon: const Icon(Icons.send, color: Color(0xFF2563EB)),
-                              onPressed: () async {
-                                final text = chatController.text.trim();
-                                if (text.isEmpty) return;
-                                final updated = await widget.service.postProcedureComment(instanceId: currentItem.id, body: text);
-                                if (updated != null) {
-                                  chatController.clear();
-                                  setState(() => currentItem = updated);
-                                  widget.onDataChanged();
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  ProcedureInstanceCommentsTab(
+                    dio: widget.service.dio,
+                    instanceId: currentItem.id,
+                    comments: comments,
+                    chatController: chatController,
+                    onSendComment: (text) async {
+                      final updated = await widget.service.postProcedureComment(instanceId: currentItem.id, body: text);
+                      if (updated != null && mounted) {
+                        chatController.clear();
+                        setState(() => currentItem = updated);
+                        widget.onDataChanged();
+                      }
+                    },
+                    onInstanceUpdated: (updated) {
+                      if (!mounted) return;
+                      setState(() => currentItem = updated);
+                      widget.onDataChanged();
+                    },
                   ),
 
                   // ==========================================
                   // TAB 3: TỆP & TÀI LIỆU
                   // ==========================================
-                  Column(
-                    children: [
-                      if (!currentItem.isOneOfficeHistory && (currentItem.isRunning || auth?.canSupplement == true))
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              onPressed: _isUploadingFile
-                                  ? null
-                                  : () => _pickAndUploadFile(supplement: !currentItem.isRunning),
-                              icon: _isUploadingFile
-                                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                                  : const Icon(Icons.upload_file_outlined, size: 16),
-                              label: Text('procedure.detail.upload_file'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF2563EB),
-                                side: const BorderSide(color: Color(0xFFBFDBFE)),
-                                backgroundColor: const Color(0xFFEFF6FF),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                              ),
-                            ),
-                          ),
-                        ),
-                      Expanded(
-                        child: _attachments.isEmpty
-                            ? Center(
-                                child: Text('procedure.detail.no_files'.tr(), style: const TextStyle(color: AppColors.slate400, fontSize: 13)),
-                              )
-                            : ListView.separated(
-                                padding: const EdgeInsets.all(16),
-                                itemCount: _attachments.length,
-                                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                                itemBuilder: (context, index) {
-                                  final att = _attachments[index];
-                                  final sizeKb = att.sizeBytes != null ? (att.sizeBytes! / 1024).round() : 0;
-                                  return InkWell(
-                                    borderRadius: BorderRadius.circular(10),
-                                    onTap: () => ProcedureRuntimeApi.openAttachmentPreview(
-                                      context,
-                                      widget.service.dio,
-                                      instanceId: currentItem.id,
-                                      attachment: att,
-                                    ),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(12),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          const Icon(Icons.attach_file, color: Color(0xFF2563EB), size: 20),
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Text(att.fileName, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
-                                                Text('procedure.detail.file_meta'.tr(args: {'size': sizeKb, 'user': att.uploadedBy}), style: const TextStyle(fontSize: 11, color: AppColors.slate500)),
-                                              ],
-                                            ),
-                                          ),
-                                          const Icon(Icons.visibility_outlined, size: 18, color: Color(0xFF64748B)),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                      ),
-                    ],
+                  ProcedureInstanceAttachmentsTab(
+                    dio: widget.service.dio,
+                    instanceId: currentItem.id,
+                    attachments: _attachments,
+                    canUpload: !currentItem.isOneOfficeHistory && (currentItem.isRunning || auth?.canSupplement == true),
+                    isUploading: _isUploadingFile,
+                    onUploadTap: () => _pickAndUploadFile(supplement: !currentItem.isRunning),
+                    onAttachmentDeleted: () {
+                      _loadAttachments();
+                      _pollLatestData();
+                      widget.onDataChanged();
+                    },
                   ),
 
                   // ==========================================

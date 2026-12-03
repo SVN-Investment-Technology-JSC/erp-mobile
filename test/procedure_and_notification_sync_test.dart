@@ -87,9 +87,9 @@ void main() {
     });
 
     test('NotificationRecord.formatCategoryLabel returns Vietnamese labels for new event types', () {
-      expect(NotificationRecord.formatCategoryLabel('calendar'), 'Lịch biểu');
-      expect(NotificationRecord.formatCategoryLabel('calendar-reminder'), 'Nhắc giờ họp');
-      expect(NotificationRecord.formatCategoryLabel('social.wall.post.published'), 'Bài mới trên Tường công ty');
+      expect(NotificationRecord.formatCategoryLabel('calendar'), 'Lịch');
+      expect(NotificationRecord.formatCategoryLabel('calendar-reminder'), 'Nhắc lịch');
+      expect(NotificationRecord.formatCategoryLabel('social.wall.post.published'), 'Bài viết mới trên Tường công ty');
       expect(NotificationRecord.formatCategoryLabel('procedure.approval.not_required'), 'Không cần duyệt nữa');
     });
 
@@ -107,7 +107,7 @@ void main() {
         'createdAt': '2026-12-02T08:45:00Z',
       });
       expect(calRec.module, NotificationModule.calendar);
-      expect(calRec.categoryVietnamese, 'Nhắc giờ họp');
+      expect(calRec.categoryVietnamese, 'Nhắc lịch');
       expect(calRec.sourceId, 'evt-42');
 
       final procRec = NotificationRecord.fromJson({

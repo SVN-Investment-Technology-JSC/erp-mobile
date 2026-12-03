@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../../../utils/app_toast.dart';
 import '../../domain/models/finance_models.dart';
 import '../finance_routes.dart';
@@ -132,6 +132,19 @@ class _FinanceVoucherDetailScreenState extends State<FinanceVoucherDetailScreen>
     await _act(() => _repo.takeOver(v.id), '$_k.action.take_over_success');
   }
 
+  Future<void> _unpostSource() async {
+    final v = _voucher!;
+    final reason = await showFinanceReasonPrompt(context,
+        title: '$_k.action.unpost_title'.tr(),
+        message: '$_k.action.unpost_message'.tr(),
+        label: '$_k.action.unpost_label'.tr(),
+        hint: '$_k.action.unpost_hint'.tr(),
+        confirmLabel: '$_k.action.unpost_source'.tr(),
+        danger: true);
+    if (reason == null || !mounted) return;
+    await _act(() => _repo.unpostSource(v.id, reason: reason, revision: v.revision), '$_k.action.unpost_success');
+  }
+
   Future<void> _submit() async {
     final ok = await showFinanceConfirm(context,
         title: '$_k.action.submit_title'.tr(),
@@ -222,10 +235,17 @@ class _FinanceVoucherDetailScreenState extends State<FinanceVoucherDetailScreen>
     setState(() => _openingAttachmentId = file.id);
     try {
       final url = await _repo.getAttachmentDownloadUrl(widget.voucherId, file.id);
-      final uri = url == null ? null : Uri.tryParse(url);
-      final opened = uri != null && await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!mounted) return;
-      if (!opened) AppToast.error(context, '$_k.attachment_open_failed'.tr());
+      if (url == null || url.trim().isEmpty) {
+        AppToast.error(context, '$_k.attachment_open_failed'.tr());
+        return;
+      }
+      await InAppFileViewerScreen.open(
+        context,
+        fileName: file.fileName,
+        url: url,
+        contentType: file.contentType,
+      );
     } catch (e) {
       FinanceScope.instance.onError(e);
       if (!mounted) return;
@@ -249,6 +269,9 @@ class _FinanceVoucherDetailScreenState extends State<FinanceVoucherDetailScreen>
         VoucherDetailAction(
             label: t('return_source'), icon: Icons.reply_rounded, style: VoucherActionStyle.danger, onPressed: _returnSource),
       if (s.canTakeOver) VoucherDetailAction(label: t('take_over'), icon: Icons.how_to_reg_outlined, onPressed: _takeOver),
+      if (s.canUnpost)
+        VoucherDetailAction(
+            label: t('unpost_source'), icon: Icons.undo_rounded, style: VoucherActionStyle.danger, onPressed: _unpostSource),
       if (s.canRetryReversal)
         VoucherDetailAction(
           label: t('retry_reversal'),

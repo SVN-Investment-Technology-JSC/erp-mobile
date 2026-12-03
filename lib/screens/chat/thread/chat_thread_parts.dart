@@ -1,0 +1,799 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../models/chat_models.dart';
+import '../../../utils/user_resolver.dart';
+import '../../../widgets/user_avatar.dart';
+
+/// Phần giao diện thuần của khung chat (không giữ state): tách khỏi `chat_thread_screen.dart` cho gọn file.
+
+String chatSenderName(String senderId, List<ChatPerson> people) {
+  final person = people.firstWhere(
+    (p) => p.id.toLowerCase() == senderId.toLowerCase(),
+    orElse: () => ChatPerson(id: senderId, fullName: '', email: ''),
+  );
+  if (person.fullName.isNotEmpty && person.fullName != 'Người dùng') return person.fullName;
+
+  final resolved = UserResolver.resolveName(senderId, fallback: '');
+  if (resolved.isNotEmpty && resolved != '—' && !UserResolver.isUuid(resolved)) {
+    return resolved;
+  }
+
+  if (senderId.contains('@')) return senderId.split('@').first;
+  return 'Người dùng';
+}
+
+Color chatSenderColor(String senderId) {
+  final colors = [
+    const Color(0xFFF59E0B), // Amber
+    const Color(0xFF10B981), // Emerald
+    const Color(0xFF3B82F6), // Blue
+    const Color(0xFF8B5CF6), // Purple
+    const Color(0xFFEC4899), // Pink
+    const Color(0xFF06B6D4), // Cyan
+    const Color(0xFFF97316), // Orange
+    const Color(0xFF14B8A6), // Teal
+  ];
+  int hash = senderId.hashCode.abs();
+  return colors[hash % colors.length];
+}
+
+String chatFormatTime(String raw) {
+  try {
+    final parsed = DateTime.parse(raw);
+    final dt = (parsed.isUtc || raw.endsWith('Z')) ? parsed.toLocal() : parsed;
+    final h = dt.hour.toString().padLeft(2, '0');
+    final m = dt.minute.toString().padLeft(2, '0');
+    return '$h:$m';
+  } catch (_) {
+    return '';
+  }
+}
+
+String chatDateDividerLabel(DateTime dt, {bool includeTime = false}) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final msgDate = DateTime(dt.year, dt.month, dt.day);
+  final diffDays = today.difference(msgDate).inDays;
+
+  final timeStr = '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+  final dateStr = '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
+
+  if (includeTime) {
+    if (diffDays == 0) return timeStr;
+    if (diffDays == 1) return 'Hôm qua $timeStr';
+    return '$dateStr $timeStr';
+  } else {
+    if (diffDays == 0) return 'Hôm nay';
+    if (diffDays == 1) return 'Hôm qua';
+    return dateStr;
+  }
+}
+
+String chatReactionEmoji(String reaction) {
+  switch (reaction) {
+    case 'love':
+      return '❤️';
+    case 'haha':
+      return '😆';
+    case 'wow':
+      return '😮';
+    case 'sad':
+      return '😢';
+    case 'angry':
+      return '😡';
+    case 'like':
+      return '👍';
+    default:
+      return '❤️';
+  }
+}
+
+class ChatDateDividerPill extends StatelessWidget {
+  const ChatDateDividerPill({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 14),
+      alignment: Alignment.center,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE2E8F0), width: 0.8),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(color: Color(0xFF64748B), fontSize: 11.5, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+}
+
+class ChatSeenStatusLine extends StatelessWidget {
+  const ChatSeenStatusLine({
+    super.key,
+    required this.msg,
+    required this.members,
+    required this.myUserId,
+    required this.people,
+  });
+
+  final ChatMessage msg;
+  final List<ChatMember> members;
+  final String myUserId;
+  final List<ChatPerson> people;
+
+  @override
+  Widget build(BuildContext context) {
+    final others = members.where((m) => m.userId.toLowerCase() != myUserId.toLowerCase()).toList();
+    final readers = others
+        .where((m) {
+          if (m.lastReadAt == null || m.lastReadAt!.isEmpty) return false;
+          try {
+            final readDt = DateTime.parse(m.lastReadAt!).toUtc();
+            final msgDt = DateTime.parse(msg.createdAt).toUtc();
+            return !readDt.isBefore(msgDt);
+          } catch (_) {
+            return false;
+          }
+        })
+        .map((m) => m.userId)
+        .toList();
+
+    if (readers.isNotEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 3, right: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Text(
+              'Đã xem',
+              style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(width: 5),
+            ...readers.take(4).map((readerId) {
+              final readerName = chatSenderName(readerId, people);
+              return Container(
+                margin: const EdgeInsets.only(left: 3),
+                width: 17,
+                height: 17,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFFFFC90A), Color(0xFFE8B400)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: UserAvatar(
+                  userId: readerId,
+                  name: readerName,
+                  size: 17,
+                  fontSize: 8.5,
+                  background: Colors.transparent,
+                  foreground: const Color(0xFF18181B),
+                ),
+              );
+            }),
+            if (readers.length > 4)
+              Padding(
+                padding: const EdgeInsets.only(left: 3),
+                child: Text(
+                  '+${readers.length - 4}',
+                  style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    final hasDelivered = others.any((m) {
+      if (m.lastDeliveredAt == null || m.lastDeliveredAt!.isEmpty) return false;
+      try {
+        final delivDt = DateTime.parse(m.lastDeliveredAt!).toUtc();
+        final msgDt = DateTime.parse(msg.createdAt).toUtc();
+        return !delivDt.isBefore(msgDt);
+      } catch (_) {
+        return false;
+      }
+    });
+
+    if (hasDelivered) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 3, right: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: const [
+            Icon(Icons.done_all_rounded, size: 14, color: Color(0xFF94A3B8)),
+            SizedBox(width: 3),
+            Text(
+              'Đã nhận',
+              style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 3, right: 2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: const [
+          Icon(Icons.done_rounded, size: 13, color: Color(0xFF94A3B8)),
+          SizedBox(width: 3),
+          Text(
+            'Đã gửi',
+            style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ChatQuotedReplyBox extends StatelessWidget {
+  const ChatQuotedReplyBox({
+    super.key,
+    required this.reply,
+    required this.isMe,
+    required this.people,
+    required this.onTap,
+  });
+
+  final ChatReplyPreview reply;
+  final bool isMe;
+  final List<ChatPerson> people;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final sender = chatSenderName(reply.senderId, people);
+    return GestureDetector(
+      onTap: reply.isDeleted ? null : onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: BoxDecoration(
+          color: isMe ? Colors.black.withValues(alpha: 0.12) : const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(8),
+          border: Border(left: BorderSide(color: isMe ? Colors.white70 : const Color(0xFF2563EB), width: 3)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              sender,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: isMe ? Colors.white : const Color(0xFF2563EB),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              reply.isDeleted ? 'Tin nhắn đã được thu hồi' : reply.excerpt,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontStyle: reply.isDeleted ? FontStyle.italic : FontStyle.normal,
+                color: isMe ? Colors.white.withValues(alpha: 0.85) : const Color(0xFF475569),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ChatReactionsDisplay extends StatelessWidget {
+  const ChatReactionsDisplay({
+    super.key,
+    required this.msg,
+    required this.isMe,
+    required this.myUserId,
+    required this.onToggle,
+  });
+
+  final ChatMessage msg;
+  final bool isMe;
+  final String myUserId;
+  final void Function(String reaction) onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeReactions = msg.reactions.where((r) => r.userIds.isNotEmpty).toList();
+    if (activeReactions.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: EdgeInsets.only(top: 2, left: isMe ? 0 : 4, right: isMe ? 4 : 0, bottom: 2),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        alignment: isMe ? WrapAlignment.end : WrapAlignment.start,
+        children: activeReactions.map((r) {
+          final emoji = chatReactionEmoji(r.reaction);
+          final hasMyReaction = r.userIds.contains(myUserId);
+          return GestureDetector(
+            onTap: () => onToggle(r.reaction),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: hasMyReaction ? const Color(0xFFEFF6FF) : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: hasMyReaction ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0),
+                  width: 0.9,
+                ),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 4, offset: const Offset(0, 1.5)),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(emoji, style: const TextStyle(fontSize: 12)),
+                  if (r.userIds.isNotEmpty) ...[
+                    const SizedBox(width: 3.5),
+                    Text(
+                      '${r.userIds.length}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: hasMyReaction ? const Color(0xFF1D4ED8) : const Color(0xFF475569),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class ChatMessageBody extends StatelessWidget {
+  const ChatMessageBody({super.key, required this.text, required this.isMe, this.mentionNames = const []});
+
+  final String text;
+  final bool isMe;
+
+  /// Tên đầy đủ có thể được `@` (có khoảng trắng): để tô cả "@Nguyễn Đăng Khoa" thay vì chỉ chữ đầu.
+  final List<String> mentionNames;
+
+  @override
+  Widget build(BuildContext context) {
+    final baseStyle = TextStyle(color: isMe ? Colors.white : const Color(0xFF1E293B), fontSize: 13.5, height: 1.35);
+    // Tên dài trước để "@Nguyễn Đăng Khoa" không bị khớp thành "@Nguyễn"; `@all` luôn được tô.
+    final names = <String>{...mentionNames.where((n) => n.trim().isNotEmpty).map((n) => n.trim()), 'all'}.toList()
+      ..sort((a, b) => b.length.compareTo(a.length));
+    final namePattern = names.map(RegExp.escape).join('|');
+    final tokenRegex = RegExp(
+      '(https?://[^\\s<>"\\x27]+|www\\.[^\\s<>"\\x27]+|@(?:$namePattern)(?=\\s|\$|[.,!?;:]))',
+      caseSensitive: false,
+    );
+    final matches = tokenRegex.allMatches(text).toList();
+    if (matches.isEmpty) {
+      return Text(text, style: baseStyle);
+    }
+
+    final spans = <InlineSpan>[];
+    int lastIndex = 0;
+
+    for (final match in matches) {
+      if (match.start > lastIndex) {
+        spans.add(TextSpan(text: text.substring(lastIndex, match.start), style: baseStyle));
+      }
+
+      final token = match.group(0) ?? '';
+      if (token.startsWith('@')) {
+        spans.add(
+          TextSpan(
+            text: token,
+            style: baseStyle.copyWith(
+              color: isMe ? const Color(0xFFBFDBFE) : const Color(0xFF2563EB),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        );
+      } else {
+        final rawUrl = token.startsWith('http') ? token : 'https://$token';
+        spans.add(
+          TextSpan(
+            text: token,
+            style: baseStyle.copyWith(
+              color: isMe ? const Color(0xFFBAE6FD) : const Color(0xFF2563EB),
+              decoration: TextDecoration.underline,
+              decorationColor: isMe ? const Color(0xFFBAE6FD) : const Color(0xFF2563EB),
+              fontWeight: FontWeight.w500,
+            ),
+            recognizer: TapGestureRecognizer()
+              ..onTap = () {
+                final uri = Uri.tryParse(rawUrl);
+                if (uri != null) {
+                  launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+              },
+          ),
+        );
+      }
+
+      lastIndex = match.end;
+    }
+
+    if (lastIndex < text.length) {
+      spans.add(TextSpan(text: text.substring(lastIndex), style: baseStyle));
+    }
+
+    return Text.rich(TextSpan(children: spans));
+  }
+}
+
+void showChatMessageActionSheet(
+  BuildContext context, {
+  required ChatMessage msg,
+  required bool isMe,
+  required String myUserId,
+  required List<ChatPerson> people,
+  required bool canEdit,
+  required bool isPinned,
+  required bool hasMessageReminder,
+  required bool tombstoneOnRecall,
+  required void Function(String reaction) onReact,
+  required VoidCallback onReply,
+  required VoidCallback onCopy,
+  required VoidCallback onTogglePin,
+  required VoidCallback onForward,
+  required VoidCallback onRemind,
+  required VoidCallback onEdit,
+  required VoidCallback onRecall,
+}) {
+  String? myCurrentReaction;
+  for (final r in msg.reactions) {
+    if (r.userIds.contains(myUserId)) {
+      myCurrentReaction = r.reaction;
+      break;
+    }
+  }
+
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (ctx) {
+      return Container(
+        padding: EdgeInsets.only(left: 16, right: 16, top: 10, bottom: MediaQuery.of(ctx).padding.bottom + 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 1. Floating Reaction Bar (iOS/Messenger style)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E293B), // Dark slate pill
+                borderRadius: BorderRadius.circular(36),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 6)),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _ReactionOption(
+                    ctx: ctx,
+                    onReact: onReact,
+                    reactionKey: 'love',
+                    emoji: '❤️',
+                    isSelected: myCurrentReaction == 'love',
+                  ),
+                  _ReactionOption(
+                    ctx: ctx,
+                    onReact: onReact,
+                    reactionKey: 'haha',
+                    emoji: '😆',
+                    isSelected: myCurrentReaction == 'haha',
+                  ),
+                  _ReactionOption(
+                    ctx: ctx,
+                    onReact: onReact,
+                    reactionKey: 'wow',
+                    emoji: '😮',
+                    isSelected: myCurrentReaction == 'wow',
+                  ),
+                  _ReactionOption(
+                    ctx: ctx,
+                    onReact: onReact,
+                    reactionKey: 'sad',
+                    emoji: '😢',
+                    isSelected: myCurrentReaction == 'sad',
+                  ),
+                  _ReactionOption(
+                    ctx: ctx,
+                    onReact: onReact,
+                    reactionKey: 'angry',
+                    emoji: '😡',
+                    isSelected: myCurrentReaction == 'angry',
+                  ),
+                  _ReactionOption(
+                    ctx: ctx,
+                    onReact: onReact,
+                    reactionKey: 'like',
+                    emoji: '👍',
+                    isSelected: myCurrentReaction == 'like',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // 2. Message preview snippet
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 10, offset: const Offset(0, 3)),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isMe ? 'Bạn' : chatSenderName(msg.senderId, people),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
+                      color: isMe ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    msg.body,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, color: Color(0xFF1E293B)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            // 3. Action Menu (Chỉ cho phép sửa nếu là tin của mình và trong vòng 15 phút, đồng bộ 1:1 React)
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 12, offset: const Offset(0, 4)),
+                ],
+              ),
+              child: Column(
+                children: [
+                  _ActionMenuItem(
+                    icon: Icons.reply_rounded,
+                    title: 'Trả lời',
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      onReply();
+                    },
+                  ),
+                  const Divider(height: 1, indent: 48),
+                  _ActionMenuItem(
+                    icon: Icons.copy_rounded,
+                    title: 'Sao chép',
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      onCopy();
+                    },
+                  ),
+                  const Divider(height: 1, indent: 48),
+                  _ActionMenuItem(
+                    icon: isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                    title: isPinned ? 'Bỏ ghim tin' : 'Ghim tin',
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      onTogglePin();
+                    },
+                  ),
+                  const Divider(height: 1, indent: 48),
+                  _ActionMenuItem(
+                    icon: Icons.forward_rounded,
+                    title: 'Chuyển tiếp',
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      onForward();
+                    },
+                  ),
+                  if (hasMessageReminder) ...[
+                    const Divider(height: 1, indent: 48),
+                    _ActionMenuItem(
+                      icon: Icons.alarm_add_rounded,
+                      title: 'Nhắc về tin này',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onRemind();
+                      },
+                    ),
+                  ],
+                  if (canEdit) ...[
+                    const Divider(height: 1, indent: 48),
+                    _ActionMenuItem(
+                      icon: Icons.edit_outlined,
+                      title: 'Chỉnh sửa',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onEdit();
+                      },
+                    ),
+                  ],
+                  if (isMe) ...[
+                    const Divider(height: 1, indent: 48),
+                    _ActionMenuItem(
+                      icon: Icons.delete_outline_rounded,
+                      title: tombstoneOnRecall ? 'Xóa / Thu hồi' : 'Xóa tin nhắn',
+                      color: Colors.redAccent,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onRecall();
+                      },
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _ReactionOption extends StatelessWidget {
+  const _ReactionOption({
+    required this.ctx,
+    required this.onReact,
+    required this.reactionKey,
+    required this.emoji,
+    required this.isSelected,
+  });
+
+  final BuildContext ctx;
+  final void Function(String reaction) onReact;
+  final String reactionKey;
+  final String emoji;
+  final bool isSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.pop(ctx);
+        onReact(reactionKey);
+      },
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 5),
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.white.withValues(alpha: 0.2) : Colors.transparent,
+          shape: BoxShape.circle,
+        ),
+        child: Text(emoji, style: const TextStyle(fontSize: 26)),
+      ),
+    );
+  }
+}
+
+class _ActionMenuItem extends StatelessWidget {
+  const _ActionMenuItem({required this.icon, required this.title, required this.onTap, this.color});
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final itemColor = color ?? const Color(0xFF1E293B);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: itemColor),
+            const SizedBox(width: 14),
+            Text(
+              title,
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: itemColor),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Băng "đang trả lời / đang chỉnh sửa" phía trên ô nhập.
+class ChatComposerBanner extends StatelessWidget {
+  const ChatComposerBanner({
+    super.key,
+    required this.color,
+    required this.accent,
+    required this.icon,
+    required this.title,
+    required this.snippet,
+    required this.snippetColor,
+    required this.onClose,
+  });
+
+  final Color color;
+  final Color accent;
+  final IconData icon;
+  final String title;
+  final String snippet;
+  final Color snippetColor;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      color: color,
+      child: Row(
+        children: [
+          Container(
+            width: 3.5,
+            height: 32,
+            decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(2)),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Icon(icon, size: 14, color: accent),
+                    const SizedBox(width: 4),
+                    Text(
+                      title,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  snippet,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11.5, color: snippetColor),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF94A3B8)),
+            onPressed: onClose,
+          ),
+        ],
+      ),
+    );
+  }
+}

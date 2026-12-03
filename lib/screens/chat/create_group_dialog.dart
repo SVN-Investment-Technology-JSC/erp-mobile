@@ -8,11 +8,10 @@ class CreateGroupDialog extends StatefulWidget {
   final List<ChatPerson> people;
   final void Function(ChatConversation created) onCreated;
 
-  const CreateGroupDialog({
-    super.key,
-    required this.people,
-    required this.onCreated,
-  });
+  /// Thành viên chọn sẵn (vd. "Tạo nhóm mới" từ chat 1-1).
+  final List<String> initialMemberIds;
+
+  const CreateGroupDialog({super.key, required this.people, required this.onCreated, this.initialMemberIds = const []});
 
   @override
   State<CreateGroupDialog> createState() => _CreateGroupDialogState();
@@ -21,9 +20,21 @@ class CreateGroupDialog extends StatefulWidget {
 class _CreateGroupDialogState extends State<CreateGroupDialog> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
-  final Set<String> _selectedUserIds = {};
+  late final Set<String> _selectedUserIds = {...widget.initialMemberIds};
+  List<ChatOrgUnit> _orgUnits = const [];
+  String? _selectedUnitId;
   String _searchQuery = '';
   bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ChatService().getPeopleOrganization().then((units) {
+      if (mounted && units.isNotEmpty) {
+        setState(() => _orgUnits = units);
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -35,23 +46,16 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
   Future<void> _submit() async {
     final title = _titleController.text.trim();
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Vui lòng nhập tên nhóm chat')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Vui lòng nhập tên nhóm chat')));
       return;
     }
     if (_selectedUserIds.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Vui lòng chọn ít nhất 1 thành viên')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Vui lòng chọn ít nhất 1 thành viên')));
       return;
     }
 
     setState(() => _isSubmitting = true);
-    final conv = await ChatService().createGroupChat(
-      title,
-      _selectedUserIds.toList(),
-    );
+    final conv = await ChatService().createGroupChat(title, _selectedUserIds.toList());
     if (mounted) {
       setState(() => _isSubmitting = false);
       if (conv != null) {
@@ -61,9 +65,9 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
         Navigator.of(context).pop();
         widget.onCreated(conv);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Tạo nhóm thất bại. Vui lòng thử lại.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Tạo nhóm thất bại. Vui lòng thử lại.')));
       }
     }
   }
@@ -71,16 +75,21 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
   @override
   Widget build(BuildContext context) {
     final q = _searchQuery.toLowerCase();
-    final filteredPeople = q.isEmpty
-        ? widget.people
-        : widget.people
-            .where((p) =>
-                p.fullName.toLowerCase().contains(q) ||
-                p.email.toLowerCase().contains(q))
-            .toList(growable: false);
+    final selectedUnit = _selectedUnitId == null ? null : _orgUnits.where((u) => u.id == _selectedUnitId).firstOrNull;
+    final unitMemberSet = selectedUnit?.memberIds.map((e) => e.toLowerCase()).toSet();
 
-    final allFilteredSelected = filteredPeople.isNotEmpty &&
-        filteredPeople.every((p) => _selectedUserIds.contains(p.id));
+    final filteredPeople = widget.people
+        .where((p) {
+          if (unitMemberSet != null && !unitMemberSet.contains(p.id.toLowerCase())) {
+            return false;
+          }
+          if (q.isEmpty) return true;
+          return p.fullName.toLowerCase().contains(q) || p.email.toLowerCase().contains(q);
+        })
+        .toList(growable: false);
+
+    final allFilteredSelected =
+        filteredPeople.isNotEmpty && filteredPeople.every((p) => _selectedUserIds.contains(p.id));
 
     return AlertDialog(
       title: const Text('Tạo nhóm chat mới', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
@@ -100,6 +109,37 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
               ),
             ),
             const SizedBox(height: 12),
+            if (_orgUnits.isNotEmpty) ...[
+              SizedBox(
+                height: 32,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: const Text('Tất cả', style: TextStyle(fontSize: 11.5)),
+                        selected: _selectedUnitId == null,
+                        onSelected: (_) => setState(() => _selectedUnitId = null),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                    ..._orgUnits.map(
+                      (u) => Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text(u.name, style: const TextStyle(fontSize: 11.5)),
+                          selected: _selectedUnitId == u.id,
+                          onSelected: (_) => setState(() => _selectedUnitId = u.id),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -138,10 +178,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
             const SizedBox(height: 8),
             Container(
               height: 38,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(10),
-              ),
+              decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
               child: TextField(
                 controller: _searchController,
                 onChanged: (val) => setState(() => _searchQuery = val.trim()),
@@ -219,16 +256,16 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
         ElevatedButton(
           onPressed: _isSubmitting ? null : _submit,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.emerald,
-            foregroundColor: Colors.white,
-          ),
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.emerald, foregroundColor: Colors.white),
           child: _isSubmitting
-              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                )
               : const Text('Tạo nhóm'),
         ),
       ],
     );
   }
 }
-
