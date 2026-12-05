@@ -200,6 +200,7 @@ class NotificationRouter {
           initialRequestId: target.id,
           initialEmployeeName: target.employeeName,
           initialRequestType: HrmRequestType.values.where((t) => t.name == target.requestType).firstOrNull,
+          initialCommentId: target.commentId,
         ));
       case NotificationTargetKind.hrmMyRequest:
         push(MyRequestsScreen(

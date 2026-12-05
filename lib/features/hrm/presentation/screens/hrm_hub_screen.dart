@@ -81,6 +81,9 @@ class HrmHubScreen extends StatefulWidget {
   final String? initialEmployeeName;
   final HrmRequestType? initialRequestType;
 
+  /// `&comment=<id>` của thông báo trao đổi đơn: tô trao đổi đó khi mở chi tiết đơn.
+  final String? initialCommentId;
+
   const HrmHubScreen({
     super.key,
     this.initialTabIndex = 0,
@@ -90,6 +93,7 @@ class HrmHubScreen extends StatefulWidget {
     this.initialSecondmentId,
     this.initialEmployeeName,
     this.initialRequestType,
+    this.initialCommentId,
   });
 
   @override
@@ -1064,6 +1068,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
       initialRequestId: widget.initialRequestId,
       initialEmployeeName: widget.initialEmployeeName,
       initialRequestType: widget.initialRequestType,
+      initialCommentId: widget.initialCommentId,
     );
   }
 

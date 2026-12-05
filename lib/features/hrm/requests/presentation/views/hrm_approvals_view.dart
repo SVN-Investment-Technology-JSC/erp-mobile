@@ -16,6 +16,7 @@ class HrmApprovalsView extends StatefulWidget {
   final String? initialRequestId;
   final String? initialEmployeeName;
   final HrmRequestType? initialRequestType;
+  final String? initialCommentId;
   final DateTime? selectedMonth;
   final bool isMonthLoading;
   final ValueChanged<DateTime>? onMonthChanged;
@@ -31,6 +32,7 @@ class HrmApprovalsView extends StatefulWidget {
     this.initialRequestId,
     this.initialEmployeeName,
     this.initialRequestType,
+    this.initialCommentId,
     this.selectedMonth,
     this.isMonthLoading = false,
     this.onMonthChanged,
@@ -47,10 +49,16 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
 
   bool _hasOpenedInitialRequest = false;
 
+  /// Web `scopeWarning` (`/approval-scope`): người duyệt chưa có cấp dưới do thiếu "Báo cáo cho"/trưởng đơn vị.
+  String _scopeWarning = '';
+
   @override
   void initState() {
     super.initState();
     _checkAndOpenInitialRequest();
+    _hrmService.getApprovalScopeWarning().then((msg) {
+      if (mounted && msg != _scopeWarning) setState(() => _scopeWarning = msg);
+    });
   }
 
   @override
@@ -103,7 +111,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
       _hasOpenedInitialRequest = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          _showRequestDetailModal(target!);
+          _showRequestDetailModal(target!, highlightCommentId: widget.initialCommentId);
         }
       });
     }
@@ -288,7 +296,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
     }
   }
 
-  void _showRequestDetailModal(HrmRequestItem r) {
+  void _showRequestDetailModal(HrmRequestItem r, {String? highlightCommentId}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -296,6 +304,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => HrmRequestDetailBottomSheet(
         request: r,
+        highlightCommentId: highlightCommentId,
         hrmService: _hrmService,
         onRefreshData: _loadAllHrmData,
         formatDate: _formatDate,
@@ -498,6 +507,29 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
               ],
             ),
             const SizedBox(height: 14),
+
+            if (_scopeWarning.isNotEmpty) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFBEB),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFFDE68A)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFFB45309)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(_scopeWarning, style: const TextStyle(fontSize: 12, color: Color(0xFF92400E), height: 1.35)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
 
             // 4 Metric Stat Cards (Web 1:1)
             Row(

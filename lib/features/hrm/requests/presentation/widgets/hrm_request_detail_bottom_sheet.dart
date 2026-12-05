@@ -13,6 +13,9 @@ import '../../../../attendance/data/services/linkable_projects.dart';
 class HrmRequestDetailBottomSheet extends StatefulWidget {
   final HrmRequestItem request;
   final HrmService hrmService;
+
+  /// Trao đổi cần tô (thông báo `&comment=<id>`).
+  final String? highlightCommentId;
   final VoidCallback onRefreshData;
   final String Function(DateTime) formatDate;
   final String Function(DateTime) formatTime;
@@ -22,6 +25,7 @@ class HrmRequestDetailBottomSheet extends StatefulWidget {
   const HrmRequestDetailBottomSheet({
     super.key,
     required this.request,
+    this.highlightCommentId,
     required this.hrmService,
     required this.onRefreshData,
     required this.formatDate,
@@ -750,6 +754,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                 hrmService: widget.hrmService,
                 kind: _request.apiKind,
                 requestId: _request.id,
+                highlightCommentId: widget.highlightCommentId,
                 closedByStatus: false,
                 onSent: _scrollToBottom,
               ),
