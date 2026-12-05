@@ -31,6 +31,7 @@ import '../../../procedure/presentation/screens/procedure_screen.dart';
 import '../../../home/presentation/screens/enterprise_applications_screen.dart';
 import '../../../social/presentation/widgets/components/social_feed_view.dart';
 import '../../../social/presentation/screens/social_post_screen.dart';
+import '../../../social/presentation/screens/social_group_screen.dart';
 import '../../../social/presentation/screens/social_pending_screen.dart';
 import '../../../profile_income/presentation/screens/profile_income_screen.dart';
 import '../../../workspace/presentation/screens/workspace_screen.dart';
@@ -166,8 +167,8 @@ class NotificationRouter {
       case NotificationTargetKind.socialPost:
         push(SocialPostScreen(postId: target.id!, openComments: target.openComments));
       case NotificationTargetKind.socialGroup:
-        // TODO(modules): `view == 'reports'` + `reportId` — màn nhóm chưa có thẻ báo cáo; mở bảng tin của nhóm.
-        push(socialFeed(SocialFeedView(initialGroupId: target.id)));
+        // Màn nhóm có đủ thẻ Bảng tin / Thông báo / Thành viên / Yêu cầu / Báo cáo (`?report=<id>` tô báo cáo).
+        push(SocialGroupScreen(groupId: target.id!, initialSection: socialParseGroupSection(target.view), reportId: target.reportId));
       case NotificationTargetKind.socialPending:
         // `?tab=reports&report=<id>` tô báo cáo, `?tab=rejected` thẻ Bị từ chối (web PendingView).
         push(SocialPendingScreen(initialTab: target.view, reportId: target.reportId));
