@@ -208,6 +208,10 @@ class FinanceVoucherPermissions {
   final bool canReverse;
   final bool canDelete;
   final bool canRetryProcedure;
+
+  /// Người xem có quyền duyệt nhưng chưa "Duyệt ghi sổ" ngay được (thiếu thông tin, không được tự duyệt, qua quy trình...):
+  /// lý do để hiện nút mờ kèm giải thích. null khi duyệt được hoặc không liên quan.
+  final String? approveBlockedReason;
   final FinanceSourcedPermissions sourced;
 
   const FinanceVoucherPermissions({
@@ -219,6 +223,7 @@ class FinanceVoucherPermissions {
     this.canReverse = false,
     this.canDelete = false,
     this.canRetryProcedure = false,
+    this.approveBlockedReason,
     this.sourced = const FinanceSourcedPermissions(),
   });
 
@@ -233,6 +238,7 @@ class FinanceVoucherPermissions {
       canReverse: fBool(j['canReverse']),
       canDelete: fBool(j['canDelete']),
       canRetryProcedure: fBool(j['canRetryProcedure']),
+      approveBlockedReason: fStrOrNull(j['approveBlockedReason']),
       sourced: FinanceSourcedPermissions.fromJson(j['sourced']),
     );
   }
@@ -308,6 +314,9 @@ class FinanceSourceValues {
   }
 }
 
+/// Mã phân hệ nguồn Quy trình (web `FINANCE_SOURCE_MODULE_PROCEDURE`).
+const String kFinanceSourceModuleProcedure = 'procedure-engine';
+
 /// Hồ sơ nguồn đã tạo ra phiếu (chế độ INHERITED).
 /// [status]: OPEN, RETURNED, POSTED, CLOSED, REVERSAL_PENDING, REVERSED.
 /// [lockedFields]: amount, content, counterpartyName, counterpartyAccountNo, counterpartyBank, voucherDate, allocation.
@@ -334,6 +343,9 @@ class FinanceVoucherSource {
   final String? reversalReason;
   final String? reversalError;
 
+  /// Người đề nghị bên phân hệ nguồn (người thu tiền bên CRM); null với nguồn Quy trình.
+  final String? requestedByName;
+
   const FinanceVoucherSource({
     required this.sourceModule,
     this.sourceRef,
@@ -356,6 +368,7 @@ class FinanceVoucherSource {
     this.canActReason,
     this.reversalReason,
     this.reversalError,
+    this.requestedByName,
   });
 
   static FinanceVoucherSource? fromJson(dynamic json) {
@@ -383,8 +396,12 @@ class FinanceVoucherSource {
       canActReason: fStrOrNull(j['canActReason']),
       reversalReason: fStrOrNull(j['reversalReason']),
       reversalError: fStrOrNull(j['reversalError']),
+      requestedByName: fStrOrNull(j['requestedByName']),
     );
   }
+
+  /// Nguồn ngoài Quy trình (CRM...): không có hồ sơ quy trình (web `sourceModule !== 'procedure-engine'`).
+  bool get isExternal => sourceModule.isNotEmpty && sourceModule != kFinanceSourceModuleProcedure;
 
   bool isLocked(String field) => lockedFields.contains(field);
 }
@@ -451,6 +468,12 @@ class FinanceVoucherSummary {
   /// Mã hồ sơ quy trình đã tạo ra phiếu (INHERITED).
   final String? sourceCode;
 
+  /// Phiếu có nguồn ngoài Quy trình (CRM): người đề nghị bên nguồn; "Người lập" là hệ thống.
+  final String? requestedByName;
+
+  /// Trường bắt buộc còn thiếu để duyệt ghi sổ ([kFinanceRequiredFields]); rỗng khi đã đủ hoặc server không tính.
+  final List<String> missingFields;
+
   const FinanceVoucherSummary({
     required this.id,
     required this.kind,
@@ -479,6 +502,8 @@ class FinanceVoucherSummary {
     this.draftCode,
     this.officialCode,
     this.sourceCode,
+    this.requestedByName,
+    this.missingFields = const [],
   });
 
   factory FinanceVoucherSummary.fromJson(Map<String, dynamic> j) => FinanceVoucherSummary(
@@ -509,6 +534,8 @@ class FinanceVoucherSummary {
         draftCode: fStrOrNull(j['draftCode']),
         officialCode: fStrOrNull(j['officialCode']),
         sourceCode: fStrOrNull(j['sourceCode']),
+        requestedByName: fStrOrNull(j['requestedByName']),
+        missingFields: fStrings(j['missingFields']),
       );
 }
 
@@ -589,6 +616,8 @@ class FinanceVoucher extends FinanceVoucherSummary {
           draftCode: s.draftCode,
           officialCode: s.officialCode,
           sourceCode: s.sourceCode,
+          requestedByName: s.requestedByName,
+          missingFields: s.missingFields,
         );
 
   factory FinanceVoucher.fromJson(Map<String, dynamic> j) => FinanceVoucher._(
@@ -705,6 +734,18 @@ class FinanceVoucherList {
   }
 
   bool get hasMore => page * pageSize < total;
+}
+
+/// Kết quả huỷ phiếu (`POST /vouchers/:id/cancel`, web `FinanceCancelVoucherResult`): phiếu chưa ghi sổ bị xoá hẳn
+/// ([deleted] = true); phiếu đã ghi sổ được đảo bút toán rồi ẩn khỏi danh sách.
+class FinanceCancelVoucherResult {
+  final String id;
+  final String code;
+  final bool deleted;
+  const FinanceCancelVoucherResult({required this.id, required this.code, this.deleted = false});
+
+  factory FinanceCancelVoucherResult.fromJson(Map<String, dynamic> j) =>
+      FinanceCancelVoucherResult(id: fStr(j['id']), code: fStr(j['code']), deleted: fBool(j['deleted']));
 }
 
 class FinanceBulkApproveResult {

@@ -4,6 +4,7 @@ import 'screens/finance_account_ledger_screen.dart';
 import 'screens/finance_accounts_screen.dart';
 import 'screens/finance_dashboard_screen.dart';
 import 'screens/finance_reports_screen.dart';
+import 'screens/finance_settings_screen.dart';
 import 'screens/finance_voucher_detail_screen.dart';
 import 'screens/finance_voucher_form_screen.dart';
 import 'screens/finance_voucher_list_screen.dart';
@@ -24,6 +25,7 @@ class FinanceRoutes {
         FinancePage.transfers => const FinanceVoucherListScreen(kind: FinanceVoucherKind.transfer),
         FinancePage.accounts => const FinanceAccountsScreen(),
         FinancePage.reports => const FinanceReportsScreen(),
+        FinancePage.settings => const FinanceSettingsScreen(),
       });
 
   /// Danh sách phiếu; [accountId] = lọc theo tài khoản, toàn bộ thời gian; [initialScope]: mine | to-approve | to-post | awaiting-post; [initialStatus] lọc sẵn.

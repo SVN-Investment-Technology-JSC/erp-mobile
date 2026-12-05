@@ -37,6 +37,50 @@ enum FinanceVoucherStatus {
 
   static FinanceVoucherStatus fromApi(dynamic v) =>
       FinanceVoucherStatus.values.firstWhere((s) => s.api == v?.toString(), orElse: () => FinanceVoucherStatus.draft);
+
+  /// Web `FINANCE_VOUCHER_DISPLAY_STATUSES`: chỉ còn hai trạng thái hiển thị (tab lọc ở danh sách) — Nháp và Đã duyệt.
+  /// Lọc `DRAFT` ở server gồm cả phiếu đang chờ duyệt và bị từ chối.
+  static const List<FinanceVoucherStatus> displayStatuses = [FinanceVoucherStatus.draft, FinanceVoucherStatus.approved];
+
+  /// Web `FINANCE_VOUCHER_DRAFT_LIKE_STATUSES`: chưa ghi sổ và chưa huỷ (hiển thị chung là "Nháp").
+  bool get isDraftLike =>
+      this == FinanceVoucherStatus.draft || this == FinanceVoucherStatus.pending || this == FinanceVoucherStatus.rejected;
+}
+
+/// Web `financeDisplayStatusTotals`: gộp số đếm theo trạng thái nội bộ về hai trạng thái hiển thị.
+Map<FinanceVoucherStatus, int> financeDisplayStatusCounts(Map<FinanceVoucherStatus, int> byStatus) => {
+      FinanceVoucherStatus.draft:
+          FinanceVoucherStatus.values.where((s) => s.isDraftLike).fold<int>(0, (sum, s) => sum + (byStatus[s] ?? 0)),
+      FinanceVoucherStatus.approved: byStatus[FinanceVoucherStatus.approved] ?? 0,
+    };
+
+/// Như [financeDisplayStatusCounts] nhưng cho số tiền.
+Map<FinanceVoucherStatus, double> financeDisplayStatusAmounts(Map<FinanceVoucherStatus, double> byStatus) => {
+      FinanceVoucherStatus.draft:
+          FinanceVoucherStatus.values.where((s) => s.isDraftLike).fold<double>(0, (sum, s) => sum + (byStatus[s] ?? 0)),
+      FinanceVoucherStatus.approved: byStatus[FinanceVoucherStatus.approved] ?? 0,
+    };
+
+/// Trường bắt buộc trước khi duyệt ghi sổ (web `FINANCE_REQUIRED_FIELDS`), theo thứ tự ô trên biểu mẫu.
+const List<String> kFinanceRequiredFields = [
+  'voucherDate',
+  'postingDate',
+  'content',
+  'reason',
+  'account',
+  'counterpartyName',
+  'counterpartyAccountNo',
+  'counterpartyBank',
+  'allocation',
+  'amount',
+];
+
+/// Khoá dịch nhãn trường bắt buộc theo loại phiếu (web `financeRequiredFieldLabel`): phiếu thu dùng nhãn thu, còn lại nhãn chi.
+/// Trường lạ (server mới thêm) → null để nơi gọi hiện mã gốc.
+String? financeRequiredFieldLabelKey(FinanceVoucherKind kind, String field) {
+  if (!kFinanceRequiredFields.contains(field)) return null;
+  final k = kind == FinanceVoucherKind.receipt ? 'receipt' : 'payment';
+  return 'finance.required_field.$k.$field';
 }
 
 enum FinanceAccountType {
@@ -82,11 +126,22 @@ const List<String> kFinanceBanks = [
 class FinanceKindCapability {
   final bool create;
   final bool approve;
-  const FinanceKindCapability({this.create = false, this.approve = false});
+
+  /// Huỷ phiếu đã ghi sổ (đảo bút toán) — quyền `finance.<loại>.reverse`.
+  final bool reverse;
+
+  /// Xoá phiếu chưa ghi sổ — quyền `finance.<loại>.delete`.
+  final bool delete;
+  const FinanceKindCapability({this.create = false, this.approve = false, this.reverse = false, this.delete = false});
 
   factory FinanceKindCapability.fromJson(dynamic json) {
     final m = fMap(json);
-    return FinanceKindCapability(create: fBool(m['create']), approve: fBool(m['approve']));
+    return FinanceKindCapability(
+      create: fBool(m['create']),
+      approve: fBool(m['approve']),
+      reverse: fBool(m['reverse']),
+      delete: fBool(m['delete']),
+    );
   }
 }
 
@@ -100,6 +155,15 @@ class FinanceCapabilities {
   final bool canManageAccounts;
   final bool canReadReports;
   final bool canManageSettings;
+
+  /// Khoá sổ (quyền riêng `finance.books.lock`): mở được trang Tùy chỉnh, chỉ mục "Khoá sổ và duyệt".
+  final bool canLockBooks;
+
+  /// Ghi sổ / trả hồ sơ phiếu có nguồn (tab "Chờ tôi ghi sổ").
+  final bool canProcessVoucherSource;
+
+  /// Nhận xử lý thay phiếu có nguồn khi người khác đang giữ.
+  final bool canTakeOverVoucherSource;
   final bool procedureAvailable;
 
   const FinanceCapabilities({
@@ -111,6 +175,9 @@ class FinanceCapabilities {
     this.canManageAccounts = false,
     this.canReadReports = false,
     this.canManageSettings = false,
+    this.canLockBooks = false,
+    this.canProcessVoucherSource = false,
+    this.canTakeOverVoucherSource = false,
     this.procedureAvailable = false,
   });
 
@@ -123,6 +190,9 @@ class FinanceCapabilities {
         canManageAccounts: fBool(j['canManageAccounts']),
         canReadReports: fBool(j['canReadReports']),
         canManageSettings: fBool(j['canManageSettings']),
+        canLockBooks: fBool(j['canLockBooks']),
+        canProcessVoucherSource: fBool(j['canProcessVoucherSource']),
+        canTakeOverVoucherSource: fBool(j['canTakeOverVoucherSource']),
         procedureAvailable: fBool(j['procedureAvailable']),
       );
 
@@ -136,8 +206,11 @@ class FinanceCapabilities {
   bool get canSeeBalances =>
       canReadAll || canManageAccounts || canReadReports || receipt.approve || payment.approve || transfer.approve;
 
-  /// Mở được danh sách phiếu loại này: lập, duyệt hoặc đọc toàn bộ.
-  bool canOpenKind(FinanceVoucherKind kind) => of(kind).create || of(kind).approve || canReadAll;
+  /// Mở được danh sách phiếu loại này (web `canOpenKind`): lập, duyệt, đảo phiếu đã ghi sổ hoặc đọc toàn bộ.
+  bool canOpenKind(FinanceVoucherKind kind) => of(kind).create || of(kind).approve || of(kind).reverse || canReadAll;
+
+  /// Mở được trang Tùy chỉnh (web `canOpenPage('/settings')`): quản trị cấu hình hoặc khoá sổ.
+  bool get canOpenSettings => canManageSettings || canLockBooks;
 }
 
 /* ---------------------------------- Tài khoản ---------------------------------- */
@@ -152,7 +225,9 @@ class FinanceAccount {
   final String? accountHolder;
   final String? branch;
   final String currency;
-  final double openingBalance;
+
+  /// null khi người xem không được xem số dư (như [balance]); khi đó không gửi lại lúc lưu để không ghi đè.
+  final double? openingBalance;
   final String openingDate;
   final bool allowNegative;
   final bool isActive;
@@ -179,7 +254,7 @@ class FinanceAccount {
     this.accountHolder,
     this.branch,
     this.currency = 'VND',
-    this.openingBalance = 0,
+    this.openingBalance,
     this.openingDate = '',
     this.allowNegative = false,
     this.isActive = true,
@@ -205,7 +280,7 @@ class FinanceAccount {
         accountHolder: fStrOrNull(j['accountHolder']),
         branch: fStrOrNull(j['branch']),
         currency: fStr(j['currency'], 'VND'),
-        openingBalance: fDouble(j['openingBalance']),
+        openingBalance: fDoubleOrNull(j['openingBalance']),
         openingDate: fStr(j['openingDate']),
         allowNegative: fBool(j['allowNegative']),
         isActive: fBool(j['isActive'], true),

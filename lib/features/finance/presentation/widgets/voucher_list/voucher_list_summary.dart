@@ -11,27 +11,22 @@ class VoucherListSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    int c(FinanceVoucherStatus s) => data.statusCounts[s] ?? 0;
-    double a(FinanceVoucherStatus s) => data.statusAmounts[s] ?? 0;
+    // Web: Tổng số phiếu, Đã duyệt, Nháp (gộp nháp + chờ duyệt + bị từ chối theo hai trạng thái hiển thị).
+    final counts = financeDisplayStatusCounts(data.statusCounts);
+    final amounts = financeDisplayStatusAmounts(data.statusAmounts);
     final total = data.statusCounts.values.fold<int>(0, (sum, n) => sum + n);
     String count(int n) => 'finance.voucher_list.count_vouchers'.tr(args: {'count': n});
 
     final tiles = [
-      FinanceStatTile(label: 'finance.voucher_list.summary_total'.tr(), value: count(total)),
       FinanceStatTile(
         label: 'finance.voucher_list.summary_approved'.tr(),
-        value: count(c(FinanceVoucherStatus.approved)),
-        hint: formatFinanceMoney(a(FinanceVoucherStatus.approved)),
-      ),
-      FinanceStatTile(
-        label: 'finance.voucher_list.summary_pending'.tr(),
-        value: count(c(FinanceVoucherStatus.pending)),
-        hint: formatFinanceMoney(a(FinanceVoucherStatus.pending)),
+        value: count(counts[FinanceVoucherStatus.approved] ?? 0),
+        hint: formatFinanceMoney(amounts[FinanceVoucherStatus.approved] ?? 0),
       ),
       FinanceStatTile(
         label: 'finance.voucher_list.summary_open'.tr(),
-        value: count(c(FinanceVoucherStatus.draft) + c(FinanceVoucherStatus.rejected)),
-        hint: formatFinanceMoney(a(FinanceVoucherStatus.draft) + a(FinanceVoucherStatus.rejected)),
+        value: count(counts[FinanceVoucherStatus.draft] ?? 0),
+        hint: formatFinanceMoney(amounts[FinanceVoucherStatus.draft] ?? 0),
       ),
     ];
 
@@ -40,9 +35,9 @@ class VoucherListSummary extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [Expanded(child: tiles[0]), const SizedBox(width: 8), Expanded(child: tiles[1])]),
+          FinanceStatTile(label: 'finance.voucher_list.summary_total'.tr(), value: count(total)),
           const SizedBox(height: 8),
-          Row(children: [Expanded(child: tiles[2]), const SizedBox(width: 8), Expanded(child: tiles[3])]),
+          Row(children: [Expanded(child: tiles[0]), const SizedBox(width: 8), Expanded(child: tiles[1])]),
           const SizedBox(height: 10),
           Row(
             children: [
