@@ -13,6 +13,8 @@ import '../../../chat/presentation/providers/chat_provider.dart';
 import '../../presentation/providers/notification_provider.dart';
 import '../../../chat/data/services/chat_service.dart';
 import 'notification_target.dart';
+import '../../../call/domain/call_launch_inbox.dart';
+import '../../../call/domain/meeting_logic.dart';
 
 // Screens
 import '../../../attendance/presentation/screens/attendance_screen.dart';
@@ -142,7 +144,24 @@ class NotificationRouter {
   }
 
   /// Điều hướng từ Map payload nhận được từ FCM hoặc Local Notifications
+  /// Mã cuộc họp nếu payload là link họp bằng link (`/meet/<mã>` hoặc `https://erp.svndts.com/meet/<mã>`).
+  static String? meetingCodeOf(Map<String, dynamic> data) {
+    for (final key in const ['deepLink', 'deep_link', 'webLink', 'web_link', 'link', 'url']) {
+      final raw = data[key]?.toString().trim() ?? '';
+      if (raw.isEmpty) continue;
+      final code = parseMeetingCode(raw);
+      if (code != null && (raw.startsWith('/') || raw.contains('/meet/') || raw.contains('://meet/'))) return code;
+    }
+    return null;
+  }
+
   static Future<void> navigateFromPayload(BuildContext context, Map<String, dynamic> data) async {
+    // Link họp: vào màn xem trước mic/camera (nếu chưa có bộ điều khiển cuộc gọi thì giữ tới khi có).
+    final meetingCode = meetingCodeOf(data);
+    if (meetingCode != null) {
+      CallLaunchInbox.putMeeting(meetingCode);
+      return;
+    }
     final target = NotificationTargetResolver.resolve(data);
     debugPrint('[NotificationRouter] $target');
 

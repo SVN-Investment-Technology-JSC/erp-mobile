@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../call/domain/meeting_logic.dart';
+import '../../../call/presentation/call_service.dart';
 import '../../data/models/chat_models.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../../../shared/widgets/user_avatar.dart';
@@ -422,6 +426,12 @@ class ChatMessageBody extends StatelessWidget {
             ),
             recognizer: TapGestureRecognizer()
               ..onTap = () {
+                // Link họp bằng link của hệ thống: mở màn xem trước mic/camera ngay trong app.
+                final meetingCode = parseMeetingCode(rawUrl);
+                if (meetingCode != null) {
+                  unawaited(CallService.instance.openMeeting(meetingCode));
+                  return;
+                }
                 final uri = Uri.tryParse(rawUrl);
                 if (uri != null) {
                   launchUrl(uri, mode: LaunchMode.externalApplication);

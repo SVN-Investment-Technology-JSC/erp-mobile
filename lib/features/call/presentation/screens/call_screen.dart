@@ -4,14 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../core/i18n/app_i18n.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
 import '../../domain/call_room.dart';
+import '../../domain/meeting_logic.dart';
 import '../call_service.dart';
 import '../widgets/call_chat_sheet.dart';
 import '../widgets/call_people_sheets.dart';
 import '../widgets/call_tile.dart';
+import '../widgets/meeting_share.dart';
 
 const Color _bg = Color(0xFF0B1220);
 
@@ -269,7 +272,9 @@ class _PreviewViewState extends State<_PreviewView> {
     final prefs = c.prefs;
     final video = intent.media == CallMedia.video;
     final title = CallService.instance.titleFor(c);
-    final heading = intent.isAccept
+    final heading = intent.isMeeting
+        ? 'meeting.preview.heading'.tr(args: {'title': title})
+        : intent.isAccept
         ? 'Cuộc gọi ${intent.media.label} từ ${c.nameOf(intent.call!.initiatorId)}'
         : 'Gọi ${intent.media.label} tới $title';
     return SafeArea(
@@ -369,7 +374,7 @@ class _PreviewViewState extends State<_PreviewView> {
                     ),
                     onPressed: _starting ? null : () => _join(prefs),
                     icon: Icon(video ? Icons.videocam_rounded : Icons.call_rounded),
-                    label: Text(intent.isAccept ? 'Tham gia' : 'Gọi'),
+                    label: Text(intent.isAccept || intent.isMeeting ? 'Tham gia' : 'Gọi'),
                   ),
                 ),
               ],
@@ -463,9 +468,9 @@ class _JoiningView extends StatelessWidget {
               style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
-            Text(controller.isConnectingRemote ? 'Đang kết nối...' : 'Đang vào cuộc gọi...', style: const TextStyle(color: Color(0xFFCBD5E1))),
+            Text(controller.isConnectingRemote ? 'Đang kết nối...' : (controller.isMeeting ? 'meeting.joining'.tr() : 'Đang vào cuộc gọi...'), style: const TextStyle(color: Color(0xFFCBD5E1))),
             const SizedBox(height: 30),
-            _ControlButton(icon: Icons.call_end_rounded, label: 'Rời cuộc gọi', danger: true, onTap: () => unawaited(controller.hangup())),
+            _ControlButton(icon: Icons.call_end_rounded, label: controller.isMeeting ? 'meeting.leave'.tr() : 'Rời cuộc gọi', danger: true, onTap: () => unawaited(controller.hangup())),
           ],
         ),
       ),
@@ -540,8 +545,10 @@ class _InCallViewState extends State<_InCallView> {
   String _status() {
     if (c.connection == CallConnection.reconnecting) return 'Đang nối lại...';
     if (c.connection == CallConnection.connecting) return 'Đang kết nối...';
-    final answered = c.call?.answeredAt != null ? DateTime.tryParse(c.call!.answeredAt!) : null;
-    if (answered == null) return 'Đang gọi...';
+    // Họp: tính giờ từ lúc phòng mở (không có người "bắt máy").
+    final started = c.call?.answeredAt ?? (c.isMeeting ? c.call?.startedAt : null);
+    final answered = started != null ? DateTime.tryParse(started) : null;
+    if (answered == null) return c.isMeeting ? '' : 'Đang gọi...';
     return formatCallDuration(DateTime.now().difference(answered));
   }
 
@@ -599,7 +606,9 @@ class _InCallViewState extends State<_InCallView> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
                       Text(
-                        '${call?.media == CallMedia.video ? 'Video' : 'Thoại'} · ${_status()}${invited > 0 ? ' · đang gọi $invited người' : ''}',
+                        c.isMeeting
+                            ? '${'meeting.label'.tr()} · ${_status()} · ${'meeting.people_count'.tr(args: {'n': c.participants.length})}'
+                            : '${call?.media == CallMedia.video ? 'Video' : 'Thoại'} · ${_status()}${invited > 0 ? ' · đang gọi $invited người' : ''}',
                         style: TextStyle(
                           color: c.connection == CallConnection.reconnecting ? const Color(0xFFFBBF24) : const Color(0xFFCBD5E1),
                           fontSize: 12.5,
@@ -745,10 +754,25 @@ class _InCallViewState extends State<_InCallView> {
             badge: c.unreadChat,
             onTap: () => showCallChatSheet(context, c),
           ),
+          if (c.isMeeting && c.meetingCode != null)
+            _ControlButton(
+              icon: Icons.link_rounded,
+              label: 'meeting.share_link'.tr(),
+              active: true,
+              onTap: () => unawaited(shareMeeting(
+                context,
+                MeetingInfo(
+                  id: c.call?.meetingId ?? c.meetingCode!,
+                  code: c.meetingCode!,
+                  title: c.meetingTitle,
+                  createdBy: '',
+                ),
+              )),
+            ),
           if (c.isHost) _hostMenu(),
           _ControlButton(
             icon: Icons.call_end_rounded,
-            label: 'Rời cuộc gọi',
+            label: c.isMeeting ? 'meeting.leave'.tr() : 'Rời cuộc gọi',
             danger: true,
             onTap: () => unawaited(c.hangup()),
           ),
@@ -770,7 +794,7 @@ class _InCallViewState extends State<_InCallView> {
             context: context,
             builder: (ctx) => AlertDialog(
               title: const Text('Kết thúc cho tất cả?'),
-              content: const Text('Cuộc gọi sẽ kết thúc với mọi người đang tham gia.'),
+              content: Text(c.isMeeting ? 'meeting.end_all_confirm'.tr() : 'Cuộc gọi sẽ kết thúc với mọi người đang tham gia.'),
               actions: [
                 TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
                 FilledButton(
@@ -784,10 +808,11 @@ class _InCallViewState extends State<_InCallView> {
           if (ok == true) await c.endForAll();
         }
       },
-      itemBuilder: (_) => const [
-        PopupMenuItem(value: 'add', child: Text('Mời thêm người vào cuộc gọi')),
-        PopupMenuItem(value: 'people', child: Text('Người tham gia (tắt mic, mời ra, chuyển quyền)')),
-        PopupMenuItem(value: 'end-all', child: Text('Kết thúc cuộc gọi cho tất cả mọi người')),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: 'add', child: Text(c.isMeeting ? 'meeting.host.add'.tr() : 'Mời thêm người vào cuộc gọi')),
+        const PopupMenuItem(value: 'people', child: Text('Người tham gia (tắt mic, mời ra, chuyển quyền)')),
+        PopupMenuItem(
+            value: 'end-all', child: Text(c.isMeeting ? 'meeting.host.end_all'.tr() : 'Kết thúc cuộc gọi cho tất cả mọi người')),
       ],
       child: const _ControlButton(icon: Icons.admin_panel_settings_rounded, label: 'Quyền chủ phòng', active: true),
     );

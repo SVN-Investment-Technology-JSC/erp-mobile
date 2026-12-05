@@ -77,6 +77,9 @@ class CallState {
     this.answeredAt,
     this.endedAt,
     this.endReason,
+    this.meetingId,
+    this.meetingCode,
+    this.meetingTitle,
   });
 
   final String callId;
@@ -98,6 +101,13 @@ class CallState {
 
   /// `hangup`, `cancelled`, `declined`, `timeout`, `busy`, `host_ended`.
   final String? endReason;
+
+  /// Cuộc họp bằng link gắn với phòng này (`meetingId`); `null` với cuộc gọi thường.
+  final String? meetingId;
+  final String? meetingCode;
+  final String? meetingTitle;
+
+  bool get isMeeting => (meetingId ?? '').isNotEmpty;
 
   bool get isEnded => status == 'ended';
 
@@ -132,8 +142,16 @@ class CallState {
       answeredAt: json['answeredAt']?.toString(),
       endedAt: json['endedAt']?.toString(),
       endReason: json['endReason']?.toString(),
+      meetingId: _nonEmpty(json['meetingId']),
+      meetingCode: _nonEmpty(json['meetingCode']),
+      meetingTitle: _nonEmpty(json['meetingTitle']),
     );
   }
+}
+
+String? _nonEmpty(Object? v) {
+  final s = v?.toString().trim() ?? '';
+  return s.isEmpty ? null : s;
 }
 
 /// Cuộc gọi đến (`call.incoming`). `ringOn` (`desktop` | `all`) web dùng để chỉ đổ chuông ở trợ lý máy tính; điện thoại

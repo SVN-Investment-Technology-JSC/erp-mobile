@@ -8,6 +8,7 @@ import 'call_files.dart';
 import 'call_ringing_logic.dart';
 import 'call_models.dart';
 import 'call_room.dart';
+import 'meeting_logic.dart';
 
 /// Bộ điều khiển cuộc gọi — bản Dart của `CallController` (web `call-controller.ts`). Gom trạng thái mời/chuông (máy chủ
 /// qua realtime) và phòng LiveKit (qua [CallRoom]) thành một trạng thái duy nhất cho giao diện. Không phụ thuộc widget nào,
@@ -24,18 +25,31 @@ enum CallLayout { grid, speaker }
 /// Ý định của màn xem trước: gọi đi (`start`) hoặc nhận một cuộc gọi đến (`accept`).
 class CallPreviewIntent {
   const CallPreviewIntent.start({required String this.conversationId, required this.media, required this.title})
-      : call = null;
+      : call = null,
+        meetingCode = null;
+
+  /// Vào họp bằng link: không có hội thoại, không đổ chuông; luôn là phòng video (camera theo lựa chọn ở màn xem trước).
+  const CallPreviewIntent.meeting({required String this.meetingCode, required this.title})
+      : conversationId = null,
+        media = CallMedia.video,
+        call = null;
+
   CallPreviewIntent.accept(CallState this.call)
       : conversationId = call.conversationId,
         media = call.media,
-        title = '';
+        title = '',
+        meetingCode = null;
 
   final String? conversationId;
+
+  /// Mã cuộc họp khi là vào họp bằng link.
+  final String? meetingCode;
   final CallMedia media;
   final String title;
   final CallState? call;
 
   bool get isAccept => call != null;
+  bool get isMeeting => meetingCode != null;
 }
 
 class CallIncomingView {
@@ -201,6 +215,8 @@ class CallController extends ChangeNotifier {
   bool _disposed = false;
   String? _remoteCallId;
   String _remoteCaller = '';
+  String? _meetingCode;
+  String? _meetingTitle;
 
   /// Cuộc đến đã xử lý ở máy này (nhận / từ chối / tắt / kết thúc): danh sách `calls/ringing` đến muộn không được dựng lại hộp.
   final List<String> _resolvedIncoming = [];
@@ -287,6 +303,30 @@ class CallController extends ChangeNotifier {
       _prefs.copyWith(cameraOn: media == CallMedia.video, speakerOn: media == CallMedia.video),
     );
   }
+
+  /// Mở màn xem trước mic/camera để vào họp bằng link [code] (tên [title] chỉ để hiển thị).
+  void beginMeeting(String code, String title) {
+    if (!_enabled) return _fail('Tính năng họp chưa được bật cho công ty của bạn.');
+    if (busy) return _fail('Bạn đang trong một cuộc gọi khác.');
+    _openPreview(
+      CallPreviewIntent.meeting(meetingCode: code, title: title),
+      // Họp: micro theo lần trước, camera theo lần trước, loa ngoài.
+      _prefs.copyWith(speakerOn: true),
+    );
+  }
+
+  /// Đang xem trước / ở trong một cuộc họp bằng link.
+  bool get isMeeting => (_call?.isMeeting ?? false) || (_preview?.isMeeting ?? false);
+
+  /// Tên cuộc họp (máy chủ gửi hoặc tên đã tra lúc mở link).
+  String get meetingTitle {
+    final fromCall = _call?.meetingTitle;
+    if (fromCall != null && fromCall.isNotEmpty) return fromCall;
+    return _preview?.isMeeting == true ? _preview!.title : (_meetingTitle ?? '');
+  }
+
+  /// Mã cuộc họp đang tham gia (để chia sẻ lại link trong cuộc họp).
+  String? get meetingCode => _call?.meetingCode ?? _preview?.meetingCode ?? _meetingCode;
 
   /// Nhận cuộc gọi đến. [withPreview]: qua màn xem trước; không thì vào ngay với mic theo lần trước, camera chỉ khi là
   /// cuộc gọi video VÀ lần trước đang bật.
@@ -439,12 +479,23 @@ class CallController extends ChangeNotifier {
     _error = null;
     _ended = null;
     _emit();
-    final ack = intent.isAccept ? await _api.accept(intent.call!.callId) : await _api.invite(intent.conversationId!, intent.media);
+    if (intent.isMeeting) {
+      _meetingCode = intent.meetingCode;
+      _meetingTitle = intent.title;
+    } else {
+      _meetingCode = null;
+      _meetingTitle = null;
+    }
+    final ack = intent.isMeeting
+        ? await _api.joinMeeting(intent.meetingCode!)
+        : intent.isAccept
+            ? await _api.accept(intent.call!.callId)
+            : await _api.invite(intent.conversationId!, intent.media);
     if (_disposed) return;
     if (!ack.ok) {
       _phase = CallPhase.idle;
       _emit();
-      return _fail(ack.message);
+      return _fail(intent.isMeeting ? meetingErrorText(ack.error, serverMessage: ack.message) : ack.message);
     }
     _clearChat();
     _call = ack.call;
@@ -573,6 +624,16 @@ class CallController extends ChangeNotifier {
   }
 
   void _finish(CallState call) {
+    if (call.isMeeting) {
+      _endLocal(
+        CallEndedView(
+          text: call.endReason == 'host_ended' ? 'Chủ phòng đã kết thúc cuộc họp.' : 'Cuộc họp đã kết thúc.',
+          reason: call.endReason,
+        ),
+        call,
+      );
+      return;
+    }
     final answered = call.answeredAt != null ? DateTime.tryParse(call.answeredAt!) : null;
     final endedAt = call.endedAt != null ? DateTime.tryParse(call.endedAt!) : null;
     final duration = answered != null && endedAt != null ? endedAt.difference(answered) : Duration.zero;

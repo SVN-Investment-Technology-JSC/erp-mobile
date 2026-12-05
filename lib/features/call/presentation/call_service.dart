@@ -13,6 +13,8 @@ import '../../chat/presentation/thread/chat_thread_parts.dart' show chatSenderNa
 import '../../notifications/data/services/push_notification_service.dart';
 import '../data/call_api_client.dart';
 import '../data/call_push_store.dart';
+import '../data/meeting_api_client.dart';
+import '../domain/meeting_api.dart';
 import '../data/livekit_call_room.dart';
 import '../domain/call_controller.dart';
 import '../domain/call_ringing_logic.dart';
@@ -166,6 +168,12 @@ class CallService with WidgetsBindingObserver {
     if (controller.value != c) return;
     unawaited(_promptFullScreenOnce());
     CallLaunchInbox.listen(_onLaunchIntent);
+    CallLaunchInbox.listenMeeting((code) => unawaited(openMeeting(code)));
+    final pendingMeeting = CallLaunchInbox.takeMeeting();
+    if (pendingMeeting != null) {
+      // Link họp bấm lúc app còn tắt / chưa đăng nhập: vào đúng cuộc họp sau khi đăng nhập.
+      unawaited(openMeeting(pendingMeeting));
+    }
     final pending = CallLaunchInbox.take();
     if (pending != null) {
       // Ý định quá cũ (đã hết hạn hơn 10 phút trước): bỏ. Còn lại cứ hỏi máy chủ để báo đúng "đã kết thúc / nhận ở nơi khác".
@@ -266,6 +274,7 @@ class CallService with WidgetsBindingObserver {
 
   void _stop() {
     CallLaunchInbox.listen(null);
+    CallLaunchInbox.listenMeeting(null);
     if (PushNotificationService.callPushForegroundHandler == _onForegroundPush) {
       PushNotificationService.callPushForegroundHandler = null;
     }
@@ -338,6 +347,10 @@ class CallService with WidgetsBindingObserver {
 
   /// Tiêu đề hiện ở màn cuộc gọi: tên hội thoại (gọi đi) hoặc tên người gọi / "Cuộc gọi nhóm".
   String titleFor(CallController c) {
+    if (c.isMeeting) {
+      final t = c.meetingTitle;
+      return t.isNotEmpty ? t : 'Cuộc họp';
+    }
     final preview = c.preview;
     if (preview != null && !preview.isAccept && preview.title.isNotEmpty) return preview.title;
     final call = c.call ?? preview?.call;
@@ -360,6 +373,39 @@ class CallService with WidgetsBindingObserver {
     if (c == null) return;
     _titles[conversation.id] = title;
     c.beginStart(conversation.id, media, title);
+  }
+
+  /// Mở cuộc họp bằng link [code]: tra thông tin (cùng công ty) rồi mở màn xem trước mic/camera. Chưa đăng nhập / chưa có bộ
+  /// điều khiển thì giữ mã trong [CallLaunchInbox] để mở sau khi đăng nhập. Trả `true` nếu đã mở màn xem trước (hoặc quay lại
+  /// đúng cuộc họp đang tham gia); lỗi thì đã báo bằng toast.
+  Future<bool> openMeeting(String code, {String? knownTitle}) async {
+    final c = controller.value;
+    if (c == null) {
+      CallLaunchInbox.putMeeting(code);
+      return false;
+    }
+    if (c.busy) {
+      if (c.isMeeting && (c.meetingCode ?? '').toLowerCase() == code.toLowerCase()) {
+        openCallScreen();
+        return true;
+      }
+      _toast('Bạn đang trong một cuộc gọi khác.', isError: true);
+      return false;
+    }
+    if (!c.enabled) await refreshConfig(force: true);
+    if (controller.value != c) return false;
+    var title = knownTitle ?? '';
+    if (title.isEmpty) {
+      try {
+        title = (await MeetingApiClient().byCode(code)).title;
+      } on MeetingApiException catch (e) {
+        _toast(e.message, isError: true);
+        return false;
+      }
+    }
+    if (controller.value != c || c.busy) return false;
+    c.beginMeeting(code, title);
+    return c.phase == CallPhase.preview;
   }
 
   /// Gọi lại từ lịch sử cuộc gọi: mở màn xem trước tới hội thoại [conversationId]. `false` nếu không gọi được lúc này
@@ -502,6 +548,7 @@ class CallService with WidgetsBindingObserver {
     final waiting = (c.phase == CallPhase.inCall || c.phase == CallPhase.joining) &&
         call != null &&
         call.answeredAt == null &&
+        !call.isMeeting &&
         !call.isEnded &&
         call.initiatorId.toLowerCase() == c.me.toLowerCase();
     if (waiting) {

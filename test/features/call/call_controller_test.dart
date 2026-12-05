@@ -99,6 +99,9 @@ class FakeApi implements CallApi {
 
   @override
   Future<List<CallIncoming>> ringing() async => const [];
+
+  @override
+  Future<CallAck> joinMeeting(String code) async => CallAck.offline;
 }
 
 class FakeRoom implements CallRoom {

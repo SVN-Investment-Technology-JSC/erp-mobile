@@ -29,4 +29,29 @@ class CallLaunchInbox {
   }
 
   static CallLaunchIntent? get pending => _pending;
+
+  /* ------------------------------------------------------------ họp bằng link */
+
+  static String? _pendingMeeting;
+  static void Function(String code)? _meetingListener;
+
+  /// Link `/meet/<mã>` được mở (từ liên kết, tin nhắn chat...): giao ngay nếu đã có người nghe (đã đăng nhập), chưa thì giữ lại.
+  static void putMeeting(String code) {
+    final listener = _meetingListener;
+    if (listener != null) {
+      listener(code);
+    } else {
+      _pendingMeeting = code;
+    }
+  }
+
+  static void listenMeeting(void Function(String code)? listener) => _meetingListener = listener;
+
+  static String? takeMeeting() {
+    final p = _pendingMeeting;
+    _pendingMeeting = null;
+    return p;
+  }
+
+  static String? get pendingMeeting => _pendingMeeting;
 }
