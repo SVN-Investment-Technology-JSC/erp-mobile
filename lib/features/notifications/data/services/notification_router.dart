@@ -54,6 +54,21 @@ class NotificationRouter {
     return match?.group(1);
   }
 
+  /// Id tin cần cuộn tới khi mở chat từ thông báo: `messageId` của push FCM `chat.message`, hoặc `?message=` của link nhắc hẹn
+  /// (`/chat/<id>?message=<tin>`); web bỏ `?message=` khi đổi link nên lấy từ link gốc.
+  static String? extractChatMessageId(Map<String, dynamic> data) {
+    final direct = (data['messageId'] ?? data['message_id'])?.toString().trim() ?? '';
+    if (direct.isNotEmpty) return direct;
+    for (final key in const ['deepLink', 'deep_link', 'link', 'url', 'webLink', 'web_link']) {
+      final raw = data[key]?.toString().trim() ?? '';
+      if (raw.isEmpty || !raw.contains('message=')) continue;
+      final uri = Uri.tryParse(raw.startsWith('/') ? 'https://x.invalid$raw' : raw);
+      final id = uri?.queryParameters['message']?.trim() ?? '';
+      if (id.isNotEmpty) return id;
+    }
+    return null;
+  }
+
   /// Trích xuất conversationId của chat nội bộ lõi (loại trừ `#chat/work/...`).
   static String? extractCoreChatId(String link) {
     if (link.isEmpty || link.contains('#chat/work/')) return null;
@@ -838,6 +853,8 @@ class NotificationRouter {
         }
       } catch (_) {}
     }
+    // Cuộc đã ẩn khỏi danh sách: hỏi riêng cuộc đó để biết loại cuộc / người còn lại / tên nhóm.
+    targetConv ??= await ChatService().getConversation(conversationId);
 
     final fallbackTitle = (data['title'] ?? data['actorName'] ?? data['conversationTitle'] ?? 'Trò chuyện').toString();
     final convToOpen = targetConv ??
@@ -853,6 +870,7 @@ class NotificationRouter {
         builder: (_) => ChatThreadScreen(
           conversation: convToOpen,
           title: convToOpen.title ?? fallbackTitle,
+          initialMessageId: data['type']?.toString() == 'chat.recalled' ? null : extractChatMessageId(data),
         ),
       ),
     );
