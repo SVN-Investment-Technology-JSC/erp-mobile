@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/file_download_helper.dart';
 import '../../../data/datasources/workspace_documents_api.dart';
+import '../../../../chat/data/services/work_attachment_api.dart';
 import '../../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../../../../core/utils/app_toast.dart';
 
@@ -126,6 +127,8 @@ class LinkedDocsUtils {
       context,
       fileName: inferredName,
       url: url,
+      // Office đời cũ (.doc .xls .ppt .pptx .odt .ods .odp .rtf): xem bản PDF máy chủ chuyển (`download?mode=pdf`).
+      officePdfLoader: () => WorkAttachmentApi().ticket(documentId, mode: 'pdf', versionId: versionId),
     );
   }
 }

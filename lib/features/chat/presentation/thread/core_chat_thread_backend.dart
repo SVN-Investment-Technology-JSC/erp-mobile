@@ -109,6 +109,20 @@ class CoreChatThreadBackend extends ChatThreadBackend {
   }
 
   @override
+  Set<String> get pasteImageTypes => const {'image/png', 'image/jpeg', 'image/gif', 'image/webp'};
+
+  @override
+  Future<({ChatAttachment? attachment, String? error})> uploadPasted(List<int> bytes, String mimeType) async {
+    final attachment = await _service.uploadAttachment(
+      conversationId: conversation.id,
+      bytes: bytes,
+      fileName: pastedImageFileName(mimeType),
+      contentType: mimeType,
+    );
+    return (attachment: attachment, error: attachment == null ? 'Không tải được ảnh vừa dán.' : null);
+  }
+
+  @override
   void markRead(String lastMessageId) {
     unawaited(_service.markRead(conversation.id, lastMessageId));
     if (conversation.unreadCount > 0) _chat.decrementUnread(conversation.unreadCount);
@@ -168,6 +182,14 @@ class CoreChatThreadBackend extends ChatThreadBackend {
 
   @override
   Future<String?> attachmentUrl(ChatAttachment attachment) => _service.getAttachmentUrl(attachment.id);
+
+  @override
+  Future<String?> attachmentDownloadUrl(ChatAttachment attachment) =>
+      _service.getAttachmentUrl(attachment.id, download: true);
+
+  @override
+  Future<({String? url, String? error})> attachmentPdfPreview(ChatAttachment attachment) =>
+      _service.getAttachmentPdfPreview(attachment.id);
 }
 
 /// Một số tệp không tải lên được (hiện thông báo kèm số lượng).

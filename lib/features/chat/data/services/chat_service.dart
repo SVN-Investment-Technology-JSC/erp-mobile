@@ -859,6 +859,48 @@ class ChatService {
     return null;
   }
 
+  /// Bản PDF xem trước của tệp Office đời cũ (`.doc .xls .ppt .pptx .odt .ods .odp .rtf`): máy chủ chuyển bằng Gotenberg
+  /// (`GET /attachments/:id/preview` → `{ url, expiresAt, contentType, fileName }`). Lỗi (chưa bật, quá 20 MB, bận...) trả
+  /// đúng câu tiếng Việt của máy chủ để hiện kèm nút Tải về; không bao giờ tự tải xuống.
+  Future<({String? url, String? error})> getAttachmentPdfPreview(String attachmentId) async {
+    try {
+      final res = await _dio.get(
+        '/api/platform/v1/chat/attachments/${Uri.encodeComponent(attachmentId)}/preview',
+        options: Options(
+          validateStatus: (s) => s != null && s < 600,
+          // Chuyển đổi có thể mất tới ~65 giây ở máy chủ.
+          receiveTimeout: const Duration(seconds: 75),
+        ),
+      );
+      final data = res.data;
+      final code = res.statusCode ?? 0;
+      if (code >= 200 && code < 300 && data is Map) {
+        final url = data['url']?.toString() ?? '';
+        if (url.isNotEmpty) return (url: url, error: null);
+      }
+      return (url: null, error: chatServerMessage(data) ?? 'Không chuyển được tệp để xem trước, hãy tải về.');
+    } catch (e) {
+      debugPrint('[ChatService] getAttachmentPdfPreview error: $e');
+      return (url: null, error: 'Không kết nối được máy chủ để xem trước, hãy tải về.');
+    }
+  }
+
+  /// Một cuộc trò chuyện của mình (`GET /conversations/:id`): dùng khi mở từ thông báo mà cuộc chưa có trong danh sách
+  /// (vd. đã ẩn) để có đủ loại cuộc, người còn lại và tên nhóm.
+  Future<ChatConversation?> getConversation(String conversationId) async {
+    try {
+      final res = await _dio.get('/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}');
+      if (res.statusCode == 200 && res.data is Map) {
+        final raw = res.data['conversation'] is Map ? res.data['conversation'] : res.data;
+        final conv = ChatConversation.fromJson(Map<String, dynamic>.from(raw as Map));
+        if (conv.id.isNotEmpty) return conv;
+      }
+    } catch (e) {
+      debugPrint('[ChatService] getConversation error: $e');
+    }
+    return null;
+  }
+
   /// Tải tệp lên theo quy trình 3 bước chuẩn Web:
   /// 1) POST /attachments/uploads -> xin uploadUrl + uploadHeaders
   /// 2) PUT thẳng bytes lên uploadUrl
@@ -937,3 +979,10 @@ class ChatService {
   }
 }
 
+/// Lời nhắn lỗi tiếng Việt của máy chủ (`{ message }` hoặc `{ message: [..] }`).
+String? chatServerMessage(dynamic data) {
+  if (data is! Map) return null;
+  final raw = data['message'];
+  final text = raw is List ? (raw.isEmpty ? '' : raw.first.toString()) : (raw?.toString() ?? '');
+  return text.trim().isEmpty ? null : text.trim();
+}
