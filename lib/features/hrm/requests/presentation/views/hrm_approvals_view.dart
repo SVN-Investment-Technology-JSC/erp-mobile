@@ -215,6 +215,17 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
     );
   }
 
+  /// Web `isMine`: đơn đang chờ và đến lượt người dùng duyệt (đúng quyền, đúng QLTT khi nhân viên đang điều động).
+  bool _isMine(HrmRequestItem r) => r.canCurrentUserApprove(
+        currentUserId: HrmCapabilities.instance.userId,
+        hasApproveAll: HrmCapabilities.instance.can('hrm.request.approve.all'),
+        hasApprove: HrmCapabilities.instance.can('hrm.request.approve'),
+      );
+
+  /// Web `isProcessing`: đơn chưa xong nhưng chưa đến lượt người dùng (bước của người khác, QLTT khác, đang qua quy trình).
+  bool _isProcessing(HrmRequestItem r) =>
+      r.status == HrmRequestStatus.processing || (r.status == HrmRequestStatus.pending && !_isMine(r));
+
   Future<void> _handleBulkApprove() async {
     if (_selectedApprovalIds.isEmpty) return;
     final count = _selectedApprovalIds.length;
@@ -235,14 +246,32 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
     );
 
     if (confirm == true) {
+      // Web `approveSelected`: chỉ duyệt đơn đến lượt mình, lần lượt từng đơn, DỪNG ở đơn lỗi đầu tiên.
       int successCount = 0;
-      final selectedIds = List<String>.from(_selectedApprovalIds);
-      for (final id in selectedIds) {
-        final matched = _requests.where((r) => r.id == id).firstOrNull;
-        final ok = await _hrmService.approveRequest(id, type: matched?.type);
-        if (ok) successCount++;
+      HrmRequestItem? failed;
+      final selected = _requests.where((r) => _selectedApprovalIds.contains(r.id) && _isMine(r)).toList();
+      for (final r in selected) {
+        final ok = await _hrmService.approveRequest(r.id, type: r.type);
+        if (!ok) {
+          failed = r;
+          break;
+        }
+        successCount++;
       }
       if (!mounted) return;
+      if (failed != null) {
+        setState(() => _selectedApprovalIds.clear());
+        await _loadAllHrmData();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('hrm_requests.bulk_stopped'.tr(args: {'success': successCount, 'name': failed.employeeName})),
+            backgroundColor: const Color(0xFFDC2626),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
       setState(() {
         _selectedApprovalIds.clear();
       });
@@ -340,13 +369,8 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
       'hrm.request.approve.all',
     ]);
     final now = DateTime.now();
-    final pendingCount = _requests.where((r) => r.status == HrmRequestStatus.pending).length;
-    final processingCount = _requests.where((r) => r.status == HrmRequestStatus.processing).length;
-    final overdueCount = _requests
-        .where((r) =>
-            r.status == HrmRequestStatus.pending &&
-            now.difference(r.requestDate).inHours >= 48)
-        .length;
+    final pendingCount = _requests.where(_isMine).length;
+    final processingCount = _requests.where(_isProcessing).length;
     final processedThisMonth = _requests.where((r) {
       if (r.status != HrmRequestStatus.approved &&
           r.status != HrmRequestStatus.rejected &&
@@ -363,9 +387,9 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
 
     // 1. Status sub-tab
     if (_approvalTab == 'PENDING') {
-      filteredList = filteredList.where((r) => r.status == HrmRequestStatus.pending).toList();
+      filteredList = filteredList.where(_isMine).toList();
     } else if (_approvalTab == 'PROCESSING') {
-      filteredList = filteredList.where((r) => r.status == HrmRequestStatus.processing).toList();
+      filteredList = filteredList.where(_isProcessing).toList();
     } else if (_approvalTab == 'PROCESSED') {
       filteredList = filteredList.where((r) => r.status != HrmRequestStatus.pending && r.status != HrmRequestStatus.processing).toList();
     }
@@ -504,17 +528,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
             const SizedBox(height: 8),
             Row(
               children: [
-                Expanded(
-                  child: _buildApprovalStatCard(
-                    title: 'hrm_requests.stat_overdue'.tr(),
-                    value: '$overdueCount',
-                    icon: Icons.error_outline_rounded,
-                    bgColor: const Color(0xFFFEF2F2),
-                    borderColor: const Color(0xFFFECACA),
-                    iconColor: const Color(0xFFDC2626),
-                  ),
-                ),
-                const SizedBox(width: 8),
+                // Web 2026-12-01: bỏ thẻ "Quá hạn"; còn "Đã xử lý tháng này".
                 Expanded(
                   child: _buildApprovalStatCard(
                     title: 'hrm_requests.stat_processed_month'.tr(),
@@ -742,7 +756,8 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                 separatorBuilder: (context, index) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
                   final r = filteredList[index];
-                  final isPending = r.status == HrmRequestStatus.pending;
+                  // Chỉ đơn đến lượt mình mới chọn được để duyệt gom (web: chỉ đơn duyệt trực tiếp được duyệt).
+                  final isPending = _isMine(r);
                   final isSelected = _selectedApprovalIds.contains(r.id);
 
                   final String timeStr = r.displayPeriodCompact;

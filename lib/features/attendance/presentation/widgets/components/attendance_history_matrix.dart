@@ -659,7 +659,7 @@ extension _AttendanceHistoryMatrixExt on _AttendanceHistoryViewState {
             Expanded(
               child: _buildWebKpiCard(
                 label: 'attendance.detail.total_actual'.tr(),
-                value: actualWorkDays.toStringAsFixed(1),
+                value: _fmtWorkUnits(actualWorkDays),
                 unit: '/ ${standardDays % 1 == 0 ? standardDays.toInt() : standardDays.toStringAsFixed(1)}',
                 hint: summary?.standardHint ?? 'attendance.detail.standard_hint'.tr(),
                 icon: Icons.calendar_today_rounded,

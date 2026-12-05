@@ -2613,6 +2613,7 @@
   "hrm_requests.breadcrumb_hr": "Nhân sự",
   "hrm_requests.bulk_confirm": "Xác nhận duyệt",
   "hrm_requests.bulk_msg": "Xác nhận phê duyệt đồng loạt {count} đơn từ đã chọn theo thẩm quyền quản lý?",
+  "hrm_requests.bulk_stopped": "Đã duyệt {success} đơn; dừng tại lỗi ở đơn của {name}. Mở đơn đó để xem chi tiết.",
   "hrm_requests.bulk_success": "Đã phê duyệt thành công {success}/{count} đơn từ!",
   "hrm_requests.bulk_title": "Phê duyệt hàng loạt",
   "hrm_requests.comment_hint": "Viết trao đổi... gõ @ để nhắc tên",
