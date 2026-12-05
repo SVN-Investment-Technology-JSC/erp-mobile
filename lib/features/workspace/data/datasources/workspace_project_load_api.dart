@@ -16,6 +16,28 @@ class WorkspaceProjectLoadApi extends WorkspaceApiBase {
         '${WorkspaceApiBase.root}/directory',
         parse: (data) => parseViewerUnitIds(data, userId),
       );
+
+  /// GET /directory: các node cơ cấu của người xem (cho quy trình khởi tạo được).
+  Future<WorkspaceApiResult<Set<String>>> loadViewerOrgNodeIds(String userId) => send(
+        'GET',
+        '${WorkspaceApiBase.root}/directory',
+        parse: (data) => parseViewerOrgNodeIds(data, userId),
+      );
+}
+
+/// `orgNodeIds` (chức danh và đơn vị cha) của người xem trong danh bạ, để đối chiếu phân vai S của module Quy trình.
+Set<String> parseViewerOrgNodeIds(dynamic data, String userId) {
+  final map = data is Map ? (data['data'] is Map ? data['data'] as Map : data) : null;
+  final people = map?['people'];
+  final ids = <String>{};
+  if (people is List) {
+    for (final p in people) {
+      if (p is Map && p['userId']?.toString() == userId && p['orgNodeIds'] is List) {
+        ids.addAll((p['orgNodeIds'] as List).map((e) => e.toString()));
+      }
+    }
+  }
+  return ids;
 }
 
 /// Tách cây cơ cấu và `orgNodeIds` của người xem trong phản hồi danh bạ (hàm thuần để kiểm thử).

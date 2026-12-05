@@ -7,6 +7,7 @@ import 'task_detail_info_tab.dart';
 import 'workspace_dependencies_panel.dart';
 import 'workspace_external_links_panel.dart';
 import 'workspace_linked_documents_panel.dart';
+import 'workspace_procedure_actions.dart';
 import 'workspace_progress_panel.dart';
 import 'workspace_related_objects_panel.dart';
 import '../../../data/datasources/workspace_related_objects_api.dart';
@@ -215,6 +216,14 @@ class ProjectTaskTabs extends StatelessWidget {
               TaskDetailInfoTab(item: t, onReportQuantity: canEditProgress ? onReportQuantity : null),
               // Web `TransportCard`: phương tiện tự sắp xếp của việc; không có thì không hiện gì.
               _TransportSummary(key: ValueKey('transport-${t.id}'), workItemId: t.id),
+              // Web `ProcedureActions`: tạo / thử mở lại / đổi quy trình của công việc.
+              WorkspaceProcedureActions(
+                key: ValueKey('procedure-actions-${t.id}'),
+                item: t,
+                canWrite: canWrite,
+                hasLinks: hasLinks,
+                onChanged: onChanged,
+              ),
               // Web: hồ sơ liên kết và các bước quy trình nằm ngay trong tab Chi tiết, dưới thông tin của việc.
               if (hasLinks) ...[
                 const SizedBox(height: 16),
