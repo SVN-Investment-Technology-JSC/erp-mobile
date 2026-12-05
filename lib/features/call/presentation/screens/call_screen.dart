@@ -455,9 +455,15 @@ class _JoiningView extends StatelessWidget {
           children: [
             const CircularProgressIndicator(color: Colors.white),
             const SizedBox(height: 18),
-            Text(CallService.instance.titleFor(controller), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+            Text(
+              controller.isConnectingRemote
+                  ? (controller.remoteCaller.isNotEmpty ? controller.remoteCaller : 'Cuộc gọi đến')
+                  : CallService.instance.titleFor(controller),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 6),
-            const Text('Đang vào cuộc gọi...', style: TextStyle(color: Color(0xFFCBD5E1))),
+            Text(controller.isConnectingRemote ? 'Đang kết nối...' : 'Đang vào cuộc gọi...', style: const TextStyle(color: Color(0xFFCBD5E1))),
             const SizedBox(height: 30),
             _ControlButton(icon: Icons.call_end_rounded, label: 'Rời cuộc gọi', danger: true, onTap: () => unawaited(controller.hangup())),
           ],

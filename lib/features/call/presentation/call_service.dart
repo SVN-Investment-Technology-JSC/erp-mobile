@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -11,9 +12,15 @@ import '../../chat/presentation/providers/chat_provider.dart';
 import '../../chat/presentation/thread/chat_thread_parts.dart' show chatSenderName;
 import '../../notifications/data/services/push_notification_service.dart';
 import '../data/call_api_client.dart';
+import '../data/call_push_store.dart';
 import '../data/livekit_call_room.dart';
 import '../domain/call_controller.dart';
+import '../domain/call_launch_inbox.dart';
 import '../domain/call_models.dart';
+import '../domain/call_push_coordinator.dart';
+import '../domain/call_push_logic.dart';
+import 'call_native.dart';
+import 'widgets/call_push_guide.dart';
 import 'call_notifications.dart';
 import 'call_ringer.dart';
 import 'screens/call_screen.dart';
@@ -22,7 +29,10 @@ import 'screens/call_screen.dart';
 /// `call.incoming` / `call.state` trên socket realtime dùng chung, đổ chuông (trong app: hộp Nhận/Từ chối + nhạc chuông + rung;
 /// ở nền: thông báo cục bộ có nút Nhận/Từ chối), mở màn cuộc gọi, thu nhỏ thành thanh nổi, giữ socket khi đang gọi.
 ///
-/// Cuộc gọi đến khi app ĐÃ TẮT HẲN chưa có: máy chủ chưa gửi push FCM cho `call.incoming` (xem báo cáo).
+/// Cuộc gọi đến khi app ĐÃ TẮT HẲN / ở nền: máy chủ gửi push FCM data-only `call.incoming`; isolate FCM nền hiện thông báo
+/// toàn màn hình có nút Nhận/Từ chối (xem `call_push_background.dart`). Ở đây lo phần isolate chính: nhận ý định mở từ thông
+/// báo ([CallLaunchInbox]), nhận cuộc gọi chưa có `call.incoming` trên socket ([CallController.beginAcceptRemote]), gói push
+/// khi app đang mở, và chống đổ chuông hai lần giữa socket với push ([CallPushCoordinator]).
 class CallService with WidgetsBindingObserver {
   CallService._();
 
@@ -43,6 +53,14 @@ class CallService with WidgetsBindingObserver {
   VoidCallback? _releaseSocket;
   final CallRinger _ringer = CallRinger();
   final CallNotifications _notifications = CallNotifications();
+  late final CallPushCoordinator _coordinator =
+      CallPushCoordinator(store: SharedPrefsCallPushStore.instance, presenter: CallNotificationPresenter(_notifications));
+  String? _activeMarked;
+  String? _lastLaunchCallId;
+  DateTime? _lastLaunchAt;
+
+  /// Tên người gọi lấy từ gói push (khi danh bạ chat chưa tải xong), theo userId.
+  final Map<String, String> _pushNames = {};
   String? _ringingCallId;
   String? _ongoingCallId;
   bool _ongoingWithMic = false;
@@ -84,6 +102,7 @@ class CallService with WidgetsBindingObserver {
       _lifecycle = WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
     }
     PushNotificationService.localResponseHandler = _onNotificationResponse;
+    PushNotificationService.callPushForegroundHandler = _onForegroundPush;
     final c = CallController(
       me: userId,
       api: CallApiClient(),
@@ -102,6 +121,8 @@ class CallService with WidgetsBindingObserver {
         if (incoming != null) {
           // Điện thoại không phải "web": luôn đổ chuông, kể cả khi máy chủ báo `ringOn: desktop`.
           _chat?.loadPeople();
+          // Ghi nhớ đã xử lý để gói push của cùng cuộc gọi (đến sau) không đổ chuông lần hai.
+          unawaited(_coordinator.markSeen(incoming.call.callId));
           controller.value?.onIncoming(incoming);
         }
       }, onReconnected: () => unawaited(refreshConfig(force: true))))
@@ -110,9 +131,82 @@ class CallService with WidgetsBindingObserver {
         if (state != null) controller.value?.onState(state);
       }));
     unawaited(refreshConfig(force: true));
+    unawaited(_afterStart(c));
+  }
+
+  /// Việc sau khi có bộ điều khiển: dọn cờ cũ, gửi bù từ chối chưa gửi được, mở cuộc gọi từ thông báo đang chờ, nhặt cuộc gọi
+  /// đang đổ chuông do push.
+  Future<void> _afterStart(CallController c) async {
+    try {
+      // Tiến trình mới: không còn cuộc gọi nào đang diễn ra từ lần chạy trước.
+      _activeMarked = null;
+      await _coordinator.setActiveCall(null);
+      await _flushPendingDeclines();
+    } catch (e) {
+      debugPrint('[Call] afterStart failed: $e');
+    }
+    if (controller.value != c) return;
+    unawaited(_promptFullScreenOnce());
+    CallLaunchInbox.listen(_onLaunchIntent);
+    final pending = CallLaunchInbox.take();
+    if (pending != null) {
+      // Ý định quá cũ (đã hết hạn hơn 10 phút trước): bỏ. Còn lại cứ hỏi máy chủ để báo đúng "đã kết thúc / nhận ở nơi khác".
+      if (!pending.isExpired(DateTime.now().subtract(const Duration(minutes: 10)))) _onLaunchIntent(pending);
+    } else {
+      unawaited(_adoptRingingFromPush());
+    }
+  }
+
+  /// Android 14+: nhắc một lần bật "Thông báo toàn màn hình" (sau khi vào app vài giây, không chặn thao tác).
+  Future<void> _promptFullScreenOnce() async {
+    await Future<void>.delayed(const Duration(seconds: 6));
+    final context = _navigatorKey?.currentState?.overlay?.context;
+    if (context == null || !context.mounted || controller.value == null) return;
+    await CallPushGuide.maybePromptFullScreen(context);
+  }
+
+  /// Từ chối bấm ở isolate nền nhưng chưa gửi được (mất mạng / phiên hết hạn): gửi bù nếu cuộc gọi còn hạn.
+  Future<void> _flushPendingDeclines() async {
+    final state = await SharedPrefsCallPushStore.instance.transact((s) => s.prune(DateTime.now()));
+    for (final callId in state.duePendingDeclines(DateTime.now())) {
+      final ack = await CallApiClient().decline(callId);
+      if (ack.ok || ack.error != 'unavailable') {
+        await SharedPrefsCallPushStore.instance.transact((s) => s.removePendingDecline(callId));
+      }
+    }
+  }
+
+  /// Mở app (bấm biểu tượng app, không bấm thông báo) đang lúc thông báo cuộc gọi do push còn đổ chuông: hiện hộp nhận cuộc gọi
+  /// trong app theo trạng thái thật của máy chủ thay vì để thông báo kêu tiếp.
+  Future<void> _adoptRingingFromPush() async {
+    final c = controller.value;
+    if (c == null || c.incoming != null || c.phase != CallPhase.idle) return;
+    final state = await SharedPrefsCallPushStore.instance.transact((s) => s.prune(DateTime.now()));
+    final callId = state.ringingCallId;
+    if (callId == null || !state.isRinging(DateTime.now())) return;
+    final ack = await CallApiClient().heartbeat(callId);
+    final call = ack.call;
+    if (controller.value != c || c.incoming != null || c.phase != CallPhase.idle) return;
+    // Chưa hỏi được máy chủ (socket chưa nối): để nguyên thông báo, không đoán.
+    if (!ack.ok && ack.error == 'unavailable') return;
+    final left = Duration(milliseconds: state.ringingUntilMs - DateTime.now().millisecondsSinceEpoch);
+    if (!ack.ok || call == null || call.isEnded || call.statusOf(c.me) != 'invited' || left <= Duration.zero) {
+      await _coordinator.finishRinging(callId, cancelled: call == null || call.isEnded);
+      return;
+    }
+    c.onIncoming(CallIncoming(call: call, ringTimeout: left));
   }
 
   void _stop() {
+    CallLaunchInbox.listen(null);
+    if (PushNotificationService.callPushForegroundHandler == _onForegroundPush) {
+      PushNotificationService.callPushForegroundHandler = null;
+    }
+    if (_activeMarked != null) {
+      _activeMarked = null;
+      unawaited(_coordinator.setActiveCall(null));
+    }
+
     for (final off in _subscriptions) {
       off();
     }
@@ -148,9 +242,11 @@ class CallService with WidgetsBindingObserver {
   }
 
   String _nameOf(String userId) {
+    final pushed = _pushNames[userId];
     final chat = _chat;
-    if (chat == null) return 'Người dùng';
-    return chatSenderName(userId, chat.people);
+    final name = chat == null ? 'Người dùng' : chatSenderName(userId, chat.people);
+    // Danh bạ chat chưa tải kịp (vừa mở app từ thông báo): dùng tên máy chủ gửi kèm gói push.
+    return name == 'Người dùng' && pushed != null && pushed.isNotEmpty ? pushed : name;
   }
 
   Future<void> _loadPrefs(CallController c) async {
@@ -246,7 +342,20 @@ class CallService with WidgetsBindingObserver {
       _onPhaseChanged(c, previous, phase);
     }
     _syncOngoing(c);
+    _syncActive(c);
     _surfaceMessages(c);
+  }
+
+  /// Ghi cờ "đang trong cuộc gọi" vào bộ nhớ chung để isolate nền bỏ qua cuộc gọi đến thứ hai (bận).
+  void _syncActive(CallController c) {
+    final String? id = (c.phase == CallPhase.idle || c.phase == CallPhase.ended)
+        ? null
+        : (c.call?.callId ?? c.preview?.call?.callId ?? c.remoteCallId ?? 'pending');
+    if (id == _activeMarked) return;
+    _activeMarked = id;
+    unawaited(_coordinator.setActiveCall(id));
+    // Hết cuộc gọi: trả quyền "hiện trên màn hình khoá" (đã bật khi app được mở từ cuộc gọi đến lúc máy khoá).
+    if (id == null) unawaited(CallNative.releaseLockScreen());
   }
 
   void _onPhaseChanged(CallController c, CallPhase previous, CallPhase phase) {
@@ -308,10 +417,12 @@ class CallService with WidgetsBindingObserver {
     final incoming = c.incoming;
     final id = incoming?.call.callId;
     if (id == _ringingCallId) return;
+    final previous = _ringingCallId;
     _ringingCallId = id;
     if (incoming == null) {
       unawaited(_ringer.stop());
       unawaited(_notifications.cancelIncoming());
+      if (previous != null) unawaited(_coordinator.finishRinging(previous));
       return;
     }
     _ring(c, incoming);
@@ -319,18 +430,35 @@ class CallService with WidgetsBindingObserver {
 
   void _ring(CallController c, CallIncomingView incoming) {
     final left = incoming.ringTimeout - DateTime.now().difference(incoming.receivedAt);
+    final callId = incoming.call.callId;
     if (_lifecycle == AppLifecycleState.resumed) {
       unawaited(_notifications.cancelIncoming());
+      unawaited(_coordinator.finishRinging(callId));
       unawaited(_ringer.start());
     } else {
       unawaited(_ringer.stop());
-      unawaited(_notifications.showIncoming(
-        callId: incoming.call.callId,
-        caller: c.nameOf(incoming.call.initiatorId),
-        video: incoming.call.media == CallMedia.video,
-        ringFor: left.isNegative ? Duration.zero : left,
-      ));
+      unawaited(_showNotificationOnce(c, incoming, left.isNegative ? Duration.zero : left));
     }
+  }
+
+  /// Hiện thông báo cuộc gọi đến (app ở nền) trừ khi push FCM đã hiện thông báo của cuộc này (tránh chuông lặp hai lần).
+  Future<void> _showNotificationOnce(CallController c, CallIncomingView incoming, Duration left) async {
+    final callId = incoming.call.callId;
+    final show = await _coordinator.claimNotification(CallPushIncomingLite(callId: callId, ringFor: left));
+    if (!show) return;
+    // Trong lúc chờ, cuộc gọi có thể đã hết / app đã quay lại phía trước.
+    if (controller.value != c || c.incoming?.call.callId != callId || _lifecycle == AppLifecycleState.resumed) {
+      await _coordinator.finishRinging(callId);
+      return;
+    }
+    await _notifications.showIncoming(
+      callId: callId,
+      caller: c.nameOf(incoming.call.initiatorId),
+      video: incoming.call.media == CallMedia.video,
+      ringFor: left,
+      conversationId: incoming.call.conversationId,
+      expiresAt: incoming.receivedAt.add(incoming.ringTimeout),
+    );
   }
 
   void _surfaceMessages(CallController c) {
@@ -357,19 +485,113 @@ class CallService with WidgetsBindingObserver {
   bool _onNotificationResponse(NotificationResponse response) {
     final parsed = CallNotifications.parsePayload(response.payload);
     if (parsed == null) return false;
-    final c = controller.value;
-    if (c == null) return true;
+    if (controller.value == null) return true;
     if (parsed.kind == 'incoming') {
-      final ringing = c.incoming?.call.callId == parsed.callId;
-      if (ringing && response.actionId == CallNotifications.actionAccept) {
-        unawaited(c.beginAccept());
-      } else if (ringing && response.actionId == CallNotifications.actionDecline) {
-        unawaited(c.decline());
-      }
-      // Bấm vào thân thông báo: app mở lên, hộp Nhận/Từ chối đang hiện sẵn.
+      final intent = CallLaunchIntent.fromNotification(response.payload, response.actionId);
+      if (intent != null) _onLaunchIntent(intent);
     } else if (parsed.kind == 'ongoing') {
       openCallScreen();
     }
+    return true;
+  }
+
+  /// Người dùng bấm thông báo cuộc gọi đến (Nhận / thân thông báo / màn toàn màn hình tự mở app).
+  /// Nhận: vào ngay theo lựa chọn mic/camera đã nhớ. Thân thông báo: màn xem trước rồi nhận. Cả hai đợi socket nối (tối đa
+  /// ~10 giây, "Đang kết nối...") trước khi hỏi máy chủ.
+  void _onLaunchIntent(CallLaunchIntent intent) {
+    final c = controller.value;
+    if (c == null) return;
+    // Cùng một cú bấm có thể tới hai đường (phản hồi thông báo + chi tiết khởi chạy): chỉ xử lý một lần.
+    final now = DateTime.now();
+    if (_lastLaunchCallId == intent.callId && _lastLaunchAt != null && now.difference(_lastLaunchAt!) < const Duration(seconds: 20)) {
+      return;
+    }
+    _lastLaunchCallId = intent.callId;
+    _lastLaunchAt = now;
+    unawaited(_notifications.cancelIncoming());
+    unawaited(_coordinator.finishRinging(intent.callId));
+    switch (intent.action) {
+      case CallNotificationAction.accept:
+        unawaited(c.beginAcceptRemote(intent.callId, withPreview: false, callerName: intent.caller));
+      case CallNotificationAction.open:
+        unawaited(c.beginAcceptRemote(intent.callId, withPreview: true, callerName: intent.caller));
+      case CallNotificationAction.decline:
+        unawaited(_declineRemote(c, intent.callId));
+    }
+  }
+
+  Future<void> _declineRemote(CallController c, String callId) async {
+    if (c.incoming?.call.callId == callId) {
+      await c.decline();
+    } else {
+      await CallApiClient().decline(callId);
+    }
+  }
+
+  /// Gói FCM cuộc gọi đến khi app đang MỞ: socket thường đã báo `call.incoming` (bỏ qua nếu trùng); socket chậm/mất thì
+  /// dựng hộp nhận cuộc gọi từ gói push rồi lấy trạng thái thật từ máy chủ.
+  Future<void> _onForegroundPush(Map<String, dynamic> data, DateTime? sentAt) async {
+    final c = controller.value;
+    if (c == null) return;
+    switch (classifyCallPush(data)) {
+      case CallPushKind.incoming:
+        final push = CallPushIncoming.tryParse(data, sentAt: sentAt);
+        final now = DateTime.now();
+        if (push == null || c.incoming != null || c.phase != CallPhase.idle) return;
+        final state = await SharedPrefsCallPushStore.instance.transact((s) => s.prune(now));
+        if (decideIncoming(push, state, now) != CallPushVerdict.ring || controller.value != c || c.incoming != null) return;
+        await _coordinator.markSeen(push.callId);
+        if (push.fromUserId.isNotEmpty && push.fromName.isNotEmpty) _pushNames[push.fromUserId] = push.fromName;
+        _chat?.loadPeople();
+        c.onIncoming(CallIncoming(
+          call: CallState(
+            callId: push.callId,
+            conversationId: push.conversationId,
+            media: push.media,
+            initiatorId: push.fromUserId,
+            hostId: push.fromUserId,
+            mode: 'pair',
+            status: 'ringing',
+            participants: [
+              CallParticipant(userId: push.fromUserId, status: 'joined'),
+              CallParticipant(userId: c.me, status: 'invited'),
+            ],
+            maxParticipants: kCallDefaultMaxParticipants,
+            startedAt: now.toUtc().toIso8601String(),
+          ),
+          ringTimeout: push.ringFor(now),
+        ));
+        // Trạng thái thật (đủ người, có thể đã được nhận ở nơi khác) thay bản dựng từ gói push.
+        unawaited(CallApiClient().heartbeat(push.callId).then((ack) {
+          final call = ack.call;
+          if (ack.ok && call != null && controller.value == c) c.onState(call);
+        }));
+      case CallPushKind.cancelled:
+        final cancel = CallPushCancel.tryParse(data);
+        if (cancel == null) return;
+        c.dismissIncoming(cancel.callId);
+        await _coordinator.finishRinging(cancel.callId, cancelled: true);
+      case CallPushKind.other:
+        return;
+    }
+  }
+
+  /// Nhận push/thông báo cuộc gọi do người dùng bấm từ thông báo của hệ điều hành (iOS alert thường, Android do FCM tự hiện):
+  /// đẩy vào hộp thư để mở màn nhận cuộc gọi. `true` nếu gói là gói cuộc gọi (đã xử lý, không đi tiếp vào router thông báo chung).
+  bool handleNotificationTap(Map<String, dynamic> data, {DateTime? sentAt}) {
+    CallLaunchIntent? intent;
+    if (data['type']?.toString() == CallNotificationPayload.type) {
+      intent = CallLaunchIntent.fromNotification(jsonEncode(data), data['actionId']?.toString());
+    } else if (classifyCallPush(data) == CallPushKind.incoming) {
+      intent = CallLaunchIntent.fromPushData(data, sentAt: sentAt) ??
+          (data['callId']?.toString().isNotEmpty == true
+              ? CallLaunchIntent(callId: data['callId'].toString(), action: CallNotificationAction.open, caller: data['fromName']?.toString() ?? '')
+              : null);
+    } else if (classifyCallPush(data) == CallPushKind.cancelled) {
+      return true;
+    }
+    if (intent == null) return false;
+    CallLaunchInbox.put(intent);
     return true;
   }
 
@@ -381,6 +603,8 @@ class CallService with WidgetsBindingObserver {
     final incoming = c.incoming;
     if (incoming != null && (state == AppLifecycleState.resumed || state == AppLifecycleState.paused)) {
       _ring(c, incoming);
+    } else if (incoming == null && state == AppLifecycleState.resumed && c.phase == CallPhase.idle) {
+      unawaited(_adoptRingingFromPush());
     }
     if (state == AppLifecycleState.resumed) _syncOngoing(c);
   }

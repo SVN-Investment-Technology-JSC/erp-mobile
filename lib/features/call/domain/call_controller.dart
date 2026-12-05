@@ -111,12 +111,18 @@ class CallTimings {
     this.heartbeat = kCallHeartbeatInterval,
     this.notice = const Duration(seconds: 8),
     this.rejoinDelays = const [Duration(milliseconds: 1500), Duration(seconds: 4), Duration(seconds: 9)],
+    this.remoteConnectWait = const Duration(seconds: 10),
+    this.remoteRetryDelay = const Duration(milliseconds: 400),
   });
 
   final Duration incomingGrace;
   final Duration heartbeat;
   final Duration notice;
   final List<Duration> rejoinDelays;
+
+  /// Nhận cuộc gọi từ thông báo (app vừa mở, socket chưa nối): chờ socket nối tối đa chừng này rồi mới báo lỗi mạng.
+  final Duration remoteConnectWait;
+  final Duration remoteRetryDelay;
 }
 
 /// Lời nhắn khi mic/camera lỗi (quyền bị từ chối, thiết bị bận...).
@@ -192,6 +198,8 @@ class CallController extends ChangeNotifier {
   CallJoinMedia? _joinChoice;
   bool _rejoining = false;
   bool _disposed = false;
+  String? _remoteCallId;
+  String _remoteCaller = '';
 
   bool get enabled => _enabled;
   int get maxParticipants => _maxParticipants;
@@ -214,6 +222,11 @@ class CallController extends ChangeNotifier {
   Map<String, CallChatFileState> get chatFiles => _chatFiles;
   int get unreadChat => _unreadChat;
   bool get isHost => _isHost;
+
+  /// Đang nhận một cuộc gọi từ thông báo và chờ socket nối / máy chủ xác nhận (màn "Đang kết nối...").
+  bool get isConnectingRemote => _remoteCallId != null && _phase == CallPhase.joining && _call == null;
+  String? get remoteCallId => _remoteCallId;
+  String get remoteCaller => _remoteCaller;
   String nameOf(String userId) => _nameOf(userId);
 
   /// Đang bận (đang xem trước / đang gọi / đang đổ chuông): khoá nút gọi.
@@ -278,6 +291,91 @@ class CallController extends ChangeNotifier {
       _prefs.copyWith(cameraOn: video && _prefs.cameraOn, speakerOn: video),
       forced: CallPreviewIntent.accept(incoming.call),
     );
+  }
+
+  /// Nhận cuộc gọi từ **thông báo** (bấm Nhận / bấm thân thông báo, kể cả khi app vừa được mở từ trạng thái tắt hẳn nên chưa
+  /// có `call.incoming` trên socket). Hiện "Đang kết nối...", hỏi máy chủ trạng thái cuộc gọi bằng nhịp tim (trả cả cho người
+  /// đang được mời) và chờ socket nối tối đa [CallTimings.remoteConnectWait]; rồi vào xem trước ([withPreview]) hoặc nhận
+  /// ngay theo lựa chọn mic/camera đã nhớ. Cuộc gọi đã hết hạn / đã nhận ở nơi khác thì báo bằng câu rõ ràng; chưa nối kịp
+  /// mạng thì báo lỗi mạng, KHÔNG báo "đã kết thúc".
+  Future<void> beginAcceptRemote(String callId, {bool withPreview = true, String callerName = ''}) async {
+    if (callId.isEmpty || _disposed) return;
+    final incoming = _incoming;
+    if (incoming != null) {
+      // Socket đã báo cuộc gọi này: dùng luôn hộp đang hiện.
+      if (incoming.call.callId == callId && _phase == CallPhase.idle) await beginAccept(withPreview: withPreview);
+      return;
+    }
+    if (_phase != CallPhase.idle) return;
+    _phase = CallPhase.joining;
+    _remoteCallId = callId;
+    _remoteCaller = callerName;
+    _call = null;
+    _error = null;
+    _ended = null;
+    _emit();
+    final ack = await _heartbeatWhenConnected(callId);
+    if (_disposed || _remoteCallId != callId || _phase != CallPhase.joining || _call != null) return;
+    _remoteCallId = null;
+    if (!ack.ok && ack.error == 'unavailable') {
+      _showRemoteEnded(ack.message);
+      return;
+    }
+    final call = ack.ok ? ack.call : null;
+    final mine = call?.statusOf(me);
+    if (call == null || call.isEnded || mine != 'invited') {
+      _showRemoteEnded(_remoteUnavailableText(ack, call, mine));
+      return;
+    }
+    final video = call.media == CallMedia.video;
+    final prefs = _prefs.copyWith(cameraOn: video && _prefs.cameraOn, speakerOn: video);
+    if (withPreview) {
+      _openPreview(CallPreviewIntent.accept(call), prefs);
+      return;
+    }
+    await confirmPreview(prefs, forced: CallPreviewIntent.accept(call));
+  }
+
+  /// Chờ socket nối (vừa mở app): nhịp tim trả "chưa kết nối" thì thử lại, tối đa [CallTimings.remoteConnectWait].
+  Future<CallAck> _heartbeatWhenConnected(String callId) async {
+    final clock = Stopwatch()..start();
+    var ack = await _api.heartbeat(callId);
+    while (!_disposed &&
+        _remoteCallId == callId &&
+        !ack.ok &&
+        ack.error == 'unavailable' &&
+        clock.elapsed < _timings.remoteConnectWait) {
+      await Future<void>.delayed(_timings.remoteRetryDelay);
+      ack = await _api.heartbeat(callId);
+    }
+    return ack;
+  }
+
+  String _remoteUnavailableText(CallAck ack, CallState? call, String? mine) {
+    if (!ack.ok && ack.error == 'forbidden') return 'Bạn không thuộc cuộc gọi này.';
+    if (call != null && !call.isEnded) {
+      if (mine == 'joined') return 'Cuộc gọi này đã được nhận ở một thiết bị khác của bạn.';
+      return 'Bạn đã từ chối hoặc bỏ lỡ cuộc gọi này.';
+    }
+    return 'Cuộc gọi đã kết thúc: người gọi đã huỷ, hết giờ chuông hoặc đã được nhận ở nơi khác.';
+  }
+
+  void _showRemoteEnded(String text) {
+    _phase = CallPhase.ended;
+    _ended = CallEndedView(text: text, reason: 'hangup');
+    _call = null;
+    _connection = CallConnection.disconnected;
+    _emit();
+  }
+
+  /// Bỏ cuộc nhận từ thông báo khi còn đang kết nối: coi như từ chối.
+  void _cancelRemoteAccept() {
+    final callId = _remoteCallId;
+    if (callId == null) return;
+    _remoteCallId = null;
+    _phase = CallPhase.idle;
+    _emit();
+    unawaited(_api.decline(callId));
   }
 
   /// Tắt chuông ở máy này mà không báo máy chủ.
@@ -499,6 +597,7 @@ class CallController extends ChangeNotifier {
 
   /// Rời cuộc gọi (khi chưa ai nhận thì là "huỷ").
   Future<void> hangup() async {
+    if (_call == null && isConnectingRemote) return _cancelRemoteAccept();
     final call = _call;
     if (call == null) return;
     if (_phase == CallPhase.joining) {

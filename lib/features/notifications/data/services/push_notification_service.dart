@@ -11,9 +11,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../firebase_options.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/network/api_client_helper.dart';
+import '../../../call/data/call_push_background.dart';
+import '../../../call/domain/call_launch_inbox.dart';
+import '../../../call/domain/call_push_logic.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  // Cuộc gọi đến / huỷ cuộc gọi (data-only, ưu tiên cao): hiện hoặc tắt thông báo cuộc gọi ngay, không chờ khởi tạo Firebase.
+  try {
+    if (await handleCallPushInBackground(message)) return;
+  } catch (e) {
+    debugPrint('[PushNotificationService] Call push background error: $e');
+  }
   try {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
     debugPrint('[PushNotificationService] Handling background message: ${message.messageId}');
@@ -59,6 +68,10 @@ class PushNotificationService {
   /// Bộ xử lý riêng cho thông báo cục bộ (vd. cuộc gọi đến: nút Nhận/Từ chối). Trả `true` nếu đã xử lý xong,
   /// khi đó thông báo không đi tiếp vào bộ điều hướng thông báo chung.
   static bool Function(NotificationResponse response)? localResponseHandler;
+
+  /// Gói FCM `call.incoming` / `call.cancelled` đến khi app đang MỞ (foreground). Do `CallService` đặt khi đã đăng nhập.
+  /// Không đặt (chưa đăng nhập) thì bỏ qua gói, không hiện thông báo chung.
+  static Future<void> Function(Map<String, dynamic> data, DateTime? sentAt)? callPushForegroundHandler;
 
   /// Callback when a foreground push indicates notification bell items were withdrawn/updated
   void Function()? onNotificationListInvalidated;
@@ -161,6 +174,12 @@ class PushNotificationService {
         settings: initSettings,
         onDidReceiveNotificationResponse: (response) {
           if (localResponseHandler?.call(response) ?? false) return;
+          // Thông báo cuộc gọi bấm khi chưa có bộ điều khiển cuộc gọi (chưa đăng nhập xong): giữ ý định, CallService mở sau.
+          final callIntent = CallLaunchIntent.fromNotification(response.payload, response.actionId);
+          if (callIntent != null) {
+            CallLaunchInbox.put(callIntent);
+            return;
+          }
           final payload = response.payload;
           if (payload != null && payload.isNotEmpty) {
             try {
@@ -173,6 +192,8 @@ class PushNotificationService {
             _handleNotificationPayload({'payload': payload});
           }
         },
+        // Nút không mở app của thông báo cuộc gọi (Từ chối): chạy ở isolate nền, kể cả khi app đã tắt.
+        onDidReceiveBackgroundNotificationResponse: callNotificationBackgroundResponse,
       );
 
       // App đang tắt mà người dùng bấm thông báo cục bộ (hiện lúc app còn mở): plugin không gọi
@@ -181,8 +202,14 @@ class PushNotificationService {
         final launch = await _localNotifications.getNotificationAppLaunchDetails();
         final launchPayload = launch?.notificationResponse?.payload;
         if (launch?.didNotificationLaunchApp == true && launchPayload != null && launchPayload.isNotEmpty) {
-          final dynamic decoded = jsonDecode(launchPayload);
-          if (decoded is Map) _handleNotificationPayload(Map<String, dynamic>.from(decoded));
+          // Thông báo cuộc gọi đến (bấm Nhận, bấm thân, hoặc màn toàn màn hình tự mở app): mở màn nhận cuộc gọi sau đăng nhập.
+          final callIntent = CallLaunchIntent.fromNotification(launchPayload, launch?.notificationResponse?.actionId);
+          if (callIntent != null) {
+            CallLaunchInbox.put(callIntent);
+          } else {
+            final dynamic decoded = jsonDecode(launchPayload);
+            if (decoded is Map) _handleNotificationPayload(Map<String, dynamic>.from(decoded));
+          }
         }
       } catch (e) {
         debugPrint('[PushNotificationService] Launch details error: $e');
@@ -370,6 +397,15 @@ class PushNotificationService {
     // 1. Foreground message: Show local notification or cancel recalled/deleted message notification
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
       debugPrint('[PushNotificationService] Foreground message received: ${message.messageId}');
+      if (classifyCallPush(Map<String, dynamic>.from(message.data)) != CallPushKind.other) {
+        // Cuộc gọi: do CallService xử lý (chống trùng với socket), không qua thông báo chung bên dưới.
+        try {
+          await callPushForegroundHandler?.call(Map<String, dynamic>.from(message.data), message.sentTime);
+        } catch (e) {
+          debugPrint('[PushNotificationService] Call push foreground error: $e');
+        }
+        return;
+      }
       final dataType = (message.data['type'] ?? message.data['eventType'] ?? '').toString();
       final action = (message.data['action'] ?? '').toString().toLowerCase();
       final chatMessageId =

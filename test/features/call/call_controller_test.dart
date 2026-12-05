@@ -43,6 +43,8 @@ class FakeApi implements CallApi {
   CallAck Function()? inviteAck;
   CallAck Function()? acceptAck;
   CallAck endAck = CallAck.ok(state(status: 'ended', endReason: 'hangup'));
+  CallAck Function(int attempt)? heartbeatAck;
+  int heartbeats = 0;
 
   @override
   Future<CallAck> invite(String conversationId, CallMedia media) async {
@@ -81,7 +83,10 @@ class FakeApi implements CallApi {
   }
 
   @override
-  Future<CallAck> heartbeat(String callId) async => CallAck.ok(state());
+  Future<CallAck> heartbeat(String callId) async {
+    heartbeats++;
+    return heartbeatAck?.call(heartbeats) ?? CallAck.ok(state());
+  }
 
   @override
   Future<CallTokenResponse> token(String callId) async {
@@ -332,6 +337,127 @@ void main() {
       await h.startCall();
       h.controller.onIncoming(CallIncoming(call: state(callId: 'c2', status: 'ringing', initiator: carol), ringTimeout: kCallRingTimeout));
       expect(h.controller.incoming, isNull);
+    });
+  });
+
+  group('nhận cuộc gọi từ thông báo (app vừa mở, chưa có call.incoming)', () {
+    const fast = CallTimings(
+      heartbeat: Duration(hours: 1),
+      remoteConnectWait: Duration(milliseconds: 300),
+      remoteRetryDelay: Duration(milliseconds: 10),
+    );
+    CallState invited({String status = 'ringing', Map<String, String>? people, String? endReason, CallMedia media = CallMedia.audio}) =>
+        state(status: status, initiator: bob, people: people ?? {bob: 'joined', me: 'invited'}, endReason: endReason, media: media);
+
+    test('bấm Nhận: hiện "đang kết nối", chờ socket nối rồi nhận ngay không qua xem trước', () async {
+      final h = Harness(timings: fast);
+      h.api.heartbeatAck = (n) => n < 3 ? CallAck.offline : CallAck.ok(invited());
+      final done = h.controller.beginAcceptRemote('c1', withPreview: false, callerName: 'Bob');
+      expect(h.controller.phase, CallPhase.joining);
+      expect(h.controller.isConnectingRemote, isTrue);
+      expect(h.controller.remoteCaller, 'Bob');
+      await done;
+      expect(h.api.heartbeats, 3, reason: 'thử lại tới khi socket nối');
+      expect(h.api.calls, ['accept:c1', 'token:c1']);
+      expect(h.controller.phase, CallPhase.inCall);
+      expect(h.controller.isConnectingRemote, isFalse);
+      expect(h.controller.error, isNull);
+    });
+
+    test('bấm thân thông báo: vào màn xem trước nhận cuộc gọi, chưa nhận', () async {
+      final h = Harness(timings: fast);
+      h.api.heartbeatAck = (_) => CallAck.ok(invited(media: CallMedia.video));
+      await h.controller.beginAcceptRemote('c1', withPreview: true);
+      expect(h.controller.phase, CallPhase.preview);
+      expect(h.controller.preview!.isAccept, isTrue);
+      expect(h.api.calls, isEmpty);
+      await h.controller.confirmPreview(h.controller.prefs);
+      expect(h.api.calls, ['accept:c1', 'token:c1']);
+      expect(h.controller.phase, CallPhase.inCall);
+    });
+
+    test('socket chưa nối kịp trong thời gian chờ: báo lỗi mạng, KHÔNG báo "đã kết thúc"', () async {
+      final h = Harness(timings: fast);
+      h.api.heartbeatAck = (_) => CallAck.offline;
+      await h.controller.beginAcceptRemote('c1', withPreview: false);
+      expect(h.controller.phase, CallPhase.ended);
+      expect(h.controller.ended!.text, CallAck.offline.message);
+      expect(h.controller.ended!.text, isNot(contains('kết thúc')));
+      expect(h.api.calls, isEmpty);
+    });
+
+    test('cuộc gọi đã kết thúc / người gọi đã huỷ: báo rõ', () async {
+      final h = Harness(timings: fast);
+      h.api.heartbeatAck = (_) => CallAck.ok(invited(status: 'ended', endReason: 'cancelled'));
+      await h.controller.beginAcceptRemote('c1');
+      expect(h.controller.phase, CallPhase.ended);
+      expect(h.controller.ended!.text, contains('đã kết thúc'));
+      expect(h.api.calls, isEmpty);
+    });
+
+    test('cuộc gọi không còn (not_found): báo đã kết thúc', () async {
+      final h = Harness(timings: fast);
+      h.api.heartbeatAck = (_) => const CallAck.fail('not_found', 'Cuộc gọi không còn.');
+      await h.controller.beginAcceptRemote('c1');
+      expect(h.controller.ended!.text, contains('đã kết thúc'));
+    });
+
+    test('đã nhận ở thiết bị khác của mình: báo đúng câu đó', () async {
+      final h = Harness(timings: fast);
+      h.api.heartbeatAck = (_) => CallAck.ok(invited(status: 'active', people: {bob: 'joined', me: 'joined'}));
+      await h.controller.beginAcceptRemote('c1', withPreview: false);
+      expect(h.controller.phase, CallPhase.ended);
+      expect(h.controller.ended!.text, 'Cuộc gọi này đã được nhận ở một thiết bị khác của bạn.');
+      expect(h.api.calls, isEmpty);
+    });
+
+    test('đã từ chối trước đó: báo câu riêng', () async {
+      final h = Harness(timings: fast);
+      h.api.heartbeatAck = (_) => CallAck.ok(invited(people: {bob: 'joined', me: 'declined'}));
+      await h.controller.beginAcceptRemote('c1');
+      expect(h.controller.ended!.text, 'Bạn đã từ chối hoặc bỏ lỡ cuộc gọi này.');
+    });
+
+    test('không thuộc cuộc gọi (forbidden)', () async {
+      final h = Harness(timings: fast);
+      h.api.heartbeatAck = (_) => const CallAck.fail('forbidden', 'Bạn không thuộc cuộc gọi này.');
+      await h.controller.beginAcceptRemote('c1');
+      expect(h.controller.ended!.text, 'Bạn không thuộc cuộc gọi này.');
+    });
+
+    test('socket đã báo call.incoming đúng cuộc này: dùng hộp đang hiện, không hỏi lại', () async {
+      final h = Harness(timings: fast);
+      h.controller.onIncoming(CallIncoming(call: invited(), ringTimeout: kCallRingTimeout));
+      await h.controller.beginAcceptRemote('c1', withPreview: false);
+      expect(h.api.heartbeats, 0);
+      expect(h.api.calls, ['accept:c1', 'token:c1']);
+      expect(h.controller.phase, CallPhase.inCall);
+    });
+
+    test('đang trong cuộc gọi khác thì bỏ qua yêu cầu nhận', () async {
+      final h = Harness(timings: fast);
+      await h.startCall();
+      final before = h.api.calls.length;
+      await h.controller.beginAcceptRemote('c9');
+      expect(h.api.heartbeats, 0);
+      expect(h.api.calls.length, before);
+      expect(h.controller.phase, CallPhase.inCall);
+    });
+
+    test('bấm rời trong lúc "đang kết nối": từ chối và về rảnh, không nhảy sang màn khác', () async {
+      final h = Harness(timings: const CallTimings(
+        heartbeat: Duration(hours: 1),
+        remoteConnectWait: Duration(seconds: 5),
+        remoteRetryDelay: Duration(milliseconds: 10),
+      ));
+      h.api.heartbeatAck = (_) => CallAck.offline;
+      final pending = h.controller.beginAcceptRemote('c1');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await h.controller.hangup();
+      await pending;
+      expect(h.controller.phase, CallPhase.idle);
+      expect(h.controller.isConnectingRemote, isFalse);
+      expect(h.api.calls, ['decline:c1']);
     });
   });
 

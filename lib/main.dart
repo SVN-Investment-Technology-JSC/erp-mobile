@@ -18,6 +18,7 @@ import 'features/notifications/data/services/notification_router.dart';
 import 'services/deep_link_service.dart';
 import 'features/chat/presentation/screens/chat_thread_screen.dart';
 import 'features/call/presentation/widgets/call_header_buttons.dart';
+import 'features/call/presentation/call_service.dart';
 import 'features/call/presentation/widgets/call_overlay_host.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKey;
@@ -39,6 +40,8 @@ Future<void> main() async {
   unawaited(PushNotificationService.instance.init(
     onNotificationTapped: (data) {
       debugPrint('[Main] Push notification tapped: $data');
+      // Thông báo cuộc gọi đến (iOS alert thường / Android) mở màn nhận cuộc gọi, không đi vào router thông báo chung.
+      if (CallService.instance.handleNotificationTap(data)) return;
       NotificationRouter.handleAppNotificationTap(data);
     },
   ));

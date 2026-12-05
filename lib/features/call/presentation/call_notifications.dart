@@ -1,13 +1,18 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../domain/call_models.dart';
+import '../domain/call_push_coordinator.dart';
+import '../domain/call_push_logic.dart';
+
 /// Thông báo cục bộ của cuộc gọi (dùng `flutter_local_notifications` đã có, plugin đã được `PushNotificationService` khởi tạo):
 ///
-/// - **Cuộc gọi đến khi app ở nền**: thông báo "X đang gọi" kêu nhạc chuông hệ thống, rung, lặp tới khi tắt (cờ
-///   INSISTENT), có nút **Nhận** / **Từ chối** (Android). Bấm vào thông báo mở app vào hộp nhận cuộc gọi.
+/// - **Cuộc gọi đến khi app ở nền hoặc đã tắt hẳn** (cả isolate FCM nền): thông báo "X đang gọi" kêu nhạc chuông hệ thống,
+///   rung, lặp tới khi tắt (cờ INSISTENT), toàn màn hình khi máy khoá (`fullScreenIntent`, Android 14+ cần người dùng cấp
+///   quyền, chưa cấp thì tự rơi về thông báo nổi), có nút **Nhận** (mở app) / **Từ chối** (xử lý ở isolate nền, không mở
+///   app). Bấm vào thân thông báo mở app vào màn nhận cuộc gọi.
 /// - **Đang trong cuộc gọi** (Android): thông báo thường trực kèm dịch vụ nền loại micro để cuộc gọi không bị hệ điều
 ///   hành cắt tiếng khi người dùng chuyển sang app khác; bấm để quay lại màn cuộc gọi.
 class CallNotifications {
@@ -15,9 +20,9 @@ class CallNotifications {
 
   static const int incomingId = 73010;
   static const int ongoingId = 73011;
-  static const String payloadType = 'ep.call';
-  static const String actionAccept = 'ep_call_accept';
-  static const String actionDecline = 'ep_call_decline';
+  static const String payloadType = CallNotificationPayload.type;
+  static const String actionAccept = kCallActionAccept;
+  static const String actionDecline = kCallActionDecline;
 
   static const AndroidNotificationChannel incomingChannel = AndroidNotificationChannel(
     'ep_call_incoming_v1',
@@ -60,28 +65,69 @@ class CallNotifications {
   }
 
   /// Payload của thông báo cuộc gọi, đọc lại khi người dùng bấm.
-  static String payloadFor(String kind, String callId) => jsonEncode({'type': payloadType, 'kind': kind, 'callId': callId});
+  static String payloadFor(String kind, String callId) => CallNotificationPayload(kind: kind, callId: callId).encode();
 
   /// Đọc payload; `null` nếu không phải thông báo cuộc gọi.
   static ({String kind, String callId})? parsePayload(String? payload) {
-    if (payload == null || payload.isEmpty) return null;
-    try {
-      final data = jsonDecode(payload);
-      if (data is Map && data['type'] == payloadType) {
-        return (kind: data['kind']?.toString() ?? '', callId: data['callId']?.toString() ?? '');
-      }
-    } catch (_) {}
-    return null;
+    final parsed = CallNotificationPayload.tryParse(payload);
+    return parsed == null ? null : (kind: parsed.kind, callId: parsed.callId);
   }
 
-  Future<void> showIncoming({required String callId, required String caller, required bool video, required Duration ringFor}) async {
+  /// Hiện thông báo cuộc gọi đến (dùng cho cuộc gọi báo qua socket khi app ở nền).
+  Future<void> showIncoming({
+    required String callId,
+    required String caller,
+    required bool video,
+    required Duration ringFor,
+    String conversationId = '',
+    DateTime? expiresAt,
+  }) =>
+      _showIncoming(
+        callId: callId,
+        title: '$caller đang gọi',
+        body: video ? 'Cuộc gọi video đến' : 'Cuộc gọi thoại đến',
+        ringFor: ringFor,
+        payload: CallNotificationPayload(
+          kind: 'incoming',
+          callId: callId,
+          caller: caller,
+          media: video ? CallMedia.video : CallMedia.audio,
+          expiresAtMs: (expiresAt ?? DateTime.now().add(ringFor)).millisecondsSinceEpoch,
+          conversationId: conversationId,
+        ),
+      );
+
+  /// Hiện thông báo cuộc gọi đến từ gói push FCM (isolate nền, app có thể đã tắt hẳn).
+  Future<void> showIncomingPush(CallPushIncoming incoming, Duration ringFor) => _showIncoming(
+        callId: incoming.callId,
+        title: incoming.title,
+        body: incoming.body,
+        ringFor: ringFor,
+        payload: CallNotificationPayload(
+          kind: 'incoming',
+          callId: incoming.callId,
+          caller: incoming.callerLabel,
+          media: incoming.media,
+          expiresAtMs: incoming.expiresAt.millisecondsSinceEpoch,
+          conversationId: incoming.conversationId,
+        ),
+      );
+
+  Future<void> _showIncoming({
+    required String callId,
+    required String title,
+    required String body,
+    required Duration ringFor,
+    required CallNotificationPayload payload,
+  }) async {
+    if (ringFor <= Duration.zero) return;
     await _ensureChannels();
     try {
       await _plugin.show(
         id: incomingId,
-        title: '$caller đang gọi',
-        body: video ? 'Cuộc gọi video đến' : 'Cuộc gọi thoại đến',
-        payload: payloadFor('incoming', callId),
+        title: title,
+        body: body,
+        payload: payload.encode(),
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             incomingChannel.id,
@@ -95,11 +141,15 @@ class CallNotifications {
             audioAttributesUsage: AudioAttributesUsage.notificationRingtone,
             ongoing: true,
             autoCancel: false,
+            // Máy khoá / tắt màn hình: mở thẳng app như cuộc gọi đến (Android 14+ cần quyền "Thông báo toàn màn hình";
+            // chưa cấp thì hệ điều hành tự hạ xuống thông báo nổi, chuông vẫn kêu).
+            fullScreenIntent: true,
             timeoutAfter: ringFor.inMilliseconds,
             // FLAG_INSISTENT (4): chuông và rung lặp lại tới khi thông báo bị huỷ.
             additionalFlags: Int32List.fromList(const [4]),
             actions: const [
-              AndroidNotificationAction(actionDecline, 'Từ chối', showsUserInterface: true, cancelNotification: true),
+              // Từ chối: chạy ở isolate nền, không mở app (mở app thì lộ giao diện trên màn hình khoá).
+              AndroidNotificationAction(actionDecline, 'Từ chối', showsUserInterface: false, cancelNotification: true),
               AndroidNotificationAction(actionAccept, 'Nhận', showsUserInterface: true, cancelNotification: true),
             ],
           ),
@@ -172,4 +222,17 @@ class CallNotifications {
       await _plugin.cancel(id: ongoingId);
     } catch (_) {}
   }
+}
+
+/// Cài thật của [CallRingPresenter] trên `flutter_local_notifications` (chạy được ở cả isolate nền).
+class CallNotificationPresenter implements CallRingPresenter {
+  CallNotificationPresenter(this._notifications);
+
+  final CallNotifications _notifications;
+
+  @override
+  Future<void> show(CallPushIncoming incoming, Duration ringFor) => _notifications.showIncomingPush(incoming, ringFor);
+
+  @override
+  Future<void> dismiss(String callId) => _notifications.cancelIncoming();
 }

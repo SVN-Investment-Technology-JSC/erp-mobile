@@ -4,6 +4,7 @@ import '../../data/models/notification_models.dart';
 import '../providers/notification_provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/services/notification_router.dart';
+import '../../../call/presentation/widgets/call_push_guide.dart';
 
 class NotificationCenterScreen extends StatefulWidget {
   const NotificationCenterScreen({super.key});
@@ -200,6 +201,8 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                     'notif.settings.subtitle'.tr(),
                     style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                   ),
+                  // Hướng dẫn nhận cuộc gọi khi tắt app (chỉ Android, thu gọn).
+                  const CallPushGuideCard(),
                   const SizedBox(height: 14),
                   const Divider(height: 1, color: Color(0xFFF1F5F9)),
                   const SizedBox(height: 10),
