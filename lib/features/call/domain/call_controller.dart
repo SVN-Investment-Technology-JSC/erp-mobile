@@ -1,0 +1,933 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+
+import 'call_api.dart';
+import 'call_files.dart';
+import 'call_models.dart';
+import 'call_room.dart';
+
+/// Bộ điều khiển cuộc gọi — bản Dart của `CallController` (web `call-controller.ts`). Gom trạng thái mời/chuông (máy chủ
+/// qua realtime) và phòng LiveKit (qua [CallRoom]) thành một trạng thái duy nhất cho giao diện. Không phụ thuộc widget nào,
+/// nên thử nghiệm được bằng API giả + phòng giả.
+///
+/// Máy chủ là nguồn sự thật: mỗi `call.state` thay thế trạng thái cuộc gọi hiện tại; bị mời ra / cuộc kết thúc thì tự dọn
+/// phòng. Một người chỉ ở một cuộc gọi một lúc. Chat trong cuộc gọi chỉ nằm trong bộ nhớ, hết cuộc là xoá.
+
+/// Các giai đoạn: không gọi gì; màn xem trước; đang vào phòng; trong cuộc gọi; vừa kết thúc (hiện tóm tắt).
+enum CallPhase { idle, preview, joining, inCall, ended }
+
+enum CallLayout { grid, speaker }
+
+/// Ý định của màn xem trước: gọi đi (`start`) hoặc nhận một cuộc gọi đến (`accept`).
+class CallPreviewIntent {
+  const CallPreviewIntent.start({required String this.conversationId, required this.media, required this.title})
+      : call = null;
+  CallPreviewIntent.accept(CallState this.call)
+      : conversationId = call.conversationId,
+        media = call.media,
+        title = '';
+
+  final String? conversationId;
+  final CallMedia media;
+  final String title;
+  final CallState? call;
+
+  bool get isAccept => call != null;
+}
+
+class CallIncomingView {
+  const CallIncomingView({required this.call, required this.ringTimeout, required this.receivedAt, required this.ringOn});
+
+  final CallState call;
+  final Duration ringTimeout;
+  final DateTime receivedAt;
+
+  /// Giá trị máy chủ gửi (`desktop`/`all`). Điện thoại luôn đổ chuông bất kể giá trị này.
+  final String ringOn;
+}
+
+class CallEndedView {
+  const CallEndedView({required this.text, this.reason});
+
+  final String text;
+
+  /// Lý do của máy chủ, hoặc `removed` / `lost`.
+  final String? reason;
+}
+
+enum CallFileStatus { sending, receiving, ready, failed }
+
+class CallChatFileState {
+  const CallChatFileState({required this.status, required this.progress, required this.available});
+
+  final CallFileStatus status;
+  final double progress;
+
+  /// Đã có nội dung tệp trong bộ nhớ để xem trước / lưu (tệp mình gửi có ngay; tệp nhận có khi nhận xong).
+  final bool available;
+
+  CallChatFileState copyWith({CallFileStatus? status, double? progress, bool? available}) => CallChatFileState(
+        status: status ?? this.status,
+        progress: progress ?? this.progress,
+        available: available ?? this.available,
+      );
+}
+
+/// Lựa chọn thiết bị (nhớ cho lần sau).
+class CallPrefs {
+  const CallPrefs({this.micOn = true, this.cameraOn = true, this.frontCamera = true, this.speakerOn = true});
+
+  final bool micOn;
+  final bool cameraOn;
+  final bool frontCamera;
+  final bool speakerOn;
+
+  CallPrefs copyWith({bool? micOn, bool? cameraOn, bool? frontCamera, bool? speakerOn}) => CallPrefs(
+        micOn: micOn ?? this.micOn,
+        cameraOn: cameraOn ?? this.cameraOn,
+        frontCamera: frontCamera ?? this.frontCamera,
+        speakerOn: speakerOn ?? this.speakerOn,
+      );
+
+  CallJoinMedia toJoin() => CallJoinMedia(micOn: micOn, cameraOn: cameraOn, frontCamera: frontCamera, speakerOn: speakerOn);
+}
+
+/// Tệp người dùng chọn để gửi (đọc nội dung khi cần, sau khi đã kiểm tên/dung lượng).
+class CallLocalFile {
+  const CallLocalFile({required this.name, required this.size, required this.read, this.mimeType});
+
+  final String name;
+  final int size;
+  final String? mimeType;
+  final Future<Uint8List> Function() read;
+}
+
+/// Các khoảng thời gian (thử nghiệm truyền số nhỏ).
+class CallTimings {
+  const CallTimings({
+    this.incomingGrace = const Duration(seconds: 3),
+    this.heartbeat = kCallHeartbeatInterval,
+    this.notice = const Duration(seconds: 8),
+    this.rejoinDelays = const [Duration(milliseconds: 1500), Duration(seconds: 4), Duration(seconds: 9)],
+  });
+
+  final Duration incomingGrace;
+  final Duration heartbeat;
+  final Duration notice;
+  final List<Duration> rejoinDelays;
+}
+
+/// Lời nhắn khi mic/camera lỗi (quyền bị từ chối, thiết bị bận...).
+String describeCallMediaProblem(Object error, String? kind) {
+  final text = error.toString().toLowerCase();
+  final what = kind == 'camera' ? 'camera' : kind == 'mic' ? 'micro' : 'micro/camera';
+  if (text.contains('permission') || text.contains('notallowed') || text.contains('denied') || text.contains('not allowed')) {
+    return 'Ứng dụng chưa được cấp quyền dùng $what. Vào Cài đặt của điện thoại > Ứng dụng > SVN ERP > Quyền để bật, rồi thử lại.';
+  }
+  if (text.contains('notreadable') || text.contains('in use') || text.contains('busy')) {
+    return 'Không mở được $what: thiết bị đang bị ứng dụng khác dùng.';
+  }
+  return 'Không bật được $what. Bạn vẫn ở trong cuộc gọi, có thể thử lại.';
+}
+
+const int _chatKeep = 300;
+
+class CallController extends ChangeNotifier {
+  CallController({
+    required this.me,
+    required CallApi api,
+    required CallRoom Function(CallRoomHandlers handlers) createRoom,
+    String Function(String userId)? nameOf,
+    DateTime Function()? now,
+    CallTimings timings = const CallTimings(),
+    CallPrefs prefs = const CallPrefs(),
+    void Function(CallPrefs prefs)? savePrefs,
+  })  : _api = api,
+        _createRoom = createRoom,
+        _nameOf = nameOf ?? ((id) => id),
+        _now = now ?? DateTime.now,
+        _timings = timings,
+        _prefs = prefs,
+        _savePrefs = savePrefs;
+
+  final String me;
+  final CallApi _api;
+  final CallRoom Function(CallRoomHandlers handlers) _createRoom;
+  String Function(String userId) _nameOf;
+  final DateTime Function() _now;
+  final CallTimings _timings;
+  final void Function(CallPrefs prefs)? _savePrefs;
+  final Random _rng = Random();
+
+  bool _enabled = false;
+  int _maxParticipants = kCallDefaultMaxParticipants;
+  CallPhase _phase = CallPhase.idle;
+  CallState? _call;
+  CallIncomingView? _incoming;
+  CallPreviewIntent? _preview;
+  CallPrefs _prefs;
+  String? _error;
+  String? _notice;
+  CallEndedView? _ended;
+  CallConnection _connection = CallConnection.connecting;
+  List<CallParticipantView> _participants = const [];
+  List<String> _activeSpeakers = const [];
+  bool _micOn = false;
+  bool _cameraOn = false;
+  CallLayout _layout = CallLayout.grid;
+  String? _pinned;
+  List<CallChatMessage> _chat = const [];
+  Map<String, CallChatFileState> _chatFiles = const {};
+  int _unreadChat = 0;
+  bool _isHost = false;
+
+  CallRoom? _room;
+  Timer? _heartbeatTimer;
+  Timer? _incomingTimer;
+  Timer? _noticeTimer;
+  bool _chatOpen = false;
+  final Map<String, Uint8List> _fileBytes = {};
+  CallJoinMedia? _joinChoice;
+  bool _rejoining = false;
+  bool _disposed = false;
+
+  bool get enabled => _enabled;
+  int get maxParticipants => _maxParticipants;
+  CallPhase get phase => _phase;
+  CallState? get call => _call;
+  CallIncomingView? get incoming => _incoming;
+  CallPreviewIntent? get preview => _preview;
+  CallPrefs get prefs => _prefs;
+  String? get error => _error;
+  String? get notice => _notice;
+  CallEndedView? get ended => _ended;
+  CallConnection get connection => _connection;
+  List<CallParticipantView> get participants => _participants;
+  List<String> get activeSpeakers => _activeSpeakers;
+  bool get micOn => _micOn;
+  bool get cameraOn => _cameraOn;
+  CallLayout get layout => _layout;
+  String? get pinned => _pinned;
+  List<CallChatMessage> get chat => _chat;
+  Map<String, CallChatFileState> get chatFiles => _chatFiles;
+  int get unreadChat => _unreadChat;
+  bool get isHost => _isHost;
+  String nameOf(String userId) => _nameOf(userId);
+
+  /// Đang bận (đang xem trước / đang gọi / đang đổ chuông): khoá nút gọi.
+  bool get busy => _phase != CallPhase.idle || _incoming != null;
+
+  void _emit() {
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Cấu hình của máy chủ (bật/tắt tính năng, số người tối đa). `null` = chưa biết / lỗi → ẩn nút gọi.
+  void setConfig(CallConfig? config) {
+    _enabled = config?.enabled ?? false;
+    if (config != null) _maxParticipants = config.maxParticipants;
+    _emit();
+  }
+
+  void setNameResolver(String Function(String userId) nameOf) {
+    _nameOf = nameOf;
+    _emit();
+  }
+
+  void setPrefs(CallPrefs prefs) {
+    _prefs = prefs;
+    _emit();
+  }
+
+  @override
+  void dispose() {
+    _cleanup();
+    _clearIncomingTimer();
+    _noticeTimer?.cancel();
+    _disposed = true;
+    super.dispose();
+  }
+
+  /* ------------------------------------------------------------ bắt đầu và nhận */
+
+  /// Bấm nút gọi: mở màn xem trước (chưa gọi ai).
+  void beginStart(String conversationId, CallMedia media, String title) {
+    if (!_enabled) return _fail('Tính năng gọi chưa được bật cho công ty của bạn.');
+    if (busy) return _fail('Bạn đang trong một cuộc gọi khác.');
+    _openPreview(
+      CallPreviewIntent.start(conversationId: conversationId, media: media, title: title),
+      // Gọi thoại không tự bật camera; loa ngoài mặc định cho gọi video, loa trong cho gọi thoại.
+      _prefs.copyWith(cameraOn: media == CallMedia.video, speakerOn: media == CallMedia.video),
+    );
+  }
+
+  /// Nhận cuộc gọi đến. [withPreview]: qua màn xem trước; không thì vào ngay với mic theo lần trước, camera chỉ khi là
+  /// cuộc gọi video VÀ lần trước đang bật.
+  Future<void> beginAccept({bool withPreview = false}) async {
+    final incoming = _incoming;
+    if (incoming == null || _phase != CallPhase.idle) return;
+    _clearIncomingTimer();
+    _incoming = null;
+    final video = incoming.call.media == CallMedia.video;
+    if (withPreview) {
+      _openPreview(CallPreviewIntent.accept(incoming.call), _prefs.copyWith(cameraOn: video && _prefs.cameraOn, speakerOn: video));
+      return;
+    }
+    await confirmPreview(
+      _prefs.copyWith(cameraOn: video && _prefs.cameraOn, speakerOn: video),
+      forced: CallPreviewIntent.accept(incoming.call),
+    );
+  }
+
+  /// Tắt chuông ở máy này mà không báo máy chủ.
+  void dismissIncoming([String? callId]) {
+    final incoming = _incoming;
+    if (incoming == null || (callId != null && incoming.call.callId != callId)) return;
+    _clearIncomingTimer();
+    _incoming = null;
+    _emit();
+  }
+
+  void _openPreview(CallPreviewIntent intent, CallPrefs prefs) {
+    _phase = CallPhase.preview;
+    _preview = intent;
+    _error = null;
+    _ended = null;
+    _prefs = prefs;
+    _emit();
+  }
+
+  /// Đổi lựa chọn ở màn xem trước (chưa vào phòng).
+  void updatePreviewPrefs(CallPrefs prefs) {
+    if (_phase != CallPhase.preview) return;
+    _prefs = prefs;
+    _emit();
+  }
+
+  /// Huỷ màn xem trước. Đang xem trước để NHẬN thì coi như từ chối.
+  void cancelPreview() {
+    final intent = _preview;
+    if (_phase != CallPhase.preview) return;
+    _phase = CallPhase.idle;
+    _preview = null;
+    _emit();
+    if (intent != null && intent.isAccept) unawaited(_api.decline(intent.call!.callId));
+  }
+
+  /// Bấm "Gọi" / "Tham gia" ở màn xem trước (hoặc nhận ngay): lưu lựa chọn rồi vào cuộc.
+  Future<void> confirmPreview(CallPrefs choice, {CallPreviewIntent? forced}) async {
+    final intent = forced ?? _preview;
+    if (intent == null) return;
+    _prefs = choice;
+    _savePrefs?.call(choice);
+    _preview = null;
+    _phase = CallPhase.joining;
+    _error = null;
+    _ended = null;
+    _emit();
+    final ack = intent.isAccept ? await _api.accept(intent.call!.callId) : await _api.invite(intent.conversationId!, intent.media);
+    if (_disposed) return;
+    if (!ack.ok) {
+      _phase = CallPhase.idle;
+      _emit();
+      return _fail(ack.message);
+    }
+    _clearChat();
+    _call = ack.call;
+    _isHost = ack.call!.hostId.toLowerCase() == me.toLowerCase();
+    _pinned = null;
+    _emit();
+    _joinChoice = choice.toJoin();
+    await _joinRoom(ack.call!, _joinChoice!);
+  }
+
+  Future<void> _joinRoom(CallState call, CallJoinMedia media) async {
+    _cleanupRoom();
+    CallTokenResponse token;
+    try {
+      token = await _api.token(call.callId);
+    } catch (error) {
+      final message = error is CallApiException ? error.message : 'Không vào được phòng cuộc gọi.';
+      await _abortJoin(call, message);
+      return;
+    }
+    if (_disposed || _call?.callId != call.callId) return;
+    final room = _createRoom(_roomHandlers());
+    _room = room;
+    try {
+      await room.connect(token.url, token.token, media);
+    } catch (_) {
+      if (_room == room) await _abortJoin(call, 'Không nối được tới máy chủ cuộc gọi. Kiểm tra mạng rồi thử lại.');
+      return;
+    }
+    if (_disposed || _room != room) return;
+    _phase = CallPhase.inCall;
+    _connection = CallConnection.connected;
+    _emit();
+    _syncRoom();
+    _startHeartbeat(call.callId);
+  }
+
+  Future<void> _abortJoin(CallState call, String message) async {
+    _cleanupRoom();
+    unawaited(_api.end(call.callId));
+    _phase = CallPhase.idle;
+    _call = null;
+    _participants = const [];
+    _emit();
+    _fail(message);
+  }
+
+  /* ------------------------------------------------------------ sự kiện từ máy chủ */
+
+  void onIncoming(CallIncoming message) {
+    final call = message.call;
+    if (_phase != CallPhase.idle || _incoming != null) return;
+    if (call.initiatorId.toLowerCase() == me.toLowerCase() || call.isEnded) return;
+    if (call.statusOf(me) != null && call.statusOf(me) != 'invited') return;
+    _incoming = CallIncomingView(call: call, ringTimeout: message.ringTimeout, receivedAt: _now(), ringOn: message.ringOn);
+    _notice = null;
+    _emit();
+    _clearIncomingTimer();
+    // Lưới an toàn: máy chủ cũng gửi `call.state` kết thúc khi hết chuông.
+    _incomingTimer = Timer(message.ringTimeout + _timings.incomingGrace, () {
+      if (_incoming?.call.callId == call.callId) {
+        _incoming = null;
+        _emit();
+      }
+    });
+  }
+
+  void onState(CallState call) {
+    final mine = call.statusOf(me);
+    final incoming = _incoming;
+    if (incoming != null && incoming.call.callId == call.callId) {
+      if (call.isEnded) {
+        _clearIncomingTimer();
+        _incoming = null;
+        _emit();
+        _showNotice(call.endReason == 'cancelled' || call.endReason == 'timeout'
+            ? 'Cuộc gọi ${call.media.label} nhỡ từ ${_nameOf(call.initiatorId)}.'
+            : null);
+      } else if (mine != 'invited') {
+        // Đã nhận hoặc từ chối ở thiết bị khác của mình.
+        _clearIncomingTimer();
+        _incoming = null;
+        _emit();
+        if (mine == 'joined') _showNotice('Bạn đã nhận cuộc gọi này ở một thiết bị khác.');
+      } else {
+        _incoming = CallIncomingView(call: call, ringTimeout: incoming.ringTimeout, receivedAt: incoming.receivedAt, ringOn: incoming.ringOn);
+        _emit();
+      }
+      return;
+    }
+    final currentId = _call?.callId ?? (_preview?.isAccept == true ? _preview!.call!.callId : null);
+    if (currentId != call.callId) return;
+    // Đang xem trước một cuộc đến mà người gọi đã huỷ / hết giờ / đã nhận ở máy khác.
+    if (_phase == CallPhase.preview && _call == null) {
+      if (call.isEnded || mine != 'invited') {
+        _phase = CallPhase.idle;
+        _preview = null;
+        _emit();
+        _showNotice(call.isEnded ? 'Cuộc gọi ${call.media.label} nhỡ từ ${_nameOf(call.initiatorId)}.' : null);
+      }
+      return;
+    }
+    if (_call == null || _phase == CallPhase.ended) return;
+    _call = call;
+    _isHost = call.hostId.toLowerCase() == me.toLowerCase();
+    _emit();
+    if (call.isEnded) return _finish(call);
+    if (mine == 'left' || mine == 'declined' || mine == 'missed') {
+      _endLocal(const CallEndedView(text: 'Bạn đã rời cuộc gọi.', reason: 'removed'), call);
+    }
+  }
+
+  void _finish(CallState call) {
+    final answered = call.answeredAt != null ? DateTime.tryParse(call.answeredAt!) : null;
+    final endedAt = call.endedAt != null ? DateTime.tryParse(call.endedAt!) : null;
+    final duration = answered != null && endedAt != null ? endedAt.difference(answered) : Duration.zero;
+    final String text;
+    switch (call.endReason) {
+      case 'declined':
+        text = 'Người nhận đã từ chối cuộc gọi.';
+      case 'timeout':
+        text = 'Không ai bắt máy.';
+      case 'cancelled':
+        text = 'Cuộc gọi đã huỷ.';
+      case 'busy':
+        text = 'Người nhận đang bận.';
+      case 'host_ended':
+        text = 'Chủ phòng đã kết thúc cuộc gọi.';
+      default:
+        text = duration > Duration.zero ? 'Cuộc gọi đã kết thúc · ${formatCallDuration(duration)}' : 'Cuộc gọi đã kết thúc.';
+    }
+    _endLocal(CallEndedView(text: text, reason: call.endReason), call);
+  }
+
+  void _endLocal(CallEndedView ended, CallState call) {
+    _cleanup();
+    _phase = CallPhase.ended;
+    _ended = ended;
+    _call = call;
+    _participants = const [];
+    _connection = CallConnection.disconnected;
+    _emit();
+    _showNotice(null);
+  }
+
+  /// Đóng thẻ "Cuộc gọi đã kết thúc".
+  void dismissEnded() {
+    if (_phase != CallPhase.ended) return;
+    _phase = CallPhase.idle;
+    _ended = null;
+    _call = null;
+    _emit();
+  }
+
+  /* ------------------------------------------------------------ thao tác trong cuộc gọi */
+
+  Future<void> decline() async {
+    final incoming = _incoming;
+    if (incoming == null) return;
+    _clearIncomingTimer();
+    _incoming = null;
+    _emit();
+    await _api.decline(incoming.call.callId);
+  }
+
+  /// Rời cuộc gọi (khi chưa ai nhận thì là "huỷ").
+  Future<void> hangup() async {
+    final call = _call;
+    if (call == null) return;
+    if (_phase == CallPhase.joining) {
+      // Chưa vào xong phòng: rời luôn ở máy mình.
+      unawaited(_api.end(call.callId));
+      _endLocal(const CallEndedView(text: 'Cuộc gọi đã kết thúc.', reason: 'hangup'), call);
+      return;
+    }
+    final ack = await _api.end(call.callId);
+    if (_call?.callId != call.callId || _phase == CallPhase.ended) return;
+    if (!ack.ok) {
+      _endLocal(const CallEndedView(text: 'Cuộc gọi đã kết thúc.', reason: 'hangup'), call);
+    } else if (ack.call!.isEnded) {
+      // `call.state` có thể đến sau hoặc không đến: dọn ngay theo ack.
+      _finish(ack.call!);
+    } else if (ack.call!.statusOf(me) != 'joined') {
+      _endLocal(const CallEndedView(text: 'Bạn đã rời cuộc gọi.', reason: 'hangup'), ack.call!);
+    }
+  }
+
+  Future<void> endForAll() async {
+    final call = _call;
+    if (call == null) return;
+    final ack = await _api.end(call.callId, all: true);
+    if (!ack.ok) _fail(ack.message);
+  }
+
+  Future<bool> addPeople(List<String> userIds) async {
+    final call = _call;
+    if (call == null || userIds.isEmpty) return false;
+    final ack = await _api.add(call.callId, userIds);
+    if (!ack.ok) {
+      _fail(ack.message);
+      return false;
+    }
+    _call = ack.call;
+    _emit();
+    return true;
+  }
+
+  Future<void> moderate(String userId, String action) async {
+    final call = _call;
+    if (call == null) return;
+    final ack = await _api.moderate(call.callId, userId, action);
+    if (!ack.ok) {
+      _fail(ack.message);
+    } else if (action == 'mute') {
+      _showNotice('Đã tắt micro của ${_nameOf(userId)}.');
+    }
+  }
+
+  Future<void> toggleMic() async {
+    final room = _room;
+    if (room == null) return;
+    try {
+      await room.setMic(!room.micEnabled);
+      _rememberPrefs(_prefs.copyWith(micOn: room.micEnabled));
+    } catch (error) {
+      _fail(describeCallMediaProblem(error, 'mic'));
+    }
+    _syncRoom();
+  }
+
+  Future<void> toggleCamera() async {
+    final room = _room;
+    if (room == null) return;
+    try {
+      await room.setCamera(!room.cameraEnabled, frontCamera: _prefs.frontCamera);
+      _rememberPrefs(_prefs.copyWith(cameraOn: room.cameraEnabled));
+    } catch (error) {
+      _fail(describeCallMediaProblem(error, 'camera'));
+    }
+    _syncRoom();
+  }
+
+  /// Đổi camera trước/sau.
+  Future<void> switchCamera() async {
+    final front = !_prefs.frontCamera;
+    _rememberPrefs(_prefs.copyWith(frontCamera: front));
+    final room = _room;
+    if (room == null || !room.cameraEnabled) return;
+    try {
+      await room.switchCamera(frontCamera: front);
+    } catch (error) {
+      _fail(describeCallMediaProblem(error, 'camera'));
+    }
+    _syncRoom();
+  }
+
+  /// Loa ngoài / loa trong.
+  Future<void> toggleSpeaker() async {
+    final on = !_prefs.speakerOn;
+    _prefs = _prefs.copyWith(speakerOn: on);
+    _emit();
+    try {
+      await _room?.setSpeaker(on);
+    } catch (_) {
+      _fail('Chưa đổi được loa.');
+    }
+  }
+
+  void setLayout(CallLayout layout) {
+    _layout = layout;
+    _emit();
+  }
+
+  /// Ghim một người (chuyển sang chế độ diễn giả); `null` để bỏ ghim.
+  void pin(String? identity) {
+    _pinned = identity;
+    if (identity != null) _layout = CallLayout.speaker;
+    _emit();
+  }
+
+  void setChatOpen(bool open) {
+    _chatOpen = open;
+    if (open && _unreadChat != 0) {
+      _unreadChat = 0;
+      _emit();
+    }
+  }
+
+  String _newId() {
+    final a = _now().microsecondsSinceEpoch.toRadixString(36);
+    final b = _rng.nextInt(1 << 32).toRadixString(36);
+    return '$a-$b';
+  }
+
+  void _pushChat(CallChatMessage message, {CallChatFileState? fileState, bool unread = false}) {
+    final all = [..._chat, message];
+    final files = Map<String, CallChatFileState>.from(_chatFiles);
+    if (fileState != null) files[message.id] = fileState;
+    if (all.length > _chatKeep) {
+      final dropped = all.sublist(0, all.length - _chatKeep);
+      for (final old in dropped) {
+        _fileBytes.remove(old.id);
+        files.remove(old.id);
+      }
+      _chat = all.sublist(all.length - _chatKeep);
+    } else {
+      _chat = all;
+    }
+    _chatFiles = files;
+    if (unread) _unreadChat = _chatOpen ? 0 : _unreadChat + 1;
+    _emit();
+  }
+
+  /// Xoá sạch chat của cuộc gọi: tin, tệp. Chat cuộc gọi không lưu lịch sử.
+  void _clearChat() {
+    _fileBytes.clear();
+    _chat = const [];
+    _chatFiles = const {};
+    _unreadChat = 0;
+    _emit();
+  }
+
+  void _updateFile(String id, CallChatFileState Function(CallChatFileState current) patch) {
+    final current = _chatFiles[id];
+    if (current == null) return;
+    _chatFiles = {..._chatFiles, id: patch(current)};
+    _emit();
+  }
+
+  /// Tệp đang đợi/đang truyền/đã có trong bộ nhớ, để chặn tràn bộ nhớ.
+  int _heldFileBytes() {
+    var total = 0;
+    for (final message in _chat) {
+      final file = message.file;
+      final state = file != null ? _chatFiles[message.id] : null;
+      if (file != null && state != null && (state.status != CallFileStatus.failed || state.available)) total += file.size;
+    }
+    return total;
+  }
+
+  Future<void> sendChat(String text) async {
+    var body = text.trim();
+    if (body.length > 2000) body = body.substring(0, 2000);
+    final room = _room;
+    if (body.isEmpty || room == null) return;
+    final message = CallChatMessage(id: _newId(), from: me, text: body, at: _now().toUtc().toIso8601String());
+    _pushChat(message);
+    try {
+      await room.sendChat(message);
+    } catch (_) {
+      _fail('Chưa gửi được tin trong cuộc gọi.');
+    }
+  }
+
+  /// Gửi tệp vào chat cuộc gọi qua LiveKit (byte stream), không tải lên máy chủ. Tệp sai (rỗng, quá 20 MB, loại cấm) hoặc
+  /// quá 5 tệp thì báo lỗi tiếng Việt và không gửi tệp đó.
+  Future<void> sendFiles(List<CallLocalFile> files) async {
+    final room = _room;
+    if (room == null || _phase != CallPhase.inCall || files.isEmpty) return;
+    if (files.length > kCallFileMaxCount) return _fail(kCallFileTooMany);
+    final problems = <String>[];
+    final queue = <({String id, String messageId, String name, String type, CallLocalFile file})>[];
+    var held = _heldFileBytes();
+    for (final file in files) {
+      final name = sanitizeCallFileName(file.name);
+      final problem = problemOfCallFile(name: name, size: file.size);
+      if (problem != null) {
+        problems.add(problem);
+        continue;
+      }
+      if (held + file.size > kCallFileTotalMaxBytes) {
+        problems.add('$name: $kCallFileMemoryFull');
+        continue;
+      }
+      held += file.size;
+      final messageId = _newId();
+      final id = '$me:$messageId';
+      final type = callFileTypeOf(name, file.mimeType);
+      _pushChat(
+        CallChatMessage(id: id, from: me, text: '', at: _now().toUtc().toIso8601String(), file: CallChatFile(id: id, name: name, size: file.size, type: type)),
+        fileState: const CallChatFileState(status: CallFileStatus.sending, progress: 0, available: false),
+      );
+      queue.add((id: id, messageId: messageId, name: name, type: type, file: file));
+    }
+    if (problems.isNotEmpty) _fail(problems.join(' '));
+    for (final item in queue) {
+      try {
+        final bytes = await item.file.read();
+        if (bytes.length != item.file.size) throw StateError('size');
+        if (!_chatFiles.containsKey(item.id)) continue;
+        _fileBytes[item.id] = bytes;
+        _updateFile(item.id, (s) => s.copyWith(available: true));
+        final current = _room;
+        if (current == null) throw StateError('room');
+        await current.sendFile(
+          messageId: item.messageId,
+          name: item.name,
+          type: item.type,
+          bytes: bytes,
+          onProgress: (p) => _updateFile(item.id, (s) => s.copyWith(progress: p)),
+        );
+        _updateFile(item.id, (s) => s.copyWith(status: CallFileStatus.ready, progress: 1));
+      } catch (_) {
+        _updateFile(item.id, (s) => s.copyWith(status: CallFileStatus.failed));
+        _fail('Chưa gửi được tệp ${item.name}.');
+      }
+    }
+  }
+
+  /// Nội dung một tệp trong chat (để xem trước / lưu); `null` nếu chưa có.
+  Uint8List? fileBytes(String id) => _fileBytes[id];
+
+  bool _acceptIncomingFile(CallIncomingFile incoming) {
+    final call = _call;
+    if (_phase != CallPhase.inCall || call == null || incoming.from.toLowerCase() == me.toLowerCase()) return false;
+    if (call.statusOf(incoming.from) != 'joined') return false;
+    final name = sanitizeCallFileName(incoming.name);
+    if (problemOfCallFile(name: name, size: incoming.size) != null) return false;
+    if (_chatFiles.containsKey(incoming.id) || _chat.any((m) => m.id == incoming.id)) return false;
+    if (_heldFileBytes() + incoming.size > kCallFileTotalMaxBytes) {
+      _fail('${_nameOf(incoming.from)} gửi tệp $name nhưng bộ nhớ chứa tệp của cuộc gọi đã đầy, bạn không nhận được tệp này.');
+      return false;
+    }
+    final file = CallChatFile(id: incoming.id, name: name, size: incoming.size, type: callFileTypeOf(name, incoming.type));
+    _pushChat(
+      CallChatMessage(id: incoming.id, from: incoming.from, text: '', at: _now().toUtc().toIso8601String(), file: file),
+      fileState: const CallChatFileState(status: CallFileStatus.receiving, progress: 0, available: false),
+      unread: true,
+    );
+    return true;
+  }
+
+  void _finishIncomingFile(String id, Uint8List bytes) {
+    CallChatMessage? message;
+    for (final m in _chat) {
+      if (m.id == id) message = m;
+    }
+    final state = _chatFiles[id];
+    if (message?.file == null || state?.status != CallFileStatus.receiving) return;
+    if (bytes.length != message!.file!.size) {
+      _updateFile(id, (s) => s.copyWith(status: CallFileStatus.failed));
+      return;
+    }
+    _fileBytes[id] = bytes;
+    _updateFile(id, (s) => s.copyWith(status: CallFileStatus.ready, progress: 1, available: true));
+  }
+
+  /// Mất phòng giữa chừng: tệp đang truyền/nhận dở coi là lỗi (tệp đã có thì giữ).
+  void _failFilesInFlight() {
+    final stuck = _chatFiles.entries
+        .where((e) => e.value.status == CallFileStatus.sending || e.value.status == CallFileStatus.receiving)
+        .map((e) => e.key)
+        .toList();
+    if (stuck.isEmpty) return;
+    final next = Map<String, CallChatFileState>.from(_chatFiles);
+    for (final id in stuck) {
+      next[id] = next[id]!.copyWith(status: CallFileStatus.failed);
+    }
+    _chatFiles = next;
+    _emit();
+  }
+
+  void dismissError() {
+    if (_error == null) return;
+    _error = null;
+    _emit();
+  }
+
+  /* ------------------------------------------------------------ phòng LiveKit */
+
+  CallRoomHandlers _roomHandlers() => CallRoomHandlers(
+        onChange: _syncRoom,
+        onChat: (message) {
+          if (message.from.toLowerCase() == me.toLowerCase()) return;
+          // Chỉ tin chữ: tệp chỉ đi qua byte stream, tin trên kênh chat không được tự khai có tệp.
+          _pushChat(CallChatMessage(id: message.id, from: message.from, text: message.text, at: message.at), unread: true);
+        },
+        onFileStart: _acceptIncomingFile,
+        onFileProgress: (id, progress) {
+          if (_chatFiles[id]?.status == CallFileStatus.receiving) _updateFile(id, (s) => s.copyWith(progress: progress));
+        },
+        onFileDone: _finishIncomingFile,
+        onFileFailed: (id) {
+          if (_chatFiles[id]?.status == CallFileStatus.receiving) {
+            _updateFile(id, (s) => s.copyWith(status: CallFileStatus.failed));
+          }
+        },
+        onConnection: (state) {
+          _connection = state;
+          _emit();
+        },
+        onDisconnected: (reason) => unawaited(_onRoomDisconnected(reason)),
+        onDeviceError: (error, kind) {
+          _fail(describeCallMediaProblem(error, kind));
+          _syncRoom();
+        },
+      );
+
+  void _syncRoom() {
+    final room = _room;
+    if (room == null) return;
+    _participants = room.participants();
+    _activeSpeakers = room.activeSpeakers();
+    _micOn = room.micEnabled;
+    _cameraOn = room.cameraEnabled;
+    _emit();
+  }
+
+  /// Mất kết nối hẳn với LiveKit: thử vào lại vài lần nếu cuộc gọi còn; bị mời ra / tự rời thì dừng.
+  Future<void> _onRoomDisconnected(CallRoomExit reason) async {
+    final call = _call;
+    if (call == null || _phase == CallPhase.ended || reason == CallRoomExit.closed) return;
+    if (reason == CallRoomExit.removed) {
+      if (_phase == CallPhase.inCall) _endLocal(const CallEndedView(text: 'Bạn đã rời cuộc gọi.', reason: 'removed'), call);
+      return;
+    }
+    if (_rejoining) return;
+    _rejoining = true;
+    _failFilesInFlight();
+    _connection = CallConnection.reconnecting;
+    _emit();
+    try {
+      for (final delay in _timings.rejoinDelays) {
+        await Future<void>.delayed(delay);
+        if (_disposed || _call?.callId != call.callId || _phase == CallPhase.ended) return;
+        final heartbeat = await _api.heartbeat(call.callId);
+        if (!heartbeat.ok || heartbeat.call!.isEnded) break;
+        await _joinRoom(call, _joinChoice ?? const CallJoinMedia(micOn: false, cameraOn: false));
+        if (_phase == CallPhase.inCall && _room != null) return;
+      }
+      if (_disposed || _phase == CallPhase.ended) return;
+      _fail('Mất kết nối cuộc gọi.');
+      unawaited(_api.end(call.callId));
+      _endLocal(const CallEndedView(text: 'Mất kết nối cuộc gọi.', reason: 'lost'), call);
+    } finally {
+      _rejoining = false;
+    }
+  }
+
+  void _startHeartbeat(String callId) {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = Timer.periodic(_timings.heartbeat, (_) async {
+      final ack = await _api.heartbeat(callId);
+      final call = _call;
+      if (!ack.ok && ack.error != 'unavailable' && call?.callId == callId && _phase == CallPhase.inCall) {
+        _endLocal(const CallEndedView(text: 'Cuộc gọi đã kết thúc.', reason: 'hangup'), call!);
+      }
+    });
+  }
+
+  void _cleanupRoom() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
+    final room = _room;
+    _room = null;
+    room?.disconnect();
+    _failFilesInFlight();
+  }
+
+  void _cleanup() {
+    _cleanupRoom();
+    _chatOpen = false;
+    // Không lưu lịch sử: hết cuộc là mất hết (tin, tệp), cuộc sau bắt đầu trống.
+    _clearChat();
+    _micOn = false;
+    _cameraOn = false;
+    _activeSpeakers = const [];
+    _pinned = null;
+    _layout = CallLayout.grid;
+  }
+
+  void _rememberPrefs(CallPrefs prefs) {
+    _prefs = prefs;
+    _savePrefs?.call(prefs);
+    _emit();
+  }
+
+  void _clearIncomingTimer() {
+    _incomingTimer?.cancel();
+    _incomingTimer = null;
+  }
+
+  void _fail(String message) {
+    _error = message;
+    _emit();
+  }
+
+  void _showNotice(String? message) {
+    _noticeTimer?.cancel();
+    _notice = message;
+    _emit();
+    if (message != null) {
+      _noticeTimer = Timer(_timings.notice, () {
+        _notice = null;
+        _emit();
+      });
+    }
+  }
+}
