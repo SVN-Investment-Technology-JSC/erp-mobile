@@ -9,6 +9,7 @@ import '../common/crm_select.dart';
 import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
 import 'crm_fulfillment_ui.dart';
+import '../../../../core/utils/money_input_formatter.dart';
 
 /// Một dòng lưới đợt thanh toán đang sửa (web `TermDraft`, chuỗi như người dùng gõ).
 class CrmTermDraft {
@@ -47,7 +48,8 @@ class CrmTermDraft {
     note: term.note ?? '',
   );
 
-  static String _plain(double v) => v == v.truncateToDouble() ? v.toInt().toString() : v.toString();
+  /// Số → chuỗi ô nhập kiểu Việt Nam ("1.500.000", "33,33") để ô định dạng khi gõ đọc đúng.
+  static String _plain(double v) => formatMoney(v, decimalDigits: 4);
 
   /// Chữ ký để so "đã sửa" (web so JSON của lưới).
   String get signature =>
@@ -274,6 +276,7 @@ class CrmContractTermsCard extends StatelessWidget {
             child: TextField(
               controller: term.value,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [MoneyInputFormatter(decimalDigits: 4)],
               onChanged: (_) => onChanged(),
               decoration: crmInputDecoration(),
             ),

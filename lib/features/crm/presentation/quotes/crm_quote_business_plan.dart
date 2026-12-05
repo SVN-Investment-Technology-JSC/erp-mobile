@@ -333,6 +333,7 @@ class _CrmQuoteBusinessPlanPanelState extends State<CrmQuoteBusinessPlanPanel> {
                         CrmQuoteInput(
                           value: lines[i].amount,
                           number: true,
+                          money: true,
                           hint: 'crm.quotes.plan.amount'.tr(),
                           onChanged: (t) => setState(() => _drafts[i] = _drafts[i].copyWith(amount: t)),
                         ),

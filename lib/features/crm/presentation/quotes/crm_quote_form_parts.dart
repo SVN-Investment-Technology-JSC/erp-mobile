@@ -9,6 +9,7 @@ import '../common/crm_select.dart';
 import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
 import 'crm_quote_logic.dart';
+import '../../../../core/utils/money_input_formatter.dart';
 
 /// Mẫu, loại, trường tuỳ biến (web `useQuoteFormLookups`): tải lỗi thì để rỗng, báo giá vẫn lập, sửa được.
 class CrmQuoteLookups {
@@ -55,6 +56,9 @@ class CrmQuoteInput extends StatefulWidget {
   final int maxLines;
   final bool enabled;
   final bool number;
+
+  /// Ô tiền: định dạng "1.500.000" ngay khi gõ (tối đa 2 chữ số lẻ sau dấu phẩy).
+  final bool money;
   final TextAlign textAlign;
 
   const CrmQuoteInput({
@@ -66,6 +70,7 @@ class CrmQuoteInput extends StatefulWidget {
     this.maxLines = 1,
     this.enabled = true,
     this.number = false,
+    this.money = false,
     this.textAlign = TextAlign.start,
   });
 
@@ -96,7 +101,8 @@ class _CrmQuoteInputState extends State<CrmQuoteInput> {
     maxLines: widget.maxLines,
     minLines: widget.maxLines > 1 ? 2 : 1,
     textAlign: widget.textAlign,
-    keyboardType: widget.number ? const TextInputType.numberWithOptions(decimal: true) : null,
+    keyboardType: widget.number || widget.money ? const TextInputType.numberWithOptions(decimal: true) : null,
+    inputFormatters: widget.money ? [MoneyInputFormatter(decimalDigits: 2)] : null,
     onChanged: widget.onChanged,
     style: const TextStyle(fontSize: 14),
     decoration: crmInputDecoration(
@@ -398,6 +404,7 @@ class CrmQuoteOrderAmountField extends StatelessWidget {
           child: CrmQuoteInput(
             value: value.amount,
             number: true,
+            money: true,
             enabled: locked != 'amount',
             onChanged: (t) => onChanged(CrmOrderAmountText(amount: t)),
           ),
@@ -451,6 +458,7 @@ class CrmQuoteFeesEditor extends StatelessWidget {
                   child: CrmQuoteInput(
                     value: rows[i].amount,
                     number: true,
+                    money: true,
                     hint: 'crm.quotes.details.fee_amount'.tr(),
                     onChanged: (t) => patch(rows[i].key, (r) => r.copyWith(amount: t)),
                   ),
@@ -559,6 +567,7 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
           child: CrmQuoteInput(
             value: value.shipping,
             number: true,
+            money: true,
             onChanged: (t) => set(value.copyWith(shipping: t)),
           ),
         ),
@@ -576,6 +585,7 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
           child: CrmQuoteInput(
             value: value.shippingCost,
             number: true,
+            money: true,
             onChanged: (t) => set(value.copyWith(shippingCost: t)),
           ),
         ),

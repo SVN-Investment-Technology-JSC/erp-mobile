@@ -5,6 +5,7 @@ import '../../../data/services/workspace_service.dart';
 import 'workspace_project_detail_sheet.dart';
 import '../dialogs/workspace_complete_work_item_dialog.dart';
 import '../dialogs/workspace_cancel_work_item_dialog.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 export 'workspace_project_detail_sheet.dart';
 
 void showWorkspaceProjectDetailSheet(
@@ -248,7 +249,12 @@ class _CustomerContractsSheetState extends State<CustomerContractsSheet> {
             const SizedBox(height: 8),
             TextField(controller: nameCtrl, decoration: InputDecoration(labelText: 'workspace.dialog.contract_name'.tr(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: valueCtrl, decoration: InputDecoration(labelText: 'workspace.dialog.contract_value'.tr(), isDense: true), keyboardType: TextInputType.number),
+            TextField(
+              controller: valueCtrl,
+              decoration: InputDecoration(labelText: 'workspace.dialog.contract_value'.tr(), isDense: true),
+              keyboardType: TextInputType.number,
+              inputFormatters: [MoneyInputFormatter()],
+            ),
             const SizedBox(height: 8),
             TextField(controller: noteCtrl, decoration: InputDecoration(labelText: 'common.note'.tr(), isDense: true)),
           ],
@@ -263,7 +269,7 @@ class _CustomerContractsSheetState extends State<CustomerContractsSheet> {
                 customerId: widget.customer.id,
                 code: codeCtrl.text.trim(),
                 name: nameCtrl.text.trim(),
-                value: double.tryParse(valueCtrl.text.trim()),
+                value: tryParseMoney(valueCtrl.text),
                 note: noteCtrl.text.trim(),
               );
               if (ok) {

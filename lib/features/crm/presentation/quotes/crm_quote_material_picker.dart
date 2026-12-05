@@ -356,6 +356,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                     child: CrmQuoteInput(
                       value: entry.overridePrice,
                       number: true,
+                      money: true,
                       hint: 'crm.quotes.picker.by_list'.tr(),
                       onChanged: (t) => _update(() => entry.overridePrice = t),
                     ),

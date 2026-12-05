@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../data/models/hrm_personnel_decision_model.dart';
 import 'decision_dialog_helpers.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
+import '../../../../../../core/utils/money_input_formatter.dart';
 
 class DecisionSalaryForm extends StatefulWidget {
   final bool salaryChanged;
@@ -336,6 +337,7 @@ class _DecisionSalaryFormState extends State<DecisionSalaryForm> {
                       TextFormField(
                         controller: widget.baseSalaryCtrl,
                         keyboardType: TextInputType.number,
+                        inputFormatters: [MoneyInputFormatter()],
                         onChanged: (_) => widget.onBaseSalaryChanged(),
                         style: const TextStyle(
                           fontSize: 12.5,

@@ -1,11 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../../data/models/procedure_models.dart';
 import '../../../../../core/services/module_business_service.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 
 class ProcedureAttributeSlot {
   final String key;
@@ -723,7 +723,8 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
               controller: _getController(slot.key, val != null ? _formatNumber(val) : ''),
               enabled: !widget.disabled,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+              // Như web `GroupedNumberInput`: ngăn nghìn "1.500.000", phần lẻ sau dấu phẩy, ngay khi gõ.
+              inputFormatters: [MoneyInputFormatter(decimalDigits: 2)],
               decoration: InputDecoration(
                 hintText: '0',
                 suffixText: def.type == 'money' ? 'đ' : (def.type == 'percent' ? '%' : null),
@@ -1009,7 +1010,8 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
     if (val == null) return '';
     final n = num.tryParse(val.toString());
     if (n == null) return val.toString();
-    return NumberFormat('#,###', 'vi_VN').format(n);
+    // Web `Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })`.
+    return formatMoney(n, decimalDigits: 2);
   }
 
   num? _parseNumber(String text) {

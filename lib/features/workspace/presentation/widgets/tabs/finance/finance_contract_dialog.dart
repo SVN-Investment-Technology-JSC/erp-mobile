@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../data/datasources/workspace_api_base.dart';
 import 'finance_format.dart';
+import '../../../../../../core/utils/money_input_formatter.dart';
 
 /// Hộp "Giá trị hợp đồng" (web `ContractDialog`): kiểm số âm / không đọc được ở client, server vẫn kiểm lại.
 /// [onSave] trả kết quả API; dialog đóng với `true` khi lưu xong.
@@ -67,6 +68,7 @@ class _FinanceContractDialogState extends State<FinanceContractDialog> {
             controller: _controller,
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [MoneyInputFormatter(decimalDigits: 2)],
             decoration: InputDecoration(
               labelText: 'workspace.finance.contract_value'.tr(),
               helperText: 'workspace.finance.dialog_hint'.tr(),

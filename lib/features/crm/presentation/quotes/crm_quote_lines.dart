@@ -365,7 +365,7 @@ class _LineSheet extends StatefulWidget {
 class _LineSheetState extends State<_LineSheet> {
   late String _quantity = crmNumText(widget.line.quantity);
   late String _unit = widget.line.unit;
-  late String _price = widget.line.overrideUnitPrice == null ? '' : crmNumText(widget.line.overrideUnitPrice!);
+  late String _price = widget.line.overrideUnitPrice == null ? '' : crmMoneyText(widget.line.overrideUnitPrice!);
   late String _discount = widget.line.overrideDiscountPercent == null
       ? ''
       : crmNumText(widget.line.overrideDiscountPercent!);
@@ -441,7 +441,13 @@ class _LineSheetState extends State<_LineSheet> {
         CrmField(
           label: 'crm.quotes.lines.override_price'.tr(),
           hint: 'crm.quotes.lines.list_price_hint'.tr(args: {'price': formatCrmMoney(l.listPrice)}),
-          child: CrmQuoteInput(value: _price, number: true, enabled: !ro, onChanged: (t) => setState(() => _price = t)),
+          child: CrmQuoteInput(
+            value: _price,
+            number: true,
+            money: true,
+            enabled: !ro,
+            onChanged: (t) => setState(() => _price = t),
+          ),
         ),
         CrmField(
           label: 'crm.quotes.lines.override_discount'.tr(),

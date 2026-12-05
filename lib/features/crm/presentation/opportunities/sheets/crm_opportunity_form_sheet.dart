@@ -10,6 +10,7 @@ import '../../common/crm_select.dart';
 import '../../common/crm_ui.dart';
 import '../../utils/crm_scope.dart';
 import '../widgets/crm_opportunity_labels.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 
 /// Thêm hoặc sửa dự án bán hàng (web `OpportunityFormDialog`). Thêm từ trang khách thì truyền sẵn khách
 /// ([customerId], [customerCode], [customerName]). Trả dự án đã lưu, null khi đóng.
@@ -66,7 +67,7 @@ class _CrmOpportunityFormSheetState extends State<CrmOpportunityFormSheet> {
   bool get _editing => widget.opportunity != null;
   bool get _fixedCustomer => _editing || (widget.customerId != null && widget.customerId!.isNotEmpty);
 
-  static String _amountText(double? value) => value == null ? '' : value.toStringAsFixed(0);
+  static String _amountText(double? value) => value == null ? '' : moneyInputText(value.round(), zeroAsEmpty: false);
 
   @override
   void initState() {
@@ -90,7 +91,7 @@ class _CrmOpportunityFormSheetState extends State<CrmOpportunityFormSheet> {
   CrmPipeline? get _selectedPipeline =>
       CrmOpportunityRules.pipelineById(_pipelines, _pipelineId) ?? CrmOpportunityRules.defaultPipeline(_pipelines);
 
-  double? _amount(TextEditingController c) => c.text.isEmpty ? null : double.tryParse(c.text);
+  double? _amount(TextEditingController c) => c.text.isEmpty ? null : tryParseMoney(c.text);
 
   Future<void> _submit() async {
     if (_customerId == null || _customerId!.isEmpty) {
@@ -149,6 +150,14 @@ class _CrmOpportunityFormSheetState extends State<CrmOpportunityFormSheet> {
       });
     }
   }
+
+  /// Ô tiền: định dạng "1.500.000" ngay khi gõ.
+  Widget _money(TextEditingController c) => TextField(
+    controller: c,
+    keyboardType: TextInputType.number,
+    inputFormatters: [MoneyInputFormatter()],
+    decoration: crmInputDecoration(),
+  );
 
   Widget _digits(TextEditingController c, {int? maxLength}) => TextField(
     controller: c,
@@ -217,12 +226,12 @@ class _CrmOpportunityFormSheetState extends State<CrmOpportunityFormSheet> {
           child: TextField(controller: _name, maxLength: 300, autofocus: true, decoration: crmInputDecoration()),
         ),
         CrmField(label: 'crm.opportunities.form.probability'.tr(), child: _digits(_probability, maxLength: 3)),
-        CrmField(label: 'crm.opportunities.form.expected_value'.tr(), child: _digits(_expectedValue)),
+        CrmField(label: 'crm.opportunities.form.expected_value'.tr(), child: _money(_expectedValue)),
         CrmField(
           label: 'crm.opportunities.field.close_date'.tr(),
           child: CrmOppDateField(value: _expectedCloseDate, onChanged: (v) => setState(() => _expectedCloseDate = v)),
         ),
-        CrmField(label: 'crm.opportunities.form.budget'.tr(), child: _digits(_budget)),
+        CrmField(label: 'crm.opportunities.form.budget'.tr(), child: _money(_budget)),
         CrmField(
           label: 'crm.opportunities.field.owner'.tr(),
           hint: _editing ? null : 'crm.opportunities.form.owner_hint'.tr(),

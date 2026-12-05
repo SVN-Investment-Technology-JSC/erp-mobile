@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/services/module_business_service.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 
 class InventoryMaterialCreateDialog extends StatefulWidget {
   final Future<void> Function()? onCreated;
@@ -85,7 +86,7 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
     final minStock = double.tryParse(_minStockController.text.trim()) ?? 0.0;
     final maxStock = double.tryParse(_maxStockController.text.trim());
     final warrantyMonths = int.tryParse(_warrantyController.text.trim());
-    final price = double.tryParse(_priceController.text.trim().replaceAll(',', '').replaceAll('.', ''));
+    final price = tryParseMoney(_priceController.text);
 
     final payload = <String, dynamic>{
       'code': code,
@@ -325,6 +326,7 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                       TextField(
                         controller: _priceController,
                         keyboardType: TextInputType.number,
+                        inputFormatters: [MoneyInputFormatter()],
                         style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
                         decoration: _inputDecoration('Chưa khai báo'),
                       ),
