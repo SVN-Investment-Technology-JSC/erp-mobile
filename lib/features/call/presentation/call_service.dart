@@ -499,7 +499,7 @@ class CallService with WidgetsBindingObserver {
   /// Nhạc chờ cho người gọi: phát trong lúc đang gọi mà chưa ai nhận, tắt khi có người nhận / từ chối / hết giờ / mình rời.
   void _syncRingback(CallController c) {
     final call = c.call;
-    final waiting = c.phase == CallPhase.inCall &&
+    final waiting = (c.phase == CallPhase.inCall || c.phase == CallPhase.joining) &&
         call != null &&
         call.answeredAt == null &&
         !call.isEnded &&
