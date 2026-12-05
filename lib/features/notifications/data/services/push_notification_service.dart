@@ -56,6 +56,10 @@ class PushNotificationService {
   /// Callback when a notification is tapped by the user
   void Function(Map<String, dynamic> data)? onNotificationTapped;
 
+  /// Bộ xử lý riêng cho thông báo cục bộ (vd. cuộc gọi đến: nút Nhận/Từ chối). Trả `true` nếu đã xử lý xong,
+  /// khi đó thông báo không đi tiếp vào bộ điều hướng thông báo chung.
+  static bool Function(NotificationResponse response)? localResponseHandler;
+
   /// Callback when a foreground push indicates notification bell items were withdrawn/updated
   void Function()? onNotificationListInvalidated;
 
@@ -151,6 +155,7 @@ class PushNotificationService {
       await _localNotifications.initialize(
         settings: initSettings,
         onDidReceiveNotificationResponse: (response) {
+          if (localResponseHandler?.call(response) ?? false) return;
           final payload = response.payload;
           if (payload != null && payload.isNotEmpty) {
             try {

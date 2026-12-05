@@ -16,6 +16,9 @@ import 'features/auth/presentation/screens/login_screen.dart';
 import 'features/home/presentation/screens/home_screen.dart';
 import 'features/notifications/data/services/notification_router.dart';
 import 'services/deep_link_service.dart';
+import 'features/chat/presentation/screens/chat_thread_screen.dart';
+import 'features/call/presentation/widgets/call_header_buttons.dart';
+import 'features/call/presentation/widgets/call_overlay_host.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKey;
 
@@ -39,6 +42,9 @@ Future<void> main() async {
       NotificationRouter.handleAppNotificationTap(data);
     },
   ));
+
+  // Nút Gọi thoại / Gọi video ở đầu khung chat 1-1 và nhóm (phân hệ call).
+  ChatThreadScreen.headerActionsHook = callHeaderActions;
 
   runApp(
     MultiProvider(
@@ -112,6 +118,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
         return MaterialApp(
           navigatorKey: appNavigatorKey,
+          // Lớp cuộc gọi: hộp cuộc gọi đến và thanh nổi khi thu nhỏ, nổi trên mọi màn hình.
+          builder: (context, child) => CallOverlayHost(navigatorKey: appNavigatorKey, child: child ?? const SizedBox.shrink()),
           // Rebuild the whole tree when the language changes.
           key: ValueKey(i18n.locale.languageCode),
           locale: i18n.locale,

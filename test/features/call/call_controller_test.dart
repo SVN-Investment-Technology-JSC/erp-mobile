@@ -1,0 +1,502 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:power_quality_analysis/features/call/domain/call_api.dart';
+import 'package:power_quality_analysis/features/call/domain/call_controller.dart';
+import 'package:power_quality_analysis/features/call/domain/call_files.dart';
+import 'package:power_quality_analysis/features/call/domain/call_models.dart';
+import 'package:power_quality_analysis/features/call/domain/call_room.dart';
+import 'package:power_quality_analysis/features/call/presentation/call_notifications.dart';
+import 'package:power_quality_analysis/features/call/presentation/call_ringer.dart';
+
+const me = 'u-me';
+const bob = 'u-bob';
+const carol = 'u-carol';
+
+CallState state({
+  String callId = 'c1',
+  String status = 'active',
+  String initiator = me,
+  String? host,
+  Map<String, String> people = const {me: 'joined', bob: 'joined'},
+  String? endReason,
+  CallMedia media = CallMedia.video,
+}) =>
+    CallState(
+      callId: callId,
+      conversationId: 'conv1',
+      media: media,
+      initiatorId: initiator,
+      hostId: host ?? initiator,
+      mode: 'pair',
+      status: status,
+      participants: [for (final e in people.entries) CallParticipant(userId: e.key, status: e.value)],
+      maxParticipants: 25,
+      startedAt: '2026-12-05T10:00:00.000Z',
+      answeredAt: status == 'ringing' ? null : '2026-12-05T10:00:05.000Z',
+      endedAt: status == 'ended' ? '2026-12-05T10:02:10.000Z' : null,
+      endReason: endReason,
+    );
+
+class FakeApi implements CallApi {
+  final calls = <String>[];
+  CallAck Function()? inviteAck;
+  CallAck Function()? acceptAck;
+  CallAck endAck = CallAck.ok(state(status: 'ended', endReason: 'hangup'));
+
+  @override
+  Future<CallAck> invite(String conversationId, CallMedia media) async {
+    calls.add('invite:$conversationId:${media.wire}');
+    return inviteAck?.call() ?? CallAck.ok(state(status: 'ringing', people: {me: 'joined', bob: 'invited'}));
+  }
+
+  @override
+  Future<CallAck> accept(String callId) async {
+    calls.add('accept:$callId');
+    return acceptAck?.call() ?? CallAck.ok(state(initiator: bob));
+  }
+
+  @override
+  Future<CallAck> decline(String callId) async {
+    calls.add('decline:$callId');
+    return CallAck.ok(state(status: 'ended', endReason: 'declined'));
+  }
+
+  @override
+  Future<CallAck> end(String callId, {bool all = false}) async {
+    calls.add('end:$callId${all ? ':all' : ''}');
+    return endAck;
+  }
+
+  @override
+  Future<CallAck> add(String callId, List<String> userIds) async {
+    calls.add('add:${userIds.join(',')}');
+    return CallAck.ok(state(people: {me: 'joined', bob: 'joined', for (final u in userIds) u: 'invited'}));
+  }
+
+  @override
+  Future<CallAck> moderate(String callId, String userId, String action) async {
+    calls.add('moderate:$userId:$action');
+    return CallAck.ok(state());
+  }
+
+  @override
+  Future<CallAck> heartbeat(String callId) async => CallAck.ok(state());
+
+  @override
+  Future<CallTokenResponse> token(String callId) async {
+    calls.add('token:$callId');
+    return const CallTokenResponse(url: 'wss://lk', token: 't', identity: me, isHost: true);
+  }
+
+  @override
+  Future<CallConfig?> config() async => const CallConfig(enabled: true, maxParticipants: 25);
+}
+
+class FakeRoom implements CallRoom {
+  FakeRoom(this.handlers);
+
+  final CallRoomHandlers handlers;
+  bool connected = false;
+  bool disconnected = false;
+  bool mic = false;
+  bool camera = false;
+  final sentChats = <CallChatMessage>[];
+  final sentFiles = <String>[];
+  CallJoinMedia? joinedWith;
+
+  @override
+  Future<void> connect(String url, String token, CallJoinMedia media) async {
+    connected = true;
+    joinedWith = media;
+    mic = media.micOn;
+    camera = media.cameraOn;
+  }
+
+  @override
+  void disconnect() => disconnected = true;
+
+  @override
+  Future<void> setMic(bool on) async => mic = on;
+
+  @override
+  Future<void> setCamera(bool on, {bool frontCamera = true}) async => camera = on;
+
+  @override
+  Future<void> switchCamera({required bool frontCamera}) async {}
+
+  @override
+  Future<void> setSpeaker(bool on) async {}
+
+  @override
+  Future<void> sendChat(CallChatMessage message) async => sentChats.add(message);
+
+  @override
+  Future<void> sendFile({
+    required String messageId,
+    required String name,
+    required String type,
+    required Uint8List bytes,
+    required void Function(double progress) onProgress,
+  }) async {
+    onProgress(0.5);
+    sentFiles.add('$messageId|$name|$type|${bytes.length}');
+  }
+
+  @override
+  List<CallParticipantView> participants() => [
+        CallParticipantView(identity: me, name: 'Tôi', isLocal: true, micOn: mic, cameraOn: camera),
+        const CallParticipantView(identity: bob, name: 'Bob', isLocal: false, micOn: true),
+      ];
+
+  @override
+  List<String> activeSpeakers() => const [];
+
+  @override
+  bool get micEnabled => mic;
+
+  @override
+  bool get cameraEnabled => camera;
+}
+
+class Harness {
+  Harness({CallTimings timings = const CallTimings(heartbeat: Duration(hours: 1))}) {
+    controller = CallController(
+      me: me,
+      api: api,
+      createRoom: (h) => room = FakeRoom(h),
+      nameOf: (id) => {bob: 'Bob', carol: 'Carol'}[id] ?? id,
+      timings: timings,
+      savePrefs: saved.add,
+    );
+    controller.setConfig(const CallConfig(enabled: true, maxParticipants: 25));
+  }
+
+  final api = FakeApi();
+  late final CallController controller;
+  FakeRoom? room;
+  final saved = <CallPrefs>[];
+
+  Future<void> startCall({CallMedia media = CallMedia.video}) async {
+    controller.beginStart('conv1', media, 'Bob');
+    await controller.confirmPreview(controller.prefs);
+  }
+
+  Future<void> acceptIncoming() async {
+    controller.onIncoming(CallIncoming(call: state(status: 'ringing', initiator: bob, people: {bob: 'joined', me: 'invited'}), ringTimeout: kCallRingTimeout));
+    await controller.beginAccept();
+  }
+}
+
+CallLocalFile file(String name, int size) =>
+    CallLocalFile(name: name, size: size, read: () async => Uint8List(size));
+
+void main() {
+  group('gọi đi', () {
+    test('bấm gọi mở màn xem trước, xác nhận thì mời rồi vào phòng LiveKit', () async {
+      final h = Harness();
+      h.controller.beginStart('conv1', CallMedia.audio, 'Bob');
+      expect(h.controller.phase, CallPhase.preview);
+      expect(h.controller.prefs.cameraOn, isFalse, reason: 'gọi thoại không tự bật camera');
+      expect(h.controller.busy, isTrue);
+      await h.controller.confirmPreview(h.controller.prefs);
+      expect(h.api.calls, ['invite:conv1:audio', 'token:c1']);
+      expect(h.controller.phase, CallPhase.inCall);
+      expect(h.room!.connected, isTrue);
+      expect(h.controller.isHost, isTrue);
+      expect(h.saved, isNotEmpty, reason: 'lựa chọn thiết bị được nhớ cho lần sau');
+    });
+
+    test('tính năng chưa bật hoặc đang gọi thì báo lỗi, không mở xem trước', () async {
+      final h = Harness();
+      h.controller.setConfig(const CallConfig(enabled: false, maxParticipants: 25));
+      h.controller.beginStart('conv1', CallMedia.video, 'Bob');
+      expect(h.controller.phase, CallPhase.idle);
+      expect(h.controller.error, contains('chưa được bật'));
+      h.controller.setConfig(const CallConfig(enabled: true, maxParticipants: 25));
+      await h.startCall();
+      h.controller.beginStart('conv1', CallMedia.video, 'Bob');
+      expect(h.controller.error, 'Bạn đang trong một cuộc gọi khác.');
+    });
+
+    test('người nhận bận: máy chủ trả busy thì quay về rảnh và báo câu tiếng Việt', () async {
+      final h = Harness();
+      h.api.inviteAck = () => const CallAck.fail('busy', 'Người này đang trong một cuộc gọi khác.');
+      await h.startCall();
+      expect(h.controller.phase, CallPhase.idle);
+      expect(h.controller.error, 'Người này đang trong một cuộc gọi khác.');
+      expect(h.room, isNull);
+    });
+
+    test('người nhận từ chối: cuộc kết thúc, phòng đóng', () async {
+      final h = Harness();
+      await h.startCall();
+      h.controller.onState(state(status: 'ended', endReason: 'declined', people: {me: 'joined', bob: 'declined'}));
+      expect(h.controller.phase, CallPhase.ended);
+      expect(h.controller.ended!.text, 'Người nhận đã từ chối cuộc gọi.');
+      expect(h.room!.disconnected, isTrue);
+      h.controller.dismissEnded();
+      expect(h.controller.phase, CallPhase.idle);
+      expect(h.controller.busy, isFalse);
+    });
+
+    test('kết thúc bình thường hiện thời lượng', () async {
+      final h = Harness();
+      await h.startCall();
+      h.controller.onState(state(status: 'ended', endReason: 'hangup'));
+      expect(h.controller.ended!.text, 'Cuộc gọi đã kết thúc · 02:05');
+    });
+
+    test('huỷ màn xem trước khi gọi đi không báo máy chủ', () {
+      final h = Harness();
+      h.controller.beginStart('conv1', CallMedia.video, 'Bob');
+      h.controller.cancelPreview();
+      expect(h.controller.phase, CallPhase.idle);
+      expect(h.api.calls, isEmpty);
+    });
+  });
+
+  group('cuộc gọi đến', () {
+    test('nhận ngay: chấp nhận rồi vào phòng; cuộc thoại không tự bật camera', () async {
+      final h = Harness();
+      h.controller.onIncoming(CallIncoming(
+        call: state(status: 'ringing', initiator: bob, people: {bob: 'joined', me: 'invited'}, media: CallMedia.audio),
+        ringTimeout: kCallRingTimeout,
+      ));
+      expect(h.controller.incoming, isNotNull);
+      expect(h.controller.busy, isTrue);
+      await h.controller.beginAccept();
+      expect(h.api.calls, ['accept:c1', 'token:c1']);
+      expect(h.controller.phase, CallPhase.inCall);
+      expect(h.room!.joinedWith!.cameraOn, isFalse);
+      expect(h.controller.isHost, isFalse);
+    });
+
+    test('ringOn = desktop vẫn đổ chuông trên điện thoại', () {
+      final h = Harness();
+      final incoming = CallIncoming.tryParse({
+        'call': {'callId': 'c1', 'conversationId': 'conv1', 'media': 'video', 'initiatorId': bob, 'hostId': bob, 'status': 'ringing', 'participants': []},
+        'ringTimeoutMs': 45000,
+        'ringOn': 'desktop',
+      })!;
+      h.controller.onIncoming(incoming);
+      expect(h.controller.incoming, isNotNull);
+      expect(h.controller.incoming!.ringOn, 'desktop');
+    });
+
+    test('từ chối báo máy chủ và tắt chuông', () async {
+      final h = Harness();
+      h.controller.onIncoming(CallIncoming(call: state(status: 'ringing', initiator: bob, people: {bob: 'joined', me: 'invited'}), ringTimeout: kCallRingTimeout));
+      await h.controller.decline();
+      expect(h.api.calls, ['decline:c1']);
+      expect(h.controller.incoming, isNull);
+      expect(h.controller.phase, CallPhase.idle);
+    });
+
+    test('xem trước rồi huỷ coi như từ chối', () async {
+      final h = Harness();
+      h.controller.onIncoming(CallIncoming(call: state(status: 'ringing', initiator: bob, people: {bob: 'joined', me: 'invited'}), ringTimeout: kCallRingTimeout));
+      await h.controller.beginAccept(withPreview: true);
+      expect(h.controller.phase, CallPhase.preview);
+      expect(h.controller.preview!.isAccept, isTrue);
+      h.controller.cancelPreview();
+      expect(h.api.calls, ['decline:c1']);
+    });
+
+    test('hết chuông: tự tắt dù không nhận được call.state', () async {
+      final h = Harness(timings: const CallTimings(incomingGrace: Duration(milliseconds: 5), heartbeat: Duration(hours: 1)));
+      h.controller.onIncoming(CallIncoming(call: state(status: 'ringing', initiator: bob, people: {bob: 'joined', me: 'invited'}), ringTimeout: const Duration(milliseconds: 10)));
+      expect(h.controller.incoming, isNotNull);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(h.controller.incoming, isNull);
+    });
+
+    test('người gọi huỷ: tắt chuông, báo cuộc gọi nhỡ', () {
+      final h = Harness();
+      h.controller.onIncoming(CallIncoming(call: state(status: 'ringing', initiator: bob, people: {bob: 'joined', me: 'invited'}), ringTimeout: kCallRingTimeout));
+      h.controller.onState(state(status: 'ended', initiator: bob, endReason: 'cancelled', people: {bob: 'joined', me: 'missed'}));
+      expect(h.controller.incoming, isNull);
+      expect(h.controller.notice, 'Cuộc gọi video nhỡ từ Bob.');
+    });
+
+    test('đã nhận ở thiết bị khác thì máy này tắt chuông', () {
+      final h = Harness();
+      h.controller.onIncoming(CallIncoming(call: state(status: 'ringing', initiator: bob, people: {bob: 'joined', me: 'invited'}), ringTimeout: kCallRingTimeout));
+      h.controller.onState(state(initiator: bob, people: {bob: 'joined', me: 'joined'}));
+      expect(h.controller.incoming, isNull);
+      expect(h.controller.notice, contains('thiết bị khác'));
+    });
+
+    test('một người một cuộc: đang gọi thì không đổ chuông cuộc khác', () async {
+      final h = Harness();
+      await h.startCall();
+      h.controller.onIncoming(CallIncoming(call: state(callId: 'c2', status: 'ringing', initiator: carol), ringTimeout: kCallRingTimeout));
+      expect(h.controller.incoming, isNull);
+    });
+  });
+
+  group('chủ phòng và kết thúc', () {
+    test('tắt mic người khác, mời thêm người, kết thúc cho tất cả', () async {
+      final h = Harness();
+      await h.startCall();
+      await h.controller.moderate(bob, 'mute');
+      expect(h.controller.notice, 'Đã tắt micro của Bob.');
+      expect(await h.controller.addPeople([carol]), isTrue);
+      expect(h.controller.call!.statusOf(carol), 'invited');
+      await h.controller.endForAll();
+      expect(h.api.calls, containsAll(['moderate:$bob:mute', 'add:$carol', 'end:c1:all']));
+      h.controller.onState(state(status: 'ended', endReason: 'host_ended'));
+      expect(h.controller.ended!.text, 'Chủ phòng đã kết thúc cuộc gọi.');
+    });
+
+    test('chuyển quyền chủ phòng: máy chủ đổi hostId thì mình không còn là chủ phòng', () async {
+      final h = Harness();
+      await h.startCall();
+      expect(h.controller.isHost, isTrue);
+      h.controller.onState(state(host: bob));
+      expect(h.controller.isHost, isFalse);
+    });
+
+    test('bị mời ra khỏi phòng: dọn phòng, báo đã rời', () async {
+      final h = Harness();
+      await h.acceptIncoming();
+      h.controller.onState(state(initiator: bob, people: {bob: 'joined', me: 'left', carol: 'joined'}));
+      expect(h.controller.phase, CallPhase.ended);
+      expect(h.controller.ended!.text, 'Bạn đã rời cuộc gọi.');
+      expect(h.room!.disconnected, isTrue);
+    });
+
+    test('rời cuộc gọi: báo máy chủ và kết thúc ở máy mình', () async {
+      final h = Harness();
+      await h.startCall();
+      await h.controller.hangup();
+      expect(h.api.calls.last, 'end:c1');
+      expect(h.controller.phase, CallPhase.ended);
+    });
+  });
+
+  group('chat trong cuộc gọi', () {
+    test('gửi và nhận tin, đếm tin chưa đọc, hết cuộc là xoá sạch', () async {
+      final h = Harness();
+      await h.startCall();
+      await h.controller.sendChat('  xin chào  ');
+      expect(h.room!.sentChats.single.text, 'xin chào');
+      h.room!.handlers.onChat(const CallChatMessage(id: 'm2', from: bob, text: 'chào', at: '2026-12-05T10:01:00Z'));
+      h.room!.handlers.onChat(const CallChatMessage(id: 'm3', from: me, text: 'tin của chính mình vọng lại', at: ''));
+      expect(h.controller.chat.map((m) => m.text), ['xin chào', 'chào']);
+      expect(h.controller.unreadChat, 1);
+      h.controller.setChatOpen(true);
+      expect(h.controller.unreadChat, 0);
+      h.controller.onState(state(status: 'ended', endReason: 'hangup'));
+      expect(h.controller.chat, isEmpty, reason: 'không lưu lịch sử chat cuộc gọi');
+    });
+
+    test('gửi tệp: tối đa 5 tệp một lượt', () async {
+      final h = Harness();
+      await h.startCall();
+      await h.controller.sendFiles(List.generate(6, (i) => file('a$i.pdf', 10)));
+      expect(h.controller.error, kCallFileTooMany);
+      expect(h.room!.sentFiles, isEmpty);
+    });
+
+    test('gửi tệp: chặn tệp quá 20 MB, tệp rỗng và loại chạy được; tệp hợp lệ vẫn gửi', () async {
+      final h = Harness();
+      await h.startCall();
+      await h.controller.sendFiles([
+        file('lon.zip', kCallFileMaxBytes + 1),
+        file('rong.txt', 0),
+        file('virus.exe', 100),
+        file('trang.html', 100),
+        file('bao-cao.pdf', 1234),
+      ]);
+      expect(h.controller.error, contains('vượt quá 20 MB'));
+      expect(h.controller.error, contains('tệp rỗng'));
+      expect(h.controller.error, contains('virus.exe: loại tệp này không gửi được'));
+      expect(h.controller.error, contains('trang.html'));
+      expect(h.room!.sentFiles, hasLength(1));
+      expect(h.room!.sentFiles.single, endsWith('|bao-cao.pdf|application/pdf|1234'));
+      final message = h.controller.chat.single;
+      expect(message.text, isEmpty);
+      expect(message.id, startsWith('$me:'));
+      expect(h.controller.chatFiles[message.id]!.status, CallFileStatus.ready);
+      expect(h.controller.fileBytes(message.id)!.length, 1234);
+    });
+
+    test('nhận tệp: chỉ từ người đang trong cuộc, đúng dung lượng thì xem được', () async {
+      final h = Harness();
+      await h.startCall();
+      h.controller.onState(state(people: {me: 'joined', bob: 'joined', carol: 'invited'}));
+      final handlers = h.room!.handlers;
+      expect(handlers.onFileStart(const CallIncomingFile(id: '$carol:x', from: carol, name: 'a.pdf', size: 10, type: 'application/pdf')), isFalse,
+          reason: 'carol không ở trạng thái joined');
+      expect(handlers.onFileStart(const CallIncomingFile(id: '$bob:x', from: bob, name: 'a.exe', size: 10, type: '')), isFalse);
+      expect(handlers.onFileStart(const CallIncomingFile(id: '$bob:y', from: bob, name: '../../a.pdf', size: 10, type: 'text/html')), isTrue);
+      final msg = h.controller.chat.single;
+      expect(msg.file!.name, 'a.pdf');
+      expect(msg.file!.type, 'application/pdf');
+      expect(h.controller.chatFiles['$bob:y']!.available, isFalse, reason: 'không bao giờ tự mở, chưa nhận xong thì chưa xem được');
+      handlers.onFileDone('$bob:y', Uint8List(10));
+      expect(h.controller.chatFiles['$bob:y']!.status, CallFileStatus.ready);
+      expect(h.controller.chatFiles['$bob:y']!.available, isTrue);
+      expect(handlers.onFileStart(const CallIncomingFile(id: '$bob:y', from: bob, name: 'b.pdf', size: 10, type: '')), isFalse,
+          reason: 'id trùng bị bỏ qua');
+      expect(handlers.onFileStart(const CallIncomingFile(id: '$bob:z', from: bob, name: 'c.pdf', size: 10, type: '')), isTrue);
+      handlers.onFileDone('$bob:z', Uint8List(9));
+      expect(h.controller.chatFiles['$bob:z']!.status, CallFileStatus.failed);
+    });
+  });
+
+  group('luật tệp và hợp đồng', () {
+    test('làm sạch tên tệp và loại nội dung như web', () {
+      expect(sanitizeCallFileName('C:\\Users\\x\\bao cao.pdf'), 'bao cao.pdf');
+      expect(sanitizeCallFileName('a\u202Efdp.exe'), 'afdp.exe');
+      expect(sanitizeCallFileName('...an.txt'), 'an.txt');
+      expect(sanitizeCallFileName(''), 'tep');
+      final long = '${'a' * 200}.docx';
+      expect(sanitizeCallFileName(long).length, 120);
+      expect(sanitizeCallFileName(long), endsWith('.docx'));
+      expect(callFileTypeOf('x.unknown', 'text/html'), 'application/octet-stream');
+      expect(callFileTypeOf('x.unknown', 'application/x-custom'), 'application/x-custom');
+      expect(callFileTypeOf('anh.JPG'), 'image/jpeg');
+      expect(problemOfCallFile(name: 'script.svg', size: 5), isNotNull);
+    });
+
+    test('đọc ack của socket', () {
+      expect(CallAck.parse(null).error, 'unavailable');
+      expect(CallAck.parse({'ok': false, 'error': 'busy', 'message': 'Bận'}).message, 'Bận');
+      final ok = CallAck.parse([
+        {'ok': true, 'call': {'callId': 'c9', 'conversationId': 'v', 'media': 'audio', 'initiatorId': me, 'status': 'ringing', 'participants': [{'userId': me, 'status': 'joined'}]}}
+      ]);
+      expect(ok.ok, isTrue);
+      expect(ok.call!.callId, 'c9');
+      expect(ok.call!.media, CallMedia.audio);
+      expect(ok.call!.statusOf('U-ME'), 'joined');
+    });
+
+    test('tin chat trên kênh dữ liệu lấy người gửi từ danh tính LiveKit', () {
+      final m = CallChatMessage.fromWire({'id': '1', 'from': 'gia-mao', 'text': 'x', 'at': 'a'}, sender: bob)!;
+      expect(m.from, bob);
+      expect(m.file, isNull);
+      expect(CallChatMessage.fromWire({'id': 1}), isNull);
+    });
+
+    test('payload thông báo cuộc gọi', () {
+      final parsed = CallNotifications.parsePayload(CallNotifications.payloadFor('incoming', 'c1'))!;
+      expect(parsed.kind, 'incoming');
+      expect(parsed.callId, 'c1');
+      expect(CallNotifications.parsePayload('{"type":"chat"}'), isNull);
+    });
+
+    test('nhạc chuông tự sinh là WAV hợp lệ', () {
+      final wav = buildCallRingtoneWav();
+      expect(String.fromCharCodes(wav.sublist(0, 4)), 'RIFF');
+      expect(String.fromCharCodes(wav.sublist(8, 12)), 'WAVE');
+      expect(wav.length, greaterThan(44 + 16000));
+    });
+
+    test('định dạng thời lượng', () {
+      expect(formatCallDuration(const Duration(seconds: 65)), '01:05');
+      expect(formatCallDuration(const Duration(hours: 1, minutes: 2, seconds: 3)), '1:02:03');
+    });
+  });
+}

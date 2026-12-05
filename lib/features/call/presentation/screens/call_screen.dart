@@ -1,0 +1,839 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:livekit_client/livekit_client.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../../shared/widgets/user_avatar.dart';
+import '../../domain/call_controller.dart';
+import '../../domain/call_models.dart';
+import '../../domain/call_room.dart';
+import '../call_service.dart';
+import '../widgets/call_chat_sheet.dart';
+import '../widgets/call_people_sheets.dart';
+import '../widgets/call_tile.dart';
+
+const Color _bg = Color(0xFF0B1220);
+
+/// Màn cuộc gọi (một route duy nhất, đổi nội dung theo giai đoạn): xem trước → đang vào → trong cuộc gọi → đã kết thúc.
+/// Bấm Quay lại khi đang gọi thì hỏi: thu nhỏ (thanh nổi, vẫn gọi tiếp) hay rời cuộc gọi.
+class CallScreen extends StatefulWidget {
+  const CallScreen({super.key});
+
+  static const String routeName = '/ep-call';
+
+  @override
+  State<CallScreen> createState() => _CallScreenState();
+}
+
+class _CallScreenState extends State<CallScreen> {
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<CallController?>(
+      valueListenable: CallService.instance.controller,
+      builder: (context, controller, _) {
+        if (controller == null) return const Scaffold(backgroundColor: _bg);
+        return ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => PopScope(
+            canPop: controller.phase == CallPhase.ended || controller.phase == CallPhase.idle,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) unawaited(_onBack(controller));
+            },
+            child: Scaffold(
+              backgroundColor: _bg,
+              body: Stack(
+                children: [
+                  Positioned.fill(child: _body(controller)),
+                  if (controller.error != null) _ErrorBanner(text: controller.error!, onClose: controller.dismissError),
+                  if (controller.error == null && controller.notice != null) _ErrorBanner(text: controller.notice!, info: true),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _body(CallController c) {
+    switch (c.phase) {
+      case CallPhase.preview:
+        return _PreviewView(key: ValueKey(c.preview), controller: c);
+      case CallPhase.joining:
+        return _JoiningView(controller: c);
+      case CallPhase.inCall:
+        return _InCallView(controller: c, onBack: () => _onBack(c));
+      case CallPhase.ended:
+        return _EndedView(controller: c);
+      case CallPhase.idle:
+        return const SizedBox.shrink();
+    }
+  }
+
+  Future<void> _onBack(CallController c) async {
+    if (c.phase == CallPhase.preview) {
+      c.cancelPreview();
+      return;
+    }
+    if (c.phase != CallPhase.inCall && c.phase != CallPhase.joining) {
+      if (mounted) Navigator.of(context).maybePop();
+      return;
+    }
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Bạn đang trong cuộc gọi'),
+        content: const Text('Thu nhỏ cuộc gọi để dùng tiếp ứng dụng (vẫn đang gọi), hay rời cuộc gọi?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, 'stay'), child: const Text('Ở lại')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'leave'),
+            child: const Text('Rời cuộc gọi', style: TextStyle(color: Color(0xFFDC2626))),
+          ),
+          FilledButton(onPressed: () => Navigator.pop(ctx, 'minimize'), child: const Text('Thu nhỏ')),
+        ],
+      ),
+    );
+    if (choice == 'minimize') {
+      CallService.instance.minimize();
+    } else if (choice == 'leave') {
+      await c.hangup();
+    }
+  }
+}
+
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.text, this.onClose, this.info = false});
+
+  final String text;
+  final VoidCallback? onClose;
+  final bool info;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: 12,
+      right: 12,
+      top: MediaQuery.of(context).padding.top + 64,
+      child: Material(
+        color: info ? const Color(0xFF1E3A8A) : const Color(0xFF7F1D1D),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
+          child: Row(
+            children: [
+              Icon(info ? Icons.info_outline_rounded : Icons.error_outline_rounded, color: Colors.white, size: 20),
+              const SizedBox(width: 10),
+              Expanded(child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 13))),
+              if (onClose != null)
+                IconButton(tooltip: 'Đóng thông báo', onPressed: onClose, icon: const Icon(Icons.close_rounded, color: Colors.white, size: 18)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/* ------------------------------------------------------------------ xem trước */
+
+class _PreviewView extends StatefulWidget {
+  const _PreviewView({super.key, required this.controller});
+
+  final CallController controller;
+
+  @override
+  State<_PreviewView> createState() => _PreviewViewState();
+}
+
+class _PreviewViewState extends State<_PreviewView> {
+  static const String _grantedKey = 'ep_call_media_permission_ok';
+
+  LocalVideoTrack? _video;
+  bool _explained = false;
+  bool _checking = true;
+  bool _starting = false;
+  String? _problem;
+
+  CallController get c => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_init());
+  }
+
+  Future<void> _init() async {
+    var granted = false;
+    try {
+      granted = (await SharedPreferences.getInstance()).getBool(_grantedKey) ?? false;
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _explained = granted;
+      _checking = false;
+    });
+    if (granted) await _startPreview();
+  }
+
+  @override
+  void dispose() {
+    unawaited(_stopPreview());
+    super.dispose();
+  }
+
+  Future<void> _stopPreview() async {
+    final video = _video;
+    _video = null;
+    if (video != null) {
+      try {
+        await video.stop();
+        await video.dispose();
+      } catch (_) {}
+    }
+  }
+
+  /// Xin quyền (hệ điều hành hỏi lần đầu) bằng cách mở micro/camera để xem trước.
+  Future<void> _startPreview() async {
+    if (_starting) return;
+    setState(() {
+      _starting = true;
+      _problem = null;
+    });
+    final prefs = c.prefs;
+    var ok = true;
+    try {
+      if (prefs.micOn) {
+        final audio = await LocalAudioTrack.create(const AudioCaptureOptions());
+        await audio.stop();
+        await audio.dispose();
+      }
+    } catch (error) {
+      ok = false;
+      _problem = describeCallMediaProblem(error, 'mic');
+    }
+    await _stopPreview();
+    if (prefs.cameraOn) {
+      try {
+        final video = await LocalVideoTrack.createCameraTrack(CameraCaptureOptions(
+          cameraPosition: prefs.frontCamera ? CameraPosition.front : CameraPosition.back,
+          params: VideoParametersPresets.h540_169,
+        ));
+        await video.start();
+        if (!mounted) {
+          await video.stop();
+          await video.dispose();
+          return;
+        }
+        _video = video;
+      } catch (error) {
+        ok = false;
+        _problem = describeCallMediaProblem(error, 'camera');
+      }
+    }
+    if (ok) {
+      try {
+        await (await SharedPreferences.getInstance()).setBool(_grantedKey, true);
+      } catch (_) {}
+    }
+    if (mounted) {
+      setState(() {
+        _starting = false;
+        _explained = true;
+      });
+    }
+  }
+
+  Future<void> _update(CallPrefs next) async {
+    final cameraChanged = next.cameraOn != c.prefs.cameraOn || next.frontCamera != c.prefs.frontCamera;
+    final micChanged = next.micOn != c.prefs.micOn;
+    c.updatePreviewPrefs(next);
+    if (!_explained) return;
+    if (cameraChanged || (micChanged && next.micOn)) {
+      if (!next.cameraOn) await _stopPreview();
+      await _startPreview();
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _join(CallPrefs choice) async {
+    await _stopPreview();
+    await c.confirmPreview(choice);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final intent = c.preview;
+    if (intent == null) return const SizedBox.shrink();
+    final prefs = c.prefs;
+    final video = intent.media == CallMedia.video;
+    final title = CallService.instance.titleFor(c);
+    final heading = intent.isAccept
+        ? 'Cuộc gọi ${intent.media.label} từ ${c.nameOf(intent.call!.initiatorId)}'
+        : 'Gọi ${intent.media.label} tới $title';
+    return SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 16, 0),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: intent.isAccept ? 'Từ chối cuộc gọi' : 'Huỷ',
+                  onPressed: c.cancelPreview,
+                  icon: const Icon(Icons.close_rounded, color: Colors.white),
+                ),
+                Expanded(
+                  child: Text(heading,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: Container(
+                  color: const Color(0xFF1E293B),
+                  width: double.infinity,
+                  child: _previewContent(prefs),
+                ),
+              ),
+            ),
+          ),
+          if (_problem != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text(_problem!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 13)),
+            ),
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 14,
+            runSpacing: 10,
+            children: [
+              _ControlButton(
+                icon: prefs.micOn ? Icons.mic_rounded : Icons.mic_off_rounded,
+                label: prefs.micOn ? 'Tắt micro' : 'Bật micro',
+                active: prefs.micOn,
+                onTap: () => _update(prefs.copyWith(micOn: !prefs.micOn)),
+              ),
+              _ControlButton(
+                icon: prefs.cameraOn ? Icons.videocam_rounded : Icons.videocam_off_rounded,
+                label: prefs.cameraOn ? 'Tắt camera' : 'Bật camera',
+                active: prefs.cameraOn,
+                onTap: () => _update(prefs.copyWith(cameraOn: !prefs.cameraOn)),
+              ),
+              _ControlButton(
+                icon: Icons.cameraswitch_rounded,
+                label: prefs.frontCamera ? 'Đổi sang camera sau' : 'Đổi sang camera trước',
+                active: true,
+                onTap: prefs.cameraOn ? () => _update(prefs.copyWith(frontCamera: !prefs.frontCamera)) : null,
+              ),
+              _ControlButton(
+                icon: prefs.speakerOn ? Icons.volume_up_rounded : Icons.phone_in_talk_rounded,
+                label: prefs.speakerOn ? 'Đang dùng loa ngoài' : 'Đang dùng loa trong',
+                active: prefs.speakerOn,
+                onTap: () => _update(prefs.copyWith(speakerOn: !prefs.speakerOn)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Color(0xFF475569)),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    onPressed: c.cancelPreview,
+                    child: Text(intent.isAccept ? 'Từ chối' : 'Huỷ'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 2,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF10B981),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    onPressed: _starting ? null : () => _join(prefs),
+                    icon: Icon(video ? Icons.videocam_rounded : Icons.call_rounded),
+                    label: Text(intent.isAccept ? 'Tham gia' : 'Gọi'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: _starting ? null : () => _join(prefs.copyWith(micOn: false, cameraOn: false)),
+            child: const Text('Vào mà không dùng micro/camera (chỉ nghe/xem)', style: TextStyle(color: Color(0xFF93C5FD))),
+          ),
+          const SizedBox(height: 6),
+        ],
+      ),
+    );
+  }
+
+  Widget _previewContent(CallPrefs prefs) {
+    if (_checking) return const Center(child: CircularProgressIndicator(color: Colors.white));
+    if (!_explained) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.perm_camera_mic_rounded, color: Color(0xFF93C5FD), size: 54),
+            const SizedBox(height: 14),
+            const Text(
+              'Cho phép dùng micro và camera',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Ứng dụng cần micro để người khác nghe bạn nói, và camera khi bạn bật hình trong cuộc gọi video. '
+              'Hình và tiếng chỉ truyền trong lúc gọi, không ghi lại. Bấm nút dưới đây, điện thoại sẽ hỏi bạn cho phép.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13.5, height: 1.4),
+            ),
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: _starting ? null : _startPreview,
+              icon: const Icon(Icons.check_rounded),
+              label: const Text('Cho phép micro/camera'),
+            ),
+          ],
+        ),
+      );
+    }
+    final video = _video;
+    if (prefs.cameraOn && video != null) {
+      return VideoTrackRenderer(
+        video,
+        fit: VideoViewFit.cover,
+        mirrorMode: prefs.frontCamera ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off,
+      );
+    }
+    if (_starting) return const Center(child: CircularProgressIndicator(color: Colors.white));
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          UserAvatar(userId: c.me, name: null, size: 88),
+          const SizedBox(height: 12),
+          Text(prefs.cameraOn ? 'Chưa mở được camera' : 'Camera đang tắt', style: const TextStyle(color: Color(0xFFCBD5E1))),
+        ],
+      ),
+    );
+  }
+}
+
+/* ------------------------------------------------------------------ đang vào */
+
+class _JoiningView extends StatelessWidget {
+  const _JoiningView({required this.controller});
+
+  final CallController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(color: Colors.white),
+            const SizedBox(height: 18),
+            Text(CallService.instance.titleFor(controller), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            const Text('Đang vào cuộc gọi...', style: TextStyle(color: Color(0xFFCBD5E1))),
+            const SizedBox(height: 30),
+            _ControlButton(icon: Icons.call_end_rounded, label: 'Rời cuộc gọi', danger: true, onTap: () => unawaited(controller.hangup())),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/* ------------------------------------------------------------------ đã kết thúc */
+
+class _EndedView extends StatelessWidget {
+  const _EndedView({required this.controller});
+
+  final CallController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.call_end_rounded, color: Color(0xFFF87171), size: 52),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Text(
+                controller.ended?.text ?? 'Cuộc gọi đã kết thúc.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600),
+              ),
+            ),
+            const SizedBox(height: 24),
+            FilledButton(onPressed: () => Navigator.of(context).maybePop(), child: const Text('Đóng')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/* ------------------------------------------------------------------ trong cuộc gọi */
+
+class _InCallView extends StatefulWidget {
+  const _InCallView({required this.controller, required this.onBack});
+
+  final CallController controller;
+  final VoidCallback onBack;
+
+  @override
+  State<_InCallView> createState() => _InCallViewState();
+}
+
+class _InCallViewState extends State<_InCallView> {
+  Timer? _tick;
+
+  CallController get c => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  String _status() {
+    if (c.connection == CallConnection.reconnecting) return 'Đang nối lại...';
+    if (c.connection == CallConnection.connecting) return 'Đang kết nối...';
+    final answered = c.call?.answeredAt != null ? DateTime.tryParse(c.call!.answeredAt!) : null;
+    if (answered == null) return 'Đang gọi...';
+    return formatCallDuration(DateTime.now().difference(answered));
+  }
+
+  String _nameFor(CallParticipantView p) {
+    final name = c.nameOf(p.identity);
+    return name.isEmpty || name == 'Người dùng' ? p.name : name;
+  }
+
+  void _tileMenu(CallParticipantView p) {
+    final pinned = c.pinned == p.identity;
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(title: Text(_nameFor(p), style: const TextStyle(fontWeight: FontWeight.w700))),
+            ListTile(
+              leading: Icon(pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded),
+              title: Text(pinned ? 'Bỏ ghim' : 'Ghim người này'),
+              onTap: () {
+                Navigator.pop(ctx);
+                c.pin(pinned ? null : p.identity);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final call = c.call;
+    final views = c.participants;
+    final invited = call?.participants.where((p) => p.status == 'invited').length ?? 0;
+    return SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Thu nhỏ cuộc gọi để dùng tiếp ứng dụng',
+                  onPressed: CallService.instance.minimize,
+                  icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 30),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(CallService.instance.titleFor(c),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                      Text(
+                        '${call?.media == CallMedia.video ? 'Video' : 'Thoại'} · ${_status()}${invited > 0 ? ' · đang gọi $invited người' : ''}',
+                        style: TextStyle(
+                          color: c.connection == CallConnection.reconnecting ? const Color(0xFFFBBF24) : const Color(0xFFCBD5E1),
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: c.layout == CallLayout.grid ? 'Chuyển sang chế độ diễn giả' : 'Chuyển sang chế độ lưới',
+                  onPressed: () => c.setLayout(c.layout == CallLayout.grid ? CallLayout.speaker : CallLayout.grid),
+                  icon: Icon(c.layout == CallLayout.grid ? Icons.view_agenda_rounded : Icons.grid_view_rounded, color: Colors.white),
+                ),
+                IconButton(
+                  tooltip: 'Xem danh sách người tham gia',
+                  onPressed: () => showCallParticipantsSheet(context, c),
+                  icon: const Icon(Icons.people_alt_rounded, color: Colors.white),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: views.isEmpty
+                  ? const Center(child: CircularProgressIndicator(color: Colors.white))
+                  : (c.layout == CallLayout.speaker ? _speaker(views) : _grid(views)),
+            ),
+          ),
+          _controls(),
+        ],
+      ),
+    );
+  }
+
+  Widget _grid(List<CallParticipantView> views) {
+    return LayoutBuilder(builder: (context, box) {
+      final n = views.length;
+      final columns = n <= 1 ? 1 : (n <= 4 ? 2 : 3);
+      final rows = (n / columns).ceil();
+      final width = (box.maxWidth - (columns - 1) * 8) / columns;
+      final height = ((box.maxHeight - (rows - 1) * 8) / rows).clamp(110.0, double.infinity);
+      return GridView.builder(
+        itemCount: n,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          childAspectRatio: width / height,
+        ),
+        itemBuilder: (context, i) => CallTile(
+          participant: views[i],
+          name: _nameFor(views[i]),
+          pinned: c.pinned == views[i].identity,
+          onTap: () => c.pin(views[i].identity),
+          onLongPress: () => _tileMenu(views[i]),
+        ),
+      );
+    });
+  }
+
+  Widget _speaker(List<CallParticipantView> views) {
+    CallParticipantView? main;
+    if (c.pinned != null) main = views.where((v) => v.identity == c.pinned).firstOrNull;
+    main ??= views.where((v) => v.screenOn).firstOrNull;
+    final speaker = c.activeSpeakers.where((id) => views.any((v) => v.identity == id && !v.isLocal)).firstOrNull;
+    if (speaker != null) main ??= views.firstWhere((v) => v.identity == speaker);
+    main ??= views.where((v) => !v.isLocal).firstOrNull ?? views.first;
+    final mainView = main;
+    final others = views.where((v) => v.identity != mainView.identity).toList();
+    return Column(
+      children: [
+        Expanded(
+          child: CallTile(
+            participant: mainView,
+            name: _nameFor(mainView),
+            pinned: c.pinned == mainView.identity,
+            onTap: () => c.pin(c.pinned == mainView.identity ? null : mainView.identity),
+            onLongPress: () => _tileMenu(mainView),
+          ),
+        ),
+        if (others.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 110,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: others.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, i) => SizedBox(
+                width: 92,
+                child: CallTile(
+                  participant: others[i],
+                  name: _nameFor(others[i]),
+                  compact: true,
+                  onTap: () => c.pin(others[i].identity),
+                  onLongPress: () => _tileMenu(others[i]),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _controls() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 10, 8, 12),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          _ControlButton(
+            icon: c.micOn ? Icons.mic_rounded : Icons.mic_off_rounded,
+            label: c.micOn ? 'Tắt micro (mọi người sẽ không nghe thấy bạn)' : 'Bật micro',
+            active: c.micOn,
+            onTap: () => unawaited(c.toggleMic()),
+          ),
+          _ControlButton(
+            icon: c.cameraOn ? Icons.videocam_rounded : Icons.videocam_off_rounded,
+            label: c.cameraOn ? 'Tắt camera (mọi người sẽ không thấy hình của bạn)' : 'Bật camera',
+            active: c.cameraOn,
+            onTap: () => unawaited(c.toggleCamera()),
+          ),
+          _ControlButton(
+            icon: Icons.cameraswitch_rounded,
+            label: c.prefs.frontCamera ? 'Đổi sang camera sau' : 'Đổi sang camera trước',
+            active: true,
+            onTap: c.cameraOn ? () => unawaited(c.switchCamera()) : null,
+          ),
+          _ControlButton(
+            icon: c.prefs.speakerOn ? Icons.volume_up_rounded : Icons.phone_in_talk_rounded,
+            label: c.prefs.speakerOn ? 'Chuyển sang loa trong' : 'Bật loa ngoài',
+            active: c.prefs.speakerOn,
+            onTap: () => unawaited(c.toggleSpeaker()),
+          ),
+          _ControlButton(
+            icon: Icons.chat_rounded,
+            label: 'Chat trong cuộc gọi: tin, biểu tượng, tệp (chỉ người đang ở trong cuộc thấy, không lưu lại)',
+            active: true,
+            badge: c.unreadChat,
+            onTap: () => showCallChatSheet(context, c),
+          ),
+          if (c.isHost) _hostMenu(),
+          _ControlButton(
+            icon: Icons.call_end_rounded,
+            label: 'Rời cuộc gọi',
+            danger: true,
+            onTap: () => unawaited(c.hangup()),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _hostMenu() {
+    return PopupMenuButton<String>(
+      tooltip: 'Quyền chủ phòng',
+      onSelected: (value) async {
+        if (value == 'add') {
+          await showCallAddPeopleSheet(context, c);
+        } else if (value == 'people') {
+          await showCallParticipantsSheet(context, c);
+        } else if (value == 'end-all') {
+          final ok = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Kết thúc cho tất cả?'),
+              content: const Text('Cuộc gọi sẽ kết thúc với mọi người đang tham gia.'),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
+                FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Kết thúc'),
+                ),
+              ],
+            ),
+          );
+          if (ok == true) await c.endForAll();
+        }
+      },
+      itemBuilder: (_) => const [
+        PopupMenuItem(value: 'add', child: Text('Mời thêm người vào cuộc gọi')),
+        PopupMenuItem(value: 'people', child: Text('Người tham gia (tắt mic, mời ra, chuyển quyền)')),
+        PopupMenuItem(value: 'end-all', child: Text('Kết thúc cuộc gọi cho tất cả mọi người')),
+      ],
+      child: const _ControlButton(icon: Icons.admin_panel_settings_rounded, label: 'Quyền chủ phòng', active: true),
+    );
+  }
+}
+
+class _ControlButton extends StatelessWidget {
+  const _ControlButton({
+    required this.icon,
+    required this.label,
+    this.onTap,
+    this.active = false,
+    this.danger = false,
+    this.badge = 0,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final bool active;
+  final bool danger;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = danger
+        ? const Color(0xFFEF4444)
+        : active
+            ? const Color(0xFF334155)
+            : const Color(0xFFF1F5F9);
+    final fg = danger || active ? Colors.white : const Color(0xFF0F172A);
+    final button = Opacity(
+      opacity: onTap == null && !danger && label != 'Quyền chủ phòng' ? 0.45 : 1,
+      child: Material(
+        color: bg,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(width: 54, height: 54, child: Icon(icon, color: fg, size: 25)),
+        ),
+      ),
+    );
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        child: badge > 0
+            ? Badge(label: Text(badge > 99 ? '99+' : '$badge'), child: button)
+            : button,
+      ),
+    );
+  }
+}

@@ -1,0 +1,115 @@
+import 'package:flutter/material.dart';
+import 'package:livekit_client/livekit_client.dart';
+
+import '../../../../shared/widgets/user_avatar.dart';
+import '../../domain/call_room.dart';
+
+/// Ô của một người trong cuộc gọi: hình camera / màn hình chia sẻ, hoặc ảnh đại diện; viền xanh khi đang nói; biểu tượng mic tắt.
+class CallTile extends StatelessWidget {
+  const CallTile({
+    super.key,
+    required this.participant,
+    required this.name,
+    this.preferScreen = true,
+    this.pinned = false,
+    this.compact = false,
+    this.onTap,
+    this.onLongPress,
+  });
+
+  final CallParticipantView participant;
+  final String name;
+  final bool preferScreen;
+  final bool pinned;
+  final bool compact;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final screen = participant.screenTrack;
+    final camera = participant.cameraTrack;
+    final track = preferScreen && screen is VideoTrack ? screen : (camera is VideoTrack ? camera : null);
+    final isScreen = track != null && identical(track, screen);
+    final label = participant.isLocal ? '$name (Bạn)' : name;
+    return Semantics(
+      label: '$label${participant.micOn ? '' : ', đã tắt micro'}${pinned ? ', đang ghim' : ''}',
+      child: GestureDetector(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E293B),
+            borderRadius: BorderRadius.circular(compact ? 10 : 14),
+            border: Border.all(
+              color: participant.speaking ? const Color(0xFF22C55E) : Colors.transparent,
+              width: 2.5,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (track != null)
+                VideoTrackRenderer(
+                  track,
+                  fit: isScreen ? VideoViewFit.contain : VideoViewFit.cover,
+                  mirrorMode: participant.isLocal && !isScreen ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off,
+                )
+              else
+                Center(
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final size = (box.biggest.shortestSide * 0.42).clamp(28.0, 96.0);
+                      return UserAvatar(userId: participant.identity, name: name, size: size);
+                    },
+                  ),
+                ),
+              Positioned(
+                left: 6,
+                bottom: 6,
+                right: 6,
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (!participant.micOn) ...[
+                              const Icon(Icons.mic_off_rounded, size: 13, color: Color(0xFFFCA5A5)),
+                              const SizedBox(width: 3),
+                            ],
+                            if (pinned) ...[
+                              const Icon(Icons.push_pin_rounded, size: 12, color: Colors.white),
+                              const SizedBox(width: 3),
+                            ],
+                            if (isScreen) ...[
+                              const Icon(Icons.screen_share_rounded, size: 12, color: Colors.white),
+                              const SizedBox(width: 3),
+                            ],
+                            Flexible(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: Colors.white, fontSize: compact ? 10.5 : 12, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
