@@ -4,6 +4,7 @@ import '../../data/goods/goods_models.dart';
 import '../../data/serials/serial_repository.dart';
 import '../../domain/serials/serial_models.dart';
 import '../utils/inventory_scope.dart';
+import 'serial_labels.dart';
 
 /// Khai báo trước các số serial của một mã vật tư (web `SerialDeclareDialog`): chỉ ghi danh mục cá thể, chưa tính vào tồn.
 class SerialDeclareSheet extends StatefulWidget {
@@ -180,7 +181,7 @@ class _SerialDeclareSheetState extends State<SerialDeclareSheet> {
           DropdownButtonFormField<String>(
             initialValue: statuses.contains(_status) ? _status : statuses.first,
             decoration: InputDecoration(labelText: 'inventory.serial.field_status'.tr(), border: const OutlineInputBorder(), isDense: true),
-            items: [for (final s in statuses) DropdownMenuItem(value: s, child: Text('inventory.serial.asset_status.$s'.tr() == 'inventory.serial.asset_status.$s' ? s : 'inventory.serial.asset_status.$s'.tr()))],
+            items: [for (final s in statuses) DropdownMenuItem(value: s, child: Text(SerialLabels.assetStatus(s)))],
             onChanged: _busy ? null : (v) => setState(() => _status = v ?? _status),
           ),
           if (widget.usageStates.isNotEmpty) ...[

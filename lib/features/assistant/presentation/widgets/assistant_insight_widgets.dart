@@ -11,7 +11,10 @@ const _amber = Color(0xFFFBBF24);
 /// Thẻ "Trợ lý báo" (web `AssistantReport`): việc đang chờ người dùng ở từng phân hệ, kèm việc nên làm trước.
 /// Tự đọc khi mở; Trợ lý lỗi, chưa bật hoặc không có việc thì không hiện gì. Bấm một dòng thì mở trang ERP tương ứng.
 class AssistantReportCard extends StatefulWidget {
-  const AssistantReportCard({super.key});
+  /// true (màn Trang chủ): chỉ hiện khi có việc chưa từng báo cho người này; đóng rồi thì không hiện lại tới khi có việc mới.
+  /// false (màn Trợ lý): luôn hiện việc đang chờ.
+  final bool onlyNews;
+  const AssistantReportCard({super.key, this.onlyNews = false});
 
   @override
   State<AssistantReportCard> createState() => _AssistantReportCardState();
@@ -33,6 +36,15 @@ class _AssistantReportCardState extends State<AssistantReportCard> {
     if (!await svc.isEnabled()) return;
     final report = await svc.report();
     if (!mounted || report == null) return;
+    if (widget.onlyNews) {
+      final userId = context.read<AuthProvider>().userId ?? '';
+      final seen = userId.isEmpty ? <String>{} : await svc.reportSeen(userId);
+      if (!mounted) return;
+      if (!report.hasNews(seen)) {
+        setState(() => _report = null);
+        return;
+      }
+    }
     setState(() => _report = report);
     final wait = report.retryAfterMs;
     if (wait != null && _retries-- > 0) {

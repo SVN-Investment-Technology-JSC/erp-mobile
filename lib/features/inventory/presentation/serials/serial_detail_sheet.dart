@@ -149,7 +149,7 @@ class _SerialDetailSheetState extends State<SerialDetailSheet> {
                 DropdownButtonFormField<String>(
                   initialValue: status,
                   decoration: InputDecoration(labelText: 'inventory.serial.field_status'.tr(), border: const OutlineInputBorder(), isDense: true),
-                  items: [for (final x in widget.statuses) DropdownMenuItem(value: x, child: Text(x))],
+                  items: [for (final x in widget.statuses) DropdownMenuItem(value: x, child: Text(SerialLabels.assetStatus(x)))],
                   onChanged: (v) => setS(() => status = v ?? status),
                 ),
               ],
@@ -268,7 +268,7 @@ class _SerialDetailSheetState extends State<SerialDetailSheet> {
               ]),
               const SizedBox(height: 12),
               _kv('inventory.serial.field_internal'.tr(), _s.internalCode ?? '—'),
-              _kv('inventory.serial.field_status'.tr(), _s.currentStatus.isEmpty ? '—' : _s.currentStatus),
+              _kv('inventory.serial.field_status'.tr(), _s.currentStatus.isEmpty ? '—' : SerialLabels.assetStatus(_s.currentStatus)),
               _kv('inventory.serial.field_usage'.tr(), _s.locationType.isEmpty ? '—' : _s.locationType),
               if (h?.lastIssueCode != null) _kv('inventory.serial.last_issue'.tr(), '${h!.lastIssueCode} · ${_dt(h.lastIssueAt)}'),
               const SizedBox(height: 10),

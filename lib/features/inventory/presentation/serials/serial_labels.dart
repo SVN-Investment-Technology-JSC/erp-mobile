@@ -7,6 +7,13 @@ class SerialLabels {
   static String quality(String s) => 'inventory.reports.quality.$s'.tr();
   static String movement(String s) => 'inventory.serial.movement.$s'.tr();
 
+  /// Tình trạng sử dụng (OPERATING, STOPPED...): có bản dịch thì dịch, không thì giữ nguyên giá trị admin khai.
+  static String assetStatus(String s) {
+    final key = 'inventory.serial.asset_status.$s';
+    final text = key.tr();
+    return text == key ? s : text;
+  }
+
   static Color stockColor(String? s) {
     switch (s) {
       case 'IN_STOCK':
