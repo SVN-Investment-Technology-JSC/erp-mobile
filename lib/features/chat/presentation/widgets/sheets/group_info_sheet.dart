@@ -57,6 +57,8 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
   ChatConversation? _conv;
 
   bool get _isGroup => (_conv?.kind ?? 'group') == 'group';
+  /// Trưởng nhóm (`myRole == 'owner'`); chưa biết vai (màn cũ không truyền cuộc trò chuyện) thì để máy chủ quyết.
+  bool get _canRemoveMembers => _isGroup && (_conv == null || _conv!.myRole == null || _conv!.myRole == 'owner');
   bool get _canEditMeta => _isGroup || (_conv?.kind == 'company' && (_conv?.canManage ?? false));
 
   @override
@@ -372,7 +374,8 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                   subtitle: (person != null && person.email.isNotEmpty)
                       ? Text(person.email, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)))
                       : null,
-                  trailing: !isMe
+                  // Web `group-dialog`: chỉ trưởng nhóm mới mời người khác ra khỏi nhóm (máy chủ cũng chặn).
+                  trailing: !isMe && _canRemoveMembers
                       ? IconButton(
                           icon: const Icon(Icons.person_remove_outlined, size: 20, color: Colors.redAccent),
                           tooltip: 'Xóa khỏi nhóm',

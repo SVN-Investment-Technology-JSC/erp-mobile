@@ -198,11 +198,8 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
                 isVideo: it.isVideo,
                 onTap: () {
                   if (it.isVideo) {
-                    _chatService.getAttachmentUrl(it.attachment!.id).then((url) {
-                      if (url != null && url.isNotEmpty) {
-                        launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-                      }
-                    });
+                    // Phát ngay trong app (trước đây đá ra trình duyệt ngoài).
+                    previewChatAttachment(context, it.attachment!);
                   } else {
                     final idx = imageAttachments.indexWhere((a) => a.id == it.attachment!.id);
                     showChatImageGallery(
