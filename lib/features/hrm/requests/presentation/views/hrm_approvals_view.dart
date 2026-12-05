@@ -1207,55 +1207,20 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
     );
   }
 
+  /// Cột "Loại đơn" (web `approval-table.tsx`, 2026-12-05): chỉ tên loại đơn bằng chữ, không icon/màu trang trí.
   Widget _buildTypeBadge(HrmRequestType type, String label) {
-    Color bg;
-    Color fg;
-    Color border;
-    switch (type) {
-      case HrmRequestType.leave:
-        bg = const Color(0xFFFFEDD5); // peach orange
-        fg = const Color(0xFFC2410C);
-        border = const Color(0xFFFED7AA);
-        break;
-      case HrmRequestType.overtime:
-        bg = const Color(0xFFEFF6FF); // blue
-        fg = const Color(0xFF2563EB);
-        border = const Color(0xFFBFDBFE);
-        break;
-      case HrmRequestType.attendanceCorrection:
-        bg = const Color(0xFFF3E8FF); // purple
-        fg = const Color(0xFF7E22CE);
-        border = const Color(0xFFE9D5FF);
-        break;
-      case HrmRequestType.businessTrip:
-        bg = const Color(0xFFECFDF5); // emerald
-        fg = const Color(0xFF047857);
-        border = const Color(0xFFA7F3D0);
-        break;
-      case HrmRequestType.advance:
-        bg = const Color(0xFFFEF3C7); // amber
-        fg = const Color(0xFFB45309);
-        border = const Color(0xFFFDE68A);
-        break;
-      case HrmRequestType.shiftChange:
-        bg = const Color(0xFFCFFAFE); // cyan
-        fg = const Color(0xFF0E7490);
-        border = const Color(0xFFA5F3FC);
-        break;
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: border),
-      ),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 150),
       child: Text(
         label,
-        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: fg),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.right,
+        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
       ),
     );
   }
+
 
   Widget _buildSubTabChip(String label, String tabKey) {
     final isSelected = _approvalTab == tabKey;

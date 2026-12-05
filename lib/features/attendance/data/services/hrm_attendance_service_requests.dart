@@ -211,14 +211,10 @@ extension HrmAttendanceServiceRequests on HrmAttendanceService {
 
     if (allProjects.isEmpty) return [];
 
-    // Filter matching Web canSubmit:
-    // Only projects where user participates (owner, manager, member) or has project update permission
-    final canSubmitList = allProjects.where((p) => p.canSubmit).toList();
-    final candidateList = canSubmitList.isNotEmpty ? canSubmitList : allProjects;
-
-    // Filter out completed and cancelled projects
-    final filtered = candidateList.where((p) => p.status != 'completed' && p.status != 'cancelled').toList()
-      ..sort((a, b) => a.code.compareTo(b.code));
+    // Web `loadLinkableProjects` (2026-12-05): chỉ dự án người dùng tham gia (`canSubmit`), KHÔNG xét trạng thái dự án
+    // (lập kế hoạch, đang thực hiện, tạm dừng, hoàn thành, huỷ đều chọn được); chỉ bỏ dự án đã lưu trữ (Workspace từ chối
+    // gắn đơn vào dự án lưu trữ).
+    final filtered = filterLinkableProjects(allProjects);
     _cachedLinkableProjects = filtered;
     _cachedLinkableProjectsAt = DateTime.now();
     return filtered;

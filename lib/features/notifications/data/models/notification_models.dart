@@ -179,6 +179,9 @@ enum NotificationModule {
 class NotificationRecord {
   final String id;
   final NotificationModule module;
+
+  /// Phân hệ đúng như máy chủ trả (`crm`, `identity`...); [module] gộp phân hệ lạ vào `hrm`.
+  final String? rawModule;
   final String category;
   final NotificationPriority priority;
   final String title;
@@ -197,6 +200,7 @@ class NotificationRecord {
   NotificationRecord({
     required this.id,
     required this.module,
+    this.rawModule,
     required this.category,
     required this.priority,
     required this.title,
@@ -292,6 +296,7 @@ class NotificationRecord {
     return NotificationRecord(
       id: json['id']?.toString() ?? '',
       module: NotificationModule.fromString(json['module']?.toString()),
+      rawModule: json['module']?.toString(),
       category: json['category']?.toString() ?? 'general',
       priority: NotificationPriority.fromString(json['priority']?.toString()),
       title: json['title']?.toString() ?? 'models.notif.default_title'.tr(),

@@ -424,18 +424,21 @@ Widget _buildProjectSelectorField({
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(3),
+                          // Web `ProjectLinkField`: trạng thái dự án hiện cạnh tên (chỉ để xem, không chặn).
+                          if (hrmProjectStatusLabel(selectedProject.status).isNotEmpty) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                              child: Text(
+                                hrmProjectStatusLabel(selectedProject.status),
+                                style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569)),
+                              ),
                             ),
-                            child: Text(
-                              selectedProject.code,
-                              style: const TextStyle(fontSize: 10.5, fontFamily: 'monospace', color: Color(0xFF475569)),
-                            ),
-                          ),
+                          ],
                         ],
                       ),
               ),
@@ -503,7 +506,7 @@ void _openProjectSearchSheet({
               : localProjects.where((p) =>
                   p.name.toLowerCase().contains(query) ||
                   p.code.toLowerCase().contains(query) ||
-                  p.statusLabel.toLowerCase().contains(query)).toList();
+                  hrmProjectStatusLabel(p.status).toLowerCase().contains(query)).toList();
 
           return Container(
             constraints: BoxConstraints(
@@ -665,7 +668,7 @@ void _openProjectSearchSheet({
                                           ),
                                           const SizedBox(height: 3),
                                           Text(
-                                            p.statusLabel,
+                                            hrmProjectStatusLabel(p.status),
                                             style: TextStyle(
                                               fontSize: 12,
                                               color: isSelected ? const Color(0xFF3B82F6) : const Color(0xFF64748B),
