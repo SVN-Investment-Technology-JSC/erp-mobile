@@ -8,9 +8,12 @@ import 'workspace_dependencies_panel.dart';
 import 'workspace_external_links_panel.dart';
 import 'workspace_linked_documents_panel.dart';
 import 'workspace_progress_panel.dart';
+import 'workspace_related_objects_panel.dart';
+import '../../../data/datasources/workspace_related_objects_api.dart';
+import '../../../data/datasources/workspace_transport_api.dart';
 
 /// Các tab phụ của công việc (web `overview-tabs.ts`).
-enum TaskOverviewTab { detail, progress, dependencies, documents }
+enum TaskOverviewTab { detail, progress, dependencies, documents, related }
 
 /// Nhớ tab đang mở của đúng một công việc (web `parseStoredTab`/`rememberTab`, ở đây giữ trong bộ nhớ).
 class TaskTabMemory {
@@ -160,6 +163,10 @@ class ProjectTaskTabs extends StatelessWidget {
   final ValueChanged<String> onOpenItem;
   final VoidCallback onReportQuantity;
 
+  /// Số đối tượng liên quan của việc (tab "Liên quan", web `renderRelated`); null là chưa biết.
+  final int? relatedCount;
+  final ValueChanged<int>? onRelatedCount;
+
   const ProjectTaskTabs({
     super.key,
     required this.item,
@@ -178,6 +185,8 @@ class ProjectTaskTabs extends StatelessWidget {
     required this.onChanged,
     required this.onOpenItem,
     required this.onReportQuantity,
+    this.relatedCount,
+    this.onRelatedCount,
   });
 
   @override
@@ -186,8 +195,12 @@ class ProjectTaskTabs extends StatelessWidget {
     final hasLinks = linkCount > 0;
     final canEditProgress = canWrite && !t.isReversed;
     String k(String s) => 'workspace.task_detail.tab.$s'.tr();
+    // Web ẩn tab "Liên quan" khi công ty không có loại hồ sơ nào gắn được và chưa có liên kết; chưa biết loại thì vẫn hiện.
+    final kinds = WorkspaceRelatedObjectsApi.cachedKinds;
+    final showRelated = kinds == null || kinds.isNotEmpty || (relatedCount ?? 0) > 0;
+    final effective = !showRelated && selected == TaskOverviewTab.related ? TaskOverviewTab.detail : selected;
     return TaskDetailTabs(
-      selected: selected,
+      selected: effective,
       onSelect: (tab) {
         TaskTabMemory.remember(t.id, tab);
         onSelect(tab);
@@ -200,6 +213,8 @@ class ProjectTaskTabs extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               TaskDetailInfoTab(item: t, onReportQuantity: canEditProgress ? onReportQuantity : null),
+              // Web `TransportCard`: phương tiện tự sắp xếp của việc; không có thì không hiện gì.
+              _TransportSummary(key: ValueKey('transport-${t.id}'), workItemId: t.id),
               // Web: hồ sơ liên kết và các bước quy trình nằm ngay trong tab Chi tiết, dưới thông tin của việc.
               if (hasLinks) ...[
                 const SizedBox(height: 16),
@@ -257,7 +272,74 @@ class ProjectTaskTabs extends StatelessWidget {
             onCount: onDocumentCount,
           ),
         ),
+        if (showRelated)
+          TaskTabSpec(
+            id: TaskOverviewTab.related,
+            label: 'Liên quan',
+            count: relatedCount,
+            builder: (_) => WorkspaceRelatedObjectsPanel(
+              key: ValueKey('related-${t.id}'),
+              projectId: t.projectId,
+              workItemId: t.id,
+              projectItems: projectItems,
+              onCount: onRelatedCount,
+            ),
+          ),
       ],
+    );
+  }
+}
+
+/// "Phương tiện: Tự sắp xếp · chi tiết" của công việc (web `useTransportSummary` + `TransportCard`).
+class _TransportSummary extends StatefulWidget {
+  final String workItemId;
+  const _TransportSummary({super.key, required this.workItemId});
+
+  @override
+  State<_TransportSummary> createState() => _TransportSummaryState();
+}
+
+class _TransportSummaryState extends State<_TransportSummary> {
+  SourceTransport? _transport;
+
+  @override
+  void initState() {
+    super.initState();
+    WorkspaceTransportApi().get('WORK_ITEM', widget.workItemId).then((t) {
+      if (mounted && t != null && t.isExternal) setState(() => _transport = t);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = _transport;
+    if (t == null) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.commute_outlined, size: 18, color: kTaskMuted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(
+              TextSpan(children: [
+                const TextSpan(text: 'Phương tiện: ', style: TextStyle(color: kTaskMuted)),
+                TextSpan(
+                  text: 'Tự sắp xếp${t.detail != null ? ' · ${t.detail}' : ''}',
+                  style: const TextStyle(fontWeight: FontWeight.w600, color: kTaskInk),
+                ),
+              ]),
+              style: const TextStyle(fontSize: 12.5),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

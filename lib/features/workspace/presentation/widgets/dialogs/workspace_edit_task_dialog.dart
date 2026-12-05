@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../data/services/workspace_service.dart';
+import '../../../data/datasources/workspace_transport_api.dart';
 import '../../../../auth/data/services/platform_service.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../../../../core/utils/app_toast.dart';
@@ -348,6 +349,29 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
         });
       }
     } catch (_) {}
+
+    // Chi tiết không kèm phương tiện: đọc như web (`GET fleet/transports/WORK_ITEM/:id`) để form hiện đúng lựa chọn đang lưu.
+    if (widget.task.isProjectTask && _original.transportMode == null) {
+      final transport = await WorkspaceTransportApi().get('WORK_ITEM', widget.task.id);
+      if (mounted && transport != null && _original.transportMode == null) {
+        setState(() {
+          _transportMode = _uiTransportMode(transport.mode);
+          _transportDetail = transport.detail ?? '';
+          final o = _original;
+          _original = EditTaskOriginal(
+            progressMethod: o.progressMethod,
+            quantityTarget: o.quantityTarget,
+            quantityUnit: o.quantityUnit,
+            equalChildWeight: o.equalChildWeight,
+            weight: o.weight,
+            reopenPolicy: o.reopenPolicy,
+            completion: o.completion,
+            transportMode: transport.mode,
+            transportDetail: _transportDetail,
+          );
+        });
+      }
+    }
   }
 
   Future<void> _pickDate({required bool isStart}) async {

@@ -13,14 +13,21 @@ import '../widgets/calendar_fleet_tab.dart';
 
 class CalendarScreen extends StatefulWidget {
   final String? initialEventId;
+
+  /// `at` của liên kết: lần lặp của lịch (`event`), hoặc giờ bắt đầu của lịch điều xe (`dispatch`).
   final String? initialAt;
   final int initialTabIndex;
+
+  /// Mở ngay lịch điều xe này (thông báo `/calendar?dispatch=<id>&at=<giờ bắt đầu>`): sang tab Điều xe đúng tháng
+  /// của [initialAt] và mở chi tiết; không còn (đã huỷ/dời xa) thì báo một dòng. Xem `CalendarLink.parse`.
+  final String? initialDispatchId;
 
   const CalendarScreen({
     super.key,
     this.initialEventId,
     this.initialAt,
     this.initialTabIndex = 0,
+    this.initialDispatchId,
   });
 
   @override
@@ -48,13 +55,21 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
   bool _showWholeMonthList = false;
   String? _error;
 
+  bool get _opensDispatch => (widget.initialDispatchId ?? '').isNotEmpty;
+
   @override
   void initState() {
     super.initState();
+    // Liên kết có `at` (lần lặp hoặc giờ bắt đầu điều xe): mở đúng tháng/ngày đó.
+    final at = DateTime.tryParse(widget.initialAt ?? '')?.toLocal();
+    if (at != null) {
+      _focusedMonth = DateTime(at.year, at.month, 1);
+      _selectedDate = DateTime(at.year, at.month, at.day);
+    }
     _tabController = TabController(
       length: 3,
       vsync: this,
-      initialIndex: widget.initialTabIndex.clamp(0, 2),
+      initialIndex: _opensDispatch ? 2 : widget.initialTabIndex.clamp(0, 2),
     );
     _tabController.addListener(() {
       if (_tabController.index == 1 && _roomBookings.isEmpty && !_loadingRooms) {
@@ -453,6 +468,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
             service: _service,
             focusedMonth: _focusedMonth,
             canDispatch: (_scope?.canDispatch ?? false) || auth.canDispatchFleet,
+            focusDispatchId: widget.initialDispatchId,
             onChanged: _loadItems,
           ),
         ],

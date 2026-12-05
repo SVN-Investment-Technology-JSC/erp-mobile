@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../task_detail/workspace_procedure_steps_panel.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../data/datasources/workspace_related_objects_api.dart';
 import '../../../data/datasources/workspace_task_detail_api.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../data/services/workspace_service.dart';
@@ -63,6 +64,7 @@ class _TaskDetailContentState extends State<_TaskDetailContent>
   int _linkCount = 0;
   int? _depCount;
   int? _docCount;
+  int? _relatedCount;
   List<Map<String, dynamic>> _tags = const [];
   TaskOverviewTab _tab = TaskOverviewTab.detail;
 
@@ -88,6 +90,12 @@ class _TaskDetailContentState extends State<_TaskDetailContent>
     _fetchDetail();
     loadTaskContext();
     _loadTags();
+    // Biết công ty có loại hồ sơ liên quan nào không, để hiện/ẩn tab "Liên quan" (đệm theo phiên).
+    if (WorkspaceRelatedObjectsApi.cachedKinds == null && _isProject) {
+      WorkspaceRelatedObjectsApi().kinds().then((_) {
+        if (mounted) setState(() {});
+      });
+    }
   }
 
   Future<void> _loadTags() async {
@@ -157,6 +165,7 @@ class _TaskDetailContentState extends State<_TaskDetailContent>
       _linkCount = 0;
       _depCount = null;
       _docCount = null;
+      _relatedCount = null;
       _tab = TaskTabMemory.restore(next.id);
     });
     _fetchDetail();
@@ -384,6 +393,10 @@ class _TaskDetailContentState extends State<_TaskDetailContent>
         onChanged: _afterPanelChange,
         onOpenItem: _openProjectItem,
         onReportQuantity: _reportProgress,
+        relatedCount: _relatedCount,
+        onRelatedCount: (n) {
+          if (mounted && n != _relatedCount) setState(() => _relatedCount = n);
+        },
       ),
       _gap(),
       // Trao đổi của công việc hiện ngay trong màn chi tiết, trên "Lịch sử hoạt động".
