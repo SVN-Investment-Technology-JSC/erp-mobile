@@ -294,6 +294,7 @@ void _showCreateContractModal(
                           TextField(
                             controller: salaryCtrl,
                             keyboardType: TextInputType.number,
+                            inputFormatters: [MoneyInputFormatter()],
                             style: const TextStyle(fontSize: 13),
                             decoration: InputDecoration(
                               hintText: 'hrm_modals.profile.vi_du_15_000_000'.tr(),

@@ -11,6 +11,7 @@ import '../../common/crm_select.dart';
 import '../../common/crm_ui.dart';
 import '../../documents/crm_documents_panel.dart';
 import '../../utils/crm_scope.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 
 /// Nhãn trạng thái lead đã dịch (contracts `LEAD_STATUS_LABELS`).
 String crmLeadStatusLabel(String status) => 'crm.leads.status.$status'.tr();
@@ -45,6 +46,7 @@ Widget _input(
   String? error,
   TextInputType? keyboard,
   bool digits = false,
+  bool money = false,
   ValueChanged<String>? onChanged,
 }) {
   return CrmField(
@@ -57,8 +59,8 @@ Widget _input(
       maxLength: maxLength,
       minLines: lines,
       maxLines: lines == 1 ? 1 : lines + 2,
-      keyboardType: digits ? TextInputType.number : keyboard,
-      inputFormatters: digits ? [FilteringTextInputFormatter.digitsOnly] : null,
+      keyboardType: digits || money ? TextInputType.number : keyboard,
+      inputFormatters: money ? [MoneyInputFormatter()] : (digits ? [FilteringTextInputFormatter.digitsOnly] : null),
       onChanged: onChanged,
       decoration: crmInputDecoration().copyWith(counterText: ''),
     ),
@@ -227,7 +229,7 @@ class _ConvertLeadSheetState extends State<_ConvertLeadSheet> {
       final result = await CrmLeadsRepository.instance.convertLead(
         widget.lead.id,
         opportunityName: name.isEmpty ? null : name,
-        expectedValue: _expectedValue.text.isEmpty ? null : int.tryParse(_expectedValue.text),
+        expectedValue: tryParseMoney(_expectedValue.text)?.round(),
         expectedCloseDate: _expectedCloseDate.isEmpty ? null : _expectedCloseDate,
       );
       if (!mounted) return;
@@ -257,7 +259,7 @@ class _ConvertLeadSheetState extends State<_ConvertLeadSheet> {
       onSubmit: _submit,
       children: [
         _input('crm.leads.convert.opportunity_name', _opportunityName, 300),
-        _input('crm.leads.convert.expected_value', _expectedValue, 18, digits: true),
+        _input('crm.leads.convert.expected_value', _expectedValue, 24, money: true),
         CrmField(
           label: 'crm.leads.convert.expected_close_date'.tr(),
           child: InkWell(

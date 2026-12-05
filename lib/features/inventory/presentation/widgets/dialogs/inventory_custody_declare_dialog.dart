@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../assets/inventory_asset_ui.dart';
 import '../../utils/inventory_scope.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 
 /// Khai báo tài sản mới ở tab Tài sản (web `CustodyDeclareDialog`): vào sổ ở trạng thái tồn kho, chưa cấp cho ai.
 /// [onSubmit] nhận payload `CreateAssetRequest`, ném lỗi để form hiện lý do và giữ dữ liệu.
@@ -34,7 +35,7 @@ class _InventoryCustodyDeclareDialogState extends State<InventoryCustodyDeclareD
     super.dispose();
   }
 
-  double? get _priceValue => _price.text.trim().isEmpty ? null : double.tryParse(_price.text.trim().replaceAll(',', '.'));
+  double? get _priceValue => _price.text.trim().isEmpty ? null : tryParseMoney(_price.text);
   bool get _priceInvalid => _price.text.trim().isNotEmpty && (_priceValue == null || !_priceValue!.isFinite || _priceValue! < 0);
 
   Future<void> _submit() async {
@@ -80,6 +81,7 @@ class _InventoryCustodyDeclareDialogState extends State<InventoryCustodyDeclareD
               controller: c,
               enabled: !_busy,
               keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+              inputFormatters: numeric ? [MoneyInputFormatter(decimalDigits: 2)] : null,
               decoration: invInputDecoration(hint: hint, error: error),
               onChanged: (_) => setState(() {}),
             ),

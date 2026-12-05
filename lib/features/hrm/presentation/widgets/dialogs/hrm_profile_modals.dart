@@ -6,6 +6,7 @@ import '../../../data/models/hrm_models.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../../../core/services/pdf_export_service.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 
 part 'hrm_profile_modals_forms.dart';
 part 'hrm_profile_modals_contract_upload.dart';
