@@ -200,6 +200,7 @@ CallLocalFile file(String name, int size) =>
     CallLocalFile(name: name, size: size, read: () async => Uint8List(size));
 
 void main() {
+  ringbackWavTests();
   group('gọi đi', () {
     test('bấm gọi mở màn xem trước, xác nhận thì mời rồi vào phòng LiveKit', () async {
       final h = Harness();
@@ -695,6 +696,28 @@ void main() {
       h.controller.onState(state(callId: 'r1', status: 'ended', endReason: 'cancelled', initiator: bob, people: {bob: 'joined', me: 'missed'}));
       expect(missed, ['r1']);
       expect(h.controller.notice, contains('nhỡ'));
+    });
+  });
+}
+
+void ringbackWavTests() {
+  group('Nhạc chờ cho người gọi', () {
+    test('một chu kỳ 4 giây, WAV hợp lệ, có tiếng ở giây đầu và im sau đó', () {
+      final wav = buildCallRingbackWav();
+      expect(String.fromCharCodes(wav.sublist(0, 4)), 'RIFF');
+      expect(String.fromCharCodes(wav.sublist(8, 12)), 'WAVE');
+      expect(wav.length, 44 + 16000 * 4 * 2);
+      final pcm = wav.buffer.asByteData(wav.offsetInBytes + 44);
+      var loud = 0;
+      for (var i = 0; i < 16000; i += 100) {
+        if (pcm.getInt16(i * 2, Endian.little).abs() > 1000) loud++;
+      }
+      var quiet = 0;
+      for (var i = 17000; i < 64000; i += 100) {
+        if (pcm.getInt16(i * 2, Endian.little).abs() > 10) quiet++;
+      }
+      expect(loud, greaterThan(20));
+      expect(quiet, 0);
     });
   });
 }

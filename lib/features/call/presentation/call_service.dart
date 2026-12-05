@@ -53,6 +53,7 @@ class CallService with WidgetsBindingObserver {
   final List<VoidCallback> _subscriptions = [];
   VoidCallback? _releaseSocket;
   final CallRinger _ringer = CallRinger();
+  final CallRingback _ringback = CallRingback();
   final CallNotifications _notifications = CallNotifications();
   late final CallPushCoordinator _coordinator =
       CallPushCoordinator(store: SharedPrefsCallPushStore.instance, presenter: CallNotificationPresenter(_notifications));
@@ -294,6 +295,7 @@ class CallService with WidgetsBindingObserver {
     _releaseSocket = null;
     _ringingCallId = null;
     unawaited(_ringer.stop());
+    unawaited(_ringback.stop());
     unawaited(_notifications.cancelIncoming());
     _cancelOngoing();
     if (_routeOpen) _navigatorKey?.currentState?.popUntil((route) => route.settings.name != CallScreen.routeName);
@@ -415,6 +417,7 @@ class CallService with WidgetsBindingObserver {
     final c = controller.value;
     if (c == null) return;
     _syncRinging(c);
+    _syncRingback(c);
     final phase = c.phase;
     if (phase != _lastPhase) {
       final previous = _lastPhase;
@@ -491,6 +494,21 @@ class CallService with WidgetsBindingObserver {
     _ongoingCallId = null;
     _ongoingWithMic = false;
     unawaited(_notifications.cancelOngoing());
+  }
+
+  /// Nhạc chờ cho người gọi: phát trong lúc đang gọi mà chưa ai nhận, tắt khi có người nhận / từ chối / hết giờ / mình rời.
+  void _syncRingback(CallController c) {
+    final call = c.call;
+    final waiting = c.phase == CallPhase.inCall &&
+        call != null &&
+        call.answeredAt == null &&
+        !call.isEnded &&
+        call.initiatorId.toLowerCase() == c.me.toLowerCase();
+    if (waiting) {
+      if (!_ringback.isActive) unawaited(_ringback.start());
+    } else if (_ringback.isActive) {
+      unawaited(_ringback.stop());
+    }
   }
 
   void _syncRinging(CallController c) {

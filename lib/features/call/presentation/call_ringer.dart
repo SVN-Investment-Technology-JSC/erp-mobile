@@ -153,3 +153,111 @@ Uint8List buildCallRingtoneWav({int sampleRate = 16000}) {
     ..add(pcm.buffer.asUint8List());
   return out.takeBytes();
 }
+
+
+/// Nhạc chờ cho NGƯỜI GỌI (như Zalo): "tút... tút" lặp lại trong lúc chờ người kia bắt máy, không rung. Dùng tiếng tự sinh bằng mã
+/// ([buildCallRingbackWav]) ghi ra thư mục tạm, phát bằng `video_player` như [CallRinger]; không có tệp âm thanh nào nằm trong app.
+class CallRingback {
+  VideoPlayerController? _player;
+  bool _active = false;
+  int _generation = 0;
+
+  bool get isActive => _active;
+
+  Future<void> start() async {
+    if (_active) return;
+    _active = true;
+    final generation = ++_generation;
+    VideoPlayerController? player;
+    try {
+      final file = await _generatedRingback();
+      player = VideoPlayerController.file(file, videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true));
+      await player.initialize().timeout(const Duration(seconds: 4));
+    } catch (e) {
+      debugPrint('[Call] ringback open failed: $e');
+      try {
+        await player?.dispose();
+      } catch (_) {}
+      return;
+    }
+    if (!_active || generation != _generation) {
+      await player.dispose();
+      return;
+    }
+    _player = player;
+    try {
+      await player.setLooping(true);
+      await player.setVolume(0.8);
+      await player.play();
+    } catch (e) {
+      debugPrint('[Call] ringback play failed: $e');
+    }
+  }
+
+  Future<void> stop() async {
+    _active = false;
+    _generation++;
+    final player = _player;
+    _player = null;
+    if (player != null) {
+      try {
+        await player.pause();
+      } catch (_) {}
+      await player.dispose();
+    }
+  }
+
+  static File? _cachedFile;
+
+  static Future<File> _generatedRingback() async {
+    final cached = _cachedFile;
+    if (cached != null && cached.existsSync()) return cached;
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/ep_call_ringback.wav');
+    await file.writeAsBytes(buildCallRingbackWav(), flush: true);
+    _cachedFile = file;
+    return file;
+  }
+}
+
+/// Một chu kỳ nhạc chờ (WAV PCM 16-bit mono 16 kHz, 4 giây): 1 giây hai âm 425 Hz và 475 Hz rồi 3 giây im. Thuần Dart, có thử nghiệm.
+Uint8List buildCallRingbackWav({int sampleRate = 16000}) {
+  const tone = 1.0;
+  const total = 4.0;
+  final samples = (total * sampleRate).round();
+  final pcm = ByteData(samples * 2);
+  for (var i = 0; i < samples; i++) {
+    final t = i / sampleRate;
+    var value = 0.0;
+    if (t < tone) {
+      final envelope = min(1.0, min(t / 0.05, (tone - t) / 0.08));
+      value = 0.2 * envelope * (sin(2 * pi * 425 * t) + sin(2 * pi * 475 * t));
+    }
+    pcm.setInt16(i * 2, (value.clamp(-1.0, 1.0) * 32767).round(), Endian.little);
+  }
+  final header = ByteData(44);
+  void ascii(int offset, String text) {
+    for (var i = 0; i < text.length; i++) {
+      header.setUint8(offset + i, text.codeUnitAt(i));
+    }
+  }
+
+  final dataBytes = samples * 2;
+  ascii(0, 'RIFF');
+  header.setUint32(4, 36 + dataBytes, Endian.little);
+  ascii(8, 'WAVE');
+  ascii(12, 'fmt ');
+  header.setUint32(16, 16, Endian.little);
+  header.setUint16(20, 1, Endian.little);
+  header.setUint16(22, 1, Endian.little);
+  header.setUint32(24, sampleRate, Endian.little);
+  header.setUint32(28, sampleRate * 2, Endian.little);
+  header.setUint16(32, 2, Endian.little);
+  header.setUint16(34, 16, Endian.little);
+  ascii(36, 'data');
+  header.setUint32(40, dataBytes, Endian.little);
+  final out = BytesBuilder(copy: false)
+    ..add(header.buffer.asUint8List())
+    ..add(pcm.buffer.asUint8List());
+  return out.takeBytes();
+}
