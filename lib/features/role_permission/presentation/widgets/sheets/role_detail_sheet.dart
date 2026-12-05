@@ -237,6 +237,10 @@ extension _RoleDetailSheetExtension on _RolePermissionScreenState {
     if (translated != trKey && translated.isNotEmpty) {
       return translated;
     }
+    final official = _actionLabels[actionKey];
+    if (official != null && official.isNotEmpty) {
+      return official;
+    }
     final perm = _permissions.where((p) => p.actionKeys.contains(actionKey) || p.key == actionKey).firstOrNull;
     if (perm != null && perm.name.isNotEmpty) {
       return perm.name;
