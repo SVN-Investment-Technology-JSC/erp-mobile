@@ -11,6 +11,7 @@ import '../tabs/procedure_instance_comments_tab.dart';
 import '../dialogs/procedure_admin_dialogs.dart';
 import '../dialogs/procedure_modals.dart';
 import '../components/procedure_step_extras.dart';
+import '../components/procedure_material_status.dart';
 
 class ProcedureDetailSheetWidget extends StatefulWidget {
   final ProcedureInstance initialItem;
@@ -861,6 +862,26 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                         widget.service.dio,
                                         instanceId: currentItem.id,
                                         subtaskId: subtaskId,
+                                      );
+                                      if (!mounted) return;
+                                      setState(() => isExecutingAction = false);
+                                      if (res.isSuccess) {
+                                        setState(() => currentItem = res.instance!);
+                                        widget.onDataChanged();
+                                      } else {
+                                        _showSnack(res.errorMessage ?? 'procedure.action.failed'.tr(), isError: true);
+                                      }
+                                    },
+                                  ),
+                                  // Vật tư cần cho bước này + Kiểm lại tồn kho (web MaterialStatus)
+                                  ProcedureMaterialStatusCard(
+                                    step: step,
+                                    busy: isExecutingAction,
+                                    onRecheck: () async {
+                                      setState(() => isExecutingAction = true);
+                                      final res = await ProcedureRuntimeApi.recheckMaterials(
+                                        widget.service.dio,
+                                        instanceId: currentItem.id,
                                       );
                                       if (!mounted) return;
                                       setState(() => isExecutingAction = false);

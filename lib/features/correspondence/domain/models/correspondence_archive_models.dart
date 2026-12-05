@@ -195,16 +195,23 @@ class ArchiveTree {
 class AttachmentTicket {
   final String downloadUrl;
   final String fileName;
+  /// Kiểu nội dung máy chủ ký kèm URL (máy chủ đoán theo đuôi khi tệp lưu dạng octet-stream).
+  final String contentType;
 
   const AttachmentTicket({
     required this.downloadUrl,
     required this.fileName,
+    this.contentType = '',
   });
 
   factory AttachmentTicket.fromJson(Map<String, dynamic> json) {
     return AttachmentTicket(
       downloadUrl: json['downloadUrl']?.toString() ?? '',
       fileName: json['fileName']?.toString() ?? '',
+      contentType: json['contentType']?.toString() ?? '',
     );
   }
+
+  /// Như web: ưu tiên kiểu nội dung của vé, trống thì dùng kiểu đã lưu của tệp.
+  String contentTypeOr(String fallback) => contentType.trim().isNotEmpty ? contentType : fallback;
 }

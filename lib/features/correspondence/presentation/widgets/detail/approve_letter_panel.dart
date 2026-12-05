@@ -4,6 +4,8 @@ import '../../../domain/models/correspondence_models.dart';
 import 'cancel_letter_dialog.dart';
 import 'letter_action_buttons.dart';
 import 'units_picker_view.dart';
+import 'step_choice_field.dart';
+import '../../../utils/correspondence_letter_logic.dart';
 import '../dialogs/return_letter_dialog.dart';
 
 /// Panel "Lãnh đạo phê duyệt / Giao phòng ban" đồng bộ 1:1 với Savina Web ApproveForm
@@ -34,6 +36,7 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
   List<UnitPick> _selectedUnits = [];
   String? _dueDate;
   bool _isSubmitting = false;
+  late final StepChoiceController _choice;
 
   bool get _isProcessNext {
     final curIdx = widget.letter.flow.indexWhere((n) => n.state == 'current');
@@ -58,6 +61,12 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
         widget.letter.dueOn ??
         CorrespondenceDateUtils.localToday();
     _initSelectedUnits();
+    _choice = StepChoiceController(letterId: widget.letter.id)..addListener(_onChoiceChanged);
+    _choice.load();
+  }
+
+  void _onChoiceChanged() {
+    if (mounted) setState(() {});
   }
 
   void _initSelectedUnits() {
@@ -94,10 +103,14 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
   @override
   void dispose() {
     _noteController.dispose();
+    _choice
+      ..removeListener(_onChoiceChanged)
+      ..dispose();
     super.dispose();
   }
 
   bool get _isBlocked {
+    if (_choice.blocks) return true;
     if (!_needsUnits) return false;
     if (_selectedUnits.isEmpty) return true;
     if (!_selectedUnits.any((u) => u.role == 'lead')) return true;
@@ -131,7 +144,13 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
 
   Future<void> _submitApprove() async {
     if (_isBlocked) {
-      if (_selectedUnits.isEmpty) {
+      if (_choice.blocks) {
+        if (!_choice.loading) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('correspondence.step_choice.required'.tr())),
+          );
+        }
+      } else if (_selectedUnits.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('correspondence.panel.units_required'.tr())),
         );
@@ -156,7 +175,7 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
           }).toList(),
         if (_needsUnits && _dueDate != null && _dueDate!.isNotEmpty) 'dueOn': _dueDate,
       };
-      await widget.onApprove(body);
+      await widget.onApprove(CorrespondenceLetterLogic.withAssignee(body, _choice.assigneeOrNull, approve: true));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -298,6 +317,9 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
           ],
 
           const SizedBox(height: 16),
+
+          // Người duyệt bước sắp tới khi bước đó để người thao tác chọn (web ChoiceField)
+          StepChoiceField(controller: _choice, enabled: !_isSubmitting),
 
           // Các nút hành động: Huỷ / Trả lại / Duyệt hoặc Giao phòng ban
           LetterActionButtons(

@@ -15,11 +15,23 @@ import '../../../../core/i18n/app_i18n.dart';
 class ProcedureScreen extends StatefulWidget {
   final int initialTab;
   final String initialStatusFilter;
+  /// Mở thẳng chi tiết hồ sơ này khi vào màn (thông báo `/modules/procedure#workspace/<id>`).
+  /// Nhận cả dạng `<id>:<hậu tố>` như mã đích của thông báo; không truyền thì giữ hành vi cũ.
+  final String? initialInstanceId;
   const ProcedureScreen({
     super.key,
     this.initialTab = 1,
     this.initialStatusFilter = 'RUNNING',
+    this.initialInstanceId,
   });
+
+  /// Mã hồ sơ từ mã đích thông báo: bỏ phần sau dấu `:` (`<id>:<sự kiện>`), trống thì null.
+  static String? normalizeInstanceId(String? raw) {
+    final value = (raw ?? '').trim();
+    if (value.isEmpty) return null;
+    final id = value.contains(':') ? value.split(':').first.trim() : value;
+    return id.isEmpty ? null : id;
+  }
 
   @override
   State<ProcedureScreen> createState() => _ProcedureScreenState();
@@ -72,6 +84,26 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
     _selectedStatusFilter = widget.initialStatusFilter;
     _loadData();
     _liveRefreshTimer = Timer.periodic(const Duration(seconds: 15), (_) => _silentRefresh());
+    final initialId = ProcedureScreen.normalizeInstanceId(widget.initialInstanceId);
+    if (initialId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openInitialInstance(initialId));
+    }
+  }
+
+  /// Mở chi tiết hồ sơ được chỉ định (một lần), làm mới danh sách sau khi xử lý trong sheet.
+  Future<void> _openInitialInstance(String id) async {
+    final instance = await _service.getProcedureInstance(id);
+    if (!mounted) return;
+    if (instance == null) {
+      _showSnack('procedure.notification.open_failed'.tr(), isError: true);
+      return;
+    }
+    showProcedureDetailSheet(
+      context: context,
+      initialItem: instance,
+      service: _service,
+      onDataChanged: _loadData,
+    );
   }
 
   @override

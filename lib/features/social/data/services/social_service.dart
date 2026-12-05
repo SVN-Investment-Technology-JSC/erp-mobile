@@ -370,4 +370,84 @@ class SocialService {
     }
     return null;
   }
+
+  // ---------------------------------------------------------------- Chờ duyệt, báo cáo vi phạm (web pending-view)
+
+  /// Lỗi máy chủ thành câu đọc được (message của NestJS hoặc câu mặc định).
+  static String errorText(Object error, String fallback) {
+    if (error is DioException) {
+      final data = error.response?.data;
+      if (data is Map) {
+        final message = data['message'];
+        if (message is String && message.trim().isNotEmpty) return message.trim();
+        if (message is List && message.isNotEmpty) return message.join(', ');
+      }
+    }
+    return fallback;
+  }
+
+  /// Quyền của người xem (web `loadMe`: GET /me), ví dụ `social.post.moderate`, `social.manage`.
+  Future<List<String>> getMyPermissions() async {
+    final res = await _dio.get('/api/social/v1/me');
+    final data = res.data;
+    final raw = data is Map ? data['permissions'] : null;
+    return raw is List ? raw.map((e) => e.toString()).toList() : const [];
+  }
+
+  /// Số đếm Chờ duyệt (web `loadInbox`: GET /me/inbox); lỗi trả null.
+  Future<SocialInboxCounts?> getInboxCounts() async {
+    try {
+      final res = await _dio.get('/api/social/v1/me/inbox');
+      if (res.data is Map) return SocialInboxCounts.fromJson(Map<String, dynamic>.from(res.data as Map));
+    } catch (e) {
+      debugPrint('[SocialService] getInboxCounts error: $e');
+    }
+    return null;
+  }
+
+  /// Hàng chờ duyệt của kiểm duyệt viên (web `loadModerationPosts`: GET /moderation/posts).
+  Future<SocialFeedPage> getModerationPosts({String? cursor, int limit = 20}) async {
+    final res = await _dio.get('/api/social/v1/moderation/posts', queryParameters: {
+      'limit': limit,
+      if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+    });
+    return SocialFeedPage.fromJson(Map<String, dynamic>.from(res.data as Map));
+  }
+
+  /// Bài của tôi theo trạng thái `pending` | `rejected` (web `loadMyPosts`: GET /me/posts).
+  Future<SocialFeedPage> getMyPostsByStatus(String status, {String? cursor, int limit = 20}) async {
+    final res = await _dio.get('/api/social/v1/me/posts', queryParameters: {
+      'status': status,
+      'limit': limit,
+      if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+    });
+    return SocialFeedPage.fromJson(Map<String, dynamic>.from(res.data as Map));
+  }
+
+  /// Duyệt bài (web `approvePost`: POST /posts/:id/approve). Lỗi ném ra để màn báo.
+  Future<void> approvePost(String postId) async {
+    await _dio.post('/api/social/v1/posts/${Uri.encodeComponent(postId)}/approve');
+  }
+
+  /// Từ chối bài kèm lý do (web `rejectPost`: POST /posts/:id/reject).
+  Future<void> rejectPost(String postId, String reason) async {
+    await _dio.post('/api/social/v1/posts/${Uri.encodeComponent(postId)}/reject', data: {'reason': reason});
+  }
+
+  /// Hàng đợi báo cáo vi phạm của kiểm duyệt viên (web `listModerationReports`: GET /moderation/reports).
+  Future<SocialReportPage> getModerationReports({String status = 'open', String? cursor}) async {
+    final res = await _dio.get('/api/social/v1/moderation/reports', queryParameters: {
+      'status': status,
+      if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+    });
+    return SocialReportPage.fromJson(Map<String, dynamic>.from(res.data as Map));
+  }
+
+  /// Xử lý báo cáo: `resolved` (Đã xử lý) hoặc `dismissed` (Bỏ qua), kèm ghi chú (web `resolveModerationReport`).
+  Future<void> resolveModerationReport(String reportId, String status, {String? note}) async {
+    await _dio.post(
+      '/api/social/v1/moderation/reports/${Uri.encodeComponent(reportId)}/resolve',
+      data: {'status': status, if (note != null && note.trim().isNotEmpty) 'note': note.trim()},
+    );
+  }
 }

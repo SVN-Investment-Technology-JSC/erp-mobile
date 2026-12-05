@@ -174,6 +174,15 @@ class SocialPost {
   final bool bookmarked;
   final String? groupName;
 
+  /// Trạng thái bài (`published` | `pending` | `rejected` | `scheduled`); null khi máy chủ không gửi.
+  final String? status;
+
+  /// Lý do kiểm duyệt viên từ chối (bài `rejected`).
+  final String? rejectReason;
+
+  /// Người xem được duyệt/từ chối bài `pending` (capabilities `canModerate`).
+  final bool canModerate;
+
   const SocialPost({
     required this.id,
     required this.author,
@@ -199,6 +208,9 @@ class SocialPost {
     this.commentsDisabled = false,
     this.bookmarked = false,
     this.groupName,
+    this.status,
+    this.rejectReason,
+    this.canModerate = false,
   });
 
   factory SocialPost.fromJson(Map<String, dynamic> json) {
@@ -275,6 +287,9 @@ class SocialPost {
       commentsDisabled: json['commentsDisabled'] == true || json['comments_disabled'] == true,
       bookmarked: json['bookmarked'] == true,
       groupName: groupName,
+      status: json['status']?.toString(),
+      rejectReason: json['rejectReason']?.toString(),
+      canModerate: caps['canModerate'] == true,
     );
   }
 
@@ -315,6 +330,9 @@ class SocialPost {
       commentsDisabled: commentsDisabled ?? this.commentsDisabled,
       bookmarked: bookmarked ?? this.bookmarked,
       groupName: groupName,
+      status: status,
+      rejectReason: rejectReason,
+      canModerate: canModerate,
     );
   }
 }
@@ -643,3 +661,141 @@ class SocialFeedPage {
   }
 }
 
+
+/// Báo cáo vi phạm (contracts `SocialReport`): bài, bình luận hoặc nhóm bị người dùng báo cáo.
+class SocialReport {
+  final String id;
+
+  /// `group` | `post` | `comment`.
+  final String targetType;
+  final String targetId;
+
+  /// `open` | `resolved` | `dismissed`.
+  final String status;
+  final String reason;
+  final SocialUserRef reporter;
+  final DateTime? createdAt;
+  final String? groupName;
+
+  /// Tóm tắt đối tượng bị báo cáo; null khi đối tượng đã xoá hoặc người xem không thấy nữa.
+  final String? targetLabel;
+  final String? targetPostId;
+  final String? targetCommentId;
+  final SocialUserRef? handledBy;
+  final String? handleNote;
+
+  const SocialReport({
+    required this.id,
+    required this.targetType,
+    required this.targetId,
+    required this.status,
+    required this.reason,
+    required this.reporter,
+    this.createdAt,
+    this.groupName,
+    this.targetLabel,
+    this.targetPostId,
+    this.targetCommentId,
+    this.handledBy,
+    this.handleNote,
+  });
+
+  factory SocialReport.fromJson(Map<String, dynamic> json) {
+    final reporter = json['reporter'];
+    final handledBy = json['handledBy'];
+    final target = json['target'];
+    final group = json['group'];
+    String? str(Object? v) {
+      final text = v?.toString().trim() ?? '';
+      return text.isEmpty ? null : text;
+    }
+
+    return SocialReport(
+      id: json['id']?.toString() ?? '',
+      targetType: json['targetType']?.toString() ?? 'post',
+      targetId: json['targetId']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'open',
+      reason: json['reason']?.toString() ?? '',
+      reporter: reporter is Map<String, dynamic>
+          ? SocialUserRef.fromJson(reporter)
+          : const SocialUserRef(id: '', name: 'Nhân sự'),
+      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '')?.toLocal(),
+      groupName: group is Map ? str(group['name']) : null,
+      targetLabel: target is Map ? str(target['label']) : null,
+      targetPostId: target is Map ? str(target['postId']) : null,
+      targetCommentId: target is Map ? str(target['commentId']) : null,
+      handledBy: handledBy is Map<String, dynamic> ? SocialUserRef.fromJson(handledBy) : null,
+      handleNote: str(json['handleNote']),
+    );
+  }
+
+  /// Nhãn loại đối tượng (contracts `SOCIAL_REPORT_TARGET_LABELS`).
+  String get targetTypeLabel => switch (targetType) {
+        'group' => 'Nhóm',
+        'comment' => 'Bình luận',
+        _ => 'Bài viết',
+      };
+
+  /// Nhãn trạng thái (contracts `SOCIAL_REPORT_STATUS_LABELS`).
+  static String statusLabel(String status) => switch (status) {
+        'resolved' => 'Đã xử lý',
+        'dismissed' => 'Bỏ qua',
+        _ => 'Chưa xử lý',
+      };
+}
+
+/// Một trang báo cáo (contracts `SocialReportPage`).
+class SocialReportPage {
+  final List<SocialReport> items;
+
+  /// Số báo cáo đang mở trong hàng đợi, để hiện chấm số.
+  final int openCount;
+  final String? nextCursor;
+
+  const SocialReportPage({this.items = const [], this.openCount = 0, this.nextCursor});
+
+  factory SocialReportPage.fromJson(Map<String, dynamic> json) {
+    final raw = json['items'];
+    final cursor = json['nextCursor']?.toString();
+    return SocialReportPage(
+      items: raw is List
+          ? raw.whereType<Map<String, dynamic>>().map(SocialReport.fromJson).toList()
+          : const [],
+      openCount: (json['openCount'] as num?)?.toInt() ?? 0,
+      nextCursor: (cursor == null || cursor.isEmpty) ? null : cursor,
+    );
+  }
+}
+
+/// Số đếm hộp thư (contracts `SocialInboxCounts`).
+class SocialInboxCounts {
+  final int myPending;
+  final int myRejected;
+  final int toModerate;
+
+  const SocialInboxCounts({this.myPending = 0, this.myRejected = 0, this.toModerate = 0});
+
+  factory SocialInboxCounts.fromJson(Map<String, dynamic> json) => SocialInboxCounts(
+        myPending: (json['myPending'] as num?)?.toInt() ?? 0,
+        myRejected: (json['myRejected'] as num?)?.toInt() ?? 0,
+        toModerate: (json['toModerate'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// Thẻ của trang Chờ duyệt (web `pending-view.tsx`): `review` (Cần duyệt), `reports` (Báo cáo vi phạm), `pending`
+/// (Bài của tôi đang chờ), `rejected` (Bài bị từ chối).
+///
+/// [requested] là giá trị `?tab=` của đường dẫn (`moderation` | `reports` | `mine` | `rejected`). Thẻ của đường dẫn
+/// được mở nếu người xem được mở (Cần duyệt, Báo cáo vi phạm chỉ cho kiểm duyệt viên); nếu không thì Cần duyệt với
+/// kiểm duyệt viên, Bài của tôi đang chờ với người khác (web `pendingInitialTab`).
+String socialPendingInitialTab(String? requested, bool canModerate) {
+  final tab = switch (requested) {
+    'moderation' => 'review',
+    'reports' => 'reports',
+    'mine' => 'pending',
+    'rejected' => 'rejected',
+    _ => null,
+  };
+  if (tab != null && (canModerate || (tab != 'review' && tab != 'reports'))) return tab;
+  return canModerate ? 'review' : 'pending';
+}

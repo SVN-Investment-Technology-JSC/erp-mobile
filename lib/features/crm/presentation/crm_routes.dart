@@ -93,8 +93,9 @@ class CrmRoutes {
         return CrmWarrantyDetailScreen(caseId: sub);
       case CrmView.activities:
         return CrmActivitiesScreen(focusId: sub);
-      case CrmView.overview:
       case CrmView.tasks:
+        return CrmTasksScreen(focusId: sub);
+      case CrmView.overview:
       case CrmView.leads:
       case CrmView.reports:
       case CrmView.settings:

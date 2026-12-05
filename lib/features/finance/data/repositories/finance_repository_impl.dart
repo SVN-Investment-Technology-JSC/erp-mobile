@@ -150,7 +150,8 @@ class FinanceRepositoryImpl implements IFinanceRepository {
   Future<FinanceVoucher> rejectVoucher(String id, {String? note}) => _voucher(_ds.post('/vouchers/$id/reject', _note(note)));
 
   @override
-  Future<FinanceVoucher> cancelVoucher(String id, {String? note}) => _voucher(_ds.post('/vouchers/$id/cancel', _note(note)));
+  Future<FinanceCancelVoucherResult> cancelVoucher(String id, {String? note}) async =>
+      FinanceCancelVoucherResult.fromJson(_map(await _ds.post('/vouchers/$id/cancel', _note(note))));
 
   @override
   Future<FinanceVoucher> reverseVoucher(String id, {String? note}) =>

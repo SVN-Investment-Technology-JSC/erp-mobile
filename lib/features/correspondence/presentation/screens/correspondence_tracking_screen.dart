@@ -5,6 +5,7 @@ import '../../data/repositories/correspondence_repository_impl.dart';
 import '../../domain/models/correspondence_models.dart';
 import '../../domain/repositories/i_correspondence_repository.dart';
 import '../widgets/correspondence_letter_detail_bottom_sheet.dart';
+import '../widgets/dialogs/remind_letter_dialog.dart';
 
 /// Screen "Theo dõi đôn đốc" (Tracking View) matching Savina ERP Web 1:1
 /// Hiển thị toàn bộ công văn có hạn xử lý, quá hạn và đôn đốc nhắc việc.
@@ -130,75 +131,20 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
     }).toList();
   }
 
-  void _showRemindDialog(LetterSummary letter) {
-    final noteCtrl = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          'correspondence.tracking.remind_title'.tr(),
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'correspondence.tracking.remind_message'.tr(args: {'no': letter.displayNo, 'stage': letter.stageLabel}),
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: noteCtrl,
-              maxLines: 3,
-              autofocus: true,
-              style: const TextStyle(fontSize: 13),
-              decoration: InputDecoration(
-                hintText: 'correspondence.tracking.remind_hint'.tr(),
-                hintStyle: const TextStyle(fontSize: 12.5),
-                border: const OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('common.cancel'.tr()),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final note = noteCtrl.text.trim();
-              if (note.isEmpty) return;
-              Navigator.pop(ctx);
-              try {
-                await _repository.remindLetter(letter.id, 'urgent', note);
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('correspondence.tracking.remind_sent'.tr(args: {'no': letter.displayNo})),
-                    behavior: SnackBarBehavior.floating,
-                    backgroundColor: const Color(0xFF16A34A),
-                  ),
-                );
-              } catch (_) {
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('correspondence.tracking.remind_failed'.tr()),
-                    behavior: SnackBarBehavior.floating,
-                    backgroundColor: const Color(0xFFDC2626),
-                  ),
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF0284C7),
-              foregroundColor: Colors.white,
-            ),
-            child: Text('correspondence.tracking.send_reminder'.tr()),
-          ),
-        ],
+  /// Như web `RemindDialog`: chọn lý do (bắt buộc) và nhập lời nhắn (bắt buộc).
+  Future<void> _showRemindDialog(LetterSummary letter) async {
+    final sent = await RemindLetterDialog.show(
+      context,
+      letterId: letter.id,
+      displayNo: letter.displayNo,
+      stageLabel: letter.stageLabel,
+    );
+    if (!sent || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('correspondence.tracking.remind_sent'.tr(args: {'no': letter.displayNo})),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xFF16A34A),
       ),
     );
   }
