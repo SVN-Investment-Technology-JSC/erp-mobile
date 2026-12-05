@@ -85,7 +85,8 @@ String formatCrmBytes(num? bytes) {
 
 /// Web `parseNumber`: nhận `1.234.567,5`, `1,234,567.5`, `1234,5`, bỏ khoảng trắng và `%`; sai → null.
 double? parseCrmNumber(String text) {
-  final value = text.trim().replaceAll(RegExp(r'\s|%'), '');
+  // Ô nhập tiền đang gõ dở "1.234," (chưa có phần lẻ) vẫn là 1234.
+  final value = text.trim().replaceAll(RegExp(r'\s|%'), '').replaceFirst(RegExp(r',$'), '');
   if (value.isEmpty) return null;
   String normalized;
   if (RegExp(r'^-?\d{1,3}(\.\d{3})+(,\d+)?$').hasMatch(value)) {

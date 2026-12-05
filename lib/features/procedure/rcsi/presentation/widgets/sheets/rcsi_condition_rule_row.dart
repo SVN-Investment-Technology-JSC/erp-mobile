@@ -7,6 +7,7 @@ import '../../../domain/logic/procedure_host_attributes.dart';
 import '../../../domain/logic/rcsi_labels.dart';
 import '../../../domain/rcsi_flow_models.dart';
 import 'rcsi_option_picker_sheet.dart';
+import '../../../../../../core/utils/money_input_formatter.dart';
 
 /// Mô tả một lựa chọn thuộc tính như web: "Thuộc tính quy trình · Lấy từ đơn HRM: …"
 /// hoặc "Bước 2 · Duyệt · Lấy từ đơn HRM: …".
@@ -355,6 +356,7 @@ class _NumberInputState extends State<_NumberInput> {
       focusNode: _focus,
       enabled: widget.enabled,
       keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+      inputFormatters: [MoneyInputFormatter(decimalDigits: 3, allowNegative: true)],
       style: const TextStyle(fontSize: 13.5),
       onChanged: (text) => widget.onChange(parseViNumber(text)),
       decoration: InputDecoration(
