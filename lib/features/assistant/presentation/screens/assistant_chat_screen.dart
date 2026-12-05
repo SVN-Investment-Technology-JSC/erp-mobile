@@ -11,6 +11,7 @@ import '../../data/models/assistant_models.dart';
 import '../../data/services/assistant_service.dart';
 import '../../../../core/utils/app_toast.dart';
 import '../widgets/assistant_form_card.dart';
+import '../widgets/assistant_insight_widgets.dart';
 import '../widgets/assistant_message_view.dart';
 import '../widgets/assistant_shortcut_bar.dart';
 
@@ -452,6 +453,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
       children: [
+        const AssistantReportCard(),
         const Center(child: AssistantAvatar(size: 64)),
         const SizedBox(height: 16),
         Text('assistant.welcome_title'.tr(),

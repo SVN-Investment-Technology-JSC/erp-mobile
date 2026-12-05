@@ -11,10 +11,18 @@ import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
 
 /// Mở biểu mẫu thêm (khi [activity] null) / sửa hoạt động (web `ActivityFormDialog`). Trả true khi đã lưu.
-Future<bool> showCrmActivityForm(BuildContext context, {CrmActivity? activity, required CrmActivityScope scope}) async {
+///
+/// [draft] điền sẵn các ô khi thêm mới (bản nháp của Trợ lý, khoá theo `CreateActivityRequest`); [onCreated] nhận hoạt động vừa tạo.
+Future<bool> showCrmActivityForm(
+  BuildContext context, {
+  CrmActivity? activity,
+  required CrmActivityScope scope,
+  Map<String, dynamic>? draft,
+  ValueChanged<CrmActivity>? onCreated,
+}) async {
   final saved = await showCrmSheet<bool>(
     context,
-    builder: (_) => _ActivityFormSheet(activity: activity, scope: scope),
+    builder: (_) => _ActivityFormSheet(activity: activity, scope: scope, draft: draft, onCreated: onCreated),
   );
   return saved == true;
 }
@@ -79,19 +87,26 @@ class CrmDateTimeField extends StatelessWidget {
 class _ActivityFormSheet extends StatefulWidget {
   final CrmActivity? activity;
   final CrmActivityScope scope;
-  const _ActivityFormSheet({this.activity, required this.scope});
+  final Map<String, dynamic>? draft;
+  final ValueChanged<CrmActivity>? onCreated;
+  const _ActivityFormSheet({this.activity, required this.scope, this.draft, this.onCreated});
 
   @override
   State<_ActivityFormSheet> createState() => _ActivityFormSheetState();
 }
 
 class _ActivityFormSheetState extends State<_ActivityFormSheet> {
-  late String _type = widget.activity?.type ?? 'CALL';
-  late String _assignee = widget.activity?.assigneeUserId ?? '';
-  late String? _dueAt = widget.activity?.dueAt;
+  String _d(String key) {
+    final v = widget.draft?[key];
+    return v is String ? v.trim() : '';
+  }
+
+  late String _type = widget.activity?.type ?? (const ['CALL', 'EMAIL', 'MEETING', 'TASK'].contains(_d('type')) ? _d('type') : 'CALL');
+  late String _assignee = widget.activity?.assigneeUserId ?? _d('assigneeUserId');
+  late String? _dueAt = widget.activity?.dueAt ?? (DateTime.tryParse(_d('dueAt')) == null ? null : DateTime.parse(_d('dueAt')).toUtc().toIso8601String());
   late String _status = widget.activity?.status ?? 'OPEN';
-  late final TextEditingController _subject = TextEditingController(text: widget.activity?.subject ?? '');
-  late final TextEditingController _description = TextEditingController(text: widget.activity?.description ?? '');
+  late final TextEditingController _subject = TextEditingController(text: widget.activity?.subject ?? _d('subject'));
+  late final TextEditingController _description = TextEditingController(text: widget.activity?.description ?? _d('description'));
   late final TextEditingController _result = TextEditingController(text: widget.activity?.result ?? '');
   bool _submitting = false;
   String? _error;
@@ -132,7 +147,7 @@ class _ActivityFormSheetState extends State<_ActivityFormSheet> {
           'result': _orNull(_result.text),
         });
       } else {
-        await repo.create({
+        final created = await repo.create({
           'type': _type,
           'subject': subject,
           'description': _orNull(_description.text),
@@ -141,6 +156,7 @@ class _ActivityFormSheetState extends State<_ActivityFormSheet> {
           'assigneeUserId': _assignee.isEmpty ? null : _assignee,
           'dueAt': (_dueAt == null || _dueAt!.isEmpty) ? null : _dueAt,
         });
+        widget.onCreated?.call(created);
       }
       if (!mounted) return;
       showCrmSnack(context, 'crm.activities.saved'.tr());

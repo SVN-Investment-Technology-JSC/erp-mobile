@@ -29,7 +29,13 @@ final RegExp _uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[
 class CrmNewQuoteScreen extends StatefulWidget {
   final String? customerId;
   final String? opportunityId;
-  const CrmNewQuoteScreen({super.key, this.customerId, this.opportunityId});
+
+  /// Bản nháp của Trợ lý (`CreateQuoteRequest`: quoteName, quoteDate, validUntil, note); chỉ điền sẵn ô, người dùng vẫn sửa và lưu.
+  final Map<String, dynamic>? draft;
+
+  /// Gọi khi báo giá đã lập xong (trước khi màn được thay bằng màn báo giá): mã và số báo giá.
+  final void Function(String id, String code)? onCreated;
+  const CrmNewQuoteScreen({super.key, this.customerId, this.opportunityId, this.draft, this.onCreated});
 
   /// Màn đã dựng xong (chỉ để theo dõi; màn chi tiết không có ô Trang chủ).
   static const bool ready = true;
@@ -158,6 +164,26 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
         });
   }
 
+  @override
+  void initState() {
+    super.initState();
+    // Bản nháp của Trợ lý chỉ điền sẵn ô: ngày đúng dạng YYYY-MM-DD mới nhận, còn lại giữ mặc định.
+    final draft = widget.draft;
+    if (draft != null) {
+      String text(String key) => draft[key] is String ? (draft[key] as String).trim() : '';
+      bool isDate(String v) => RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(v);
+      final name = text('quoteName');
+      final date = text('quoteDate');
+      final until = text('validUntil');
+      _general = CrmQuoteGeneral(
+        name: name,
+        quoteDate: isDate(date) ? date : crmTodayVn(),
+        validUntil: isDate(until) ? until : '',
+      );
+      _note = text('note');
+    }
+  }
+
   bool get _canWrite {
     final caps = _scope.capabilities;
     return caps.isTenantAdmin || caps.canWriteQuote;
@@ -253,6 +279,7 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
     try {
       final created = await _repo.createQuote(body);
       if (!mounted) return;
+      widget.onCreated?.call(created.id, created.code);
       showCrmSnack(context, 'crm.quotes.new.created'.tr(args: {'code': created.code}));
       if (pickSearch != null) crmQuotePickerAfterOpen = (quoteId: created.id, search: pickSearch);
       await CrmRoutes.replace(context, CrmView.quotes, created.id);
