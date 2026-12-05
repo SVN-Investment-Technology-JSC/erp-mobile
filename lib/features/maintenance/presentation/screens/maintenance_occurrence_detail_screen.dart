@@ -8,6 +8,8 @@ import '../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../data/services/maintenance_incident_api.dart';
 import '../../data/services/maintenance_occurrence_api.dart';
 import '../../domain/maintenance_occurrence.dart';
+import '../../domain/maintenance_plan.dart';
+import '../../../procedure/presentation/screens/procedure_screen.dart';
 import '../widgets/dialogs/maintenance_occurrence_dialogs.dart';
 
 /// Chi tiết một phiếu bảo trì / sự cố (web `OccurrenceDetail`): tình trạng và việc cần làm tiếp, hồ sơ Quy trình,
@@ -72,6 +74,11 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
   String? _loadError;
 
   List<MaintOccurrenceEvent>? _events;
+
+  // Tiến độ từng bước của hồ sơ Quy trình (web `ProcedureSection`).
+  MaintProcedureProgress? _progress;
+  bool _progressLoading = false;
+  bool _progressFailed = false;
   List<MaintAttachment> _attachments = const [];
   bool _loadingAttachments = false;
   List<MaintenanceMember>? _members;
@@ -142,6 +149,23 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
       if (mounted) setState(() => _events = const []);
     });
     _refreshAttachments();
+    if (_occ?.procedure != null) _loadProgress();
+  }
+
+  /// Tiến độ đầy đủ từ Quy trình: các bước, đầu việc. Lỗi thì giữ bản tóm tắt trên phiếu (web hiện nút thử lại).
+  Future<void> _loadProgress() async {
+    setState(() {
+      _progressLoading = true;
+      _progressFailed = false;
+    });
+    try {
+      final p = await _api.procedureProgress(widget.occurrenceId);
+      if (mounted) setState(() => _progress = p);
+    } catch (_) {
+      if (mounted) setState(() => _progressFailed = true);
+    } finally {
+      if (mounted) setState(() => _progressLoading = false);
+    }
   }
 
   Future<void> _refreshAttachments() async {
@@ -601,6 +625,10 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
           'slate' => AppColors.slate500,
           _ => _blue,
         };
+    final data = _progress;
+    final steps = data?.steps ?? const <MaintProcedureStep>[];
+    final total = steps.isNotEmpty ? steps.length : (p.stepsTotal ?? 0);
+    final done = steps.isNotEmpty ? data!.stepsDone : (p.stepsDone ?? 0);
     return _section('maintenance.occ.section_procedure'.tr(), [
       Text('maintenance.occ.procedure_code'.tr(args: {'code': p.instanceCode}),
           style: const TextStyle(fontSize: 13, color: AppColors.slate700)),
@@ -608,6 +636,254 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
       Wrap(spacing: 6, runSpacing: 6, children: [
         for (final c in chips) _pill(c.parts.map(_tx).join(' · '), tone(c.tone)),
       ]),
+      const SizedBox(height: 8),
+      Text(
+        total > 0
+            ? 'maintenance.plan.proc_attempt_steps'.tr(args: {'n': p.attempt, 'done': done, 'total': total})
+            : 'maintenance.plan.proc_attempt'.tr(args: {'n': p.attempt}),
+        style: const TextStyle(fontSize: 12.5, color: AppColors.slate700),
+      ),
+      if (data?.stepsEstimated == true)
+        Text('maintenance.plan.proc_estimated'.tr(), style: const TextStyle(fontSize: 11.5, color: AppColors.slate500)),
+      if (data?.source == 'projection')
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFFDE68A))),
+          child: Text(
+            'maintenance.plan.proc_projection'.tr(args: {'time': formatMaintenanceDate(data!.fetchedAt)}),
+            style: const TextStyle(fontSize: 12, color: Color(0xFF92400E), height: 1.35),
+          ),
+        ),
+      if (_progressLoading && data == null)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text('maintenance.plan.proc_loading'.tr(), style: const TextStyle(fontSize: 12.5, color: AppColors.slate500)),
+        ),
+      if (_progressFailed)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(children: [
+            Expanded(child: Text('maintenance.plan.proc_error'.tr(), style: const TextStyle(fontSize: 12.5, color: _red))),
+            TextButton(onPressed: _loadProgress, child: Text('maintenance.occ.retry'.tr())),
+          ]),
+        ),
+      if (steps.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        _stepBar(steps),
+        const SizedBox(height: 10),
+        for (var i = 0; i < steps.length; i++) _stepRow(steps[i], last: i == steps.length - 1),
+      ],
+      if (data != null) ...[const SizedBox(height: 12), _checklist(data, p)],
+      if (p.instanceId.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => ProcedureScreen(initialInstanceId: p.instanceId)),
+            ),
+            icon: const Icon(Icons.open_in_new, size: 16),
+            label: Text('maintenance.plan.proc_open'.tr(args: {'code': p.instanceCode})),
+          ),
+        ),
+      ],
+    ]);
+  }
+
+  static Color _stepColor(String status) => switch (status) {
+        'completed' => _green,
+        'ready' || 'in_progress' => _blue,
+        'rejected' => _red,
+        'cancelled' => const Color(0xFFF87171),
+        'skipped' => const Color(0xFFCBD5E1),
+        _ => const Color(0xFFE2E8F0),
+      };
+
+  /// Thanh phân đoạn: nhìn một cái biết hồ sơ có mấy bước và đang ở đâu (web `StepBar`).
+  Widget _stepBar(List<MaintProcedureStep> steps) => Row(children: [
+        for (final s in steps)
+          Expanded(
+            child: Container(
+              height: 6,
+              margin: const EdgeInsets.symmetric(horizontal: 1.5),
+              decoration: BoxDecoration(color: _stepColor(s.status), borderRadius: BorderRadius.circular(3)),
+            ),
+          ),
+      ]);
+
+  static const _stepStatuses = {'pending', 'ready', 'in_progress', 'completed', 'rejected', 'cancelled', 'skipped'};
+
+  /// Một bước: trạng thái, tên, vai, người đã làm và lúc nào, hoặc đang chờ ai và còn bao lâu (web `StepRow`).
+  Widget _stepRow(MaintProcedureStep step, {required bool last}) {
+    final color = _stepColor(step.status);
+    final waiting = step.isWaiting;
+    final sla = waiting ? describeSla(step.slaDueAt, DateTime.now()) : null;
+    final role = [
+      if (step.roleTitle != null) step.roleTitle!,
+      if (!waiting && step.status != 'completed' && step.assigneeLabel != null) step.assigneeLabel!,
+    ].join(' · ');
+    final label = _stepStatuses.contains(step.status) ? 'maintenance.plan.step_${step.status}'.tr() : step.status;
+    return IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(
+          width: 28,
+          child: Column(children: [
+            Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                color: step.status == 'pending' ? Colors.white : color,
+                shape: BoxShape.circle,
+                border: step.status == 'pending' ? Border.all(color: const Color(0xFFCBD5E1), width: 2) : null,
+              ),
+              child: switch (step.status) {
+                'completed' => const Icon(Icons.check, size: 14, color: Colors.white),
+                'rejected' || 'cancelled' => const Icon(Icons.close, size: 14, color: Colors.white),
+                'ready' || 'in_progress' => const Center(child: CircleAvatar(radius: 4, backgroundColor: Colors.white)),
+                _ => null,
+              },
+            ),
+            if (!last) Expanded(child: Container(width: 2, color: step.status == 'completed' ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0))),
+          ]),
+        ),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(bottom: last ? 0 : 12, left: 4),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text('${step.order}. ${step.name}',
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: step.status == 'pending' ? AppColors.slate500 : const Color(0xFF0F172A))),
+                _pill(label, step.status == 'pending' || step.status == 'skipped' ? AppColors.slate500 : color),
+              ]),
+              if (role.isNotEmpty)
+                Text('maintenance.plan.step_role'.tr(args: {'role': role}), style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
+              if (step.status == 'completed')
+                Text(
+                  [if (step.completedByName != null) step.completedByName!, formatMaintenanceDate(step.completedAt)].join(' · '),
+                  style: const TextStyle(fontSize: 12, color: AppColors.slate600),
+                ),
+              if (waiting)
+                Text(
+                  [
+                    'maintenance.plan.step_waiting'.tr(args: {'who': step.assigneeLabel ?? step.roleTitle ?? 'maintenance.plan.step_owner'.tr()}),
+                    if (sla != null) _tx(sla.text),
+                  ].join(' · '),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: (sla?.late ?? false) ? _red : const Color(0xFF1E40AF)),
+                ),
+              if (step.status == 'rejected' && step.completedAt != null)
+                Text(
+                  [if (step.completedByName != null) step.completedByName!, formatMaintenanceDate(step.completedAt)].join(' · '),
+                  style: const TextStyle(fontSize: 12, color: _red),
+                ),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  static const _taskStatuses = {'open', 'in_progress', 'completed', 'cancelled'};
+
+  /// Đầu việc (checklist) của thiết bị: ai làm gì, ra sao, lúc nào (web `ChecklistBlock`). Giao và tích xong ở bên
+  /// Quy trình; Bảo trì chỉ hiện lại để theo dõi.
+  Widget _checklist(MaintProcedureProgress data, MaintProcedureSummary summary) {
+    final list = data.checklist;
+    final stats = summarizeChecklist(list);
+    Widget head(String? sub) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('maintenance.plan.task_title'.tr(), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+          if (sub != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(sub, style: const TextStyle(fontSize: 12.5, color: AppColors.slate700))),
+        ]);
+    Widget bar(int d, int t) => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: t > 0 ? d / t : 0,
+              minHeight: 8,
+              backgroundColor: const Color(0xFFF1F5F9),
+              valueColor: AlwaysStoppedAnimation(t > 0 && d == t ? _green : _blue),
+            ),
+          ),
+        );
+    if (list.isEmpty) {
+      final counted = data.source == 'projection' ? (summary.checklistTotal ?? 0) : 0;
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        head(null),
+        const SizedBox(height: 6),
+        if (data.plannedCount > 0)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFFDE68A))),
+            child: Text(
+              'maintenance.plan.task_planned'.tr(args: {'n': data.plannedCount, 'step': data.plannedStepName ?? ''}),
+              style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E), height: 1.35),
+            ),
+          )
+        else if (counted > 0) ...[
+          Text('maintenance.plan.task_count_only'.tr(args: {'done': summary.checklistDone ?? 0, 'total': counted}),
+              style: const TextStyle(fontSize: 12.5, color: AppColors.slate700)),
+          bar(summary.checklistDone ?? 0, counted),
+        ] else
+          Text('maintenance.plan.task_none'.tr(), style: const TextStyle(fontSize: 12.5, color: AppColors.slate500, height: 1.35)),
+      ]);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      head('${'maintenance.plan.task_stats'.tr(args: {'done': stats.done, 'total': stats.total})} · '
+          '${stats.people > 0 ? 'maintenance.plan.task_people'.tr(args: {'n': stats.people}) : 'maintenance.plan.task_nobody'.tr()}'
+          '${stats.cancelled > 0 ? ' · ${'maintenance.plan.task_cancelled'.tr(args: {'n': stats.cancelled})}' : ''}'),
+      bar(stats.done, stats.total),
+      const SizedBox(height: 8),
+      for (final item in list)
+        Builder(builder: (context) {
+          final st = item.effectiveStatus;
+          final cancelled = st == 'cancelled';
+          final color = switch (st) { 'completed' => _green, 'in_progress' => _blue, 'cancelled' => _red, _ => AppColors.slate500 };
+          final due = item.dueAt == null ? null : DateTime.tryParse(item.dueAt!)?.toLocal();
+          final late = due != null &&
+              (st == 'open' || st == 'in_progress') &&
+              DateTime(due.year, due.month, due.day, 23, 59, 59).isBefore(DateTime.now());
+          return Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: AppColors.slate100, borderRadius: BorderRadius.circular(8)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                  child: Text(item.title,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: cancelled ? AppColors.slate400 : const Color(0xFF0F172A),
+                        decoration: cancelled ? TextDecoration.lineThrough : null,
+                      )),
+                ),
+                const SizedBox(width: 8),
+                _pill(_taskStatuses.contains(st) ? 'maintenance.plan.taskst_$st'.tr() : st, color),
+              ]),
+              const SizedBox(height: 4),
+              Wrap(spacing: 12, runSpacing: 2, children: [
+                Text(item.assigneeName ?? 'maintenance.plan.task_unassigned'.tr(), style: const TextStyle(fontSize: 12, color: AppColors.slate600)),
+                if (item.stepName != null && data.checklist.map((i) => i.stepName).toSet().length > 1)
+                  Text('maintenance.plan.task_step'.tr(args: {'step': item.stepName}), style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
+                if (item.dueAt != null)
+                  Text('maintenance.plan.mx_due_on'.tr(args: {'date': formatMaintenanceDate(item.dueAt, withTime: false)}),
+                      style: TextStyle(fontSize: 12, fontWeight: late ? FontWeight.w700 : FontWeight.normal, color: late ? _red : AppColors.slate600)),
+                if (st == 'completed' && item.doneAt != null)
+                  Text(
+                    [formatMaintenanceDate(item.doneAt), if (item.doneByName != null) item.doneByName!].join(' · '),
+                    style: const TextStyle(fontSize: 12, color: _green),
+                  ),
+                if ((item.evidenceCount ?? 0) > 0)
+                  Text('maintenance.plan.task_evidence'.tr(args: {'n': item.evidenceCount}), style: const TextStyle(fontSize: 12, color: AppColors.slate600)),
+              ]),
+            ]),
+          );
+        }),
+      Text('maintenance.plan.task_note'.tr(), style: const TextStyle(fontSize: 11.5, color: AppColors.slate500, height: 1.35)),
     ]);
   }
 

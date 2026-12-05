@@ -1,508 +1,371 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+
+import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/colors.dart';
+import '../../../data/services/maintenance_occurrence_api.dart';
+import '../../../domain/maintenance_occurrence.dart';
+import '../../../domain/maintenance_plan.dart';
+import '../maintenance_ui.dart';
 
+/// Ngừng gõ chừng này thì gửi ô tìm lên máy chủ (Enter gửi ngay), như web `SEARCH_DEBOUNCE_MS`.
+const Duration maintenanceSearchDebounce = Duration(milliseconds: 400);
+
+const _statusOrder = ['planned', 'dispatch_pending', 'generated', 'in_progress', 'blocked', 'failed', 'completed'];
+
+/// Lịch sử bảo trì (web `MaintenanceHistory`): máy chủ lọc và phân trang theo con trỏ, nên ô tìm và bộ lọc chạy trên
+/// toàn bộ lịch sử, "Tải thêm" nối tiếp danh sách. Chạm một dòng mở chi tiết phiếu.
 class MaintenanceHistoryTabView extends StatefulWidget {
-  final List<Map<String, dynamic>> history;
-  final VoidCallback onRefresh;
-
   /// Chạm một dòng: mở chi tiết phiếu (web `onSelect` → `OccurrenceDetail`).
   final ValueChanged<Map<String, dynamic>>? onOpen;
 
-  const MaintenanceHistoryTabView({
-    super.key,
-    required this.history,
-    required this.onRefresh,
-    this.onOpen,
-  });
+  /// Lọc sẵn theo thiết bị (mở từ ma trận hoặc thẻ thiết bị).
+  final String? initialAssetCode;
+
+  /// Tăng lên để nạp lại từ đầu (nút làm mới, phiếu vừa đổi).
+  final ValueListenable<int>? reload;
+
+  const MaintenanceHistoryTabView({super.key, this.onOpen, this.initialAssetCode, this.reload});
 
   @override
   State<MaintenanceHistoryTabView> createState() => _MaintenanceHistoryTabViewState();
 }
 
 class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
-  String _searchQuery = '';
-  String _kindFilter = 'ALL';
-  String _statusFilter = 'ALL';
-  DateTime? _fromDate;
-  DateTime? _toDate;
+  final _api = MaintenanceOccurrenceApi.instance;
+  final _searchCtrl = TextEditingController();
+  Timer? _debounce;
 
-  bool get _hasActiveFilters =>
-      _searchQuery.isNotEmpty ||
-      _kindFilter != 'ALL' ||
-      _statusFilter != 'ALL' ||
-      _fromDate != null ||
-      _toDate != null;
+  late MaintHistoryFilter _filter = MaintHistoryFilter(assetCode: widget.initialAssetCode);
+  MaintHistoryPage? _page;
+  bool _loading = true;
+  bool _loadingMore = false;
+  String? _error;
+  int _seq = 0;
+  String _sentSearch = '';
 
-  List<Map<String, dynamic>> get _filteredHistory {
-    return widget.history.where((item) {
-      if (_kindFilter != 'ALL') {
-        final kind = (item['kind'] ?? '').toString();
-        if (kind != _kindFilter) return false;
-      }
-      if (_statusFilter != 'ALL') {
-        final status = (item['status'] ?? '').toString().toLowerCase();
-        if (status != _statusFilter.toLowerCase()) return false;
-      }
-      if (_searchQuery.isNotEmpty) {
-        final q = _searchQuery.toLowerCase();
-        final code = (item['assetCode'] ?? '').toString().toLowerCase();
-        final title = (item['title'] ?? item['summary'] ?? '').toString().toLowerCase();
-        if (!code.contains(q) && !title.contains(q)) return false;
-      }
-      if (_fromDate != null || _toDate != null) {
-        final rawDate = (item['completedAt'] ?? item['createdAt'] ?? item['date'] ?? '').toString();
-        final itemDate = DateTime.tryParse(rawDate);
-        if (itemDate != null) {
-          if (_fromDate != null && itemDate.isBefore(DateTime(_fromDate!.year, _fromDate!.month, _fromDate!.day))) {
-            return false;
-          }
-          if (_toDate != null && itemDate.isAfter(DateTime(_toDate!.year, _toDate!.month, _toDate!.day, 23, 59, 59))) {
-            return false;
-          }
-        }
-      }
-      return true;
-    }).toList();
-  }
-
-  void _clearFilters() {
-    setState(() {
-      _searchQuery = '';
-      _kindFilter = 'ALL';
-      _statusFilter = 'ALL';
-      _fromDate = null;
-      _toDate = null;
-    });
-  }
-
-  Future<void> _pickFromDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _fromDate ?? DateTime.now(),
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2030),
-      helpText: 'Chọn từ ngày',
-    );
-    if (picked != null) {
-      setState(() => _fromDate = picked);
-    }
-  }
-
-  Future<void> _pickToDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _toDate ?? DateTime.now(),
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2030),
-      helpText: 'Chọn đến ngày',
-    );
-    if (picked != null) {
-      setState(() => _toDate = picked);
-    }
+  @override
+  void initState() {
+    super.initState();
+    widget.reload?.addListener(_load);
+    _load();
   }
 
   @override
+  void dispose() {
+    widget.reload?.removeListener(_load);
+    _debounce?.cancel();
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final seq = ++_seq;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final page = await _api.history(_filter);
+      if (!mounted || seq != _seq) return;
+      setState(() {
+        _page = page;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted || seq != _seq) return;
+      setState(() {
+        _loading = false;
+        _error = e is MaintApiException && (e.message ?? '').isNotEmpty ? e.message : 'maintenance.plan.hist_err'.tr();
+      });
+    }
+  }
+
+  Future<void> _loadMore() async {
+    final cursor = _page?.nextCursor;
+    if (cursor == null || _loadingMore) return;
+    final seq = _seq;
+    setState(() => _loadingMore = true);
+    try {
+      final next = await _api.history(_filter, cursor: cursor);
+      if (!mounted || seq != _seq) return;
+      setState(() {
+        _page = _page!.append(next);
+        _loadingMore = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingMore = false);
+    }
+  }
+
+  void _apply(MaintHistoryFilter next) {
+    _filter = next;
+    _load();
+  }
+
+  void _commitSearch(String value) {
+    final text = value.trim();
+    // Chỉ nạp lại khi giá trị thật sự đổi: Enter lặp hoặc ngừng gõ không đổi gì thì không gọi máy chủ.
+    if (text == _sentSearch) return;
+    _sentSearch = text;
+    _apply(_filter.copyWith(q: () => text.isEmpty ? null : text));
+  }
+
+  void _onSearchChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(maintenanceSearchDebounce, () => _commitSearch(value));
+  }
+
+  String _dmy(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<void> _pickDate({required bool from}) async {
+    final current = DateTime.tryParse((from ? _filter.from : _filter.to) ?? '') ?? DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+      helpText: from ? 'maintenance.plan.hist_from'.tr() : 'maintenance.plan.hist_to'.tr(),
+    );
+    if (picked == null) return;
+    final iso = _dmy(picked);
+    _apply(from ? _filter.copyWith(from: () => iso) : _filter.copyWith(to: () => iso));
+  }
+
+  void _clear() {
+    _debounce?.cancel();
+    _searchCtrl.clear();
+    _sentSearch = '';
+    _apply(const MaintHistoryFilter());
+  }
+
+  String _statusLabel(String s) => const {'planned', 'in_progress', 'dispatch_pending', 'generated', 'completed', 'failed', 'blocked'}.contains(s)
+      ? 'maintenance.occ.status_$s'.tr()
+      : s;
+
+  static Color _statusColor(String status) => switch (status) {
+        'completed' => maintGreen,
+        'in_progress' => maintBlue,
+        'planned' => const Color(0xFF6366F1),
+        'dispatch_pending' || 'generated' => maintAmber,
+        'failed' || 'blocked' => maintRed,
+        _ => AppColors.slate500,
+      };
+
+  @override
   Widget build(BuildContext context) {
-    final list = _filteredHistory;
-    final total = widget.history.length;
+    final page = _page;
+    final items = page?.items ?? const <Map<String, dynamic>>[];
+    final total = page?.stats.total ?? items.length;
+    final f = _filter;
 
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      children: [
-        // Title & Subtitle matching Web ERP 1:1
-        const Text(
-          'Lịch sử bảo trì thiết bị',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF0F172A),
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        children: [
+          Text('maintenance.plan.hist_title'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+          const SizedBox(height: 4),
+          Text(
+            page == null
+                ? 'maintenance.plan.hist_sub'.tr()
+                : '${'maintenance.plan.hist_sub'.tr()} ${'maintenance.plan.hist_stats'.tr(args: {'total': page.stats.total, 'done': page.stats.completed})}'
+                    '${page.stats.completed > 0 ? ' ${'maintenance.plan.hist_ontime'.tr(args: {'rate': page.stats.onTimeRate})}' : ''}',
+            style: const TextStyle(fontSize: 12.5, color: AppColors.slate500, height: 1.4),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Nhật ký kiểm tra, bảo dưỡng phòng ngừa định kỳ và khắc phục sự cố kỹ thuật trên toàn hệ thống ($total lượt).',
-          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.4),
-        ),
-        const SizedBox(height: 14),
-
-        // Search Bar matching Web ERP placeholder
-        TextField(
-          onChanged: (val) => setState(() => _searchQuery = val),
-          decoration: InputDecoration(
-            hintText: 'Tìm theo mã thiết bị (MBA-01, MC-22)...',
-            hintStyle: const TextStyle(fontSize: 13, color: AppColors.slate400),
-            prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate400),
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-            ),
+          const SizedBox(height: 14),
+          MaintSearchField(
+            controller: _searchCtrl,
+            hint: 'maintenance.plan.hist_search'.tr(),
+            onChanged: _onSearchChanged,
+            onSubmitted: (v) {
+              _debounce?.cancel();
+              _commitSearch(v);
+            },
           ),
-        ),
-        const SizedBox(height: 10),
-
-        // Filter toolbar matching Web ERP 1:1 (Loại, Trạng thái 8 mục, Lọc ngày Từ - Đến, Xoá bộ lọc)
-        // Row 1: Loại hình & Trạng thái (2 dropdowns tràn đều bề ngang, không cuộn ngang)
-        Row(
-          children: [
+          if ((f.assetCode ?? '').isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: InputChip(
+                label: Text('maintenance.plan.hist_asset'.tr(args: {'code': f.assetCode}), style: const TextStyle(fontSize: 12)),
+                onDeleted: () => _apply(_filter.copyWith(assetCode: () => null)),
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Row(children: [
             Expanded(
-              child: _buildDropdown(
-                value: _kindFilter,
-                hint: 'Tất cả loại',
-                items: const [
-                  DropdownMenuItem(value: 'ALL', child: Text('Tất cả loại', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'preventive', child: Text('Định kỳ', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'incident', child: Text('Sự cố', overflow: TextOverflow.ellipsis)),
+              child: MaintDropdown(
+                value: f.kind ?? '',
+                options: [
+                  (value: '', label: 'maintenance.plan.hist_kind_all'.tr()),
+                  (value: 'preventive', label: 'maintenance.occ.kind_preventive'.tr()),
+                  (value: 'incident', label: 'maintenance.occ.kind_incident'.tr()),
                 ],
-                onChanged: (val) => setState(() => _kindFilter = val ?? 'ALL'),
+                onChanged: (v) => _apply(_filter.copyWith(kind: () => v.isEmpty ? null : v)),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: _buildDropdown(
-                value: _statusFilter,
-                hint: 'Tất cả trạng thái',
-                items: const [
-                  DropdownMenuItem(value: 'ALL', child: Text('Tất cả trạng thái', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'planned', child: Text('Đã lên lịch', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'in_progress', child: Text('Đang xử lý', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'dispatch_pending', child: Text('Chờ tạo phiếu', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'generated', child: Text('Đã tạo phiếu', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'completed', child: Text('Hoàn thành', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'failed', child: Text('Thất bại', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'blocked', child: Text('Bị chặn', overflow: TextOverflow.ellipsis)),
+              child: MaintDropdown(
+                value: f.status ?? '',
+                options: [
+                  (value: '', label: 'maintenance.plan.hist_status_all'.tr()),
+                  for (final s in _statusOrder) (value: s, label: _statusLabel(s)),
                 ],
-                onChanged: (val) => setState(() => _statusFilter = val ?? 'ALL'),
+                onChanged: (v) => _apply(_filter.copyWith(status: () => v.isEmpty ? null : v)),
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 8),
-
-        // Row 2: Từ ngày → Đến ngày & Nút Xoá bộ lọc (nếu có)
-        Row(
-          children: [
-            Expanded(
-              child: _buildDatePickerButton(
-                label: 'Từ ngày',
-                value: _fromDate,
-                onTap: _pickFromDate,
-                onClear: () => setState(() => _fromDate = null),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
-              child: Text('→', style: TextStyle(color: Color(0xFF64748B), fontSize: 13, fontWeight: FontWeight.bold)),
-            ),
-            Expanded(
-              child: _buildDatePickerButton(
-                label: 'Đến ngày',
-                value: _toDate,
-                onTap: _pickToDate,
-                onClear: () => setState(() => _toDate = null),
-              ),
-            ),
-            if (_hasActiveFilters) ...[
+          ]),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(child: _dateButton('maintenance.plan.hist_from'.tr(), f.from, () => _pickDate(from: true), () => _apply(_filter.copyWith(from: () => null)))),
+            const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('→', style: TextStyle(color: AppColors.slate500, fontWeight: FontWeight.bold))),
+            Expanded(child: _dateButton('maintenance.plan.hist_to'.tr(), f.to, () => _pickDate(from: false), () => _apply(_filter.copyWith(to: () => null)))),
+            if (f.isFiltering) ...[
               const SizedBox(width: 6),
               InkWell(
-                onTap: _clearFilters,
+                onTap: _clear,
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
-                  height: 38,
+                  height: 40,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEF2F2),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFFECACA)),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.filter_alt_off_outlined, size: 14, color: Color(0xFFDC2626)),
-                      SizedBox(width: 4),
-                      Text('Xoá', style: TextStyle(fontSize: 12, color: Color(0xFFDC2626), fontWeight: FontWeight.w600)),
-                    ],
-                  ),
+                  decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFFECACA))),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.filter_alt_off_outlined, size: 14, color: maintRed),
+                    const SizedBox(width: 4),
+                    Text('maintenance.plan.hist_clear'.tr(), style: const TextStyle(fontSize: 12, color: maintRed, fontWeight: FontWeight.w600)),
+                  ]),
                 ),
               ),
             ],
+          ]),
+          const SizedBox(height: 14),
+          if (_loading && page == null)
+            const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
+          else if (_error != null && page == null)
+            MaintEmpty(
+              icon: Icons.error_outline,
+              text: _error!,
+              action: OutlinedButton(onPressed: _load, child: Text('maintenance.occ.retry'.tr())),
+            )
+          else ...[
+            if (_loading) const Padding(padding: EdgeInsets.only(bottom: 10), child: LinearProgressIndicator(minHeight: 2)),
+            if (items.isEmpty)
+              MaintEmpty(
+                icon: Icons.history_outlined,
+                text: f.isFiltering ? 'maintenance.plan.hist_no_match'.tr() : 'maintenance.plan.hist_empty'.tr(),
+              )
+            else
+              for (final item in items) _card(item),
+            const SizedBox(height: 4),
+            Text('maintenance.plan.hist_loaded'.tr(args: {'n': items.length, 'total': total}),
+                textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
+            if (page?.nextCursor != null)
+              Center(
+                child: TextButton(
+                  onPressed: _loadingMore ? null : _loadMore,
+                  child: Text(_loadingMore
+                      ? 'maintenance.plan.hist_loading'.tr()
+                      : 'maintenance.plan.hist_more'.tr(args: {'n': (total - items.length).clamp(0, 1 << 30)})),
+                ),
+              ),
           ],
-        ),
-        const SizedBox(height: 14),
-
-        // Content / Empty state matching Web ERP 1:1
-        if (list.isEmpty)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 36),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            alignment: Alignment.center,
-            child: Column(
-              children: [
-                Icon(Icons.history_outlined, size: 40, color: const Color(0xFFCBD5E1)),
-                const SizedBox(height: 12),
-                const Text(
-                  'Không có lần bảo trì nào khớp bộ lọc.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-              ],
-            ),
-          )
-        else
-          ...list.map(_buildHistoryCard),
-
-        const SizedBox(height: 14),
-
-        // Pagination / Counter matching Web ERP: Hiển thị 0–0 / 0 bản ghi
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Hiển thị ${list.isEmpty ? '0–0' : '1–${list.length}'} / $total bản ghi',
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
-              ),
-              const Text(
-                'Trang 1/1',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
-              ),
-            ],
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _buildDatePickerButton({
-    required String label,
-    required DateTime? value,
-    required VoidCallback onTap,
-    VoidCallback? onClear,
-  }) {
-    final text = value != null
-        ? '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}'
-        : label;
-
+  Widget _dateButton(String label, String? value, VoidCallback onTap, VoidCallback onClear) {
+    final iso = value?.length == 10 || (value?.length ?? 0) > 10 ? value!.substring(0, 10) : value;
+    final text = iso == null ? label : '${iso.substring(8, 10)}/${iso.substring(5, 7)}/${iso.substring(0, 4)}';
+    final has = iso != null;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        height: 38,
+        height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: value != null ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
-          ),
+          border: Border.all(color: has ? maintBlue : const Color(0xFFCBD5E1)),
         ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.calendar_today_outlined,
-              size: 13,
-              color: value != null ? const Color(0xFF2563EB) : const Color(0xFF64748B),
-            ),
-            const SizedBox(width: 5),
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: value != null ? FontWeight.w600 : FontWeight.normal,
-                  color: value != null ? const Color(0xFF1E293B) : const Color(0xFF64748B),
-                ),
+        child: Row(children: [
+          Icon(Icons.calendar_today_outlined, size: 13, color: has ? maintBlue : AppColors.slate500),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Text(text,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            if (value != null && onClear != null)
-              InkWell(
-                onTap: onClear,
-                child: const Padding(
-                  padding: EdgeInsets.only(left: 2),
-                  child: Icon(Icons.close, size: 14, color: Color(0xFF94A3B8)),
-                ),
-              ),
-          ],
-        ),
+                style: TextStyle(fontSize: 11.5, fontWeight: has ? FontWeight.w600 : FontWeight.normal, color: has ? const Color(0xFF1E293B) : AppColors.slate500)),
+          ),
+          if (has)
+            InkWell(onTap: onClear, child: const Padding(padding: EdgeInsets.only(left: 2), child: Icon(Icons.close, size: 14, color: AppColors.slate400))),
+        ]),
       ),
     );
   }
 
-  Widget _buildDropdown({
-    required String value,
-    required String hint,
-    required List<DropdownMenuItem<String>> items,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return Container(
-      height: 38,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          isExpanded: true,
-          value: items.any((it) => it.value == value) ? value : 'ALL',
-          hint: Text(hint, style: const TextStyle(fontSize: 12, color: Color(0xFF334155)), overflow: TextOverflow.ellipsis),
-          icon: const Icon(Icons.arrow_drop_down, size: 18, color: Color(0xFF64748B)),
-          items: items,
-          onChanged: onChanged,
-        ),
-      ),
-    );
-  }
-
-  String _getStatusLabel(String status) {
-    switch (status.toLowerCase()) {
-      case 'planned':
-        return 'Đã lên lịch';
-      case 'in_progress':
-        return 'Đang xử lý';
-      case 'dispatch_pending':
-        return 'Chờ tạo phiếu';
-      case 'generated':
-        return 'Đã tạo phiếu';
-      case 'completed':
-        return 'Hoàn thành';
-      case 'failed':
-        return 'Thất bại';
-      case 'blocked':
-        return 'Bị chặn';
-      default:
-        return status;
-    }
-  }
-
-  Color _getStatusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'completed':
-        return const Color(0xFF16A34A);
-      case 'in_progress':
-        return const Color(0xFF2563EB);
-      case 'planned':
-        return const Color(0xFF6366F1);
-      case 'dispatch_pending':
-      case 'generated':
-        return const Color(0xFFD97706);
-      case 'failed':
-      case 'blocked':
-        return const Color(0xFFDC2626);
-      default:
-        return const Color(0xFF64748B);
-    }
-  }
-
-  Widget _buildHistoryCard(Map<String, dynamic> item) {
-    final title = (item['title'] ?? item['summary'] ?? 'Nhật ký bảo trì').toString();
-    final assetCode = (item['assetCode'] ?? '').toString();
-    final date = (item['completedAt'] ?? item['createdAt'] ?? '').toString();
-    final kind = (item['kind'] ?? 'preventive').toString();
-    final status = (item['status'] ?? 'completed').toString();
-    final isPreventive = kind == 'preventive';
-    final statusColor = _getStatusColor(status);
-    final statusLabel = _getStatusLabel(status);
-
-    final card = Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: isPreventive ? const Color(0xFFEFF6FF) : const Color(0xFFFEF2F2),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      isPreventive ? 'Định kỳ' : 'Sự cố',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: isPreventive ? const Color(0xFF2563EB) : const Color(0xFFDC2626),
-                      ),
-                    ),
-                  ),
-                  if (assetCode.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    Text(
-                      assetCode,
-                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
-                    ),
-                  ],
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  statusLabel,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: statusColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-          ),
-          if (date.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                const Icon(Icons.access_time, size: 13, color: Color(0xFF94A3B8)),
-                const SizedBox(width: 4),
-                Text(date, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-              ],
-            ),
+  Widget _card(Map<String, dynamic> item) {
+    final o = MaintOccurrence.fromJson(item);
+    final statusColor = _statusColor(o.status);
+    final chips = MaintRules.procedureChips(o);
+    final people = [if (o.assigneeName != null) o.assigneeName!];
+    final due = MaintRules.describeDue(o, DateTime.now());
+    final done = MaintRules.describeCompletion(o);
+    final card = MaintCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          MaintPill(o.isIncident ? 'maintenance.occ.kind_incident'.tr() : 'maintenance.occ.kind_preventive'.tr(), o.isIncident ? maintRed : maintBlue),
+          if (o.assetCode.isNotEmpty) ...[
+            const SizedBox(width: 8),
+            Flexible(child: Text(o.assetCode, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppColors.slate500))),
           ],
-        ],
-      ),
+          const Spacer(),
+          MaintPill(_statusLabel(o.status), statusColor),
+        ]),
+        const SizedBox(height: 8),
+        Text(o.title.isEmpty ? 'maintenance.plan.hist_untitled'.tr() : o.title,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+        const SizedBox(height: 6),
+        Wrap(spacing: 14, runSpacing: 4, children: [
+          _meta(Icons.event, 'maintenance.plan.mx_due_on'.tr(args: {'date': formatMaintenanceDate(o.dueAt, withTime: false)})),
+          if (o.completedAt != null)
+            _meta(Icons.check_circle_outline, 'maintenance.plan.mx_done_on'.tr(args: {'date': formatMaintenanceDate(o.completedAt, withTime: false)}), color: maintGreen),
+          if (people.isNotEmpty) _meta(Icons.person_outline, people.join(', ')),
+        ]),
+        if (due != null && due.late || done != null && done.late)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(maintTx((due != null && due.late) ? due.text : done!.text),
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: maintRed)),
+          ),
+        if (chips.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(spacing: 6, runSpacing: 4, children: [
+              for (final c in chips)
+                MaintPill(
+                  c.parts.map(maintTx).join(' · '),
+                  switch (c.tone) { 'red' => maintRed, 'green' => maintGreen, 'amber' => maintAmber, 'slate' => AppColors.slate500, _ => maintBlue },
+                ),
+            ]),
+          ),
+      ]),
     );
     final onOpen = widget.onOpen;
     if (onOpen == null || (item['id']?.toString() ?? '').isEmpty) return card;
     return GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onOpen(item), child: card);
   }
+
+  Widget _meta(IconData icon, String text, {Color color = AppColors.slate600}) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 13, color: AppColors.slate400),
+        const SizedBox(width: 4),
+        Flexible(child: Text(text, style: TextStyle(fontSize: 11.5, color: color))),
+      ]);
 }

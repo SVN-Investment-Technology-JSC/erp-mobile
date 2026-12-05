@@ -1,14 +1,39 @@
 import 'package:flutter/material.dart';
-import '../../../data/models/maintenance_models.dart';
-import '../../../../../core/theme/colors.dart';
 
+import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/theme/colors.dart';
+import '../../../../../core/utils/app_toast.dart';
+import '../../../data/services/maintenance_incident_api.dart';
+import '../../../data/services/maintenance_occurrence_api.dart';
+import '../../../domain/maintenance_plan.dart';
+import '../dialogs/maintenance_schedule_sheets.dart';
+import '../maintenance_ui.dart';
+
+/// Lịch bảo trì (web `MaintenanceSchedulesTable`): danh sách lịch định kỳ theo thiết bị, tìm và lọc, tạo, sửa,
+/// tạm dừng / chạy lại, bỏ qua kỳ tới, bảo trì ngay, xoá lịch chưa sinh phiếu.
 class MaintenanceSchedulesTabView extends StatefulWidget {
-  final List<MaintenanceSchedule> schedules;
-  final VoidCallback onRefresh;
+  final List<MaintSchedule> schedules;
+
+  /// Tên thiết bị và danh sách thiết bị chọn được (từ ma trận); chưa có thì chỉ hiện mã.
+  final MaintMatrix? matrix;
+  final List<MaintFrequency> frequencies;
+  final List<MaintProcedureEntry> procedureCatalog;
+  final List<MaintenanceMember> members;
+  final bool canManage;
+  final bool canDelete;
+
+  /// Nạp lại dữ liệu sau mỗi thao tác.
+  final Future<void> Function() onRefresh;
 
   const MaintenanceSchedulesTabView({
     super.key,
     required this.schedules,
+    required this.matrix,
+    required this.frequencies,
+    required this.procedureCatalog,
+    required this.members,
+    required this.canManage,
+    required this.canDelete,
     required this.onRefresh,
   });
 
@@ -17,304 +42,365 @@ class MaintenanceSchedulesTabView extends StatefulWidget {
 }
 
 class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabView> {
-  String _searchQuery = '';
-  String _statusFilter = 'ALL';
-  String _priorityFilter = 'ALL';
+  final _api = MaintenanceOccurrenceApi.instance;
+  String _query = '';
+  String _status = 'all';
+  String _priority = 'all';
+  bool _busy = false;
 
-  List<MaintenanceSchedule> get _filteredSchedules {
-    return widget.schedules.where((s) {
-      if (_statusFilter != 'ALL' && s.status != _statusFilter) return false;
-      if (_priorityFilter != 'ALL' && s.priority.toUpperCase() != _priorityFilter) return false;
+  late MaintFrequencyInfo Function(String) _lookup = makeFrequencyLookup(widget.frequencies);
 
-      if (_searchQuery.isNotEmpty) {
-        final q = _searchQuery.toLowerCase();
-        final asset = s.assetName.toLowerCase();
-        final code = s.assetCode.toLowerCase();
-        final id = s.id.toLowerCase();
-        if (!asset.contains(q) && !code.contains(q) && !id.contains(q)) return false;
+  @override
+  void didUpdateWidget(covariant MaintenanceSchedulesTabView old) {
+    super.didUpdateWidget(old);
+    if (old.frequencies != widget.frequencies) _lookup = makeFrequencyLookup(widget.frequencies);
+  }
+
+  Map<String, String> get _assetNames => widget.matrix?.assetNames ?? const {};
+
+  String _assetName(MaintSchedule s) => _assetNames[s.assetCode] ?? s.assetCode;
+
+  List<({MaintSchedule schedule, String assetName, String health})> get _rows => [
+        for (final s in widget.schedules)
+          (schedule: s, assetName: _assetName(s), health: procedureHealth(s, widget.procedureCatalog)),
+      ];
+
+  Future<void> _guard(Future<void> Function() action, String failKey) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (e) {
+      if (mounted) AppToast.error(context, e is MaintApiException && (e.message ?? '').isNotEmpty ? e.message! : failKey.tr());
+    }
+    try {
+      await widget.onRefresh();
+    } catch (_) {}
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _create({String? assetCode}) async {
+    final matrix = widget.matrix;
+    final ok = await showMaintenanceScheduleCreateSheet(
+      context,
+      assets: matrix?.scheduleAssets ?? const [],
+      assetDirectoryAvailable: matrix?.assetDirectoryAvailable ?? false,
+      frequencies: widget.frequencies,
+      schedules: widget.schedules,
+      procedureCatalog: widget.procedureCatalog,
+      members: widget.members,
+      initialAssetCode: assetCode,
+    );
+    if (ok && mounted) {
+      AppToast.success(context, 'maintenance.plan.created_ok'.tr());
+      await widget.onRefresh();
+    }
+  }
+
+  Future<void> _edit(MaintSchedule s) async {
+    final ok = await showMaintenanceScheduleEditSheet(
+      context,
+      schedule: s,
+      assetName: _assetName(s),
+      frequencies: widget.frequencies,
+      procedureCatalog: widget.procedureCatalog,
+      members: widget.members,
+    );
+    if (ok && mounted) {
+      AppToast.success(context, 'maintenance.plan.updated_ok'.tr());
+      await widget.onRefresh();
+    }
+  }
+
+  Future<void> _pause(MaintSchedule s) async {
+    final ok = await confirmMaintenance(
+      context,
+      title: 'maintenance.plan.pause_title'.tr(args: {'asset': _assetName(s)}),
+      message: 'maintenance.plan.pause_desc'.tr(),
+      confirmLabel: 'maintenance.plan.act_pause'.tr(),
+    );
+    if (!ok) return;
+    await _guard(() async {
+      await _api.updateSchedule(s.id, {'status': 'paused'});
+      if (mounted) AppToast.success(context, 'maintenance.plan.paused_ok'.tr());
+    }, 'maintenance.plan.err_update');
+  }
+
+  Future<void> _resume(MaintSchedule s) async {
+    // Quy trình hỏng mà bật lại thì lịch sinh phiếu ra là lỗi: bắt chọn lại quy trình trước (máy chủ không chặn chỗ này).
+    if (needsProcedureRepick(procedureHealth(s, widget.procedureCatalog))) {
+      await _edit(s);
+      return;
+    }
+    await _guard(() async {
+      await _api.updateSchedule(s.id, {'status': 'active'});
+      if (mounted) AppToast.success(context, 'maintenance.plan.resumed_ok'.tr());
+    }, 'maintenance.plan.err_update');
+  }
+
+  Future<void> _skip(MaintSchedule s) async {
+    final ok = await confirmMaintenance(
+      context,
+      title: 'maintenance.plan.skip_title'.tr(args: {'asset': _assetName(s)}),
+      message: 'maintenance.plan.skip_desc'.tr(),
+      confirmLabel: 'maintenance.plan.act_skip'.tr(),
+    );
+    if (!ok) return;
+    await _guard(() async {
+      await _api.skipNext(s.id);
+      if (mounted) AppToast.success(context, 'maintenance.plan.skipped_ok'.tr());
+    }, 'maintenance.plan.err_skip');
+  }
+
+  Future<void> _runNow(MaintSchedule s) async {
+    final ok = await confirmMaintenance(
+      context,
+      title: 'maintenance.plan.run_title'.tr(args: {'asset': _assetName(s)}),
+      message: 'maintenance.plan.run_desc'.tr(args: {'freq': _lookup(s.frequency).label}),
+      confirmLabel: 'maintenance.plan.act_run'.tr(),
+    );
+    if (!ok) return;
+    await _guard(() async {
+      final n = await _api.runNow(s.assetCode, frequency: s.frequency);
+      if (!mounted) return;
+      if (n > 0) {
+        AppToast.success(context, 'maintenance.plan.run_ok'.tr(args: {'n': n}));
+      } else {
+        AppToast.error(context, 'maintenance.plan.run_none'.tr());
       }
-      return true;
-    }).toList();
+    }, 'maintenance.plan.err_run');
+  }
+
+  Future<void> _delete(MaintSchedule s) async {
+    final ok = await confirmMaintenance(
+      context,
+      title: 'maintenance.plan.delete_title'.tr(args: {'asset': _assetName(s)}),
+      message: 'maintenance.plan.delete_desc'.tr(),
+      confirmLabel: 'maintenance.plan.act_delete'.tr(),
+      danger: true,
+    );
+    if (!ok) return;
+    await _guard(() async {
+      await _api.deleteSchedule(s.id);
+      if (mounted) AppToast.success(context, 'maintenance.plan.deleted_ok'.tr());
+    }, 'maintenance.plan.err_delete');
+  }
+
+  Future<void> _openActions(MaintSchedule s) async {
+    final health = procedureHealth(s, widget.procedureCatalog);
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text('${_assetName(s)} · ${_lookup(s.frequency).label}',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+            ),
+          ),
+          ListTile(leading: const Icon(Icons.edit_outlined), title: Text('maintenance.plan.act_edit'.tr()), onTap: () => Navigator.pop(ctx, 'edit')),
+          if (s.isActive) ...[
+            ListTile(leading: const Icon(Icons.play_circle_outline), title: Text('maintenance.plan.act_run'.tr()), onTap: () => Navigator.pop(ctx, 'run')),
+            ListTile(leading: const Icon(Icons.skip_next_outlined), title: Text('maintenance.plan.act_skip'.tr()), onTap: () => Navigator.pop(ctx, 'skip')),
+            ListTile(leading: const Icon(Icons.pause_circle_outline), title: Text('maintenance.plan.act_pause'.tr()), onTap: () => Navigator.pop(ctx, 'pause')),
+          ] else
+            ListTile(
+              leading: const Icon(Icons.play_arrow_rounded),
+              title: Text(needsProcedureRepick(health)
+                  ? 'maintenance.plan.act_repick'.tr()
+                  : (s.status == 'draft' ? 'maintenance.plan.act_activate'.tr() : 'maintenance.plan.act_resume'.tr())),
+              onTap: () => Navigator.pop(ctx, 'resume'),
+            ),
+          if (widget.canDelete)
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: maintRed),
+              title: Text('maintenance.plan.act_delete'.tr(), style: const TextStyle(color: maintRed)),
+              onTap: () => Navigator.pop(ctx, 'delete'),
+            ),
+        ]),
+      ),
+    );
+    if (action == null || !mounted) return;
+    switch (action) {
+      case 'edit':
+        await _edit(s);
+      case 'run':
+        await _runNow(s);
+      case 'skip':
+        await _skip(s);
+      case 'pause':
+        await _pause(s);
+      case 'resume':
+        await _resume(s);
+      case 'delete':
+        await _delete(s);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final list = _filteredSchedules;
-    final total = widget.schedules.length;
+    final rows = _rows;
+    final counts = {'all': rows.length, 'active': 0, 'paused': 0, 'draft': 0, 'attention': 0};
+    for (final r in rows) {
+      counts[r.schedule.status] = (counts[r.schedule.status] ?? 0) + 1;
+      if (hasProcedureProblem(r.health)) counts['attention'] = counts['attention']! + 1;
+    }
+    final q = maintNormalize(_query.trim());
+    final visible = rows.where((r) {
+      final s = r.schedule;
+      if (_status == 'attention' ? !hasProcedureProblem(r.health) : (_status != 'all' && s.status != _status)) return false;
+      if (_priority != 'all' && s.priority != _priority) return false;
+      return q.isEmpty || maintNormalize(scheduleSearchText(s, r.assetName)).contains(q);
+    }).toList();
+    final repickable = rows.where((r) => needsProcedureRepick(r.health)).length;
+    final moduleOff = rows.where((r) => r.health == 'module_off').length;
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       children: [
-        // Header with Title & Action Button matching Web ERP 1:1
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'Lịch bảo trì',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
+        Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('maintenance.plan.sched_title'.tr(),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+              const SizedBox(height: 2),
+              Text(
+                widget.schedules.isEmpty
+                    ? 'maintenance.plan.sched_sub_empty'.tr()
+                    : 'maintenance.plan.sched_sub'.tr(args: {'a': counts['active'], 'p': counts['paused'], 'd': counts['draft']}),
+                style: const TextStyle(fontSize: 12.5, color: AppColors.slate500),
               ),
-            ),
-            ElevatedButton.icon(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Tính năng tạo lịch bảo trì: Hãy chọn thiết bị từ ma trận')),
-                );
-              },
-              icon: const Icon(Icons.add, size: 16),
-              label: const Text('Tạo lịch bảo trì', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2563EB),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            ]),
+          ),
+          if (widget.canManage)
+            FilledButton.icon(
+              onPressed: _busy ? null : () => _create(),
+              icon: const Icon(Icons.add, size: 18),
+              label: Text('maintenance.plan.create_btn'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+              style: FilledButton.styleFrom(
+                backgroundColor: maintBlue,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 14),
-
-        // Search Bar matching Web ERP placeholder
-        TextField(
-          onChanged: (val) => setState(() => _searchQuery = val),
-          decoration: InputDecoration(
-            hintText: 'Tìm theo mã lịch, mã thiết bị, quy trình.',
-            hintStyle: const TextStyle(fontSize: 13, color: AppColors.slate400),
-            prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate400),
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-            ),
+        ]),
+        const SizedBox(height: 12),
+        if (repickable > 0 || moduleOff > 0)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFFECACA))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (repickable > 0)
+                Text('maintenance.plan.alert_repick'.tr(args: {'n': repickable}), style: const TextStyle(fontSize: 12.5, color: Color(0xFF7F1D1D), height: 1.35)),
+              if (moduleOff > 0)
+                Text('maintenance.plan.alert_module_off'.tr(args: {'n': moduleOff}), style: const TextStyle(fontSize: 12.5, color: Color(0xFF7F1D1D), height: 1.35)),
+            ]),
           ),
+        MaintSearchField(hint: 'maintenance.plan.sched_search'.tr(), onChanged: (v) => setState(() => _query = v)),
+        const SizedBox(height: 10),
+        MaintChoiceChips(
+          options: [
+            (value: 'all', label: '${'maintenance.plan.chip_all'.tr()} (${counts['all']})'),
+            (value: 'active', label: '${'maintenance.plan.status_running'.tr()} (${counts['active']})'),
+            (value: 'paused', label: '${'maintenance.plan.status_paused'.tr()} (${counts['paused']})'),
+            (value: 'draft', label: '${'maintenance.plan.status_draft'.tr()} (${counts['draft']})'),
+            if (counts['attention']! > 0) (value: 'attention', label: '${'maintenance.plan.chip_attention'.tr()} (${counts['attention']})'),
+          ],
+          value: _status,
+          onChanged: (v) => setState(() => _status = v),
         ),
         const SizedBox(height: 10),
-
-        // Filters: Trạng thái & Mức ưu tiên (Không cuộn ngang)
-        Row(
-          children: [
-            Expanded(
-              child: _buildDropdown(
-                value: _statusFilter,
-                hint: 'Tất cả trạng thái',
-                items: const [
-                  DropdownMenuItem(value: 'ALL', child: Text('Tất cả trạng thái', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'SCHEDULED', child: Text('Đang chạy', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'DUE', child: Text('Đến hạn', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'OVERDUE', child: Text('Quá hạn', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'COMPLETED', child: Text('Đã hoàn thành', overflow: TextOverflow.ellipsis)),
-                ],
-                onChanged: (val) => setState(() => _statusFilter = val ?? 'ALL'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _buildDropdown(
-                value: _priorityFilter,
-                hint: 'Tất cả mức ưu tiên',
-                items: const [
-                  DropdownMenuItem(value: 'ALL', child: Text('Tất cả mức ưu tiên', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'HIGH', child: Text('Cao', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'NORMAL', child: Text('Thường', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'LOW', child: Text('Thấp', overflow: TextOverflow.ellipsis)),
-                ],
-                onChanged: (val) => setState(() => _priorityFilter = val ?? 'ALL'),
-              ),
-            ),
+        MaintDropdown(
+          value: _priority,
+          options: [
+            (value: 'all', label: 'maintenance.plan.priority_all'.tr()),
+            (value: 'High', label: maintPriorityLabel('High')),
+            (value: 'Normal', label: maintPriorityLabel('Normal')),
+            (value: 'Low', label: maintPriorityLabel('Low')),
           ],
+          onChanged: (v) => setState(() => _priority = v),
         ),
         const SizedBox(height: 14),
-
-        // Content / Empty state matching Web ERP 1:1
-        if (list.isEmpty)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 36),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            alignment: Alignment.center,
-            child: Column(
-              children: [
-                Icon(Icons.calendar_today_outlined, size: 40, color: const Color(0xFFCBD5E1)),
-                const SizedBox(height: 12),
-                const Text(
-                  'Chưa có lịch bảo trì nào.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-              ],
-            ),
+        if (_busy) const Padding(padding: EdgeInsets.only(bottom: 10), child: LinearProgressIndicator(minHeight: 2)),
+        if (visible.isEmpty)
+          MaintEmpty(
+            icon: Icons.calendar_today_outlined,
+            text: widget.schedules.isEmpty ? 'maintenance.plan.sched_empty'.tr() : 'maintenance.plan.sched_no_match'.tr(),
+            action: widget.schedules.isEmpty && widget.canManage
+                ? FilledButton(
+                    onPressed: () => _create(),
+                    style: FilledButton.styleFrom(backgroundColor: maintBlue),
+                    child: Text('maintenance.plan.create_btn'.tr()),
+                  )
+                : null,
           )
         else
-          ...list.map(_buildScheduleCard),
-
-        const SizedBox(height: 14),
-
-        // Pagination / Counter matching Web ERP: Hiển thị 0–0 / 0 lịch
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Hiển thị ${list.isEmpty ? '0–0' : '1–${list.length}'} / $total lịch',
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
-              ),
-              const Text(
-                'Trang 1/1',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
-              ),
-            ],
-          ),
-        ),
+          for (final r in visible) _card(r.schedule, r.assetName, r.health),
+        const SizedBox(height: 4),
+        Text('maintenance.plan.sched_showing'.tr(args: {'n': visible.length, 'total': widget.schedules.length}),
+            textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
       ],
     );
   }
 
-  Widget _buildDropdown({
-    required String value,
-    required String hint,
-    required List<DropdownMenuItem<String>> items,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return Container(
-      height: 38,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          isExpanded: true,
-          value: value,
-          hint: Text(hint, style: const TextStyle(fontSize: 12, color: Color(0xFF334155)), overflow: TextOverflow.ellipsis),
-          icon: const Icon(Icons.arrow_drop_down, size: 20, color: Color(0xFF64748B)),
-          items: items,
-          onChanged: onChanged,
-        ),
-      ),
+  Widget _card(MaintSchedule s, String assetName, String health) {
+    final info = _lookup(s.frequency);
+    final status = describeScheduleStatus(s, health);
+    final due = describeScheduleDue(s, DateTime.now());
+    final statusColor = switch (status.tone) { 'running' => maintGreen, 'paused' => maintAmber, _ => AppColors.slate500 };
+    final dueColor = switch (due.tone) { 'late' => maintRed, 'soon' => maintAmber, 'muted' => AppColors.slate500, _ => const Color(0xFF334155) };
+    final problem = describeProcedureProblem(health);
+    final procName = s.procedureDefinitionName ?? s.procedureDefinitionCode;
+
+    return MaintCard(
+      onTap: widget.canManage ? () => _openActions(s) : null,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(assetName, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+              if (assetName != s.assetCode)
+                Text(s.assetCode, style: const TextStyle(fontSize: 11.5, color: AppColors.slate500, fontFamily: 'monospace')),
+            ]),
+          ),
+          MaintPill(maintTx(status.label), statusColor),
+          if (widget.canManage) const Icon(Icons.more_vert, size: 18, color: AppColors.slate400),
+        ]),
+        if (status.note != null)
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text(maintTx(status.note!), style: const TextStyle(fontSize: 11.5, color: AppColors.slate500, height: 1.35))),
+        const SizedBox(height: 8),
+        Wrap(spacing: 14, runSpacing: 4, children: [
+          _meta(Icons.repeat, info.cycle == null ? info.label : '${info.label} · ${maintTx(info.cycle!)}'),
+          _meta(Icons.event, due.date == null ? maintTx(due.text) : '${maintTx(due.text)} · ${due.date}', color: dueColor, bold: true),
+        ]),
+        if (!info.known || !info.active)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(info.known ? 'maintenance.plan.freq_off'.tr() : 'maintenance.plan.freq_unknown'.tr(), style: const TextStyle(fontSize: 11.5, color: maintAmber)),
+          ),
+        const SizedBox(height: 4),
+        Wrap(spacing: 14, runSpacing: 4, children: [
+          _meta(Icons.account_tree_outlined, procName ?? 'maintenance.plan.procedure_unattached'.tr()),
+          _meta(Icons.person_outline, s.assigneeName ?? 'maintenance.occ.unassigned'.tr()),
+        ]),
+        if (problem != null)
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text(maintTx(problem), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: maintRed))),
+        const SizedBox(height: 8),
+        MaintPill(maintPriorityLabel(s.priority), maintPriorityColor(s.priority)),
+      ]),
     );
   }
 
-  Widget _buildScheduleCard(MaintenanceSchedule item) {
-    Color statusColor;
-    String statusText;
-    if (item.status == 'OVERDUE') {
-      statusColor = Colors.red.shade700;
-      statusText = 'Quá hạn';
-    } else if (item.status == 'DUE') {
-      statusColor = const Color(0xFFD97706);
-      statusText = 'Đến hạn';
-    } else {
-      statusColor = const Color(0xFF16A34A);
-      statusText = 'Đang chạy';
-    }
-
-    String freqLabel = item.frequency;
-    switch (item.frequency) {
-      case 'DAILY':
-        freqLabel = 'Hàng ngày';
-        break;
-      case 'WEEKLY':
-        freqLabel = 'Hàng tuần';
-        break;
-      case 'MONTHLY':
-        freqLabel = 'Hàng tháng';
-        break;
-      case 'QUARTERLY':
-        freqLabel = 'Hàng quý';
-        break;
-      case 'YEARLY':
-        freqLabel = 'Hàng năm';
-        break;
-    }
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  item.assetCode,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  statusText,
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: statusColor),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            item.assetName,
-            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              const Icon(Icons.repeat, size: 14, color: Color(0xFF94A3B8)),
-              const SizedBox(width: 4),
-              Text('Chu kỳ: $freqLabel', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-              const SizedBox(width: 16),
-              const Icon(Icons.event, size: 14, color: Color(0xFF94A3B8)),
-              const SizedBox(width: 4),
-              Text(
-                'Kỳ tới: ${item.nextDueDate.isNotEmpty ? item.nextDueDate : '—'}',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: item.status == 'OVERDUE' ? Colors.red.shade700 : const Color(0xFF334155),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _meta(IconData icon, String text, {Color color = AppColors.slate600, bool bold = false}) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 14, color: AppColors.slate400),
+        const SizedBox(width: 4),
+        Flexible(child: Text(text, style: TextStyle(fontSize: 12, color: color, fontWeight: bold ? FontWeight.w600 : FontWeight.normal))),
+      ]);
 }
-

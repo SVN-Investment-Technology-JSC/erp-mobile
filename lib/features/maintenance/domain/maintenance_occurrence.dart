@@ -233,10 +233,16 @@ class MaintPermissions {
   final bool canOverrideOccurrences;
   final bool canDeleteAttachments;
 
+  /// Quản lý lịch và ma trận (web `canManageSchedules`), xoá lịch / gỡ thiết bị (web `canDeleteSchedules`).
+  final bool canManageSchedules;
+  final bool canDeleteSchedules;
+
   const MaintPermissions({
     this.canManageOccurrences = false,
     this.canOverrideOccurrences = false,
     this.canDeleteAttachments = false,
+    this.canManageSchedules = false,
+    this.canDeleteSchedules = false,
   });
 
   static const none = MaintPermissions();
@@ -249,6 +255,8 @@ class MaintPermissions {
       canManageOccurrences: p['canManageOccurrences'] == true,
       canOverrideOccurrences: p['canOverrideOccurrences'] == true,
       canDeleteAttachments: p['canDeleteAttachments'] == true,
+      canManageSchedules: p['canManageSchedules'] == true,
+      canDeleteSchedules: p['canDeleteSchedules'] == true,
     );
   }
 }

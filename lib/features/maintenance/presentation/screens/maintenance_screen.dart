@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import '../../../../core/i18n/app_i18n.dart';
 import '../../data/models/maintenance_models.dart';
+import '../../data/services/maintenance_incident_api.dart';
+import '../../data/services/maintenance_occurrence_api.dart';
 import '../../domain/maintenance_occurrence.dart';
+import '../../domain/maintenance_plan.dart';
 import 'maintenance_occurrence_detail_screen.dart';
 import '../../../../core/services/module_business_service.dart';
 import '../../../../core/theme/colors.dart';
+import '../widgets/maintenance_ui.dart';
 import '../widgets/tabs/maintenance_history_tab_view.dart';
 import '../widgets/tabs/maintenance_matrix_tab_view.dart';
 import '../widgets/tabs/maintenance_occurrences_tab_view.dart';
@@ -18,11 +23,15 @@ class MaintenanceScreen extends StatefulWidget {
   /// sử và mở sẵn chi tiết phiếu đó.
   final String? initialHistoryId;
 
+  /// Lọc sẵn lịch sử theo thiết bị (từ chi tiết thiết bị trên ma trận, web `onOpenHistory(assetCode)`).
+  final String? initialAssetCode;
+
   const MaintenanceScreen({
     super.key,
     this.initialTab = 0,
     this.view = 'dashboard',
     this.initialHistoryId,
+    this.initialAssetCode,
   });
 
   @override
@@ -31,14 +40,24 @@ class MaintenanceScreen extends StatefulWidget {
 
 class _MaintenanceScreenState extends State<MaintenanceScreen> {
   final ModuleBusinessService _service = ModuleBusinessService();
+  final MaintenanceOccurrenceApi _api = MaintenanceOccurrenceApi.instance;
+  final MaintenanceIncidentApi _incidentApi = MaintenanceIncidentApi();
 
   Map<String, dynamic>? _workspace;
-  Map<String, dynamic>? _matrix;
-  List<MaintenanceSchedule> _schedules = [];
+  MaintWorkspace _plan = const MaintWorkspace();
+  MaintMatrix? _matrix;
+  List<MaintFrequency> _catalog = const [];
+  List<MaintenanceMember> _members = const [];
+  Map<String, String> _unitNames = const {};
   List<MaintenanceIncident> _incidents = [];
   List<Map<String, dynamic>> _occurrences = [];
-  List<Map<String, dynamic>> _history = [];
   bool _isLoading = true;
+
+  /// Đợt nạp thứ hai (ma trận, cấu hình, nhân sự...) đã xong; để phân biệt "đang nạp" với "nạp lỗi".
+  bool _secondWaveDone = false;
+
+  /// Tăng lên để màn Lịch sử nạp lại từ đầu.
+  final ValueNotifier<int> _historyTick = ValueNotifier<int>(0);
 
   String get _currentView {
     if ((widget.initialHistoryId ?? '').trim().isNotEmpty) return 'history';
@@ -93,6 +112,11 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     }
   }
 
+  MaintPermissions get _perm => MaintPermissions.fromWorkspace(_workspace);
+
+  /// Danh mục tần suất để chọn/hiện: đọc từ Cài đặt, chưa đọc được thì dùng năm tần suất dựng sẵn.
+  List<MaintFrequency> get _frequencies => _catalog.isNotEmpty ? _catalog : defaultMaintFrequencies;
+
   @override
   void initState() {
     super.initState();
@@ -103,6 +127,12 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
         if (mounted) _openOccurrenceId(historyId);
       });
     }
+  }
+
+  @override
+  void dispose() {
+    _historyTick.dispose();
+    super.dispose();
   }
 
   /// Mở chi tiết phiếu (web `OccurrenceDetail`); phiếu đổi thì nạp lại các danh sách.
@@ -118,14 +148,28 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
 
   void _openOccurrence(Map<String, dynamic> item) => _openOccurrenceId(item['id']?.toString() ?? '');
 
+  /// Mở lịch sử bảo trì của riêng một thiết bị.
+  void _openAssetHistory(String assetCode) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => MaintenanceScreen(view: 'history', initialAssetCode: assetCode)),
+    );
+  }
+
   Future<void> _loadData() async {
     if (_workspace == null && _incidents.isEmpty) {
       setState(() => _isLoading = true);
     }
+    _historyTick.value++;
     // 1. Chờ 2 API chính (tổng quan + sự cố) xong là tắt spinner ngay
     await Future.wait([
-      _service.getMaintenanceWorkspace().then((v) {
-        if (mounted) setState(() => _workspace = v);
+      _api.workspace().then((v) {
+        if (mounted) {
+          setState(() {
+            _workspace = v;
+            _plan = MaintWorkspace.fromJson(v);
+          });
+        }
       }).catchError((_) {}),
       _service.getMaintenanceIncidents().then((v) {
         if (mounted) setState(() => _incidents = v);
@@ -133,21 +177,25 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     ]);
     if (mounted) setState(() => _isLoading = false);
 
-    // 2. Các tab phụ (ma trận, lịch, đợt bảo trì, lịch sử) cập nhật ngầm song song
-    Future.wait([
-      _service.getMaintenanceMatrix().then((v) {
+    // 2. Ma trận, cấu hình tần suất, nhân sự, đơn vị, phiếu: cập nhật song song
+    await Future.wait([
+      _api.matrix().then((v) {
         if (mounted) setState(() => _matrix = v);
       }).catchError((_) {}),
-      _service.getMaintenanceSchedules().then((v) {
-        if (mounted) setState(() => _schedules = v);
+      _api.settings().then((v) {
+        if (mounted) setState(() => _catalog = parseFrequencyCatalog(v));
+      }).catchError((_) {}),
+      _incidentApi.members().then((v) {
+        if (mounted) setState(() => _members = v);
+      }).catchError((_) {}),
+      _api.orgUnitNames().then((v) {
+        if (mounted) setState(() => _unitNames = v);
       }).catchError((_) {}),
       _service.getMaintenanceOccurrences().then((v) {
         if (mounted) setState(() => _occurrences = v);
       }).catchError((_) {}),
-      _service.getMaintenanceHistory().then((v) {
-        if (mounted) setState(() => _history = v);
-      }).catchError((_) {}),
-    ]).ignore();
+    ]);
+    if (mounted) setState(() => _secondWaveDone = true);
   }
 
   Map<String, dynamic> get _metrics {
@@ -155,12 +203,51 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
       return Map<String, dynamic>.from(_workspace!['metrics'] as Map);
     }
     return {
-      'activeSchedules': _schedules.where((s) => s.status != 'COMPLETED').length,
-      'upcomingOccurrences': _schedules.where((s) => s.status == 'DUE' || s.status == 'OVERDUE').length,
+      'activeSchedules': _plan.schedules.where((s) => s.isActive).length,
+      'upcomingOccurrences': _plan.schedules.where((s) => scheduleDueState(s, DateTime.now()) != 'SCHEDULED').length,
       'generatedOccurrences': _occurrences.length,
-      'completedOccurrences': _history.length,
+      'completedOccurrences': _occurrences.where((o) => o['status'] == 'completed').length,
       'openIncidents': _incidents.where((i) => i.status != 'RESOLVED').length,
     };
+  }
+
+  /// Lịch sắp tới cho thẻ tổng quan: lịch đang chạy, hạn gần nhất trước (mô hình thẻ cũ của màn Tổng quan).
+  List<MaintenanceSchedule> get _overviewSchedules {
+    final now = DateTime.now();
+    final active = _plan.schedules.where((s) => s.isActive).toList()
+      ..sort((a, b) => (a.nextDueAt ?? '9').compareTo(b.nextDueAt ?? '9'));
+    final names = _matrix?.assetNames ?? const <String, String>{};
+    return [
+      for (final s in active)
+        MaintenanceSchedule(
+          id: s.id,
+          assetCode: s.assetCode,
+          assetName: names[s.assetCode] ?? s.assetCode,
+          frequency: s.frequency,
+          nextDueDate: formatMaintenanceDate(s.nextDueAt, withTime: false),
+          status: scheduleDueState(s, now),
+          priority: s.priority,
+        ),
+    ];
+  }
+
+  /// Sự cố đang mở cho thẻ tổng quan, lấy từ các phiếu sự cố chưa hoàn thành.
+  List<MaintenanceIncident> get _overviewIncidents {
+    if (_incidents.isNotEmpty) return _incidents;
+    return [
+      for (final o in _occurrences)
+        if (o['kind'] == 'incident' && o['status'] != 'completed')
+          MaintenanceIncident(
+            id: o['id']?.toString() ?? '',
+            assetCode: o['assetCode']?.toString() ?? '',
+            assetName: o['assetName']?.toString() ?? o['assetCode']?.toString() ?? '',
+            title: o['title']?.toString() ?? '',
+            severity: o['priority']?.toString() == 'High' ? 'CRITICAL' : 'MEDIUM',
+            reportedAt: o['createdAt']?.toString() ?? '',
+            status: 'OPEN',
+            reportedBy: o['createdByName']?.toString(),
+          ),
+    ];
   }
 
   void _navigateToView(String targetView) {
@@ -201,23 +288,48 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _loadData,
-              child: _buildBody(),
-            ),
+          // Lịch sử tự nạp theo trang từ máy chủ và có thanh kéo làm mới riêng.
+          : _currentView == 'history'
+              ? _buildBody()
+              : RefreshIndicator(
+                  onRefresh: _loadData,
+                  child: _buildBody(),
+                ),
     );
   }
 
   Widget _buildBody() {
     switch (_currentView) {
       case 'matrix':
+        if (_matrix == null && _secondWaveDone) {
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            MaintEmpty(
+              icon: Icons.error_outline,
+              text: 'maintenance.plan.mx_load_fail'.tr(),
+              action: OutlinedButton(onPressed: _loadData, child: Text('maintenance.occ.retry'.tr())),
+            ),
+          ]);
+        }
         return MaintenanceMatrixTabView(
           matrix: _matrix,
+          frequencies: _frequencies,
+          members: _members,
+          unitNames: _unitNames,
+          canManage: _perm.canManageSchedules,
+          canDelete: _perm.canDeleteSchedules,
           onRefresh: _loadData,
+          onOpenAssetHistory: _openAssetHistory,
+          onOpenOccurrence: (o) => _openOccurrenceId(o.id),
         );
       case 'schedules':
         return MaintenanceSchedulesTabView(
-          schedules: _schedules,
+          schedules: _plan.schedules,
+          matrix: _matrix,
+          frequencies: _frequencies,
+          procedureCatalog: _plan.procedureCatalog,
+          members: _members,
+          canManage: _perm.canManageSchedules,
+          canDelete: _perm.canDeleteSchedules,
           onRefresh: _loadData,
         );
       case 'occurrences':
@@ -229,74 +341,75 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
         );
       case 'history':
         return MaintenanceHistoryTabView(
-          history: _history,
-          onRefresh: _loadData,
           onOpen: _openOccurrence,
+          initialAssetCode: widget.initialAssetCode,
+          reload: _historyTick,
         );
       case 'settings':
         return _buildSettingsView();
       default:
         return MaintenanceOverviewTabView(
           metrics: _metrics,
-          schedules: _schedules,
-          incidents: _incidents,
+          schedules: _overviewSchedules,
+          incidents: _overviewIncidents,
           occurrences: _occurrences,
           onNavigate: _navigateToView,
         );
     }
   }
 
+  /// Cài đặt (web màn Cài đặt, mục Tần suất): danh mục tần suất của module và số lịch đang dùng từng tần suất.
+  /// Chỉ xem; thêm, sửa, tắt tần suất làm trên web bằng tài khoản quản trị.
   Widget _buildSettingsView() {
+    final lookup = makeFrequencyLookup(_frequencies);
+    final usage = <String, int>{};
+    for (final s in _plan.schedules) {
+      usage[s.frequency] = (usage[s.frequency] ?? 0) + 1;
+    }
+    final options = [..._frequencies]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    final published = publishedProcedures(_plan.procedureCatalog).length;
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Cấu hình Bảo trì phòng ngừa',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+        MaintCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('maintenance.plan.set_title'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+            const SizedBox(height: 6),
+            Text('maintenance.plan.set_intro'.tr(), style: const TextStyle(fontSize: 12.5, color: AppColors.slate500, height: 1.4)),
+            const SizedBox(height: 12),
+            if (_catalog.isEmpty)
+              Text('maintenance.plan.set_default'.tr(), style: const TextStyle(fontSize: 12.5, color: maintAmber)),
+            for (final o in options)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(o.label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+                      Text(
+                        [
+                          if (lookup(o.code).cycle != null) maintTx(lookup(o.code).cycle!),
+                          'maintenance.plan.set_usage'.tr(args: {'n': usage[o.code] ?? 0}),
+                        ].join(' · '),
+                        style: const TextStyle(fontSize: 12, color: AppColors.slate500),
+                      ),
+                    ]),
+                  ),
+                  MaintPill(o.isActive ? 'maintenance.plan.set_on'.tr() : 'maintenance.plan.set_off'.tr(), o.isActive ? maintGreen : AppColors.slate500),
+                ]),
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'Các chu kỳ tần suất chuẩn được cấu hình và đồng bộ tự động từ Web ERP: Ngày, Tuần, Tháng, Quý, Năm.',
-                style: TextStyle(fontSize: 13, color: Color(0xFF64748B), height: 1.4),
-              ),
-              const SizedBox(height: 16),
-              _buildSettingRow('Tự động sinh phiếu công tác', 'Kích hoạt'),
-              _buildSettingRow('Đồng bộ với Kho & Vật tư', 'Đang kết nối'),
-              _buildSettingRow('Đồng bộ với Quy trình', 'Đang kết nối'),
-            ],
-          ),
+          ]),
         ),
+        MaintCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('maintenance.plan.set_procedures'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+            const SizedBox(height: 6),
+            Text('maintenance.plan.set_procedures_n'.tr(args: {'n': published}), style: const TextStyle(fontSize: 12.5, color: AppColors.slate500)),
+          ]),
+        ),
+        Text('maintenance.plan.set_web_note'.tr(), style: const TextStyle(fontSize: 12, color: AppColors.slate500, height: 1.4)),
       ],
-    );
-  }
-
-  Widget _buildSettingRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: const TextStyle(fontSize: 13, color: Color(0xFF334155))),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Text(value, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
-          ),
-        ],
-      ),
     );
   }
 }
