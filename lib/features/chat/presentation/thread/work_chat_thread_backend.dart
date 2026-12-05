@@ -9,12 +9,16 @@ import '../../../workspace/data/datasources/workspace_remote_datasource.dart';
 import '../../data/models/chat_models.dart';
 import '../../../workspace/data/models/workspace_models.dart';
 import '../../data/services/chat_service.dart';
+import '../../data/services/work_attachment_api.dart';
+import '../../../workspace/data/datasources/workspace_task_detail_api.dart';
 import '../../../workspace/data/services/workspace_service.dart';
+import '../../../workspace/presentation/widgets/sheets/workspace_standalone_task_detail_sheet.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../widgets/sheets/work_chat_reminders_sheet.dart';
 import '../../../workspace/presentation/widgets/dialogs/workspace_upload_document_dialog.dart';
 import '../widgets/sheets/chat_forward_sheet.dart';
 import '../widgets/sheets/chat_thread_search_sheet.dart';
+import 'chat_attachment_mime.dart';
 import 'chat_thread_backend.dart';
 import 'work_chat_mapper.dart';
 
@@ -143,7 +147,24 @@ class WorkChatThreadBackend extends ChatThreadBackend {
     final thread = res.data;
     if (thread == null) return null;
     if (until != null && !thread.focusFound) return null;
+    await _resolveUnknownDocuments(thread);
     return _page(thread);
+  }
+
+  /// Tài liệu đính kèm không có trong danh sách tài liệu của dự án (dự án khác, đã lưu trữ...): tra từng id như web
+  /// `workAttachmentInfo` để có tên và loại tệp (xem trước đúng kiểu); id không tra được vẫn hiện "Tài liệu đính kèm".
+  Future<void> _resolveUnknownDocuments(ProjectChatThread thread) async {
+    final missing = <String>{
+      for (final m in [...thread.messages, for (final p in thread.pins) p.message])
+        for (final id in workChatAttachmentIds(m))
+          if (!_documents.containsKey(id)) id,
+    };
+    if (missing.isEmpty) return;
+    final api = WorkAttachmentApi();
+    final found = await Future.wait(missing.take(20).map(api.info));
+    for (final a in found) {
+      if (a != null) _documents[a.id] = a;
+    }
   }
 
   @override
@@ -234,6 +255,26 @@ class WorkChatThreadBackend extends ChatThreadBackend {
       for (final id in ids)
         _documents[id] ?? ChatAttachment(id: id, fileName: kWorkChatUnknownAttachmentName, contentType: ''),
     ];
+  }
+
+  @override
+  Set<String> get pasteImageTypes => kWorkChatPasteImageTypes;
+
+  @override
+  Future<({ChatAttachment? attachment, String? error})> uploadPasted(List<int> bytes, String mimeType) async {
+    final res = await WorkAttachmentApi().uploadBytes(
+      projectId: _c.projectId,
+      workItemId: _c.isProject ? null : _c.entityId,
+      bytes: bytes,
+      fileName: pastedImageFileName(mimeType),
+      contentType: mimeType,
+    );
+    final a = res.attachment;
+    if (a != null) {
+      _documents[a.id] = a;
+      _sessionUploadedIds.add(a.id);
+    }
+    return res;
   }
 
   @override
@@ -332,11 +373,53 @@ class WorkChatThreadBackend extends ChatThreadBackend {
   Future<void> openReminders(BuildContext context, {ChatMessage? message}) =>
       showWorkspaceChatRemindersSheet(context, entityType: _c.entityType, entityId: _c.entityId);
 
+  /// Xem: URL `mode=preview` (máy chủ ký theo đuôi tệp kể cả tệp lưu octet-stream) như web `workAttachmentUrl(id, 'preview')`.
   @override
   Future<String?> attachmentUrl(ChatAttachment attachment) async {
-    final res = await _documentsApi.downloadUrl(attachment.id, preview: attachment.isImage);
+    final res = await _documentsApi.downloadUrl(attachment.id, preview: true);
     final url = res.data ?? '';
     return res.ok && url.isNotEmpty ? url : null;
+  }
+
+  @override
+  Future<String?> attachmentDownloadUrl(ChatAttachment attachment) async {
+    final res = await _documentsApi.downloadUrl(attachment.id);
+    final url = res.data ?? '';
+    return res.ok && url.isNotEmpty ? url : null;
+  }
+
+  @override
+  Future<({String? url, String? error})> attachmentPdfPreview(ChatAttachment attachment) =>
+      WorkAttachmentApi().ticket(attachment.id, mode: 'pdf');
+
+  /// Web: nút "Chi tiết" ở đầu khung chat của một công việc (kênh chung của dự án không có).
+  @override
+  List<Widget> headerActions(BuildContext context) => [
+    if (!_c.isProject)
+      IconButton(
+        icon: const Icon(Icons.assignment_outlined, size: 21, color: Color(0xFF475569)),
+        tooltip: 'Chi tiết công việc',
+        onPressed: () => openWorkItemDetail(context),
+      ),
+  ];
+
+  /// Mở hộp chi tiết công việc của luồng đang xem.
+  Future<void> openWorkItemDetail(BuildContext context) async {
+    final res = await WorkspaceTaskDetailApi().getWorkItem(_c.entityId);
+    if (!context.mounted) return;
+    final data = res.data;
+    if (!res.ok || data == null || data.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res.error ?? 'Không mở được chi tiết công việc.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    var task = StandaloneTaskItem.fromJson(data);
+    if ((task.projectId ?? '').isEmpty && _c.projectId.isNotEmpty) task = task.copyWith(projectId: _c.projectId);
+    showWorkspaceStandaloneTaskDetailSheet(context, task: task, service: _workspace, onRefresh: () {});
   }
 }
 

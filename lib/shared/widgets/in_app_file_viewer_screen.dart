@@ -14,8 +14,15 @@ import 'package:xml/xml.dart';
 
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../core/network/api_client_helper.dart';
+import 'in_app_media_player.dart';
 
-enum InAppFileKind { image, pdf, excel, docx, zip, text, other }
+/// `officeLegacy`: Word/Excel/PowerPoint đời cũ và OpenDocument (`.doc .xls .ppt .pptx .odt .ods .odp .rtf`), xem qua bản PDF
+/// máy chủ chuyển; `archive`: tệp nén không đọc được trong app (`.rar .7z .tar .gz`...) nên bấm là tải về.
+enum InAppFileKind { image, pdf, excel, docx, zip, text, video, audio, officeLegacy, archive, other }
+
+/// Xin bản PDF xem trước của tệp Office đời cũ (chat: `GET /api/platform/v1/chat/attachments/:id/preview`;
+/// tài liệu Workspace: `GET /api/workspace/v1/documents/:id/download?mode=pdf`). Lỗi trả lời nhắn tiếng Việt của máy chủ.
+typedef OfficePdfPreviewLoader = Future<({String? url, String? error})> Function();
 
 typedef ParsedExcelSheet = ({String name, List<List<String>> rows, int totalRows});
 typedef ParsedDocxBlock = ({String text, bool isHeading, List<List<String>>? tableRows});
@@ -26,7 +33,10 @@ typedef ParsedZipEntry = ({String name, int sizeBytes, bool isDir});
 /// - PDF: xem từng trang, zoom bằng `PdfPreview` (`printing`)
 /// - Excel (`.xlsx`): đọc sheet & hiển thị bảng cuộn 2 chiều (có XML fallback chống lỗi `numFmtId`)
 /// - Văn bản (`.txt`, `.csv`, `.json`, `.md`, `.xml`): hiển thị trực tiếp
-/// - Định dạng khác (`.docx`, `.doc`, `.xls`, ...): tự động mở ngay `inAppBrowserView` (không bắt chọn option)
+/// - Word `.docx`: đọc đoạn văn, tiêu đề, bảng; CSV: xem dạng bảng (bật/tắt dạng chữ)
+/// - Video / âm thanh: phát ngay trong app (`InAppMediaPlayer`)
+/// - Office đời cũ (`.doc .xls .ppt .pptx .odt .ods .odp .rtf`): có [officePdfLoader] thì xem bản PDF máy chủ chuyển
+/// - Tệp nén `.rar .7z ...`: tải về / chia sẻ ngay; định dạng khác: mở `inAppBrowserView`
 ///
 /// Luôn tích hợp đủ 3 thao tác: **Xem trực tiếp**, **Tải về**, và **Xoá** (khi có quyền).
 class InAppFileViewerScreen extends StatefulWidget {
@@ -37,6 +47,9 @@ class InAppFileViewerScreen extends StatefulWidget {
   final bool canDelete;
   final Future<bool> Function()? onDelete;
 
+  /// Có thì tệp Office đời cũ được xem dưới dạng PDF do máy chủ chuyển (không có thì giữ hành vi cũ: mở trình xem ngoài).
+  final OfficePdfPreviewLoader? officePdfLoader;
+
   const InAppFileViewerScreen({
     super.key,
     required this.fileName,
@@ -45,12 +58,32 @@ class InAppFileViewerScreen extends StatefulWidget {
     this.contentType,
     this.canDelete = false,
     this.onDelete,
+    this.officePdfLoader,
   });
+
+  static const Set<String> _legacyOfficeExts = {'doc', 'xls', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'rtf'};
+  static const Set<String> _archiveExts = {'rar', '7z', 'tar', 'gz', 'tgz', 'bz2', 'xz'};
+  static const Set<String> _videoExts = {'mp4', 'mov', 'm4v', 'webm', '3gp', 'mkv'};
+  static const Set<String> _audioExts = {'mp3', 'm4a', 'aac', 'wav', 'ogg', 'oga', 'opus', 'flac', 'amr'};
+
+  /// Đuôi tệp (chữ thường, không dấu chấm); rỗng nếu không có.
+  static String extensionOf(String fileName) {
+    final name = fileName.trim().toLowerCase();
+    final dot = name.lastIndexOf('.');
+    if (dot < 0 || dot == name.length - 1) return '';
+    return name.substring(dot + 1);
+  }
+
+  /// Tệp Office đời cũ cần máy chủ chuyển sang PDF mới xem được (khớp web `office-preview`).
+  static bool isLegacyOfficeFile(String fileName) => _legacyOfficeExts.contains(extensionOf(fileName));
 
   /// Phân loại tệp từ `contentType` và đuôi `fileName`.
   static InAppFileKind detectKind({required String fileName, String? contentType}) {
-    final ct = (contentType ?? '').toLowerCase().trim();
+    // Tệp lưu nhãn `application/octet-stream` (kéo thả, dán, app mobile) thì quyết theo đuôi tệp như web.
+    var ct = (contentType ?? '').toLowerCase().trim();
+    if (ct == 'application/octet-stream' || ct == 'binary/octet-stream') ct = '';
     final lower = fileName.toLowerCase().trim();
+    final ext = extensionOf(fileName);
     if (!ct.contains('svg') &&
         (ct.startsWith('image/') ||
             lower.endsWith('.png') ||
@@ -82,7 +115,75 @@ class InAppFileViewerScreen extends StatefulWidget {
         lower.endsWith('.log')) {
       return InAppFileKind.text;
     }
+    if (ct.startsWith('video/') || _videoExts.contains(ext)) return InAppFileKind.video;
+    if (ct.startsWith('audio/') || _audioExts.contains(ext)) return InAppFileKind.audio;
+    if (_legacyOfficeExts.contains(ext) ||
+        ct == 'application/msword' ||
+        ct == 'application/vnd.ms-excel' ||
+        ct == 'application/vnd.ms-powerpoint' ||
+        ct == 'application/rtf' ||
+        ct == 'text/rtf' ||
+        ct.contains('presentationml') ||
+        ct.contains('opendocument')) {
+      return InAppFileKind.officeLegacy;
+    }
+    if (_archiveExts.contains(ext) ||
+        ct == 'application/x-rar-compressed' ||
+        ct == 'application/vnd.rar' ||
+        ct == 'application/x-7z-compressed' ||
+        ct == 'application/gzip' ||
+        ct == 'application/x-tar') {
+      return InAppFileKind.archive;
+    }
     return InAppFileKind.other;
+  }
+
+  /// Đọc CSV (dấu phẩy hoặc chấm phẩy, có ngoặc kép) thành bảng để xem như Excel.
+  static List<List<String>> parseCsv(String content, {int maxRows = 300}) {
+    var text = content;
+    if (text.startsWith('\uFEFF')) text = text.substring(1);
+    final firstLine = text.split('\n').first;
+    final sep = ';'.allMatches(firstLine).length > ','.allMatches(firstLine).length ? ';' : ',';
+    final rows = <List<String>>[];
+    var row = <String>[];
+    final cell = StringBuffer();
+    var inQuotes = false;
+    for (var i = 0; i < text.length; i++) {
+      final ch = text[i];
+      if (inQuotes) {
+        if (ch == '"') {
+          if (i + 1 < text.length && text[i + 1] == '"') {
+            cell.write('"');
+            i++;
+          } else {
+            inQuotes = false;
+          }
+        } else {
+          cell.write(ch);
+        }
+        continue;
+      }
+      if (ch == '"') {
+        inQuotes = true;
+      } else if (ch == sep) {
+        row.add(cell.toString());
+        cell.clear();
+      } else if (ch == '\n' || ch == '\r') {
+        if (ch == '\r' && i + 1 < text.length && text[i + 1] == '\n') i++;
+        row.add(cell.toString());
+        cell.clear();
+        rows.add(row);
+        row = <String>[];
+        if (rows.length >= maxRows) return rows;
+      } else {
+        cell.write(ch);
+      }
+    }
+    if (cell.isNotEmpty || row.isNotEmpty) {
+      row.add(cell.toString());
+      rows.add(row);
+    }
+    return rows;
   }
 
   /// Mở xem tệp trực tiếp trong app:
@@ -96,9 +197,17 @@ class InAppFileViewerScreen extends StatefulWidget {
     String? contentType,
     bool canDelete = false,
     Future<bool> Function()? onDelete,
+    OfficePdfPreviewLoader? officePdfLoader,
   }) async {
     final kind = detectKind(fileName: fileName, contentType: contentType);
-    if (kind == InAppFileKind.other && (url ?? '').isNotEmpty && !canDelete) {
+    // Tệp nén (trừ .zip xem được danh sách bên trong) không xem được trong app: bấm là tải về / chia sẻ như web.
+    if (kind == InAppFileKind.archive && !canDelete) {
+      await downloadAndShare(context, fileName: fileName, url: url, bytes: initialBytes);
+      return null;
+    }
+    final opensOutside =
+        kind == InAppFileKind.other || (kind == InAppFileKind.officeLegacy && officePdfLoader == null);
+    if (opensOutside && (url ?? '').isNotEmpty && !canDelete) {
       final uri = Uri.tryParse(url!.trim());
       if (uri != null) {
         final opened = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
@@ -115,6 +224,7 @@ class InAppFileViewerScreen extends StatefulWidget {
           contentType: contentType,
           canDelete: canDelete,
           onDelete: onDelete,
+          officePdfLoader: officePdfLoader,
         ),
       ),
     );
@@ -424,6 +534,14 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
   List<ParsedZipEntry> _zipEntries = const [];
   int _selectedSheetIndex = 0;
 
+  /// Tệp Office đời cũ đã có bản PDF của máy chủ: hiện như PDF.
+  bool _showAsPdf = false;
+  String? _pdfName;
+
+  /// CSV: xem dạng bảng (mặc định) hoặc chữ thô.
+  List<List<String>>? _csvRows;
+  bool _csvAsTable = true;
+
   final TransformationController _excelTransformController = TransformationController();
   double _excelScale = 1.0;
 
@@ -474,7 +592,17 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
       _error = null;
     });
     try {
-      if (_kind == InAppFileKind.other && widget.initialBytes == null) {
+      if (_kind == InAppFileKind.video || _kind == InAppFileKind.audio) {
+        // Trình phát tự tải theo luồng, không cần tải trọn tệp trước.
+        setState(() => _loading = false);
+        return;
+      }
+      if (_kind == InAppFileKind.officeLegacy && widget.officePdfLoader != null) {
+        await _loadOfficePdf();
+        return;
+      }
+      final opensOutside = _kind == InAppFileKind.other || _kind == InAppFileKind.officeLegacy;
+      if (opensOutside && widget.initialBytes == null) {
         setState(() => _loading = false);
         // Tự mở luôn trong trình duyệt nội bộ, không bắt chọn option lại!
         if ((widget.url ?? '').isNotEmpty) {
@@ -500,6 +628,9 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
         _docxBlocks = InAppFileViewerScreen.parseDocxBytes(bytes);
       } else if (_kind == InAppFileKind.zip) {
         _zipEntries = InAppFileViewerScreen.parseZipBytes(bytes);
+      } else if (_kind == InAppFileKind.text && InAppFileViewerScreen.extensionOf(widget.fileName) == 'csv') {
+        final rows = InAppFileViewerScreen.parseCsv(utf8.decode(bytes, allowMalformed: true));
+        _csvRows = rows.isEmpty ? null : rows;
       }
 
       if (!mounted) return;
@@ -522,14 +653,49 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
     }
   }
 
+  /// Office đời cũ: xin bản PDF của máy chủ rồi hiện như PDF; lỗi thì hiện đúng lời nhắn của máy chủ kèm nút Tải về.
+  Future<void> _loadOfficePdf() async {
+    final res = await widget.officePdfLoader!();
+    if (!mounted) return;
+    final pdfUrl = res.url ?? '';
+    if (pdfUrl.isEmpty) {
+      setState(() {
+        _loading = false;
+        _error = (res.error ?? '').trim().isNotEmpty
+            ? res.error!.trim()
+            : 'Không chuyển được tệp để xem trước, hãy tải về.';
+      });
+      return;
+    }
+    final bytes = await InAppFileViewerScreen.fetchFileBytes(pdfUrl);
+    if (!mounted) return;
+    if (bytes == null || bytes.isEmpty) {
+      setState(() {
+        _loading = false;
+        _error = 'Không tải được bản xem trước, hãy tải về.';
+      });
+      return;
+    }
+    final base = widget.fileName.contains('.')
+        ? widget.fileName.substring(0, widget.fileName.lastIndexOf('.'))
+        : widget.fileName;
+    setState(() {
+      _bytes = bytes;
+      _showAsPdf = true;
+      _pdfName = '$base.pdf';
+      _loading = false;
+    });
+  }
+
   Future<void> _handleDownload() async {
     if (_downloading) return;
     setState(() => _downloading = true);
+    // Bản PDF xem trước của tệp Office là bản chuyển đổi: Tải về luôn lấy tệp gốc.
     await InAppFileViewerScreen.downloadAndShare(
       context,
       fileName: widget.fileName,
       url: widget.url,
-      bytes: _bytes,
+      bytes: _showAsPdf ? null : _bytes,
     );
     if (mounted) setState(() => _downloading = false);
   }
@@ -566,7 +732,18 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
           style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
         ),
         actions: [
-          if ((widget.url ?? '').isNotEmpty && _kind != InAppFileKind.image && _kind != InAppFileKind.other)
+          if (_kind == InAppFileKind.text && _csvRows != null)
+            IconButton(
+              tooltip: _csvAsTable ? 'Xem dạng chữ' : 'Xem dạng bảng',
+              onPressed: () => setState(() => _csvAsTable = !_csvAsTable),
+              icon: Icon(_csvAsTable ? Icons.notes_rounded : Icons.table_chart_outlined, color: const Color(0xFF475569)),
+            ),
+          if ((widget.url ?? '').isNotEmpty &&
+              _kind != InAppFileKind.image &&
+              _kind != InAppFileKind.other &&
+              _kind != InAppFileKind.officeLegacy &&
+              _kind != InAppFileKind.video &&
+              _kind != InAppFileKind.audio)
             IconButton(
               tooltip: 'Mở bằng trình xem hệ thống',
               onPressed: _openInAppBrowser,
@@ -609,6 +786,18 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
 
     if (_error != null) {
       return _buildFallbackCard(_error!);
+    }
+
+    if (_showAsPdf && _bytes != null) {
+      return PdfPreview(
+        build: (_) async => _bytes!,
+        canChangePageFormat: false,
+        canChangeOrientation: false,
+        canDebug: false,
+        allowPrinting: true,
+        allowSharing: true,
+        pdfFileName: _pdfName ?? widget.fileName,
+      );
     }
 
     switch (_kind) {
@@ -789,7 +978,30 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
           },
         );
 
+      case InAppFileKind.video:
+      case InAppFileKind.audio:
+        return Container(
+          color: const Color(0xFF0F172A),
+          width: double.infinity,
+          height: double.infinity,
+          child: InAppMediaPlayer(
+            url: widget.url,
+            bytes: widget.initialBytes,
+            fileName: widget.fileName,
+            audioOnly: _kind == InAppFileKind.audio,
+          ),
+        );
+
+      case InAppFileKind.officeLegacy:
+      case InAppFileKind.archive:
+        return _buildFallbackCard('Tệp này chưa xem trực tiếp được trong app. Bấm Tải về để mở bằng ứng dụng khác.');
+
       case InAppFileKind.text:
+        final csv = _csvRows;
+        if (csv != null && _csvAsTable) {
+          final maxCols = csv.fold<int>(0, (acc, r) => r.length > acc ? r.length : acc);
+          if (maxCols > 0) return _buildZoomableExcelTable(csv, maxCols);
+        }
         final content = _bytes == null ? '' : utf8.decode(_bytes!, allowMalformed: true);
         return InteractiveViewer(
           minScale: 0.75,
@@ -968,7 +1180,9 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                 runSpacing: 8,
                 alignment: WrapAlignment.center,
                 children: [
-                  if ((widget.url ?? '').isNotEmpty)
+                  if ((widget.url ?? '').isNotEmpty &&
+                      _kind != InAppFileKind.officeLegacy &&
+                      _kind != InAppFileKind.archive)
                     OutlinedButton.icon(
                       onPressed: _openInAppBrowser,
                       icon: const Icon(Icons.open_in_browser_rounded, size: 17),
