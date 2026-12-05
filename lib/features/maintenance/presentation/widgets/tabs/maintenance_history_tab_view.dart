@@ -5,10 +5,14 @@ class MaintenanceHistoryTabView extends StatefulWidget {
   final List<Map<String, dynamic>> history;
   final VoidCallback onRefresh;
 
+  /// Chạm một dòng: mở chi tiết phiếu (web `onSelect` → `OccurrenceDetail`).
+  final ValueChanged<Map<String, dynamic>>? onOpen;
+
   const MaintenanceHistoryTabView({
     super.key,
     required this.history,
     required this.onRefresh,
+    this.onOpen,
   });
 
   @override
@@ -422,7 +426,7 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
     final statusColor = _getStatusColor(status);
     final statusLabel = _getStatusLabel(status);
 
-    return Container(
+    final card = Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -497,5 +501,8 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
         ],
       ),
     );
+    final onOpen = widget.onOpen;
+    if (onOpen == null || (item['id']?.toString() ?? '').isEmpty) return card;
+    return GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onOpen(item), child: card);
   }
 }

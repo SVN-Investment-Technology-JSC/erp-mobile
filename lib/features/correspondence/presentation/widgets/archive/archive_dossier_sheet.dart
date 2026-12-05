@@ -347,7 +347,7 @@ class ArchiveDossierSheet extends StatelessWidget {
         context,
         fileName: file.fileName,
         url: ticket.downloadUrl,
-        contentType: file.contentType,
+        contentType: ticket.contentTypeOr(file.contentType),
       );
     } catch (e) {
       messenger.showSnackBar(

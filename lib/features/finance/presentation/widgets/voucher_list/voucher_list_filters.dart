@@ -22,12 +22,13 @@ enum VoucherListScope {
   static VoucherListScope fromApi(String? v) =>
       VoucherListScope.values.firstWhere((s) => s.api != null && s.api == v, orElse: () => VoucherListScope.all);
 
-  /// Web: Chờ tôi duyệt cần quyền duyệt; Chờ (tôi) ghi sổ cần quyền duyệt và không phải chuyển tiền;
-  /// Từ quy trình chỉ cho thu/chi (lệnh chuyển tiền không đi qua quy trình).
-  bool visibleFor(FinanceVoucherKind kind, bool canApprove) => switch (this) {
+  /// Web: Chờ tôi duyệt cần quyền duyệt; Chờ tôi ghi sổ cần quyền duyệt + quyền xử lý phiếu có nguồn
+  /// ([canProcessSource]); Chờ ghi sổ (tất cả) cần quyền duyệt; hai mục ghi sổ và "Từ quy trình" chỉ cho thu/chi.
+  bool visibleFor(FinanceVoucherKind kind, bool canApprove, {bool canProcessSource = false}) => switch (this) {
         VoucherListScope.all || VoucherListScope.mine => true,
         VoucherListScope.toApprove => canApprove,
-        VoucherListScope.toPost || VoucherListScope.awaitingPost => kind != FinanceVoucherKind.transfer && canApprove,
+        VoucherListScope.toPost => kind != FinanceVoucherKind.transfer && canApprove && canProcessSource,
+        VoucherListScope.awaitingPost => kind != FinanceVoucherKind.transfer && canApprove,
         VoucherListScope.procedure => kind != FinanceVoucherKind.transfer,
       };
 }
@@ -64,6 +65,8 @@ class VoucherListFilters extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final total = statusCounts.values.fold<int>(0, (sum, n) => sum + n);
+    // Web: chỉ hai tab trạng thái hiển thị (Nháp gồm cả chờ duyệt và bị từ chối, Đã duyệt).
+    final displayCounts = financeDisplayStatusCounts(statusCounts);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -138,10 +141,10 @@ class VoucherListFilters extends StatelessWidget {
             selected: status == null,
             onTap: () => onStatusChanged(null),
           ),
-          for (final s in FinanceVoucherStatus.values)
+          for (final s in FinanceVoucherStatus.displayStatuses)
             FinanceFilterChip(
               label: s.label,
-              count: statusCounts[s] ?? 0,
+              count: displayCounts[s] ?? 0,
               selected: status == s,
               onTap: () => onStatusChanged(s),
             ),

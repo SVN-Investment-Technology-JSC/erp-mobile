@@ -136,7 +136,7 @@ class _FinanceAccountLedgerScreenState extends State<FinanceAccountLedgerScreen>
   }
 
   Widget _body() {
-    final opening = _last?.openingBalance ?? widget.account.openingBalance;
+    final opening = _last?.openingBalance ?? widget.account.openingBalance ?? 0;
     return Column(
       children: [
         Container(

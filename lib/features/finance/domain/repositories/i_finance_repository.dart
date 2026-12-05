@@ -52,7 +52,9 @@ abstract class IFinanceRepository {
   Future<FinanceVoucher> submitVoucher(String id);
   Future<FinanceVoucher> approveVoucher(String id, {String? note});
   Future<FinanceVoucher> rejectVoucher(String id, {String? note});
-  Future<FinanceVoucher> cancelVoucher(String id, {String? note});
+  /// Huỷ phiếu (web: một nút Huỷ): chưa ghi sổ thì xoá hẳn, đã ghi sổ thì đảo bút toán rồi ẩn khỏi danh sách.
+  /// Server trả `{id, code, deleted}`, không trả phiếu.
+  Future<FinanceCancelVoucherResult> cancelVoucher(String id, {String? note});
 
   /// Huỷ phiếu đã ghi sổ (đảo bút toán).
   Future<FinanceVoucher> reverseVoucher(String id, {String? note});

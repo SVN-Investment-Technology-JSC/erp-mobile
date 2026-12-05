@@ -161,9 +161,12 @@ class _FinanceVoucherFormScreenState extends State<FinanceVoucherFormScreen> {
     }
   }
 
-  /// Trường lấy từ hồ sơ quy trình. Nội dung và dòng chi tiết luôn thuộc hồ sơ.
+  /// Trường khoá theo nguồn (web `lockedSource`): chỉ nguồn ngoài Quy trình (lần thu của CRM) khoá nội dung, số tiền và các
+  /// trường server liệt kê; phiếu từ hồ sơ Quy trình không khoá trường nào (kế toán sửa được hết, kể cả số tiền).
   bool _fromSource(String field) =>
-      _source != null && (field == 'content' || field == 'amount' || _source!.lockedFields.contains(field));
+      _source != null &&
+      _source!.isExternal &&
+      (field == 'content' || field == 'amount' || _source!.lockedFields.contains(field));
 
   bool get _projectRequired {
     if (_settings?.requireAllocation == true) return true;

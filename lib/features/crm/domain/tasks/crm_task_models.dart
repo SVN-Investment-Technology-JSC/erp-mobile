@@ -202,5 +202,26 @@ class CrmTaskList {
       );
 }
 
+/// Việc được chỉ tới từ liên kết `#tasks/<id>` (web `focusedTask`): khớp `subjectId` (điều chỉnh công nợ, đơn vượt hạn
+/// mức, phương án thầu) hoặc `quoteId`; tìm lần lượt Chờ tôi duyệt (0), Việc của tôi (1), Đang chờ người khác duyệt (2).
+({int group, String rowKey})? crmFocusedTask(CrmTaskList list, String raw) {
+  var id = raw.trim();
+  try {
+    id = Uri.decodeComponent(id);
+  } catch (_) {
+    // Giữ nguyên đoạn hash không giải mã được.
+  }
+  if (id.isEmpty) return null;
+  final groups = [list.awaitingMe, list.mine, list.waiting];
+  for (var g = 0; g < groups.length; g++) {
+    for (final task in groups[g]) {
+      if (task.subjectId == id || (task.quoteId.isNotEmpty && task.quoteId == id)) {
+        return (group: g, rowKey: task.rowKey);
+      }
+    }
+  }
+  return null;
+}
+
 /// Web `hasMargin`.
 bool crmTasksHaveMargin(List<CrmTask> tasks) => tasks.any((t) => t.marginPercent != null);

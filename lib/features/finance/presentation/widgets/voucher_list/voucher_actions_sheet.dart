@@ -92,7 +92,8 @@ class _VoucherActionsSheetState extends State<_VoucherActionsSheet> {
         _item(VoucherMenuAction.approve, Icons.check_circle_outline_rounded, 'finance.voucher_list.action_approve', v),
       if (can.canCancel)
         _item(VoucherMenuAction.cancel, Icons.block_rounded, 'finance.voucher_list.action_cancel', v, danger: true),
-      if (can.canDelete)
+      // Web (menu chuột phải) chỉ có Huỷ: Huỷ đã gồm xoá phiếu chưa ghi sổ; Xoá riêng chỉ khi server không cho Huỷ.
+      if (can.canDelete && !can.canCancel)
         _item(VoucherMenuAction.delete, Icons.delete_outline_rounded, 'finance.voucher_list.action_delete', v,
             danger: true),
       if (widget.canCreate)

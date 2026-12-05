@@ -39,9 +39,17 @@ abstract class ICorrespondenceRepository {
   Future<void> removeLetter(String id);
   Future<void> cancelLetter(String id, String reason);
   Future<LetterDetail> commentLetter(String id, String body, {List<String> mentionedUserIds = const []});
-  Future<LetterDetail> remindLetter(String id, String reason, String note);
+  Future<LetterDetail> remindLetter(String id, String reason, String note, {List<String> assignmentIds = const []});
   Future<ArchiveTree> getArchiveTree();
   Future<AttachmentTicket> getAttachmentTicket(String letterId, String attachmentId, {String mode = 'download'});
   Future<CorrespondenceReport> getReport(int year);
+  /// Phiên bản mới của một tệp (bản cũ vẫn giữ trong kho tài liệu).
+  Future<void> uploadAttachmentVersion(String letterId, String attachmentId, dynamic file, {String? note});
+  /// Gỡ tệp khỏi hồ sơ (tệp chuyển vào Thùng rác của Hệ dùng chung).
+  Future<void> deleteAttachment(String letterId, String attachmentId);
+  /// Sửa thông tin công văn còn mở (`PATCH /letters/:id`).
+  Future<LetterDetail> updateLetter(String id, Map<String, dynamic> body);
+  /// Ứng viên người duyệt của bước sắp tới; null là không cần chọn.
+  Future<StepChoice?> getStepChoice(String letterId, {String? kind});
   Future<List<LetterSummary>> getLedger(String direction, int year);
 }
