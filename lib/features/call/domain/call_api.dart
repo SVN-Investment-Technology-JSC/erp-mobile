@@ -15,6 +15,10 @@ abstract class CallApi {
   /// Ném [CallApiException] (câu tiếng Việt) nếu không lấy được thẻ.
   Future<CallTokenResponse> token(String callId);
   Future<CallConfig?> config();
+
+  /// Cuộc gọi đang đổ chuông cho mình (`GET /calls/ringing`) để nhặt cuộc đã lỡ `call.incoming`. Lỗi / máy chủ chưa có
+  /// endpoint (404) thì rỗng, không ném.
+  Future<List<CallIncoming>> ringing() async => const [];
 }
 
 class CallApiException implements Exception {

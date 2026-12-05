@@ -96,6 +96,9 @@ class FakeApi implements CallApi {
 
   @override
   Future<CallConfig?> config() async => const CallConfig(enabled: true, maxParticipants: 25);
+
+  @override
+  Future<List<CallIncoming>> ringing() async => const [];
 }
 
 class FakeRoom implements CallRoom {
@@ -623,6 +626,75 @@ void main() {
     test('định dạng thời lượng', () {
       expect(formatCallDuration(const Duration(seconds: 65)), '01:05');
       expect(formatCallDuration(const Duration(hours: 1, minutes: 2, seconds: 3)), '1:02:03');
+    });
+  });
+
+  group('nhặt cuộc đang đổ chuông (calls/ringing)', () {
+    CallIncoming ringing({String callId = 'r1', int ms = 30000, String status = 'invited', String initiator = bob}) => CallIncoming(
+          call: state(status: 'ringing', callId: callId, initiator: initiator, people: {initiator: 'joined', me: status}),
+          ringTimeout: Duration(milliseconds: ms),
+        );
+
+    test('cuộc còn chuông được dựng thành hộp Nhận/Từ chối với thời gian chuông còn lại', () {
+      final h = Harness();
+      final picked = h.controller.adoptRinging([ringing(ms: 20000)]);
+      expect(picked?.call.callId, 'r1');
+      expect(h.controller.incoming?.call.callId, 'r1');
+      expect(h.controller.incoming?.ringTimeout, const Duration(seconds: 20));
+      expect(h.controller.busy, isTrue);
+    });
+
+    test('đang bận / đã có hộp thì không nhặt', () async {
+      final h = Harness();
+      await h.startCall();
+      expect(h.controller.adoptRinging([ringing()]), isNull);
+      final h2 = Harness();
+      h2.controller.adoptRinging([ringing(callId: 'a')]);
+      expect(h2.controller.adoptRinging([ringing(callId: 'b')]), isNull);
+      expect(h2.controller.incoming?.call.callId, 'a');
+    });
+
+    test('socket đã báo cùng callId: không dựng lần hai', () {
+      final h = Harness();
+      h.controller.onIncoming(ringing());
+      expect(h.controller.adoptRinging([ringing()]), isNull);
+      expect(h.controller.incoming?.call.callId, 'r1');
+    });
+
+    test('cuộc đã từ chối ở máy này thì danh sách đến muộn không dựng lại hộp', () async {
+      final h = Harness();
+      h.controller.onIncoming(ringing());
+      await h.controller.decline();
+      expect(h.controller.incoming, isNull);
+      expect(h.controller.adoptRinging([ringing()]), isNull);
+      expect(h.controller.incoming, isNull);
+    });
+
+    test('cuộc đã kết thúc (huỷ/hết giờ) rồi thì không nhặt lại', () {
+      final h = Harness();
+      h.controller.onIncoming(ringing());
+      h.controller.onState(state(callId: 'r1', status: 'ended', endReason: 'timeout', initiator: bob, people: {bob: 'joined', me: 'missed'}));
+      expect(h.controller.incoming, isNull);
+      expect(h.controller.adoptRinging([ringing()]), isNull);
+    });
+
+    test('chuông của người khác/đã nhận ở máy khác/gần hết/nằm trong danh sách bỏ qua: không nhặt', () {
+      final h = Harness();
+      expect(h.controller.adoptRinging([ringing(status: 'joined')]), isNull);
+      expect(h.controller.adoptRinging([ringing(ms: 500)]), isNull);
+      expect(h.controller.adoptRinging([ringing(initiator: me)]), isNull);
+      expect(h.controller.adoptRinging([ringing()], skip: {'r1'}), isNull);
+      expect(h.controller.incoming, isNull);
+    });
+
+    test('cuộc đến kết thúc không ai nhận báo onMissedCall (để chống báo trùng với push call.missed)', () {
+      final h = Harness();
+      final missed = <String>[];
+      h.controller.onMissedCall = (c) => missed.add(c.callId);
+      h.controller.onIncoming(ringing());
+      h.controller.onState(state(callId: 'r1', status: 'ended', endReason: 'cancelled', initiator: bob, people: {bob: 'joined', me: 'missed'}));
+      expect(missed, ['r1']);
+      expect(h.controller.notice, contains('nhỡ'));
     });
   });
 }

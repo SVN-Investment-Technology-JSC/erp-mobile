@@ -73,6 +73,11 @@ class PushNotificationService {
   /// Không đặt (chưa đăng nhập) thì bỏ qua gói, không hiện thông báo chung.
   static Future<void> Function(Map<String, dynamic> data, DateTime? sentAt)? callPushForegroundHandler;
 
+  /// Gói FCM `call.missed` (cuộc gọi nhỡ, có khối hiển thị) đến khi app đang MỞ. Trả `true` nếu app đã tự báo cuộc nhỡ này
+  /// (toast "Cuộc gọi ... nhỡ" của `CallController`) nên KHÔNG hiện thêm thông báo hệ thống. Bấm thông báo mở hội thoại
+  /// theo `deepLink` qua bộ điều hướng chung.
+  static bool Function(Map<String, dynamic> data)? callMissedForegroundHandler;
+
   /// Callback when a foreground push indicates notification bell items were withdrawn/updated
   void Function()? onNotificationListInvalidated;
 
@@ -405,6 +410,15 @@ class PushNotificationService {
           debugPrint('[PushNotificationService] Call push foreground error: $e');
         }
         return;
+      }
+      if (message.data['type']?.toString() == 'call.missed') {
+        var suppress = false;
+        try {
+          suppress = callMissedForegroundHandler?.call(Map<String, dynamic>.from(message.data)) ?? false;
+        } catch (e) {
+          debugPrint('[PushNotificationService] Call missed foreground error: $e');
+        }
+        if (suppress) return;
       }
       final dataType = (message.data['type'] ?? message.data['eventType'] ?? '').toString();
       final action = (message.data['action'] ?? '').toString().toLowerCase();

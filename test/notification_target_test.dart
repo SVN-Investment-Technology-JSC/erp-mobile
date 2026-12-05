@@ -479,4 +479,28 @@ void main() {
       expect(resolve({'module': 'unknown', 'deepLink': '/xyz'}).kind, NotificationTargetKind.notificationCenter);
     });
   });
+
+  group('cuộc gọi nhỡ (FCM call.missed)', () {
+    test('bấm thông báo mở đúng hội thoại theo deepLink/conversationId', () {
+      final data = {
+        'type': 'call.missed',
+        'callId': 'c9',
+        'conversationId': 'conv-1',
+        'fromUserId': 'u-bob',
+        'fromName': 'Bob',
+        'media': 'video',
+        'deepLink': '/chat/conv-1',
+        'webLink': '/dashboard#chat/conv-1',
+      };
+      final target = resolve(data);
+      expect(target.kind, NotificationTargetKind.coreChat);
+      expect(target.id, 'conv-1');
+    });
+
+    test('thiếu conversationId vẫn mở được từ deepLink', () {
+      final target = resolve({'type': 'call.missed', 'callId': 'c9', 'deepLink': '/chat/conv-2'});
+      expect(target.kind, NotificationTargetKind.coreChat);
+      expect(target.id, 'conv-2');
+    });
+  });
 }

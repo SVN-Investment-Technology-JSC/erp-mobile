@@ -6,6 +6,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../data/models/chat_models.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/chat_provider.dart';
+import '../chat_call_hooks.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../shared/widgets/user_avatar.dart';
@@ -667,6 +668,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
           kind: oldMsg.kind,
           body: oldMsg.body,
           mentions: oldMsg.mentions,
+          systemEvent: oldMsg.systemEvent,
+          call: oldMsg.call,
           replyTo: oldMsg.replyTo,
           attachments: oldMsg.attachments,
           reactions: newReactions,
@@ -1230,6 +1233,19 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     required String myUserId,
     required List<ChatPerson> people,
   }) {
+    // Thẻ cuộc gọi (máy chủ tạo khi cuộc gọi kết thúc): không có menu sửa/thu hồi/trả lời. Khối `call` thiếu → bong bóng chữ.
+    if (msg.call != null && !msg.isDeleted) {
+      final card = ChatCallHooks.cardBuilder?.call(
+        context,
+        msg,
+        _conv,
+        isMe: isMe,
+        myUserId: myUserId,
+        time: chatFormatTime(msg.createdAt),
+      );
+      if (card != null) return Padding(padding: EdgeInsets.only(top: showSenderHeader ? 8 : 4, bottom: 4), child: card);
+    }
+
     // Tin nhắn hệ thống (tạo nhóm, đổi tên, đổi/gỡ ảnh, thêm/xóa/rời nhóm) — khớp 1:1 Web `systemText`
     if (msg.kind == 'system' || (msg.body.trim().isEmpty && msg.attachments.isEmpty && !msg.isDeleted)) {
       String resolveMemberName(String uid) {

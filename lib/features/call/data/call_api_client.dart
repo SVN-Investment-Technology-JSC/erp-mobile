@@ -5,6 +5,7 @@ import '../../../core/network/api_client_helper.dart';
 import '../../../core/realtime/realtime_service.dart';
 import '../../auth/presentation/providers/auth_provider.dart';
 import '../domain/call_api.dart';
+import '../domain/call_ringing_logic.dart';
 import '../domain/call_models.dart';
 
 /// Cài đặt thật của [CallApi] (giống `call-api.ts` của web): tín hiệu đi qua socket realtime dùng chung (emit có ack),
@@ -91,5 +92,19 @@ class CallApiClient implements CallApi {
       debugPrint('[Call] config failed: $e');
     }
     return null;
+  }
+
+  @override
+  Future<List<CallIncoming>> ringing() async {
+    try {
+      final res = await _dio.get('$root/ringing');
+      if (res.statusCode == 200) return parseRingingResponse(res.data);
+    } on DioException catch (e) {
+      // 404: máy chủ chưa triển khai endpoint này, lặng lẽ bỏ qua.
+      if (e.response?.statusCode != 404) debugPrint('[Call] ringing failed: $e');
+    } catch (e) {
+      debugPrint('[Call] ringing failed: $e');
+    }
+    return const [];
   }
 }

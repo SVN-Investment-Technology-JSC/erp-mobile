@@ -20,6 +20,7 @@ import 'features/chat/presentation/screens/chat_thread_screen.dart';
 import 'features/call/presentation/widgets/call_header_buttons.dart';
 import 'features/call/presentation/call_service.dart';
 import 'features/call/presentation/widgets/call_overlay_host.dart';
+import 'features/call/presentation/widgets/call_message_card.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKey;
 
@@ -48,6 +49,8 @@ Future<void> main() async {
 
   // Nút Gọi thoại / Gọi video ở đầu khung chat 1-1 và nhóm (phân hệ call).
   ChatThreadScreen.headerActionsHook = callHeaderActions;
+  // Thẻ cuộc gọi trong khung chat và dòng xem trước ở danh sách hội thoại.
+  installCallChatHooks();
 
   runApp(
     MultiProvider(

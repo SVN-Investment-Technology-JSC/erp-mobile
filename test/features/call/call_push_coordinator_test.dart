@@ -210,4 +210,16 @@ void main() {
       expect(store.state.activeCallId, 'c1');
     });
   });
+
+  test('call.cancelled (hết chuông / người gọi huỷ) chỉ tắt chuông, KHÔNG tự hiện thông báo nhỡ (máy chủ gửi call.missed)', () async {
+    await coordinator.onPushData(incoming());
+    expect(presenter.shown, ['c1']);
+    final outcome = await coordinator.onPushData({...cancelled('c1'), 'reason': 'timeout'});
+    expect(outcome, CallPushOutcome.dismissed);
+    expect(presenter.dismissed, ['c1']);
+    expect(presenter.shown, ['c1'], reason: 'không có thông báo nào thêm');
+    // Gói call.missed không phải gói cuộc gọi của bộ điều phối: đi thẳng thông báo hệ thống.
+    expect(await coordinator.onPushData({'type': 'call.missed', 'callId': 'c1'}), CallPushOutcome.notCallPush);
+    expect(presenter.shown, ['c1']);
+  });
 }

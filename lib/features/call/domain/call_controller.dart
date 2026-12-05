@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'call_api.dart';
 import 'call_files.dart';
+import 'call_ringing_logic.dart';
 import 'call_models.dart';
 import 'call_room.dart';
 
@@ -201,6 +202,12 @@ class CallController extends ChangeNotifier {
   String? _remoteCallId;
   String _remoteCaller = '';
 
+  /// Cuộc đến đã xử lý ở máy này (nhận / từ chối / tắt / kết thúc): danh sách `calls/ringing` đến muộn không được dựng lại hộp.
+  final List<String> _resolvedIncoming = [];
+
+  /// Gọi khi một cuộc đến kết thúc mà mình không nhận (hết chuông / người gọi huỷ), để chống báo trùng với gói FCM `call.missed`.
+  void Function(CallState call)? onMissedCall;
+
   bool get enabled => _enabled;
   int get maxParticipants => _maxParticipants;
   CallPhase get phase => _phase;
@@ -234,6 +241,12 @@ class CallController extends ChangeNotifier {
 
   void _emit() {
     if (!_disposed) notifyListeners();
+  }
+
+  void _markResolved(String callId) {
+    if (callId.isEmpty || _resolvedIncoming.contains(callId)) return;
+    _resolvedIncoming.add(callId);
+    if (_resolvedIncoming.length > 30) _resolvedIncoming.removeAt(0);
   }
 
   /// Cấu hình của máy chủ (bật/tắt tính năng, số người tối đa). `null` = chưa biết / lỗi → ẩn nút gọi.
@@ -282,6 +295,7 @@ class CallController extends ChangeNotifier {
     if (incoming == null || _phase != CallPhase.idle) return;
     _clearIncomingTimer();
     _incoming = null;
+    _markResolved(incoming.call.callId);
     final video = incoming.call.media == CallMedia.video;
     if (withPreview) {
       _openPreview(CallPreviewIntent.accept(incoming.call), _prefs.copyWith(cameraOn: video && _prefs.cameraOn, speakerOn: video));
@@ -384,6 +398,7 @@ class CallController extends ChangeNotifier {
     if (incoming == null || (callId != null && incoming.call.callId != callId)) return;
     _clearIncomingTimer();
     _incoming = null;
+    _markResolved(incoming.call.callId);
     _emit();
   }
 
@@ -492,9 +507,21 @@ class CallController extends ChangeNotifier {
     _incomingTimer = Timer(message.ringTimeout + _timings.incomingGrace, () {
       if (_incoming?.call.callId == call.callId) {
         _incoming = null;
+        _markResolved(call.callId);
         _emit();
       }
     });
+  }
+
+  /// Nhặt cuộc gọi đang đổ chuông do máy chủ báo (`calls/ringing`) mà socket/push đã lỡ: dựng hộp Nhận/Từ chối như
+  /// `call.incoming`, với thời gian chuông còn lại. Chỉ khi đang rảnh; bỏ qua cuộc đã xử lý ở máy này và các cuộc trong
+  /// [skip]. Trả cuộc được nhặt (hoặc `null`).
+  CallIncoming? adoptRinging(List<CallIncoming> items, {Set<String> skip = const {}}) {
+    if (_disposed || _phase != CallPhase.idle || _incoming != null) return null;
+    final picked = pickRingingCall(items, me: me, skip: {...skip, ..._resolvedIncoming});
+    if (picked == null) return null;
+    onIncoming(picked);
+    return _incoming?.call.callId == picked.call.callId ? picked : null;
   }
 
   void onState(CallState call) {
@@ -504,14 +531,16 @@ class CallController extends ChangeNotifier {
       if (call.isEnded) {
         _clearIncomingTimer();
         _incoming = null;
+        _markResolved(call.callId);
         _emit();
-        _showNotice(call.endReason == 'cancelled' || call.endReason == 'timeout'
-            ? 'Cuộc gọi ${call.media.label} nhỡ từ ${_nameOf(call.initiatorId)}.'
-            : null);
+        final missed = call.endReason == 'cancelled' || call.endReason == 'timeout';
+        _showNotice(missed ? 'Cuộc gọi ${call.media.label} nhỡ từ ${_nameOf(call.initiatorId)}.' : null);
+        if (missed) onMissedCall?.call(call);
       } else if (mine != 'invited') {
         // Đã nhận hoặc từ chối ở thiết bị khác của mình.
         _clearIncomingTimer();
         _incoming = null;
+        _markResolved(call.callId);
         _emit();
         if (mine == 'joined') _showNotice('Bạn đã nhận cuộc gọi này ở một thiết bị khác.');
       } else {
@@ -529,6 +558,7 @@ class CallController extends ChangeNotifier {
         _preview = null;
         _emit();
         _showNotice(call.isEnded ? 'Cuộc gọi ${call.media.label} nhỡ từ ${_nameOf(call.initiatorId)}.' : null);
+        if (call.isEnded) onMissedCall?.call(call);
       }
       return;
     }
@@ -591,6 +621,7 @@ class CallController extends ChangeNotifier {
     if (incoming == null) return;
     _clearIncomingTimer();
     _incoming = null;
+    _markResolved(incoming.call.callId);
     _emit();
     await _api.decline(incoming.call.callId);
   }

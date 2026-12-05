@@ -15,6 +15,7 @@ import '../data/call_api_client.dart';
 import '../data/call_push_store.dart';
 import '../data/livekit_call_room.dart';
 import '../domain/call_controller.dart';
+import '../domain/call_ringing_logic.dart';
 import '../domain/call_launch_inbox.dart';
 import '../domain/call_models.dart';
 import '../domain/call_push_coordinator.dart';
@@ -72,6 +73,11 @@ class CallService with WidgetsBindingObserver {
   String? _lastNotice;
   Timer? _endedTimer;
   DateTime? _configLoadedAt;
+  bool _pickupBusy = false;
+  DateTime? _pickupAt;
+
+  /// Cuộc nhỡ đã báo trong app (toast "Cuộc gọi ... nhỡ"): gói FCM `call.missed` của đúng cuộc này đến sau thì không hiện lại.
+  final List<String> _missedShown = [];
 
   /// Tiêu đề hội thoại theo id (người gọi bấm từ đầu hội thoại) để hiện ở màn cuộc gọi.
   final Map<String, String> _titles = {};
@@ -103,6 +109,7 @@ class CallService with WidgetsBindingObserver {
     }
     PushNotificationService.localResponseHandler = _onNotificationResponse;
     PushNotificationService.callPushForegroundHandler = _onForegroundPush;
+    PushNotificationService.callMissedForegroundHandler = _onMissedPush;
     final c = CallController(
       me: userId,
       api: CallApiClient(),
@@ -111,6 +118,7 @@ class CallService with WidgetsBindingObserver {
       savePrefs: _savePrefs,
     );
     c.addListener(_onControllerChanged);
+    c.onMissedCall = _onMissedCall;
     controller.value = c;
     _lastPhase = CallPhase.idle;
     unawaited(_loadPrefs(c));
@@ -125,7 +133,11 @@ class CallService with WidgetsBindingObserver {
           unawaited(_coordinator.markSeen(incoming.call.callId));
           controller.value?.onIncoming(incoming);
         }
-      }, onReconnected: () => unawaited(refreshConfig(force: true))))
+      }, onReconnected: () {
+        unawaited(refreshConfig(force: true));
+        // Socket vừa nối lại: có thể đã lỡ `call.incoming` trong lúc đứt.
+        unawaited(pickupRinging());
+      }))
       ..add(realtime.listen(kCallStateEvent, (data) {
         final state = CallState.tryParse(data);
         if (state != null) controller.value?.onState(state);
@@ -153,8 +165,57 @@ class CallService with WidgetsBindingObserver {
       // Ý định quá cũ (đã hết hạn hơn 10 phút trước): bỏ. Còn lại cứ hỏi máy chủ để báo đúng "đã kết thúc / nhận ở nơi khác".
       if (!pending.isExpired(DateTime.now().subtract(const Duration(minutes: 10)))) _onLaunchIntent(pending);
     } else {
-      unawaited(_adoptRingingFromPush());
+      // Vừa đăng nhập / khởi động: cuộc gọi có thể đang đổ chuông mà socket chưa kịp báo.
+      unawaited(_adoptRingingFromPush().whenComplete(pickupRinging));
     }
+  }
+
+  /// Hỏi máy chủ cuộc gọi nào đang đổ chuông cho mình (`calls/ringing`) và dựng hộp Nhận/Từ chối cho cuộc đó, như khi nhận
+  /// `call.incoming`. Gọi khi: vừa đăng nhập/khởi động, app trở lại phía trước, socket nối lại. Chỉ khi đang rảnh; chống trùng
+  /// với socket/FCM theo `callId` (hộp đang hiện, cuộc đã xử lý, từ chối đang chờ gửi bù). Máy chủ chưa có endpoint thì im lặng.
+  Future<void> pickupRinging() async {
+    final c = controller.value;
+    if (c == null) return;
+    final now = DateTime.now();
+    if (!shouldPollRinging(
+      idle: c.phase == CallPhase.idle,
+      hasIncoming: c.incoming != null,
+      inFlight: _pickupBusy,
+      now: now,
+      lastAt: _pickupAt,
+    )) {
+      return;
+    }
+    _pickupBusy = true;
+    _pickupAt = now;
+    try {
+      final items = await CallApiClient().ringing();
+      if (controller.value != c || items.isEmpty) return;
+      final state = await SharedPrefsCallPushStore.instance.transact((s) => s.prune(DateTime.now()));
+      final skip = <String>{...state.pendingDeclines.keys, ...state.cancelled.keys};
+      final picked = c.adoptRinging(items, skip: skip);
+      if (picked != null) {
+        _chat?.loadPeople();
+        unawaited(_coordinator.markSeen(picked.call.callId));
+      }
+    } catch (e) {
+      debugPrint('[Call] pickupRinging failed: $e');
+    } finally {
+      _pickupBusy = false;
+    }
+  }
+
+  void _onMissedCall(CallState call) {
+    _missedShown.add(call.callId);
+    if (_missedShown.length > 30) _missedShown.removeAt(0);
+  }
+
+  /// Gói FCM `call.missed` đến khi app đang MỞ. Trả `true` nếu KHÔNG cần hiện thông báo hệ thống nữa (app đã báo
+  /// "Cuộc gọi ... nhỡ" bằng toast cho đúng cuộc này).
+  bool _onMissedPush(Map<String, dynamic> data) {
+    final missed = CallMissedPush.tryParse(data);
+    if (missed == null || controller.value == null) return false;
+    return _missedShown.contains(missed.callId);
   }
 
   /// Android 14+: nhắc một lần bật "Thông báo toàn màn hình" (sau khi vào app vài giây, không chặn thao tác).
@@ -202,6 +263,10 @@ class CallService with WidgetsBindingObserver {
     if (PushNotificationService.callPushForegroundHandler == _onForegroundPush) {
       PushNotificationService.callPushForegroundHandler = null;
     }
+    if (PushNotificationService.callMissedForegroundHandler == _onMissedPush) {
+      PushNotificationService.callMissedForegroundHandler = null;
+    }
+    _missedShown.clear();
     if (_activeMarked != null) {
       _activeMarked = null;
       unawaited(_coordinator.setActiveCall(null));
@@ -288,6 +353,16 @@ class CallService with WidgetsBindingObserver {
     if (c == null) return;
     _titles[conversation.id] = title;
     c.beginStart(conversation.id, media, title);
+  }
+
+  /// Gọi lại từ lịch sử cuộc gọi: mở màn xem trước tới hội thoại [conversationId]. `false` nếu không gọi được lúc này
+  /// (chưa đăng nhập, tính năng gọi tắt, đang bận) — khi đó đã báo lỗi bằng toast.
+  bool startCallTo(String conversationId, CallMedia media, String title) {
+    final c = controller.value;
+    if (c == null || conversationId.isEmpty) return false;
+    _titles[conversationId] = title;
+    c.beginStart(conversationId, media, title);
+    return c.phase == CallPhase.preview;
   }
 
   /// Mở lại màn cuộc gọi (bấm thanh nổi hoặc thông báo "đang trong cuộc gọi").
@@ -604,7 +679,10 @@ class CallService with WidgetsBindingObserver {
     if (incoming != null && (state == AppLifecycleState.resumed || state == AppLifecycleState.paused)) {
       _ring(c, incoming);
     } else if (incoming == null && state == AppLifecycleState.resumed && c.phase == CallPhase.idle) {
-      unawaited(_adoptRingingFromPush());
+      // Chờ một chút: bấm Nhận từ thông báo thì ý định mở cuộc gọi đến gần như cùng lúc, đừng đổ chuông chen vào.
+      unawaited(_adoptRingingFromPush()
+          .then((_) => Future<void>.delayed(const Duration(milliseconds: 700)))
+          .whenComplete(pickupRinging));
     }
     if (state == AppLifecycleState.resumed) _syncOngoing(c);
   }

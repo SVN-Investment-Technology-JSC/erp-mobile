@@ -76,10 +76,11 @@ class _CallHeaderButtonsState extends State<CallHeaderButtons> {
 /// (kênh chung toàn công ty `company` và trao đổi công việc `work` không có, như web).
 List<Widget> callHeaderActions(BuildContext context, ChatConversation conversation) {
   if (conversation.kind != 'direct' && conversation.kind != 'group') return const [];
-  return [CallHeaderButtons(conversation: conversation, title: _titleOf(context, conversation))];
+  return [CallHeaderButtons(conversation: conversation, title: callConversationTitle(context, conversation))];
 }
 
-String _titleOf(BuildContext context, ChatConversation conversation) {
+/// Tên hiện ở màn cuộc gọi: tên nhóm, hoặc tên người còn lại của cuộc 1-1.
+String callConversationTitle(BuildContext context, ChatConversation conversation) {
   final title = (conversation.title ?? '').trim();
   if (conversation.kind == 'group') return title.isEmpty ? 'Nhóm' : title;
   final me = (CallService.instance.controller.value?.me ?? '').toLowerCase();
