@@ -102,6 +102,37 @@ class LinkedDocsUtils {
         ('other', 'workspace.linked_docs.kind_other'.tr()),
       ];
 
+  /// Web `pathOf`: tên các cấp thư mục nối bằng " / " (thư mục không có trong danh sách thì bỏ qua).
+  static String folderPath(List<LinkedDocFolder> folders, String folderId) {
+    final byId = {for (final f in folders) f.id: f};
+    final names = <String>[];
+    final seen = <String>{};
+    for (var cursor = byId[folderId]; cursor != null && seen.add(cursor.id); cursor = cursor.parentId == null ? null : byId[cursor.parentId]) {
+      names.insert(0, cursor.name);
+    }
+    return names.join(' / ');
+  }
+
+  /// Thư mục có thể thêm làm chỗ hiện thứ hai của tài liệu (web `AddFolderRefDialog`): bỏ thư mục gốc, thư mục đã thêm và các
+  /// thư mục cha của thư mục gốc (thêm vào đó chỉ làm tài liệu hiện hai lần trong một nhánh); tài liệu của một dự án chỉ vào
+  /// thư mục của chính dự án đó hoặc kho đơn vị. Xếp theo tên đường dẫn.
+  static List<({String id, String label})> folderRefOptions(LinkedDoc doc, List<LinkedDocFolder> folders) {
+    final byId = {for (final f in folders) f.id: f};
+    final taken = <String>{doc.folderId, for (final r in doc.folderRefs) r.folderId};
+    final seen = <String>{};
+    for (var cursor = byId[doc.folderId]?.parentId; cursor != null && seen.add(cursor); cursor = byId[cursor]?.parentId) {
+      taken.add(cursor);
+    }
+    final options = [
+      for (final f in folders)
+        if (!taken.contains(f.id) &&
+            f.isActive &&
+            (doc.projectId == null || f.projectId == null || f.projectId == doc.projectId))
+          (id: f.id, label: folderPath(folders, f.id)),
+    ]..sort((a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()));
+    return options;
+  }
+
   static String formatBytes(int bytes) {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
