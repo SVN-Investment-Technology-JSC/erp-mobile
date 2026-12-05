@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../../data/models/social_models.dart';
 import '../../../data/services/social_service.dart';
+import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../components/social_user_avatar.dart';
+import 'social_report_dialog.dart';
 
 class SocialCommentsSheet extends StatefulWidget {
   final SocialPost post;
@@ -441,6 +443,12 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
     }
   }
 
+  /// Báo cáo được bình luận của người khác (máy chủ từ chối bình luận của chính mình).
+  bool _canReportComment(SocialComment comment) {
+    final me = AuthProvider.instance?.userId;
+    return comment.id.isNotEmpty && comment.author.id.isNotEmpty && comment.author.id != me;
+  }
+
   Future<void> _deleteComment(SocialComment comment) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -804,8 +812,19 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                         ),
                       ),
                     ],
+                    if (_canReportComment(comment) || comment.canDelete) const Spacer(),
+                    if (_canReportComment(comment))
+                      GestureDetector(
+                        onTap: () => showSocialReportDialog(context, targetType: 'comment', targetId: comment.id),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                          child: Text(
+                            'Báo cáo',
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Color(0xFF64748B)),
+                          ),
+                        ),
+                      ),
                     if (comment.canDelete) ...[
-                      const Spacer(),
                       GestureDetector(
                         onTap: () => _deleteComment(comment),
                         child: const Padding(

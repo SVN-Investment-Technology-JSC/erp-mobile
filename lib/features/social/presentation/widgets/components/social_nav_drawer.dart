@@ -188,6 +188,12 @@ class SocialNavDrawer extends StatelessWidget {
                     icon: Icons.bookmark_border_rounded,
                     context: context,
                   ),
+                  _buildNavItem(
+                    title: 'Sinh nhật',
+                    section: 'birthdays',
+                    icon: Icons.cake_outlined,
+                    context: context,
+                  ),
                 ],
               ),
             ),

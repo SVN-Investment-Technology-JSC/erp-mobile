@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
+import '../../../data/models/social_extra_models.dart';
 import '../../../data/models/social_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../data/services/social_service.dart';
 import 'social_composer_box.dart';
 import 'social_user_avatar.dart';
 import 'social_post_card.dart';
+import 'social_search_extras.dart';
 import '../sheets/social_comments_sheet.dart';
 import '../sheets/social_create_post_sheet.dart';
 import 'social_nav_drawer.dart';
 import 'social_groups_view.dart';
 import 'social_profile_view.dart';
+import '../../screens/social_birthdays_screen.dart';
+import '../../screens/social_group_screen.dart';
 import '../../screens/social_pending_screen.dart';
 
 class SocialFeedView extends StatefulWidget {
@@ -323,6 +327,11 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SocialPendingScreen()));
       return;
     }
+    // Sinh nhật là trang riêng như web `/birthday`.
+    if (section == 'birthdays') {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SocialBirthdaysScreen()));
+      return;
+    }
     setState(() {
       _activeSection = section;
       _activeGroupId = null;
@@ -514,6 +523,19 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                     height: 1.35,
                   ),
                 ),
+                if (_activeGroupId != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => SocialGroupScreen(groupId: _activeGroupId!)),
+                      ),
+                      child: const Text(
+                        'Thành viên, yêu cầu tham gia, báo cáo',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -694,6 +716,14 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
     }
     if (showMyProfile) {
       topWidgets.add(_buildMyProfileCard(auth, userName));
+    }
+    // Đang tìm: kèm người và nhóm khớp (bài do danh sách bên dưới hiển thị).
+    if (socialNormalizeSearchQuery(_searchQuery).isNotEmpty) {
+      topWidgets.add(SocialSearchExtras(
+        query: _searchQuery,
+        onOpenPerson: _openProfile,
+        onOpenGroup: (id) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SocialGroupScreen(groupId: id))),
+      ));
     }
     if (showComposer) {
       topWidgets.add(SocialComposerBox(
