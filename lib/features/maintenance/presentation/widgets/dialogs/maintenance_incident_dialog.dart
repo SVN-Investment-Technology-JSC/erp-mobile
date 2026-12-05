@@ -5,6 +5,7 @@ import '../../../../inventory/data/models/inventory_models.dart';
 import '../../../../procedure/data/models/procedure_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/services/maintenance_incident_api.dart';
+import '../../../data/services/maintenance_occurrence_api.dart';
 import '../../../../../core/services/module_business_service.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
@@ -264,15 +265,31 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
     });
     final occurrence = res.occurrence;
 
+    // Web `submitIncident`: sự cố đã tạo thì tải từng tệp độc lập; tệp lỗi báo riêng để tải lại trong chi tiết phiếu.
+    final failedFiles = <String>[];
+    final occurrenceId = occurrence?['id']?.toString() ?? '';
+    if (occurrenceId.isNotEmpty && _selectedFiles.isNotEmpty) {
+      await Future.wait(_selectedFiles.map((file) async {
+        try {
+          final bytes = await file.readAsBytes();
+          await MaintenanceOccurrenceApi.instance.uploadAttachment(occurrenceId, fileName: file.name, bytes: bytes);
+        } catch (_) {
+          failedFiles.add(file.name);
+        }
+      }));
+    }
+
     if (mounted) {
       setState(() => _isSubmitting = false);
       if (occurrence != null) {
         widget.onCreated?.call(occurrence);
         Navigator.pop(context, true);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Đã ghi nhận sự cố thành công'),
-            backgroundColor: Color(0xFF059669),
+          SnackBar(
+            content: Text(failedFiles.isEmpty
+                ? 'Đã ghi nhận sự cố thành công'
+                : 'maintenance.occ.incident_files_failed'.tr(args: {'list': failedFiles.join(', ')})),
+            backgroundColor: failedFiles.isEmpty ? const Color(0xFF059669) : const Color(0xFFD97706),
           ),
         );
       } else {

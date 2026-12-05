@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../data/models/maintenance_models.dart';
+import '../../domain/maintenance_occurrence.dart';
+import 'maintenance_occurrence_detail_screen.dart';
 import '../../../../core/services/module_business_service.dart';
 import '../../../../core/theme/colors.dart';
 import '../widgets/tabs/maintenance_history_tab_view.dart';
@@ -12,10 +14,15 @@ class MaintenanceScreen extends StatefulWidget {
   final int initialTab;
   final String view; // 'dashboard' | 'matrix' | 'schedules' | 'occurrences' | 'history' | 'settings'
 
+  /// Phiếu mở từ liên kết `/modules/maintenance#history/<id>` (thông báo, web `navigate('history', id)`): mở màn Lịch
+  /// sử và mở sẵn chi tiết phiếu đó.
+  final String? initialHistoryId;
+
   const MaintenanceScreen({
     super.key,
     this.initialTab = 0,
     this.view = 'dashboard',
+    this.initialHistoryId,
   });
 
   @override
@@ -34,6 +41,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
   bool _isLoading = true;
 
   String get _currentView {
+    if ((widget.initialHistoryId ?? '').trim().isNotEmpty) return 'history';
     if (widget.view != 'dashboard') return widget.view;
     switch (widget.initialTab) {
       case 1:
@@ -89,7 +97,26 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
   void initState() {
     super.initState();
     _loadData();
+    final historyId = widget.initialHistoryId?.trim() ?? '';
+    if (historyId.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openOccurrenceId(historyId);
+      });
+    }
   }
+
+  /// Mở chi tiết phiếu (web `OccurrenceDetail`); phiếu đổi thì nạp lại các danh sách.
+  void _openOccurrenceId(String id) {
+    if (id.isEmpty) return;
+    MaintenanceOccurrenceDetailScreen.open(
+      context,
+      id,
+      permissions: _workspace == null ? null : MaintPermissions.fromWorkspace(_workspace),
+      onChanged: () => _loadData(),
+    );
+  }
+
+  void _openOccurrence(Map<String, dynamic> item) => _openOccurrenceId(item['id']?.toString() ?? '');
 
   Future<void> _loadData() async {
     if (_workspace == null && _incidents.isEmpty) {
@@ -198,11 +225,13 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
           incidents: _incidents,
           occurrences: _occurrences,
           onRefresh: _loadData,
+          onOpen: _openOccurrence,
         );
       case 'history':
         return MaintenanceHistoryTabView(
           history: _history,
           onRefresh: _loadData,
+          onOpen: _openOccurrence,
         );
       case 'settings':
         return _buildSettingsView();
