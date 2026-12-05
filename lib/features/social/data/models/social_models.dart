@@ -183,6 +183,18 @@ class SocialPost {
   /// Người xem được duyệt/từ chối bài `pending` (capabilities `canModerate`).
   final bool canModerate;
 
+  /// Người xem báo cáo được bài này (capabilities `canReport`: xem được bài, không phải tác giả).
+  final bool canReport;
+
+  /// Đăng ngay bài `scheduled` (capabilities `canPublishNow`, tác giả).
+  final bool canPublishNow;
+
+  /// Mã nhóm của bài (bài trong nhóm); null là bài Tường công ty.
+  final String? groupId;
+
+  /// Giờ hẹn đăng của bài `scheduled`.
+  final DateTime? scheduledAt;
+
   const SocialPost({
     required this.id,
     required this.author,
@@ -211,6 +223,10 @@ class SocialPost {
     this.status,
     this.rejectReason,
     this.canModerate = false,
+    this.canReport = false,
+    this.canPublishNow = false,
+    this.groupId,
+    this.scheduledAt,
   });
 
   factory SocialPost.fromJson(Map<String, dynamic> json) {
@@ -256,6 +272,7 @@ class SocialPost {
 
     final rawGroup = json['group'];
     final groupName = rawGroup is Map ? rawGroup['name']?.toString() : null;
+    final groupId = rawGroup is Map ? rawGroup['id']?.toString() : null;
 
     final activityJson = json['activity'];
     final activity = activityJson is Map<String, dynamic>
@@ -290,6 +307,10 @@ class SocialPost {
       status: json['status']?.toString(),
       rejectReason: json['rejectReason']?.toString(),
       canModerate: caps['canModerate'] == true,
+      canReport: caps['canReport'] == true,
+      canPublishNow: caps['canPublishNow'] == true,
+      groupId: (groupId == null || groupId.isEmpty) ? null : groupId,
+      scheduledAt: DateTime.tryParse(json['scheduledAt']?.toString() ?? '')?.toLocal(),
     );
   }
 
@@ -333,6 +354,10 @@ class SocialPost {
       status: status,
       rejectReason: rejectReason,
       canModerate: canModerate,
+      canReport: canReport,
+      canPublishNow: canPublishNow,
+      groupId: groupId,
+      scheduledAt: scheduledAt,
     );
   }
 }
@@ -550,6 +575,9 @@ class SocialGroupSummary {
   final bool isMember;
   final String? role; // 'admin' | 'member' | null
 
+  /// Mã yêu cầu tham gia đang chờ của tôi (nhóm riêng tư); null khi chưa gửi.
+  final String? myJoinRequestId;
+
   const SocialGroupSummary({
     required this.id,
     required this.name,
@@ -561,10 +589,12 @@ class SocialGroupSummary {
     this.icon,
     this.isMember = false,
     this.role,
+    this.myJoinRequestId,
   });
 
   factory SocialGroupSummary.fromJson(Map<String, dynamic> json) {
-    final membership = json['membership'];
+    // Máy chủ trả `myMembership` (contracts `SocialGroupSummary`); `membership` là tên cũ.
+    final membership = json['myMembership'] ?? json['membership'];
     final isMember = membership != null;
     final role = membership is Map ? membership['role']?.toString() : null;
 
@@ -579,6 +609,7 @@ class SocialGroupSummary {
       icon: json['icon']?.toString(),
       isMember: isMember,
       role: role,
+      myJoinRequestId: json['myJoinRequestId']?.toString(),
     );
   }
 }

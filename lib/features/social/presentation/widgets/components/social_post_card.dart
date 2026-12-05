@@ -3,6 +3,7 @@ import '../../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../../data/models/social_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../data/services/social_service.dart';
+import '../sheets/social_report_dialog.dart';
 import 'social_user_avatar.dart';
 import 'social_video_player.dart';
 
@@ -280,6 +281,25 @@ class _SocialPostCardState extends State<SocialPostCard> {
         await _showEditDialog();
         break;
 
+      case 'publish_now':
+        try {
+          final published = await SocialService().publishPostNow(_post.id);
+          if (!mounted) return;
+          setState(() => _post = published);
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã đăng bài viết.')));
+          widget.onPostUpdated?.call();
+        } catch (e) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(SocialService.errorText(e, 'Không đăng được bài viết.'))),
+          );
+        }
+        break;
+
+      case 'report':
+        await showSocialReportDialog(context, targetType: 'post', targetId: _post.id);
+        break;
+
       case 'delete':
         final confirm = await showDialog<bool>(
           context: context,
@@ -405,6 +425,35 @@ class _SocialPostCardState extends State<SocialPostCard> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget? _statusBadge() {
+    final status = _post.status;
+    final (String, Color)? badge = switch (status) {
+      'pending' => ('Chờ duyệt', const Color(0xFFD97706)),
+      'rejected' => ('Bị từ chối', const Color(0xFFDC2626)),
+      'scheduled' => (
+          _post.scheduledAt == null
+              ? 'Hẹn giờ đăng'
+              : 'Hẹn giờ đăng ${_post.scheduledAt!.day.toString().padLeft(2, '0')}/'
+                  '${_post.scheduledAt!.month.toString().padLeft(2, '0')}/${_post.scheduledAt!.year} '
+                  '${_post.scheduledAt!.hour.toString().padLeft(2, '0')}:${_post.scheduledAt!.minute.toString().padLeft(2, '0')}',
+          const Color(0xFF059669),
+        ),
+      _ => null,
+    };
+    if (badge == null) return null;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: badge.$2.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(badge.$1, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: badge.$2)),
       ),
     );
   }
@@ -751,7 +800,25 @@ class _SocialPostCardState extends State<SocialPostCard> {
                       ));
                     }
 
-                    // 5. Xóa bài viết (khi canDelete)
+                    // 4b. Đăng ngay bài hẹn giờ (canPublishNow, tác giả)
+                    if (_post.canPublishNow && _post.status == 'scheduled') {
+                      items.add(_buildMenuItem(
+                        value: 'publish_now',
+                        icon: Icons.send_outlined,
+                        title: 'Đăng ngay',
+                      ));
+                    }
+
+                    // 5. Báo cáo vi phạm (khi canReport: xem được bài, không phải tác giả)
+                    if (_post.canReport) {
+                      items.add(_buildMenuItem(
+                        value: 'report',
+                        icon: Icons.flag_outlined,
+                        title: 'Báo cáo vi phạm',
+                      ));
+                    }
+
+                    // 6. Xóa bài viết (khi canDelete)
                     if (_post.canDelete) {
                       items.add(_buildMenuItem(
                         value: 'delete',
@@ -767,6 +834,13 @@ class _SocialPostCardState extends State<SocialPostCard> {
               ],
             ),
           ),
+
+          // Trạng thái bài chưa đăng: chờ duyệt, hẹn giờ, bị từ chối (web `PostStatusBadges`)
+          if (_statusBadge() != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
+              child: _statusBadge(),
+            ),
 
           // Topic / Category badge (if present)
           if (topic != null && topic.name.isNotEmpty)
