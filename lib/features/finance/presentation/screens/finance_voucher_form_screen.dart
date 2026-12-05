@@ -29,7 +29,10 @@ class FinanceVoucherFormScreen extends StatefulWidget {
 
   /// Lưu xong mở chi tiết phiếu (web). false khi mở từ màn chi tiết (chỉ quay lại).
   final bool openDetailAfterSave;
-  const FinanceVoucherFormScreen({super.key, required this.kind, this.voucherId, this.fromVoucherId, this.openDetailAfterSave = true});
+
+  /// Điền sẵn các ô khi tạo mới (bản nháp của Trợ lý, dựng bằng `assistantVoucherForm`); chỉ dùng khi [voucherId] null.
+  final VoucherFormData? initialForm;
+  const FinanceVoucherFormScreen({super.key, required this.kind, this.voucherId, this.fromVoucherId, this.openDetailAfterSave = true, this.initialForm});
 
   @override
   State<FinanceVoucherFormScreen> createState() => _FinanceVoucherFormScreenState();
@@ -121,6 +124,7 @@ class _FinanceVoucherFormScreenState extends State<FinanceVoucherFormScreen> {
         final next = await _repo.getNextCode(_kind, date: financeApiDate(DateTime.now()));
         if (!mounted) return;
         _code = next ?? '';
+        if (widget.initialForm != null) _form = widget.initialForm!;
         if (widget.fromVoucherId != null) {
           final src = await _repo.getVoucher(widget.fromVoucherId!);
           if (!mounted) return;

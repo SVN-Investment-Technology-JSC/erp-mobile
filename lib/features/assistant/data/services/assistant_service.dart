@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
+import '../models/assistant_insight_models.dart';
 import '../models/assistant_models.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/network/api_client_helper.dart';
@@ -306,6 +307,92 @@ class AssistantService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_storeKey);
+    } catch (_) {}
+  }
+
+  // ------------------------------------------------------------------ Trợ lý báo, gom nhóm, tóm tắt
+
+  /// Trợ lý soạn quá lâu thì thôi hỏi lại (web `GIVE_UP_MS`).
+  static const Duration _giveUp = Duration(seconds: 90);
+
+  /// Gọi một API của Trợ lý trên màn hình: đang soạn (`pending`) thì hỏi lại sau `retryAfterMs` tới khi quá hạn.
+  /// Trả JSON khi `ready`/`skipped`; null khi máy AI lỗi, hết thời gian hay mất mạng (web `askAssistant`).
+  Future<Map<String, dynamic>?> _askUntilDone(String method, String path, {Object? body}) async {
+    final deadline = DateTime.now().add(_giveUp);
+    while (true) {
+      Response<dynamic> res;
+      try {
+        res = await _request(() => _dio.request<dynamic>('$_root/v1/$path', data: body, options: _lenient.copyWith(method: method)));
+      } catch (_) {
+        return null;
+      }
+      if (res.statusCode != 200) return null;
+      final j = _json(res.data);
+      if (j['status'] != 'pending') return j;
+      final wait = (j['retryAfterMs'] as num?)?.toInt() ?? 1500;
+      if (DateTime.now().add(Duration(milliseconds: wait)).isAfter(deadline)) return null;
+      await Future<void>.delayed(Duration(milliseconds: wait));
+    }
+  }
+
+  static Future<bool>? _enabled;
+
+  /// Tenant đã bật phân hệ Trợ lý chưa (web `loadAssistantEnabled`): chỉ tải một lần, lỗi mạng thì lần sau thử lại.
+  Future<bool> isEnabled() {
+    return _enabled ??= _loadEnabled().then((v) {
+      if (!v) _enabled = null;
+      return v;
+    });
+  }
+
+  Future<bool> _loadEnabled() async {
+    try {
+      final res = await _request(() => _dio.get('/platform/v1/modules/catalog', options: _lenient));
+      if (res.statusCode != 200) return false;
+      final list = _json(res.data)['modules'];
+      return list is List && list.any((m) => m is Map && m['key'] == 'assistant' && m['entitlementStatus'] == 'active');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// `GET /v1/report`: việc đang chờ người dùng. Null khi Trợ lý lỗi hoặc chưa có gì (web không hiện thẻ).
+  Future<AssistantReportData?> report() async {
+    try {
+      final res = await _request(() => _dio.get('$_root/v1/report', options: _lenient));
+      if (res.statusCode != 200) return null;
+      return AssistantReportData.fromJson(_json(res.data));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// `POST /v1/briefs/{key} {ids}`: gom nhóm một danh sách đơn chờ. Null khi không gom được.
+  Future<AssistantBriefReady?> brief(String key, List<String> ids) async {
+    final j = await _askUntilDone('POST', 'briefs/${Uri.encodeComponent(key)}', body: {'ids': ids.take(500).toList()});
+    return j == null ? null : AssistantBriefReady.fromJson(j);
+  }
+
+  /// `POST /v1/summaries/{key} {subject, notes}`: tóm tắt trao đổi một hồ sơ. Null khi không tóm tắt được.
+  Future<AssistantSummaryReady?> summary(String key, String subject, List<AssistantSummaryNote> notes) async {
+    final j = await _askUntilDone('POST', 'summaries/${Uri.encodeComponent(key)}', body: assistantSummaryRequest(subject, notes));
+    return j == null ? null : AssistantSummaryReady.fromJson(j);
+  }
+
+  /// Các việc đã báo và người dùng đã đóng; nhớ theo máy (web `seenKey`).
+  Future<Set<String>> reportSeen(String userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return (prefs.getStringList('savina-assistant:seen:$userId') ?? const []).toSet();
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> markReportSeen(String userId, List<String> marks) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList('savina-assistant:seen:$userId', marks);
     } catch (_) {}
   }
 

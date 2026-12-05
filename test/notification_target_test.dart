@@ -269,6 +269,14 @@ void main() {
     });
   });
 
+  group('Tài liệu công ty', () {
+    test('link thư mục Tài liệu công ty của Trợ lý mở màn Tài liệu', () {
+      final t = resolve({'webLink': '/modules/shared#library/folder-7'});
+      expect(t.kind, NotificationTargetKind.sharedLibrary);
+      expect(t.link, '/modules/shared#library/folder-7');
+    });
+  });
+
   group('Lịch biểu', () {
     test('core.calendar-fleet.dispatched → điều xe đúng lịch', () {
       final t = resolve(push(

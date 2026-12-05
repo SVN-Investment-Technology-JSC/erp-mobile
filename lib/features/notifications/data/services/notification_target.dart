@@ -28,6 +28,9 @@ enum NotificationTargetKind {
   /// Bảng tin Mạng nội bộ.
   socialFeed,
 
+  /// Tài liệu công ty (`/modules/shared#library/<folderId>`): link = liên kết, id = thư mục (nếu có).
+  sharedLibrary,
+
   /// Lịch biểu (`/calendar?event=<id>&at=`): id = eventId, at.
   calendarEvent,
 
@@ -221,7 +224,7 @@ class NotificationTargetResolver {
     if (path == '/settings/modules') return '/applications';
     if (path == '/dashboard' || path == '/calendar') return '$path$rest';
     if (const ['/workspace', '/inventory', '/maintenance'].contains(path)) return '/modules$path$rest';
-    if (RegExp(r'^/modules/(procedure|workspace|hrm|finance|inventory|maintenance|social|crm|correspondence)(/|$)')
+    if (RegExp(r'^/modules/(procedure|workspace|hrm|finance|inventory|maintenance|social|crm|correspondence|shared)(/|$)')
             .hasMatch(path) ||
         const ['/applications', '/login'].contains(path)) {
       return '$path$rest';
@@ -347,6 +350,12 @@ class NotificationTargetResolver {
     // Mạng nội bộ.
     if (webLink.contains('/modules/social') || module == 'social' || rawDeepLink.contains('/modules/social')) {
       return _social(webLink.contains('/modules/social') ? webLink : rawDeepLink);
+    }
+
+    // Tài liệu công ty (`/modules/shared#library/<folderId>`, đường mở của Trợ lý).
+    if (webLink.contains('/modules/shared') || module == 'shared' || rawDeepLink.contains('/modules/shared')) {
+      final link = webLink.contains('/modules/shared') ? webLink : rawDeepLink;
+      return NotificationTarget(NotificationTargetKind.sharedLibrary, link: link);
     }
 
     // Lịch biểu (`/calendar?event=<id>&at=`), điều xe (`/calendar?dispatch=<id>&at=`).

@@ -17,8 +17,15 @@ import '../../../../../core/utils/money_input_formatter.dart';
 String crmLeadStatusLabel(String status) => 'crm.leads.status.$status'.tr();
 
 /// Thêm / sửa lead (web `LeadFormDialog`). Trả true khi đã lưu.
-Future<bool> showCrmLeadFormSheet(BuildContext context, {CrmLead? lead}) async =>
-    await showCrmSheet<bool>(context, builder: (_) => _LeadFormSheet(lead: lead)) == true;
+///
+/// [draft] điền sẵn các ô khi thêm mới (bản nháp của Trợ lý, khoá theo `CreateLeadRequest`); [onCreated] nhận lead vừa tạo.
+Future<bool> showCrmLeadFormSheet(
+  BuildContext context, {
+  CrmLead? lead,
+  Map<String, dynamic>? draft,
+  ValueChanged<CrmLead>? onCreated,
+}) async =>
+    await showCrmSheet<bool>(context, builder: (_) => _LeadFormSheet(lead: lead, draft: draft, onCreated: onCreated)) == true;
 
 /// "Chuyển thành khách hàng và dự án bán hàng" (web `ConvertLeadDialog`). Trả kết quả; null khi đóng.
 Future<CrmConvertLeadResult?> showCrmConvertLeadSheet(BuildContext context, CrmLead lead) =>
@@ -69,7 +76,9 @@ Widget _input(
 
 class _LeadFormSheet extends StatefulWidget {
   final CrmLead? lead;
-  const _LeadFormSheet({this.lead});
+  final Map<String, dynamic>? draft;
+  final ValueChanged<CrmLead>? onCreated;
+  const _LeadFormSheet({this.lead, this.draft, this.onCreated});
 
   @override
   State<_LeadFormSheet> createState() => _LeadFormSheetState();
@@ -77,15 +86,20 @@ class _LeadFormSheet extends StatefulWidget {
 
 class _LeadFormSheetState extends State<_LeadFormSheet> {
   late final CrmLead? _l = widget.lead;
-  late final _name = TextEditingController(text: _l?.name ?? '');
-  late final _contactName = TextEditingController(text: _l?.contactName ?? '');
-  late final _taxCode = TextEditingController(text: _l?.taxCode ?? '');
-  late final _phone = TextEditingController(text: _l?.phone ?? '');
-  late final _email = TextEditingController(text: _l?.email ?? '');
-  late final _source = TextEditingController(text: _l?.source ?? '');
-  late final _need = TextEditingController(text: _l?.need ?? '');
-  late final _note = TextEditingController(text: _l?.note ?? '');
-  late String? _ownerUserId = _l?.ownerUserId;
+  String _d(String key) {
+    final v = widget.draft?[key];
+    return v is String ? v.trim() : '';
+  }
+
+  late final _name = TextEditingController(text: _l?.name ?? _d('name'));
+  late final _contactName = TextEditingController(text: _l?.contactName ?? _d('contactName'));
+  late final _taxCode = TextEditingController(text: _l?.taxCode ?? _d('taxCode'));
+  late final _phone = TextEditingController(text: _l?.phone ?? _d('phone'));
+  late final _email = TextEditingController(text: _l?.email ?? _d('email'));
+  late final _source = TextEditingController(text: _l?.source ?? _d('source'));
+  late final _need = TextEditingController(text: _l?.need ?? _d('need'));
+  late final _note = TextEditingController(text: _l?.note ?? _d('note'));
+  late String? _ownerUserId = _l?.ownerUserId ?? (_d('ownerUserId').isEmpty ? null : _d('ownerUserId'));
   late String _status = CrmLeadStatus.editable.contains(_l?.status) ? _l!.status : CrmLeadStatus.newLead;
   bool _submitting = false;
   String? _error;
@@ -127,7 +141,8 @@ class _LeadFormSheetState extends State<_LeadFormSheet> {
       if (l != null) {
         await repo.updateLead(l.id, {...fields, 'status': _status, 'version': l.version});
       } else {
-        await repo.createLead(fields);
+        final created = await repo.createLead(fields);
+        widget.onCreated?.call(created);
       }
       if (!mounted) return;
       showCrmSnack(context, 'crm.leads.form.saved'.tr());

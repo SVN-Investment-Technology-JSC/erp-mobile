@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../assistant/presentation/widgets/assistant_insight_widgets.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:provider/provider.dart';
 import '../../../../auth/data/models/platform_models.dart';
@@ -117,6 +118,9 @@ class HomeMobileDashboardView extends StatelessWidget {
           // 2. Welcome Card with Action Buttons
           _buildMobileWelcomeCard(context, userName),
           const SizedBox(height: 16),
+
+          // 2b. Trợ lý báo việc đang chờ (web `AssistantReport`): chỉ hiện khi có việc chưa từng báo.
+          const AssistantReportCard(onlyNews: true),
 
           // 3. 4 Metric Cards Grid
           _buildMobileMetricsGrid(),

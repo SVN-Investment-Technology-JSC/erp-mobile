@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'assistant_forms_crm.dart';
+import 'assistant_forms_finance.dart';
 import 'assistant_forms_hrm.dart';
 import 'assistant_forms_other.dart';
 import 'assistant_forms_workspace.dart';
@@ -47,4 +49,9 @@ const Map<String, AssistantFormOpener> assistantFormOpeners = {
   'hrm.custom-request.create': openAssistantCustomRequestForm,
   'maintenance.incident.create': openAssistantIncidentForm,
   'procedure.instance.create': openAssistantProcedureForm,
+  'crm.lead.create': openAssistantLeadForm,
+  'crm.activity.create': openAssistantActivityForm,
+  'crm.quote.create': openAssistantQuoteForm,
+  'finance.receipt.create': openAssistantReceiptForm,
+  'finance.payment.create': openAssistantPaymentForm,
 };
