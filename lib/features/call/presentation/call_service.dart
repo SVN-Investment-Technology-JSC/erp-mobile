@@ -141,6 +141,11 @@ class CallService with WidgetsBindingObserver {
       ..add(realtime.listen(kCallStateEvent, (data) {
         final state = CallState.tryParse(data);
         if (state != null) controller.value?.onState(state);
+        // Thẻ cuộc gọi do máy chủ ghi chậm một nhịp: làm mới danh sách hội thoại để dòng cuối hiện "Cuộc gọi nhỡ"/"Cuộc gọi video".
+        if (state != null && state.isEnded) {
+          Future<void>.delayed(const Duration(milliseconds: 1500), () => _chat?.loadConversations(silent: true));
+          Future<void>.delayed(const Duration(milliseconds: 4000), () => _chat?.loadConversations(silent: true));
+        }
       }));
     unawaited(refreshConfig(force: true));
     unawaited(_afterStart(c));

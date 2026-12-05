@@ -147,9 +147,31 @@ class CoreChatThreadBackend extends ChatThreadBackend {
       if (uid.isEmpty) return;
       listener.onTyping(uid, data['typing'] == true);
     });
+    // Cuộc gọi của hội thoại này kết thúc: máy chủ ghi thẻ cuộc gọi chậm một nhịp và người gọi KHÔNG nhận `core.chat.changed`
+    // cho tin đó, nên tải lại hai lần (sau 1,5 s và 4 s) để thẻ hiện ra mà không phải thoát ra vào lại.
+    final callTimers = <Timer>[];
+    final offCall = RealtimeService.instance.listen('call.state', (data) {
+      if (data['status']?.toString() != 'ended' || data['conversationId']?.toString() != conversation.id) return;
+      for (final timer in callTimers) {
+        timer.cancel();
+      }
+      callTimers
+        ..clear()
+        ..addAll([
+          for (final delay in const [1500, 4000])
+            Timer(Duration(milliseconds: delay), () {
+              listener.onChanged(const ChatThreadSignal(ChatThreadChange.reload));
+              unawaited(_chat.loadConversations(silent: true));
+            }),
+        ]);
+    });
     return () {
       offChanged();
       offTyping();
+      offCall();
+      for (final timer in callTimers) {
+        timer.cancel();
+      }
     };
   }
 
