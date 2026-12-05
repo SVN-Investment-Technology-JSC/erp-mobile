@@ -18,6 +18,7 @@ import '../task_detail/workspace_checklist_access.dart';
 import '../task_detail/workspace_checklist_panel.dart';
 import '../task_detail/workspace_external_links_panel.dart';
 import '../task_detail/workspace_progress_panel.dart';
+import '../task_detail/workspace_standalone_documents_panel.dart';
 import '../components/workspace_task_actions_menu.dart';
 import 'workspace_task_chat_sheet.dart';
 
@@ -514,6 +515,7 @@ class _TaskDetailContentState extends State<_TaskDetailContent>
         ),
       ),
       _gap(),
+      WorkspaceStandaloneDocumentsPanel(key: ValueKey('docs-${t.id}'), taskId: t.id),
       StandaloneChildItems(
         parent: t,
         children: children,

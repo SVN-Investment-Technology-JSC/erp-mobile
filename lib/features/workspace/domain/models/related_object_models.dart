@@ -119,13 +119,17 @@ class RelatedObjectKind {
   final String moduleLabel;
   final String label;
 
-  const RelatedObjectKind({required this.key, this.moduleKey = '', this.moduleLabel = '', required this.label});
+  /// Người xem tạo nhanh được hồ sơ loại này ngay trong hộp "Thêm liên kết" (module gốc vẫn kiểm quyền khi tạo).
+  final bool create;
+
+  const RelatedObjectKind({required this.key, this.moduleKey = '', this.moduleLabel = '', required this.label, this.create = false});
 
   factory RelatedObjectKind.fromJson(Map<String, dynamic> json) => RelatedObjectKind(
         key: json['key']?.toString() ?? '',
         moduleKey: json['moduleKey']?.toString() ?? '',
         moduleLabel: json['moduleLabel']?.toString() ?? '',
         label: json['label']?.toString() ?? '',
+        create: json['create'] == true,
       );
 }
 

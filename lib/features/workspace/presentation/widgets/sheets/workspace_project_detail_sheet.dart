@@ -264,6 +264,13 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
     await _loadAllData();
   }
 
+  Future<String?> _changeReportGroup(String? reportGroupId) async {
+    final res = await _projectApi.setReportGroup(_project.id, reportGroupId);
+    if (!res.ok) return res.error ?? 'Không đổi được nhóm báo cáo.';
+    widget.onProjectsChanged?.call();
+    return null;
+  }
+
   Future<void> _unarchive() async {
     final ok = await showProjectConfirmDialog(
       context,
@@ -341,6 +348,8 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
                 progress: _progress,
                 onOpenMembers: _openMembers,
                 onChangeStatus: access.canChangeProjectStatus ? _changeStatus : null,
+                // Web: ai mở được chi tiết dự án đều đổi được nhóm báo cáo (kể cả dự án đã lưu trữ); máy chủ vẫn kiểm lại.
+                onChangeReportGroup: _changeReportGroup,
               ),
             if (_project.isArchived)
               ProjectArchivedBanner(canUnarchive: access.canUnarchive, onUnarchive: _unarchive),

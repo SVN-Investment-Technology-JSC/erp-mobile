@@ -72,6 +72,12 @@ class LinkedDoc {
   final List<LinkedDocVersion> versions;
   final List<LinkedDocLink> links;
 
+  /// Dự án sở hữu tài liệu (rỗng với tài liệu dùng chung).
+  final String? projectId;
+
+  /// Thư mục khác mà tài liệu cũng hiện ở đó, không nhân bản tệp (web `DocumentFolderRef`).
+  final List<LinkedDocFolderRef> folderRefs;
+
   const LinkedDoc({
     required this.id,
     required this.name,
@@ -88,6 +94,8 @@ class LinkedDoc {
     this.linkedWorkItems = const [],
     this.versions = const [],
     this.links = const [],
+    this.projectId,
+    this.folderRefs = const [],
   });
 
   factory LinkedDoc.fromJson(Map<String, dynamic> json) {
@@ -124,6 +132,10 @@ class LinkedDoc {
               ))
           .toList(),
       versions: versions,
+      projectId: (json['projectId']?.toString() ?? '').isEmpty ? null : json['projectId'].toString(),
+      folderRefs: maps(json['folderRefs'])
+          .map((e) => LinkedDocFolderRef(id: e['id']?.toString() ?? '', folderId: e['folderId']?.toString() ?? ''))
+          .toList(),
       links: maps(json['links'])
           .map((e) => LinkedDocLink(
                 id: e['id']?.toString() ?? '',
@@ -137,6 +149,13 @@ class LinkedDoc {
 
   String get fileName => currentVersion?.fileName ?? name;
   bool get pending => currentVersion?.sizeBytes == null;
+}
+
+/// Một chỗ hiện thêm của tài liệu ở thư mục khác (web `DocumentFolderRef`).
+class LinkedDocFolderRef {
+  final String id;
+  final String folderId;
+  const LinkedDocFolderRef({required this.id, required this.folderId});
 }
 
 /// Thư mục tài liệu (web `DocumentFolder`).
@@ -192,6 +211,12 @@ class WorkspaceDocumentsApi extends WorkspaceApiBase {
     return send('GET', '$_r/documents',
         query: query, parse: (d) => WorkspaceApiBase.itemsOf(d).map(LinkedDoc.fromJson).toList());
   }
+
+  /// GET /standalone-tasks/:id/documents — web `listStandaloneTaskDocuments`: tài liệu đã gắn vào Công việc khác (chỉ đọc).
+  /// Không có quyền xem tài liệu thì máy chủ từ chối: coi như chưa có tài liệu (xem [accessDenied]).
+  Future<WorkspaceApiResult<List<LinkedDoc>>> listStandaloneTaskDocuments(String taskId) =>
+      send('GET', '$_r/standalone-tasks/$taskId/documents',
+          parse: (d) => WorkspaceApiBase.itemsOf(d).map(LinkedDoc.fromJson).toList());
 
   /// GET /folders?projectId — web `listFolders`.
   Future<WorkspaceApiResult<List<LinkedDocFolder>>> listFolders(String? projectId) => send('GET', '$_r/folders',
@@ -288,6 +313,18 @@ class WorkspaceDocumentsApi extends WorkspaceApiBase {
   /// DELETE /documents/:id/links/:linkId — web `unlinkDocument`.
   Future<WorkspaceApiResult<bool>> unlinkDocument(String id, String linkId) =>
       send('DELETE', '$_r/documents/$id/links/$linkId', parse: (_) => true);
+
+  /// PATCH /documents/:id/audience — web `setDocumentAudience`: đổi phân loại nội bộ / khách hàng.
+  Future<WorkspaceApiResult<bool>> setAudience(String id, String audience) =>
+      send('PATCH', '$_r/documents/$id/audience', body: {'audience': audience}, parse: (_) => true);
+
+  /// POST /documents/:id/folder-refs — web `addFolderRef`: cho tài liệu hiện thêm ở một thư mục khác.
+  Future<WorkspaceApiResult<bool>> addFolderRef(String id, String folderId) =>
+      send('POST', '$_r/documents/$id/folder-refs', body: {'folderId': folderId}, parse: (_) => true);
+
+  /// DELETE /documents/:id/folder-refs/:refId — web `removeFolderRef`.
+  Future<WorkspaceApiResult<bool>> removeFolderRef(String id, String refId) =>
+      send('DELETE', '$_r/documents/$id/folder-refs/$refId', parse: (_) => true);
 
   /// POST /documents/:id/lock | /unlock — web `lockDocument` / `unlockDocument`.
   Future<WorkspaceApiResult<bool>> setLocked(String id, bool locked) =>
