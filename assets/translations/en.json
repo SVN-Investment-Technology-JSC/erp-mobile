@@ -11056,6 +11056,8 @@
   "crm.assistant.load_failed": "Could not load the Sales module status.",
   "crm.assistant.not_ready": "The tenant CRM data is being set up.",
   "crm.assistant.no_permission": "You do not have permission for this action in Sales.",
+  "finance.assistant.load_failed": "Could not load Finance data to open the voucher.",
+  "finance.assistant.no_permission": "You do not have permission to create this kind of voucher.",
   "maintenance.occ.assigned_ok": "Assigned to {name}",
   "maintenance.occ.assignee_pick": "Choose assignee",
   "maintenance.occ.assignee_search": "Search by name",

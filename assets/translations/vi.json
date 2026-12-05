@@ -11056,6 +11056,8 @@
   "crm.assistant.load_failed": "Không đọc được trạng thái phân hệ Bán hàng.",
   "crm.assistant.not_ready": "Dữ liệu CRM của tenant đang được khởi tạo.",
   "crm.assistant.no_permission": "Bạn không có quyền thực hiện thao tác này ở Bán hàng.",
+  "finance.assistant.load_failed": "Không đọc được dữ liệu Tài chính để mở phiếu.",
+  "finance.assistant.no_permission": "Bạn không có quyền tạo loại phiếu này.",
   "maintenance.occ.assigned_ok": "Đã giao phiếu cho {name}",
   "maintenance.occ.assignee_pick": "Chọn người phụ trách",
   "maintenance.occ.assignee_search": "Tìm theo tên",
