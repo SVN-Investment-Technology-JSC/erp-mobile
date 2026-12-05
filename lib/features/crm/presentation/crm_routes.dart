@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'activities/crm_activities_screen.dart';
-import 'common/crm_page_guard.dart';
+import 'settings/crm_settings_screen.dart';
 import 'contracts/crm_contract_detail_screen.dart';
 import 'contracts/crm_contracts_screen.dart';
 import 'crm_nav.dart';
@@ -44,8 +44,7 @@ class CrmRoutes {
     CrmView.receivables => CrmReceivablesScreen.ready,
     CrmView.warranty => CrmWarrantyScreen.ready,
     CrmView.reports => CrmReportsScreen.ready,
-    // Mobile không làm mục Cấu hình.
-    CrmView.settings => false,
+    CrmView.settings => CrmSettingsScreen.ready,
   };
 
   /// Màn danh sách / trang chính của [view] (ô Trang chủ, menu).
@@ -62,7 +61,7 @@ class CrmRoutes {
     CrmView.receivables => const CrmReceivablesScreen(),
     CrmView.warranty => const CrmWarrantyScreen(),
     CrmView.reports => const CrmReportsScreen(),
-    CrmView.settings => const CrmPlaceholderScreen(view: CrmView.settings),
+    CrmView.settings => const CrmSettingsScreen(),
   };
 
   /// Màn của `#<view>/<sub>` (web `SalesView`); [sub] rỗng → [pageOf].
