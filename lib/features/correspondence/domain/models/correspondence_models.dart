@@ -6,6 +6,7 @@ export 'correspondence_config_models.dart';
 export 'correspondence_directory_models.dart';
 export 'correspondence_request_models.dart';
 export 'correspondence_letter_detail_models.dart';
+export 'correspondence_step_choice_models.dart';
 
 /// Mô hình trạng thái và phân quyền Văn thư (tương thích 1:1 với contracts-correspondence)
 class CorrespondenceStatus {

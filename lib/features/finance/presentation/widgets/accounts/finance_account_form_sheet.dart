@@ -24,6 +24,11 @@ Future<bool> showFinanceAccountForm(BuildContext context, {FinanceAccount? accou
   return saved ?? false;
 }
 
+/// Có gửi `openingBalance` khi lưu không (web `openingBalance ?? undefined`): tài khoản mới, hoặc đã biết số dư đầu kỳ,
+/// hoặc người dùng đã sửa ô (chữ khác lúc mở).
+bool financeShouldSendOpeningBalance(FinanceAccount? account, String currentText, String initialText) =>
+    account == null || account.openingBalance != null || currentText.trim() != initialText.trim();
+
 /// Tài khoản đã có phát sinh thu/chi (web `hasMovements`): khoá số dư đầu kỳ, ngày bắt đầu và loại tài khoản.
 bool financeAccountHasMovements(FinanceAccount a) => (a.totalReceipts ?? 0) > 0 || (a.totalPayments ?? 0) > 0;
 
@@ -46,6 +51,10 @@ class _AccountFormSheetState extends State<_AccountFormSheet> {
   late final TextEditingController _holder;
   late final TextEditingController _branch;
   late final TextEditingController _opening;
+
+  /// Chữ ban đầu của ô số dư đầu kỳ: tài khoản tải về không kèm số dư (người xem không được xem số dư) mà ô không bị sửa
+  /// thì không gửi số dư đầu kỳ, để không ghi đè số đã lưu bằng 0 (web `openingBalance ?? undefined`).
+  String _openingInitialText = '';
   late final TextEditingController _note;
   late FinanceAccountType _type;
   late String _bankName;
@@ -69,6 +78,7 @@ class _AccountFormSheetState extends State<_AccountFormSheet> {
     _holder = TextEditingController(text: a?.accountHolder ?? '');
     _branch = TextEditingController(text: a?.branch ?? '');
     _opening = TextEditingController(text: financeMoneyInputText(a?.openingBalance ?? 0));
+    _openingInitialText = _opening.text;
     _note = TextEditingController(text: a?.note ?? '');
     _type = a?.accountType ?? FinanceAccountType.bank;
     _bankName = a?.bankName ?? '';
@@ -136,7 +146,8 @@ class _AccountFormSheetState extends State<_AccountFormSheet> {
       'allowNegative': _allowNegative,
       'isActive': _isActive,
       'note': orNull(_note.text),
-      if (!_locked) 'openingBalance': opening,
+      if (!_locked && financeShouldSendOpeningBalance(widget.account, _opening.text, _openingInitialText))
+        'openingBalance': opening,
       if (!_locked) 'openingDate': _openingDate,
     };
     setState(() {

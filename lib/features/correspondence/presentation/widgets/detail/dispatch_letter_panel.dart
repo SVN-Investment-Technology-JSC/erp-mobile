@@ -4,6 +4,8 @@ import '../../../domain/models/correspondence_models.dart';
 import 'cancel_letter_dialog.dart';
 import 'letter_action_buttons.dart';
 import 'units_picker_view.dart';
+import 'step_choice_field.dart';
+import '../../../utils/correspondence_letter_logic.dart';
 import '../dialogs/return_letter_dialog.dart';
 
 /// Panel "Giao phòng ban" xử lý công văn đến
@@ -32,12 +34,22 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
   List<UnitPick> _selectedUnits = [];
   String? _dueDate;
   bool _isSubmitting = false;
+  late final StepChoiceController _choice;
+
+  /// Như web: chỉ chọn phòng ban khi bước kế tiếp của quy trình là "Phòng ban xử lý".
+  bool get _needsUnits => CorrespondenceLetterLogic.dispatchNeedsUnits(widget.letter);
 
   @override
   void initState() {
     super.initState();
     _dueDate = widget.letter.directive?.dueOn ?? widget.letter.dueOn ?? CorrespondenceDateUtils.localToday();
     _initSelectedUnits();
+    _choice = StepChoiceController(letterId: widget.letter.id)..addListener(_onChoiceChanged);
+    _choice.load(kind: widget.letter.kind);
+  }
+
+  void _onChoiceChanged() {
+    if (mounted) setState(() {});
   }
 
   void _initSelectedUnits() {
@@ -73,6 +85,9 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
   @override
   void dispose() {
     _noteController.dispose();
+    _choice
+      ..removeListener(_onChoiceChanged)
+      ..dispose();
     super.dispose();
   }
 
@@ -101,27 +116,35 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
   }
 
   Future<void> _submitDispatch() async {
-    if (_selectedUnits.isEmpty) {
+    final needsUnits = _needsUnits;
+    if (_choice.blocks) {
+      if (!_choice.loading) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('correspondence.step_choice.required'.tr())));
+      }
+      return;
+    }
+    if (needsUnits && _selectedUnits.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('correspondence.panel.units_required'.tr())));
       return;
     }
-    if (!_selectedUnits.any((u) => u.role == 'lead')) {
+    if (needsUnits && !_selectedUnits.any((u) => u.role == 'lead')) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('correspondence.picker.lead_required'.tr())));
       return;
     }
     setState(() => _isSubmitting = true);
     try {
-      await widget.onDispatch({
+      await widget.onDispatch(CorrespondenceLetterLogic.withAssignee({
         'kind': widget.letter.kind,
         'urgency': widget.letter.urgency,
         'note': _noteController.text.trim(),
         'dueOn': _dueDate,
-        'units': _selectedUnits.map((u) => {
-          'unitId': u.unitId,
-          if (u.handlerUserId.isNotEmpty) 'handlerUserId': u.handlerUserId,
-          'role': u.role,
-        }).toList(),
-      });
+        if (needsUnits)
+          'units': _selectedUnits.map((u) => {
+            'unitId': u.unitId,
+            if (u.handlerUserId.isNotEmpty) 'handlerUserId': u.handlerUserId,
+            'role': u.role,
+          }).toList(),
+      }, _choice.assigneeOrNull));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -171,12 +194,14 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
             ),
           ),
           const SizedBox(height: 12),
-          UnitsPickerView(
-            allUnits: widget.directory.units,
-            selectedUnits: _selectedUnits,
-            onUnitsChanged: (updated) => setState(() => _selectedUnits = updated),
-          ),
-          const SizedBox(height: 12),
+          if (_needsUnits) ...[
+            UnitsPickerView(
+              allUnits: widget.directory.units,
+              selectedUnits: _selectedUnits,
+              onUnitsChanged: (updated) => setState(() => _selectedUnits = updated),
+            ),
+            const SizedBox(height: 12),
+          ],
           Text(
             'correspondence.panel.due_date_label'.tr(),
             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
@@ -215,6 +240,8 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
             ),
           ),
           const SizedBox(height: 16),
+          // Người duyệt bước đầu khi bước đó để người trình chọn (web ChoiceField)
+          StepChoiceField(controller: _choice, enabled: !_isSubmitting),
           LetterActionButtons(
             cancelButton: widget.letter.actions.cancel
                 ? OutlinedButton.icon(
@@ -241,11 +268,22 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
                   )
                 : null,
             primaryButton: ElevatedButton.icon(
-              onPressed: _isSubmitting ? null : _submitDispatch,
+              onPressed: _isSubmitting || _choice.blocks ? null : _submitDispatch,
               icon: _isSubmitting
                   ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : const Icon(Icons.check_circle_outline, size: 16),
-              label: Text('correspondence.panel.dispatch_submit'.tr(), style: const TextStyle(fontWeight: FontWeight.w600)),
+              label: Text(
+                _needsUnits
+                    ? 'correspondence.panel.dispatch_submit'.tr()
+                    : 'correspondence.panel.forward_to'.tr(args: {
+                        'name': CorrespondenceLetterLogic.upcomingNode(widget.letter.flow)?.label ??
+                            widget.letter.flow.lastOrNull?.label ??
+                            '',
+                      }),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF0284C7),
                 foregroundColor: Colors.white,

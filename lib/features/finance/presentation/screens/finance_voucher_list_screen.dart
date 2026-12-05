@@ -13,6 +13,7 @@ import '../finance_routes.dart';
 import '../utils/finance_format.dart';
 import '../utils/finance_labels.dart';
 import '../utils/finance_scope.dart';
+import '../utils/finance_voucher_rules.dart';
 import '../widgets/common/finance_page_guard.dart';
 import '../widgets/common/finance_ui.dart';
 import '../widgets/voucher_list/voucher_actions_sheet.dart';
@@ -328,16 +329,35 @@ class _FinanceVoucherListScreenState extends State<FinanceVoucherListScreen> {
           'finance.voucher_list.toast_approved',
         );
       case VoucherMenuAction.cancel:
+        // Web: Huỷ = chưa ghi sổ thì xoá hẳn, đã ghi sổ thì đảo bút toán rồi ẩn; lý do không bắt buộc.
         final reason = await showFinanceReasonPrompt(
           context,
           title: 'finance.voucher_list.cancel_title'.tr(),
+          message: 'finance.voucher_detail.action.cancel_message'.tr(),
           label: 'finance.voucher_list.cancel_reason_label'.tr(),
           hint: 'finance.voucher_list.cancel_reason_hint'.tr(),
           confirmLabel: 'finance.voucher_list.cancel_ok'.tr(),
+          required: false,
           danger: true,
         );
         if (!mounted || reason == null) return;
-        await _run(() => _scope.repository.cancelVoucher(row.id, note: reason), 'finance.voucher_list.toast_cancelled');
+        try {
+          final result = await _scope.repository.cancelVoucher(row.id, note: reason);
+          if (!mounted) return;
+          final code = result.code.isNotEmpty ? result.code : row.code;
+          AppToast.success(
+            context,
+            (result.deleted
+                    ? 'finance.voucher_detail.action.cancel_deleted'
+                    : 'finance.voucher_detail.action.cancel_reversed')
+                .tr(args: {'code': code}),
+          );
+          _load();
+        } catch (e) {
+          _scope.onError(e);
+          if (!mounted) return;
+          AppToast.error(context, financeErrorMessage(e));
+        }
       case VoucherMenuAction.delete:
         final ok = await showFinanceConfirm(
           context,
@@ -376,12 +396,21 @@ class _FinanceVoucherListScreenState extends State<FinanceVoucherListScreen> {
 
   /* ------------------------------ Duyệt hàng loạt ------------------------------ */
 
-  bool _selectable(FinanceVoucherSummary v) =>
-      v.status == FinanceVoucherStatus.pending && v.approvalMode == FinanceApprovalMode.direct;
+  /// Web `bulkApproveBlockReason`: phiếu nháp / chờ duyệt trực tiếp / bị từ chối chọn được; điều kiện khác server kiểm.
+  bool _selectable(FinanceVoucherSummary v) => financeBulkApproveBlock(v) == null;
 
   void _toggle(FinanceVoucherSummary v) {
-    if (!_selectable(v)) {
-      AppToast.error(context, 'finance.voucher_list.bulk_only_direct'.tr());
+    final block = financeBulkApproveBlock(v);
+    if (block != null) {
+      AppToast.error(
+        context,
+        switch (block) {
+          FinanceBulkBlock.posted => 'finance.voucher_list.bulk_block_posted'.tr(),
+          FinanceBulkBlock.procedure => 'finance.voucher_list.bulk_block_procedure'.tr(),
+          FinanceBulkBlock.missingFields => 'finance.voucher_list.bulk_block_missing'
+              .tr(args: {'fields': financeMissingFieldsMessage(v.kind, v.missingFields)}),
+        },
+      );
       return;
     }
     if (!_selected.contains(v.id) && _selected.length >= kFinanceBulkApproveMax) {
@@ -500,7 +529,9 @@ class _FinanceVoucherListScreenState extends State<FinanceVoucherListScreen> {
   Widget _body(FinanceCapabilities caps, bool selecting) {
     final data = _data;
     final canApprove = caps.of(_kind).approve;
-    final scopes = VoucherListScope.values.where((s) => s.visibleFor(_kind, canApprove)).toList();
+    final scopes = VoucherListScope.values
+        .where((s) => s.visibleFor(_kind, canApprove, canProcessSource: caps.canProcessVoucherSource))
+        .toList();
     return RefreshIndicator(
       color: FinanceColors.primary,
       onRefresh: _load,

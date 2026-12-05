@@ -1,5 +1,7 @@
 import 'dart:math';
 import '../../../../core/i18n/app_i18n.dart';
+import 'procedure_material_models.dart';
+export 'procedure_material_models.dart';
 
 String generateProcedureUuidV4() {
   final random = Random.secure();
@@ -99,6 +101,12 @@ class ProcedureInstanceStep {
   final ProcedureStepIntegration? integration;
   final ProcedureStepFinanceVoucher? financeVoucher;
   final List<ProcedureAttributeDefinition> attributes;
+  /// Vật tư bước cần; thiếu hàng thì bước bị chặn hoàn tất.
+  final List<ProcedureStepMaterial> materials;
+  /// Kết quả kiểm tồn gần nhất của bước (null khi chưa kiểm).
+  final ProcedureStepMaterialCheck? materialCheck;
+  /// Mã phiếu giữ hàng trong kho cho bước.
+  final List<String> materialReservations;
 
   ProcedureInstanceStep({
     required this.id,
@@ -115,6 +123,9 @@ class ProcedureInstanceStep {
     this.integration,
     this.financeVoucher,
     this.attributes = const [],
+    this.materials = const [],
+    this.materialCheck,
+    this.materialReservations = const [],
   });
 
   factory ProcedureInstanceStep.fromJson(Map<String, dynamic> json) {
@@ -142,6 +153,9 @@ class ProcedureInstanceStep {
           .whereType<Map>()
           .map((e) => ProcedureAttributeDefinition.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
+      materials: ProcedureStepMaterial.listFrom(json['materials']),
+      materialCheck: ProcedureStepMaterialCheck.fromJson(json['materialCheck']),
+      materialReservations: (json['materialReservations'] as List?)?.map((e) => e.toString()).toList() ?? const [],
     );
   }
 
@@ -346,6 +360,8 @@ class ProcedureInstance {
   final int subtasksCount;
   final int completedSubtasksCount;
   final String? source;
+  /// Hồ sơ mẹ đã mở ra hồ sơ này (web `sourceId`), để hiện "Hồ sơ liên quan".
+  final String? sourceId;
 
   ProcedureInstance({
     required this.id,
@@ -379,6 +395,7 @@ class ProcedureInstance {
     this.subtasksCount = 0,
     this.completedSubtasksCount = 0,
     this.source,
+    this.sourceId,
   }) : category = category ?? 'models.procedure.default_category'.tr();
 
   factory ProcedureInstance.fromJson(Map<String, dynamic> json) {
@@ -503,6 +520,7 @@ class ProcedureInstance {
       subtasksCount: (json['subtasksCount'] as num?)?.toInt() ?? (json['subtasks'] is List ? (json['subtasks'] as List).length : 0),
       completedSubtasksCount: (json['completedSubtasksCount'] as num?)?.toInt() ?? 0,
       source: json['sourceType']?.toString() ?? json['source_type']?.toString() ?? json['source']?.toString() ?? json['origin']?.toString() ?? 'MANUAL',
+      sourceId: (json['sourceId']?.toString().trim().isNotEmpty ?? false) ? json['sourceId'].toString().trim() : null,
     );
   }
 

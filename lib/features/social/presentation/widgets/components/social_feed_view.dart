@@ -12,6 +12,7 @@ import '../sheets/social_create_post_sheet.dart';
 import 'social_nav_drawer.dart';
 import 'social_groups_view.dart';
 import 'social_profile_view.dart';
+import '../../screens/social_pending_screen.dart';
 
 class SocialFeedView extends StatefulWidget {
   /// Từ thông báo: mở sẵn bảng tin của nhóm này (web `/modules/social/groups/<id>`).
@@ -317,6 +318,11 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
   }
 
   void _onSectionSelected(String section) {
+    // "Chờ duyệt" như web là trang riêng: cần duyệt, báo cáo vi phạm, bài của tôi đang chờ / bị từ chối.
+    if (section == 'pending') {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SocialPendingScreen()));
+      return;
+    }
     setState(() {
       _activeSection = section;
       _activeGroupId = null;

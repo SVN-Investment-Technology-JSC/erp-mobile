@@ -20,7 +20,11 @@ import 'crm_task_actions.dart';
 /// Trang "Việc cần xử lý" (web `tasks/tasks-page.tsx`): "Chờ tôi duyệt", "Việc của tôi", "Đang chờ duyệt". Bấm thẻ:
 /// duyệt qua Quy trình thì mở hồ sơ bên Quy trình; còn lại mở báo giá kèm nút quay về. Đóng màn đã mở → tải lại.
 class CrmTasksScreen extends StatefulWidget {
-  const CrmTasksScreen({super.key});
+  const CrmTasksScreen({super.key, this.focusId});
+
+  /// Id đối tượng từ liên kết `#tasks/<id>` (thông báo chờ duyệt điều chỉnh công nợ, đơn vượt hạn mức, phương án
+  /// thầu, báo giá): mở đúng tab, tô và cuộn tới việc đó (web `TasksPage focusId`).
+  final String? focusId;
 
   /// Màn đã dựng xong: `true` thì ô Trang chủ của trang này hiện (CrmRoutes.isReady).
   static const bool ready = true;
@@ -39,6 +43,11 @@ class _CrmTasksScreenState extends State<CrmTasksScreen> with SingleTickerProvid
   String? _error;
   String? _subjectFilter;
   int _request = 0;
+
+  /// Việc được chỉ tới từ liên kết: chỉ áp một lần (tải lại sau khi duyệt không kéo tab về chỗ cũ).
+  bool _focusApplied = false;
+  String? _focusRowKey;
+  bool _focusMissing = false;
 
   @override
   void initState() {
@@ -60,6 +69,15 @@ class _CrmTasksScreenState extends State<CrmTasksScreen> with SingleTickerProvid
     try {
       final next = await CrmTasksRepository.instance.myTasks();
       if (!mounted || id != _request) return;
+      final focusId = widget.focusId?.trim() ?? '';
+      if (!_focusApplied && focusId.isNotEmpty) {
+        _focusApplied = true;
+        _pickedInitialTab = true;
+        final hit = crmFocusedTask(next, focusId);
+        if (hit != null && _tabs.index != hit.group) _tabs.index = hit.group;
+        _focusRowKey = hit?.rowKey;
+        _focusMissing = hit == null;
+      }
       if (!_pickedInitialTab) {
         _pickedInitialTab = true;
         final idx = next.awaitingMe.isNotEmpty
@@ -148,6 +166,16 @@ class _CrmTasksScreenState extends State<CrmTasksScreen> with SingleTickerProvid
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
             if (_error != null) CrmBanner(message: _error!),
+            if (_focusMissing && _error == null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: CrmCard(
+                  child: Text(
+                    'crm.tasks.focus_missing'.tr(),
+                    style: const TextStyle(fontSize: 13, color: CrmColors.muted),
+                  ),
+                ),
+              ),
             if (subjects.length > 1)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -177,6 +205,7 @@ class _CrmTasksScreenState extends State<CrmTasksScreen> with SingleTickerProvid
               emptyText: emptyText,
               onOpen: _open,
               onDecide: onDecide,
+              focusRowKey: _focusRowKey,
             ),
           ],
         ),
@@ -259,6 +288,9 @@ class _TaskSection extends StatefulWidget {
   final Future<void> Function(CrmTask task) onOpen;
   final Future<void> Function(CrmTask task, String decision)? onDecide;
 
+  /// Việc được chỉ tới từ liên kết: chuyển tới trang chứa việc, tô và cuộn tới.
+  final String? focusRowKey;
+
   const _TaskSection({
     required this.title,
     required this.group,
@@ -267,6 +299,7 @@ class _TaskSection extends StatefulWidget {
     required this.emptyText,
     required this.onOpen,
     this.onDecide,
+    this.focusRowKey,
   });
 
   @override
@@ -275,6 +308,36 @@ class _TaskSection extends StatefulWidget {
 
 class _TaskSectionState extends State<_TaskSection> {
   int _page = 1;
+  final GlobalKey _focusKey = GlobalKey();
+  String? _scrolledTo;
+
+  @override
+  void initState() {
+    super.initState();
+    _jumpToFocus();
+  }
+
+  @override
+  void didUpdateWidget(covariant _TaskSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _jumpToFocus();
+  }
+
+  /// Một lần cho mỗi việc được chỉ tới: chọn trang chứa việc rồi cuộn tới thẻ sau khi dựng xong.
+  void _jumpToFocus() {
+    final key = widget.focusRowKey;
+    if (key == null || _scrolledTo == key) return;
+    final index = widget.tasks.indexWhere((t) => t.rowKey == key);
+    if (index < 0) return;
+    _scrolledTo = key;
+    _page = index ~/ kCrmListPageSize + 1;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _focusKey.currentContext;
+      if (ctx != null && ctx.mounted) {
+        Scrollable.ensureVisible(ctx, alignment: 0.3, duration: const Duration(milliseconds: 300));
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -299,6 +362,8 @@ class _TaskSectionState extends State<_TaskSection> {
           else
             for (final task in shown)
               _TaskCard(
+                key: task.rowKey == widget.focusRowKey ? _focusKey : null,
+                highlighted: task.rowKey == widget.focusRowKey,
                 task: task,
                 group: widget.group,
                 showMargin: showMargin,
@@ -333,7 +398,12 @@ class _TaskCard extends StatelessWidget {
   final VoidCallback? onApprove;
   final VoidCallback? onReject;
 
+  /// Việc được chỉ tới từ liên kết thông báo: viền nổi bật.
+  final bool highlighted;
+
   const _TaskCard({
+    super.key,
+    this.highlighted = false,
     required this.task,
     required this.group,
     required this.showMargin,
@@ -350,9 +420,9 @@ class _TaskCard extends StatelessWidget {
     final mine = group == _TaskGroup.mine;
     final reasons = task.reasons;
     const lw = 116.0;
-    return CrmCard(
+    final card = CrmCard(
       onTap: onTap,
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: highlighted ? EdgeInsets.zero : const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -427,6 +497,15 @@ class _TaskCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (!highlighted) return card;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: CrmColors.primary, width: 2),
+      ),
+      child: card,
     );
   }
 }

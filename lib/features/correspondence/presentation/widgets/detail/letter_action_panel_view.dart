@@ -10,6 +10,8 @@ import 'letter_action_buttons.dart';
 import 'publish_letter_panel.dart';
 import 'revoking_letter_panel.dart';
 import 'send_to_clerk_panel.dart';
+import 'step_choice_field.dart';
+import '../../../utils/correspondence_letter_logic.dart';
 import '../dialogs/return_letter_dialog.dart';
 
 /// Bộ điều phối hiển thị ô thao tác cho bước hiện tại đồng bộ 1:1 với Savina Web LetterActionPanel
@@ -58,6 +60,31 @@ class LetterActionPanelView extends StatefulWidget {
 class _LetterActionPanelViewState extends State<LetterActionPanelView> {
   final TextEditingController _noteController = TextEditingController();
   bool _isSubmitting = false;
+  StepChoiceController? _submitChoice;
+  String? _submitChoiceKey;
+
+  /// Người duyệt bước sắp tới cho ô "chuyển bước" (submit), tạo lại khi công văn sang bước mới.
+  StepChoiceController _submitChoiceFor(LetterDetail letter) {
+    final key = _stepKeyOf(letter);
+    if (_submitChoice == null || _submitChoiceKey != key) {
+      _disposeSubmitChoice();
+      _submitChoiceKey = key;
+      _submitChoice = StepChoiceController(letterId: letter.id)..addListener(_onChoiceChanged);
+      _submitChoice!.load();
+    }
+    return _submitChoice!;
+  }
+
+  void _onChoiceChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _disposeSubmitChoice() {
+    _submitChoice
+      ?..removeListener(_onChoiceChanged)
+      ..dispose();
+    _submitChoice = null;
+  }
 
   /// Đổi khi công văn sang bước mới: buộc các panel con tạo lại state
   /// (đơn vị, hạn, ghi chú) thay vì giữ dữ liệu của bước trước.
@@ -75,6 +102,7 @@ class _LetterActionPanelViewState extends State<LetterActionPanelView> {
   @override
   void dispose() {
     _noteController.dispose();
+    _disposeSubmitChoice();
     super.dispose();
   }
 
@@ -234,6 +262,7 @@ class _LetterActionPanelViewState extends State<LetterActionPanelView> {
     final curIdx = widget.letter.flow.indexWhere((n) => n.state == 'current');
     final nextNode = curIdx >= 0 && curIdx + 1 < widget.letter.flow.length ? widget.letter.flow[curIdx + 1] : null;
     final nextName = nextNode?.label ?? widget.letter.flow.lastOrNull?.label ?? 'correspondence.panel.next_step_fallback'.tr();
+    final choice = _submitChoiceFor(widget.letter);
 
     return _buildCardContainer(
       title: widget.letter.currentStepName ?? 'correspondence.panel.clerk_check_step'.tr(),
@@ -262,6 +291,7 @@ class _LetterActionPanelViewState extends State<LetterActionPanelView> {
           ),
         ),
         const SizedBox(height: 16),
+        StepChoiceField(controller: choice, enabled: !_isSubmitting),
         LetterActionButtons(
           cancelButton: widget.letter.actions.cancel
               ? OutlinedButton.icon(
@@ -280,12 +310,15 @@ class _LetterActionPanelViewState extends State<LetterActionPanelView> {
                 )
               : null,
           primaryButton: ElevatedButton(
-            onPressed: _isSubmitting
+            onPressed: _isSubmitting || choice.blocks
                 ? null
                 : () async {
                     setState(() => _isSubmitting = true);
                     try {
-                      await widget.onSubmit({'note': _noteController.text.trim()});
+                      await widget.onSubmit(CorrespondenceLetterLogic.withAssignee(
+                        {'note': _noteController.text.trim()},
+                        choice.assigneeOrNull,
+                      ));
                     } finally {
                       if (mounted) setState(() => _isSubmitting = false);
                     }
