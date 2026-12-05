@@ -79,4 +79,10 @@ void main() {
     expect(d.currentVersion!.versionNo, 2);
     expect(d.currentVersion!.incomplete, isFalse);
   });
+
+  test('sharedFolderIdOfLink đọc mã thư mục từ đường mở của Trợ lý', () {
+    expect(sharedFolderIdOfLink('/modules/shared#library/abc-123'), 'abc-123');
+    expect(sharedFolderIdOfLink('/modules/shared'), isNull);
+    expect(sharedFolderIdOfLink('/modules/shared#library/a%20b'), 'a b');
+  });
 }

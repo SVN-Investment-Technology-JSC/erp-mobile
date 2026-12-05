@@ -535,3 +535,14 @@ String sharedContentTypeOf(String fileName, [String? declared]) {
 
 /// Một tệp tối đa 200 MB (web `SHARED_DOCUMENT_MAX_BYTES`).
 const int sharedDocumentMaxBytes = 200 * 1024 * 1024;
+
+/// Mã thư mục trong liên kết `/modules/shared#library/<id>` (đường mở của Trợ lý); không có thì null.
+String? sharedFolderIdOfLink(String link) {
+  final m = RegExp(r'#library/([^/?#]+)').firstMatch(link);
+  if (m == null) return null;
+  try {
+    return Uri.decodeComponent(m.group(1)!);
+  } catch (_) {
+    return m.group(1);
+  }
+}

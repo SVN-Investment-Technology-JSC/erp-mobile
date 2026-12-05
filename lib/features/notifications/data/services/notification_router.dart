@@ -39,6 +39,8 @@ import '../../../crm/presentation/crm_routes.dart';
 import '../../../correspondence/presentation/screens/correspondence_letter_detail_screen.dart';
 import '../../../correspondence/presentation/screens/correspondence_overview_screen.dart';
 import '../../../finance/presentation/finance_routes.dart';
+import '../../../shared_docs/presentation/shared_documents_screen.dart';
+import '../../../shared_docs/domain/shared_models.dart' show sharedFolderIdOfLink;
 import '../../../finance/presentation/widgets/common/finance_page_guard.dart';
 import '../../../finance/presentation/utils/finance_format.dart';
 import '../../../finance/presentation/utils/finance_scope.dart';
@@ -223,6 +225,13 @@ class NotificationRouter {
     // Mạng xã hội (web `/modules/social/...`): bài viết, nhóm, bài chờ duyệt.
     if (webLink.contains('/modules/social') || module == 'social' || rawDeepLink.contains('/modules/social')) {
       _openSocial(nav, webLink.contains('/modules/social') ? webLink : rawDeepLink);
+      return;
+    }
+
+    // Tài liệu công ty (web `/modules/shared#library/<folderId>`, đường mở của Trợ lý): mở thư mục đó.
+    if (webLink.contains('/modules/shared') || module == 'shared' || rawDeepLink.contains('/modules/shared')) {
+      final link = webLink.contains('/modules/shared') ? webLink : rawDeepLink;
+      nav.push(MaterialPageRoute(builder: (_) => SharedDocumentsScreen(initialFolderId: sharedFolderIdOfLink(link))));
       return;
     }
 
