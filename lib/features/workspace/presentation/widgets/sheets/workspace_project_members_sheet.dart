@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/project_access_extension.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../data/services/workspace_service.dart';
+import '../../../data/datasources/workspace_project_roles_api.dart';
 import '../../../../../core/utils/user_resolver.dart';
 
 void showWorkspaceProjectMembersSheet(
@@ -63,11 +64,19 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
   final TextEditingController _searchCtrl = TextEditingController();
   String _addSearchQuery = '';
 
+  /// Vai trò dự án do tenant định nghĩa (web `useProjectRoles`); rỗng thì dùng 4 vai mặc định.
+  List<ProjectRoleDefinition> _roles = const [];
+
+  bool _hasRole(String key) => _roles.any((r) => r.key == key);
+
   @override
   void initState() {
     super.initState();
     _initMembersList();
     _loadDirectory();
+    WorkspaceProjectRolesApi().list().then((roles) {
+      if (mounted) setState(() => _roles = roles);
+    });
   }
 
   @override
@@ -183,9 +192,10 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
         }
       }
 
-      String apiRole = m.role.toLowerCase();
-      if (apiRole == 'technician') apiRole = 'member';
-      if (apiRole == 'pm') apiRole = 'manager';
+      // Vai tuỳ tenant giữ nguyên khoá; chỉ đổi khoá cũ `technician`/`pm` khi tenant không có vai đó.
+      String apiRole = _hasRole(m.role) ? m.role : m.role.toLowerCase();
+      if (apiRole == 'technician' && !_hasRole('technician')) apiRole = 'member';
+      if (apiRole == 'pm' && !_hasRole('pm')) apiRole = 'manager';
       if (apiRole == 'owner') {
         ownerUserId = validUserId;
       }
@@ -304,6 +314,10 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
   }
 
   String _getRoleLabel(String role) {
+    if (_hasRole(role)) return WorkspaceProjectRolesApi.labelOf(role, _roles);
+    if (_roles.isNotEmpty && !const ['pm', 'technician'].contains(role.toLowerCase())) {
+      return WorkspaceProjectRolesApi.labelOf(role.toLowerCase(), _roles);
+    }
     switch (role.toLowerCase()) {
       case 'owner':
         return 'Chủ nhiệm';
@@ -645,7 +659,13 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
             // Dropdown matching Web: [ 🔍 Role ▾ ]
             PopupMenuButton<String>(
               onSelected: (newRole) => _onUpdateRole(member, newRole),
-              itemBuilder: (ctx) => [
+              itemBuilder: (ctx) => _roles.isNotEmpty
+                  ? [
+                      for (final r in _roles)
+                        if (r.key != 'owner' || _canTransferOwner || isOwner)
+                          _buildRoleMenuItem(r.key, r.name.isNotEmpty ? r.name : r.key, member.role == r.key),
+                    ]
+                  : [
                 if (_canTransferOwner || isOwner)
                   _buildRoleMenuItem('owner', 'Chủ nhiệm', isOwner),
                 _buildRoleMenuItem('manager', 'Quản lý', member.role.toLowerCase() == 'manager' || member.role.toLowerCase() == 'pm'),

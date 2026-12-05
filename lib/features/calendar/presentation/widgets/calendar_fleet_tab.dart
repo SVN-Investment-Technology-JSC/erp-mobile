@@ -10,12 +10,16 @@ class CalendarFleetTab extends StatefulWidget {
   final bool canDispatch;
   final VoidCallback? onChanged;
 
+  /// Lịch điều xe cần mở ngay sau lần tải đầu (liên kết thông báo `?dispatch=<id>`).
+  final String? focusDispatchId;
+
   const CalendarFleetTab({
     super.key,
     required this.service,
     required this.focusedMonth,
     required this.canDispatch,
     this.onChanged,
+    this.focusDispatchId,
   });
 
   @override
@@ -30,10 +34,126 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
   bool _loading = true;
   String? _error;
 
+  /// Đã xử lý liên kết mở lịch điều xe chưa (chỉ một lần cho mỗi lần mở màn).
+  bool _focusHandled = false;
+
+  /// Lịch đang được tô sáng (mở từ thông báo).
+  String? _highlightId;
+
   @override
   void initState() {
     super.initState();
-    _load();
+    _load().then((_) => _openFocusedDispatch());
+  }
+
+  /// Web `calendar-screen.tsx`: tìm lịch điều xe trong tháng quanh `at`, mở hộp thoại của nó; không thấy thì báo một dòng.
+  void _openFocusedDispatch() {
+    final id = widget.focusDispatchId;
+    if (_focusHandled || id == null || id.isEmpty || !mounted || _error != null) return;
+    _focusHandled = true;
+    CalendarFleetDispatch? found;
+    for (final d in _dispatches) {
+      if (d.id == id) found = d;
+    }
+    if (found == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Lịch điều xe này không còn (đã huỷ hoặc đã đổi).'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    setState(() => _highlightId = found!.id);
+    _showDispatchDetail(found);
+  }
+
+  Future<void> _showDispatchDetail(CalendarFleetDispatch d) async {
+    final dFmt = DateFormat('dd/MM/yyyy HH:mm');
+    Widget line(String label, String value) => value.isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 96,
+                  child: Text(label, style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                ),
+                Expanded(
+                  child: Text(value, style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A))),
+                ),
+              ],
+            ),
+          );
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.directions_car_rounded, color: Color(0xFF0284C7)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      d.vehiclePlateNo.isNotEmpty ? '${d.vehicleName} · ${d.vehiclePlateNo}' : d.vehicleName,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                    ),
+                  ),
+                  if (d.isCancelled)
+                    const Text(
+                      'Đã huỷ',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFB91C1C)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              line('Thời gian', '${dFmt.format(d.startAt)} → ${dFmt.format(d.endAt)}'),
+              line('Tài xế', d.driverName ?? ''),
+              line('Nơi đến', d.destination),
+              line('Mục đích', d.purpose),
+              line('Người đi cùng', d.passengers),
+              line('Người dùng xe', d.requesterName ?? ''),
+              line('Ghi chú', d.note),
+              if (widget.canDispatch && !d.isCancelled) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.pop(ctx, 'cancel'),
+                        icon: const Icon(Icons.cancel_outlined, size: 18, color: Color(0xFFDC2626)),
+                        label: const Text('Huỷ lịch', style: TextStyle(color: Color(0xFFDC2626))),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => Navigator.pop(ctx, 'edit'),
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        label: const Text('Sửa'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'edit') await _openDispatchForm(editing: d);
+    if (action == 'cancel') await _confirmCancel(d);
   }
 
   @override
@@ -242,13 +362,19 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                             itemBuilder: (_, i) {
                               final d = _dispatches[i];
                               final cancelled = d.isCancelled;
-                              return Container(
+                              final highlighted = d.id == _highlightId;
+                              return GestureDetector(
+                                onTap: () => _showDispatchDetail(d),
+                                child: Container(
                                 padding: const EdgeInsets.all(14),
                                 decoration: BoxDecoration(
                                   color: cancelled ? const Color(0xFFF8FAFC) : Colors.white,
                                   borderRadius: BorderRadius.circular(14),
                                   border: Border.all(
-                                    color: cancelled ? const Color(0xFFE2E8F0) : const Color(0xFFBAE6FD),
+                                    color: highlighted
+                                        ? const Color(0xFF2563EB)
+                                        : (cancelled ? const Color(0xFFE2E8F0) : const Color(0xFFBAE6FD)),
+                                    width: highlighted ? 2 : 1,
                                   ),
                                 ),
                                 child: Column(
@@ -318,6 +444,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                                         child: Text('Mục đích: ${d.purpose}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                                       ),
                                   ],
+                                ),
                                 ),
                               );
                             },
