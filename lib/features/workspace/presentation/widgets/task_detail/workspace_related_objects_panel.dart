@@ -8,6 +8,7 @@ import '../../../../notifications/data/services/notification_router.dart';
 import '../../../data/datasources/workspace_related_objects_api.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../domain/models/related_object_models.dart';
+import 'related_object_create_sheet.dart';
 
 const Color _ink = Color(0xFF0F172A);
 const Color _muted = Color(0xFF64748B);
@@ -428,6 +429,9 @@ class _AddRelatedSheetState extends State<_AddRelatedSheet> {
   bool _searching = false;
   String? _searchError;
   final Map<String, RelatedObjectCandidate> _picked = {};
+
+  /// Hồ sơ vừa tạo nhanh ở module gốc trong hộp này: hiện đầu danh sách, đã tick sẵn để gắn cùng lượt.
+  final List<RelatedObjectCandidate> _created = [];
   bool _saving = false;
   String? _error;
   int _searchSeq = 0;
@@ -459,6 +463,30 @@ class _AddRelatedSheetState extends State<_AddRelatedSheet> {
       _results = res.data ?? const [];
       _searchError = res.ok ? null : (res.error ?? 'Không tìm được hồ sơ.');
     });
+  }
+
+  RelatedObjectKind? get _currentKind => widget.kinds.where((k) => k.key == _kind).firstOrNull;
+
+  /// Web `RelatedObjectCreateDialog`: tạo hồ sơ ở module gốc, rồi coi như đã chọn để gắn (hồ sơ chưa gắn vào đâu).
+  Future<void> _createNew() async {
+    final kind = _currentKind;
+    if (kind == null) return;
+    final created = await showRelatedObjectCreateSheet(context, api: widget.api, kind: kind);
+    if (created == null || !mounted) return;
+    final candidate = RelatedObjectCandidate(
+      kind: created.kind.isNotEmpty ? created.kind : kind.key,
+      id: created.id,
+      code: created.code,
+      label: created.label,
+      status: created.status,
+    );
+    setState(() {
+      _created.removeWhere((c) => c.id == candidate.id && c.kind == candidate.kind);
+      _created.insert(0, candidate);
+      _picked['${candidate.kind}|${candidate.id}'] = candidate;
+      _error = null;
+    });
+    AppToast.show(context, 'Đã tạo ${RelatedObjectLogic.displayLabel(created.code, created.label)}.');
   }
 
   Future<void> _save() async {
@@ -541,6 +569,18 @@ class _AddRelatedSheetState extends State<_AddRelatedSheet> {
                         },
                 ),
               ),
+              if (_currentKind?.create == true)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: _saving ? null : _createNew,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text('Tạo mới ${_currentKind!.label.toLowerCase()}'),
+                    ),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
                 child: TextField(
@@ -578,7 +618,10 @@ class _AddRelatedSheetState extends State<_AddRelatedSheet> {
                         padding: EdgeInsets.all(16),
                         child: Text('Không có hồ sơ phù hợp.', style: TextStyle(color: _muted, fontSize: 13)),
                       ),
-                    for (final c in _results)
+                    for (final c in [
+                      ..._created.where((c) => c.kind == _kind && !_results.any((r) => r.id == c.id)),
+                      ..._results,
+                    ])
                       Builder(builder: (_) {
                         final key = '${c.kind.isNotEmpty ? c.kind : _kind}|${c.id}';
                         final linked = widget.existing.contains(key);

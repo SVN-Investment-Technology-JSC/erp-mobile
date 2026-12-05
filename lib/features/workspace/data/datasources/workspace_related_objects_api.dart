@@ -1,3 +1,6 @@
+import 'package:dio/dio.dart';
+
+import '../../domain/models/related_object_create_models.dart';
 import '../../domain/models/related_object_models.dart';
 import 'workspace_api_base.dart';
 
@@ -48,11 +51,14 @@ class WorkspaceRelatedObjectsApi extends WorkspaceApiBase {
         parse: RelatedObjectList.fromJson,
       );
 
-  /// Tìm hồ sơ của một loại; `q` rỗng thì module gốc trả các hồ sơ gần đây.
-  Future<WorkspaceApiResult<List<RelatedObjectCandidate>>> search(String kind, String q) => send(
+  /// Tìm hồ sơ của một loại; `q` rỗng thì module gốc trả các hồ sơ gần đây. [filters] gửi kèm dạng `f.<tham số>`
+  /// (ô tham chiếu của form tạo nhanh, ví dụ báo giá theo khách đang chọn).
+  Future<WorkspaceApiResult<List<RelatedObjectCandidate>>> search(String kind, String q,
+          {Map<String, String> filters = const {}}) =>
+      send(
         'GET',
         '$_root/related-objects/search',
-        query: {'kind': kind, 'q': q.trim()},
+        query: {'kind': kind, 'q': q.trim(), for (final e in filters.entries) 'f.${e.key}': e.value},
         parse: (data) => WorkspaceApiBase.itemsOf(data).map(RelatedObjectCandidate.fromJson).toList(),
       );
 
@@ -76,4 +82,66 @@ class WorkspaceRelatedObjectsApi extends WorkspaceApiBase {
         '$_root/related-objects/${Uri.encodeComponent(id)}',
         parse: (_) {},
       );
+
+  /// GET /related-objects/create-form?kind= — form tạo nhanh do module gốc mô tả (loại có `create`).
+  Future<WorkspaceApiResult<RelatedCreateForm>> createForm(String kind) => send(
+        'GET',
+        '$_root/related-objects/create-form',
+        query: {'kind': kind},
+        parse: RelatedCreateForm.fromJson,
+      );
+
+  /// GET /related-objects/create-preview?kind=&field=&value= — bản xem trước theo giá trị một ô có `preview`.
+  Future<WorkspaceApiResult<RelatedCreatePreview>> createPreview(String kind, String field, String value) => send(
+        'GET',
+        '$_root/related-objects/create-preview',
+        query: {'kind': kind, 'field': field, 'value': value},
+        parse: RelatedCreatePreview.fromJson,
+      );
+
+  /// POST /related-objects/create?kind= — tạo hồ sơ ở module gốc dưới phiên người dùng; hồ sơ chưa gắn vào đâu.
+  /// Module gốc cần xác nhận (409 `LINKABLE_CONFIRM_REQUIRED`) thì trả [RelatedCreateOutcome.confirm] kèm cảnh báo.
+  Future<RelatedCreateOutcome> createRecord(String kind, Map<String, dynamic> body) async {
+    try {
+      final res = await dio.post<dynamic>(
+        '$_root/related-objects/create',
+        queryParameters: {'kind': kind},
+        data: body,
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      final code = res.statusCode ?? 0;
+      final data = res.data;
+      if (code >= 200 && code < 300) {
+        final map = data is Map ? (data['data'] is Map ? data['data'] as Map : data) : const {};
+        return RelatedCreateOutcome(
+          created: RelatedObjectCandidate(
+            kind: map['kind']?.toString() ?? kind,
+            id: map['id']?.toString() ?? '',
+            code: (map['code']?.toString() ?? '').isEmpty ? null : map['code'].toString(),
+            label: map['label']?.toString() ?? '',
+            status: (map['status']?.toString() ?? '').isEmpty ? null : map['status'].toString(),
+          ),
+        );
+      }
+      final confirm = RelatedCreateLogic.confirmationOf(data);
+      if (confirm != null) {
+        return RelatedCreateOutcome(confirmMessage: confirm.message, warnings: confirm.warnings, error: confirm.message);
+      }
+      return RelatedCreateOutcome(error: WorkspaceApiBase.messageOf(data) ?? 'Không tạo được hồ sơ.');
+    } on DioException catch (e) {
+      return RelatedCreateOutcome(error: WorkspaceApiBase.messageOf(e.response?.data) ?? 'Không tạo được hồ sơ.');
+    } catch (_) {
+      return const RelatedCreateOutcome(error: 'Không tạo được hồ sơ.');
+    }
+  }
+}
+
+/// Kết quả tạo nhanh: hồ sơ vừa tạo, hoặc lỗi; [confirmMessage] khác null nghĩa là cần người dùng xác nhận rồi gửi lại.
+class RelatedCreateOutcome {
+  final RelatedObjectCandidate? created;
+  final String? error;
+  final String? confirmMessage;
+  final List<String> warnings;
+
+  const RelatedCreateOutcome({this.created, this.error, this.confirmMessage, this.warnings = const []});
 }
