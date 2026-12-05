@@ -177,6 +177,9 @@ class NotificationTarget {
 class NotificationTargetResolver {
   NotificationTargetResolver._();
 
+  /// Đoạn sau `#stock/` là tab con của Kho hàng, không phải id mặt hàng (web `STOCK_HASH_RESERVED`).
+  static const _stockHashReserved = {'goods', 'warehouse', 'serials', 'movements', 'history', 'stocktakes', 'reorder'};
+
   /// Web `notificationDeepLink` (contracts/realtime): đổi deepLink gốc của server sang đường dẫn màn hình web.
   /// Trả null khi link không hợp lệ hoặc không thuộc màn nào.
   static String? resolveWebLink(String value) {
@@ -768,8 +771,11 @@ class NotificationTargetResolver {
         return const NotificationTarget(NotificationTargetKind.inventoryTransactions);
       case 'stock':
         final sub = decoded(1);
-        if (sub == 'stocktakes') return const NotificationTarget(NotificationTargetKind.inventoryStock, view: 'stocktakes');
-        // `#stock/scan/<mã>` và các trang con khác của Tồn kho: mở Tồn kho; `#stock/<materialId>` (tồn kho thấp) mở vật tư.
+        // Tab con của Kho hàng (web `STOCK_HASH_RESERVED`): mở Tồn kho đúng tab con; `#stock/<materialId>` (tồn kho thấp)
+        // mở mặt hàng; `#stock/scan/<mã>`... mở Tồn kho.
+        if (sub != null && _stockHashReserved.contains(sub)) {
+          return NotificationTarget(NotificationTargetKind.inventoryStock, view: sub);
+        }
         if (sub != null && parts.length == 2) return NotificationTarget(NotificationTargetKind.inventoryStock, id: sub);
         return const NotificationTarget(NotificationTargetKind.inventoryStock);
       case 'items':

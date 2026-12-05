@@ -160,6 +160,12 @@ void main() {
       expect(t.view, 'stocktakes');
       expect(t.id, isNull);
     });
+    test('#stock/<tab con> không bị hiểu là id mặt hàng', () {
+      final t = resolve({'module': 'inventory', 'webLink': '/modules/inventory#stock/goods'});
+      expect(t.kind, NotificationTargetKind.inventoryStock);
+      expect(t.id, isNull);
+      expect(t.view, 'goods');
+    });
     test('inventory.return-request.created → Yêu cầu xuất', () {
       final t = resolve(push(
           module: 'inventory',

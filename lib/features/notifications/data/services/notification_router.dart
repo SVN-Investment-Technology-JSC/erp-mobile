@@ -29,10 +29,9 @@ import '../../../requests/presentation/screens/my_requests_screen.dart';
 import '../../presentation/screens/notification_center_screen.dart';
 import '../../../procedure/presentation/screens/procedure_screen.dart';
 import '../../../home/presentation/screens/enterprise_applications_screen.dart';
-import '../../../procedure/presentation/widgets/dialogs/procedure_modals.dart';
 import '../../../social/presentation/widgets/components/social_feed_view.dart';
 import '../../../social/presentation/screens/social_post_screen.dart';
-import '../../../../core/services/module_business_service.dart';
+import '../../../social/presentation/screens/social_pending_screen.dart';
 import '../../../profile_income/presentation/screens/profile_income_screen.dart';
 import '../../../workspace/presentation/screens/workspace_screen.dart';
 import '../../../calendar/presentation/screens/calendar_screen.dart';
@@ -170,8 +169,8 @@ class NotificationRouter {
         // TODO(modules): `view == 'reports'` + `reportId` — màn nhóm chưa có thẻ báo cáo; mở bảng tin của nhóm.
         push(socialFeed(SocialFeedView(initialGroupId: target.id)));
       case NotificationTargetKind.socialPending:
-        // TODO(modules): `tab` (`reports`/`rejected`) và `reportId` — mục Chờ duyệt chưa có thẻ; mở mục Chờ duyệt.
-        push(socialFeed(const SocialFeedView(initialSection: 'pending')));
+        // `?tab=reports&report=<id>` tô báo cáo, `?tab=rejected` thẻ Bị từ chối (web PendingView).
+        push(SocialPendingScreen(initialTab: target.view, reportId: target.reportId));
       case NotificationTargetKind.socialFeed:
         push(socialFeed(const SocialFeedView()));
       case NotificationTargetKind.calendarEvent:
@@ -185,13 +184,14 @@ class NotificationRouter {
       case NotificationTargetKind.financeDashboard:
         await FinanceRoutes.openPage(context, FinancePage.dashboard);
       case NotificationTargetKind.crm:
-        // `#tasks/<id>` (duyệt điều chỉnh công nợ) mở trang Việc cần xử lý; TODO(modules): tô/cuộn tới việc `<id>`.
+        // `#tasks/<id>` (duyệt điều chỉnh công nợ): `CrmRoutes.openLink` mở Việc cần xử lý, tô/cuộn tới việc.
         final link = target.link;
         if (link == null || !await CrmRoutes.openLink(context, link)) {
           if (context.mounted) await CrmRoutes.open(context, kCrmDefaultView);
         }
       case NotificationTargetKind.procedure:
-        await _openProcedure(nav, target.id);
+        // Màn Quy trình tự mở hồ sơ và làm mới danh sách sau khi xử lý. `?adjustFrom=` (lập hồ sơ điều chỉnh): mở hồ sơ gốc.
+        push(ProcedureScreen(initialTab: 1, initialInstanceId: target.id));
       case NotificationTargetKind.hrmSecondment:
         push(HrmHubScreen(initialView: 'secondments', initialSecondmentId: target.id));
       case NotificationTargetKind.hrmApproval:
@@ -218,15 +218,17 @@ class NotificationRouter {
       case NotificationTargetKind.attendance:
         push(const AttendanceScreen());
       case NotificationTargetKind.maintenance:
-        // TODO(modules): màn Bảo trì chưa nhận id phiếu (`target.id`); mở đúng mục.
-        push(MaintenanceScreen(view: target.view ?? 'dashboard'));
+        push(MaintenanceScreen(
+          view: target.view ?? 'dashboard',
+          initialHistoryId: target.view == 'history' ? target.id : null,
+        ));
       case NotificationTargetKind.inventoryMovements:
         push(InventoryItemsScreen(initialTabIndex: 2, initialMovementView: target.view, initialDocumentKey: target.id));
       case NotificationTargetKind.inventoryTransactions:
         push(const InventoryItemsScreen(initialTabIndex: 3));
       case NotificationTargetKind.inventoryStock:
-        // TODO(modules): tồn kho thấp `#stock/<materialId>` — Tồn kho chưa nhận id vật tư (`target.id`); mở Tồn kho.
-        push(const InventoryItemsScreen());
+        // Tồn kho thấp `#stock/<materialId>`: mở Kho hàng và chi tiết mặt hàng.
+        push(InventoryItemsScreen(initialMaterialId: target.id));
       case NotificationTargetKind.inventoryAssets:
         push(InventoryAssetsScreen(initialTab: target.tabIndex ?? 1));
       case NotificationTargetKind.inventoryReports:
@@ -282,21 +284,6 @@ class NotificationRouter {
     nav.push(MaterialPageRoute(
       builder: (_) => WorkspaceScreen(initialTab: 2, initialProjectId: projectId, initialMessageId: mentionId),
     ));
-  }
-
-  /// Quy trình: mở danh sách hồ sơ rồi mở luôn chi tiết hồ sơ (web mở hồ sơ).
-  static Future<void> _openProcedure(NavigatorState nav, String? id) async {
-    nav.push(MaterialPageRoute(builder: (_) => const ProcedureScreen(initialTab: 1)));
-    if (id == null || id.isEmpty) return;
-    final service = ModuleBusinessService();
-    final instance = await service.getProcedureInstance(id);
-    final context = nav.context;
-    if (!context.mounted) return;
-    if (instance == null) {
-      AppToast.error(context, 'procedure.notification.open_failed'.tr());
-      return;
-    }
-    showProcedureDetailSheet(context: context, initialItem: instance, service: service, onDataChanged: () {});
   }
 
   /// Liên kết từ hồ sơ quy trình (web open-link-screen): `/modules/finance/open/<linkId>` → tra phiếu rồi mở chi tiết.
