@@ -76,8 +76,30 @@ class CorrespondenceLetterLogic {
     };
   }
 
-  /// Thân `PATCH /letters/:id` như `EditLetterDialog` của web: công văn đến sửa thông tin vào sổ,
-  /// công văn đi sửa trích yếu, nơi nhận, hạn và danh nghĩa gửi.
+  /// Phân loại sơ bộ khi tiếp nhận (web `intakeCheckPayload`): ô trống là xoá giá trị khi sửa.
+  /// Dấu niêm phong chỉ có nghĩa với văn bản mật.
+  static Map<String, dynamic> intakeCheckPayload({
+    required String envelopeStatus,
+    required bool sealed,
+    required bool restricted,
+    required String pageCount,
+    required String copyCount,
+    required String addressedTo,
+    required String addressedUserId,
+  }) {
+    int? count(String text) => text.trim().isEmpty ? null : int.tryParse(text.trim());
+    return {
+      'envelopeStatus': envelopeStatus,
+      'sealed': restricted ? sealed : false,
+      'pageCount': count(pageCount),
+      'copyCount': count(copyCount),
+      'addressedTo': addressedTo.trim().isEmpty ? null : addressedTo.trim(),
+      'addressedUserId': addressedUserId.isEmpty ? null : addressedUserId,
+    };
+  }
+
+  /// Thân `PATCH /letters/:id` như `EditLetterDialog` của web: công văn đến sửa thông tin vào sổ
+  /// (kèm phân loại sơ bộ [intake]), công văn đi sửa trích yếu, nơi nhận, hạn và danh nghĩa gửi.
   static Map<String, dynamic> editPayload({
     required bool incoming,
     required String subject,
@@ -88,6 +110,7 @@ class CorrespondenceLetterLogic {
     String receivedOn = '',
     String recipient = '',
     String sentAs = 'unit',
+    Map<String, dynamic>? intake,
   }) {
     if (incoming) {
       return {
@@ -97,6 +120,7 @@ class CorrespondenceLetterLogic {
         'subject': subject.trim(),
         'receivedOn': receivedOn,
         'dueOn': dueOn,
+        ...?intake,
       };
     }
     return {

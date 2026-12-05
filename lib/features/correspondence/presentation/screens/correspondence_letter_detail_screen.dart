@@ -53,6 +53,8 @@ class _CorrespondenceLetterDetailScreenState
   LetterDetail? _letter;
   CorrespondenceDirectory _directory = const CorrespondenceDirectory();
   CorrespondenceConfig _config = const CorrespondenceConfig();
+  /// Được thêm nhanh danh mục bằng nút "+" (người cấu hình, văn thư); API kiểm lại quyền.
+  bool _canQuickAdd = false;
   late final String _today;
 
   @override
@@ -94,6 +96,7 @@ class _CorrespondenceLetterDetailScreenState
         _config = results[2] as CorrespondenceConfig;
         _isLoading = false;
       });
+      _loadQuickAddPermission();
     } catch (_) {
       if (!mounted) return;
       if (silent) {
@@ -110,6 +113,17 @@ class _CorrespondenceLetterDetailScreenState
         _isLoading = false;
       });
     }
+  }
+
+  /// Quyền thêm nhanh danh mục: không chặn việc mở công văn nếu đọc trạng thái lỗi.
+  Future<void> _loadQuickAddPermission() async {
+    if (_canQuickAdd) return;
+    try {
+      final status = await _repository.getStatus();
+      if (!mounted) return;
+      final allowed = status.canConfigure || status.canRegister || status.isTenantAdmin;
+      if (allowed != _canQuickAdd) setState(() => _canQuickAdd = allowed);
+    } catch (_) {}
   }
 
   Future<void> _handleDispatch(Map<String, dynamic> body) async {
@@ -545,7 +559,7 @@ class _CorrespondenceLetterDetailScreenState
   Future<void> _handleEdit() async {
     final letter = _letter;
     if (letter == null) return;
-    final updated = await EditLetterDialog.show(context, letter);
+    final updated = await EditLetterDialog.show(context, letter, directory: _directory);
     if (updated == null || !mounted) return;
     setState(() => _letter = updated);
     ScaffoldMessenger.of(context).showSnackBar(
@@ -757,6 +771,8 @@ class _CorrespondenceLetterDetailScreenState
           onDecideRevoke: _handleDecideRevoke,
           onWithdrawRevoke: _handleWithdrawRevoke,
           onRemoveLetter: _handleRemoveLetter,
+          canQuickAdd: _canQuickAdd,
+          onCatalogAdded: (item) => setState(() => _config = _config.withCatalogItem(item)),
         ),
         const SizedBox(height: 14),
 

@@ -536,7 +536,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                             value: _selectedProject,
                             items: _relatedProjects,
                             hintText: 'procedure.create.project_placeholder'.tr(),
-                            itemLabel: (p) => p.displayName,
+                            itemLabel: (p) => p.statusLabel == null ? p.displayName : '${p.displayName} (${p.statusLabel})',
                             onChanged: _onProjectChanged,
                           ),
                     const SizedBox(height: 14),

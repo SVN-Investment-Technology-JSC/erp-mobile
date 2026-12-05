@@ -9,6 +9,10 @@ import '../widgets/components/procedure_flow_diagram_card.dart';
 import '../widgets/components/procedure_instances_view.dart';
 import '../widgets/dialogs/procedure_modals.dart';
 import '../services/procedure_runtime_api.dart';
+import '../services/procedure_extras_api.dart';
+import '../../utils/procedure_wbs_logic.dart';
+import '../../../finance/presentation/utils/finance_csv_exporter.dart';
+import 'procedure_settings_screen.dart';
 import '../../../../shared/widgets/app_create_fab.dart';
 import '../../../../core/i18n/app_i18n.dart';
 
@@ -41,6 +45,9 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
   final ModuleBusinessService _service = ModuleBusinessService();
   List<ProcedureInstance> _instances = [];
   List<ProcedureDefinition> _definitions = [];
+  /// Quyền của người dùng trong module (`permissions` của `GET /workspace`).
+  Map<String, dynamic> _permissions = const {};
+  bool _isExporting = false;
   String? _selectedDefinitionId;
   bool _isLoading = true;
   late String _selectedStatusFilter;
@@ -121,9 +128,69 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
         setState(() {
           _instances = ws.instances;
           _definitions = ws.definitions;
+          _permissions = ws.permissions;
         });
       }
     } catch (_) {}
+  }
+
+  /// Xuất danh sách hồ sơ đang hiển thị (web `exportExcel`): máy chủ lọc theo quyền xuất, tệp chia sẻ qua hệ thống.
+  Future<void> _exportVisible() async {
+    final ids = _filteredList.map((e) => e.id).toList();
+    if (ids.isEmpty || _isExporting) return;
+    setState(() => _isExporting = true);
+    final res = await ProcedureExtrasApi.exportInstances(_service.dio, ids);
+    if (!mounted) return;
+    if (res.error != null) {
+      setState(() => _isExporting = false);
+      _showSnack(res.error!, isError: true);
+      return;
+    }
+    if (res.rows.isEmpty) {
+      setState(() => _isExporting = false);
+      _showSnack('procedure.export.empty'.tr());
+      return;
+    }
+    try {
+      final table = ProcedureWbsLogic.exportTable(res.rows, _exportStatusLabel, _exportDate);
+      final now = DateTime.now();
+      final stamp = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      await FinanceCsvExporter.share('Workspace_Ho_So_$stamp', table);
+    } catch (_) {
+      if (mounted) _showSnack('procedure.export.failed'.tr(), isError: true);
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
+
+  static String _exportStatusLabel(String status) {
+    switch (status) {
+      case 'running':
+        return 'procedure.status.running'.tr();
+      case 'completed':
+        return 'procedure.status.completed'.tr();
+      case 'rejected':
+        return 'procedure.status.rejected'.tr();
+      case 'cancelled':
+        return 'procedure.status.cancelled'.tr();
+      case 'reversed':
+        return 'procedure.status.reversed'.tr();
+      default:
+        return status;
+    }
+  }
+
+  static String _exportDate(String iso) {
+    final d = DateTime.tryParse(iso)?.toLocal();
+    if (d == null) return iso;
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
+  }
+
+  Future<void> _openSettings() async {
+    final used = _definitions.map((d) => d.category).whereType<String>().where((c) => c.isNotEmpty).toSet();
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProcedureSettingsScreen(service: _service, usedGroupCodes: used)));
+    if (mounted) _loadData();
   }
 
   void _showSnack(String msg, {bool isError = false}) {
@@ -208,6 +275,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
       setState(() {
         _instances = cached.instances;
         _definitions = cached.definitions;
+        _permissions = cached.permissions;
         final validDefs = _definitions.where((d) => d.steps.isNotEmpty).toList();
         if (_selectedDefinitionId == null || !validDefs.any((d) => d.id == _selectedDefinitionId)) {
           _selectedDefinitionId = validDefs.isNotEmpty ? validDefs.first.id : null;
@@ -235,6 +303,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
         setState(() {
           _instances = ws.instances;
           _definitions = ws.definitions;
+          _permissions = ws.permissions;
           _historyCounts = hist.counts;
           if (_historyStatusParam != null) {
             _historyData = hist;
@@ -381,6 +450,20 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
           ],
         ),
         actions: [
+          if (_activeTab == 1 && _permissions['canExportInstances'] == true)
+            IconButton(
+              icon: _isExporting
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Icon(Icons.file_download_outlined),
+              tooltip: 'procedure.export.tooltip'.tr(),
+              onPressed: _isExporting || _filteredList.isEmpty ? null : _exportVisible,
+            ),
+          if (_permissions['canManageDefinitions'] == true)
+            IconButton(
+              icon: const Icon(Icons.settings_outlined),
+              tooltip: 'procedure.settings.title'.tr(),
+              onPressed: _openSettings,
+            ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'common.refresh'.tr(),

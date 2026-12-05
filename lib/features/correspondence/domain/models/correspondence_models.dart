@@ -18,6 +18,8 @@ class CorrespondenceStatus {
   final bool canArchive;
   final bool canReadReports;
   final bool canConfigure;
+  /// Được quản lý ủy quyền duyệt công văn (mục Cấu hình).
+  final bool canManageDelegations;
 
   const CorrespondenceStatus({
     this.tablesReady = true,
@@ -28,6 +30,7 @@ class CorrespondenceStatus {
     this.canArchive = false,
     this.canReadReports = false,
     this.canConfigure = false,
+    this.canManageDelegations = false,
   });
 
   factory CorrespondenceStatus.fromJson(Map<String, dynamic> json) {
@@ -41,6 +44,7 @@ class CorrespondenceStatus {
       canArchive: caps['canArchive'] == true,
       canReadReports: caps['canReadReports'] == true,
       canConfigure: caps['canConfigure'] == true,
+      canManageDelegations: caps['canManageDelegations'] == true,
     );
   }
 }

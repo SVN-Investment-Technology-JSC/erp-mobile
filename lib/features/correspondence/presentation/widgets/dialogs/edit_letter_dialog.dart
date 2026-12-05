@@ -12,14 +12,16 @@ import '../../utils/correspondence_error.dart';
 /// Trả về công văn sau khi lưu, hoặc null khi đóng.
 class EditLetterDialog extends StatefulWidget {
   final LetterDetail letter;
+  /// Người trong tenant, để chọn người nhận đích danh (công văn đến).
+  final CorrespondenceDirectory? directory;
   final ICorrespondenceRepository? repository;
 
-  const EditLetterDialog({super.key, required this.letter, this.repository});
+  const EditLetterDialog({super.key, required this.letter, this.directory, this.repository});
 
-  static Future<LetterDetail?> show(BuildContext context, LetterDetail letter) {
+  static Future<LetterDetail?> show(BuildContext context, LetterDetail letter, {CorrespondenceDirectory? directory}) {
     return showDialog<LetterDetail>(
       context: context,
-      builder: (_) => EditLetterDialog(letter: letter),
+      builder: (_) => EditLetterDialog(letter: letter, directory: directory),
     );
   }
 
@@ -36,6 +38,13 @@ class _EditLetterDialogState extends State<EditLetterDialog> {
   late String _receivedOn;
   late String _dueOn;
   late String _sentAs;
+  // Phân loại sơ bộ khi tiếp nhận (chỉ công văn đến)
+  late String _envelopeStatus;
+  late bool _sealed;
+  late final TextEditingController _pageCount;
+  late final TextEditingController _copyCount;
+  late final TextEditingController _addressedTo;
+  late String _addressedUserId;
   bool _busy = false;
   String? _error;
 
@@ -53,6 +62,12 @@ class _EditLetterDialogState extends State<EditLetterDialog> {
     _receivedOn = _letter.receivedOn;
     _dueOn = _letter.dueOn ?? '';
     _sentAs = _letter.sentAs == 'person' ? 'person' : 'unit';
+    _envelopeStatus = const {'intact', 'damaged', 'electronic'}.contains(_letter.envelopeStatus) ? _letter.envelopeStatus! : 'intact';
+    _sealed = _letter.sealed;
+    _pageCount = TextEditingController(text: _letter.pageCount?.toString() ?? '');
+    _copyCount = TextEditingController(text: _letter.copyCount?.toString() ?? '');
+    _addressedTo = TextEditingController(text: _letter.addressedTo ?? '');
+    _addressedUserId = _letter.addressedUserId ?? '';
   }
 
   @override
@@ -61,6 +76,9 @@ class _EditLetterDialogState extends State<EditLetterDialog> {
     _senderRef.dispose();
     _subject.dispose();
     _recipient.dispose();
+    _pageCount.dispose();
+    _copyCount.dispose();
+    _addressedTo.dispose();
     super.dispose();
   }
 
@@ -74,6 +92,17 @@ class _EditLetterDialogState extends State<EditLetterDialog> {
         receivedOn: _receivedOn,
         recipient: _recipient.text,
         sentAs: _sentAs,
+        intake: _incoming
+            ? CorrespondenceLetterLogic.intakeCheckPayload(
+                envelopeStatus: _envelopeStatus,
+                sealed: _sealed,
+                restricted: _letter.restricted,
+                pageCount: _pageCount.text,
+                copyCount: _copyCount.text,
+                addressedTo: _addressedTo.text,
+                addressedUserId: _addressedUserId,
+              )
+            : null,
       );
 
   bool get _valid {
@@ -159,6 +188,79 @@ class _EditLetterDialogState extends State<EditLetterDialog> {
     );
   }
 
+  /// Phân loại sơ bộ khi tiếp nhận (Nghị định 30): tình trạng bì, số tờ, số bản, dấu niêm phong của văn bản mật,
+  /// văn bản gửi đích danh; dùng chung cách làm với hộp thoại tiếp nhận.
+  List<Widget> _intakeCheckFields() {
+    final people = widget.directory?.people ?? const <CorrespondencePerson>[];
+    final people0 = people.any((p) => p.userId == _addressedUserId) ? _addressedUserId : null;
+    const labels = {
+      'intact': 'correspondence.detail_view.envelope_intact',
+      'damaged': 'correspondence.detail_view.envelope_damaged',
+      'electronic': 'correspondence.detail_view.envelope_electronic',
+    };
+    Widget number(TextEditingController c, String label) => Expanded(
+          child: TextField(
+            controller: c,
+            enabled: !_busy,
+            keyboardType: TextInputType.number,
+            style: const TextStyle(fontSize: 13.5),
+            decoration: InputDecoration(labelText: label, border: const OutlineInputBorder(), isDense: true),
+          ),
+        );
+    return [
+      const Divider(height: 20),
+      Text('correspondence.edit.intake_title'.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+      const SizedBox(height: 10),
+      DropdownButtonFormField<String>(
+        initialValue: _envelopeStatus,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: 'correspondence.intake_dialog.envelope_label'.tr(), border: const OutlineInputBorder(), isDense: true),
+        items: [
+          for (final e in labels.entries) DropdownMenuItem(value: e.key, child: Text(e.value.tr(), style: const TextStyle(fontSize: 13))),
+        ],
+        onChanged: _busy ? null : (v) => setState(() => _envelopeStatus = v ?? _envelopeStatus),
+      ),
+      const SizedBox(height: 12),
+      Row(
+        children: [
+          number(_pageCount, 'correspondence.intake_dialog.page_count'.tr()),
+          const SizedBox(width: 10),
+          number(_copyCount, 'correspondence.intake_dialog.copy_count'.tr()),
+        ],
+      ),
+      if (_letter.restricted)
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: _sealed,
+          onChanged: _busy ? null : (v) => setState(() => _sealed = v ?? false),
+          title: Text('correspondence.intake_dialog.sealed'.tr(), style: const TextStyle(fontSize: 12.5)),
+        ),
+      const SizedBox(height: 12),
+      _text(_addressedTo, 'correspondence.intake_dialog.addressed_to_label'.tr(), maxLength: 255),
+      DropdownButtonFormField<String>(
+        initialValue: people0,
+        isExpanded: true,
+        hint: Text('correspondence.edit.addressed_user_hint'.tr(), style: const TextStyle(fontSize: 12.5)),
+        decoration: InputDecoration(labelText: 'correspondence.intake_dialog.addressed_user_label'.tr(), border: const OutlineInputBorder(), isDense: true),
+        items: [
+          for (final p in people) DropdownMenuItem(value: p.userId, child: Text(p.name, style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis)),
+        ],
+        onChanged: _busy ? null : (v) => setState(() => _addressedUserId = v ?? ''),
+      ),
+      if (_addressedUserId.isNotEmpty)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: _busy ? null : () => setState(() => _addressedUserId = ''),
+            child: Text('correspondence.edit.addressed_user_clear'.tr(), style: const TextStyle(fontSize: 12)),
+          ),
+        ),
+      Text('correspondence.edit.addressed_user_note'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final subtitle = _incoming
@@ -182,6 +284,7 @@ class _EditLetterDialogState extends State<EditLetterDialog> {
             if (_incoming) ...[
               _date('correspondence.edit.received_on'.tr(), _receivedOn, (v) => _receivedOn = v, required: true),
               _date('correspondence.edit.due_on'.tr(), _dueOn, (v) => _dueOn = v, clearable: true),
+              ..._intakeCheckFields(),
             ] else ...[
               _text(_recipient, 'correspondence.edit.recipient'.tr(), required: true, maxLength: 255),
               _date('correspondence.edit.publish_due'.tr(), _dueOn, (v) => _dueOn = v, clearable: true),

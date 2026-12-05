@@ -1,17 +1,29 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
+import '../../../domain/repositories/i_correspondence_repository.dart';
 import 'cancel_letter_dialog.dart';
 import 'letter_action_buttons.dart';
 import 'units_picker_view.dart';
 import 'step_choice_field.dart';
+import 'catalog_picker_field.dart';
+import 'workflow_preview_view.dart';
+import '../../../utils/correspondence_flow_logic.dart';
 import '../../../utils/correspondence_letter_logic.dart';
 import '../dialogs/return_letter_dialog.dart';
 
-/// Panel "Giao phòng ban" xử lý công văn đến
+/// Panel "Phân loại và chuyển bước" của văn thư với công văn đến (web `DispatchForm`): chọn loại văn bản, độ khẩn,
+/// độ mật, quy trình; bước kế tiếp theo quy trình áp dụng quyết định có phải chọn phòng ban (cả phòng hay một người
+/// xử lý), phòng ban cố định, hay chọn người duyệt.
 class DispatchLetterPanel extends StatefulWidget {
   final LetterDetail letter;
+  final CorrespondenceConfig config;
   final CorrespondenceDirectory directory;
+  /// Được thêm nhanh danh mục bằng nút "+"; mục mới báo lên để màn hình có ngay.
+  final bool canQuickAdd;
+  final ValueChanged<CatalogItem>? onCatalogAdded;
+  /// Kho dữ liệu dùng cho người duyệt bước sắp tới; mặc định là kho thật (chỉ đổi khi kiểm thử).
+  final ICorrespondenceRepository? repository;
   final Future<void> Function(Map<String, dynamic> body) onDispatch;
   final Future<void> Function(Map<String, dynamic> body) onReturn;
   final Future<void> Function(String reason) onCancel;
@@ -19,7 +31,11 @@ class DispatchLetterPanel extends StatefulWidget {
   const DispatchLetterPanel({
     super.key,
     required this.letter,
+    required this.config,
     required this.directory,
+    this.canQuickAdd = false,
+    this.onCatalogAdded,
+    this.repository,
     required this.onDispatch,
     required this.onReturn,
     required this.onCancel,
@@ -35,51 +51,81 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
   String? _dueDate;
   bool _isSubmitting = false;
   late final StepChoiceController _choice;
+  late String _kind;
+  late String _urgency;
+  late String _confidentiality;
+  late String _workflowId;
+  CorrespondenceConfig? _configOverride;
 
-  /// Như web: chỉ chọn phòng ban khi bước kế tiếp của quy trình là "Phòng ban xử lý".
-  bool get _needsUnits => CorrespondenceLetterLogic.dispatchNeedsUnits(widget.letter);
+  CorrespondenceConfig get _config => _configOverride ?? widget.config;
+
+  /// Bước kế tiếp theo phân loại đang chọn (web `useNextStep`).
+  NextStepPlan get _plan => NextStepPlan.of(
+        widget.letter,
+        _config,
+        kind: _kind,
+        urgency: _urgency,
+        confidentiality: _confidentiality,
+        workflowId: _workflowId,
+      );
+
+  /// Chỉ chọn phòng ban khi bước kế tiếp của quy trình là "Phòng ban xử lý" chưa khoá phòng (web `needsUnits`).
+  /// Không có cấu hình quy trình (chưa tải được) thì theo thanh tiến trình như trước.
+  bool get _needsUnits {
+    if (_config.workflows.isEmpty) return CorrespondenceLetterLogic.dispatchNeedsUnits(widget.letter);
+    return _plan.needsUnits;
+  }
 
   @override
   void initState() {
     super.initState();
-    _dueDate = widget.letter.directive?.dueOn ?? widget.letter.dueOn ?? CorrespondenceDateUtils.localToday();
-    _initSelectedUnits();
-    _choice = StepChoiceController(letterId: widget.letter.id)..addListener(_onChoiceChanged);
-    _choice.load(kind: widget.letter.kind);
+    final l = widget.letter;
+    _kind = l.kind;
+    _urgency = l.urgency;
+    _confidentiality = l.confidentiality;
+    _workflowId = l.chosenWorkflowId ?? '';
+    _dueDate = l.directive?.dueOn ?? l.dueOn ?? CorrespondenceDateUtils.localToday();
+    _selectedUnits = _initialUnits();
+    _choice = StepChoiceController(letterId: l.id, repository: widget.repository)..addListener(_onChoiceChanged);
+    _choice.load(kind: _kind);
+  }
+
+  /// Phòng cố định của bước đầu (nếu không có bút phê), không thì gợi ý theo bút phê / lượt giao trước / loại văn bản.
+  List<UnitPick> _initialUnits() {
+    final l = widget.letter;
+    final plan = _plan;
+    final up = plan.upcoming;
+    if (up != null && plan.fixed && !(l.directive != null && l.directive!.units.isNotEmpty)) {
+      final fixed = CorrespondenceFlowLogic.fixedUnitPicks(up, widget.directory);
+      if (fixed.isNotEmpty) return fixed;
+    }
+    return CorrespondenceFlowLogic.suggestedUnits(
+      _config,
+      widget.directory,
+      _kind,
+      assignments: l.assignments,
+      directive: l.directive,
+    );
   }
 
   void _onChoiceChanged() {
     if (mounted) setState(() {});
   }
 
-  void _initSelectedUnits() {
-    final directive = widget.letter.directive;
-    final unitsList = widget.directory.units;
-    if (directive != null && directive.units.isNotEmpty) {
-      for (final dUnit in directive.units) {
-        final found = unitsList.where((u) => u.id == dUnit.unitId).firstOrNull;
-        if (found != null && !_selectedUnits.any((s) => s.unitId == found.id)) {
-          _selectedUnits.add(UnitPick(
-            unitId: found.id,
-            unit: found,
-            handlerUserId: dUnit.handlerUserId ?? '',
-            role: dUnit.role,
-          ));
-        }
+  void _onKindChanged(String value) {
+    setState(() {
+      _kind = value;
+      // Chưa chọn phòng nào thì gợi ý phòng ban của loại văn bản (web `changeKind`).
+      if (_selectedUnits.isEmpty) {
+        _selectedUnits = CorrespondenceFlowLogic.suggestedUnits(_config, widget.directory, value);
       }
-    } else if (widget.letter.assignments.isNotEmpty) {
-      for (final asg in widget.letter.assignments) {
-        final found = unitsList.where((u) => u.id == asg.unitId).firstOrNull;
-        if (found != null && !_selectedUnits.any((s) => s.unitId == found.id)) {
-          _selectedUnits.add(UnitPick(
-            unitId: found.id,
-            unit: found,
-            handlerUserId: asg.handlerUserId ?? '',
-            role: asg.role,
-          ));
-        }
-      }
-    }
+    });
+    _choice.load(kind: value);
+  }
+
+  void _onCatalogAdded(CatalogItem item) {
+    setState(() => _configOverride = _config.withCatalogItem(item));
+    widget.onCatalogAdded?.call(item);
   }
 
   @override
@@ -117,28 +163,42 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
 
   Future<void> _submitDispatch() async {
     final needsUnits = _needsUnits;
+    if (_kind.isEmpty || _urgency.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('correspondence.panel.classify_required'.tr())));
+      return;
+    }
+    if (_config.workflows.isNotEmpty && CorrespondenceFlowLogic.plannedWorkflow(_config, widget.letter.direction, _kind, urgency: _urgency, confidentiality: _confidentiality, workflowId: _workflowId) == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('correspondence.workflow.none_for_flow'.tr())));
+      return;
+    }
     if (_choice.blocks) {
       if (!_choice.loading) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('correspondence.step_choice.required'.tr())));
       }
       return;
     }
-    if (needsUnits && _selectedUnits.isEmpty) {
+    if (needsUnits && _selectedUnits.isEmpty && (_config.workflows.isEmpty || _plan.unitsRequired)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('correspondence.panel.units_required'.tr())));
       return;
     }
-    if (needsUnits && !_selectedUnits.any((u) => u.role == 'lead')) {
+    if (needsUnits && _selectedUnits.isNotEmpty && !_selectedUnits.any((u) => u.role == 'lead')) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('correspondence.picker.lead_required'.tr())));
+      return;
+    }
+    if (needsUnits && CorrespondenceFlowLogic.missingHandler(_config, _selectedUnits)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('correspondence.panel.handler_required'.tr())));
       return;
     }
     setState(() => _isSubmitting = true);
     try {
       await widget.onDispatch(CorrespondenceLetterLogic.withAssignee({
-        'kind': widget.letter.kind,
-        'urgency': widget.letter.urgency,
+        'kind': _kind,
+        'urgency': _urgency,
+        'confidentiality': _confidentiality,
+        if (_workflowId.isNotEmpty) 'workflowId': _workflowId,
         'note': _noteController.text.trim(),
         'dueOn': _dueDate,
-        if (needsUnits)
+        if (needsUnits && _selectedUnits.isNotEmpty)
           'units': _selectedUnits.map((u) => {
             'unitId': u.unitId,
             if (u.handlerUserId.isNotEmpty) 'handlerUserId': u.handlerUserId,
@@ -148,6 +208,25 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
+  }
+
+  /// Bước kế tiếp là phòng ban xử lý đã khoá phòng: hiện phòng giao cố định theo quy trình (không chọn lại).
+  Widget _buildFixedUnitsNote() {
+    final plan = _plan;
+    final up = plan.upcoming;
+    if (up == null || !plan.locked) return const SizedBox.shrink();
+    final byId = {for (final u in widget.directory.units) u.id: u.name};
+    final roleLabel = {'lead': 'correspondence.assignment.role_lead'.tr(), 'support': 'correspondence.assignment.role_support'.tr(), 'info': 'correspondence.assignment.role_info'.tr()};
+    final text = up.units
+        .map((u) => '${byId[u.unitId] ?? 'correspondence.panel.unit_fallback'.tr()} (${(roleLabel[u.role] ?? u.role).toLowerCase()})')
+        .join(', ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        'correspondence.panel.locked_units'.tr(args: {'units': text}),
+        style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)),
+      ),
+    );
   }
 
   @override
@@ -178,6 +257,56 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
             ),
           ),
           const SizedBox(height: 12),
+          CatalogPickerField(
+            label: 'correspondence.intake_dialog.kind_label'.tr(),
+            kind: 'letter_type',
+            catalog: _config.catalog,
+            value: _kind,
+            keep: widget.letter.kind,
+            required: true,
+            canAdd: widget.canQuickAdd,
+            enabled: !_isSubmitting,
+            onChanged: _onKindChanged,
+            onAdded: _onCatalogAdded,
+          ),
+          const SizedBox(height: 10),
+          CatalogPickerField(
+            label: 'correspondence.intake_dialog.urgency_label'.tr(),
+            kind: 'urgency',
+            catalog: _config.catalog,
+            value: _urgency,
+            keep: widget.letter.urgency,
+            required: true,
+            canAdd: widget.canQuickAdd,
+            enabled: !_isSubmitting,
+            onChanged: (v) => setState(() => _urgency = v),
+            onAdded: _onCatalogAdded,
+          ),
+          const SizedBox(height: 10),
+          CatalogPickerField(
+            label: 'correspondence.intake_dialog.confidentiality_label'.tr(),
+            kind: 'confidentiality',
+            catalog: _config.catalog,
+            value: _confidentiality,
+            keep: widget.letter.confidentiality,
+            canAdd: widget.canQuickAdd,
+            enabled: !_isSubmitting,
+            onChanged: (v) => setState(() => _confidentiality = v),
+            onAdded: _onCatalogAdded,
+          ),
+          const SizedBox(height: 12),
+          WorkflowPreviewView(
+            config: _config,
+            direction: 'incoming',
+            kind: _kind,
+            urgency: _urgency,
+            confidentiality: _confidentiality,
+            selectedWorkflowId: _workflowId,
+            directory: widget.directory,
+            onWorkflowChanged: (id) => setState(() => _workflowId = id),
+          ),
+          const SizedBox(height: 12),
+          _buildFixedUnitsNote(),
           Text(
             'correspondence.panel.dispatch_note_label'.tr(),
             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
@@ -276,7 +405,8 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
                 _needsUnits
                     ? 'correspondence.panel.dispatch_submit'.tr()
                     : 'correspondence.panel.forward_to'.tr(args: {
-                        'name': CorrespondenceLetterLogic.upcomingNode(widget.letter.flow)?.label ??
+                        'name': _plan.upcoming?.name ??
+                            CorrespondenceLetterLogic.upcomingNode(widget.letter.flow)?.label ??
                             widget.letter.flow.lastOrNull?.label ??
                             '',
                       }),

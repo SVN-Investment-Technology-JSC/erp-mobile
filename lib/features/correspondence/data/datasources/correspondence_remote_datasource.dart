@@ -456,4 +456,62 @@ class CorrespondenceRemoteDataSource {
     );
     return res.data;
   }
+
+  // ---------------------------------------------------------------- cấu hình (quản trị)
+
+  static final Options _lenient = Options(validateStatus: (s) => s != null && s < 500);
+
+  /// GET /api/correspondence/v1/config (ném lỗi khi máy chủ từ chối, khác [getConfigRaw] nuốt lỗi)
+  Future<dynamic> getConfigStrictRaw() async {
+    final res = await _dio.get('/api/correspondence/v1/config', options: _lenient);
+    return ensureCorrespondenceOk(res);
+  }
+
+  /// PUT /api/correspondence/v1/settings
+  Future<dynamic> saveSettingsRaw(Map<String, dynamic> body) async {
+    final res = await _dio.put('/api/correspondence/v1/settings', data: body, options: _lenient);
+    return ensureCorrespondenceOk(res);
+  }
+
+  /// POST /catalog (mới) hoặc PUT /catalog/:id (sửa)
+  Future<dynamic> saveCatalogItemRaw(String? id, Map<String, dynamic> body) async {
+    final res = id == null
+        ? await _dio.post('/api/correspondence/v1/catalog', data: body, options: _lenient)
+        : await _dio.put('/api/correspondence/v1/catalog/${Uri.encodeComponent(id)}', data: body, options: _lenient);
+    return ensureCorrespondenceOk(res);
+  }
+
+  /// DELETE /catalog/:id
+  Future<void> deleteCatalogItemRaw(String id) async {
+    final res = await _dio.delete('/api/correspondence/v1/catalog/${Uri.encodeComponent(id)}', options: _lenient);
+    ensureCorrespondenceOk(res);
+  }
+
+  /// POST /workflows (mới) hoặc PUT /workflows/:id (sửa)
+  Future<dynamic> saveWorkflowRaw(String? id, Map<String, dynamic> body) async {
+    final res = id == null
+        ? await _dio.post('/api/correspondence/v1/workflows', data: body, options: _lenient)
+        : await _dio.put('/api/correspondence/v1/workflows/${Uri.encodeComponent(id)}', data: body, options: _lenient);
+    return ensureCorrespondenceOk(res);
+  }
+
+  /// DELETE /workflows/:id
+  Future<void> deleteWorkflowRaw(String id) async {
+    final res = await _dio.delete('/api/correspondence/v1/workflows/${Uri.encodeComponent(id)}', options: _lenient);
+    ensureCorrespondenceOk(res);
+  }
+
+  /// POST /registers (mới) hoặc PUT /registers/:id (sửa)
+  Future<dynamic> saveRegisterRaw(String? id, Map<String, dynamic> body) async {
+    final res = id == null
+        ? await _dio.post('/api/correspondence/v1/registers', data: body, options: _lenient)
+        : await _dio.put('/api/correspondence/v1/registers/${Uri.encodeComponent(id)}', data: body, options: _lenient);
+    return ensureCorrespondenceOk(res);
+  }
+
+  /// DELETE /registers/:id
+  Future<void> deleteRegisterRaw(String id) async {
+    final res = await _dio.delete('/api/correspondence/v1/registers/${Uri.encodeComponent(id)}', options: _lenient);
+    ensureCorrespondenceOk(res);
+  }
 }

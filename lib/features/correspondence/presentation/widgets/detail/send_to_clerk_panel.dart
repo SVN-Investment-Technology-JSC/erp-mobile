@@ -5,6 +5,7 @@ import 'cancel_letter_dialog.dart';
 import 'letter_action_buttons.dart';
 import 'workflow_preview_view.dart';
 import 'step_choice_field.dart';
+import 'next_step_units_section.dart';
 import '../../../utils/correspondence_letter_logic.dart';
 
 /// Panel "Phòng ban soạn thảo: gửi 'Văn thư kiểm tra'" đồng bộ 1:1 với Web SendToClerkForm
@@ -33,14 +34,23 @@ class _SendToClerkPanelState extends State<SendToClerkPanel> {
   late String _workflowId;
   bool _isSubmitting = false;
   late final StepChoiceController _choice;
+  late NextStepUnitsController _next;
 
   @override
   void initState() {
     super.initState();
     _workflowId = widget.letter.chosenWorkflowId ?? '';
+    _next = _newNext();
     _choice = StepChoiceController(letterId: widget.letter.id)..addListener(_onChoiceChanged);
     _choice.load();
   }
+
+  NextStepUnitsController _newNext() => NextStepUnitsController(
+        letter: widget.letter,
+        config: widget.config,
+        directory: widget.directory,
+        workflowId: _workflowId,
+      )..addListener(_onChoiceChanged);
 
   void _onChoiceChanged() {
     if (mounted) setState(() {});
@@ -48,6 +58,7 @@ class _SendToClerkPanelState extends State<SendToClerkPanel> {
 
   @override
   void dispose() {
+    _next.dispose();
     _noteController.dispose();
     _choice
       ..removeListener(_onChoiceChanged)
@@ -68,11 +79,17 @@ class _SendToClerkPanelState extends State<SendToClerkPanel> {
   }
 
   Future<void> _handleSubmit(String target) async {
+    final reason = _next.blockedReason;
+    if (reason != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reason)));
+      return;
+    }
     setState(() => _isSubmitting = true);
     try {
       await widget.onSendToClerk(CorrespondenceLetterLogic.withAssignee({
         'note': _noteController.text.trim(),
         if (_workflowId.isNotEmpty) 'workflowId': _workflowId,
+        ..._next.payload(),
       }, _choice.assigneeOrNull));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -122,11 +139,17 @@ class _SendToClerkPanelState extends State<SendToClerkPanel> {
             config: widget.config,
             direction: widget.letter.direction,
             kind: widget.letter.kind,
+            urgency: widget.letter.urgency,
+            confidentiality: widget.letter.confidentiality,
             selectedWorkflowId: _workflowId,
             directory: widget.directory,
-            onWorkflowChanged: (val) => setState(() => _workflowId = val),
+            onWorkflowChanged: (val) {
+              setState(() => _workflowId = val);
+              _next.changeWorkflow(val);
+            },
           ),
           const SizedBox(height: 14),
+          NextStepUnitsSection(controller: _next, enabled: !_isSubmitting),
           Text(
             'common.note'.tr(),
             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
@@ -165,7 +188,7 @@ class _SendToClerkPanelState extends State<SendToClerkPanel> {
                   )
                 : null,
             primaryButton: ElevatedButton(
-              onPressed: _isSubmitting || _choice.blocks ? null : () => _handleSubmit(target),
+              onPressed: _isSubmitting || _choice.blocks || _next.blocked ? null : () => _handleSubmit(target),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF0284C7),
                 foregroundColor: Colors.white,

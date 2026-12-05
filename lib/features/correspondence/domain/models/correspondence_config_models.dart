@@ -14,6 +14,15 @@ class CatalogItem {
   final String? outgoingWorkflowId;
   final int? defaultDueDays;
   final bool restricted;
+  /// Độ khẩn: tô đỏ trong danh sách.
+  final bool highlight;
+  /// Loại văn bản: phòng ban gợi ý khi văn thư giao xử lý công văn đến.
+  final List<String> defaultUnitIds;
+  /// Loại văn bản: ký hiệu viết tắt trong số văn bản; mẫu số riêng khi ban hành.
+  final String? abbreviation;
+  final String? numberFormat;
+  /// Đang được công văn dùng (không cho xoá).
+  final bool inUse;
 
   const CatalogItem({
     required this.id,
@@ -26,6 +35,11 @@ class CatalogItem {
     this.outgoingWorkflowId,
     this.defaultDueDays,
     this.restricted = false,
+    this.highlight = false,
+    this.defaultUnitIds = const [],
+    this.abbreviation,
+    this.numberFormat,
+    this.inUse = false,
   });
 
   factory CatalogItem.fromJson(Map<String, dynamic> json) {
@@ -40,8 +54,18 @@ class CatalogItem {
       outgoingWorkflowId: json['outgoingWorkflowId']?.toString(),
       defaultDueDays: (json['defaultDueDays'] as num?)?.toInt(),
       restricted: json['restricted'] == true,
+      highlight: json['highlight'] == true,
+      defaultUnitIds: (json['defaultUnitIds'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+      abbreviation: _nonEmpty(json['abbreviation']),
+      numberFormat: _nonEmpty(json['numberFormat']),
+      inUse: json['inUse'] == true,
     );
   }
+}
+
+String? _nonEmpty(dynamic value) {
+  final text = value?.toString().trim() ?? '';
+  return text.isEmpty ? null : text;
 }
 
 /// Bước trong quy trình
@@ -54,6 +78,8 @@ class WorkflowStepModel {
   final List<dynamic>? units;
   final bool lockUnits;
   final Map<String, dynamic>? condition;
+  /// Dữ liệu gốc của bước (mode, rejectTo, dueDays...), giữ nguyên khi lưu lại cả quy trình.
+  final Map<String, dynamic> raw;
 
   const WorkflowStepModel({
     required this.key,
@@ -64,10 +90,12 @@ class WorkflowStepModel {
     this.units,
     this.lockUnits = false,
     this.condition,
+    this.raw = const {},
   });
 
   factory WorkflowStepModel.fromJson(Map<String, dynamic> json) {
     return WorkflowStepModel(
+      raw: Map<String, dynamic>.from(json),
       key: json['key']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       type: json['type']?.toString(),
@@ -143,6 +171,14 @@ class WorkflowModel {
   final String? startName;
   final String? endName;
   final List<WorkflowStepModel> steps;
+  /// Điều kiện áp dụng cả quy trình (loại văn bản, độ khẩn, độ mật): `kinds`, `urgency`, `confidentiality`.
+  final Map<String, dynamic>? conditions;
+  final bool autoStart;
+  final bool autoEnd;
+  /// Ô cuối cấp số hồ sơ, lưu trữ (mặc định có).
+  final bool archive;
+  /// Dữ liệu gốc (endActor...), giữ nguyên khi lưu lại.
+  final Map<String, dynamic> raw;
 
   const WorkflowModel({
     required this.id,
@@ -154,11 +190,21 @@ class WorkflowModel {
     this.startName,
     this.endName,
     this.steps = const [],
+    this.conditions,
+    this.autoStart = false,
+    this.autoEnd = false,
+    this.archive = true,
+    this.raw = const {},
   });
 
   factory WorkflowModel.fromJson(Map<String, dynamic> json) {
     final rawSteps = json['steps'] as List? ?? [];
     return WorkflowModel(
+      raw: Map<String, dynamic>.from(json),
+      conditions: json['conditions'] is Map ? Map<String, dynamic>.from(json['conditions'] as Map) : null,
+      autoStart: json['autoStart'] == true,
+      autoEnd: json['autoEnd'] == true,
+      archive: json['archive'] != false,
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       description: json['description']?.toString(),
@@ -182,6 +228,14 @@ class RegisterBookModel {
   final String direction;
   final bool confidential;
   final bool isActive;
+  /// Mẫu số, bắt buộc có `{so}`.
+  final String numberFormat;
+  /// Chỉ nhận các loại văn bản này (mã loại); trống là mọi loại.
+  final List<String> letterTypes;
+  final bool isDefault;
+  final int sortOrder;
+  final int issuedThisYear;
+  final bool inUse;
 
   const RegisterBookModel({
     required this.id,
@@ -189,6 +243,12 @@ class RegisterBookModel {
     this.direction = 'incoming',
     this.confidential = false,
     this.isActive = true,
+    this.numberFormat = '{so}/{nam}',
+    this.letterTypes = const [],
+    this.isDefault = false,
+    this.sortOrder = 0,
+    this.issuedThisYear = 0,
+    this.inUse = false,
   });
 
   factory RegisterBookModel.fromJson(Map<String, dynamic> json) {
@@ -198,8 +258,141 @@ class RegisterBookModel {
       direction: json['direction']?.toString() ?? 'incoming',
       confidential: json['confidential'] == true,
       isActive: json['isActive'] != false,
+      numberFormat: json['numberFormat']?.toString() ?? '{so}/{nam}',
+      letterTypes: (json['letterTypes'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+      isDefault: json['isDefault'] == true,
+      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+      issuedThisYear: (json['issuedThisYear'] as num?)?.toInt() ?? 0,
+      inUse: json['inUse'] == true,
     );
   }
+}
+
+/// Ủy quyền duyệt: trong khoảng ngày, người được ủy quyền làm được các bước duyệt.
+class CorrespondenceDelegation {
+  final String fromUserId;
+  final String toUserId;
+  final String fromDate;
+  final String toDate;
+  final String? note;
+
+  const CorrespondenceDelegation({
+    this.fromUserId = '',
+    this.toUserId = '',
+    required this.fromDate,
+    required this.toDate,
+    this.note,
+  });
+
+  factory CorrespondenceDelegation.fromJson(Map<String, dynamic> json) => CorrespondenceDelegation(
+        fromUserId: json['fromUserId']?.toString() ?? '',
+        toUserId: json['toUserId']?.toString() ?? '',
+        fromDate: json['fromDate']?.toString() ?? '',
+        toDate: json['toDate']?.toString() ?? '',
+        note: _nonEmpty(json['note']),
+      );
+
+  CorrespondenceDelegation copyWith({String? fromUserId, String? toUserId, String? fromDate, String? toDate}) =>
+      CorrespondenceDelegation(
+        fromUserId: fromUserId ?? this.fromUserId,
+        toUserId: toUserId ?? this.toUserId,
+        fromDate: fromDate ?? this.fromDate,
+        toDate: toDate ?? this.toDate,
+        note: note,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'fromUserId': fromUserId,
+        'toUserId': toUserId,
+        'fromDate': fromDate,
+        'toDate': toDate,
+        if (note != null) 'note': note,
+      };
+}
+
+/// Cấu hình sổ văn thư (`settings` của `GET /config`).
+class CorrespondenceSettings {
+  final String incomingSuffix;
+  final String outgoingSuffix;
+  final String archivePrefix;
+  final int defaultDueDays;
+  /// `all`: cả phòng ban cùng nhận; `handler`: phải chọn một người xử lý cho mỗi phòng.
+  final String dispatchMode;
+  final List<String> clerkUserIds;
+  final List<CorrespondenceDelegation> delegations;
+  final String orgCode;
+  final List<({String unitId, String code})> unitCodes;
+
+  const CorrespondenceSettings({
+    this.incomingSuffix = 'CVĐ',
+    this.outgoingSuffix = 'CV',
+    this.archivePrefix = 'HS',
+    this.defaultDueDays = 7,
+    this.dispatchMode = 'all',
+    this.clerkUserIds = const [],
+    this.delegations = const [],
+    this.orgCode = '',
+    this.unitCodes = const [],
+  });
+
+  factory CorrespondenceSettings.fromJson(Map<String, dynamic> json) => CorrespondenceSettings(
+        incomingSuffix: json['incomingSuffix']?.toString() ?? 'CVĐ',
+        outgoingSuffix: json['outgoingSuffix']?.toString() ?? 'CV',
+        archivePrefix: json['archivePrefix']?.toString() ?? 'HS',
+        defaultDueDays: (json['defaultDueDays'] as num?)?.toInt() ?? 7,
+        dispatchMode: json['dispatchMode']?.toString() == 'handler' ? 'handler' : 'all',
+        clerkUserIds: (json['clerkUserIds'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+        delegations: (json['delegations'] as List?)
+                ?.whereType<Map>()
+                .map((e) => CorrespondenceDelegation.fromJson(Map<String, dynamic>.from(e)))
+                .toList() ??
+            const [],
+        orgCode: json['orgCode']?.toString() ?? '',
+        unitCodes: (json['unitCodes'] as List?)
+                ?.whereType<Map>()
+                .map((e) => (unitId: (e['unitId'] ?? '').toString(), code: (e['code'] ?? '').toString()))
+                .toList() ??
+            const [],
+      );
+
+  /// Thân `PUT /settings` (web `saveSettings`): đủ mọi trường, ký hiệu đã cắt khoảng trắng, bỏ dòng ký hiệu đơn vị trống.
+  Map<String, dynamic> toJson() => {
+        'incomingSuffix': incomingSuffix,
+        'outgoingSuffix': outgoingSuffix,
+        'archivePrefix': archivePrefix,
+        'defaultDueDays': defaultDueDays,
+        'dispatchMode': dispatchMode,
+        'clerkUserIds': clerkUserIds,
+        'delegations': delegations.map((d) => d.toJson()).toList(),
+        'orgCode': orgCode.trim(),
+        'unitCodes': [
+          for (final u in unitCodes)
+            if (u.unitId.isNotEmpty && u.code.trim().isNotEmpty) {'unitId': u.unitId, 'code': u.code.trim()},
+        ],
+      };
+
+  CorrespondenceSettings copyWith({
+    String? incomingSuffix,
+    String? outgoingSuffix,
+    String? archivePrefix,
+    int? defaultDueDays,
+    String? dispatchMode,
+    List<String>? clerkUserIds,
+    List<CorrespondenceDelegation>? delegations,
+    String? orgCode,
+    List<({String unitId, String code})>? unitCodes,
+  }) =>
+      CorrespondenceSettings(
+        incomingSuffix: incomingSuffix ?? this.incomingSuffix,
+        outgoingSuffix: outgoingSuffix ?? this.outgoingSuffix,
+        archivePrefix: archivePrefix ?? this.archivePrefix,
+        defaultDueDays: defaultDueDays ?? this.defaultDueDays,
+        dispatchMode: dispatchMode ?? this.dispatchMode,
+        clerkUserIds: clerkUserIds ?? this.clerkUserIds,
+        delegations: delegations ?? this.delegations,
+        orgCode: orgCode ?? this.orgCode,
+        unitCodes: unitCodes ?? this.unitCodes,
+      );
 }
 
 /// Cấu hình văn thư
@@ -207,11 +400,19 @@ class CorrespondenceConfig {
   final List<CatalogItem> catalog;
   final List<WorkflowModel> workflows;
   final List<RegisterBookModel> books;
+  final CorrespondenceSettings settings;
+
+  /// Cấu hình sau khi thêm nhanh một mục danh mục (nút "+" lúc nhập) để màn hình có ngay mục mới.
+  CorrespondenceConfig withCatalogItem(CatalogItem item) {
+    if (catalog.any((c) => c.id == item.id)) return this;
+    return CorrespondenceConfig(catalog: [...catalog, item], workflows: workflows, books: books, settings: settings);
+  }
 
   const CorrespondenceConfig({
     this.catalog = const [],
     this.workflows = const [],
     this.books = const [],
+    this.settings = const CorrespondenceSettings(),
   });
 
   factory CorrespondenceConfig.fromJson(Map<String, dynamic> json) {
@@ -220,6 +421,9 @@ class CorrespondenceConfig {
     final rawBooks = json['books'] as List? ?? json['registers'] as List? ?? [];
 
     return CorrespondenceConfig(
+      settings: json['settings'] is Map
+          ? CorrespondenceSettings.fromJson(Map<String, dynamic>.from(json['settings'] as Map))
+          : const CorrespondenceSettings(),
       catalog: rawCatalog
           .whereType<Map<String, dynamic>>()
           .map((e) => CatalogItem.fromJson(e))
