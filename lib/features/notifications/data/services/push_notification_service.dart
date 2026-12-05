@@ -89,6 +89,14 @@ class PushNotificationService {
       // Setup Local Notifications (for Foreground banner)
       await _setupLocalNotifications();
 
+      // Nghe sự kiện bấm thông báo NGAY (trước xin quyền/lấy token: iOS có thể chờ APNs tới 8 giây), để bấm thông báo
+      // lúc app đang tắt mở đúng đích không bị trễ.
+      try {
+        _setupMessageListeners();
+      } catch (e) {
+        debugPrint('[PushNotificationService] Message listeners error: $e');
+      }
+
       // Request user notification permissions
       await _requestPermissions();
 
@@ -105,9 +113,6 @@ class PushNotificationService {
 
       // Auto register token if user is already logged in
       registerDeviceToken();
-
-      // Configure Message Listeners
-      _setupMessageListeners();
     } catch (e, stack) {
       debugPrint('[PushNotificationService] Setup async error: $e\n$stack');
     }
@@ -169,6 +174,19 @@ class PushNotificationService {
           }
         },
       );
+
+      // App đang tắt mà người dùng bấm thông báo cục bộ (hiện lúc app còn mở): plugin không gọi
+      // `onDidReceiveNotificationResponse`, phải đọc chi tiết lần khởi chạy để mở đúng đích.
+      try {
+        final launch = await _localNotifications.getNotificationAppLaunchDetails();
+        final launchPayload = launch?.notificationResponse?.payload;
+        if (launch?.didNotificationLaunchApp == true && launchPayload != null && launchPayload.isNotEmpty) {
+          final dynamic decoded = jsonDecode(launchPayload);
+          if (decoded is Map) _handleNotificationPayload(Map<String, dynamic>.from(decoded));
+        }
+      } catch (e) {
+        debugPrint('[PushNotificationService] Launch details error: $e');
+      }
 
       // Create Android Channel
       if (!kIsWeb && Platform.isAndroid) {

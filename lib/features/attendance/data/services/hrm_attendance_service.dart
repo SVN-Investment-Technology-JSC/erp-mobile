@@ -7,6 +7,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/utils/error_handler.dart';
 import '../../../../core/network/api_client_helper.dart';
 import '../../../workspace/data/services/workspace_service.dart';
+import 'linkable_projects.dart';
 import '../../../../core/i18n/app_i18n.dart';
 
 part 'hrm_attendance_service_requests.dart';

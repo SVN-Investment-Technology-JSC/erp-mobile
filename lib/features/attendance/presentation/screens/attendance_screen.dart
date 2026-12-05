@@ -698,7 +698,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
     return shift.breakMinutes > 0 ? 'attendance.today.shift_line'.tr(args: args) : 'attendance.today.shift_line_no_break'.tr(args: args);
   }
 
-  String _fmtDays(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
+  /// Như web `formatUnits`: làm tròn 2 số lẻ (công thực tế 0.49 hiện đúng 0.49).
+  String _fmtDays(double v) {
+    final r = (v * 100).round() / 100.0;
+    if (r == r.truncateToDouble()) return r.toInt().toString();
+    return r.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '');
+  }
 
   HrmShift? get _effectiveTodayShift {
     if (_context?.shift != null && _context!.shift!.startTime.length >= 5) {

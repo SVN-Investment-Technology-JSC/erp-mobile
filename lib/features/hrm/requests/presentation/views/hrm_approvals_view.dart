@@ -16,6 +16,7 @@ class HrmApprovalsView extends StatefulWidget {
   final String? initialRequestId;
   final String? initialEmployeeName;
   final HrmRequestType? initialRequestType;
+  final String? initialCommentId;
   final DateTime? selectedMonth;
   final bool isMonthLoading;
   final ValueChanged<DateTime>? onMonthChanged;
@@ -31,6 +32,7 @@ class HrmApprovalsView extends StatefulWidget {
     this.initialRequestId,
     this.initialEmployeeName,
     this.initialRequestType,
+    this.initialCommentId,
     this.selectedMonth,
     this.isMonthLoading = false,
     this.onMonthChanged,
@@ -47,10 +49,16 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
 
   bool _hasOpenedInitialRequest = false;
 
+  /// Web `scopeWarning` (`/approval-scope`): người duyệt chưa có cấp dưới do thiếu "Báo cáo cho"/trưởng đơn vị.
+  String _scopeWarning = '';
+
   @override
   void initState() {
     super.initState();
     _checkAndOpenInitialRequest();
+    _hrmService.getApprovalScopeWarning().then((msg) {
+      if (mounted && msg != _scopeWarning) setState(() => _scopeWarning = msg);
+    });
   }
 
   @override
@@ -103,7 +111,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
       _hasOpenedInitialRequest = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          _showRequestDetailModal(target!);
+          _showRequestDetailModal(target!, highlightCommentId: widget.initialCommentId);
         }
       });
     }
@@ -215,6 +223,17 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
     );
   }
 
+  /// Web `isMine`: đơn đang chờ và đến lượt người dùng duyệt (đúng quyền, đúng QLTT khi nhân viên đang điều động).
+  bool _isMine(HrmRequestItem r) => r.canCurrentUserApprove(
+        currentUserId: HrmCapabilities.instance.userId,
+        hasApproveAll: HrmCapabilities.instance.can('hrm.request.approve.all'),
+        hasApprove: HrmCapabilities.instance.can('hrm.request.approve'),
+      );
+
+  /// Web `isProcessing`: đơn chưa xong nhưng chưa đến lượt người dùng (bước của người khác, QLTT khác, đang qua quy trình).
+  bool _isProcessing(HrmRequestItem r) =>
+      r.status == HrmRequestStatus.processing || (r.status == HrmRequestStatus.pending && !_isMine(r));
+
   Future<void> _handleBulkApprove() async {
     if (_selectedApprovalIds.isEmpty) return;
     final count = _selectedApprovalIds.length;
@@ -235,14 +254,32 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
     );
 
     if (confirm == true) {
+      // Web `approveSelected`: chỉ duyệt đơn đến lượt mình, lần lượt từng đơn, DỪNG ở đơn lỗi đầu tiên.
       int successCount = 0;
-      final selectedIds = List<String>.from(_selectedApprovalIds);
-      for (final id in selectedIds) {
-        final matched = _requests.where((r) => r.id == id).firstOrNull;
-        final ok = await _hrmService.approveRequest(id, type: matched?.type);
-        if (ok) successCount++;
+      HrmRequestItem? failed;
+      final selected = _requests.where((r) => _selectedApprovalIds.contains(r.id) && _isMine(r)).toList();
+      for (final r in selected) {
+        final ok = await _hrmService.approveRequest(r.id, type: r.type);
+        if (!ok) {
+          failed = r;
+          break;
+        }
+        successCount++;
       }
       if (!mounted) return;
+      if (failed != null) {
+        setState(() => _selectedApprovalIds.clear());
+        await _loadAllHrmData();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('hrm_requests.bulk_stopped'.tr(args: {'success': successCount, 'name': failed.employeeName})),
+            backgroundColor: const Color(0xFFDC2626),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
       setState(() {
         _selectedApprovalIds.clear();
       });
@@ -259,7 +296,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
     }
   }
 
-  void _showRequestDetailModal(HrmRequestItem r) {
+  void _showRequestDetailModal(HrmRequestItem r, {String? highlightCommentId}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -267,6 +304,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => HrmRequestDetailBottomSheet(
         request: r,
+        highlightCommentId: highlightCommentId,
         hrmService: _hrmService,
         onRefreshData: _loadAllHrmData,
         formatDate: _formatDate,
@@ -340,13 +378,8 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
       'hrm.request.approve.all',
     ]);
     final now = DateTime.now();
-    final pendingCount = _requests.where((r) => r.status == HrmRequestStatus.pending).length;
-    final processingCount = _requests.where((r) => r.status == HrmRequestStatus.processing).length;
-    final overdueCount = _requests
-        .where((r) =>
-            r.status == HrmRequestStatus.pending &&
-            now.difference(r.requestDate).inHours >= 48)
-        .length;
+    final pendingCount = _requests.where(_isMine).length;
+    final processingCount = _requests.where(_isProcessing).length;
     final processedThisMonth = _requests.where((r) {
       if (r.status != HrmRequestStatus.approved &&
           r.status != HrmRequestStatus.rejected &&
@@ -363,9 +396,9 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
 
     // 1. Status sub-tab
     if (_approvalTab == 'PENDING') {
-      filteredList = filteredList.where((r) => r.status == HrmRequestStatus.pending).toList();
+      filteredList = filteredList.where(_isMine).toList();
     } else if (_approvalTab == 'PROCESSING') {
-      filteredList = filteredList.where((r) => r.status == HrmRequestStatus.processing).toList();
+      filteredList = filteredList.where(_isProcessing).toList();
     } else if (_approvalTab == 'PROCESSED') {
       filteredList = filteredList.where((r) => r.status != HrmRequestStatus.pending && r.status != HrmRequestStatus.processing).toList();
     }
@@ -475,6 +508,29 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
             ),
             const SizedBox(height: 14),
 
+            if (_scopeWarning.isNotEmpty) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFBEB),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFFDE68A)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFFB45309)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(_scopeWarning, style: const TextStyle(fontSize: 12, color: Color(0xFF92400E), height: 1.35)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
             // 4 Metric Stat Cards (Web 1:1)
             Row(
               children: [
@@ -504,17 +560,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
             const SizedBox(height: 8),
             Row(
               children: [
-                Expanded(
-                  child: _buildApprovalStatCard(
-                    title: 'hrm_requests.stat_overdue'.tr(),
-                    value: '$overdueCount',
-                    icon: Icons.error_outline_rounded,
-                    bgColor: const Color(0xFFFEF2F2),
-                    borderColor: const Color(0xFFFECACA),
-                    iconColor: const Color(0xFFDC2626),
-                  ),
-                ),
-                const SizedBox(width: 8),
+                // Web 2026-12-01: bỏ thẻ "Quá hạn"; còn "Đã xử lý tháng này".
                 Expanded(
                   child: _buildApprovalStatCard(
                     title: 'hrm_requests.stat_processed_month'.tr(),
@@ -742,7 +788,8 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                 separatorBuilder: (context, index) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
                   final r = filteredList[index];
-                  final isPending = r.status == HrmRequestStatus.pending;
+                  // Chỉ đơn đến lượt mình mới chọn được để duyệt gom (web: chỉ đơn duyệt trực tiếp được duyệt).
+                  final isPending = _isMine(r);
                   final isSelected = _selectedApprovalIds.contains(r.id);
 
                   final String timeStr = r.displayPeriodCompact;
@@ -1207,55 +1254,20 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
     );
   }
 
+  /// Cột "Loại đơn" (web `approval-table.tsx`, 2026-12-05): chỉ tên loại đơn bằng chữ, không icon/màu trang trí.
   Widget _buildTypeBadge(HrmRequestType type, String label) {
-    Color bg;
-    Color fg;
-    Color border;
-    switch (type) {
-      case HrmRequestType.leave:
-        bg = const Color(0xFFFFEDD5); // peach orange
-        fg = const Color(0xFFC2410C);
-        border = const Color(0xFFFED7AA);
-        break;
-      case HrmRequestType.overtime:
-        bg = const Color(0xFFEFF6FF); // blue
-        fg = const Color(0xFF2563EB);
-        border = const Color(0xFFBFDBFE);
-        break;
-      case HrmRequestType.attendanceCorrection:
-        bg = const Color(0xFFF3E8FF); // purple
-        fg = const Color(0xFF7E22CE);
-        border = const Color(0xFFE9D5FF);
-        break;
-      case HrmRequestType.businessTrip:
-        bg = const Color(0xFFECFDF5); // emerald
-        fg = const Color(0xFF047857);
-        border = const Color(0xFFA7F3D0);
-        break;
-      case HrmRequestType.advance:
-        bg = const Color(0xFFFEF3C7); // amber
-        fg = const Color(0xFFB45309);
-        border = const Color(0xFFFDE68A);
-        break;
-      case HrmRequestType.shiftChange:
-        bg = const Color(0xFFCFFAFE); // cyan
-        fg = const Color(0xFF0E7490);
-        border = const Color(0xFFA5F3FC);
-        break;
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: border),
-      ),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 150),
       child: Text(
         label,
-        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: fg),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.right,
+        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
       ),
     );
   }
+
 
   Widget _buildSubTabChip(String label, String tabKey) {
     final isSelected = _approvalTab == tabKey;

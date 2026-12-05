@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../workspace/data/models/workspace_models.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
+import '../../../../attendance/data/services/linkable_projects.dart';
 import '../../../../../core/utils/error_handler.dart';
 import 'proxy_request_dialog.dart';
 
@@ -243,18 +244,17 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
           // Fetch dynamic reasons and linkable projects independently so one error never blocks the others
           if (!didFetchServerReasons) {
             didFetchServerReasons = true;
-            service.getLinkableProjects().then((projList) {
-              if (projList.isNotEmpty) {
-                linkableProjects = projList;
-                final wantedProjectId = prefill?.projectId;
-                if (wantedProjectId != null) {
-                  selectedTripProject =
-                      linkableProjects.where((p) => p.id == wantedProjectId).firstOrNull ?? selectedTripProject;
-                  selectedOtProject =
-                      linkableProjects.where((p) => p.id == wantedProjectId).firstOrNull ?? selectedOtProject;
-                }
-                if (modalContext.mounted) setModalState(() {});
+            // Web `reloadWorkspaceProjects`: nạp lại danh sách dự án MỖI lần mở form (tạo/sửa/tạo hộ), không dùng bộ nhớ đệm.
+            service.getLinkableProjects(forceRefresh: true).then((projList) {
+              linkableProjects = projList;
+              final wantedProjectId = prefill?.projectId;
+              if (wantedProjectId != null) {
+                selectedTripProject =
+                    linkableProjects.where((p) => p.id == wantedProjectId).firstOrNull ?? selectedTripProject;
+                selectedOtProject =
+                    linkableProjects.where((p) => p.id == wantedProjectId).firstOrNull ?? selectedOtProject;
               }
+              if (modalContext.mounted) setModalState(() {});
             }).catchError((e) {
               debugPrint('[request_form_dialog] fetch linkable projects error: $e');
             });

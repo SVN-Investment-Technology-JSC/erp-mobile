@@ -1035,6 +1035,17 @@ class HrmService {
   }
 
   // 12. Direct Approvers (Người duyệt trực tiếp theo luồng đơn — kèm `actingManagerUserId` cho QLTT)
+  /// Web `GET /hrm/v1/approval-scope` → `{data: {noReportingLine, message}}`: cảnh báo khi người duyệt không có cấp dưới
+  /// (thiếu "Báo cáo cho"/trưởng đơn vị). Trả rỗng khi không cần cảnh báo hoặc lỗi.
+  Future<String> getApprovalScopeWarning() async {
+    try {
+      final res = await _dio.get('/hrm/v1/approval-scope');
+      final data = res.data is Map ? res.data['data'] : null;
+      if (data is Map && data['noReportingLine'] == true) return (data['message'] ?? '').toString().trim();
+    } catch (_) {}
+    return '';
+  }
+
   Future<Map<String, ({String assigneeName, String? actingManagerUserId})>> getDirectApprovers() async {
     final Map<String, ({String assigneeName, String? actingManagerUserId})> map = {};
     try {
