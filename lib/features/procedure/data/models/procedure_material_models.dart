@@ -98,3 +98,32 @@ String formatProcedureQuantity(double value) {
   if (value == value.roundToDouble()) return value.toInt().toString();
   return value.toString();
 }
+
+/// Đơn vật tư đã mở từ một hồ sơ (`ProcedureMaterialOrder`): `kind` là `issue` (mượn/xuất kho) hay `purchase`.
+class ProcedureMaterialOrder {
+  final String code;
+  final String kind;
+  final String createdAt;
+  final List<ProcedureStepMaterial> lines;
+
+  const ProcedureMaterialOrder({
+    required this.code,
+    this.kind = 'issue',
+    this.createdAt = '',
+    this.lines = const [],
+  });
+
+  factory ProcedureMaterialOrder.fromJson(Map<String, dynamic> json) {
+    return ProcedureMaterialOrder(
+      code: json['code']?.toString() ?? '',
+      kind: json['kind']?.toString() == 'purchase' ? 'purchase' : 'issue',
+      createdAt: json['createdAt']?.toString() ?? '',
+      lines: ProcedureStepMaterial.listFrom(json['lines']),
+    );
+  }
+
+  static List<ProcedureMaterialOrder> listFrom(dynamic raw) {
+    if (raw is! List) return const [];
+    return raw.whereType<Map>().map((e) => ProcedureMaterialOrder.fromJson(Map<String, dynamic>.from(e))).toList();
+  }
+}
