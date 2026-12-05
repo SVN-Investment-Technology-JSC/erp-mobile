@@ -16,6 +16,8 @@ import '../tabs/workspace_project_calendar_tab.dart';
 import '../tabs/workspace_project_finance_tab.dart';
 import '../tabs/workspace_project_requests_tab.dart';
 import '../task_detail/workspace_activity_list.dart';
+import '../task_detail/workspace_related_objects_panel.dart';
+import '../../../data/datasources/workspace_related_objects_api.dart';
 import 'workspace_create_subtask_sheet.dart';
 import '../components/workspace_documents_reports_view.dart';
 import '../../screens/workspace_landscape_fullscreen_screen.dart';
@@ -54,7 +56,7 @@ class ProjectDetailSheet extends StatefulWidget {
 }
 
 /// Các tab theo web (projects-view.tsx TABS); "Trao đổi công việc" là nút riêng ở cuối hàng.
-const List<String> _kTabs = ['work', 'calendar', 'documents', 'finance', 'requests', 'activity'];
+const List<String> _kTabs = ['work', 'calendar', 'documents', 'finance', 'requests', 'related', 'activity'];
 const String _kChatsTab = 'chats';
 
 class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
@@ -83,6 +85,28 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
     _tasks = List.from(widget.project.tasks);
     _loadAllData();
     _loadTags();
+    _probeRelated();
+  }
+
+  /// Số đối tượng liên quan của dự án; null là chưa biết.
+  int? _relatedCount;
+
+  /// Web: tab "Liên quan" ẩn khi công ty không có loại hồ sơ gắn được và dự án chưa có liên kết nào.
+  bool get _relatedVisible {
+    final kinds = WorkspaceRelatedObjectsApi.cachedKinds;
+    return (kinds != null && kinds.isNotEmpty) || (_relatedCount ?? 0) > 0;
+  }
+
+  Future<void> _probeRelated() async {
+    final api = WorkspaceRelatedObjectsApi();
+    final kinds = await api.kinds();
+    if (!mounted) return;
+    if (kinds.isNotEmpty) {
+      setState(() {});
+      return;
+    }
+    final res = await api.listForProject(_project.id);
+    if (mounted && res.ok) setState(() => _relatedCount = res.data?.items.length ?? 0);
   }
 
   Future<void> _loadAllData() async {
@@ -429,6 +453,7 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
   int? _tabCount(String id) {
     if (id == 'work') return _tasks.length;
     if (id == 'documents') return _documentCount;
+    if (id == 'related') return _relatedCount;
     return null;
   }
 
@@ -438,6 +463,7 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
     'documents': Icons.folder_outlined,
     'finance': Icons.account_balance_wallet_outlined,
     'requests': Icons.description_outlined,
+    'related': Icons.link_rounded,
     'activity': Icons.history_rounded,
     _kChatsTab: Icons.chat_bubble_outline_rounded,
   };
@@ -447,11 +473,15 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
 
   List<String> get _moreTabs => [
         for (final id in _kTabs)
-          if (!_kPrimaryTabs.contains(id) && (id != 'finance' || _project.finance != null)) id,
+          if (!_kPrimaryTabs.contains(id) &&
+              (id != 'finance' || _project.finance != null) &&
+              (id != 'related' || _relatedVisible))
+            id,
       ];
 
-  String _tabLabel(String id) =>
-      id == _kChatsTab ? 'workspace.work_tab.tab_chats_short'.tr() : 'workspace.work_tab.tab_$id'.tr();
+  String _tabLabel(String id) => id == _kChatsTab
+      ? 'workspace.work_tab.tab_chats_short'.tr()
+      : (id == 'related' ? 'Liên quan' : 'workspace.work_tab.tab_$id'.tr());
 
   /// Hàng mục của dự án: Công việc, Tài liệu, Trao đổi và ô "Thêm" (mở danh sách Lịch, Tài chính, Đơn từ, Hoạt động).
   /// Đang mở một mục trong "Thêm" thì ô đó hiện tên mục ấy.
@@ -601,6 +631,16 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
         return WorkspaceProjectFinanceTab(project: _project, service: widget.service, access: access);
       case 'requests':
         return WorkspaceProjectRequestsTab(project: _project, service: widget.service, access: access);
+      case 'related':
+        return WorkspaceRelatedObjectsPanel(
+          key: ValueKey('related-${_project.id}'),
+          projectId: _project.id,
+          projectItems: _tasks,
+          scrollable: true,
+          onCount: (n) {
+            if (mounted && n != _relatedCount) setState(() => _relatedCount = n);
+          },
+        );
       case 'activity':
         return WorkspaceActivityList(
           projectId: _project.id,
