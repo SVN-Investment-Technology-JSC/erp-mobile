@@ -1,5 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../data/datasources/workspace_project_load_api.dart';
 import '../../data/models/workspace_models.dart';
+import '../../domain/project_involvement.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../domain/repositories/i_workspace_repository.dart';
 import '../../data/repositories/workspace_repository_impl.dart';
@@ -138,6 +142,53 @@ class WorkspaceController extends ChangeNotifier {
   String _projectSort = 'name'; // 'name' | 'code' | 'recent'
   String get projectSort => _projectSort;
 
+  // Lọc theo vai trò của người xem (web: các tab "Bạn quản trị / thực hiện / theo dõi", "Phòng ban bạn", "Chờ bạn thực hiện").
+  String _projectRoleFilter = 'any';
+  String get projectRoleFilter => _projectRoleFilter;
+  Map<String, ProjectWorkLoad>? _projectLoad;
+  Set<String>? _viewerUnits;
+  final WorkspaceProjectLoadApi _loadApi = WorkspaceProjectLoadApi();
+
+  /// Id người xem, để xét chủ nhiệm dự án.
+  String? get viewerUserId => AuthProvider.instance?.userId;
+
+  /// Dự án có thoả vai trò đang chọn không; vai phụ thuộc dữ liệu chưa tải thì không khớp (như web).
+  bool matchesProjectRoleFilter(ProjectItem p) => matchesProjectRole(
+        p,
+        _projectRoleFilter,
+        userId: viewerUserId,
+        load: _projectLoad,
+        unitIds: _viewerUnits,
+      );
+
+  /// Số dự án của một vai trò trong danh sách đang tải; `null` khi dữ liệu của vai đó chưa về.
+  int? projectRoleCount(String role) {
+    if (role == 'dept' && _viewerUnits == null) return null;
+    if (role == 'pending' && _projectLoad == null) return null;
+    return _projects
+        .where((p) => matchesProjectRole(p, role, userId: viewerUserId, load: _projectLoad, unitIds: _viewerUnits))
+        .length;
+  }
+
+  void setProjectRoleFilter(String role) {
+    _projectRoleFilter = kProjectRoleFilters.contains(role) ? role : 'any';
+    notifyListeners();
+  }
+
+  /// Nạp số việc theo dự án và đơn vị của người xem, song song với danh sách và không chặn nó; lỗi thì giữ bản cũ.
+  Future<void> _loadViewerContext() async {
+    final uid = viewerUserId;
+    final results = await Future.wait([
+      _loadApi.loadMine(),
+      if (uid != null && uid.isNotEmpty) _loadApi.loadViewerUnitIds(uid),
+    ]);
+    if (_disposed) return;
+    final load = results[0];
+    if (load.ok) _projectLoad = load.data as Map<String, ProjectWorkLoad>?;
+    if (results.length > 1 && results[1].ok) _viewerUnits = results[1].data as Set<String>?;
+    _safeNotify();
+  }
+
   // Bộ lọc Khách hàng
   String _customerSearch = '';
   String get customerSearch => _customerSearch;
@@ -174,6 +225,7 @@ class WorkspaceController extends ChangeNotifier {
       _projectSearch = '';
       _projectStatusFilter = 'ALL';
       _projectGroupFilter = 'ALL';
+      _projectRoleFilter = 'any';
       notifyListeners();
       reloadTab();
     }
@@ -290,6 +342,7 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> _fetchProjects() async {
+    unawaited(_loadViewerContext());
     try {
       final pList = await _repository.getProjects(
         customerMap: _customerMap,

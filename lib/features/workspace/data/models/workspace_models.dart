@@ -140,6 +140,9 @@ class ProjectItem {
   /// Server chỉ trả khối tài chính cho vai được xem tài chính.
   final Map<String, dynamic>? finance;
   final String? createdBy;
+  /// Chủ nhiệm dự án và phòng ban phụ trách (web `ProjectSummary.ownerUserId` / `orgUnitId`), để lọc theo vai trò.
+  final String? ownerUserId;
+  final String? orgUnitId;
 
   const ProjectItem({
     required this.id,
@@ -163,6 +166,8 @@ class ProjectItem {
     this.permissionsProvided = false,
     this.finance,
     this.createdBy,
+    this.ownerUserId,
+    this.orgUnitId,
   });
 
   bool get isArchived => archivedAt != null;
@@ -212,6 +217,8 @@ class ProjectItem {
       permissionsProvided: rawPerms is List,
       finance: json['finance'] is Map ? Map<String, dynamic>.from(json['finance'] as Map) : null,
       createdBy: json['createdBy']?.toString(),
+      ownerUserId: json['ownerUserId']?.toString(),
+      orgUnitId: json['orgUnitId']?.toString(),
     );
   }
 

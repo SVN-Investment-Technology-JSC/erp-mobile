@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
+import '../../../domain/project_involvement.dart';
 import '../../controllers/workspace_controller.dart';
 
 class WorkspaceProjectsTabView extends StatefulWidget {
@@ -66,6 +67,9 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
         }
       }
       if (controller.projectStatusFilter != 'ALL' && p.status != controller.projectStatusFilter) {
+        return false;
+      }
+      if (controller.projectRoleFilter != 'any' && !controller.matchesProjectRoleFilter(p)) {
         return false;
       }
       if (controller.projectGroupFilter != 'ALL') {
@@ -269,8 +273,29 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                   {'id': 'active', 'label': 'Đang triển khai / Đang chạy'},
                   {'id': 'completed', 'label': 'Hoàn thành'},
                   {'id': 'draft', 'label': 'Khởi tạo'},
+                  {'id': 'planning', 'label': 'Đang lập kế hoạch'},
+                  {'id': 'on_hold', 'label': 'Tạm dừng'},
+                  {'id': 'cancelled', 'label': 'Đã huỷ'},
                 ],
                 onSelected: controller.setProjectStatusFilter,
+              ),
+              const SizedBox(width: 6),
+
+              // Vai trò của người xem (web: tab "Bạn quản trị", "Bạn thực hiện"...)
+              _buildDropdownFilter(
+                icon: Icons.badge_outlined,
+                label: 'Vai trò: ${_roleLabel(controller.projectRoleFilter)}',
+                items: [
+                  for (final role in kProjectRoleFilters)
+                    {
+                      'id': role,
+                      'label': () {
+                        final count = role == 'any' ? null : controller.projectRoleCount(role);
+                        return count == null ? _roleLabel(role) : '${_roleLabel(role)} ($count)';
+                      }(),
+                    },
+                ],
+                onSelected: controller.setProjectRoleFilter,
               ),
               const SizedBox(width: 6),
 
@@ -719,8 +744,32 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
         return 'Hoàn thành';
       case 'draft':
         return 'Khởi tạo';
+      case 'planning':
+        return 'Đang lập kế hoạch';
+      case 'on_hold':
+        return 'Tạm dừng';
+      case 'cancelled':
+        return 'Đã huỷ';
       default:
         return 'Tất cả';
+    }
+  }
+
+  /// Tên các vai trò như web `PROJECT_TAB_ROLE_LABELS`.
+  String _roleLabel(String role) {
+    switch (role) {
+      case 'manage':
+        return 'Bạn quản trị';
+      case 'do':
+        return 'Bạn thực hiện';
+      case 'follow':
+        return 'Bạn theo dõi';
+      case 'dept':
+        return 'Phòng ban bạn';
+      case 'pending':
+        return 'Chờ bạn thực hiện';
+      default:
+        return 'Mọi vai trò';
     }
   }
 
