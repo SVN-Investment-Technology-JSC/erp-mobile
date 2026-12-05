@@ -272,7 +272,7 @@ class _PreviewViewState extends State<_PreviewView> {
     final prefs = c.prefs;
     final video = intent.media == CallMedia.video;
     final title = CallService.instance.titleFor(c);
-    final heading = intent.isMeeting
+    final heading = c.isMeeting
         ? 'meeting.preview.heading'.tr(args: {'title': title})
         : intent.isAccept
         ? 'Cuộc gọi ${intent.media.label} từ ${c.nameOf(intent.call!.initiatorId)}'

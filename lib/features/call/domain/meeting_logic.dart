@@ -87,6 +87,7 @@ class MeetingInfo {
     this.expiresAt,
     this.canManage,
     this.creatorName = '',
+    this.lastUsedAt,
   });
 
   final String id;
@@ -103,6 +104,7 @@ class MeetingInfo {
   /// Máy chủ nói rõ mình có quản lý được không; thiếu thì suy từ `createdBy`.
   final bool? canManage;
   final String creatorName;
+  final DateTime? lastUsedAt;
 
   /// Link chia sẻ: ưu tiên link máy chủ trả (đúng tên miền), không có thì dựng từ mã.
   String get link => url.trim().isNotEmpty ? url.trim() : meetingLink(code);
@@ -128,7 +130,8 @@ class MeetingInfo {
       createdAt: _date(m['createdAt']),
       revokedAt: _date(m['revokedAt']),
       expiresAt: _date(m['expiresAt']),
-      canManage: m['canManage'] is bool ? m['canManage'] as bool : null,
+      canManage: m['isOwner'] is bool ? m['isOwner'] as bool : (m['canManage'] is bool ? m['canManage'] as bool : null),
+      lastUsedAt: _date(m['lastUsedAt']),
       creatorName: (m['createdByName'] ?? m['creatorName'])?.toString() ?? '',
     );
   }
@@ -188,7 +191,7 @@ String formatMeetingTime(DateTime at) {
 String? validateMeetingTitle(String? title) {
   final t = (title ?? '').trim();
   if (t.isEmpty) return 'Vui lòng nhập tên cuộc họp.';
-  if (t.length > 200) return 'Tên cuộc họp tối đa 200 ký tự.';
+  if (t.length > 120) return 'Tên cuộc họp tối đa 120 ký tự.';
   return null;
 }
 
@@ -196,11 +199,17 @@ String? validateMeetingTitle(String? title) {
 String meetingErrorText(String? code, {String? serverMessage}) {
   switch (code) {
     case 'not_found':
-    case 'forbidden':
       return 'Cuộc họp không tồn tại hoặc bạn không có quyền.';
+    case 'forbidden':
+      // Máy chủ: đã bị chủ phòng mời ra khỏi phiên họp này (tới khi phòng đóng).
+      return 'Bạn đã bị chủ phòng mời ra khỏi cuộc họp này.';
     case 'revoked':
     case 'gone':
       return 'Link cuộc họp đã bị thu hồi hoặc hết hạn.';
+    case 'rate_limited':
+      return 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.';
+    case 'not_supported':
+      return 'Tính năng họp chưa được bật cho công ty của bạn.';
     case 'too_many':
       return 'Cuộc họp đã đủ số người tối đa.';
     case 'busy':

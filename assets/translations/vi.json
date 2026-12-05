@@ -1655,6 +1655,7 @@
   "meeting.hub.mine": "Cuộc họp của tôi",
   "meeting.hub.retry": "Thử lại",
   "meeting.hub.title": "Họp",
+  "meeting.invite.subtitle": "Mời vào cuộc họp: {title}",
   "meeting.join": "Vào họp",
   "meeting.join_now": "Vào họp ngay",
   "meeting.joining": "Đang vào cuộc họp...",

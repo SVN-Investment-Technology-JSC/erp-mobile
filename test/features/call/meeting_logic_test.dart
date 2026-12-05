@@ -136,10 +136,13 @@ void main() {
     expect(formatMeetingTime(DateTime(2026, 12, 7, 9, 5)), '09:05 07/12/2026');
     expect(validateMeetingTitle('  '), isNotNull);
     expect(validateMeetingTitle(null), isNotNull);
-    expect(validateMeetingTitle('a' * 201), isNotNull);
+    expect(validateMeetingTitle('a' * 121), isNotNull);
     expect(validateMeetingTitle('Họp giao ban'), isNull);
     expect(meetingErrorText('not_found'), 'Cuộc họp không tồn tại hoặc bạn không có quyền.');
-    expect(meetingErrorText('forbidden'), meetingErrorText('not_found'), reason: 'không lộ khác biệt giữa không có và không quyền');
+    expect(meetingErrorText('forbidden'), contains('mời ra'));
+    expect(meetingErrorText('rate_limited'), contains('quá nhanh'));
+    expect(meetingErrorText('not_supported'), contains('chưa được bật'));
+    expect(meetingErrorText('too_many'), contains('tối đa'));
     expect(meetingErrorText('revoked'), contains('thu hồi'));
     expect(meetingErrorText('weird', serverMessage: 'Lỗi riêng'), 'Lỗi riêng');
     expect(meetingErrorText(null), contains('thử lại'));
@@ -150,7 +153,48 @@ void main() {
     expect(meetingShareText(meeting()), isNot(contains('Thời gian')));
   });
 
-  test('CallState đọc trường cuộc họp', () {
+  test('CallState đọc call.meeting của máy chủ, không cần conversationId', () {
+    final s = CallState.tryParse({
+      'callId': 'c1',
+      'mode': 'room',
+      'status': 'active',
+      'media': 'video',
+      'meeting': {'id': 'm1', 'code': 'k3m9x2tq7d4h', 'title': 'Họp tuần', 'ownerId': 'u1'},
+      'participants': [
+        {'userId': 'u1', 'status': 'joined'}
+      ],
+    })!;
+    expect(s.isMeeting, isTrue);
+    expect(s.meetingCode, 'k3m9x2tq7d4h');
+    expect(s.meetingTitle, 'Họp tuần');
+    expect(s.conversationId, isEmpty);
+    expect(s.mode, 'room');
+  });
+
+  test('MeetingView của máy chủ: isOwner, lastUsedAt, expiresAt', () {
+    final m = MeetingInfo.tryParse({
+      'id': 'uuid',
+      'code': 'k3m9x2tq7d4h',
+      'url': 'https://erp.svndts.com/meet/k3m9x2tq7d4h',
+      'path': '/meet/k3m9x2tq7d4h',
+      'title': 'Họp giao ban',
+      'description': null,
+      'scheduledAt': null,
+      'createdBy': 'u1',
+      'createdByName': 'Nguyễn Văn A',
+      'createdAt': '2026-12-06T01:00:00.000Z',
+      'lastUsedAt': '2026-12-06T01:00:00.000Z',
+      'expiresAt': '2027-01-05T01:00:00.000Z',
+      'isOwner': true,
+    })!;
+    expect(m.isMine('other'), isTrue);
+    expect(m.creatorName, 'Nguyễn Văn A');
+    expect(m.description, isEmpty);
+    expect(m.lastUsedAt, isNotNull);
+    expect(m.expiresAt, isNotNull);
+  });
+
+  test('CallState cuộc gọi thường không phải họp', () {
     final s = CallState.tryParse({
       'callId': 'c1',
       'meetingId': 'm1',

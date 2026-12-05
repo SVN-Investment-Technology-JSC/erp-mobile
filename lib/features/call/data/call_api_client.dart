@@ -64,32 +64,7 @@ class CallApiClient implements CallApi {
   Future<CallAck> heartbeat(String callId) => _send(kCallHeartbeatEvent, {'callId': callId});
 
   @override
-  Future<CallAck> joinMeeting(String code) async {
-    try {
-      final res = await _dio.post('/api/realtime/v1/meetings/${Uri.encodeComponent(code)}/join');
-      final data = res.data;
-      if (data is Map) {
-        final body = Map<String, dynamic>.from(data);
-        // `{ call: CallState }` hoặc chính CallState; `{ ok:false, error, message }` khi bị từ chối.
-        final call = CallState.tryParse(body['call'] ?? body);
-        if (call != null) return CallAck.ok(call);
-        if (body['ok'] == false) {
-          return CallAck.fail(body['error']?.toString() ?? 'unavailable', body['message']?.toString() ?? '');
-        }
-      }
-    } on DioException catch (e) {
-      final status = e.response?.statusCode;
-      final body = e.response?.data;
-      final message = body is Map ? body['message']?.toString() ?? '' : '';
-      if (status == 404 || status == 403) return CallAck.fail('not_found', message);
-      if (status == 410) return CallAck.fail('revoked', message);
-      if (status == 409 || status == 429) return CallAck.fail('too_many', message);
-      if (message.trim().isNotEmpty && status != null && status < 500) return CallAck.fail('invalid', message);
-    } catch (e) {
-      debugPrint('[Call] joinMeeting failed: $e');
-    }
-    return CallAck.offline;
-  }
+  Future<CallAck> joinMeeting(String code) => _send(kMeetingJoinEvent, {'code': code.trim()});
 
   @override
   Future<CallTokenResponse> token(String callId) async {

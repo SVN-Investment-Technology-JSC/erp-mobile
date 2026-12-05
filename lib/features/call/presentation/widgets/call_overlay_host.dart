@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/i18n/app_i18n.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
@@ -84,7 +85,9 @@ class _IncomingCallCard extends StatelessWidget {
     final caller = controller.nameOf(call.initiatorId);
     final video = call.media == CallMedia.video;
     final others = call.participants.where((p) => p.userId.toLowerCase() != controller.me.toLowerCase()).length;
-    final subtitle = video ? 'Cuộc gọi video đến' : 'Cuộc gọi thoại đến';
+    final subtitle = call.isMeeting
+        ? 'meeting.invite.subtitle'.tr(args: {'title': call.meetingTitle ?? ''})
+        : (video ? 'Cuộc gọi video đến' : 'Cuộc gọi thoại đến');
     return Material(
       color: Colors.black.withValues(alpha: 0.55),
       child: SafeArea(
@@ -99,7 +102,7 @@ class _IncomingCallCard extends StatelessWidget {
               boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 30)],
             ),
             child: Semantics(
-              label: '$caller đang gọi. $subtitle',
+              label: call.isMeeting ? '$caller mời bạn vào cuộc họp. $subtitle' : '$caller đang gọi. $subtitle',
               liveRegion: true,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -115,7 +118,7 @@ class _IncomingCallCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    others > 1 ? '$subtitle · nhóm $others người' : subtitle,
+                    !call.isMeeting && others > 1 ? '$subtitle · nhóm $others người' : subtitle,
                     style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 14),
                   ),
                   const SizedBox(height: 26),

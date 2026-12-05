@@ -12,8 +12,9 @@ abstract class CallApi {
   Future<CallAck> moderate(String callId, String userId, String action);
   Future<CallAck> heartbeat(String callId);
 
-  /// Vào phòng họp bằng link (`POST /api/realtime/v1/meetings/:code/join`): máy chủ tạo phòng nếu chưa có và đưa mình vào
-  /// luôn (không đổ chuông). Ack lỗi: `not_found` (không tồn tại / khác công ty), `revoked`, `too_many`, `unavailable`.
+  /// Vào phòng họp bằng link (socket `meeting.join {code}`): máy chủ tạo phòng nếu chưa có và đưa mình vào luôn (không đổ
+  /// chuông). Ack lỗi: `not_found`, `forbidden` (bị chủ phòng mời ra), `too_many`, `busy`, `rate_limited`, `unavailable`,
+  /// `not_supported`.
   Future<CallAck> joinMeeting(String code) async => CallAck.offline;
 
   /// Ném [CallApiException] (câu tiếng Việt) nếu không lấy được thẻ.

@@ -105,7 +105,7 @@ class _MeetingCreateScreenState extends State<MeetingCreateScreen> {
       children: [
         TextField(
           controller: _title,
-          maxLength: 200,
+          maxLength: 120,
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(labelText: 'meeting.create.name'.tr(), border: const OutlineInputBorder()),
         ),

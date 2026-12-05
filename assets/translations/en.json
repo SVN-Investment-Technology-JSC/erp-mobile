@@ -1655,6 +1655,7 @@
   "meeting.hub.mine": "My meetings",
   "meeting.hub.retry": "Try again",
   "meeting.hub.title": "Meetings",
+  "meeting.invite.subtitle": "Invitation to meeting: {title}",
   "meeting.join": "Join",
   "meeting.join_now": "Join now",
   "meeting.joining": "Joining the meeting...",

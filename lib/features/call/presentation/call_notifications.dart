@@ -81,11 +81,12 @@ class CallNotifications {
     required Duration ringFor,
     String conversationId = '',
     DateTime? expiresAt,
+    String? meetingTitle,
   }) =>
       _showIncoming(
         callId: callId,
-        title: '$caller đang gọi',
-        body: video ? 'Cuộc gọi video đến' : 'Cuộc gọi thoại đến',
+        title: meetingTitle != null ? '$caller mời bạn vào cuộc họp' : '$caller đang gọi',
+        body: meetingTitle ?? (video ? 'Cuộc gọi video đến' : 'Cuộc gọi thoại đến'),
         ringFor: ringFor,
         payload: CallNotificationPayload(
           kind: 'incoming',

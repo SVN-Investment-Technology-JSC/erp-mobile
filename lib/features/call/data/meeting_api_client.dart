@@ -10,7 +10,7 @@ import '../domain/meeting_logic.dart';
 class MeetingEndpoints {
   const MeetingEndpoints._();
 
-  static const String root = '/api/platform/v1/chat/meetings';
+  static const String root = '/api/platform/v1/meetings';
   static const String create = root;
   static const String mine = '$root/mine';
   static String byCode(String code) => '$root/by-code/${Uri.encodeComponent(code)}';
@@ -41,7 +41,7 @@ class MeetingApiClient implements MeetingApi {
       if (status == 404 || status == 403) {
         return MeetingApiException(meetingErrorText('not_found'), code: 'not_found');
       }
-      if (status == 410) return MeetingApiException(meetingErrorText('revoked'), code: 'revoked');
+      if (status == 429) return MeetingApiException(meetingErrorText('rate_limited'), code: 'rate_limited');
       if (message != null && message.trim().isNotEmpty && status != null && status < 500) {
         return MeetingApiException(message.trim(), code: 'invalid');
       }

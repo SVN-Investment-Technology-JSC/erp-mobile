@@ -18,6 +18,9 @@ const String kCallAddEvent = 'call.add';
 const String kCallModerateEvent = 'call.moderate';
 const String kCallHeartbeatEvent = 'call.heartbeat';
 
+/// Vào phòng họp bằng link (socket, ack `CallAck`; thẻ LiveKit xin ở `calls/:id/token` như cuộc gọi).
+const String kMeetingJoinEvent = 'meeting.join';
+
 /// Giới hạn chung (máy chủ và client dùng cùng số).
 const Duration kCallRingTimeout = Duration(milliseconds: 45000);
 const Duration kCallHeartbeatInterval = Duration(milliseconds: 20000);
@@ -102,7 +105,7 @@ class CallState {
   /// `hangup`, `cancelled`, `declined`, `timeout`, `busy`, `host_ended`.
   final String? endReason;
 
-  /// Cuộc họp bằng link gắn với phòng này (`meetingId`); `null` với cuộc gọi thường.
+  /// Cuộc họp bằng link gắn với phòng này (`call.meeting`); `null` với cuộc gọi thường. Cuộc họp KHÔNG có `conversationId` (để trống).
   final String? meetingId;
   final String? meetingCode;
   final String? meetingTitle;
@@ -126,6 +129,8 @@ class CallState {
     final callId = json['callId']?.toString() ?? '';
     if (callId.isEmpty) return null;
     final list = json['participants'];
+    final rawMeeting = json['meeting'];
+    final meeting = rawMeeting is Map ? Map<String, dynamic>.from(rawMeeting) : null;
     return CallState(
       callId: callId,
       conversationId: json['conversationId']?.toString() ?? '',
@@ -142,9 +147,10 @@ class CallState {
       answeredAt: json['answeredAt']?.toString(),
       endedAt: json['endedAt']?.toString(),
       endReason: json['endReason']?.toString(),
-      meetingId: _nonEmpty(json['meetingId']),
-      meetingCode: _nonEmpty(json['meetingCode']),
-      meetingTitle: _nonEmpty(json['meetingTitle']),
+      // Máy chủ: `call.meeting = { id, code, title, ownerId }` (phẳng `meetingId/Code/Title` chỉ để tương thích).
+      meetingId: _nonEmpty(meeting?['id']) ?? _nonEmpty(json['meetingId']),
+      meetingCode: _nonEmpty(meeting?['code']) ?? _nonEmpty(json['meetingCode']),
+      meetingTitle: _nonEmpty(meeting?['title']) ?? _nonEmpty(json['meetingTitle']),
     );
   }
 }

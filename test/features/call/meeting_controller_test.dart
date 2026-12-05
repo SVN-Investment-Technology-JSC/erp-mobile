@@ -31,12 +31,14 @@ CallState meetingState({String status = 'active', String host = bob, String? end
 
 class _Api implements CallApi {
   final calls = <String>[];
-  CallAck Function()? joinAck;
+  CallAck Function(int attempt)? joinAck;
+  int joins = 0;
 
   @override
   Future<CallAck> joinMeeting(String code) async {
     calls.add('join:$code');
-    return joinAck?.call() ?? CallAck.ok(meetingState());
+    joins++;
+    return joinAck?.call(joins) ?? CallAck.ok(meetingState());
   }
 
   @override
@@ -153,7 +155,7 @@ void main() {
   });
 
   test('chủ phòng (người tạo) được quyền host; tắt mic người khác và mời ra gửi đúng lệnh', () async {
-    api.joinAck = () => CallAck.ok(meetingState(host: me));
+    api.joinAck = (_) => CallAck.ok(meetingState(host: me));
     c.beginMeeting('abc123XYZ9', 'Họp giao ban');
     await c.confirmPreview(c.prefs);
     expect(c.isHost, isTrue);
@@ -164,12 +166,52 @@ void main() {
   });
 
   test('không vào được: not_found báo đúng câu, quay về rảnh, không mở phòng', () async {
-    api.joinAck = () => const CallAck.fail('not_found', '');
+    api.joinAck = (_) => const CallAck.fail('not_found', '');
     c.beginMeeting('abc123XYZ9', 'x');
     await c.confirmPreview(c.prefs);
     expect(c.phase, CallPhase.idle);
     expect(c.error, 'Cuộc họp không tồn tại hoặc bạn không có quyền.');
     expect(api.calls, ['join:abc123XYZ9']);
+  });
+
+  test('socket chưa nối: thử lại vào họp tới khi nối được', () async {
+    api.joinAck = (n) => n < 3 ? CallAck.offline : CallAck.ok(meetingState());
+    final fast = CallController(
+      me: me,
+      api: api,
+      createRoom: (_) => room = _Room(),
+      timings: const CallTimings(heartbeat: Duration(hours: 1), remoteRetryDelay: Duration(milliseconds: 1)),
+    )..setConfig(const CallConfig(enabled: true, maxParticipants: 25));
+    fast.beginMeeting('abc123XYZ9', 'x');
+    await fast.confirmPreview(fast.prefs);
+    expect(api.joins, 3);
+    expect(fast.phase, CallPhase.inCall);
+  });
+
+  test('socket mãi không nối: hết thời gian chờ thì báo mất mạng', () async {
+    api.joinAck = (_) => CallAck.offline;
+    final fast = CallController(
+      me: me,
+      api: api,
+      createRoom: (_) => room = _Room(),
+      timings: const CallTimings(
+          heartbeat: Duration(hours: 1), remoteRetryDelay: Duration(milliseconds: 1), meetingConnectWait: Duration(milliseconds: 20)),
+    )..setConfig(const CallConfig(enabled: true, maxParticipants: 25));
+    fast.beginMeeting('abc123XYZ9', 'x');
+    await fast.confirmPreview(fast.prefs);
+    expect(fast.phase, CallPhase.idle);
+    expect(fast.error, contains('Chưa kết nối máy chủ'));
+  });
+
+  test('lời mời họp (call.incoming có call.meeting, không conversationId) hiện như cuộc họp và nhận bằng call.accept', () async {
+    final invite = meetingState(host: bob, people: {bob: 'joined', me: 'invited'});
+    c.onIncoming(CallIncoming(call: invite, ringTimeout: kCallRingTimeout));
+    expect(c.incoming!.call.isMeeting, isTrue);
+    expect(c.incoming!.call.conversationId, isEmpty);
+    await c.beginAccept(withPreview: true);
+    expect(c.phase, CallPhase.preview);
+    expect(c.isMeeting, isTrue);
+    expect(c.meetingTitle, 'Họp giao ban');
   });
 
   test('đang bận hoặc tính năng tắt thì không mở xem trước họp', () async {

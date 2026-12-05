@@ -602,6 +602,7 @@ class CallService with WidgetsBindingObserver {
       video: incoming.call.media == CallMedia.video,
       ringFor: left,
       conversationId: incoming.call.conversationId,
+      meetingTitle: incoming.call.isMeeting ? (incoming.call.meetingTitle ?? 'Cuộc họp') : null,
       expiresAt: incoming.receivedAt.add(incoming.ringTimeout),
     );
   }

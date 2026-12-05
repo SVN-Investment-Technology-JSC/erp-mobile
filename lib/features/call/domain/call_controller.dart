@@ -128,6 +128,7 @@ class CallTimings {
     this.rejoinDelays = const [Duration(milliseconds: 1500), Duration(seconds: 4), Duration(seconds: 9)],
     this.remoteConnectWait = const Duration(seconds: 10),
     this.remoteRetryDelay = const Duration(milliseconds: 400),
+    this.meetingConnectWait = const Duration(seconds: 12),
   });
 
   final Duration incomingGrace;
@@ -138,6 +139,9 @@ class CallTimings {
   /// Nhận cuộc gọi từ thông báo (app vừa mở, socket chưa nối): chờ socket nối tối đa chừng này rồi mới báo lỗi mạng.
   final Duration remoteConnectWait;
   final Duration remoteRetryDelay;
+
+  /// Vào họp khi socket chưa nối: thử lại tối đa chừng này.
+  final Duration meetingConnectWait;
 }
 
 /// Lời nhắn khi mic/camera lỗi (quyền bị từ chối, thiết bị bận...).
@@ -316,17 +320,19 @@ class CallController extends ChangeNotifier {
   }
 
   /// Đang xem trước / ở trong một cuộc họp bằng link.
-  bool get isMeeting => (_call?.isMeeting ?? false) || (_preview?.isMeeting ?? false);
+  bool get isMeeting => (_call?.isMeeting ?? false) || (_preview?.isMeeting ?? false) || (_preview?.call?.isMeeting ?? false);
 
   /// Tên cuộc họp (máy chủ gửi hoặc tên đã tra lúc mở link).
   String get meetingTitle {
     final fromCall = _call?.meetingTitle;
     if (fromCall != null && fromCall.isNotEmpty) return fromCall;
+    final invited = _preview?.call?.meetingTitle;
+    if (invited != null && invited.isNotEmpty) return invited;
     return _preview?.isMeeting == true ? _preview!.title : (_meetingTitle ?? '');
   }
 
   /// Mã cuộc họp đang tham gia (để chia sẻ lại link trong cuộc họp).
-  String? get meetingCode => _call?.meetingCode ?? _preview?.meetingCode ?? _meetingCode;
+  String? get meetingCode => _call?.meetingCode ?? _preview?.meetingCode ?? _preview?.call?.meetingCode ?? _meetingCode;
 
   /// Nhận cuộc gọi đến. [withPreview]: qua màn xem trước; không thì vào ngay với mic theo lần trước, camera chỉ khi là
   /// cuộc gọi video VÀ lần trước đang bật.
@@ -487,7 +493,7 @@ class CallController extends ChangeNotifier {
       _meetingTitle = null;
     }
     final ack = intent.isMeeting
-        ? await _api.joinMeeting(intent.meetingCode!)
+        ? await _joinMeetingWhenConnected(intent.meetingCode!)
         : intent.isAccept
             ? await _api.accept(intent.call!.callId)
             : await _api.invite(intent.conversationId!, intent.media);
@@ -504,6 +510,18 @@ class CallController extends ChangeNotifier {
     _emit();
     _joinChoice = choice.toJoin();
     await _joinRoom(ack.call!, _joinChoice!);
+  }
+
+  /// Vào họp bằng socket: app vừa mở thì socket thường chưa nối, thử lại tối đa [CallTimings.remoteConnectWait] (~12 giây)
+  /// trước khi báo mất mạng.
+  Future<CallAck> _joinMeetingWhenConnected(String code) async {
+    final clock = Stopwatch()..start();
+    var ack = await _api.joinMeeting(code);
+    while (!_disposed && !ack.ok && ack.error == 'unavailable' && clock.elapsed < _timings.meetingConnectWait) {
+      await Future<void>.delayed(_timings.remoteRetryDelay);
+      ack = await _api.joinMeeting(code);
+    }
+    return ack;
   }
 
   Future<void> _joinRoom(CallState call, CallJoinMedia media) async {
