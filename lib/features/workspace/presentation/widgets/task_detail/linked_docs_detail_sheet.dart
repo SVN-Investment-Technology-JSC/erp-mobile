@@ -232,9 +232,10 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
           icon: const Icon(Icons.download_rounded, size: 16),
           label: Text('common.download'.tr()),
         ),
-        if (current != null && current.sizeBytes != null && LinkedDocsUtils.isPreviewable(current.contentType))
+        if (current != null && current.sizeBytes != null && LinkedDocsUtils.isPreviewable(current.contentType, fileName: current.fileName))
           OutlinedButton.icon(
-            onPressed: () => LinkedDocsUtils.preview(context, widget.api, documentId: doc.id),
+            onPressed: () => LinkedDocsUtils.preview(context, widget.api,
+                documentId: doc.id, fileName: current.fileName, contentType: current.contentType),
             icon: const Icon(Icons.visibility_outlined, size: 16),
             label: Text('workspace.linked_docs.preview'.tr()),
           ),
@@ -404,11 +405,12 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
                   style: const TextStyle(fontSize: 11.5, color: _muted)),
             ]),
           ),
-          if (v.sizeBytes != null && LinkedDocsUtils.isPreviewable(v.contentType))
+          if (v.sizeBytes != null && LinkedDocsUtils.isPreviewable(v.contentType, fileName: v.fileName))
             IconButton(
               tooltip: 'workspace.linked_docs.preview'.tr(),
               icon: const Icon(Icons.visibility_outlined, size: 18),
-              onPressed: () => LinkedDocsUtils.preview(context, widget.api, documentId: doc.id, versionId: v.id),
+              onPressed: () => LinkedDocsUtils.preview(context, widget.api,
+                  documentId: doc.id, versionId: v.id, fileName: v.fileName, contentType: v.contentType),
             ),
           if (v.sizeBytes == null)
             LinkedDocBadge(text: 'workspace.linked_docs.pending'.tr(), color: const Color(0xFFB45309))

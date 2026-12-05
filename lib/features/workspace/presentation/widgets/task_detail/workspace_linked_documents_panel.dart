@@ -414,11 +414,12 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
               ]),
             ]),
           ),
-          if (!pending && LinkedDocsUtils.isPreviewable(version?.contentType))
+          if (!pending && LinkedDocsUtils.isPreviewable(version?.contentType, fileName: version?.fileName))
             IconButton(
               tooltip: 'workspace.linked_docs.preview'.tr(),
               icon: const Icon(Icons.visibility_outlined, size: 18),
-              onPressed: () => LinkedDocsUtils.preview(context, _api, documentId: doc.id),
+              onPressed: () => LinkedDocsUtils.preview(context, _api,
+                  documentId: doc.id, fileName: version?.fileName, contentType: version?.contentType),
             ),
           IconButton(
             tooltip: pending ? 'workspace.linked_docs.pending_tip'.tr() : 'common.download'.tr(),

@@ -193,6 +193,12 @@ class WorkspaceDocumentsApi extends WorkspaceApiBase {
         query: query, parse: (d) => WorkspaceApiBase.itemsOf(d).map(LinkedDoc.fromJson).toList());
   }
 
+  /// GET /standalone-tasks/:id/documents — web `listStandaloneTaskDocuments`: tài liệu đã gắn vào Công việc khác (chỉ đọc).
+  /// Không có quyền xem tài liệu thì máy chủ từ chối: coi như chưa có tài liệu (xem [accessDenied]).
+  Future<WorkspaceApiResult<List<LinkedDoc>>> listStandaloneTaskDocuments(String taskId) =>
+      send('GET', '$_r/standalone-tasks/$taskId/documents',
+          parse: (d) => WorkspaceApiBase.itemsOf(d).map(LinkedDoc.fromJson).toList());
+
   /// GET /folders?projectId — web `listFolders`.
   Future<WorkspaceApiResult<List<LinkedDocFolder>>> listFolders(String? projectId) => send('GET', '$_r/folders',
       query: {if (projectId != null && projectId.isNotEmpty) 'projectId': projectId},
