@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../domain/models/correspondence_models.dart';
 import 'unit_member_picker_sheet.dart';
+import 'letter_file_actions.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 
 /// Card danh sách "Phòng ban xử lý" đồng bộ 1:1 với Savina Web AssignmentsSection
@@ -567,34 +568,20 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
           ),
           const SizedBox(height: 6),
           ...files.map((file) {
-            final isPdf = file.fileName.toLowerCase().endsWith('.pdf');
-            final isWord = file.fileName.toLowerCase().endsWith('.doc') || file.fileName.toLowerCase().endsWith('.docx');
+            final meta = [
+              if (file.versionNo > 1) 'correspondence.file.version_no'.tr(args: {'no': file.versionNo}),
+              if (file.formattedSize.isNotEmpty) file.formattedSize,
+              if (file.uploadedByName.isNotEmpty) file.uploadedByName,
+              if (file.createdAt.isNotEmpty) CorrespondenceDateUtils.formatDateTime(file.createdAt),
+            ].join(' · ');
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Row(
-                children: [
-                  Icon(
-                    isPdf ? Icons.picture_as_pdf_outlined : (isWord ? Icons.description_outlined : Icons.insert_drive_file_outlined),
-                    size: 16,
-                    color: isPdf ? const Color(0xFFEF4444) : const Color(0xFF0284C7),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      file.fileName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF0369A1), fontWeight: FontWeight.w500),
-                    ),
-                  ),
-                  if (file.formattedSize.isNotEmpty) ...[
-                    const SizedBox(width: 6),
-                    Text(
-                      file.formattedSize,
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
-                    ),
-                  ],
-                ],
+              child: LetterFileRow(
+                letterId: widget.letter.id,
+                file: file,
+                meta: meta,
+                compact: true,
+                onChanged: widget.onFilesChanged,
               ),
             );
           }),
