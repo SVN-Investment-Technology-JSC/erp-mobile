@@ -143,6 +143,8 @@ class ProjectItem {
   /// Chủ nhiệm dự án và phòng ban phụ trách (web `ProjectSummary.ownerUserId` / `orgUnitId`), để lọc theo vai trò.
   final String? ownerUserId;
   final String? orgUnitId;
+  /// Nhóm báo cáo của dự án (web `ProjectSummary.reportGroupId`); vắng là chưa phân nhóm.
+  final String? reportGroupId;
 
   const ProjectItem({
     required this.id,
@@ -168,6 +170,7 @@ class ProjectItem {
     this.createdBy,
     this.ownerUserId,
     this.orgUnitId,
+    this.reportGroupId,
   });
 
   bool get isArchived => archivedAt != null;
@@ -219,6 +222,7 @@ class ProjectItem {
       createdBy: json['createdBy']?.toString(),
       ownerUserId: json['ownerUserId']?.toString(),
       orgUnitId: json['orgUnitId']?.toString(),
+      reportGroupId: (json['reportGroupId']?.toString() ?? '').isEmpty ? null : json['reportGroupId'].toString(),
     );
   }
 
