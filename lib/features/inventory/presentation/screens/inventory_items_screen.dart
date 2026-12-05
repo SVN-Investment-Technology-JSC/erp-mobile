@@ -5,6 +5,7 @@ import '../widgets/components/inventory_trade_items_view.dart';
 import '../widgets/components/inventory_history_view.dart';
 import '../widgets/components/inventory_stocktakes_view.dart';
 import '../widgets/tabs/inventory_stock_movement_tab.dart';
+import '../serials/inventory_serials_view.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../goods/goods_store.dart';
 import '../utils/inventory_scope.dart';
@@ -53,7 +54,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen>
     super.initState();
     _warehouseFilter = widget.initialWarehouseFilter;
     _tabController = TabController(
-      length: 5,
+      length: 6,
       vsync: this,
       initialIndex: InventoryItemsScreen.resolveInitialTab(widget.initialTabIndex, widget.initialMaterialId),
     );
@@ -169,6 +170,17 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen>
                     ],
                   ),
                 ),
+                // Tab Serial thêm ở CUỐI để không đổi chỉ số các tab cũ (router thông báo dùng 0..4).
+                Tab(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.qr_code_2_rounded, size: 16),
+                      const SizedBox(width: 6),
+                      Text('inventory.goods.tab_serials'.tr()),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -216,6 +228,9 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen>
             isLoading: false,
             onRefresh: () async {},
           ),
+
+          // Tab 6: Serial toàn kho (web SerialHub)
+          InventorySerialsView(store: _goods),
         ],
       ),
     );
