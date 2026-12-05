@@ -11,6 +11,7 @@ import 'publish_letter_panel.dart';
 import 'revoking_letter_panel.dart';
 import 'send_to_clerk_panel.dart';
 import 'step_choice_field.dart';
+import 'next_step_units_section.dart';
 import '../../../utils/correspondence_letter_logic.dart';
 import '../dialogs/return_letter_dialog.dart';
 
@@ -32,6 +33,9 @@ class LetterActionPanelView extends StatefulWidget {
   final Future<void> Function(bool approve, String? note)? onDecideRevoke;
   final Future<void> Function()? onWithdrawRevoke;
   final Future<void> Function()? onRemoveLetter;
+  /// Được thêm nhanh danh mục (nút "+") khi phân loại công văn; mục mới báo lên màn chi tiết.
+  final bool canQuickAdd;
+  final ValueChanged<CatalogItem>? onCatalogAdded;
 
   const LetterActionPanelView({
     super.key,
@@ -51,6 +55,8 @@ class LetterActionPanelView extends StatefulWidget {
     this.onDecideRevoke,
     this.onWithdrawRevoke,
     this.onRemoveLetter,
+    this.canQuickAdd = false,
+    this.onCatalogAdded,
   });
 
   @override
@@ -62,6 +68,7 @@ class _LetterActionPanelViewState extends State<LetterActionPanelView> {
   bool _isSubmitting = false;
   StepChoiceController? _submitChoice;
   String? _submitChoiceKey;
+  NextStepUnitsController? _submitNext;
 
   /// Người duyệt bước sắp tới cho ô "chuyển bước" (submit), tạo lại khi công văn sang bước mới.
   StepChoiceController _submitChoiceFor(LetterDetail letter) {
@@ -71,6 +78,9 @@ class _LetterActionPanelViewState extends State<LetterActionPanelView> {
       _submitChoiceKey = key;
       _submitChoice = StepChoiceController(letterId: letter.id)..addListener(_onChoiceChanged);
       _submitChoice!.load();
+      _submitNext?.dispose();
+      _submitNext = NextStepUnitsController(letter: letter, config: widget.config, directory: widget.directory)
+        ..addListener(_onChoiceChanged);
     }
     return _submitChoice!;
   }
@@ -84,6 +94,8 @@ class _LetterActionPanelViewState extends State<LetterActionPanelView> {
       ?..removeListener(_onChoiceChanged)
       ..dispose();
     _submitChoice = null;
+    _submitNext?.dispose();
+    _submitNext = null;
   }
 
   /// Đổi khi công văn sang bước mới: buộc các panel con tạo lại state
@@ -211,7 +223,10 @@ class _LetterActionPanelViewState extends State<LetterActionPanelView> {
       return DispatchLetterPanel(
         key: panelKey,
         letter: widget.letter,
+        config: widget.config,
         directory: widget.directory,
+        canQuickAdd: widget.canQuickAdd,
+        onCatalogAdded: widget.onCatalogAdded,
         onDispatch: widget.onDispatch,
         onReturn: widget.onReturn,
         onCancel: widget.onCancel,
@@ -263,6 +278,7 @@ class _LetterActionPanelViewState extends State<LetterActionPanelView> {
     final nextNode = curIdx >= 0 && curIdx + 1 < widget.letter.flow.length ? widget.letter.flow[curIdx + 1] : null;
     final nextName = nextNode?.label ?? widget.letter.flow.lastOrNull?.label ?? 'correspondence.panel.next_step_fallback'.tr();
     final choice = _submitChoiceFor(widget.letter);
+    final nextUnits = _submitNext!;
 
     return _buildCardContainer(
       title: widget.letter.currentStepName ?? 'correspondence.panel.clerk_check_step'.tr(),
@@ -278,6 +294,7 @@ class _LetterActionPanelViewState extends State<LetterActionPanelView> {
           ),
         ),
         const SizedBox(height: 12),
+        NextStepUnitsSection(controller: nextUnits, enabled: !_isSubmitting),
         Text('common.note'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
         const SizedBox(height: 6),
         TextField(
@@ -310,13 +327,13 @@ class _LetterActionPanelViewState extends State<LetterActionPanelView> {
                 )
               : null,
           primaryButton: ElevatedButton(
-            onPressed: _isSubmitting || choice.blocks
+            onPressed: _isSubmitting || choice.blocks || nextUnits.blocked
                 ? null
                 : () async {
                     setState(() => _isSubmitting = true);
                     try {
                       await widget.onSubmit(CorrespondenceLetterLogic.withAssignee(
-                        {'note': _noteController.text.trim()},
+                        {'note': _noteController.text.trim(), ...nextUnits.payload()},
                         choice.assigneeOrNull,
                       ));
                     } finally {

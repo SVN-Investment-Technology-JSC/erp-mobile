@@ -52,4 +52,16 @@ abstract class ICorrespondenceRepository {
   /// Ứng viên người duyệt của bước sắp tới; null là không cần chọn.
   Future<StepChoice?> getStepChoice(String letterId, {String? kind});
   Future<List<LetterSummary>> getLedger(String direction, int year);
+
+  // Cấu hình cho người quản trị (web: Cấu hình)
+  /// Đọc cấu hình, ném lỗi khi máy chủ từ chối (khác [getConfig] trả cấu hình rỗng).
+  Future<CorrespondenceConfig> getConfigStrict();
+  Future<CorrespondenceSettings> saveSettings(Map<String, dynamic> body);
+  /// [id] null là thêm mới.
+  Future<CatalogItem> saveCatalogItem(String? id, Map<String, dynamic> body);
+  Future<void> deleteCatalogItem(String id);
+  Future<void> saveWorkflow(String? id, Map<String, dynamic> body);
+  Future<void> deleteWorkflow(String id);
+  Future<void> saveRegister(String? id, Map<String, dynamic> body);
+  Future<void> deleteRegister(String id);
 }

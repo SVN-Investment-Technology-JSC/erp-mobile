@@ -5,6 +5,7 @@ import 'cancel_letter_dialog.dart';
 import 'letter_action_buttons.dart';
 import 'units_picker_view.dart';
 import 'step_choice_field.dart';
+import '../../../utils/correspondence_flow_logic.dart';
 import '../../../utils/correspondence_letter_logic.dart';
 import '../dialogs/return_letter_dialog.dart';
 
@@ -38,7 +39,13 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
   bool _isSubmitting = false;
   late final StepChoiceController _choice;
 
+  /// Bước kế tiếp theo quy trình cấu hình (web `useNextStep`): phòng cố định, khoá phòng, bước chỉ đạo.
+  /// Chưa có cấu hình quy trình thì theo thanh tiến trình như trước.
+  bool get _hasConfig => widget.config.workflows.isNotEmpty;
+  late final NextStepPlan _plan = NextStepPlan.of(widget.letter, widget.config);
+
   bool get _isProcessNext {
+    if (_hasConfig) return _plan.upcoming?.type == 'process';
     final curIdx = widget.letter.flow.indexWhere((n) => n.state == 'current');
     if (curIdx >= 0 && curIdx + 1 < widget.letter.flow.length) {
       return widget.letter.flow[curIdx + 1].kind == 'process';
@@ -51,7 +58,10 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
     return activeStep?.directs == true;
   }
 
-  bool get _needsUnits => _isProcessNext || _isDirects;
+  /// Phòng giao cố định đã khoá theo quy trình: không chọn lại, máy chủ giao đúng các phòng đó.
+  bool get _locked => _hasConfig && _plan.locked;
+
+  bool get _needsUnits => (_isProcessNext && !_locked) || _isDirects;
   bool get _assigns => _isProcessNext;
 
   @override
@@ -72,6 +82,16 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
   void _initSelectedUnits() {
     final directive = widget.letter.directive;
     final unitsList = widget.directory.units;
+
+    // Bước phòng ban có phòng cố định (giao sẵn): chọn sẵn các phòng đó, trừ khi bút phê đã chỉ định phòng.
+    final up = _plan.upcoming;
+    if (_hasConfig && up != null && _plan.fixed && !_isDirects && !(directive != null && directive.units.isNotEmpty)) {
+      final fixed = CorrespondenceFlowLogic.fixedUnitPicks(up, widget.directory);
+      if (fixed.isNotEmpty) {
+        _selectedUnits = fixed;
+        return;
+      }
+    }
 
     if (directive != null && directive.units.isNotEmpty && !_isDirects) {
       for (final dUnit in directive.units) {
@@ -112,8 +132,10 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
   bool get _isBlocked {
     if (_choice.blocks) return true;
     if (!_needsUnits) return false;
-    if (_selectedUnits.isEmpty) return true;
+    // Phòng ban cố định theo quy trình: để trống là máy chủ giao đúng các phòng đã đặt.
+    if (_selectedUnits.isEmpty) return !(_hasConfig && _plan.fixed && !_isDirects);
     if (!_selectedUnits.any((u) => u.role == 'lead')) return true;
+    if (_hasConfig && CorrespondenceFlowLogic.missingHandler(widget.config, _selectedUnits)) return true;
     return false;
   }
 
