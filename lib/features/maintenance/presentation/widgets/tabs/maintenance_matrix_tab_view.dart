@@ -1,14 +1,43 @@
 import 'package:flutter/material.dart';
-import '../../../../../core/theme/colors.dart';
 
+import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/theme/colors.dart';
+import '../../../../../core/utils/app_toast.dart';
+import '../../../data/services/maintenance_incident_api.dart';
+import '../../../data/services/maintenance_occurrence_api.dart';
+import '../../../domain/maintenance_occurrence.dart';
+import '../../../domain/maintenance_plan.dart';
+import '../../screens/maintenance_matrix_asset_screen.dart';
+import '../maintenance_matrix_controller.dart';
+import '../maintenance_ui.dart';
+
+/// Ma trận bảo trì (web `MaintenanceMatrixBoard`) gọn cho điện thoại: mỗi thiết bị một thẻ, chạm ô chu kỳ để bật hoặc
+/// tắt (bản nháp), "Lưu thay đổi" ghi một lần; chạm thẻ mở chi tiết thiết bị (ưu tiên, người phụ trách, quy trình,
+/// Bảo trì ngay, gỡ khỏi ma trận, đầu việc trong Kho, phiếu gần đây). Không có nhập/xuất Excel và gán lịch hàng loạt.
 class MaintenanceMatrixTabView extends StatefulWidget {
-  final Map<String, dynamic>? matrix;
-  final VoidCallback onRefresh;
+  final MaintMatrix? matrix;
+  final List<MaintFrequency> frequencies;
+  final List<MaintenanceMember> members;
+  final Map<String, String> unitNames;
+  final bool canManage;
+  final bool canDelete;
+  final Future<void> Function() onRefresh;
+
+  /// Mở lịch sử bảo trì của riêng một thiết bị.
+  final void Function(String assetCode) onOpenAssetHistory;
+  final void Function(MaintOccurrence occurrence) onOpenOccurrence;
 
   const MaintenanceMatrixTabView({
     super.key,
     required this.matrix,
+    required this.frequencies,
+    required this.members,
+    required this.unitNames,
+    required this.canManage,
+    required this.canDelete,
     required this.onRefresh,
+    required this.onOpenAssetHistory,
+    required this.onOpenOccurrence,
   });
 
   @override
@@ -16,305 +45,450 @@ class MaintenanceMatrixTabView extends StatefulWidget {
 }
 
 class _MaintenanceMatrixTabViewState extends State<MaintenanceMatrixTabView> {
-  String _searchQuery = '';
-  String _selectedPriority = 'ALL';
-  String _selectedUnit = 'ALL';
+  static const _pageStep = 20;
 
-  List<Map<String, dynamic>> get _allRows {
-    final matrixData = widget.matrix;
-    if (matrixData == null) return [];
-    final raw = matrixData['rows'] ?? matrixData['items'];
-    if (raw is List) {
-      return raw.whereType<Map<String, dynamic>>().toList();
-    }
-    return [];
-  }
+  final _api = MaintenanceOccurrenceApi.instance;
+  final _ctrl = MatrixDraftController();
+  String _query = '';
+  String _status = 'all';
+  String _priority = 'all';
+  String _unit = 'all';
+  int _shown = _pageStep;
+  bool _busy = false;
 
-  List<Map<String, dynamic>> get _filteredRows {
-    return _allRows.where((row) {
-      final code = (row['assetCode'] ?? row['code'] ?? '').toString().toLowerCase();
-      final name = (row['assetName'] ?? row['name'] ?? '').toString().toLowerCase();
-      final priority = (row['priority'] ?? '').toString().toUpperCase();
-      final unit = (row['organizationUnitName'] ?? '').toString().toLowerCase();
+  List<MaintMatrixRow> get _rows => widget.matrix?.rows ?? const [];
 
-      if (_searchQuery.isNotEmpty) {
-        final q = _searchQuery.toLowerCase();
-        if (!code.contains(q) && !name.contains(q)) return false;
-      }
-      if (_selectedPriority != 'ALL' && priority != _selectedPriority) {
-        return false;
-      }
-      if (_selectedUnit != 'ALL' && !unit.contains(_selectedUnit.toLowerCase())) {
-        return false;
-      }
-      return true;
-    }).toList();
+  @override
+  void initState() {
+    super.initState();
+    _ctrl.sync(_rows);
   }
 
   @override
+  void didUpdateWidget(covariant MaintenanceMatrixTabView old) {
+    super.didUpdateWidget(old);
+    if (old.matrix != widget.matrix) {
+      _ctrl.sync(_rows);
+      // Màn chi tiết thiết bị (route khác) cũng nghe bản nháp: báo sau khung hình, không báo giữa lúc dựng.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _ctrl.touch();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  String _err(Object e, String fallbackKey) => e is MaintApiException && (e.message ?? '').isNotEmpty ? e.message! : fallbackKey.tr();
+
+  Future<void> _refresh() async {
+    try {
+      await widget.onRefresh();
+    } catch (_) {}
+  }
+
+  /// Lưu các thiết bị đã sửa; không lưu lịch gắn quy trình đã ngừng dùng (sinh phiếu ra là lỗi ngay).
+  Future<void> _save(List<MaintMatrixRow> rows) async {
+    if (rows.isEmpty || _busy) return;
+    for (final row in rows) {
+      final d = _ctrl.draftOf(row);
+      if (d.frequencies.isEmpty) continue;
+      final problem = describeProcedureChoice(d.procedureDefinitionId.isEmpty ? null : d.procedureDefinitionId, widget.matrix?.procedureCatalog ?? const []);
+      if (problem != null) {
+        AppToast.error(context, '${row.asset.name.isEmpty ? row.asset.code : row.asset.name}: ${maintTx(problem)}');
+        return;
+      }
+    }
+    setState(() => _busy = true);
+    try {
+      final entries = [
+        for (final row in rows)
+          buildMatrixEntry(
+            row.asset.code,
+            _ctrl.draftOf(row),
+            assigneeName: widget.members.where((m) => m.userId == _ctrl.draftOf(row).assigneeId).firstOrNull?.displayName,
+          ),
+      ];
+      final r = await _api.saveMatrix(entries);
+      if (!mounted) return;
+      if (r.created + r.reactivated + r.paused + r.updated == 0) {
+        AppToast.success(context, 'maintenance.plan.mx_saved_none'.tr());
+      } else {
+        AppToast.success(context, 'maintenance.plan.mx_saved'.tr(args: {'n': rows.length}));
+      }
+    } catch (e) {
+      if (mounted) AppToast.error(context, _err(e, 'maintenance.plan.mx_err_save'));
+    }
+    await _refresh();
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _runNow(MaintMatrixRow row) async {
+    final ok = await confirmMaintenance(
+      context,
+      title: 'maintenance.plan.mx_run_title'.tr(args: {'asset': row.asset.name}),
+      message: 'maintenance.plan.mx_run_desc'.tr(),
+      confirmLabel: 'maintenance.plan.act_run'.tr(),
+    );
+    if (!ok || !mounted) return;
+    try {
+      final n = await _api.runNow(row.asset.code);
+      if (!mounted) return;
+      if (n > 0) {
+        AppToast.success(context, 'maintenance.plan.run_ok'.tr(args: {'n': n}));
+      } else {
+        AppToast.error(context, 'maintenance.plan.run_none'.tr());
+      }
+    } catch (e) {
+      if (mounted) AppToast.error(context, _err(e, 'maintenance.plan.err_run'));
+    }
+    await _refresh();
+  }
+
+  Future<bool> _remove(MaintMatrixRow row) async {
+    final ok = await confirmMaintenance(
+      context,
+      title: 'maintenance.plan.mx_remove_title'.tr(args: {'asset': row.asset.name}),
+      message: 'maintenance.plan.mx_remove_desc'.tr(),
+      confirmLabel: 'maintenance.plan.mx_remove_confirm'.tr(),
+      danger: true,
+    );
+    if (!ok || !mounted) return false;
+    try {
+      await _api.removeFromMatrix(row.asset.code);
+      if (mounted) AppToast.success(context, 'maintenance.plan.mx_removed'.tr());
+      await _refresh();
+      return true;
+    } catch (e) {
+      if (mounted) AppToast.error(context, _err(e, 'maintenance.plan.mx_err_remove'));
+      return false;
+    }
+  }
+
+  Future<void> _changeStart(MaintMatrixRow row, String frequency) async {
+    final current = _ctrl.draftOf(row).startDates[frequency];
+    final d = await showDatePicker(
+      context: context,
+      initialDate: isValidDayISO(current) ? DateTime.parse(current!) : DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+      helpText: 'maintenance.plan.mx_first_due'.tr(),
+    );
+    if (d != null) _ctrl.mutate(row, (x) => x.copyWith(startDates: {...x.startDates, frequency: todayLocalISO(d)}));
+  }
+
+  Future<void> _addAsset() async {
+    final matrix = widget.matrix;
+    if (matrix == null) return;
+    final onMatrix = matrix.rows.map((r) => r.asset.code).toSet();
+    final options = [
+      for (final a in matrix.availableAssets)
+        if (!onMatrix.contains(a.code))
+          MaintOption(
+            a.code,
+            '${a.code} - ${a.name}',
+            subtitle: [
+              (a.orgUnitId != null || a.parentCode != null) ? 'maintenance.plan.mx_asset_running'.tr() : 'maintenance.plan.mx_asset_stock'.tr(),
+              if (a.orgUnitId != null && widget.unitNames[a.orgUnitId] != null) widget.unitNames[a.orgUnitId]!,
+            ].join(' · '),
+          ),
+    ];
+    final picked = await showMaintenanceOptionPicker(
+      context,
+      title: 'maintenance.plan.mx_add_title'.tr(),
+      options: options,
+      searchHint: 'maintenance.plan.pick_asset_search'.tr(),
+    );
+    if (picked == null || picked.value.isEmpty || !mounted) return;
+    setState(() => _busy = true);
+    // Thêm thiết bị vào ma trận = tạo ngay một lịch tạm dừng (nháp), chưa bật chu kỳ nào (web `addAssetToMatrix`).
+    try {
+      await _api.createSchedule(buildCreateScheduleBody(
+        assetCode: picked.value,
+        frequency: selectableFrequencies(widget.frequencies).first.code,
+        startDate: todayLocalISO(),
+        priority: 'Normal',
+        activate: false,
+      ));
+      if (mounted) AppToast.success(context, 'maintenance.plan.mx_added'.tr());
+    } catch (e) {
+      if (mounted) AppToast.error(context, _err(e, 'maintenance.plan.mx_err_add'));
+    }
+    await _refresh();
+    if (mounted) setState(() => _busy = false);
+  }
+
+  void _openAsset(MaintMatrixRow row) {
+    final code = row.asset.code;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => MaintenanceMatrixAssetScreen(
+        controller: _ctrl,
+        rowOf: () => _rows.where((r) => r.asset.code == code).firstOrNull,
+        assetCode: code,
+        unitName: row.asset.orgUnitId == null ? null : widget.unitNames[row.asset.orgUnitId],
+        frequencies: widget.frequencies,
+        procedureCatalog: widget.matrix?.procedureCatalog ?? const [],
+        members: widget.members,
+        canManage: widget.canManage,
+        canDelete: widget.canDelete,
+        actions: MatrixAssetActions(
+          save: _save,
+          runNow: _runNow,
+          remove: _remove,
+          openHistory: widget.onOpenAssetHistory,
+          changeStart: _changeStart,
+          openOccurrence: widget.onOpenOccurrence,
+        ),
+      ),
+    ));
+  }
+
+  Future<bool> _confirmLeave() => confirmMaintenance(
+        context,
+        title: 'maintenance.plan.mx_leave_title'.tr(),
+        message: 'maintenance.plan.mx_leave_desc'.tr(),
+        confirmLabel: 'maintenance.plan.mx_leave_confirm'.tr(),
+        danger: true,
+      );
+
+  @override
   Widget build(BuildContext context) {
-    final rows = _filteredRows;
-    final total = _allRows.length;
+    final matrix = widget.matrix;
+    if (matrix == null) return const Center(child: CircularProgressIndicator());
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) {
+        final rows = matrix.rows;
+        final dirtyRows = _ctrl.dirtyRows(rows);
+        final q = maintNormalize(_query.trim());
+        final filtered = rows.where((row) {
+          if (q.isNotEmpty && !maintNormalize('${row.asset.name} ${row.asset.code}').contains(q)) return false;
+          if (_unit != 'all' && row.asset.orgUnitId != _unit) return false;
+          final d = _ctrl.draftOf(row);
+          if (_priority != 'all' && d.priority != _priority) return false;
+          return switch (_status) {
+            'idle' => isIdleDraft(d),
+            'paused' => row.pausedReason != null,
+            'unsaved' => _ctrl.isDirty(row),
+            _ => true,
+          };
+        }).toList();
+        final shown = filtered.take(_shown).toList();
+        final unitIds = <String>{for (final r in rows) if (r.asset.orgUnitId != null) r.asset.orgUnitId!};
+        final dirty = dirtyRows.isNotEmpty;
 
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      children: [
-        // Title & Description matching Web ERP 1:1
-        const Text(
-          'Ma trận bảo trì thiết bị',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF0F172A),
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Tick các tần suất cần bảo trì. Một thiết bị có thể có nhiều chu kỳ cùng lúc. Bỏ tick sẽ tạm dừng lịch chứ không xoá, để các phiếu đã sinh không bị mồ côi.',
-          style: TextStyle(
-            fontSize: 12.5,
-            color: Color(0xFF64748B),
-            height: 1.4,
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // Search Bar matching Web ERP placeholder
-        TextField(
-          onChanged: (val) => setState(() => _searchQuery = val),
-          decoration: InputDecoration(
-            hintText: 'Tìm trên ma trận (MBA-01, MC-901)...',
-            hintStyle: const TextStyle(fontSize: 13, color: AppColors.slate400),
-            prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate400),
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-
-        // Filter chips (Đơn vị, Mức ưu tiên) - Không cuộn ngang
-        Row(
-          children: [
+        return PopScope(
+          canPop: !dirty,
+          onPopInvokedWithResult: (didPop, _) async {
+            if (didPop) return;
+            final leave = await _confirmLeave();
+            if (leave && context.mounted) Navigator.of(context).pop();
+          },
+          child: Column(children: [
             Expanded(
-              child: _buildFilterDropdown(
-                label: _selectedPriority == 'ALL' ? 'Mức ưu tiên' : 'Ưu tiên: $_selectedPriority',
-                items: const [
-                  DropdownMenuItem(value: 'ALL', child: Text('Tất cả mức ưu tiên', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'HIGH', child: Text('Cao', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'NORMAL', child: Text('Thường', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'LOW', child: Text('Thấp', overflow: TextOverflow.ellipsis)),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                children: [
+                  Text('maintenance.plan.mx_title'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                  const SizedBox(height: 4),
+                  Text('maintenance.plan.mx_intro'.tr(), style: const TextStyle(fontSize: 12.5, color: AppColors.slate500, height: 1.4)),
+                  const SizedBox(height: 12),
+                  if (!matrix.assetDirectoryAvailable)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFFDE68A))),
+                      child: Text('maintenance.plan.mx_no_directory'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E), height: 1.35)),
+                    ),
+                  MaintSearchField(hint: 'maintenance.plan.mx_search'.tr(), onChanged: (v) => setState(() {
+                        _query = v;
+                        _shown = _pageStep;
+                      })),
+                  const SizedBox(height: 10),
+                  MaintChoiceChips(
+                    options: [
+                      (value: 'all', label: 'maintenance.plan.mx_filter_all'.tr()),
+                      (value: 'idle', label: 'maintenance.plan.mx_filter_idle'.tr()),
+                      (value: 'paused', label: 'maintenance.plan.mx_filter_paused'.tr()),
+                      (value: 'unsaved', label: 'maintenance.plan.mx_filter_unsaved'.tr()),
+                    ],
+                    value: _status,
+                    onChanged: (v) => setState(() {
+                      _status = v;
+                      _shown = _pageStep;
+                    }),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(
+                      child: MaintDropdown(
+                        value: _priority,
+                        options: [
+                          (value: 'all', label: 'maintenance.plan.priority_all'.tr()),
+                          (value: 'High', label: maintPriorityLabel('High')),
+                          (value: 'Normal', label: maintPriorityLabel('Normal')),
+                          (value: 'Low', label: maintPriorityLabel('Low')),
+                        ],
+                        onChanged: (v) => setState(() {
+                          _priority = v;
+                          _shown = _pageStep;
+                        }),
+                      ),
+                    ),
+                    if (unitIds.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: MaintDropdown(
+                          value: _unit,
+                          options: [
+                            (value: 'all', label: 'maintenance.plan.mx_unit_all'.tr()),
+                            for (final id in unitIds) (value: id, label: widget.unitNames[id] ?? id),
+                          ],
+                          onChanged: (v) => setState(() {
+                            _unit = v;
+                            _shown = _pageStep;
+                          }),
+                        ),
+                      ),
+                    ],
+                  ]),
+                  if (widget.canManage) ...[
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        onPressed: _busy || matrix.availableAssets.isEmpty ? null : _addAsset,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: Text('maintenance.plan.mx_add_btn'.tr()),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  if (_busy) const Padding(padding: EdgeInsets.only(bottom: 10), child: LinearProgressIndicator(minHeight: 2)),
+                  if (shown.isEmpty)
+                    MaintEmpty(
+                      icon: Icons.grid_off_rounded,
+                      text: rows.isEmpty
+                          ? (widget.canManage ? 'maintenance.plan.mx_empty_manage'.tr() : 'maintenance.plan.mx_empty_view'.tr())
+                          : 'maintenance.plan.mx_no_match'.tr(),
+                    )
+                  else
+                    for (final row in shown) _card(row),
+                  if (filtered.length > shown.length)
+                    Center(
+                      child: TextButton(
+                        onPressed: () => setState(() => _shown += _pageStep),
+                        child: Text('maintenance.plan.mx_more'.tr(args: {'n': filtered.length - shown.length})),
+                      ),
+                    ),
+                  const SizedBox(height: 4),
+                  Text('maintenance.plan.mx_showing'.tr(args: {'n': shown.length, 'total': rows.length}),
+                      textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
                 ],
-                onChanged: (val) => setState(() => _selectedPriority = val ?? 'ALL'),
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _buildFilterDropdown(
-                label: _selectedUnit == 'ALL' ? 'Tất cả đơn vị' : 'Đơn vị: $_selectedUnit',
-                items: const [
-                  DropdownMenuItem(value: 'ALL', child: Text('Tất cả đơn vị', overflow: TextOverflow.ellipsis)),
-                ],
-                onChanged: (val) => setState(() => _selectedUnit = val ?? 'ALL'),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-
-        // Content / Empty state matching Web ERP 1:1
-        if (rows.isEmpty)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 36),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            alignment: Alignment.center,
-            child: Column(
-              children: [
-                Icon(Icons.grid_off_rounded, size: 42, color: const Color(0xFFCBD5E1)),
-                const SizedBox(height: 12),
-                const Text(
-                  'Chưa có thiết bị nào trên ma trận. Dùng ô “Thêm thiết bị từ Kho” ở thanh công cụ phía trên để đưa vào.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    color: Color(0xFF64748B),
-                    height: 1.45,
+            if (dirty && widget.canManage)
+              Material(
+                elevation: 8,
+                color: Colors.white,
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(children: [
+                      OutlinedButton(onPressed: _busy ? null : () => _ctrl.discard(dirtyRows), child: Text('maintenance.plan.mx_discard'.tr())),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(backgroundColor: maintBlue),
+                          onPressed: _busy ? null : () => _save(dirtyRows),
+                          child: Text(_busy ? 'maintenance.plan.mx_saving'.tr() : 'maintenance.plan.mx_save_all'.tr(args: {'n': dirtyRows.length})),
+                        ),
+                      ),
+                    ]),
                   ),
                 ),
-              ],
-            ),
-          )
-        else
-          ...rows.map(_buildRowCard),
-
-        const SizedBox(height: 14),
-
-        // Pagination / Counter matching Web ERP: Hiển thị 0–0 / 0 thiết bị
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Hiển thị ${rows.isEmpty ? '0–0' : '1–${rows.length}'} / $total thiết bị',
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
               ),
-              const Text(
-                'Trang 1/1',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
-              ),
-            ],
+          ]),
+        );
+      },
+    );
+  }
+
+  Widget _card(MaintMatrixRow row) {
+    final d = _ctrl.draftOf(row);
+    final dirty = _ctrl.isDirty(row);
+    final lookup = makeFrequencyLookup(widget.frequencies);
+    final unit = row.asset.orgUnitId == null ? null : widget.unitNames[row.asset.orgUnitId];
+    final paused = matrixPausedReasonText(row.pausedReason);
+    final choices = selectableFrequencies(widget.frequencies);
+    final extra = [for (final c in d.frequencies) if (!choices.any((f) => f.code == c)) c];
+    final assignee = widget.members.where((m) => m.userId == d.assigneeId).firstOrNull?.displayName ??
+        (d.assigneeId == (row.assigneeId ?? '') ? row.assigneeName : null);
+    final editable = widget.canManage && !_busy;
+
+    return MaintCard(
+      onTap: () => _openAsset(row),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(row.asset.name, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+              Text([row.asset.code, ?unit].join(' · '),
+                  style: const TextStyle(fontSize: 11.5, color: AppColors.slate500)),
+            ]),
           ),
+          if (dirty) MaintPill('maintenance.plan.mx_unsaved'.tr(), maintAmber),
+          const Icon(Icons.chevron_right, size: 20, color: AppColors.slate400),
+        ]),
+        const SizedBox(height: 10),
+        Wrap(spacing: 6, runSpacing: 4, children: [
+          for (final f in choices) _freqChip(row, d, f.code, f.label, editable),
+          for (final c in extra) _freqChip(row, d, c, lookup(c).label, editable),
+        ]),
+        const SizedBox(height: 8),
+        Wrap(spacing: 12, runSpacing: 4, children: [
+          MaintPill(maintPriorityLabel(d.priority), maintPriorityColor(d.priority)),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.person_outline, size: 14, color: AppColors.slate400),
+            const SizedBox(width: 3),
+            Text(assignee ?? 'maintenance.occ.unassigned'.tr(), style: const TextStyle(fontSize: 12, color: AppColors.slate600)),
+          ]),
+        ]),
+        if (paused != null)
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text(maintTx(paused), style: const TextStyle(fontSize: 11.5, color: maintAmber, fontWeight: FontWeight.w600))),
+      ]),
+    );
+  }
+
+  Widget _freqChip(MaintMatrixRow row, MaintDraft d, String code, String label, bool editable) {
+    final on = d.frequencies.contains(code);
+    final due = row.cells[code]?.nextDueAt;
+    final dueText = on && due != null ? formatMaintenanceDate(due, withTime: false) : null;
+    return GestureDetector(
+      onTap: editable ? () => _ctrl.mutate(row, (x) => x.toggle(code, todayLocalISO())) : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: on ? const Color(0xFFECFDF5) : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: on ? const Color(0xFF10B981) : maintBorder),
         ),
-      ],
-    );
-  }
-
-  Widget _buildFilterDropdown({
-    required String label,
-    required List<DropdownMenuItem<String>> items,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return Container(
-      height: 38,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          isExpanded: true,
-          value: items.any((it) => it.value == _selectedPriority) ? _selectedPriority : 'ALL',
-          hint: Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF334155)), overflow: TextOverflow.ellipsis),
-          icon: const Icon(Icons.arrow_drop_down, size: 20, color: Color(0xFF64748B)),
-          items: items,
-          onChanged: onChanged,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRowCard(Map<String, dynamic> row) {
-    final assetCode = (row['assetCode'] ?? row['code'] ?? 'AST').toString();
-    final assetName = (row['assetName'] ?? row['name'] ?? 'Thiết bị').toString();
-    final unit = (row['organizationUnitName'] ?? '').toString();
-    final priority = (row['priority'] ?? 'Normal').toString();
-    final frequencies = (row['frequencies'] is List ? (row['frequencies'] as List) : []).map((e) => e.toString()).toList();
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFBFDBFE)),
-                ),
-                child: Text(
-                  assetCode,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  assetName,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  priority,
-                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
-                ),
-              ),
-            ],
-          ),
-          if (unit.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text('Đơn vị phụ trách: $unit', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-          ],
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            children: [
-              _buildFreqBadge('Ngày', frequencies.contains('day')),
-              _buildFreqBadge('Tuần', frequencies.contains('week')),
-              _buildFreqBadge('Tháng', frequencies.contains('month')),
-              _buildFreqBadge('Quý', frequencies.contains('quarter')),
-              _buildFreqBadge('Năm', frequencies.contains('year')),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFreqBadge(String label, bool active) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: active ? const Color(0xFFECFDF5) : const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: active ? const Color(0xFF10B981) : const Color(0xFFE2E8F0)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            active ? Icons.check_circle : Icons.radio_button_unchecked,
-            size: 13,
-            color: active ? const Color(0xFF059669) : const Color(0xFF94A3B8),
-          ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(on ? Icons.check_circle : Icons.radio_button_unchecked, size: 15, color: on ? const Color(0xFF059669) : AppColors.slate400),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: active ? FontWeight.bold : FontWeight.normal,
-              color: active ? const Color(0xFF065F46) : const Color(0xFF64748B),
-            ),
-          ),
-        ],
+          Text(label, style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.bold : FontWeight.normal, color: on ? const Color(0xFF065F46) : AppColors.slate600)),
+          if (dueText != null) ...[
+            const SizedBox(width: 5),
+            Text(dueText, style: const TextStyle(fontSize: 10.5, color: AppColors.slate500)),
+          ],
+        ]),
       ),
     );
   }
 }
-

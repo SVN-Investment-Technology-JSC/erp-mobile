@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/network/api_client_helper.dart';
 import '../../domain/maintenance_occurrence.dart';
+import '../../domain/maintenance_plan.dart';
 
 /// Lỗi máy chủ Bảo trì trả về: lời nhắn (tiếng Việt của máy chủ), mã HTTP và mã nghiệp vụ (vd `PROCEDURE_NOT_COMPLETED`).
 class MaintApiException implements Exception {
@@ -137,4 +138,76 @@ class MaintenanceOccurrenceApi {
         'assigneeId': assigneeId,
         'assigneeName': ?assigneeName,
       }));
+
+  // ---------------------------------------------------------------- Lịch, ma trận, lịch sử, tiến độ quy trình
+
+  /// Quyền, lịch, danh mục quy trình (web `loadMaintenanceWorkspace`).
+  Future<MaintWorkspace> loadWorkspace() async => MaintWorkspace.fromJson(await workspace());
+
+  /// Ma trận bảo trì (web `loadMaintenanceMatrix`).
+  Future<MaintMatrix> matrix() async => MaintMatrix.fromJson(_map(await _send('GET', '/matrix')));
+
+  /// Cấu hình module: danh mục tần suất ở khoá `catalog.frequency` (web `loadMaintenanceSettings`).
+  Future<Map<String, dynamic>> settings() async => _map(await _send('GET', '/settings'));
+
+  /// Tạo lịch mới (web `createMaintenanceSchedule`).
+  Future<MaintSchedule> createSchedule(Map<String, dynamic> body) async =>
+      MaintSchedule.fromJson(_map(await _send('POST', '/schedules', data: body)));
+
+  /// Sửa ưu tiên, quy trình, người phụ trách, hoặc đổi trạng thái `active`/`paused` (web `updateMaintenanceSchedule`).
+  Future<MaintSchedule> updateSchedule(String id, Map<String, dynamic> patch) async =>
+      MaintSchedule.fromJson(_map(await _send('PATCH', '/schedules/${_enc(id)}', data: patch)));
+
+  /// Bỏ qua đúng một lần bảo trì; lịch vẫn chạy tiếp (web `skipNextOccurrence`).
+  Future<MaintSchedule> skipNext(String id) async =>
+      MaintSchedule.fromJson(_map(await _send('POST', '/schedules/${_enc(id)}/skip')));
+
+  /// Xoá một lịch chưa sinh phiếu nào; đã có phiếu thì máy chủ trả 409 (web `deleteMaintenanceSchedule`).
+  Future<void> deleteSchedule(String id) => _send('DELETE', '/schedules/${_enc(id)}');
+
+  /// Lưu ma trận cho các thiết bị đã sửa (web `saveMaintenanceMatrix`); trả số lịch tạo/bật lại/tạm dừng/cập nhật.
+  Future<({int created, int reactivated, int paused, int updated})> saveMatrix(List<Map<String, dynamic>> entries) async {
+    final r = _map(await _send('POST', '/matrix', data: {'entries': entries}));
+    int n(String k) => r[k] is num ? (r[k] as num).toInt() : 0;
+    return (created: n('created'), reactivated: n('reactivated'), paused: n('paused'), updated: n('updated'));
+  }
+
+  /// Gỡ thiết bị khỏi ma trận (web `removeAssetFromMatrix`).
+  Future<void> removeFromMatrix(String assetCode) => _send('DELETE', '/matrix/${_enc(assetCode)}');
+
+  /// Bảo trì ngay: sinh phiếu ngay cho thiết bị (web `runMaintenanceNow`); trả số phiếu sinh ra.
+  Future<int> runNow(String assetCode, {String? frequency}) async {
+    final r = _map(await _send('POST', '/matrix/${_enc(assetCode)}/run', data: {'frequency': ?frequency}));
+    return r['generated'] is num ? (r['generated'] as num).toInt() : 0;
+  }
+
+  /// Lịch sử phiếu, máy chủ lọc và phân trang theo con trỏ (web `loadMaintenanceHistory`).
+  Future<MaintHistoryPage> history(MaintHistoryFilter filter, {String? cursor}) async {
+    final query = filter.toQuery(cursor: cursor);
+    final qs = query.entries.map((e) => '${_enc(e.key)}=${_enc(e.value)}').join('&');
+    return MaintHistoryPage.fromJson(_map(await _send('GET', '/occurrences/history${qs.isEmpty ? '' : '?$qs'}')));
+  }
+
+  /// Tiến độ đầy đủ của hồ sơ Quy trình gắn với phiếu: các bước, đầu việc (web `loadOccurrenceProcedure`).
+  Future<MaintProcedureProgress> procedureProgress(String id) async =>
+      MaintProcedureProgress.fromJson(_map(await _send('GET', '/occurrences/${_enc(id)}/procedure')));
+
+  /// Đầu việc bảo trì mặc định của thiết bị, đọc từ Kho (web `loadAssetTasks`): `name`/`title`/`step`/`label`,
+  /// `durationMinutes`.
+  Future<List<Map<String, dynamic>>> assetTasks(String assetCode) async =>
+      _list(_map(await _send('GET', '/assets/${_enc(assetCode)}/tasks'))['tasks']);
+
+  /// Tên đơn vị phụ trách theo mã đơn vị, từ `units[]` của `/organization-context` (web `loadOrganizationUnitNames`).
+  /// Lỗi thì rỗng.
+  Future<Map<String, String>> orgUnitNames() async {
+    try {
+      final units = _list(_map(await _send('GET', '/organization-context'))['units']);
+      return {
+        for (final u in units)
+          if ((u['id']?.toString() ?? '').isNotEmpty) u['id'].toString(): u['name']?.toString() ?? u['id'].toString(),
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
 }
