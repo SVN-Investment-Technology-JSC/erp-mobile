@@ -496,6 +496,13 @@ extension HrmAttendanceServiceRequests on HrmAttendanceService {
             'toAt': _ensureUtcIso(newCheckOutAt, toDateClean, '21:00:00'),
             'plannedMinutes': plannedMinutes,
             'nextDayRest': nextDayRest ?? 'NONE',
+            // Đơn nhiều khoảng: MỘT yêu cầu kèm các khoảng bổ sung (1:1 web); máy chủ tạo cả nhóm trong một giao dịch.
+            if (extraRanges != null && extraRanges.isNotEmpty)
+              'extraRanges': extraRanges.map((r) => {
+                    'fromAt': _ensureUtcIso(r['fromAt'].toString(), fromDateClean, '18:00:00'),
+                    'toAt': _ensureUtcIso(r['toAt'].toString(), toDateClean, '21:00:00'),
+                    'nextDayRest': r['nextDayRest']?.toString() ?? 'NONE',
+                  }).toList(),
             'reason': cleanReason.isNotEmpty ? cleanReason : reason,
             'description': cleanReason.isNotEmpty ? cleanReason : reason,
             if (attachmentFileId != null && attachmentFileId.isNotEmpty)
@@ -758,9 +765,9 @@ extension HrmAttendanceServiceRequests on HrmAttendanceService {
               if (item is Map<String, dynamic>) {
                 final id = item['id']?.toString() ?? item['code']?.toString() ?? '';
                 // Đơn nghỉ nhiều khoản: không hiện khoản bổ sung thành dòng riêng (khớp 1:1 với Web isLeaveGroupFollower)
-                if (kind == 'leave') {
-                  final grpId = item['groupId']?.toString() ?? item['group_id']?.toString();
-                  if (grpId != null && grpId.isNotEmpty && grpId != id) {
+                if (kind == 'leave' || kind == 'ot') {
+                  // Khoản bổ sung của đơn nhiều khoản (cả nghỉ lẫn làm thêm giờ) đi theo khoản chính.
+                  if (isGroupFollower(id, item['groupId']?.toString() ?? item['group_id']?.toString())) {
                     continue;
                   }
                 }

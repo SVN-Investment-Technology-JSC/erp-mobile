@@ -798,8 +798,9 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                   if (r.durationDays != null && r.durationDays! > 0) {
                     final d = r.durationDays!;
                     durationBadge = d == d.toInt() ? '${d.toInt()}' : '$d';
-                  } else if (r.durationHours != null && r.durationHours! > 0) {
-                    final h = r.durationHours!;
+                  } else if (r.totalOtHours != null && r.totalOtHours! > 0) {
+                    // Đơn làm thêm nhiều khoản: tổng giờ của cả nhóm.
+                    final h = r.totalOtHours!;
                     durationBadge = h == h.toInt() ? '${h.toInt()}h' : '${h}h';
                   }
 
