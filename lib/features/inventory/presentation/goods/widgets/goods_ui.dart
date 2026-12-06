@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/colors.dart';
@@ -159,7 +160,7 @@ Future<GoodsPick?> showGoodsPicker(
   bool clearable = true,
   String? emptyText,
 }) {
-  return showModalBottomSheet<GoodsPick>(
+  return showAppModalBottomSheet<GoodsPick>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.white,

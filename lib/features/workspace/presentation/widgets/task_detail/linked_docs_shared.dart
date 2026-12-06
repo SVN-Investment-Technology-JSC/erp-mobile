@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/file_download_helper.dart';
 import '../../../data/datasources/workspace_documents_api.dart';
+import '../../../../chat/data/services/work_attachment_api.dart';
 import '../../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../../../../core/utils/app_toast.dart';
 
@@ -11,13 +12,30 @@ import '../../../../../core/utils/app_toast.dart';
 class LinkedDocsUtils {
   LinkedDocsUtils._();
 
-  /// Web `PREVIEWABLE_DOCUMENT_CONTENT_TYPES`.
+  /// Web `PREVIEWABLE_DOCUMENT_CONTENT_TYPES` (máy chủ chỉ ký URL xem trước cho các loại này).
   static const previewableTypes = <String>{
     'application/pdf',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-excel',
     'image/jpeg',
     'image/png',
     'image/webp',
+    'text/csv',
+    'text/plain',
+    'text/markdown',
+    'application/json',
+    'application/xml',
+    'text/xml',
+    'video/mp4',
+    'video/webm',
+    'video/ogg',
+    'audio/mpeg',
+    'audio/mp4',
+    'audio/aac',
+    'audio/wav',
+    'audio/ogg',
+    'audio/webm',
   };
 
   /// Web `ALLOWED_DOCUMENT_CONTENT_TYPES`, theo đuôi tệp.
@@ -42,8 +60,22 @@ class LinkedDocsUtils {
   static const maxBytes = 50 * 1024 * 1024;
   static const batchMax = 10;
 
-  static bool isPreviewable(String? contentType) =>
-      contentType != null && previewableTypes.contains(contentType);
+  /// Word/Excel/PowerPoint đời cũ và OpenDocument (`.doc .xls .ppt .pptx .odt .ods .odp .rtf`): máy chủ chuyển sang PDF
+  /// khi xin xem trước (`mode=pdf`), nên xem được dù loại nội dung không nằm trong [previewableTypes].
+  static bool isOfficeConvertible(String? fileName) =>
+      fileName != null && InAppFileViewerScreen.isLegacyOfficeFile(fileName);
+
+  /// Web `isPreviewable(contentType, fileName)`: truyền tên tệp để phân biệt `.csv`/`.xlsx`/`.xls` cùng loại `ms-excel`
+  /// và để nhận ra Office đời cũ xem qua PDF.
+  static bool isPreviewable(String? contentType, {String? fileName}) {
+    if (isOfficeConvertible(fileName)) return true;
+    if (contentType == null || !previewableTypes.contains(contentType)) return false;
+    if (contentType == 'application/vnd.ms-excel') {
+      final ext = extOf(fileName ?? '');
+      return ext == 'csv' || ext == 'xlsx';
+    }
+    return true;
+  }
 
   static String extOf(String fileName) {
     final dot = fileName.lastIndexOf('.');
@@ -69,6 +101,37 @@ class LinkedDocsUtils {
         ('archive', 'workspace.linked_docs.kind_archive'.tr()),
         ('other', 'workspace.linked_docs.kind_other'.tr()),
       ];
+
+  /// Web `pathOf`: tên các cấp thư mục nối bằng " / " (thư mục không có trong danh sách thì bỏ qua).
+  static String folderPath(List<LinkedDocFolder> folders, String folderId) {
+    final byId = {for (final f in folders) f.id: f};
+    final names = <String>[];
+    final seen = <String>{};
+    for (var cursor = byId[folderId]; cursor != null && seen.add(cursor.id); cursor = cursor.parentId == null ? null : byId[cursor.parentId]) {
+      names.insert(0, cursor.name);
+    }
+    return names.join(' / ');
+  }
+
+  /// Thư mục có thể thêm làm chỗ hiện thứ hai của tài liệu (web `AddFolderRefDialog`): bỏ thư mục gốc, thư mục đã thêm và các
+  /// thư mục cha của thư mục gốc (thêm vào đó chỉ làm tài liệu hiện hai lần trong một nhánh); tài liệu của một dự án chỉ vào
+  /// thư mục của chính dự án đó hoặc kho đơn vị. Xếp theo tên đường dẫn.
+  static List<({String id, String label})> folderRefOptions(LinkedDoc doc, List<LinkedDocFolder> folders) {
+    final byId = {for (final f in folders) f.id: f};
+    final taken = <String>{doc.folderId, for (final r in doc.folderRefs) r.folderId};
+    final seen = <String>{};
+    for (var cursor = byId[doc.folderId]?.parentId; cursor != null && seen.add(cursor); cursor = byId[cursor]?.parentId) {
+      taken.add(cursor);
+    }
+    final options = [
+      for (final f in folders)
+        if (!taken.contains(f.id) &&
+            f.isActive &&
+            (doc.projectId == null || f.projectId == null || f.projectId == doc.projectId))
+          (id: f.id, label: folderPath(folders, f.id)),
+    ]..sort((a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()));
+    return options;
+  }
 
   static String formatBytes(int bytes) {
     if (bytes < 1024) return '$bytes B';
@@ -105,13 +168,24 @@ class LinkedDocsUtils {
   }
 
   /// Web `DocumentPreview`: xem trực tiếp ngay trong app bằng `InAppFileViewerScreen`.
+  /// Office đời cũ xin thẳng bản PDF máy chủ chuyển (`download?mode=pdf`), không qua URL xem trước.
   static Future<void> preview(
     BuildContext context,
     WorkspaceDocumentsApi api, {
     required String documentId,
     String? versionId,
     String? fileName,
+    String? contentType,
   }) async {
+    if (isOfficeConvertible(fileName)) {
+      await InAppFileViewerScreen.open(
+        context,
+        fileName: fileName!.trim(),
+        contentType: contentType,
+        officePdfLoader: () => WorkAttachmentApi().ticket(documentId, mode: 'pdf', versionId: versionId),
+      );
+      return;
+    }
     final res = await api.downloadUrl(documentId, versionId: versionId, preview: true);
     if (!context.mounted) return;
     final url = res.ok ? (res.data ?? '').trim() : '';
@@ -126,6 +200,7 @@ class LinkedDocsUtils {
       context,
       fileName: inferredName,
       url: url,
+      contentType: contentType,
     );
   }
 }

@@ -8,6 +8,17 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <!-- Cuộc gọi đến khi app tắt/ở nền: thông báo toàn màn hình trên màn hình khoá (Android 14+ người dùng có thể thu hồi trong Cài đặt) -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+    <!-- Gọi thoại/video nội bộ (LiveKit/WebRTC): micro, camera, đổi loa, tai nghe Bluetooth, giữ cuộc gọi khi chuyển app -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
 
     <!-- Declare hardware features as optional to maximize device compatibility on Google Play (ChromeOS, Tablets, XR, Desktops) -->
     <uses-feature android:name="android.hardware.wifi" android:required="false"/>
@@ -16,6 +27,8 @@
     <uses-feature android:name="android.hardware.location.network" android:required="false"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.front" android:required="false"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <uses-feature android:name="android.hardware.telephony" android:required="false"/>
 
     <application
@@ -75,6 +88,12 @@
                 <data android:scheme="savinaerp"/>
             </intent-filter>
         </activity>
+        <!-- Dịch vụ nền của flutter_local_notifications: giữ micro khi đang gọi mà người dùng chuyển sang app khác -->
+        <service
+            android:name="com.dexterous.flutterlocalnotifications.ForegroundService"
+            android:exported="false"
+            android:stopWithTask="true"
+            android:foregroundServiceType="microphone"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

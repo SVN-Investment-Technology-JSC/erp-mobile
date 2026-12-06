@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:file_picker/file_picker.dart';
 import '../components/hrm_employee_custody_section.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import '../../../data/models/hrm_models.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../../../core/services/pdf_export_service.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 
 part 'hrm_profile_modals_forms.dart';
 part 'hrm_profile_modals_contract_upload.dart';
@@ -31,7 +33,7 @@ class HrmProfileModals {
     String? feedbackMessage;
     bool feedbackIsError = false;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

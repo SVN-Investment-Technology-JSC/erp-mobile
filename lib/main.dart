@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'shared/widgets/keyboard_dismisser.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
@@ -16,6 +17,11 @@ import 'features/auth/presentation/screens/login_screen.dart';
 import 'features/home/presentation/screens/home_screen.dart';
 import 'features/notifications/data/services/notification_router.dart';
 import 'services/deep_link_service.dart';
+import 'features/chat/presentation/screens/chat_thread_screen.dart';
+import 'features/call/presentation/widgets/call_header_buttons.dart';
+import 'features/call/presentation/call_service.dart';
+import 'features/call/presentation/widgets/call_overlay_host.dart';
+import 'features/call/presentation/widgets/call_message_card.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKey;
 
@@ -36,9 +42,16 @@ Future<void> main() async {
   unawaited(PushNotificationService.instance.init(
     onNotificationTapped: (data) {
       debugPrint('[Main] Push notification tapped: $data');
+      // Thông báo cuộc gọi đến (iOS alert thường / Android) mở màn nhận cuộc gọi, không đi vào router thông báo chung.
+      if (CallService.instance.handleNotificationTap(data)) return;
       NotificationRouter.handleAppNotificationTap(data);
     },
   ));
+
+  // Nút Gọi thoại / Gọi video ở đầu khung chat 1-1 và nhóm (phân hệ call).
+  ChatThreadScreen.headerActionsHook = callHeaderActions;
+  // Thẻ cuộc gọi trong khung chat và dòng xem trước ở danh sách hội thoại.
+  installCallChatHooks();
 
   runApp(
     MultiProvider(
@@ -112,6 +125,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
         return MaterialApp(
           navigatorKey: appNavigatorKey,
+          // Lớp cuộc gọi: hộp cuộc gọi đến và thanh nổi khi thu nhỏ, nổi trên mọi màn hình.
+          builder: (context, child) => KeyboardDismisser(
+            child: CallOverlayHost(navigatorKey: appNavigatorKey, child: child ?? const SizedBox.shrink()),
+          ),
           // Rebuild the whole tree when the language changes.
           key: ValueKey(i18n.locale.languageCode),
           locale: i18n.locale,

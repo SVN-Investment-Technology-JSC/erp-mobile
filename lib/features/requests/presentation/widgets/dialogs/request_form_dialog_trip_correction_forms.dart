@@ -123,31 +123,7 @@ Widget _buildBusinessTripForm({
       ],
       const SizedBox(height: 10),
 
-      // + Thêm khoảng công tác button
-      OutlinedButton.icon(
-        onPressed: () {
-          setModalState(() {
-            final last = intervals.last;
-            final nextDate = last.toDate.add(const Duration(days: 1));
-            intervals.add(
-              TimeInterval(
-                fromDate: nextDate,
-                toDate: nextDate,
-                fromTime: const TimeOfDay(hour: 7, minute: 30),
-                toTime: const TimeOfDay(hour: 17, minute: 0),
-                kind: 'business_trip',
-              ),
-            );
-          });
-        },
-        icon: const Icon(Icons.add_rounded, size: 16, color: Color(0xFF1E293B)),
-        label: const Text('Thêm khoảng công tác', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
-        style: OutlinedButton.styleFrom(
-          side: const BorderSide(color: Color(0xFFCBD5E1)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        ),
-      ),
+      // Công tác luôn là MỘT khoảng (1:1 web): mỗi chuyến công tác là một đơn riêng nên không có nút thêm khoảng.
       const SizedBox(height: 14),
 
       // Row: Hình thức công tác * | Phòng ban công tác / cử đi

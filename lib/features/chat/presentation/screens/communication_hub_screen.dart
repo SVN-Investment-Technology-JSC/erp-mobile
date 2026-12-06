@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/i18n/app_i18n.dart';
+import '../../../call/presentation/screens/meeting_hub_screen.dart';
 import '../../../workspace/data/datasources/workspace_chat_inbox_api.dart';
 import '../providers/chat_provider.dart';
 import '../widgets/components/chat_internal_view.dart';
@@ -72,6 +74,11 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Si
           ),
         ),
         actions: [
+          IconButton(
+            tooltip: 'meeting.entry.tooltip'.tr(),
+            icon: const Icon(Icons.videocam_outlined, color: Color(0xFF0F172A)),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MeetingHubScreen())),
+          ),
           if (_tabController.index == 0)
             Container(
               margin: const EdgeInsets.only(right: 14),

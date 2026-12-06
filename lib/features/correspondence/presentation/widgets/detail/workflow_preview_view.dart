@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
+import '../../../utils/correspondence_flow_logic.dart';
 
 /// Ô chọn quy trình và xem trước các bước theo thứ tự đồng bộ 1:1 với Savina Web WorkflowPicker
 class WorkflowPreviewView extends StatelessWidget {
   final CorrespondenceConfig config;
   final String direction;
   final String kind;
+  /// Độ khẩn, độ mật đang chọn: quyết định quy trình tự chọn theo điều kiện và bước nào không áp dụng.
+  final String urgency;
+  final String confidentiality;
   final String selectedWorkflowId;
   final CorrespondenceDirectory directory;
   final ValueChanged<String> onWorkflowChanged;
@@ -16,30 +20,30 @@ class WorkflowPreviewView extends StatelessWidget {
     required this.config,
     required this.direction,
     required this.kind,
+    this.urgency = '',
+    this.confidentiality = '',
     required this.selectedWorkflowId,
     required this.directory,
     required this.onWorkflowChanged,
   });
 
-  WorkflowModel? _autoWorkflow() {
-    final usable = config.workflows.where((w) => w.isActive && w.direction == direction).toList();
-    final typeCatalog = config.catalog.where((c) => c.kind == 'letter_type' && c.code == kind).firstOrNull;
-    final wantedId = direction == 'incoming' ? typeCatalog?.workflowId : typeCatalog?.outgoingWorkflowId;
-    if (wantedId != null && wantedId.isNotEmpty) {
-      final found = usable.where((w) => w.id == wantedId).firstOrNull;
-      if (found != null) return found;
-    }
-    return usable.where((w) => w.isDefault).firstOrNull ?? usable.firstOrNull;
-  }
+  /// Quy trình tự chọn theo cấu hình (điều kiện, loại văn bản, mặc định) cho phân loại đang chọn.
+  WorkflowModel? _autoWorkflow() => CorrespondenceFlowLogic.plannedWorkflow(
+        config,
+        direction,
+        kind,
+        urgency: urgency,
+        confidentiality: confidentiality,
+      );
 
-  WorkflowModel? _resolvedWorkflow() {
-    final usable = config.workflows.where((w) => w.isActive && w.direction == direction).toList();
-    if (selectedWorkflowId.isNotEmpty) {
-      final found = usable.where((w) => w.id == selectedWorkflowId).firstOrNull;
-      if (found != null) return found;
-    }
-    return _autoWorkflow();
-  }
+  WorkflowModel? _resolvedWorkflow() => CorrespondenceFlowLogic.plannedWorkflow(
+        config,
+        direction,
+        kind,
+        urgency: urgency,
+        confidentiality: confidentiality,
+        workflowId: selectedWorkflowId,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -156,11 +160,27 @@ class WorkflowPreviewView extends StatelessWidget {
 
                 // Intermediate Steps
                 for (int i = 0; i < workflow.steps.length; i++) ...[
-                  _buildStepItem(
-                    i + 2,
-                    workflow.steps[i].name,
-                    workflow.steps[i].formatSubtitle(directory),
-                  ),
+                  Builder(builder: (_) {
+                    final step = workflow.steps[i];
+                    final facts = LetterFacts(kind: kind, urgency: urgency, confidentiality: confidentiality);
+                    final applies = CorrespondenceFlowLogic.stepApplies(step.condition, facts);
+                    final conditional = CorrespondenceFlowLogic.conditionSet(step.condition);
+                    final extra = [
+                      if (conditional)
+                        (step.condition?['skip'] == true
+                            ? 'correspondence.workflow.skip_when_match'.tr()
+                            : 'correspondence.workflow.only_when_match'.tr()),
+                      if (!applies) 'correspondence.workflow.not_applied'.tr(),
+                    ];
+                    return Opacity(
+                      opacity: applies ? 1 : 0.5,
+                      child: _buildStepItem(
+                        i + 2,
+                        step.name,
+                        [step.formatSubtitle(directory), ...extra].join(' · '),
+                      ),
+                    );
+                  }),
                   const SizedBox(height: 8),
                 ],
 

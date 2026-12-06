@@ -29,7 +29,10 @@ class FinanceVoucherFormScreen extends StatefulWidget {
 
   /// Lưu xong mở chi tiết phiếu (web). false khi mở từ màn chi tiết (chỉ quay lại).
   final bool openDetailAfterSave;
-  const FinanceVoucherFormScreen({super.key, required this.kind, this.voucherId, this.fromVoucherId, this.openDetailAfterSave = true});
+
+  /// Điền sẵn các ô khi tạo mới (bản nháp của Trợ lý, dựng bằng `assistantVoucherForm`); chỉ dùng khi [voucherId] null.
+  final VoucherFormData? initialForm;
+  const FinanceVoucherFormScreen({super.key, required this.kind, this.voucherId, this.fromVoucherId, this.openDetailAfterSave = true, this.initialForm});
 
   @override
   State<FinanceVoucherFormScreen> createState() => _FinanceVoucherFormScreenState();
@@ -121,6 +124,7 @@ class _FinanceVoucherFormScreenState extends State<FinanceVoucherFormScreen> {
         final next = await _repo.getNextCode(_kind, date: financeApiDate(DateTime.now()));
         if (!mounted) return;
         _code = next ?? '';
+        if (widget.initialForm != null) _form = widget.initialForm!;
         if (widget.fromVoucherId != null) {
           final src = await _repo.getVoucher(widget.fromVoucherId!);
           if (!mounted) return;
@@ -161,9 +165,12 @@ class _FinanceVoucherFormScreenState extends State<FinanceVoucherFormScreen> {
     }
   }
 
-  /// Trường lấy từ hồ sơ quy trình. Nội dung và dòng chi tiết luôn thuộc hồ sơ.
+  /// Trường khoá theo nguồn (web `lockedSource`): chỉ nguồn ngoài Quy trình (lần thu của CRM) khoá nội dung, số tiền và các
+  /// trường server liệt kê; phiếu từ hồ sơ Quy trình không khoá trường nào (kế toán sửa được hết, kể cả số tiền).
   bool _fromSource(String field) =>
-      _source != null && (field == 'content' || field == 'amount' || _source!.lockedFields.contains(field));
+      _source != null &&
+      _source!.isExternal &&
+      (field == 'content' || field == 'amount' || _source!.lockedFields.contains(field));
 
   bool get _projectRequired {
     if (_settings?.requireAllocation == true) return true;

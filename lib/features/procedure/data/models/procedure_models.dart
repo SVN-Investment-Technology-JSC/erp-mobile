@@ -1,5 +1,7 @@
 import 'dart:math';
 import '../../../../core/i18n/app_i18n.dart';
+import 'procedure_material_models.dart';
+export 'procedure_material_models.dart';
 
 String generateProcedureUuidV4() {
   final random = Random.secure();
@@ -99,6 +101,14 @@ class ProcedureInstanceStep {
   final ProcedureStepIntegration? integration;
   final ProcedureStepFinanceVoucher? financeVoucher;
   final List<ProcedureAttributeDefinition> attributes;
+  /// Vật tư bước cần; thiếu hàng thì bước bị chặn hoàn tất.
+  final List<ProcedureStepMaterial> materials;
+  /// Kết quả kiểm tồn gần nhất của bước (null khi chưa kiểm).
+  final ProcedureStepMaterialCheck? materialCheck;
+  /// Mã phiếu giữ hàng trong kho cho bước.
+  final List<String> materialReservations;
+  /// Cách chạy các đầu việc WBS của bước: `parallel` (mặc định) hay `sequential`.
+  final String subtaskExecutionMode;
 
   ProcedureInstanceStep({
     required this.id,
@@ -115,6 +125,10 @@ class ProcedureInstanceStep {
     this.integration,
     this.financeVoucher,
     this.attributes = const [],
+    this.materials = const [],
+    this.materialCheck,
+    this.materialReservations = const [],
+    this.subtaskExecutionMode = 'parallel',
   });
 
   factory ProcedureInstanceStep.fromJson(Map<String, dynamic> json) {
@@ -142,6 +156,10 @@ class ProcedureInstanceStep {
           .whereType<Map>()
           .map((e) => ProcedureAttributeDefinition.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
+      materials: ProcedureStepMaterial.listFrom(json['materials']),
+      materialCheck: ProcedureStepMaterialCheck.fromJson(json['materialCheck']),
+      materialReservations: (json['materialReservations'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+      subtaskExecutionMode: json['subtaskExecutionMode']?.toString() == 'sequential' ? 'sequential' : 'parallel',
     );
   }
 
@@ -284,6 +302,8 @@ class ProcedureAttachment {
   final String? downloadUrl;
   final String? origin; // 'step' | 'supplement' | 'system'
   final bool canDelete;
+  /// Tài liệu bằng chứng của một đầu việc WBS (null với tệp của hồ sơ).
+  final String? subtaskId;
 
   ProcedureAttachment({
     required this.id,
@@ -296,6 +316,7 @@ class ProcedureAttachment {
     this.downloadUrl,
     this.origin,
     this.canDelete = false,
+    this.subtaskId,
   });
 
   factory ProcedureAttachment.fromJson(Map<String, dynamic> json) {
@@ -310,6 +331,7 @@ class ProcedureAttachment {
       downloadUrl: json['downloadUrl']?.toString(),
       origin: json['origin']?.toString(),
       canDelete: json['canDelete'] == true,
+      subtaskId: (json['subtaskId']?.toString().isNotEmpty ?? false) ? json['subtaskId'].toString() : null,
     );
   }
 }
@@ -346,6 +368,12 @@ class ProcedureInstance {
   final int subtasksCount;
   final int completedSubtasksCount;
   final String? source;
+  /// Hồ sơ mẹ đã mở ra hồ sơ này (web `sourceId`), để hiện "Hồ sơ liên quan".
+  final String? sourceId;
+  /// Thiết bị vai E đã chọn cho hồ sơ (`POST /instances/:id/asset`).
+  final String? assetCode;
+  /// Đơn vật tư đã mở từ hồ sơ này (nhánh rẽ mượn/xuất, mua sắm).
+  final List<ProcedureMaterialOrder> materialOrders;
 
   ProcedureInstance({
     required this.id,
@@ -379,6 +407,9 @@ class ProcedureInstance {
     this.subtasksCount = 0,
     this.completedSubtasksCount = 0,
     this.source,
+    this.sourceId,
+    this.assetCode,
+    this.materialOrders = const [],
   }) : category = category ?? 'models.procedure.default_category'.tr();
 
   factory ProcedureInstance.fromJson(Map<String, dynamic> json) {
@@ -503,6 +534,9 @@ class ProcedureInstance {
       subtasksCount: (json['subtasksCount'] as num?)?.toInt() ?? (json['subtasks'] is List ? (json['subtasks'] as List).length : 0),
       completedSubtasksCount: (json['completedSubtasksCount'] as num?)?.toInt() ?? 0,
       source: json['sourceType']?.toString() ?? json['source_type']?.toString() ?? json['source']?.toString() ?? json['origin']?.toString() ?? 'MANUAL',
+      sourceId: (json['sourceId']?.toString().trim().isNotEmpty ?? false) ? json['sourceId'].toString().trim() : null,
+      assetCode: (json['assetCode']?.toString().trim().isNotEmpty ?? false) ? json['assetCode'].toString().trim() : null,
+      materialOrders: ProcedureMaterialOrder.listFrom(json['materialOrders']),
     );
   }
 
@@ -701,11 +735,17 @@ class ProcedureRaciAssignment {
   final String? subjectId;
   final String? subjectLabel;
 
+  /// Vai E: mã thiết bị và danh sách đầu việc chụp lúc công bố (`eTaskConfig`).
+  final String? eAssetCode;
+  final List<Map<String, dynamic>> eTaskTemplate;
+
   ProcedureRaciAssignment({
     required this.role,
     this.subjectType,
     this.subjectId,
     this.subjectLabel,
+    this.eAssetCode,
+    this.eTaskTemplate = const [],
   });
 
   factory ProcedureRaciAssignment.fromJson(dynamic json) {
@@ -713,11 +753,18 @@ class ProcedureRaciAssignment {
     if (json is String) return ProcedureRaciAssignment(role: json.trim().toUpperCase());
     if (json is Map) {
       final roleStr = json['role']?.toString().trim().toUpperCase() ?? 'S';
+      final config = json['eTaskConfig'] is Map ? Map<String, dynamic>.from(json['eTaskConfig'] as Map) : const <String, dynamic>{};
+      final template = config['taskTemplate'] is List
+          ? (config['taskTemplate'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+          : const <Map<String, dynamic>>[];
+      final asset = config['assetCode']?.toString();
       return ProcedureRaciAssignment(
         role: roleStr.isNotEmpty ? roleStr : 'S',
         subjectType: json['subjectType']?.toString(),
         subjectId: json['subjectId']?.toString(),
         subjectLabel: json['subjectLabel']?.toString(),
+        eAssetCode: (asset == null || asset.isEmpty) ? null : asset,
+        eTaskTemplate: template,
       );
     }
     return ProcedureRaciAssignment(role: 'S');
@@ -870,6 +917,8 @@ class ProcedureRelatedProject {
   final String id;
   final String code;
   final String name;
+  /// Trạng thái dự án (chỉ để hiển thị cạnh tên, không chặn chọn).
+  final String? status;
   final bool canAssignOthers;
   final bool canManageMembers;
 
@@ -877,11 +926,26 @@ class ProcedureRelatedProject {
     required this.id,
     required this.code,
     required this.name,
+    this.status,
     this.canAssignOthers = false,
     this.canManageMembers = false,
   });
 
   String get displayName => '$code · $name';
+
+  /// Nhãn trạng thái (web `projectStatusLabel`); trạng thái lạ hiện nguyên mã.
+  String? get statusLabel {
+    final value = status;
+    if (value == null || value.isEmpty) return null;
+    const labels = {
+      'planning': 'Đang lập kế hoạch',
+      'active': 'Đang thực hiện',
+      'on_hold': 'Tạm dừng',
+      'completed': 'Hoàn thành',
+      'cancelled': 'Đã huỷ',
+    };
+    return labels[value] ?? value;
+  }
 }
 
 /// Công việc trong dự án cho ô "Công việc cha" (khớp web `ProjectWorkItemOption`).
@@ -1064,6 +1128,8 @@ class ProcedureSubtaskItem {
   final String status; // 'open' | 'in_progress' | 'completed' | 'cancelled'
   final String? dueAt;
   final String? completedAt;
+  /// Vật tư khai cho đầu việc (`materials`).
+  final List<ProcedureStepMaterial> materials;
 
   const ProcedureSubtaskItem({
     required this.id,
@@ -1077,6 +1143,7 @@ class ProcedureSubtaskItem {
     this.status = 'open',
     this.dueAt,
     this.completedAt,
+    this.materials = const [],
   });
 
   factory ProcedureSubtaskItem.fromJson(Map<String, dynamic> json) {
@@ -1092,6 +1159,7 @@ class ProcedureSubtaskItem {
       status: json['status']?.toString() ?? 'open',
       dueAt: json['dueAt']?.toString(),
       completedAt: json['completedAt']?.toString(),
+      materials: ProcedureStepMaterial.listFrom(json['materials']),
     );
   }
 

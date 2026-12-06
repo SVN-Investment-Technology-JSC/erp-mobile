@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/formatters.dart';
@@ -9,6 +10,7 @@ import '../../documents/lot_serial_pickers.dart';
 import '../../utils/inventory_scope.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../utils/inventory_number.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 
 class _LineCtrls {
   final TextEditingController quantity = TextEditingController();
@@ -49,7 +51,7 @@ class InventoryDocumentCreateDialog extends StatefulWidget {
     required DocRefs refs,
     String? documentId,
   }) {
-    return showModalBottomSheet<({StockDoc document, String message})>(
+    return showAppModalBottomSheet<({StockDoc document, String message})>(
       context: context,
       isScrollControlled: true,
       isDismissible: false,
@@ -98,7 +100,7 @@ class _InventoryDocumentCreateDialogState extends State<InventoryDocumentCreateD
   void _sync(DraftLine l) {
     final c = _ctrls.putIfAbsent(l.key, _LineCtrls.new);
     c.quantity.text = _plain(l.quantity);
-    c.unitCost.text = _plain(l.unitCost);
+    c.unitCost.text = l.unitCost == null || !l.unitCost!.isFinite ? '' : formatMoney(l.unitCost!, decimalDigits: 4);
     c.lotNo.text = l.lotNo ?? '';
     c.note.text = l.note ?? '';
   }
@@ -502,6 +504,7 @@ class _InventoryDocumentCreateDialogState extends State<InventoryDocumentCreateD
                   controller: c.unitCost,
                   textAlign: TextAlign.right,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [MoneyInputFormatter(decimalDigits: 4)],
                   decoration: docInputDecoration(hint: 'inventory.documents.form.avg_cost'.tr()),
                   onChanged: (v) => _patchLine(line.key, (l) => l.copyWith(unitCost: _parse(v))),
                 )

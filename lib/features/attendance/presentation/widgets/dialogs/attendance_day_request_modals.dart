@@ -303,7 +303,7 @@ part of 'attendance_day_modals.dart';
   }
 
   void _showRequestDetailModal(BuildContext context, HrmDayRequest req) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
@@ -416,7 +416,7 @@ part of 'attendance_day_modals.dart';
       }
     }
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
@@ -194,7 +195,7 @@ class _ChatFeedByWorkViewState extends State<ChatFeedByWorkView> {
   }
 
   void _openThread(_FeedRow row) {
-    showModalBottomSheet<void>(
+    showAppModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

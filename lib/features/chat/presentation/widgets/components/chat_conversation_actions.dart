@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -131,7 +132,7 @@ Future<ConversationMenuAction?> showMessengerConversationMenu({
   bool canAddToGroup = false,
   String? muteNote,
 }) {
-  return showModalBottomSheet<ConversationMenuAction>(
+  return showAppModalBottomSheet<ConversationMenuAction>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
@@ -250,7 +251,7 @@ String chatMuteNote(String? mutedUntil, {DateTime? now}) {
 
 /// Chọn thời hạn tắt thông báo (1 giờ, 4 giờ, đến 8:00 sáng mai, đến khi mở lại) — khớp web.
 Future<({bool selected, String? mutedUntil})> showMuteDurationSheet(BuildContext context) async {
-  final choice = await showModalBottomSheet<ChatMuteChoice>(
+  final choice = await showAppModalBottomSheet<ChatMuteChoice>(
     context: context,
     backgroundColor: Colors.transparent,
     builder: (ctx) => SafeArea(

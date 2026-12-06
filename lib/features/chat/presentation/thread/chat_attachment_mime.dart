@@ -17,6 +17,42 @@ String guessChatMimeType(String fileName) {
       return 'video/mp4';
     case 'mov':
       return 'video/quicktime';
+    case 'm4v':
+      return 'video/x-m4v';
+    case 'webm':
+      return 'video/webm';
+    case '3gp':
+      return 'video/3gpp';
+    case 'mp3':
+      return 'audio/mpeg';
+    case 'm4a':
+      return 'audio/mp4';
+    case 'aac':
+      return 'audio/aac';
+    case 'wav':
+      return 'audio/wav';
+    case 'ogg':
+      return 'audio/ogg';
+    case 'ppt':
+      return 'application/vnd.ms-powerpoint';
+    case 'pptx':
+      return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+    case 'odt':
+      return 'application/vnd.oasis.opendocument.text';
+    case 'ods':
+      return 'application/vnd.oasis.opendocument.spreadsheet';
+    case 'odp':
+      return 'application/vnd.oasis.opendocument.presentation';
+    case 'rtf':
+      return 'application/rtf';
+    case 'csv':
+      return 'text/csv';
+    case 'json':
+      return 'application/json';
+    case 'rar':
+      return 'application/vnd.rar';
+    case '7z':
+      return 'application/x-7z-compressed';
     case 'pdf':
       return 'application/pdf';
     case 'doc':
@@ -34,4 +70,18 @@ String guessChatMimeType(String fileName) {
     default:
       return 'application/octet-stream';
   }
+}
+
+/// Tên tệp cho ảnh dán từ bàn phím (không có tên gốc): `anh-dan-<thời điểm>.<đuôi>`.
+String pastedImageFileName(String mimeType, {DateTime? at}) {
+  final t = at ?? DateTime.now();
+  String two(int v) => v.toString().padLeft(2, '0');
+  final stamp = '${t.year}${two(t.month)}${two(t.day)}-${two(t.hour)}${two(t.minute)}${two(t.second)}';
+  final ext = switch (mimeType.toLowerCase()) {
+    'image/jpeg' || 'image/jpg' => 'jpg',
+    'image/gif' => 'gif',
+    'image/webp' => 'webp',
+    _ => 'png',
+  };
+  return 'anh-dan-$stamp.$ext';
 }

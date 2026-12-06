@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/quotes/crm_quote_models.dart';
@@ -66,7 +67,7 @@ class CrmQuoteLinesSection extends StatelessWidget {
   Future<void> _menu(BuildContext context, CrmQuoteLine line) async {
     final blocked = addBlockedText != null;
     final items = editable ? [if (!blocked) 'add', 'edit', if (!blocked) 'insert', 'remove'] : ['view'];
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
@@ -365,7 +366,7 @@ class _LineSheet extends StatefulWidget {
 class _LineSheetState extends State<_LineSheet> {
   late String _quantity = crmNumText(widget.line.quantity);
   late String _unit = widget.line.unit;
-  late String _price = widget.line.overrideUnitPrice == null ? '' : crmNumText(widget.line.overrideUnitPrice!);
+  late String _price = widget.line.overrideUnitPrice == null ? '' : crmMoneyText(widget.line.overrideUnitPrice!);
   late String _discount = widget.line.overrideDiscountPercent == null
       ? ''
       : crmNumText(widget.line.overrideDiscountPercent!);
@@ -441,7 +442,13 @@ class _LineSheetState extends State<_LineSheet> {
         CrmField(
           label: 'crm.quotes.lines.override_price'.tr(),
           hint: 'crm.quotes.lines.list_price_hint'.tr(args: {'price': formatCrmMoney(l.listPrice)}),
-          child: CrmQuoteInput(value: _price, number: true, enabled: !ro, onChanged: (t) => setState(() => _price = t)),
+          child: CrmQuoteInput(
+            value: _price,
+            number: true,
+            money: true,
+            enabled: !ro,
+            onChanged: (t) => setState(() => _price = t),
+          ),
         ),
         CrmField(
           label: 'crm.quotes.lines.override_discount'.tr(),

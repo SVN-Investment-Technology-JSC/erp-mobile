@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../data/models/chat_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
+import '../../chat_call_hooks.dart';
 import '../../../data/services/chat_service.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../../../../core/theme/colors.dart';
@@ -777,6 +778,8 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 );
                 if (formatted != null) return formatted;
               }
+              final callPreview = ChatCallHooks.previewText?.call(lastMsg, conv, myUserId);
+              if (callPreview != null && callPreview.isNotEmpty) return callPreview;
               if (lastMsg.excerpt.isNotEmpty) return lastMsg.excerpt;
               if (lastMsg.attachmentCount > 0) {
                 return lastMsg.hasImage

@@ -1,5 +1,13 @@
 part of 'hrm_timesheet_summary_view.dart';
 
+/// Số công như web `formatUnits` (timesheet-board-format.ts): làm tròn 2 số lẻ, bỏ số 0 thừa.
+String _fmtBoardUnits(double v) {
+  if (!v.isFinite) return '0';
+  final r = (v * 100).round() / 100.0;
+  if (r == r.truncateToDouble()) return r.toInt().toString();
+  return r.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '');
+}
+
 extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
   Widget _buildTimesheetSummaryView() {
     final pagedList = _pagedTimesheetEmployees;
@@ -720,9 +728,8 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
 
                                       // Summary data cells (matching web totals)
                                       _buildSummaryDataCell(
-                                        emp.totals.workdayUnits.toStringAsFixed(
-                                          emp.totals.workdayUnits % 1 == 0 ? 0 : 1,
-                                        ),
+                                        // Web `formatUnits`: 2 số lẻ (0.49), không làm tròn về 1 số lẻ.
+                                        _fmtBoardUnits(emp.totals.workdayUnits),
                                         38,
                                         const Color(0xFF0284C7),
                                         isBold: true,
@@ -1125,7 +1132,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
   }
 
   void _showTimesheetLegendBottomSheet() {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

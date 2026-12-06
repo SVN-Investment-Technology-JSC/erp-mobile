@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/project_access_extension.dart';
@@ -24,7 +25,7 @@ Future<ProjectMenuAction?> showProjectMenu(
     (ProjectMenuAction.refresh, 'workspace.task_detail.menu.refresh'.tr(), true, false, false),
     if (!archived) (ProjectMenuAction.cancelProject, 'workspace.project_menu.cancel_project'.tr(), access.canOwn, true, true),
   ];
-  return showModalBottomSheet<ProjectMenuAction>(
+  return showAppModalBottomSheet<ProjectMenuAction>(
     context: context,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),

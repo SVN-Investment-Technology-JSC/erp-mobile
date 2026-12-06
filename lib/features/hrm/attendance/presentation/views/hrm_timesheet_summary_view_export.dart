@@ -179,7 +179,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
     required String csvContent,
     required Uint8List bytes,
   }) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -353,7 +353,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
       args: {'weekday': weekday, 'date': '${dayNumber.toString().padLeft(2, '0')}/${parts[1]}/${parts[0]}'},
     );
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

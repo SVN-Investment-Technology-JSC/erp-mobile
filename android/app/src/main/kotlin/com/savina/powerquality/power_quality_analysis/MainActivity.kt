@@ -1,5 +1,159 @@
 package com.savina.powerquality.power_quality_analysis
 
+import android.app.KeyguardManager
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity()
+/**
+ * Cuộc gọi đến khi app tắt/ở nền: thông báo toàn màn hình của `flutter_local_notifications` mở Activity này. Chỉ khi Activity
+ * được mở từ một thông báo cuộc gọi ĐANG ĐỔ CHUÔNG (payload JSON có `"type":"ep.call"` và `"kind":"incoming"`) mới cho hiện
+ * trên màn hình khoá và bật màn hình; mở app bình thường thì không đụng tới. Cờ được tháo khi Activity dừng (tắt màn hình) hoặc
+ * khi phía Dart báo hết cuộc gọi (`releaseLockScreen`), để màn hình ERP không nằm lại trên màn hình khoá.
+ * Kênh `ep_call/native`: quyền thông báo toàn màn hình (Android 14+) và tối ưu pin, để hướng dẫn người dùng bật.
+ */
+class MainActivity : FlutterActivity() {
+    private var lockScreenOpened = false
+    private var dismissKeyguardPending = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        applyCallLockScreen(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        applyCallLockScreen(intent)
+        super.onNewIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (dismissKeyguardPending) {
+            dismissKeyguardPending = false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                try {
+                    (getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.requestDismissKeyguard(this, null)
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
+    override fun onStop() {
+        releaseLockScreen()
+        super.onStop()
+    }
+
+    private fun isIncomingCallIntent(intent: Intent?): Boolean {
+        val payload = intent?.getStringExtra("payload") ?: return false
+        return payload.contains("\"type\":\"ep.call\"") && payload.contains("\"kind\":\"incoming\"")
+    }
+
+    private fun applyCallLockScreen(intent: Intent?) {
+        if (!isIncomingCallIntent(intent)) return
+        lockScreenOpened = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
+            )
+        }
+        // Bấm "Nhận": đòi mở khoá (vân tay/mã) để vào cuộc gọi; không mở khoá được thì màn hình khoá vẫn giữ.
+        if (intent?.getStringExtra("actionId") == "ep_call_accept") dismissKeyguardPending = true
+    }
+
+    private fun releaseLockScreen() {
+        if (!lockScreenOpened) return
+        lockScreenOpened = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(false)
+            setTurnScreenOn(false)
+        } else {
+            @Suppress("DEPRECATION")
+            window.clearFlags(
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
+            )
+        }
+    }
+
+    private fun openSettings(primary: Intent, fallback: Intent) {
+        try {
+            startActivity(primary.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Exception) {
+            try {
+                startActivity(fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun appDetailsIntent() =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ep_call/native").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "setKeepScreenOn" -> {
+                    val on = call.argument<Boolean>("on") ?: false
+                    runOnUiThread {
+                        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                    result.success(null)
+                }
+                "canUseFullScreenIntent" -> {
+                    val ok = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).canUseFullScreenIntent()
+                    } else {
+                        true
+                    }
+                    result.success(ok)
+                }
+                "openFullScreenIntentSettings" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        openSettings(
+                            Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")),
+                            appDetailsIntent(),
+                        )
+                    } else {
+                        openSettings(appDetailsIntent(), appDetailsIntent())
+                    }
+                    result.success(null)
+                }
+                "isIgnoringBatteryOptimizations" -> {
+                    val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                    result.success(pm.isIgnoringBatteryOptimizations(packageName))
+                }
+                "openBatterySettings" -> {
+                    openSettings(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), appDetailsIntent())
+                    result.success(null)
+                }
+                "openAppNotificationSettings" -> {
+                    openSettings(
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+                        appDetailsIntent(),
+                    )
+                    result.success(null)
+                }
+                "releaseLockScreen" -> {
+                    releaseLockScreen()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+}

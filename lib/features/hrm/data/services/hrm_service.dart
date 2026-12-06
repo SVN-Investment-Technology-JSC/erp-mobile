@@ -10,6 +10,7 @@ import '../../../leave_balances/data/models/hrm_leave_balance_models.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/network/api_client_helper.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../requests/domain/request_group_logic.dart';
 
 part 'hrm_service_time_settings.dart';
 part 'hrm_service_leaves.dart';
@@ -245,9 +246,8 @@ class HrmService {
               }
 
               // Đơn nghỉ nhiều khoản: không hiện khoản bổ sung thành dòng riêng
-              if (ep['type'] == HrmRequestType.leave) {
-                final grpId = item['groupId']?.toString() ?? item['group_id']?.toString();
-                if (grpId != null && grpId.isNotEmpty && grpId != id) {
+              if (ep['type'] == HrmRequestType.leave || ep['type'] == HrmRequestType.overtime) {
+                if (isGroupFollower(id, item['groupId']?.toString() ?? item['group_id']?.toString())) {
                   continue;
                 }
               }
@@ -1035,6 +1035,17 @@ class HrmService {
   }
 
   // 12. Direct Approvers (Người duyệt trực tiếp theo luồng đơn — kèm `actingManagerUserId` cho QLTT)
+  /// Web `GET /hrm/v1/approval-scope` → `{data: {noReportingLine, message}}`: cảnh báo khi người duyệt không có cấp dưới
+  /// (thiếu "Báo cáo cho"/trưởng đơn vị). Trả rỗng khi không cần cảnh báo hoặc lỗi.
+  Future<String> getApprovalScopeWarning() async {
+    try {
+      final res = await _dio.get('/hrm/v1/approval-scope');
+      final data = res.data is Map ? res.data['data'] : null;
+      if (data is Map && data['noReportingLine'] == true) return (data['message'] ?? '').toString().trim();
+    } catch (_) {}
+    return '';
+  }
+
   Future<Map<String, ({String assigneeName, String? actingManagerUserId})>> getDirectApprovers() async {
     final Map<String, ({String assigneeName, String? actingManagerUserId})> map = {};
     try {

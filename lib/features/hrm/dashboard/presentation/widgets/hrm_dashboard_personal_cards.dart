@@ -15,11 +15,12 @@ class HrmAnnualLeaveSummary {
   });
 }
 
+/// Số công/ngày như web `formatUnits`: làm tròn 2 số lẻ, bỏ số 0 thừa (1, 0.5, 0.49).
 String formatHrmUnits(double v) {
-  if ((v - v.roundToDouble()).abs() < 0.005) {
-    return v.round().toString();
-  }
-  return v.toStringAsFixed(1);
+  if (!v.isFinite) return '0';
+  final r = (v * 100).round() / 100.0;
+  if (r == r.truncateToDouble()) return r.toInt().toString();
+  return r.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '');
 }
 
 DateTime nowVietnamTime() {

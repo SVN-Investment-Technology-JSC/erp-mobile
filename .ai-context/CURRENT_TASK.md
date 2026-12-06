@@ -53,3 +53,18 @@ Hoàn tất đồng bộ toàn diện toàn bộ hạng mục P0, P1, P2 của m
 ## 4. [Cảnh báo không được sửa]
 - Không gộp `procedure_admin_dialogs.dart` hoặc `procedure_step_extras.dart` vào `procedure_instance_detail_sheet.dart` (tránh vượt ngưỡng 1.500 dòng).
 - Giữ `ProcedureInstance.isActionable => isMyActive()` để đồng bộ 1:1 với Web.
+
+---
+
+# ĐỢT 2026-12-05: ĐỒNG BỘ THƯ TỪ + QUY TRÌNH VỚI WEB (nhánh `feat/dong-bo-web-corproc-2026-12-05`)
+
+## Quy trình
+- **WBS tạo/sửa đầu việc** (`procedure_wbs_section.dart`, `procedure_wbs_editor_sheet.dart`): nạp từ thiết bị, tự nhập, trọng số tổng 100, người nhận, vật tư, song song/tuần tự, bằng chứng, bảng kê vật tư gộp + tạo đơn mượn/xuất/mua sắm. API ở `procedure_extras_api.dart`, logic thuần ở `utils/procedure_wbs_logic.dart`.
+- **Hồ sơ liên quan** (`procedure_linked_panel.dart`), **xuất danh sách** (nút trên thanh tiêu đề màn Quy trình, tệp CSV chia sẻ), **Cài đặt quy trình** (`procedure_settings_screen.dart`: nhóm quy trình, duyệt ngoại lệ).
+- Chọn dự án khi tạo hồ sơ/đổi dự án: `project-options`, KHÔNG xét trạng thái dự án, nạp lại mỗi lần mở form.
+- `procedure_instance_detail_sheet.dart` đang ~1.391 dòng (ngưỡng 1.500): thêm tính năng mới vào file riêng.
+
+## Thư từ
+- Ô giao của văn thư: đổi loại văn bản / độ khẩn / độ mật / quy trình, bước kế tiếp tính theo quy trình áp dụng (`utils/correspondence_flow_logic.dart`: `NextStepPlan`), phòng ban cố định/khoá, chọn phòng ban ở ô gửi văn thư và ô văn thư kiểm tra (`next_step_units_section.dart`).
+- Hộp sửa công văn đến: phân loại sơ bộ (tình trạng bì, số tờ, số bản, niêm phong, gửi đích danh).
+- Màn **Cấu hình** (`correspondence_config_screen.dart`, vào từ bánh răng ở màn Tổng quan): quy trình duyệt (trình sửa đầy đủ), danh mục, sổ đăng ký, cấu hình sổ văn thư, ủy quyền duyệt. Dữ liệu gốc của bước/quy trình được giữ nguyên khi lưu lại.

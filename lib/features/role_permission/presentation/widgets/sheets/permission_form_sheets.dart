@@ -27,7 +27,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
         return a.compareTo(b);
       });
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: sheetContext,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -421,7 +421,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
         return a.compareTo(b);
       });
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: sheetContext,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

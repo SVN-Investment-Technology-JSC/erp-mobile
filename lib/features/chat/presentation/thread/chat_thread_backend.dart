@@ -97,6 +97,13 @@ abstract class ChatThreadBackend {
   /// Mở bộ chọn tệp / ảnh và tải lên; trả các tệp đã sẵn sàng để đính kèm (rỗng nếu huỷ hoặc lỗi).
   Future<List<ChatAttachment>> pickAndUpload(BuildContext context, {required bool imagesOnly});
 
+  /// Loại ảnh nhận khi dán / chèn từ bàn phím (rỗng là không hỗ trợ).
+  Set<String> get pasteImageTypes => const {};
+
+  /// Tải một ảnh dán từ bàn phím (Gboard, bộ nhớ tạm) lên để đính kèm như web dán ảnh vào khung soạn.
+  Future<({ChatAttachment? attachment, String? error})> uploadPasted(List<int> bytes, String mimeType) async =>
+      (attachment: null, error: 'Khung chat này chưa nhận dán ảnh.');
+
   /// Bỏ một tệp đã tải lên mà chưa gửi (chat công việc dọn tệp mồ côi).
   Future<void> discardAttachment(ChatAttachment attachment) async {}
 
@@ -124,13 +131,20 @@ abstract class ChatThreadBackend {
   /// Mở danh sách nhắc hẹn (kèm tin nguồn nếu có).
   Future<void> openReminders(BuildContext context, {ChatMessage? message});
 
-  /// Lấy đường dẫn tải/xem một tệp đính kèm.
+  /// Lấy đường dẫn XEM một tệp đính kèm (URL ký inline).
   Future<String?> attachmentUrl(ChatAttachment attachment);
+
+  /// Đường dẫn TẢI VỀ (nút "Tải về"); mặc định dùng chung đường dẫn xem.
+  Future<String?> attachmentDownloadUrl(ChatAttachment attachment) => attachmentUrl(attachment);
+
+  /// Bản PDF xem trước của tệp Office đời cũ (`.doc .xls .ppt .pptx .odt .ods .odp .rtf`); lỗi là lời nhắn tiếng Việt.
+  Future<({String? url, String? error})> attachmentPdfPreview(ChatAttachment attachment) async =>
+      (url: null, error: 'Chưa xem trước được loại tệp này, hãy tải về.');
 
   /// Mở (hoặc tạo) chat 1-1 với [userId] khi bấm avatar / tên người gửi (web `onOpenDirect`).
   Future<ChatConversation?> openDirect(String userId) => ChatService().createDirectChat(userId);
 
-  /// Nút phụ trên thanh tiêu đề (vd. "Mở công việc").
+  /// Nút phụ trên thanh tiêu đề (vd. "Chi tiết công việc").
   List<Widget> headerActions(BuildContext context) => const [];
 
   void dispose() {}

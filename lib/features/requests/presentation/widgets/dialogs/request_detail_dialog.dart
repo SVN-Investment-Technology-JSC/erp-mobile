@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../hrm/requests/presentation/widgets/hrm_request_comments_section.dart';
 import '../../../../hrm/requests/presentation/widgets/hrm_multi_approver_section.dart';
@@ -190,7 +191,7 @@ void showCorrectionDetailDialog({
         (c.rawDetails!['project'] is Map ? c.rawDetails!['project']['code']?.toString() : null);
   }
 
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -622,7 +623,7 @@ void showCorrectionDetailDialog({
                       onPressed: () {
                         final rootContext = context;
                         Navigator.pop(ctx);
-                        showModalBottomSheet(
+                        showAppModalBottomSheet(
                           context: rootContext,
                           isScrollControlled: true,
                           backgroundColor: Colors.transparent,

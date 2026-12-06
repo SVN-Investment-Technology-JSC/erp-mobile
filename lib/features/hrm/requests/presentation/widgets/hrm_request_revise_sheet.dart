@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -168,7 +169,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
     required void Function(String id, String label) onSelected,
   }) async {
     final searchCtrl = TextEditingController();
-    await showModalBottomSheet(
+    await showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

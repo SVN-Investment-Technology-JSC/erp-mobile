@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
@@ -28,7 +29,7 @@ class HrmPayslipModals {
     final netSalary = totalInfo['net_salary'] ?? item['netSalary'] ?? item['net_salary'] ?? 0;
     final grossSalary = totalInfo['gross_salary'] ?? item['baseSalary'] ?? item['base_salary'] ?? 0;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -273,7 +274,7 @@ class HrmPayslipModals {
       'Tình trạng hôn nhân': 'hrm_modals.payslip.field_marital_status',
     };
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

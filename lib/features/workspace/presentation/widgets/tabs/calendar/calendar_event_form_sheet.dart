@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../data/datasources/workspace_calendar_api.dart';
@@ -47,7 +48,7 @@ Future<void> showCalendarEventFormSheet(
   String? projectLabel,
   ValueChanged<CalendarOccurrence>? onCreated,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

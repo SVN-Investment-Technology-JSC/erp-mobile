@@ -11,6 +11,7 @@ import '../common/crm_pickers.dart';
 import '../common/crm_select.dart';
 import '../utils/crm_scope.dart';
 import 'crm_fulfillment_ui.dart';
+import '../../../../core/utils/money_input_formatter.dart';
 
 /// Lập hợp đồng (phần đầu; dòng giá khung, đợt thanh toán thêm ở màn chi tiết) hoặc sửa phần đầu hợp đồng Nháp
 /// (web `ContractFormDialog`). [draft] điền sẵn khi lập mới (web `initialDraft`, vd. từ kết quả trúng thầu).
@@ -327,6 +328,7 @@ class _ContractFormSheetState extends State<_ContractFormSheet> {
           child: TextField(
             controller: _value,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [MoneyInputFormatter(decimalDigits: 2)],
             decoration: crmInputDecoration(),
           ),
         ),

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../data/models/chat_models.dart';
@@ -12,7 +13,7 @@ Future<bool> showChatForwardSheet(
   required String currentConversationId,
   required Future<({bool ok, String? error})> Function(List<String> conversationIds) forward,
 }) async {
-  final res = await showModalBottomSheet<bool>(
+  final res = await showAppModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

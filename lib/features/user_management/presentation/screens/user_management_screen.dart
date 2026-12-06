@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../shared/widgets/app_create_fab.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +11,7 @@ import '../../../../core/theme/colors.dart';
 import '../../../role_permission/presentation/widgets/dialogs/assign_role_modal.dart';
 import '../../../organization/presentation/screens/org_chart_workspace_screen.dart';
 import '../../../../shared/widgets/user_avatar.dart';
+import 'user_security_screen.dart';
 
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
@@ -516,6 +518,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                               onSelected: (action) async {
                                                 if (action == 'org_profile') {
                                                   _showOrgProfileModal(user);
+                                                } else if (action == 'security') {
+                                                  Navigator.push(context, MaterialPageRoute(builder: (_) => UserSecurityScreen(user: user)));
                                                 } else if (action == 'edit') {
                                                   _showAddUserDialog(editingUser: user);
                                                 } else if (action == 'role') {
@@ -538,6 +542,32 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                 }
                                               },
                                               itemBuilder: (ctx) => [
+                                                PopupMenuItem(
+                                                  value: 'security',
+                                                  height: 38,
+                                                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                                                  child: Row(
+                                                    children: [
+                                                      Container(
+                                                        padding: const EdgeInsets.all(5),
+                                                        decoration: BoxDecoration(
+                                                          color: const Color(0xFFFEF2F2),
+                                                          borderRadius: BorderRadius.circular(6),
+                                                        ),
+                                                        child: const Icon(Icons.admin_panel_settings_outlined, size: 14, color: Color(0xFFDC2626)),
+                                                      ),
+                                                      const SizedBox(width: 10),
+                                                      Text(
+                                                        'users.menu_security'.tr(),
+                                                        style: TextStyle(
+                                                          fontSize: 13,
+                                                          fontWeight: FontWeight.w500,
+                                                          color: Color(0xFF1E293B),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
                                                 PopupMenuItem(
                                                   value: 'org_profile',
                                                   height: 38,
@@ -773,7 +803,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   }
 
   Future<void> _showOrgProfileModal(TenantUser user) async {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -1083,7 +1113,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     String? inlineError;
     bool isSaving = false;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

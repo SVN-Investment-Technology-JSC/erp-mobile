@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_models.dart';
 import '../../../data/models/hrm_personnel_decision_model.dart';
@@ -9,6 +10,7 @@ import 'dialog_parts/decision_basic_info_form.dart';
 import 'dialog_parts/decision_compare_card.dart';
 import 'dialog_parts/decision_salary_form.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 
 class PersonnelDecisionDialog extends StatefulWidget {
   final HrmPersonnelDecision? decision;
@@ -31,7 +33,7 @@ class PersonnelDecisionDialog extends StatefulWidget {
     required List<HrmPositionItem> positions,
     required VoidCallback onSuccess,
   }) {
-    return showModalBottomSheet(
+    return showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -104,7 +106,7 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
 
     _salaryChanged = d?.salaryChanged ?? false;
     _baseSalaryCtrl = TextEditingController(
-      text: d?.toBaseSalary != null ? d!.toBaseSalary!.toInt().toString() : '',
+      text: d?.toBaseSalary != null ? moneyInputText(d!.toBaseSalary!.toInt(), zeroAsEmpty: false) : '',
     );
     _salaryType = d?.toSalaryType ?? 'GROSS';
 
@@ -221,7 +223,7 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
           'toSalaryGradeId': _selectedSalaryGradeId,
           'toSalaryStepId': _selectedSalaryStepId,
           'toSalaryType': _salaryType,
-          'toBaseSalary': double.tryParse(_baseSalaryCtrl.text.replaceAll('.', '').replaceAll(',', '').trim()),
+          'toBaseSalary': tryParseMoney(_baseSalaryCtrl.text),
         },
       };
 
@@ -283,10 +285,10 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
         ? _appointmentContext!['salary']['baseSalary'] as num
         : (emp != null && emp.baseSalary != null && emp.baseSalary! > 0 ? emp.baseSalary : null);
 
-    final beforeSalary = ctxSalary != null ? '${formatDecisionMoney(ctxSalary.toInt().toString())} đ' : '----';
+    final beforeSalary = ctxSalary != null ? formatDecisionMoney(ctxSalary.toInt().toString()) : '----';
     final afterSalary = _salaryChanged
         ? (_baseSalaryCtrl.text.trim().isNotEmpty
-            ? '${formatDecisionMoney(_baseSalaryCtrl.text)} đ'
+            ? formatDecisionMoney(_baseSalaryCtrl.text)
             : '----')
         : beforeSalary;
     final isSalaryChanged = _salaryChanged && afterSalary != beforeSalary;
@@ -469,7 +471,7 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
                         setState(() {
                           _selectedSalaryStepId = step.id;
                           if (step.baseSalary > 0) {
-                            _baseSalaryCtrl.text = step.baseSalary.toInt().toString();
+                            _baseSalaryCtrl.text = moneyInputText(step.baseSalary.toInt());
                           }
                         });
                       },

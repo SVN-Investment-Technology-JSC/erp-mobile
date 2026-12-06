@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_attendance_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
@@ -64,7 +65,7 @@ void showAttendanceDayDetailModal(
   required HrmTimesheetBoard? timesheetBoard,
   required Function(AttendanceRecord? item) onOpenCorrectionDialog,
 }) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

@@ -17,5 +17,18 @@ import UserNotifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    // Giữ màn hình sáng trong cuộc gọi/họp (kênh `ep_call/native`, hàm `setKeepScreenOn`).
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "EpCallNative") {
+      let channel = FlutterMethodChannel(name: "ep_call/native", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { call, result in
+        if call.method == "setKeepScreenOn" {
+          let on = (call.arguments as? [String: Any])?["on"] as? Bool ?? false
+          DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = on }
+          result(nil)
+        } else {
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
   }
 }

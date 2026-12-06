@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import 'crm_state_views.dart';
@@ -6,7 +7,7 @@ import '../utils/crm_scope.dart';
 
 /// Mở bottom sheet chuẩn CRM (cao tối đa ~92% màn hình, bo góc trên, né bàn phím). Trả kết quả `Navigator.pop`.
 Future<T?> showCrmSheet<T>(BuildContext context, {required WidgetBuilder builder, bool isDismissible = true}) {
-  return showModalBottomSheet<T>(
+  return showAppModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

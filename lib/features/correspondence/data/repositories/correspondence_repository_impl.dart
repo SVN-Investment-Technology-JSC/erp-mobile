@@ -4,6 +4,7 @@ import '../../domain/models/correspondence_models.dart';
 import '../../domain/repositories/i_correspondence_repository.dart';
 import '../datasources/correspondence_error_mapper.dart';
 import '../datasources/correspondence_remote_datasource.dart';
+import '../../utils/correspondence_letter_logic.dart';
 
 class CorrespondenceRepositoryImpl implements ICorrespondenceRepository {
   final CorrespondenceRemoteDataSource _remoteDataSource;
@@ -379,9 +380,12 @@ class CorrespondenceRepositoryImpl implements ICorrespondenceRepository {
   }
 
   @override
-  Future<LetterDetail> remindLetter(String id, String reason, String note) async {
+  Future<LetterDetail> remindLetter(String id, String reason, String note, {List<String> assignmentIds = const []}) async {
     try {
-      final data = await _remoteDataSource.remindLetterRaw(id, {'reason': reason, 'note': note});
+      final data = await _remoteDataSource.remindLetterRaw(
+        id,
+        CorrespondenceLetterLogic.remindPayload(reason: reason, note: note, assignmentIds: assignmentIds),
+      );
       if (data is Map<String, dynamic>) {
         return LetterDetail.fromJson(data);
       }
@@ -442,6 +446,125 @@ class CorrespondenceRepositoryImpl implements ICorrespondenceRepository {
             .toList();
       }
       return const [];
+    } on DioException catch (e) {
+      throw mapCorrespondenceDioError(e);
+    }
+  }
+
+  @override
+  Future<void> uploadAttachmentVersion(String letterId, String attachmentId, dynamic file, {String? note}) async {
+    try {
+      await _remoteDataSource.uploadAttachmentVersionRaw(letterId, attachmentId, file, note: note);
+    } on DioException catch (e) {
+      throw mapCorrespondenceDioError(e);
+    }
+  }
+
+  @override
+  Future<void> deleteAttachment(String letterId, String attachmentId) async {
+    try {
+      await _remoteDataSource.deleteAttachmentRaw(letterId, attachmentId);
+    } on DioException catch (e) {
+      throw mapCorrespondenceDioError(e);
+    }
+  }
+
+  @override
+  Future<LetterDetail> updateLetter(String id, Map<String, dynamic> body) async {
+    try {
+      final data = await _remoteDataSource.updateLetterRaw(id, body);
+      if (data is Map<String, dynamic>) {
+        return LetterDetail.fromJson(data);
+      }
+      throw const CorrespondenceException();
+    } on DioException catch (e) {
+      throw mapCorrespondenceDioError(e);
+    }
+  }
+
+  @override
+  Future<StepChoice?> getStepChoice(String letterId, {String? kind}) async {
+    try {
+      final data = await _remoteDataSource.getStepChoiceRaw(letterId, kind: kind);
+      return StepChoice.fromResponse(data);
+    } on DioException catch (e) {
+      throw mapCorrespondenceDioError(e);
+    }
+  }
+
+  @override
+  Future<CorrespondenceConfig> getConfigStrict() async {
+    try {
+      final data = await _remoteDataSource.getConfigStrictRaw();
+      if (data is Map<String, dynamic>) return CorrespondenceConfig.fromJson(data);
+      throw const CorrespondenceException();
+    } on DioException catch (e) {
+      throw mapCorrespondenceDioError(e);
+    }
+  }
+
+  @override
+  Future<CorrespondenceSettings> saveSettings(Map<String, dynamic> body) async {
+    try {
+      final data = await _remoteDataSource.saveSettingsRaw(body);
+      if (data is Map<String, dynamic>) return CorrespondenceSettings.fromJson(data);
+      throw const CorrespondenceException();
+    } on DioException catch (e) {
+      throw mapCorrespondenceDioError(e);
+    }
+  }
+
+  @override
+  Future<CatalogItem> saveCatalogItem(String? id, Map<String, dynamic> body) async {
+    try {
+      final data = await _remoteDataSource.saveCatalogItemRaw(id, body);
+      if (data is Map<String, dynamic>) return CatalogItem.fromJson(data);
+      throw const CorrespondenceException();
+    } on DioException catch (e) {
+      throw mapCorrespondenceDioError(e);
+    }
+  }
+
+  @override
+  Future<void> deleteCatalogItem(String id) async {
+    try {
+      await _remoteDataSource.deleteCatalogItemRaw(id);
+    } on DioException catch (e) {
+      throw mapCorrespondenceDioError(e);
+    }
+  }
+
+  @override
+  Future<void> saveWorkflow(String? id, Map<String, dynamic> body) async {
+    try {
+      await _remoteDataSource.saveWorkflowRaw(id, body);
+    } on DioException catch (e) {
+      throw mapCorrespondenceDioError(e);
+    }
+  }
+
+  @override
+  Future<void> deleteWorkflow(String id) async {
+    try {
+      await _remoteDataSource.deleteWorkflowRaw(id);
+    } on DioException catch (e) {
+      throw mapCorrespondenceDioError(e);
+    }
+  }
+
+  @override
+  Future<void> saveRegister(String? id, Map<String, dynamic> body) async {
+    try {
+      await _remoteDataSource.saveRegisterRaw(id, body);
+    } on DioException catch (e) {
+      throw mapCorrespondenceDioError(e);
+    }
+  }
+
+  @override
+  Future<void> deleteRegister(String id) async {
+    try {
+      await _remoteDataSource.deleteRegisterRaw(id);
     } on DioException catch (e) {
       throw mapCorrespondenceDioError(e);
     }

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:power_quality_analysis/features/hrm/data/models/hrm_models.dart';
 import 'package:power_quality_analysis/features/hrm/data/services/hrm_service.dart';
@@ -8,10 +9,14 @@ import 'hrm_request_comments_section.dart';
 import 'hrm_multi_approver_section.dart';
 import 'hrm_request_formatters.dart';
 import 'hrm_request_revise_sheet.dart';
+import '../../../../attendance/data/services/linkable_projects.dart';
 
 class HrmRequestDetailBottomSheet extends StatefulWidget {
   final HrmRequestItem request;
   final HrmService hrmService;
+
+  /// Trao đổi cần tô (thông báo `&comment=<id>`).
+  final String? highlightCommentId;
   final VoidCallback onRefreshData;
   final String Function(DateTime) formatDate;
   final String Function(DateTime) formatTime;
@@ -21,6 +26,7 @@ class HrmRequestDetailBottomSheet extends StatefulWidget {
   const HrmRequestDetailBottomSheet({
     super.key,
     required this.request,
+    this.highlightCommentId,
     required this.hrmService,
     required this.onRefreshData,
     required this.formatDate,
@@ -307,15 +313,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFEF3C7),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(Icons.description_outlined, color: Color(0xFFD97706), size: 24),
-                    ),
-                    const SizedBox(width: 12),
+                    // Web: tiêu đề chi tiết đơn chỉ có tên loại đơn, không icon trang trí.
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -581,7 +579,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text('Trạng thái dự án:', style: TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
-                            Text(_request.projectStatus!, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
+                            Text(hrmProjectStatusLabel(_request.projectStatus), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
                           ],
                         ),
                       ],
@@ -600,7 +598,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
-                                _request.projectLinkStatus == 'LINKED' ? 'Đã liên kết' : (_request.projectLinkStatus == 'REJECTED' ? 'Từ chối' : _request.projectLinkStatus!),
+                                hrmProjectLinkStatusLabel(_request.projectLinkStatus),
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
@@ -757,6 +755,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                 hrmService: widget.hrmService,
                 kind: _request.apiKind,
                 requestId: _request.id,
+                highlightCommentId: widget.highlightCommentId,
                 closedByStatus: false,
                 onSent: _scrollToBottom,
               ),
@@ -773,7 +772,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                   child: TextButton.icon(
                     onPressed: _isActionBusy
                         ? null
-                        : () => showModalBottomSheet(
+                        : () => showAppModalBottomSheet(
                               context: context,
                               isScrollControlled: true,
                               backgroundColor: Colors.transparent,

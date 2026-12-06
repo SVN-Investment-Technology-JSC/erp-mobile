@@ -10,17 +10,34 @@ import '../../../../../shared/widgets/user_avatar.dart';
 /// Lấy đường dẫn tải/xem của một tệp đính kèm (chat nội bộ: `/attachments/:id/url`; chat công việc: tài liệu dự án).
 typedef ChatAttachmentUrlLoader = Future<String?> Function(ChatAttachment attachment);
 
+/// Xin bản PDF xem trước của tệp Office đời cũ (chat nội bộ: `/attachments/:id/preview`; công việc: `documents/:id/download?mode=pdf`).
+typedef ChatAttachmentPdfLoader = Future<({String? url, String? error})> Function(ChatAttachment attachment);
+
 Future<String?> _defaultAttachmentUrl(ChatAttachment attachment) => ChatService().getAttachmentUrl(attachment.id);
 Future<String?> _defaultDownloadAttachmentUrl(ChatAttachment attachment) =>
     ChatService().getAttachmentUrl(attachment.id, download: true);
+Future<({String? url, String? error})> _defaultPdfPreview(ChatAttachment attachment) =>
+    ChatService().getAttachmentPdfPreview(attachment.id);
 
-/// Mở xem tệp đính kèm trực tiếp ngay trong app (PDF, Excel, Ảnh, Văn bản + nút Tải về).
+/// Loại tệp để chọn biểu tượng / cách mở (quyết theo đuôi khi tệp lưu `octet-stream`).
+InAppFileKind chatAttachmentKind(ChatAttachment attachment) =>
+    InAppFileViewerScreen.detectKind(fileName: attachment.fileName, contentType: attachment.contentType);
+
+/// Bấm một tệp trong chat là XEM ngay trong app (ảnh, PDF, video, âm thanh, docx, xlsx, csv, chữ; Office đời cũ qua PDF
+/// của máy chủ), không tự tải về; chỉ tệp nén mới tải thẳng như web. Màn xem luôn có nút Tải về / Chia sẻ.
 Future<void> previewChatAttachment(
   BuildContext context,
   ChatAttachment attachment, {
   String? prefetchedUrl,
   ChatAttachmentUrlLoader? urlLoader,
+  ChatAttachmentUrlLoader? downloadUrlLoader,
+  ChatAttachmentPdfLoader? pdfLoader,
 }) async {
+  final kind = chatAttachmentKind(attachment);
+  if (kind == InAppFileKind.archive) {
+    await downloadAndShareChatAttachment(context, attachment, urlLoader: urlLoader, downloadUrlLoader: downloadUrlLoader);
+    return;
+  }
   final url = (prefetchedUrl != null && prefetchedUrl.isNotEmpty)
       ? prefetchedUrl
       : await (urlLoader ?? _defaultAttachmentUrl)(attachment);
@@ -31,11 +48,13 @@ Future<void> previewChatAttachment(
     ).showSnackBar(const SnackBar(content: Text('Không lấy được đường dẫn tệp'), behavior: SnackBarBehavior.floating));
     return;
   }
+  final loadPdf = pdfLoader ?? (urlLoader == null ? _defaultPdfPreview : null);
   await InAppFileViewerScreen.open(
     context,
     fileName: attachment.fileName,
     url: url,
     contentType: attachment.contentType,
+    officePdfLoader: loadPdf == null ? null : () => loadPdf(attachment),
   );
 }
 
@@ -45,9 +64,12 @@ Future<void> downloadAndShareChatAttachment(
   ChatAttachment attachment, {
   String? prefetchedUrl,
   ChatAttachmentUrlLoader? urlLoader,
+  ChatAttachmentUrlLoader? downloadUrlLoader,
 }) async {
   // Mục 1.2: nút "Tải về" của chat nội bộ luôn xin URL mới có `?download=1` (Content-Disposition: attachment).
-  final url = (urlLoader != null)
+  final url = downloadUrlLoader != null
+      ? await downloadUrlLoader(attachment)
+      : (urlLoader != null)
       ? ((prefetchedUrl != null && prefetchedUrl.isNotEmpty) ? prefetchedUrl : await urlLoader(attachment))
       : await _defaultDownloadAttachmentUrl(attachment);
   if (!context.mounted) return;
@@ -62,6 +84,32 @@ Future<void> downloadAndShareChatAttachment(
     fileName: attachment.fileName,
     url: url,
   );
+}
+
+/// Biểu tượng theo loại tệp (video, âm thanh, PDF, bảng tính, văn bản, tệp nén...).
+IconData chatAttachmentIcon(ChatAttachment attachment) {
+  switch (chatAttachmentKind(attachment)) {
+    case InAppFileKind.image:
+      return Icons.image_outlined;
+    case InAppFileKind.video:
+      return Icons.movie_outlined;
+    case InAppFileKind.audio:
+      return Icons.audiotrack_outlined;
+    case InAppFileKind.pdf:
+      return Icons.picture_as_pdf_outlined;
+    case InAppFileKind.excel:
+      return Icons.table_chart_outlined;
+    case InAppFileKind.docx:
+    case InAppFileKind.text:
+      return Icons.description_outlined;
+    case InAppFileKind.officeLegacy:
+      return Icons.article_outlined;
+    case InAppFileKind.zip:
+    case InAppFileKind.archive:
+      return Icons.folder_zip_outlined;
+    case InAppFileKind.other:
+      return Icons.insert_drive_file_outlined;
+  }
 }
 
 /// Format kích thước tệp dễ đọc (B, KB, MB).
@@ -216,6 +264,8 @@ class ChatAttachmentBubbleList extends StatelessWidget {
   final bool isGroup;
   final ValueChanged<String>? onSetGroupAvatar;
   final ChatAttachmentUrlLoader? urlLoader;
+  final ChatAttachmentUrlLoader? downloadUrlLoader;
+  final ChatAttachmentPdfLoader? pdfLoader;
 
   const ChatAttachmentBubbleList({
     super.key,
@@ -224,6 +274,8 @@ class ChatAttachmentBubbleList extends StatelessWidget {
     this.isGroup = false,
     this.onSetGroupAvatar,
     this.urlLoader,
+    this.downloadUrlLoader,
+    this.pdfLoader,
   });
 
   @override
@@ -252,12 +304,21 @@ class ChatAttachmentBubbleList extends StatelessWidget {
                     isGroup: isGroup,
                     onSetGroupAvatar: onSetGroupAvatar,
                     urlLoader: urlLoader,
+                    downloadUrlLoader: downloadUrlLoader,
                   ),
                 ),
             ],
           ),
         if (images.isNotEmpty && files.isNotEmpty) const SizedBox(height: 6),
-        ...files.map((att) => _ChatFileCard(attachment: att, isMe: isMe, urlLoader: urlLoader)),
+        ...files.map(
+          (att) => _ChatFileCard(
+            attachment: att,
+            isMe: isMe,
+            urlLoader: urlLoader,
+            downloadUrlLoader: downloadUrlLoader,
+            pdfLoader: pdfLoader,
+          ),
+        ),
       ],
     );
   }
@@ -271,6 +332,7 @@ Future<void> showChatImageGallery(
   bool isGroup = false,
   ValueChanged<String>? onSetGroupAvatar,
   ChatAttachmentUrlLoader? urlLoader,
+  ChatAttachmentUrlLoader? downloadUrlLoader,
 }) {
   if (attachments.isEmpty) return Future.value();
   return Navigator.of(context).push<void>(
@@ -282,6 +344,7 @@ Future<void> showChatImageGallery(
         isGroup: isGroup,
         onSetGroupAvatar: onSetGroupAvatar,
         urlLoader: urlLoader,
+        downloadUrlLoader: downloadUrlLoader,
       ),
     ),
   );
@@ -293,6 +356,7 @@ class _ChatImageGalleryScreen extends StatefulWidget {
   final bool isGroup;
   final ValueChanged<String>? onSetGroupAvatar;
   final ChatAttachmentUrlLoader? urlLoader;
+  final ChatAttachmentUrlLoader? downloadUrlLoader;
 
   const _ChatImageGalleryScreen({
     required this.attachments,
@@ -300,6 +364,7 @@ class _ChatImageGalleryScreen extends StatefulWidget {
     required this.isGroup,
     this.onSetGroupAvatar,
     this.urlLoader,
+    this.downloadUrlLoader,
   });
 
   @override
@@ -339,7 +404,13 @@ class _ChatImageGalleryScreenState extends State<_ChatImageGalleryScreen> {
     if (_downloading) return;
     final att = widget.attachments[_currentIndex];
     setState(() => _downloading = true);
-    await downloadAndShareChatAttachment(context, att, prefetchedUrl: _urls[att.id], urlLoader: widget.urlLoader);
+    await downloadAndShareChatAttachment(
+      context,
+      att,
+      prefetchedUrl: _urls[att.id],
+      urlLoader: widget.urlLoader,
+      downloadUrlLoader: widget.downloadUrlLoader,
+    );
     if (mounted) setState(() => _downloading = false);
   }
 
@@ -477,8 +548,16 @@ class _ChatFileCard extends StatefulWidget {
   final ChatAttachment attachment;
   final bool isMe;
   final ChatAttachmentUrlLoader? urlLoader;
+  final ChatAttachmentUrlLoader? downloadUrlLoader;
+  final ChatAttachmentPdfLoader? pdfLoader;
 
-  const _ChatFileCard({required this.attachment, required this.isMe, this.urlLoader});
+  const _ChatFileCard({
+    required this.attachment,
+    required this.isMe,
+    this.urlLoader,
+    this.downloadUrlLoader,
+    this.pdfLoader,
+  });
 
   @override
   State<_ChatFileCard> createState() => _ChatFileCardState();
@@ -491,14 +570,25 @@ class _ChatFileCardState extends State<_ChatFileCard> {
   Future<void> _openFile() async {
     if (_opening) return;
     setState(() => _opening = true);
-    await previewChatAttachment(context, widget.attachment, urlLoader: widget.urlLoader);
+    await previewChatAttachment(
+      context,
+      widget.attachment,
+      urlLoader: widget.urlLoader,
+      downloadUrlLoader: widget.downloadUrlLoader,
+      pdfLoader: widget.pdfLoader,
+    );
     if (mounted) setState(() => _opening = false);
   }
 
   Future<void> _downloadFile() async {
     if (_downloading) return;
     setState(() => _downloading = true);
-    await downloadAndShareChatAttachment(context, widget.attachment, urlLoader: widget.urlLoader);
+    await downloadAndShareChatAttachment(
+      context,
+      widget.attachment,
+      urlLoader: widget.urlLoader,
+      downloadUrlLoader: widget.downloadUrlLoader,
+    );
     if (mounted) setState(() => _downloading = false);
   }
 
@@ -520,7 +610,7 @@ class _ChatFileCardState extends State<_ChatFileCard> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.insert_drive_file_outlined, size: 20, color: fg),
+            Icon(chatAttachmentIcon(widget.attachment), size: 20, color: fg),
             const SizedBox(width: 8),
             Flexible(
               child: Column(
@@ -649,11 +739,20 @@ class _ChatSharedMediaSectionState extends State<ChatSharedMediaSection> {
           )
         else if (_activeKind == 'media')
           () {
-            final mediaAtts = items.where((it) => it.attachment != null).map((it) => it.attachment!).toList();
+            // Video mở bằng trình phát trong app, ảnh mở bằng hộp xem ảnh.
+            final mediaAtts = items
+                .where((it) => it.attachment != null && !it.isVideo)
+                .map((it) => it.attachment!)
+                .toList();
+            final videoAtts = items
+                .where((it) => it.attachment != null && it.isVideo)
+                .map((it) => it.attachment!)
+                .toList();
             return Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
+                for (final v in videoAtts) _ChatFileCard(attachment: v, isMe: false),
                 for (int i = 0; i < mediaAtts.length; i++)
                   _ChatImageThumbnail(
                     attachment: mediaAtts[i],

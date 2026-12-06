@@ -8,11 +8,16 @@
 	<string>Savina cần vị trí của bạn để xác thực địa điểm chấm công.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
 	<string>Savina cần vị trí của bạn để xác thực địa điểm chấm công.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Ứng dụng cần camera để bạn bật hình trong cuộc gọi video nội bộ và chụp ảnh đính kèm.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Ứng dụng cần micro để người khác nghe bạn nói trong cuộc gọi thoại/video nội bộ.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Ứng dụng cần quyền truy cập tệp và thư viện ảnh để đính kèm chứng từ và tài liệu.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
+		<string>audio</string>
 		<string>remote-notification</string>
 	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/utils/money_input_formatter.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/common/crm_catalog_models.dart';
 import '../utils/crm_scope.dart';
@@ -203,6 +204,7 @@ class _MaterialPickerSheetState extends State<_MaterialPickerSheet> {
             child: TextField(
               controller: _price,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [MoneyInputFormatter(decimalDigits: 2)],
               decoration: crmInputDecoration(),
             ),
           ),
@@ -222,6 +224,7 @@ class _MaterialPickerSheetState extends State<_MaterialPickerSheet> {
             child: TextField(
               controller: _overridePrice,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [MoneyInputFormatter(decimalDigits: 2)],
               decoration: crmInputDecoration(),
             ),
           ),

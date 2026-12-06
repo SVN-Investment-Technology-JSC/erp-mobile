@@ -3,7 +3,7 @@ part of '../../screens/role_permission_screen.dart';
 extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
   // Permission Detail Modal (Đồng bộ 1:1 với Web)
   void _showPermissionDetailModal(TenantPermission perm, bool canManage) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

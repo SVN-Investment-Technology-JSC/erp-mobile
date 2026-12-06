@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
 import '../../../../hrm/data/models/hrm_models.dart';
@@ -137,7 +138,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
   }
 
   void _showEmployeePicker() {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -533,7 +534,7 @@ void showCompOffAdjustSheet(
   required HrmService hrmService,
   required VoidCallback onDone,
 }) {
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

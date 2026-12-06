@@ -1,15 +1,31 @@
 import 'package:flutter/material.dart';
+import '../../../data/models/social_extra_models.dart';
 import '../../../data/models/social_models.dart';
 import '../../../data/services/social_service.dart';
 
+/// Hộp soạn bài (đăng mới) hoặc sửa bài.
+///
+/// [editing] khác null là chế độ sửa: nạp lại nội dung cũ rồi `PATCH /posts/:id`. Với bài bị từ chối đó là
+/// "Sửa và gửi lại": máy chủ tự đưa bài về chờ duyệt (hoặc đăng luôn khi không còn cần duyệt). [groupId] đăng bài vào
+/// nhóm (bài nhóm không có chuyên mục). [onSaved] nhận bài sau khi sửa.
 class SocialCreatePostSheet extends StatefulWidget {
   final List<SocialTopic> topics;
   final VoidCallback? onPostCreated;
+  final SocialPost? editing;
+  final String? groupId;
+
+  /// Loại bài mở sẵn khi đăng mới: `announcement` (thông báo).
+  final String? initialKind;
+  final void Function(SocialPost saved)? onSaved;
 
   const SocialCreatePostSheet({
     super.key,
     required this.topics,
     this.onPostCreated,
+    this.editing,
+    this.groupId,
+    this.initialKind,
+    this.onSaved,
   });
 
   @override
@@ -22,12 +38,37 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
   String? _selectedTopicId;
   String _selectedKind = 'post'; // 'post' | 'announcement'
   bool _isSubmitting = false;
+  String? _error;
+
+  bool get _isEdit => widget.editing != null;
+  bool get _isResubmit => widget.editing?.status == 'rejected';
+  bool get _inGroup => (widget.groupId ?? widget.editing?.groupId) != null;
+
+  String _originalText = '';
+  String _originalTitle = '';
+  String? _originalTopicId;
+  bool _topicTouched = false;
+
+  /// Bài gốc có định dạng (liên kết, in đậm, danh sách, ảnh nhúng...) mà ô chữ thuần không giữ được.
+  bool _hasRichFormatting = false;
 
   @override
   void initState() {
     super.initState();
-    if (widget.topics.isNotEmpty) {
-      _selectedTopicId = widget.topics.first.id;
+    final post = widget.editing;
+    if (post != null) {
+      _originalText = socialHtmlToPlain(post.bodyHtml);
+      _originalTitle = post.title?.trim() ?? '';
+      _originalTopicId = post.topic?.id ?? (post.topics.isNotEmpty ? post.topics.first.id : null);
+      _titleController.text = _originalTitle;
+      _contentController.text = _originalText;
+      _selectedKind = post.kind == 'announcement' ? 'announcement' : 'post';
+      _selectedTopicId = _originalTopicId;
+      _hasRichFormatting = RegExp(r'<(a|strong|b|em|i|u|ul|ol|li|img|h[1-6]|blockquote|span)\b', caseSensitive: false)
+          .hasMatch(post.bodyHtml);
+    } else {
+      if (widget.initialKind == 'announcement') _selectedKind = 'announcement';
+      if (widget.topics.isNotEmpty && !_inGroup) _selectedTopicId = widget.topics.first.id;
     }
   }
 
@@ -38,7 +79,49 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
     super.dispose();
   }
 
+  /// Sửa bài / gửi lại bài bị từ chối: chỉ gửi trường đã đổi (nội dung gốc có định dạng được giữ nếu không sửa chữ).
+  Future<void> _submitEdit() async {
+    final post = widget.editing!;
+    final content = _contentController.text.trim();
+    if (content.isEmpty) {
+      setState(() => _error = 'Vui lòng nhập nội dung bài viết.');
+      return;
+    }
+    final title = _titleController.text.trim();
+    final patch = <String, dynamic>{};
+    if (content != _originalText) patch['bodyHtml'] = socialPlainToHtml(content);
+    if (title != _originalTitle) patch['title'] = title.isEmpty ? null : title;
+    if (!_inGroup && _topicTouched && _selectedTopicId != _originalTopicId) {
+      patch['topicIds'] = _selectedTopicId == null ? <String>[] : [_selectedTopicId];
+    }
+    setState(() {
+      _isSubmitting = true;
+      _error = null;
+    });
+    try {
+      final saved = await SocialService().patchPost(post.id, patch);
+      if (!mounted) return;
+      final message = _isResubmit
+          ? (saved.status == 'pending' ? 'Đã gửi lại, bài đang chờ duyệt.' : 'Đã gửi lại, bài đã được đăng.')
+          : 'Đã cập nhật bài viết.';
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context);
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+      widget.onSaved?.call(saved);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _error = SocialService.errorText(e, _isResubmit ? 'Không gửi lại được bài.' : 'Không lưu được bài viết.');
+      });
+    }
+  }
+
   Future<void> _submit() async {
+    if (_isEdit) {
+      if (!_isSubmitting) await _submitEdit();
+      return;
+    }
     final content = _contentController.text.trim();
     if (content.isEmpty || _isSubmitting) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -47,31 +130,35 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
       return;
     }
 
-    setState(() => _isSubmitting = true);
+    setState(() {
+      _isSubmitting = true;
+      _error = null;
+    });
     final title = _titleController.text.trim();
-    // Wrap plain text in simple HTML <p>
-    final bodyHtml = '<p>${content.replaceAll('\n', '<br>')}</p>';
-
-    final newPost = await SocialService().createPost(
-      bodyHtml: bodyHtml,
-      title: title.isNotEmpty ? title : null,
-      topicId: _selectedTopicId,
-      kind: _selectedKind,
-    );
-
-    if (mounted) {
-      if (newPost != null) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đã đăng bài viết thành công!')),
-        );
-        widget.onPostCreated?.call();
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Không thể đăng bài viết. Vui lòng thử lại.')),
-        );
-      }
-      setState(() => _isSubmitting = false);
+    try {
+      final newPost = await SocialService().createPostOrThrow(
+        bodyHtml: socialPlainToHtml(content),
+        title: title.isNotEmpty ? title : null,
+        topicId: _selectedTopicId,
+        kind: _selectedKind,
+        groupId: widget.groupId,
+      );
+      if (!mounted) return;
+      final message = switch (newPost.status) {
+        'pending' => 'Bài viết đã gửi, đang chờ duyệt.',
+        'scheduled' => 'Đã hẹn giờ đăng bài viết.',
+        _ => 'Đã đăng bài viết thành công!',
+      };
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context);
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+      widget.onPostCreated?.call();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _error = SocialService.errorText(e, 'Không thể đăng bài viết. Vui lòng thử lại.');
+      });
     }
   }
 
@@ -105,8 +192,8 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Tạo bài viết mới',
+                Text(
+                  _isResubmit ? 'Sửa và gửi lại' : (_isEdit ? 'Sửa bài viết' : 'Tạo bài viết mới'),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -131,8 +218,41 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Kind selector (Bài viết vs Thông báo)
-                  Row(
+                  if (_isResubmit && (widget.editing?.rejectReason ?? '').isNotEmpty) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFFECACA)),
+                      ),
+                      child: Text(
+                        'Lý do từ chối: ${widget.editing!.rejectReason}',
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C)),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (_isEdit && _hasRichFormatting) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFBEB),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFFDE68A)),
+                      ),
+                      child: const Text(
+                        'Bài có định dạng (liên kết, chữ đậm, danh sách...). Nếu sửa chữ ở đây, định dạng sẽ mất; '
+                        'không sửa chữ thì giữ nguyên.',
+                        style: TextStyle(fontSize: 12.5, color: Color(0xFF92400E)),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  // Kind selector (Bài viết vs Thông báo); sửa bài không đổi loại bài.
+                  if (!_isEdit) Row(
                     children: [
                       ChoiceChip(
                         label: const Text('Bài viết'),
@@ -164,10 +284,10 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                     ],
                   ),
 
-                  const SizedBox(height: 14),
+                  if (!_isEdit) const SizedBox(height: 14),
 
-                  // Topic selector
-                  if (widget.topics.isNotEmpty) ...[
+                  // Topic selector (bài nhóm không có chuyên mục)
+                  if (widget.topics.isNotEmpty && !_inGroup) ...[
                     const Text(
                       'Chuyên mục',
                       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
@@ -182,7 +302,7 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
-                          value: _selectedTopicId,
+                          value: widget.topics.any((t) => t.id == _selectedTopicId) ? _selectedTopicId : null,
                           isExpanded: true,
                           hint: const Text('Chọn chuyên mục', style: TextStyle(fontSize: 13)),
                           items: widget.topics.map((t) {
@@ -191,7 +311,10 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                               child: Text(t.name, style: const TextStyle(fontSize: 13)),
                             );
                           }).toList(),
-                          onChanged: (val) => setState(() => _selectedTopicId = val),
+                          onChanged: (val) => setState(() {
+                            _selectedTopicId = val;
+                            _topicTouched = true;
+                          }),
                         ),
                       ),
                     ),
@@ -253,6 +376,10 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                     ),
                     style: const TextStyle(fontSize: 13.5, height: 1.4),
                   ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 10),
+                    Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626))),
+                  ],
                 ],
               ),
             ),
@@ -283,9 +410,9 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
-                      : const Text(
-                          'Đăng bài ngay',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                      : Text(
+                          _isResubmit ? 'Gửi lại để duyệt' : (_isEdit ? 'Lưu thay đổi' : 'Đăng bài ngay'),
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                         ),
                 ),
               ),

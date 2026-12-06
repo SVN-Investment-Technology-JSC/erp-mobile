@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/opportunities/opportunities_repository.dart';
 import '../../../domain/opportunities/crm_opportunity_models.dart';
@@ -10,6 +9,7 @@ import '../../common/crm_state_views.dart';
 import '../../common/crm_ui.dart';
 import '../../utils/crm_scope.dart';
 import 'crm_opportunity_labels.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 
 String _orNotEntered(double? value) => value == null ? 'crm.opportunities.not_entered'.tr() : formatCrmMoney(value);
 
@@ -204,10 +204,10 @@ class _AmountPairSheet extends StatefulWidget {
 class _AmountPairSheetState extends State<_AmountPairSheet> {
   static const int _competitorNameMax = 300;
   late final TextEditingController _first = TextEditingController(
-    text: widget.firstIsText ? (widget.firstText ?? '') : (widget.firstInitial?.toStringAsFixed(0) ?? ''),
+    text: widget.firstIsText ? (widget.firstText ?? '') : moneyInputText(widget.firstInitial?.round(), zeroAsEmpty: false),
   );
   late final TextEditingController _second = TextEditingController(
-    text: widget.secondInitial?.toStringAsFixed(0) ?? '',
+    text: moneyInputText(widget.secondInitial?.round(), zeroAsEmpty: false),
   );
   bool _submitting = false;
   String? _error;
@@ -228,11 +228,11 @@ class _AmountPairSheetState extends State<_AmountPairSheet> {
       }
       firstValue = text.isEmpty ? null : text;
     } else {
-      final parsed = CrmOpportunityRules.parseAmount(_first.text);
+      final parsed = CrmOpportunityRules.parseAmount(_first.text.replaceAll('.', ''));
       if (parsed.invalid) return setState(() => _error = widget.firstInvalidKey.tr());
       firstValue = parsed.value;
     }
-    final second = CrmOpportunityRules.parseAmount(_second.text);
+    final second = CrmOpportunityRules.parseAmount(_second.text.replaceAll('.', ''));
     if (second.invalid) return setState(() => _error = widget.secondInvalidKey.tr());
     setState(() {
       _submitting = true;
@@ -260,7 +260,7 @@ class _AmountPairSheetState extends State<_AmountPairSheet> {
   TextField _amountField(TextEditingController c) => TextField(
     controller: c,
     keyboardType: TextInputType.number,
-    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+    inputFormatters: [MoneyInputFormatter()],
     decoration: crmInputDecoration(),
   );
 

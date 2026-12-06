@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/finance_format.dart';
@@ -21,7 +22,7 @@ Future<Map<String, String>?> showVoucherFilterSheet(
   required List<VoucherFilterField> fields,
   required Map<String, String> values,
 }) {
-  return showModalBottomSheet<Map<String, String>>(
+  return showAppModalBottomSheet<Map<String, String>>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.white,
@@ -43,7 +44,7 @@ class _VoucherFilterSheetState extends State<_VoucherFilterSheet> {
   late final Map<String, String> _values = Map.of(widget.values);
 
   Future<void> _pick(VoucherFilterField field) async {
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

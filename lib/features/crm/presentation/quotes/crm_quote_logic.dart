@@ -6,6 +6,7 @@ import '../../domain/quotes/crm_quote_models.dart';
 import '../../domain/quotes/crm_quote_support_models.dart';
 import '../common/crm_format.dart';
 import '../common/crm_ui.dart';
+import '../../../../core/utils/money_input_formatter.dart';
 
 /// Logic thuần của màn báo giá (web `quote.model.ts`, `quote-form-edit.model.ts`, `quote-seller.model.ts`,
 /// `quote-line-picker.model.ts`, `business-plan.model.ts`, `promotions.model.ts`).
@@ -133,6 +134,12 @@ double? crmParseDecimal(String text) {
   final value = double.tryParse(normalized);
   return value != null && value.isFinite ? value : null;
 }
+
+/// Ô tiền (định dạng khi gõ "1.500.000,5") → số; rỗng → null. Không dùng [crmParseDecimal] vì "1.500" ở đó là 1,5.
+double? crmParseMoney(String text) => text.trim().isEmpty ? null : tryParseMoney(text);
+
+/// Số tiền → chuỗi ô nhập tiền kiểu Việt Nam ("1.500.000", tối đa 2 chữ số lẻ "1.234,5").
+String crmMoneyText(num value) => formatMoney(value, decimalDigits: 2);
 
 /// Số hiển thị trong ô nhập (bỏ `.0`).
 String crmNumText(num value) => value == value.truncateToDouble() ? value.toInt().toString() : value.toString();
@@ -266,7 +273,7 @@ class CrmOrderAmountText {
     if (value.inputKind == null) return const CrmOrderAmountText();
     return value.inputKind == 'PERCENT'
         ? CrmOrderAmountText(percent: crmNumText(value.percent))
-        : CrmOrderAmountText(amount: crmNumText(value.amount));
+        : CrmOrderAmountText(amount: crmMoneyText(value.amount));
   }
 }
 
@@ -284,7 +291,7 @@ class CrmOrderAmountText {
     }
     return (value: {'percent': percent}, error: null);
   }
-  final amount = crmParseDecimal(value.amount);
+  final amount = crmParseMoney(value.amount);
   if (amount == null || amount < 0) {
     return (value: null, error: 'crm.quotes.error.order_amount'.tr(args: {'label': label}));
   }
@@ -309,7 +316,7 @@ const int kCrmQuoteFeesMax = 20;
   final fees = <Map<String, dynamic>>[];
   for (final row in rows) {
     if (row.feeType.trim().isEmpty && row.amount.trim().isEmpty) continue;
-    final amount = crmParseDecimal(row.amount);
+    final amount = crmParseMoney(row.amount);
     if (amount == null || amount < 0) return (fees: const [], error: 'crm.quotes.error.fee_amount'.tr());
     fees.add({'feeType': row.feeType.trim(), 'amount': amount});
   }
@@ -415,12 +422,12 @@ class CrmQuoteDetailsState {
     final form = version.form;
     return CrmQuoteDetailsState(
       priceDate: version.priceDate ?? '',
-      shipping: version.shipping.amount != 0 ? crmNumText(version.shipping.amount) : '',
+      shipping: version.shipping.amount != 0 ? crmMoneyText(version.shipping.amount) : '',
       shippingVat: crmNumText(version.shipping.vatRate),
-      shippingCost: version.shipping.amount != 0 || version.shipping.cost != 0 ? crmNumText(version.shipping.cost) : '',
+      shippingCost: version.shipping.amount != 0 || version.shipping.cost != 0 ? crmMoneyText(version.shipping.cost) : '',
       discount: CrmOrderAmountText.of(form.orderDiscount),
       tax: CrmOrderAmountText.of(form.orderTax),
-      fees: form.fees.map((f) => CrmFeeRow(feeType: f.feeType, amount: crmNumText(f.amount))).toList(),
+      fees: form.fees.map((f) => CrmFeeRow(feeType: f.feeType, amount: crmMoneyText(f.amount))).toList(),
       note: version.note ?? '',
       custom: crmCustomFieldTexts(form.customFields),
     );
@@ -466,8 +473,8 @@ class CrmQuoteDetailsState {
   if (tax?.error != null) return (patch: const {}, error: tax!.error);
   final custom = crmBuildCustomFields(fields, state.custom);
   if (custom.error != null) return (patch: const {}, error: custom.error);
-  final amount = state.shipping.trim().isNotEmpty ? (crmParseDecimal(state.shipping) ?? double.nan) : 0.0;
-  final cost = state.shippingCost.trim().isNotEmpty ? (crmParseDecimal(state.shippingCost) ?? double.nan) : null;
+  final amount = state.shipping.trim().isNotEmpty ? (crmParseMoney(state.shipping) ?? double.nan) : 0.0;
+  final cost = state.shippingCost.trim().isNotEmpty ? (crmParseMoney(state.shippingCost) ?? double.nan) : null;
   if (amount.isNaN || amount < 0) return (patch: const {}, error: 'crm.quotes.error.shipping_amount'.tr());
   if (cost != null && (cost.isNaN || cost < 0)) return (patch: const {}, error: 'crm.quotes.error.shipping_cost'.tr());
   final hasShipping = amount != 0 || (cost != null && cost != 0);
@@ -691,7 +698,7 @@ class CrmPlanLineDraft {
 
 List<CrmPlanLineDraft> crmDraftsFromPlan(CrmBusinessPlan plan) => plan.lines
     .map(
-      (l) => CrmPlanLineDraft(key: l.id, kind: l.kind, description: l.description ?? '', amount: crmNumText(l.amount)),
+      (l) => CrmPlanLineDraft(key: l.id, kind: l.kind, description: l.description ?? '', amount: crmMoneyText(l.amount)),
     )
     .toList();
 

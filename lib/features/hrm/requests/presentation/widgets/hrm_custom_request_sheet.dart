@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart';
@@ -114,7 +115,7 @@ class _HrmCustomRequestSheetState extends State<HrmCustomRequestSheet> {
   Future<void> _openReasonPicker() async {
     if (_reasons.isEmpty) return;
     final searchCtrl = TextEditingController();
-    await showModalBottomSheet(
+    await showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

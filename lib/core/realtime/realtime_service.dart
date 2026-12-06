@@ -46,6 +46,49 @@ class RealtimeService with WidgetsBindingObserver {
 
   bool get isConnected => _socket?.connected ?? false;
 
+  /// Số nơi đang cần giữ socket khi app ở nền (cuộc gọi đang diễn ra: máy chủ coi socket đóng là rời cuộc gọi).
+  int _backgroundHolds = 0;
+
+  /// Giữ socket mở cả khi app vào nền (không đóng sau [_backgroundGrace]). Trả hàm nhả; gọi khi hết cần.
+  VoidCallback holdInBackground() {
+    _backgroundHolds++;
+    var released = false;
+    return () {
+      if (released) return;
+      released = true;
+      _backgroundHolds = max(0, _backgroundHolds - 1);
+    };
+  }
+
+  /// Gửi [event] và chờ máy chủ trả lời qua acknowledgement của socket.io (vd. `call.invite` trả `CallAck`).
+  /// Socket chưa nối (vừa mở app, vừa quay lại từ nền) thì chờ tối đa [connectWait]. Trả `null` nếu không gửi được
+  /// hoặc quá [timeout] — người gọi tự dịch thành lỗi "chưa kết nối".
+  Future<dynamic> request(
+    String event,
+    dynamic data, {
+    Duration timeout = const Duration(seconds: 15),
+    Duration connectWait = const Duration(seconds: 6),
+  }) async {
+    const step = Duration(milliseconds: 200);
+    var waited = Duration.zero;
+    while (!isConnected && _listeners > 0 && waited < connectWait) {
+      await Future<void>.delayed(step);
+      waited += step;
+    }
+    final socket = _socket;
+    if (socket == null || !socket.connected) return null;
+    final completer = Completer<dynamic>();
+    try {
+      socket.emitWithAck(event, data, ack: ([dynamic response]) {
+        if (!completer.isCompleted) completer.complete(response);
+      });
+    } catch (e) {
+      debugPrint('[Realtime] request $event failed: $e');
+      return null;
+    }
+    return completer.future.timeout(timeout, onTimeout: () => null);
+  }
+
   /// Gửi tín hiệu realtime lên server (vd. `core-chat.typing`).
   void emit(String event, dynamic data) {
     final socket = _socket;
@@ -235,8 +278,10 @@ class RealtimeService with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (_listeners == 0) return;
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      if (_backgroundHolds > 0) return;
       _backgroundTimer ??= Timer(_backgroundGrace, () {
         _backgroundTimer = null;
+        if (_backgroundHolds > 0) return;
         _closeSocket();
       });
     } else if (state == AppLifecycleState.resumed) {

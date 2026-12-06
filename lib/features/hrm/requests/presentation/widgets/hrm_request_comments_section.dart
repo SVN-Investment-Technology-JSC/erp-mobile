@@ -23,6 +23,9 @@ class HrmRequestCommentsSection extends StatefulWidget {
   /// Gọi sau khi gửi xong một trao đổi (để nơi chứa cuộn xuống).
   final VoidCallback? onSent;
 
+  /// Trao đổi mở từ thông báo (`&comment=<id>`): hiện viền nổi bật như web tô trao đổi.
+  final String? highlightCommentId;
+
   const HrmRequestCommentsSection({
     super.key,
     required this.hrmService,
@@ -30,6 +33,7 @@ class HrmRequestCommentsSection extends StatefulWidget {
     required this.requestId,
     required this.closedByStatus,
     this.onSent,
+    this.highlightCommentId,
   });
 
   @override
@@ -176,7 +180,7 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
             mine: c.mine,
             mentionTokens: [for (final m in c.mentions) if (m.name.isNotEmpty) '@${m.name}'],
             badge: c.decision == null ? null : _decisionBadge(c.decision!),
-            outlined: c.kind == 'DECISION',
+            outlined: c.kind == 'DECISION' || (widget.highlightCommentId != null && c.id == widget.highlightCommentId),
           ),
       ],
     );

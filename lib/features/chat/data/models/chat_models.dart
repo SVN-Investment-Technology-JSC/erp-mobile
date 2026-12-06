@@ -48,6 +48,9 @@ class ChatMessagePreview {
   final String kind;
   final String excerpt;
   final Map<String, dynamic>? systemEvent;
+
+  /// Khối `call` của tin cuộc gọi (kind `call`), nếu máy chủ gửi kèm ở dòng cuối danh sách hội thoại.
+  final Map<String, dynamic>? call;
   final int attachmentCount;
   final bool hasImage;
   final bool isDeleted;
@@ -59,6 +62,7 @@ class ChatMessagePreview {
     required this.kind,
     required this.excerpt,
     this.systemEvent,
+    this.call,
     this.attachmentCount = 0,
     this.hasImage = false,
     this.isDeleted = false,
@@ -73,6 +77,7 @@ class ChatMessagePreview {
       kind: json['kind']?.toString() ?? 'text',
       excerpt: json['excerpt']?.toString() ?? '',
       systemEvent: sysRaw is Map ? Map<String, dynamic>.from(sysRaw) : null,
+      call: json['call'] is Map ? Map<String, dynamic>.from(json['call'] as Map) : null,
       attachmentCount: json['attachmentCount'] is int ? json['attachmentCount'] as int : 0,
       hasImage: json['hasImage'] == true,
       isDeleted: json['isDeleted'] == true,
@@ -328,6 +333,10 @@ class ChatMessage {
   final String body;
   final List<String> mentions;
   final Map<String, dynamic>? systemEvent;
+
+  /// Khối `call` của tin cuộc gọi (máy chủ tạo khi cuộc gọi kết thúc): `callId`, `media`, `mode`, `initiatorId`, `startedAt`,
+  /// `answeredAt`, `endedAt`, `durationSeconds`, `endReason`, `participants`. Đọc bằng `CallCardInfo.tryParse`.
+  final Map<String, dynamic>? call;
   final ChatReplyPreview? replyTo;
   final List<ChatAttachment> attachments;
   final List<ChatReactionSummary> reactions;
@@ -344,6 +353,7 @@ class ChatMessage {
     required this.body,
     this.mentions = const [],
     this.systemEvent,
+    this.call,
     this.replyTo,
     this.attachments = const [],
     this.reactions = const [],
@@ -384,6 +394,7 @@ class ChatMessage {
           '',
       mentions: mentionsList,
       systemEvent: sysEvent,
+      call: json['call'] is Map ? Map<String, dynamic>.from(json['call'] as Map) : null,
       replyTo: replyObj,
       attachments: attachList,
       reactions: reactList,

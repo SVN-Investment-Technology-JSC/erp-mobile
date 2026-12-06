@@ -11,6 +11,9 @@ import '../tabs/procedure_instance_comments_tab.dart';
 import '../dialogs/procedure_admin_dialogs.dart';
 import '../dialogs/procedure_modals.dart';
 import '../components/procedure_step_extras.dart';
+import '../components/procedure_linked_panel.dart';
+import '../components/procedure_wbs_section.dart';
+import '../components/procedure_material_status.dart';
 
 class ProcedureDetailSheetWidget extends StatefulWidget {
   final ProcedureInstance initialItem;
@@ -61,6 +64,22 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
         backgroundColor: isError ? const Color(0xFFDC2626) : const Color(0xFF16A34A),
         behavior: SnackBarBehavior.floating,
       ),
+    );
+  }
+
+  /// Mở hồ sơ liên quan (hồ sơ mẹ, nhánh rẽ, nối tiếp) trong một ngăn chi tiết mới.
+  Future<void> _openLinkedInstance(String instanceId) async {
+    final instance = await widget.service.getProcedureInstance(instanceId);
+    if (!mounted) return;
+    if (instance == null) {
+      _showSnack('procedure.notification.open_failed'.tr(), isError: true);
+      return;
+    }
+    showProcedureDetailSheet(
+      context: context,
+      initialItem: instance,
+      service: widget.service,
+      onDataChanged: widget.onDataChanged,
     );
   }
 
@@ -743,6 +762,12 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
+                        // Hồ sơ liên quan: hồ sơ mẹ, nhánh rẽ (đơn vật tư), nối tiếp
+                        ProcedureLinkedPanel(
+                          instance: currentItem,
+                          service: widget.service,
+                          onOpen: _openLinkedInstance,
+                        ),
                         ...currentItem.steps.map((step) {
                         final isCurrent = step.id == currentItem.currentStepId;
                         final isDone = step.isCompleted;
@@ -834,33 +859,29 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                   if (step.isFinanceStep) buildFinanceVoucherCard(context, step),
                                   // Tiến độ từng pha/người trong bước
                                   ProcedureStepPeopleProgress(instance: currentItem, step: step),
-                                  // Phân rã công việc WBS / Subtasks cho vai E
-                                  ProcedureSubtasksInlinePanel(
+                                  // Phân rã công việc WBS cho vai E: nạp / sửa đầu việc, thiết bị, vật tư, bằng chứng
+                                  ProcedureWbsSection(
                                     instance: currentItem,
                                     step: step,
+                                    service: widget.service,
+                                    attachments: _attachments,
                                     busy: isExecutingAction,
-                                    onCompleteSubtask: (subtaskId) async {
-                                      setState(() => isExecutingAction = true);
-                                      final res = await ProcedureRuntimeApi.completeSubtask(
-                                        widget.service.dio,
-                                        instanceId: currentItem.id,
-                                        subtaskId: subtaskId,
-                                      );
-                                      if (!mounted) return;
-                                      setState(() => isExecutingAction = false);
-                                      if (res.isSuccess) {
-                                        setState(() => currentItem = res.instance!);
-                                        widget.onDataChanged();
-                                      } else {
-                                        _showSnack(res.errorMessage ?? 'procedure.action.failed'.tr(), isError: true);
-                                      }
+                                    onInstanceChanged: (updated) {
+                                      setState(() => currentItem = updated);
+                                      widget.onDataChanged();
                                     },
-                                    onCancelSubtask: (subtaskId) async {
+                                    onNotice: (message, {bool isError = false}) => _showSnack(message, isError: isError),
+                                    onAttachmentsChanged: _loadAttachments,
+                                  ),
+                                  // Vật tư cần cho bước này + Kiểm lại tồn kho (web MaterialStatus)
+                                  ProcedureMaterialStatusCard(
+                                    step: step,
+                                    busy: isExecutingAction,
+                                    onRecheck: () async {
                                       setState(() => isExecutingAction = true);
-                                      final res = await ProcedureRuntimeApi.cancelSubtask(
+                                      final res = await ProcedureRuntimeApi.recheckMaterials(
                                         widget.service.dio,
                                         instanceId: currentItem.id,
-                                        subtaskId: subtaskId,
                                       );
                                       if (!mounted) return;
                                       setState(() => isExecutingAction = false);

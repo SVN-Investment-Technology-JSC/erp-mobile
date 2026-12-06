@@ -3,9 +3,10 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/finance_models.dart';
 import '../common/finance_ui.dart';
 
-/// Trường lấy từ hồ sơ nguồn bị khoá (web `lockedLabel`): nội dung và số tiền luôn khoá khi có nguồn.
+/// Trường lấy từ nguồn bị khoá (web `lockedLabel`): chỉ nguồn ngoài Quy trình (CRM) khoá nội dung, số tiền và các trường
+/// server liệt kê; phiếu từ hồ sơ Quy trình không khoá trường nào.
 bool voucherFieldLocked(FinanceVoucherSource? source, String field) =>
-    source != null && (field == 'content' || field == 'amount' || source.isLocked(field));
+    source != null && source.isExternal && (field == 'content' || field == 'amount' || source.isLocked(field));
 
 /// Một ô "nhãn trên, giá trị dưới" (web `Info`); rỗng thì hiện '-'.
 class VoucherDetailField extends StatelessWidget {

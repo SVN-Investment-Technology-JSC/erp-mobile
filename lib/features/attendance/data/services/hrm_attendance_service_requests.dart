@@ -211,14 +211,10 @@ extension HrmAttendanceServiceRequests on HrmAttendanceService {
 
     if (allProjects.isEmpty) return [];
 
-    // Filter matching Web canSubmit:
-    // Only projects where user participates (owner, manager, member) or has project update permission
-    final canSubmitList = allProjects.where((p) => p.canSubmit).toList();
-    final candidateList = canSubmitList.isNotEmpty ? canSubmitList : allProjects;
-
-    // Filter out completed and cancelled projects
-    final filtered = candidateList.where((p) => p.status != 'completed' && p.status != 'cancelled').toList()
-      ..sort((a, b) => a.code.compareTo(b.code));
+    // Web `loadLinkableProjects` (2026-12-05): chỉ dự án người dùng tham gia (`canSubmit`), KHÔNG xét trạng thái dự án
+    // (lập kế hoạch, đang thực hiện, tạm dừng, hoàn thành, huỷ đều chọn được); chỉ bỏ dự án đã lưu trữ (Workspace từ chối
+    // gắn đơn vào dự án lưu trữ).
+    final filtered = filterLinkableProjects(allProjects);
     _cachedLinkableProjects = filtered;
     _cachedLinkableProjectsAt = DateTime.now();
     return filtered;
@@ -500,6 +496,13 @@ extension HrmAttendanceServiceRequests on HrmAttendanceService {
             'toAt': _ensureUtcIso(newCheckOutAt, toDateClean, '21:00:00'),
             'plannedMinutes': plannedMinutes,
             'nextDayRest': nextDayRest ?? 'NONE',
+            // Đơn nhiều khoảng: MỘT yêu cầu kèm các khoảng bổ sung (1:1 web); máy chủ tạo cả nhóm trong một giao dịch.
+            if (extraRanges != null && extraRanges.isNotEmpty)
+              'extraRanges': extraRanges.map((r) => {
+                    'fromAt': _ensureUtcIso(r['fromAt'].toString(), fromDateClean, '18:00:00'),
+                    'toAt': _ensureUtcIso(r['toAt'].toString(), toDateClean, '21:00:00'),
+                    'nextDayRest': r['nextDayRest']?.toString() ?? 'NONE',
+                  }).toList(),
             'reason': cleanReason.isNotEmpty ? cleanReason : reason,
             'description': cleanReason.isNotEmpty ? cleanReason : reason,
             if (attachmentFileId != null && attachmentFileId.isNotEmpty)
@@ -762,9 +765,9 @@ extension HrmAttendanceServiceRequests on HrmAttendanceService {
               if (item is Map<String, dynamic>) {
                 final id = item['id']?.toString() ?? item['code']?.toString() ?? '';
                 // Đơn nghỉ nhiều khoản: không hiện khoản bổ sung thành dòng riêng (khớp 1:1 với Web isLeaveGroupFollower)
-                if (kind == 'leave') {
-                  final grpId = item['groupId']?.toString() ?? item['group_id']?.toString();
-                  if (grpId != null && grpId.isNotEmpty && grpId != id) {
+                if (kind == 'leave' || kind == 'ot') {
+                  // Khoản bổ sung của đơn nhiều khoản (cả nghỉ lẫn làm thêm giờ) đi theo khoản chính.
+                  if (isGroupFollower(id, item['groupId']?.toString() ?? item['group_id']?.toString())) {
                     continue;
                   }
                 }

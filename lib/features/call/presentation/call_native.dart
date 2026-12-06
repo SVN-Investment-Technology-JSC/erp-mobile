@@ -1,0 +1,53 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+/// Cầu nối Android nhỏ cho cuộc gọi đến khi app tắt/ở nền (xem `MainActivity.kt`): quyền thông báo toàn màn hình (Android
+/// 14+), tối ưu pin, và trả quyền "hiện trên màn hình khoá" khi hết cuộc gọi. Ngoài Android hoặc khi chưa có kênh
+/// (thử nghiệm) mọi hàm trả giá trị an toàn, không ném lỗi.
+class CallNative {
+  CallNative._();
+
+  static const MethodChannel _channel = MethodChannel('ep_call/native');
+
+  static bool get _android => !kIsWeb && Platform.isAndroid;
+
+  /// Giữ màn hình sáng (Android `FLAG_KEEP_SCREEN_ON`, iOS `isIdleTimerDisabled`) trong cuộc gọi/họp.
+  static Future<void> setKeepScreenOn(bool on) async {
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+    try {
+      await _channel.invokeMethod<void>('setKeepScreenOn', {'on': on});
+    } catch (e) {
+      debugPrint('[CallNative] setKeepScreenOn failed: $e');
+    }
+  }
+
+  static Future<T?> _invoke<T>(String method) async {
+    if (!_android) return null;
+    try {
+      return await _channel.invokeMethod<T>(method);
+    } catch (e) {
+      debugPrint('[CallNative] $method failed: $e');
+      return null;
+    }
+  }
+
+  /// Được dùng thông báo toàn màn hình không? (Android 14+ có thể bị thu hồi; trước đó luôn được.) `true` nếu không rõ.
+  static Future<bool> canUseFullScreenIntent() async => await _invoke<bool>('canUseFullScreenIntent') ?? true;
+
+  /// Mở trang cài đặt "Thông báo toàn màn hình" của app (Android 14+).
+  static Future<void> openFullScreenIntentSettings() => _invoke<void>('openFullScreenIntentSettings');
+
+  /// App đã được miễn tối ưu pin chưa? `true` nếu không rõ (không nhắc oan).
+  static Future<bool> isIgnoringBatteryOptimizations() async => await _invoke<bool>('isIgnoringBatteryOptimizations') ?? true;
+
+  /// Mở danh sách "Tối ưu hoá pin" của hệ thống để người dùng chọn Không tối ưu cho app.
+  static Future<void> openBatterySettings() => _invoke<void>('openBatterySettings');
+
+  /// Mở trang cài đặt thông báo của app.
+  static Future<void> openAppNotificationSettings() => _invoke<void>('openAppNotificationSettings');
+
+  /// Hết cuộc gọi: bỏ cờ "hiện trên màn hình khoá / bật màn hình" của Activity.
+  static Future<void> releaseLockScreen() => _invoke<void>('releaseLockScreen');
+}

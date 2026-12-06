@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../../core/i18n/app_i18n.dart';
@@ -334,7 +335,7 @@ void showProcedureDetailSheet({
   required ModuleBusinessService service,
   required VoidCallback onDataChanged,
 }) {
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -435,7 +436,7 @@ void showProcedureSelectorBottomSheet({
   String query = '';
   final searchController = TextEditingController();
 
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

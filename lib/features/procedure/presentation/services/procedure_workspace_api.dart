@@ -10,72 +10,84 @@ class ProcedureWorkspaceApi {
   static const Set<String> _assignerRoles = {'owner', 'manager'};
   static const Set<String> _closedStatuses = {'completed', 'cancelled'};
 
-  /// Dự án mà người dùng tham gia và còn quyền tạo việc (Web `loadRelatedProjects`).
+  /// Dự án mà người dùng tham gia và tạo được việc, KHÔNG xét trạng thái dự án (web `loadRelatedProjects`:
+  /// dự án đã lưu trữ thì `project-options` không trả, Workspace cũng từ chối). Không nhớ kết quả: form
+  /// tạo đơn và hộp đổi dự án gọi lại mỗi lần mở để dự án vừa đổi trạng thái bên Workspace hiện đúng ngay.
   static Future<List<ProcedureRelatedProject>> loadRelatedProjects(Dio dio) async {
-    final endpoints = [
-      '/api/workspace/v1/projects',
-      '/workspace/v1/projects',
-    ];
-    final rows = <Map<String, dynamic>>[];
+    var rows = await _fetchProjectOptions(dio);
+    rows ??= await _fetchProjectPages(dio);
+    return relatedProjectsFromRows(rows);
+  }
 
-    for (int page = 1; page <= 20; page++) {
-      bool ok = false;
-      for (final ep in endpoints) {
-        try {
-          final res = await dio.get(ep, queryParameters: {'page': page, 'pageSize': 60});
-          if (res.statusCode == 200 && res.data != null) {
-            final data = res.data is Map ? res.data : null;
-            final items = (data?['items'] as List?)
-                    ?.whereType<Map>()
-                    .map((e) => Map<String, dynamic>.from(e))
-                    .toList() ??
-                [];
-            rows.addAll(items);
-            final total = (data?['total'] as num?)?.toInt() ?? 0;
-            if (items.isEmpty || rows.length >= total) {
-              ok = true;
-              break;
-            }
-            ok = true;
-            break;
-          }
-        } catch (_) {}
-      }
-      if (!ok) break;
-    }
-
+  /// Lọc và dựng danh sách dự án từ các dòng `project-options` / `projects` (tách ra để kiểm thử).
+  static List<ProcedureRelatedProject> relatedProjectsFromRows(List<Map<String, dynamic>> rows) {
     final result = <ProcedureRelatedProject>[];
     for (final row in rows) {
       final myRole = (row['myRole'] ?? '').toString();
-      final myPerms = (row['myPermissions'] as List?)?.map((e) => e.toString()).toSet() ?? {};
-      final status = (row['status'] ?? '').toString();
-      if (_closedStatuses.contains(status)) continue;
+      if (myRole.isEmpty) continue;
+      final perms = row['myPermissions'];
+      final myPerms = perms is List ? perms.map((e) => e.toString()).toSet() : null;
 
-      bool canWrite;
-      if (myPerms.isEmpty) {
-        canWrite = _writerRoles.contains(myRole);
-      } else {
-        canWrite = myPerms.contains('project.update_all') || myPerms.contains('project.update_related');
-      }
+      final canWrite = myPerms == null
+          ? _writerRoles.contains(myRole)
+          : myPerms.contains('project.update_all') || myPerms.contains('project.update_related');
       if (!canWrite) continue;
 
-      final canAssignOthers = myPerms.isNotEmpty
-          ? myPerms.contains('project.update_all')
-          : _assignerRoles.contains(myRole);
-      final canManageMembers = myPerms.isNotEmpty
-          ? myPerms.contains('project.manage_members')
-          : _assignerRoles.contains(myRole);
+      final canAssignOthers = myPerms != null ? myPerms.contains('project.update_all') : _assignerRoles.contains(myRole);
+      final canManageMembers = myPerms != null ? myPerms.contains('project.manage_members') : _assignerRoles.contains(myRole);
+      final status = (row['status'] ?? '').toString();
 
       result.add(ProcedureRelatedProject(
         id: (row['id'] ?? '').toString(),
         code: (row['code'] ?? '').toString(),
         name: (row['name'] ?? '').toString(),
+        status: status.isEmpty ? null : status,
         canAssignOthers: canAssignOthers,
         canManageMembers: canManageMembers,
       ));
     }
     result.sort((a, b) => a.code.compareTo(b.code));
     return result;
+  }
+
+  /// Một lượt `project-options` (mã, tên, vai, quyền; không thống kê). Null khi máy chủ chưa có đường này.
+  static Future<List<Map<String, dynamic>>?> _fetchProjectOptions(Dio dio) async {
+    for (final ep in const ['/api/workspace/v1/project-options', '/workspace/v1/project-options']) {
+      try {
+        final res = await dio.get(ep);
+        if (res.statusCode == 200 && res.data is Map) {
+          final items = (res.data['items'] as List?) ?? const [];
+          return items.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// Đường cũ khi Workspace chưa có `project-options`: lật từng trang danh sách dự án. Lỗi thì rỗng.
+  static Future<List<Map<String, dynamic>>> _fetchProjectPages(Dio dio) async {
+    final rows = <Map<String, dynamic>>[];
+    for (var page = 1; page <= 20; page++) {
+      var ok = false;
+      for (final ep in const ['/api/workspace/v1/projects', '/workspace/v1/projects']) {
+        try {
+          final res = await dio.get(ep, queryParameters: {'page': page, 'pageSize': 60});
+          if (res.statusCode == 200 && res.data is Map) {
+            final items = ((res.data['items'] as List?) ?? const [])
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList();
+            rows.addAll(items);
+            final total = (res.data['total'] as num?)?.toInt() ?? 0;
+            ok = true;
+            if (items.isEmpty || rows.length >= total) return rows;
+            break;
+          }
+        } catch (_) {}
+      }
+      if (!ok) break;
+    }
+    return rows;
   }
 
   /// Danh sách công việc của dự án cho ô "Công việc cha" (Web `loadProjectWorkItems`).

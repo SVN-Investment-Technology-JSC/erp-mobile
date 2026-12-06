@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -139,7 +140,7 @@ class MovementSerialSheet extends StatefulWidget {
 
   static Future<List<String>?> show(BuildContext context,
           {required MovementLine line, required bool outbound, Future<List<String>>? candidates}) =>
-      showModalBottomSheet<List<String>>(
+      showAppModalBottomSheet<List<String>>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
@@ -247,7 +248,7 @@ class MovementLotSheet extends StatefulWidget {
           required MovementKind kind,
           required List<LedgerLot> lots,
           required String warehouseCode}) =>
-      showModalBottomSheet<({List<LotAllocation> allocations, ReceiptLot? receiptLot})>(
+      showAppModalBottomSheet<({List<LotAllocation> allocations, ReceiptLot? receiptLot})>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
@@ -432,7 +433,7 @@ class MovementNewMaterialSheet extends StatefulWidget {
   const MovementNewMaterialSheet({super.key, required this.units, required this.types});
 
   static Future<NewMaterialDraft?> show(BuildContext context, {required List<String> units, required List<String> types}) =>
-      showModalBottomSheet<NewMaterialDraft>(
+      showAppModalBottomSheet<NewMaterialDraft>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,

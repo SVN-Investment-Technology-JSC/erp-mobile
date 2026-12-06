@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -336,7 +337,7 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
   }
 
   Future<void> _openThreadSearch() async {
-    await showModalBottomSheet<void>(
+    await showAppModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -352,7 +353,7 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
   Future<void> _pickExisting() async {
     final options = _documents.where((d) => !_attachmentIds.contains(d.id)).toList();
     if (options.isEmpty) return;
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),

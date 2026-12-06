@@ -1,13 +1,14 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../../core/realtime/realtime_service.dart';
 import '../../../../workspace/data/datasources/workspace_chat_inbox_api.dart';
-import '../../thread/work_chat_thread_backend.dart' show WorkChatChannel;
+import '../../../../workspace/data/datasources/workspace_remote_datasource.dart';
+import '../../../../workspace/data/datasources/workspace_task_detail_api.dart';
+import '../../thread/work_chat_channel_resolver.dart';
 import 'work_chat_thread_launcher.dart';
-import '../../../../workspace/data/models/workspace_models.dart';
 import '../../../../workspace/data/services/workspace_service.dart';
 import '../../../../../core/utils/user_resolver.dart';
-import '../../../../workspace/presentation/widgets/sheets/workspace_task_chat_sheet.dart';
 import 'chat_conversation_actions.dart';
 
 /// Tab "Công việc" trong khung chat nội bộ: Hộp thư trao đổi công việc (`/api/workspace/v1/chat-inbox`).
@@ -128,24 +129,56 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
     final deepId = widget.initialWorkChatId;
     if (!_openedInitialDeepLink && deepId != null && deepId.isNotEmpty) {
       _openedInitialDeepLink = true;
-      final found = _items.where((it) => it.workItemId == deepId).firstOrNull;
+      final found = _items.where((it) => it.workItemId.toLowerCase() == deepId.toLowerCase()).firstOrNull;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         if (found != null) {
           _openChannel(found);
         } else {
-          final fallbackTask = StandaloneTaskItem(
-            id: deepId,
-            code: '',
-            title: 'Trao đổi công việc',
-            assigneeUserId: '',
-            status: 'in_progress',
-            priority: 'normal',
-          );
-          showWorkspaceTaskChatSheet(context, task: fallbackTask, service: _workspaceService);
+          unawaited(_openUnlistedChannel(deepId));
         }
       });
     }
+  }
+
+  /// Kênh không nằm trong các trang hộp thư đã tải (web `find` + thử công việc rồi dự án): hỏi máy chủ id đó là công việc
+  /// hay dự án để gọi đúng đường dẫn (`work_item` / `project`), không coi kênh chung của dự án là công việc.
+  Future<void> _openUnlistedChannel(String id) async {
+    final resolved = await resolveWorkChatChannel(
+      id,
+      known: _items,
+      loadWorkItem: (workItemId) async {
+        final res = await WorkspaceTaskDetailApi().getWorkItem(workItemId);
+        return res.ok && res.data != null && res.data!.isNotEmpty ? unwrapWorkspaceRecord(res.data) : null;
+      },
+      loadProject: (projectId) async {
+        try {
+          final raw = await WorkspaceRemoteDataSource().getProjectDetailRaw(projectId);
+          final map = unwrapWorkspaceRecord(raw);
+          return map['id'] == null ? null : map;
+        } catch (_) {
+          return null;
+        }
+      },
+    );
+    if (!mounted) return;
+    if (resolved == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Không mở được trao đổi này: công việc/dự án không còn hoặc bạn không có quyền xem.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    await openWorkChatThread(
+      context,
+      channel: resolved.channel,
+      workspace: _workspaceService,
+      title: resolved.title,
+      subtitle: resolved.subtitle,
+    );
+    if (mounted) unawaited(_loadInitial(silent: true));
   }
 
   Future<void> _loadMore() async {
@@ -189,7 +222,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
   }
 
   Future<void> _openProjectPicker() async {
-    final picked = await showModalBottomSheet<String?>(
+    final picked = await showAppModalBottomSheet<String?>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
@@ -244,22 +277,13 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
       unawaited(_api.markInboxRead(item.workItemId).then((_) => _loadInitial(silent: true)));
     }
     // Web `WorkThreadView`: tên gợi nhớ (nếu có) là tiêu đề, tên công việc thật xuống dòng phụ.
-    final hasAlias = (item.alias ?? '').trim().isNotEmpty;
-    final projectLine = [item.projectCode, item.projectName].where((e) => e.isNotEmpty).join(' · ');
-    final workLine = item.workItemCode.isNotEmpty ? '${item.workItemCode} · ${item.workItemTitle}' : item.workItemTitle;
+    final opened = workChatOfInboxItem(item);
     await openWorkChatThread(
       context,
-      channel: WorkChatChannel(
-        entityType: item.isProject ? 'project' : 'work_item',
-        entityId: item.workItemId,
-        projectId: item.isProject ? item.workItemId : item.projectId,
-        code: item.isProject ? '' : item.workItemCode,
-        title: item.isProject ? item.displayTitle : item.workItemTitle,
-        projectLabel: projectLine,
-      ),
+      channel: opened.channel,
       workspace: _workspaceService,
-      title: item.displayTitle,
-      subtitle: hasAlias && !item.isProject ? '$workLine · $projectLine' : projectLine,
+      title: opened.title,
+      subtitle: opened.subtitle,
     );
     // Quay lại: làm mới số chưa đọc và dòng cuối của hộp thư.
     if (mounted) unawaited(_loadInitial(silent: true));

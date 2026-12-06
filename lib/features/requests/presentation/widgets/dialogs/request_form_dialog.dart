@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'dart:math' as math;
@@ -6,8 +7,10 @@ import 'package:file_picker/file_picker.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../workspace/data/models/workspace_models.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
+import '../../../../attendance/data/services/linkable_projects.dart';
 import '../../../../../core/utils/error_handler.dart';
 import 'proxy_request_dialog.dart';
+import '../../../domain/request_group_logic.dart';
 
 part 'request_form_dialog_models.dart';
 part 'request_form_dialog_leave_overtime_forms.dart';
@@ -183,7 +186,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
   bool isSavingDraft = false;
   String? modalErrorMessage;
 
-  return showModalBottomSheet<AttendanceCorrection>(
+  return showAppModalBottomSheet<AttendanceCorrection>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -243,18 +246,17 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
           // Fetch dynamic reasons and linkable projects independently so one error never blocks the others
           if (!didFetchServerReasons) {
             didFetchServerReasons = true;
-            service.getLinkableProjects().then((projList) {
-              if (projList.isNotEmpty) {
-                linkableProjects = projList;
-                final wantedProjectId = prefill?.projectId;
-                if (wantedProjectId != null) {
-                  selectedTripProject =
-                      linkableProjects.where((p) => p.id == wantedProjectId).firstOrNull ?? selectedTripProject;
-                  selectedOtProject =
-                      linkableProjects.where((p) => p.id == wantedProjectId).firstOrNull ?? selectedOtProject;
-                }
-                if (modalContext.mounted) setModalState(() {});
+            // Web `reloadWorkspaceProjects`: nạp lại danh sách dự án MỖI lần mở form (tạo/sửa/tạo hộ), không dùng bộ nhớ đệm.
+            service.getLinkableProjects(forceRefresh: true).then((projList) {
+              linkableProjects = projList;
+              final wantedProjectId = prefill?.projectId;
+              if (wantedProjectId != null) {
+                selectedTripProject =
+                    linkableProjects.where((p) => p.id == wantedProjectId).firstOrNull ?? selectedTripProject;
+                selectedOtProject =
+                    linkableProjects.where((p) => p.id == wantedProjectId).firstOrNull ?? selectedOtProject;
               }
+              if (modalContext.mounted) setModalState(() {});
             }).catchError((e) {
               debugPrint('[request_form_dialog] fetch linkable projects error: $e');
             });
@@ -294,8 +296,14 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
             if (corMatch != null) selectedCorrectionReason = corMatch;
           }
 
-          return Container(
-            height: MediaQuery.of(modalContext).size.height * 0.94,
+          // Bàn phím mở: thu chiều cao theo `viewInsets` để nút Gửi duyệt đơn luôn nhìn thấy (phần thân tự cuộn).
+          final mq = MediaQuery.of(modalContext);
+          final keyboard = mq.viewInsets.bottom;
+          final sheetHeight = (mq.size.height * 0.94).clamp(0.0, (mq.size.height - keyboard - mq.padding.top - 8).clamp(0.0, mq.size.height));
+          return Padding(
+            padding: EdgeInsets.only(bottom: keyboard),
+            child: Container(
+            height: sheetHeight,
             decoration: const BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -936,34 +944,45 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                         ? selectedOtReason!.id
                                         : null;
 
-                                    for (int i = 0; i < otIntervals.length; i++) {
-                                      final interval = otIntervals[i];
-                                      interval.syncOtOvernightDate();
-                                      final fDate = '${interval.fromDate.year}-${interval.fromDate.month.toString().padLeft(2, '0')}-${interval.fromDate.day.toString().padLeft(2, '0')}';
-                                      final tDate = '${interval.toDate.year}-${interval.toDate.month.toString().padLeft(2, '0')}-${interval.toDate.day.toString().padLeft(2, '0')}';
-
-                                      created = await service.createCorrection(
-                                        employeeId: activeProxy?.employeeId ?? attendanceContext?.employeeId,
-                                        onBehalfReason: activeProxy?.onBehalfReason,
-                                        attendanceId: item?.id,
-                                        reasonId: actualReasonId,
-                                        projectId: selectedOtProject?.id,
-                                        projectCode: selectedOtProject?.code,
-                                        projectName: selectedOtProject?.name,
-                                        draftId: (i == 0) ? draftItem?.id : null,
-                                        expectedUpdatedAt: (i == 0) ? draftItem?.createdAt : null,
-                                        requestDate: fDate,
-                                        fromDate: fDate,
-                                        toDate: tDate,
-                                        newCheckInAt: _toUtcIso(interval.fromDate, interval.fromTime),
-                                        newCheckOutAt: _toUtcIso(interval.toDate, interval.toTime),
-                                        reason: fullReason,
-                                        duration: interval.hours,
-                                        requestKind: 'OVERTIME',
-                                        nextDayRest: interval.nextDayRest,
-                                        attachmentFileId: uploadedAttachmentFileId,
-                                      );
+                                    // Đơn làm thêm nhiều khoản: MỘT yêu cầu kèm `extraRanges` (1:1 web `sendRanges`); máy chủ tạo cả
+                                    // nhóm trong một giao dịch, cả nhóm được duyệt/từ chối cùng lúc. Không gọi tạo đơn từng khoản.
+                                    for (final iv in otIntervals) {
+                                      iv.syncOtOvernightDate();
                                     }
+                                    final interval = otIntervals.first;
+                                    final fDate = '${interval.fromDate.year}-${interval.fromDate.month.toString().padLeft(2, '0')}-${interval.fromDate.day.toString().padLeft(2, '0')}';
+                                    final tDate = '${interval.toDate.year}-${interval.toDate.month.toString().padLeft(2, '0')}-${interval.toDate.day.toString().padLeft(2, '0')}';
+                                    final otExtra = buildOtExtraRanges([
+                                      for (final iv in otIntervals)
+                                        OtRangeDraft(
+                                          fromAt: _toUtcIso(iv.fromDate, iv.fromTime),
+                                          toAt: _toUtcIso(iv.toDate, iv.toTime),
+                                          nextDayRest: iv.nextDayRest,
+                                        ),
+                                    ]);
+
+                                    created = await service.createCorrection(
+                                      employeeId: activeProxy?.employeeId ?? attendanceContext?.employeeId,
+                                      onBehalfReason: activeProxy?.onBehalfReason,
+                                      attendanceId: item?.id,
+                                      reasonId: actualReasonId,
+                                      projectId: selectedOtProject?.id,
+                                      projectCode: selectedOtProject?.code,
+                                      projectName: selectedOtProject?.name,
+                                      draftId: draftItem?.id,
+                                      expectedUpdatedAt: draftItem?.createdAt,
+                                      requestDate: fDate,
+                                      fromDate: fDate,
+                                      toDate: tDate,
+                                      newCheckInAt: _toUtcIso(interval.fromDate, interval.fromTime),
+                                      newCheckOutAt: _toUtcIso(interval.toDate, interval.toTime),
+                                      reason: fullReason,
+                                      duration: interval.hours,
+                                      requestKind: 'OVERTIME',
+                                      nextDayRest: interval.nextDayRest,
+                                      extraRanges: otExtra,
+                                      attachmentFileId: uploadedAttachmentFileId,
+                                    );
                                   } else if (selectedCategoryKey == 'business_trip') {
                                     final reasonTag = selectedTripReason?.name ?? 'Đi công tác';
                                     final loc = tripLocationCtrl.text.trim().isNotEmpty ? ' tại ${tripLocationCtrl.text.trim()}' : '';
@@ -986,8 +1005,9 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                       actualTripType = 'INTERSITE';
                                     }
 
-                                    for (int i = 0; i < tripIntervals.length; i++) {
-                                      final interval = tripIntervals[i];
+                                    // Công tác luôn là MỘT khoảng (1:1 web): mỗi chuyến là một đơn riêng.
+                                    {
+                                      final interval = tripIntervals.first;
                                       final fDate = '${interval.fromDate.year}-${interval.fromDate.month.toString().padLeft(2, '0')}-${interval.fromDate.day.toString().padLeft(2, '0')}';
                                       final tDate = '${interval.toDate.year}-${interval.toDate.month.toString().padLeft(2, '0')}-${interval.toDate.day.toString().padLeft(2, '0')}';
 
@@ -999,8 +1019,8 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                         projectId: selectedTripProject?.id,
                                         projectCode: selectedTripProject?.code,
                                         projectName: selectedTripProject?.name,
-                                        draftId: (i == 0) ? draftItem?.id : null,
-                                        expectedUpdatedAt: (i == 0) ? draftItem?.createdAt : null,
+                                        draftId: draftItem?.id,
+                                        expectedUpdatedAt: draftItem?.createdAt,
                                         requestDate: fDate,
                                         fromDate: fDate,
                                         toDate: tDate,
@@ -1137,6 +1157,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                 ),
                 ],
               ],
+            ),
             ),
           );
         },

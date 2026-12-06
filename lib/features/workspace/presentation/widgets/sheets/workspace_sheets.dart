@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
@@ -5,6 +6,7 @@ import '../../../data/services/workspace_service.dart';
 import 'workspace_project_detail_sheet.dart';
 import '../dialogs/workspace_complete_work_item_dialog.dart';
 import '../dialogs/workspace_cancel_work_item_dialog.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 export 'workspace_project_detail_sheet.dart';
 
 void showWorkspaceProjectDetailSheet(
@@ -16,7 +18,7 @@ void showWorkspaceProjectDetailSheet(
   String? initialMessageId,
   String? initialCalendarEventId,
 }) {
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -38,7 +40,7 @@ void showWorkspaceCustomerContractsSheet(
   required Map<String, String> projectMap,
   required VoidCallback onRefreshParent,
 }) {
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -57,7 +59,7 @@ void showWorkspaceTaskStatusSheet(
   required WorkspaceService service,
   required VoidCallback onStatusChanged,
 }) {
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     backgroundColor: Colors.transparent,
     builder: (ctx) => TaskStatusSheet(
@@ -248,7 +250,12 @@ class _CustomerContractsSheetState extends State<CustomerContractsSheet> {
             const SizedBox(height: 8),
             TextField(controller: nameCtrl, decoration: InputDecoration(labelText: 'workspace.dialog.contract_name'.tr(), isDense: true)),
             const SizedBox(height: 8),
-            TextField(controller: valueCtrl, decoration: InputDecoration(labelText: 'workspace.dialog.contract_value'.tr(), isDense: true), keyboardType: TextInputType.number),
+            TextField(
+              controller: valueCtrl,
+              decoration: InputDecoration(labelText: 'workspace.dialog.contract_value'.tr(), isDense: true),
+              keyboardType: TextInputType.number,
+              inputFormatters: [MoneyInputFormatter()],
+            ),
             const SizedBox(height: 8),
             TextField(controller: noteCtrl, decoration: InputDecoration(labelText: 'common.note'.tr(), isDense: true)),
           ],
@@ -263,7 +270,7 @@ class _CustomerContractsSheetState extends State<CustomerContractsSheet> {
                 customerId: widget.customer.id,
                 code: codeCtrl.text.trim(),
                 name: nameCtrl.text.trim(),
-                value: double.tryParse(valueCtrl.text.trim()),
+                value: tryParseMoney(valueCtrl.text),
                 note: noteCtrl.text.trim(),
               );
               if (ok) {

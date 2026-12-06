@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../auth/data/models/platform_models.dart';
@@ -44,7 +45,7 @@ Future<void> showWorkspaceAssignStandaloneTaskModal(
   StandaloneTaskPrefill? prefill,
   ValueChanged<Map<String, dynamic>>? onTaskCreated,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -219,7 +220,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
     final tempSelected = List<TenantUser>.from(currentSelected);
     String query = '';
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

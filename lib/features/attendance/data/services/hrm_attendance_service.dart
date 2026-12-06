@@ -7,20 +7,25 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/utils/error_handler.dart';
 import '../../../../core/network/api_client_helper.dart';
 import '../../../workspace/data/services/workspace_service.dart';
+import 'linkable_projects.dart';
 import '../../../../core/i18n/app_i18n.dart';
 
+import '../../../requests/domain/request_group_logic.dart';
 part 'hrm_attendance_service_requests.dart';
 part 'hrm_attendance_service_profile.dart';
 
 class HrmAttendanceService {
-  final Dio _dio = Dio(BaseOptions(
-    baseUrl: AuthProvider.authBaseUrl,
-    connectTimeout: const Duration(seconds: 8),
-    receiveTimeout: const Duration(seconds: 15),
-  ));
+  final Dio _dio;
 
-  HrmAttendanceService() {
-    ApiClientHelper.configureDio(_dio);
+  /// `dio` chỉ dùng cho kiểm thử (truyền Dio giả); mặc định tự dựng như trước.
+  HrmAttendanceService({Dio? dio})
+      : _dio = dio ??
+            Dio(BaseOptions(
+              baseUrl: AuthProvider.authBaseUrl,
+              connectTimeout: const Duration(seconds: 8),
+              receiveTimeout: const Duration(seconds: 15),
+            )) {
+    if (dio == null) ApiClientHelper.configureDio(_dio);
   }
 
   // Local state cache for seamless mobile experience

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../core/i18n/app_i18n.dart';
@@ -19,7 +20,7 @@ Future<void> showLinkedDocDetailSheet(
   required String Function(String folderId) pathOf,
   required VoidCallback onChanged,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -141,6 +142,90 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
     }, 'workspace.linked_docs.unlink_failed');
   }
 
+  Widget _placeRow(IconData icon, String name, String? note, {VoidCallback? onRemove}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(children: [
+          Icon(icon, size: 15, color: _muted),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(name.isEmpty ? '—' : name, style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis),
+          ),
+          if (note != null) Text(note, style: const TextStyle(fontSize: 12, color: _muted)),
+          if (onRemove != null)
+            TextButton(
+              onPressed: _busy ? null : onRemove,
+              style: TextButton.styleFrom(visualDensity: VisualDensity.compact, foregroundColor: _danger),
+              child: const Text('Gỡ'),
+            ),
+        ]),
+      );
+
+  Future<void> _removeFolderRef(LinkedDoc doc, LinkedDocFolderRef ref) async {
+    final ok = await confirmLinkedDocAction(
+      context,
+      title: 'Bạn có chắc chắn muốn gỡ tài liệu khỏi thư mục này?',
+      description: 'Tài liệu vẫn ở thư mục gốc; chỉ không hiện ở thư mục này nữa.',
+      okText: 'Gỡ',
+    );
+    if (!ok || !mounted) return;
+    await _act(() async {
+      final r = await widget.api.removeFolderRef(doc.id, ref.id);
+      return (ok: r.ok, error: r.error);
+    }, 'Không gỡ được khỏi thư mục.');
+  }
+
+  /// Web `AddFolderRefDialog`: cho tài liệu hiện thêm ở một thư mục khác, vẫn là một tài liệu duy nhất.
+  Future<void> _addFolderRef(LinkedDoc doc) async {
+    setState(() => _busy = true);
+    final res = await widget.api.listFolders(null);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!res.ok) {
+      setState(() => _error = res.error ?? 'Không tải được danh sách thư mục.');
+      return;
+    }
+    final options = LinkedDocsUtils.folderRefOptions(doc, res.data ?? const []);
+    final picked = await showAppModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 2),
+              child: Text('Thêm vào thư mục', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text('"${doc.name}" · vẫn là một tài liệu, thay đổi áp cho mọi nơi',
+                  style: const TextStyle(fontSize: 12.5, color: _muted)),
+            ),
+            Flexible(
+              child: options.isEmpty
+                  ? const Padding(padding: EdgeInsets.all(16), child: Text('Không còn thư mục nào để thêm.', style: TextStyle(color: _muted)))
+                  : ListView(shrinkWrap: true, children: [
+                      for (final o in options)
+                        ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.folder_outlined, size: 18),
+                          title: Text(o.label, style: const TextStyle(fontSize: 13.5)),
+                          onTap: () => Navigator.of(ctx).pop(o.id),
+                        ),
+                    ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    await _act(() async {
+      final r = await widget.api.addFolderRef(doc.id, picked);
+      return (ok: r.ok, error: r.error);
+    }, 'Không thêm được vào thư mục.');
+  }
+
   Future<void> _archive(LinkedDoc doc) async {
     final ok = await confirmLinkedDocAction(
       context,
@@ -232,9 +317,10 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
           icon: const Icon(Icons.download_rounded, size: 16),
           label: Text('common.download'.tr()),
         ),
-        if (current != null && current.sizeBytes != null && LinkedDocsUtils.isPreviewable(current.contentType))
+        if (current != null && current.sizeBytes != null && LinkedDocsUtils.isPreviewable(current.contentType, fileName: current.fileName))
           OutlinedButton.icon(
-            onPressed: () => LinkedDocsUtils.preview(context, widget.api, documentId: doc.id),
+            onPressed: () => LinkedDocsUtils.preview(context, widget.api,
+                documentId: doc.id, fileName: current.fileName, contentType: current.contentType),
             icon: const Icon(Icons.visibility_outlined, size: 16),
             label: Text('workspace.linked_docs.preview'.tr()),
           ),
@@ -249,7 +335,27 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
             icon: Icon(doc.lockedByUserId == null ? Icons.lock_outline : Icons.lock_open_outlined, size: 16),
             label: Text((doc.lockedByUserId == null ? 'workspace.linked_docs.lock' : 'workspace.linked_docs.unlock').tr()),
           ),
+        if (widget.canWrite && doc.status == 'active')
+          OutlinedButton.icon(
+            onPressed: _busy
+                ? null
+                : () => _act(() async {
+                      final r = await widget.api.setAudience(doc.id, doc.audience == 'customer' ? 'internal' : 'customer');
+                      return (ok: r.ok, error: r.error);
+                    }, 'Không đổi được phân loại tài liệu.'),
+            icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+            label: Text(doc.audience == 'customer' ? 'Đổi về nội bộ' : 'Đổi sang tài liệu khách hàng'),
+          ),
       ]),
+      if (doc.audience == 'customer')
+        const Padding(
+          padding: EdgeInsets.only(top: 8),
+          child: Row(children: [
+            Icon(Icons.groups_outlined, size: 14, color: Color(0xFF0891B2)),
+            SizedBox(width: 4),
+            Expanded(child: Text('Tài liệu khách hàng', style: TextStyle(fontSize: 12.5, color: Color(0xFF0891B2)))),
+          ]),
+        ),
       if (doc.lockedByUserId != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -266,6 +372,23 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
               ),
             ),
           ]),
+        ),
+      _heading('Nơi hiển thị'),
+      _placeRow(Icons.folder_outlined, widget.pathOf(doc.folderId), 'Thư mục gốc'),
+      for (final ref in doc.folderRefs)
+        _placeRow(
+          Icons.link_rounded,
+          widget.pathOf(ref.folderId),
+          null,
+          onRemove: widget.canWrite ? () => _removeFolderRef(doc, ref) : null,
+        ),
+      if (widget.canWrite && doc.status == 'active')
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: _busy ? null : () => _addFolderRef(doc),
+            child: const Text('+ Thêm vào thư mục…'),
+          ),
         ),
       _heading('workspace.linked_docs.linked_heading'.tr()),
       if (doc.links.isEmpty) Text('workspace.linked_docs.no_links'.tr(), style: const TextStyle(fontSize: 13, color: _muted)),
@@ -404,11 +527,12 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
                   style: const TextStyle(fontSize: 11.5, color: _muted)),
             ]),
           ),
-          if (v.sizeBytes != null && LinkedDocsUtils.isPreviewable(v.contentType))
+          if (v.sizeBytes != null && LinkedDocsUtils.isPreviewable(v.contentType, fileName: v.fileName))
             IconButton(
               tooltip: 'workspace.linked_docs.preview'.tr(),
               icon: const Icon(Icons.visibility_outlined, size: 18),
-              onPressed: () => LinkedDocsUtils.preview(context, widget.api, documentId: doc.id, versionId: v.id),
+              onPressed: () => LinkedDocsUtils.preview(context, widget.api,
+                  documentId: doc.id, versionId: v.id, fileName: v.fileName, contentType: v.contentType),
             ),
           if (v.sizeBytes == null)
             LinkedDocBadge(text: 'workspace.linked_docs.pending'.tr(), color: const Color(0xFFB45309))

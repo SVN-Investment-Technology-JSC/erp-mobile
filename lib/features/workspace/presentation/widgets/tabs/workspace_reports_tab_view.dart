@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../data/datasources/workspace_custom_reports_api.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../data/services/workspace_service.dart';
+import '../../../domain/models/custom_report_models.dart';
 import '../../../domain/models/workspace_report_models.dart';
+import '../reports/workspace_custom_report_view.dart';
 import '../reports/workspace_report_charts_section.dart';
 import '../reports/workspace_report_filter_bar.dart';
 import '../reports/workspace_report_filter_dropdowns.dart';
@@ -52,6 +55,12 @@ class _WorkspaceReportsTabViewState extends State<WorkspaceReportsTabView> {
   String? _error;
   ReportBundle? _bundle;
 
+  /// Báo cáo riêng của công ty mà người này được xem (web `ReportsHub`); rỗng thì chỉ có báo cáo chuẩn, không có dải chọn.
+  List<CustomReportListItem> _customReports = const [];
+
+  /// Khoá báo cáo riêng đang xem; rỗng là "Báo cáo chuẩn".
+  String _activeReport = '';
+
   @override
   void initState() {
     super.initState();
@@ -62,6 +71,12 @@ class _WorkspaceReportsTabViewState extends State<WorkspaceReportsTabView> {
 
     _loadMetadata();
     _loadReport();
+    _loadCustomReports();
+  }
+
+  Future<void> _loadCustomReports() async {
+    final items = await WorkspaceCustomReportsApi().list();
+    if (mounted) setState(() => _customReports = items);
   }
 
   Future<void> _loadMetadata() async {
@@ -233,6 +248,57 @@ class _WorkspaceReportsTabViewState extends State<WorkspaceReportsTabView> {
 
   @override
   Widget build(BuildContext context) {
+    if (_customReports.isEmpty) return _buildStandard(context);
+    // Báo cáo đang xem bị tắt/ẩn (cài đặt đổi) thì về báo cáo chuẩn.
+    CustomReportListItem? active;
+    for (final r in _customReports) {
+      if (r.key == _activeReport) active = r;
+    }
+    return Column(
+      children: [
+        Container(
+          color: Colors.white,
+          height: 48,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            children: [
+              _reportTab('', 'Báo cáo chuẩn', active == null),
+              for (final r in _customReports) _reportTab(r.key, r.name, active?.key == r.key),
+            ],
+          ),
+        ),
+        const Divider(height: 1, color: Color(0xFFE2E8F0)),
+        Expanded(
+          child: active == null
+              ? _buildStandard(context)
+              : WorkspaceCustomReportView(
+                  key: ValueKey('custom-report-${active.key}'),
+                  report: active,
+                  projects: widget.projects,
+                  service: _service,
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _reportTab(String key, String label, bool selected) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: ChoiceChip(
+        label: Text(label, style: TextStyle(fontSize: 12.5, color: selected ? Colors.white : const Color(0xFF334155))),
+        selected: selected,
+        selectedColor: const Color(0xFF2563EB),
+        backgroundColor: Colors.white,
+        showCheckmark: false,
+        visualDensity: VisualDensity.compact,
+        onSelected: (_) => setState(() => _activeReport = key),
+      ),
+    );
+  }
+
+  Widget _buildStandard(BuildContext context) {
     return RefreshIndicator(
       onRefresh: _loadReport,
       color: const Color(0xFF2563EB),

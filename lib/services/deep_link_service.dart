@@ -96,6 +96,8 @@ class DeepLinkService {
   /// Khi user vừa đăng nhập xong, tự động mở lại link đã bấm trước đó (nếu có).
   void flushPendingIfLoggedIn({required bool isLoggedIn}) {
     if (!isLoggedIn) return;
+    // Thông báo đẩy bấm lúc app còn tắt và chưa đăng nhập: mở sau khi đăng nhập.
+    NotificationRouter.flushPendingIfLoggedIn(isLoggedIn: isLoggedIn);
     final pending = _pendingWebPath;
     if (pending == null || pending.isEmpty) return;
     _pendingWebPath = null;

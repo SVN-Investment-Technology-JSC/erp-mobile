@@ -14,10 +14,15 @@ import '../widgets/tabs/profile_bank_tax_tab.dart';
 import '../widgets/tabs/profile_payslips_tab.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/permissions/hrm_permissions.dart';
+import '../../../../core/utils/app_toast.dart';
 
 class ProfileIncomeScreen extends StatefulWidget {
   final int initialTabIndex;
-  const ProfileIncomeScreen({super.key, this.initialTabIndex = 0});
+
+  /// Phiếu lương cần mở sẵn (thông báo `/modules/hrm/profile?view=payslips&selected=<id>`): mở tab Phiếu lương rồi mở
+  /// chi tiết phiếu sau khi `my-payslips` nạp xong (web `PayslipsScreen` chọn `id === selected`).
+  final String? initialPayslipId;
+  const ProfileIncomeScreen({super.key, this.initialTabIndex = 0, this.initialPayslipId});
 
   @override
   State<ProfileIncomeScreen> createState() => _ProfileIncomeScreenState();
@@ -63,7 +68,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
     _mainTabController = TabController(
       length: 2,
       vsync: this,
-      initialIndex: widget.initialTabIndex.clamp(0, 1),
+      initialIndex: (widget.initialPayslipId?.trim().isNotEmpty == true ? 1 : widget.initialTabIndex).clamp(0, 1),
     );
     _loadData();
   }
@@ -196,6 +201,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
           _qualifications = qualList;
           _isLoading = false;
         });
+        _openInitialPayslip();
       }
     } catch (e) {
       if (mounted) {
@@ -204,6 +210,32 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
         });
       }
     }
+  }
+
+  bool _initialPayslipHandled = false;
+
+  /// Mở chi tiết phiếu lương theo [ProfileIncomeScreen.initialPayslipId] một lần; không thấy phiếu thì báo và để ở tab.
+  void _openInitialPayslip() {
+    final wanted = widget.initialPayslipId?.trim();
+    if (_initialPayslipHandled || wanted == null || wanted.isEmpty) return;
+    _initialPayslipHandled = true;
+    final found = _payslips.where((p) => p['id']?.toString() == wanted).firstOrNull;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (found == null) {
+        AppToast.error(context, 'profile.payslip.not_found'.tr());
+        return;
+      }
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      ProfilePayslipsTabContent.showPayslipDetailModal(
+        context,
+        found,
+        _profile?['fullName']?.toString() ?? _profile?['full_name']?.toString() ?? auth.fullName ?? '',
+        _profile?['employeeCode']?.toString() ?? _profile?['employee_code']?.toString() ?? '--',
+        _profile?['department']?.toString() ?? _profile?['departmentName']?.toString() ?? '',
+        _profile?['position']?.toString() ?? _profile?['positionTitle']?.toString() ?? '',
+      );
+    });
   }
 
   Future<void> _saveContactAndEmergencyInfo() async {

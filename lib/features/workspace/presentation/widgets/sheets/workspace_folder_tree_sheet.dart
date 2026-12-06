@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/workspace_models.dart';
 
@@ -9,7 +10,7 @@ Future<String?> showWorkspaceFolderTreeSheet(
   String? currentFolderId,
   Map<String, int> folderCounts = const {},
 }) async {
-  return await showModalBottomSheet<String>(
+  return await showAppModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

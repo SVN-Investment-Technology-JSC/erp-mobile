@@ -5,7 +5,7 @@ import '../../utils/finance_scope.dart';
 import 'finance_ui.dart';
 
 /// Các trang của module Tài chính (web `financeNavigation`).
-enum FinancePage { dashboard, receipts, payments, transfers, accounts, reports }
+enum FinancePage { dashboard, receipts, payments, transfers, accounts, reports, settings }
 
 extension FinancePageAccess on FinancePage {
   /// Web `canOpenPage`: quyền hiện từng mục menu và chặn trang.
@@ -18,6 +18,7 @@ extension FinancePageAccess on FinancePage {
       FinancePage.transfers => c.canOpenKind(FinanceVoucherKind.transfer),
       FinancePage.accounts => c.canSeeBalances,
       FinancePage.reports => c.canReadReports,
+      FinancePage.settings => c.canOpenSettings,
     };
   }
 

@@ -6,16 +6,21 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../data/models/chat_models.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/chat_provider.dart';
+import '../chat_call_hooks.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../widgets/components/chat_attachment_widgets.dart';
 import '../widgets/components/chat_composer_extras.dart';
+import '../widgets/components/chat_emoji_picker.dart';
 import '../widgets/components/chat_pinned_messages_bar.dart';
 import '../widgets/sheets/group_info_sheet.dart';
 import '../thread/chat_thread_backend.dart';
 import '../thread/chat_thread_parts.dart';
 import '../thread/core_chat_thread_backend.dart';
+
+/// Dựng thêm nút trên thanh tiêu đề khung chat cho [conversation] (`kind`: `direct`, `group`, `company`, `work`).
+typedef ChatThreadHeaderActionsBuilder = List<Widget> Function(BuildContext context, ChatConversation conversation);
 
 /// Khung chat kiểu Messenger dùng chung cho chat nội bộ và chat công việc / dự án.
 /// [backend] null là chat nội bộ của [conversation]; chat công việc truyền `WorkChatThreadBackend`.
@@ -25,7 +30,25 @@ class ChatThreadScreen extends StatefulWidget {
   final String? subtitle;
   final ChatThreadBackend? backend;
 
-  const ChatThreadScreen({super.key, required this.conversation, required this.title, this.subtitle, this.backend});
+  /// Mở xong thì cuộn tới tin này (bấm thông báo / nhắc hẹn của một tin), tải thêm luồng nếu tin còn cũ.
+  final String? initialMessageId;
+
+  /// Nút thêm riêng cho một lần mở (đặt trước các nút mặc định).
+  final List<Widget> trailingActions;
+
+  /// ĐIỂM MÓC cho phân hệ khác gắn nút vào thanh tiêu đề MỌI khung chat (vd. nút gọi thoại/video của `lib/features/call`):
+  /// gán một lần lúc khởi động, khung chat tự gọi khi dựng thanh tiêu đề. Trả rỗng cho cuộc không cần nút.
+  static ChatThreadHeaderActionsBuilder? headerActionsHook;
+
+  const ChatThreadScreen({
+    super.key,
+    required this.conversation,
+    required this.title,
+    this.subtitle,
+    this.backend,
+    this.initialMessageId,
+    this.trailingActions = const [],
+  });
 
   @override
   State<ChatThreadScreen> createState() => _ChatThreadScreenState();
@@ -62,6 +85,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   bool _atBottom = true;
   bool _unseenBelow = false;
   Timer? _stopTypingTimer;
+  bool _showEmoji = false;
+  bool _jumpedToInitial = false;
 
   @override
   void initState() {
@@ -332,6 +357,53 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       _scrollToBottom();
     }
     _markLastRead();
+    _jumpToInitialMessage();
+  }
+
+  /// Mở từ thông báo của một tin: cuộn tới đúng tin đó (một lần), sau khi trang mới nhất đã vẽ.
+  void _jumpToInitialMessage() {
+    final id = widget.initialMessageId;
+    if (_jumpedToInitial || id == null || id.isEmpty) return;
+    _jumpedToInitial = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future<void>.delayed(const Duration(milliseconds: 350), () {
+        if (mounted) unawaited(_scrollToMessageById(id));
+      });
+    });
+  }
+
+  void _toggleEmoji() {
+    if (_showEmoji) {
+      setState(() => _showEmoji = false);
+      _focusNode.requestFocus();
+    } else {
+      _focusNode.unfocus();
+      setState(() => _showEmoji = true);
+    }
+  }
+
+  void _insertEmoji(String emoji) {
+    _textController.value = insertAtCursor(_textController.value, emoji);
+  }
+
+  /// Dán / chèn ảnh từ bàn phím (Gboard, bộ nhớ tạm): tải lên rồi để vào hàng tệp chờ gửi, như web dán ảnh vào khung soạn.
+  Future<void> _onContentInserted(KeyboardInsertedContent content) async {
+    final bytes = content.data;
+    final mime = content.mimeType.toLowerCase();
+    if (bytes == null || bytes.isEmpty || !_backend.pasteImageTypes.contains(mime)) {
+      _snack('Không dán được nội dung này, hãy dùng nút đính kèm.', error: true);
+      return;
+    }
+    if (_isUploadingAttachments) return;
+    setState(() => _isUploadingAttachments = true);
+    final res = await _backend.uploadPasted(bytes, mime);
+    if (!mounted) return;
+    setState(() {
+      _isUploadingAttachments = false;
+      final a = res.attachment;
+      if (a != null && !_pendingAttachments.any((x) => x.id == a.id)) _pendingAttachments.add(a);
+    });
+    if (res.attachment == null) _snack(res.error ?? 'Không tải được ảnh vừa dán.', error: true);
   }
 
   /// Tải lại trang mới nhất và GỘP vào danh sách đang hiện (giữ các tin cũ đã tải, bắt cả sửa/xoá/cảm xúc/ghim).
@@ -596,6 +668,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
           kind: oldMsg.kind,
           body: oldMsg.body,
           mentions: oldMsg.mentions,
+          systemEvent: oldMsg.systemEvent,
+          call: oldMsg.call,
           replyTo: oldMsg.replyTo,
           attachments: oldMsg.attachments,
           reactions: newReactions,
@@ -865,6 +939,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
         ),
         titleSpacing: 0,
         actions: [
+          ...widget.trailingActions,
+          ...?ChatThreadScreen.headerActionsHook?.call(context, _conv),
           IconButton(
             icon: const Icon(Icons.search_rounded, size: 22, color: Color(0xFF475569)),
             tooltip: 'Tìm tin nhắn',
@@ -1157,6 +1233,19 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     required String myUserId,
     required List<ChatPerson> people,
   }) {
+    // Thẻ cuộc gọi (máy chủ tạo khi cuộc gọi kết thúc): không có menu sửa/thu hồi/trả lời. Khối `call` thiếu → bong bóng chữ.
+    if (msg.call != null && !msg.isDeleted) {
+      final card = ChatCallHooks.cardBuilder?.call(
+        context,
+        msg,
+        _conv,
+        isMe: isMe,
+        myUserId: myUserId,
+        time: chatFormatTime(msg.createdAt),
+      );
+      if (card != null) return Padding(padding: EdgeInsets.only(top: showSenderHeader ? 8 : 4, bottom: 4), child: card);
+    }
+
     // Tin nhắn hệ thống (tạo nhóm, đổi tên, đổi/gỡ ảnh, thêm/xóa/rời nhóm) — khớp 1:1 Web `systemText`
     if (msg.kind == 'system' || (msg.body.trim().isEmpty && msg.attachments.isEmpty && !msg.isDeleted)) {
       String resolveMemberName(String uid) {
@@ -1314,6 +1403,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                             isGroup: _conv.kind == 'group',
                             onSetGroupAvatar: _conv.kind == 'group' ? _setGroupAvatarFromMessage : null,
                             urlLoader: _backend.attachmentUrl,
+                            downloadUrlLoader: _backend.attachmentDownloadUrl,
+                            pdfLoader: _backend.attachmentPdfPreview,
                           ),
                           if (msg.body.trim().isNotEmpty) const SizedBox(height: 6),
                         ],
@@ -1372,7 +1463,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     final hasEdit = _editingMessage != null;
     final people = context.watch<ChatProvider>().people;
 
-    return Container(
+    // Khung soạn tin tính là "trong ô nhập": bấm Gửi/đính kèm không làm ẩn bàn phím (bố cục chat).
+    return TextFieldTapRegion(child: Container(
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: Colors.grey.shade200)),
@@ -1413,7 +1505,12 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
 
           // Input Row
           Padding(
-            padding: EdgeInsets.only(left: 8, right: 12, top: 10, bottom: MediaQuery.of(context).padding.bottom + 10),
+            padding: EdgeInsets.only(
+              left: 8,
+              right: 12,
+              top: 10,
+              bottom: (_showEmoji ? 0 : MediaQuery.of(context).padding.bottom) + 10,
+            ),
             child: Row(
               children: [
                 if (!hasEdit) ...[
@@ -1444,7 +1541,26 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                       maxLines: 9,
                       textInputAction: TextInputAction.newline,
                       onSubmitted: (_) => _sendMessage(),
+                      onTap: () {
+                        if (_showEmoji) setState(() => _showEmoji = false);
+                      },
+                      contentInsertionConfiguration: (_backend.pasteImageTypes.isEmpty || hasEdit)
+                          ? null
+                          : ContentInsertionConfiguration(
+                              allowedMimeTypes: _backend.pasteImageTypes.toList(),
+                              onContentInserted: _onContentInserted,
+                            ),
                       decoration: InputDecoration(
+                        suffixIcon: IconButton(
+                          tooltip: _showEmoji ? 'Bàn phím' : 'Biểu tượng cảm xúc',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _toggleEmoji,
+                          icon: Icon(
+                            _showEmoji ? Icons.keyboard_alt_outlined : Icons.emoji_emotions_outlined,
+                            size: 21,
+                            color: _showEmoji ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                          ),
+                        ),
                         hintText: hasEdit
                             ? 'Chỉnh sửa nội dung...'
                             : (hasReply ? 'Nhập câu trả lời...' : 'Nhập tin nhắn hoặc gõ @...'),
@@ -1469,8 +1585,13 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               ],
             ),
           ),
+          if (_showEmoji)
+            Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
+              child: ChatEmojiPicker(onPick: _insertEmoji),
+            ),
         ],
       ),
-    );
+    ));
   }
 }

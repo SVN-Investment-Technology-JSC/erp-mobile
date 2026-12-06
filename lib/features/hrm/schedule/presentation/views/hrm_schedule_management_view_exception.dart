@@ -18,7 +18,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
     String conflictMode = 'OVERWRITE_KEEP_EXCEPTIONS'; // Mặc định Mục 5.2
     bool isPreviewing = false;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -710,7 +710,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
     bool isAgreed = false;
     bool isSaving = false;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

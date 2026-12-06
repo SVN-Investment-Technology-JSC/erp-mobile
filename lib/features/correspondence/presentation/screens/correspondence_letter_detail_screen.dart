@@ -13,6 +13,9 @@ import '../widgets/detail/letter_comments_view.dart';
 import '../widgets/detail/letter_attachments_view.dart';
 import '../widgets/detail/letter_history_timeline_view.dart';
 import '../widgets/correspondence_outgoing_dialog.dart';
+import '../widgets/dialogs/edit_letter_dialog.dart';
+import '../widgets/dialogs/remind_letter_dialog.dart';
+import '../../utils/correspondence_letter_logic.dart';
 import '../utils/correspondence_error.dart';
 import '../../../../core/i18n/app_i18n.dart';
 
@@ -50,6 +53,8 @@ class _CorrespondenceLetterDetailScreenState
   LetterDetail? _letter;
   CorrespondenceDirectory _directory = const CorrespondenceDirectory();
   CorrespondenceConfig _config = const CorrespondenceConfig();
+  /// Được thêm nhanh danh mục bằng nút "+" (người cấu hình, văn thư); API kiểm lại quyền.
+  bool _canQuickAdd = false;
   late final String _today;
 
   @override
@@ -91,6 +96,7 @@ class _CorrespondenceLetterDetailScreenState
         _config = results[2] as CorrespondenceConfig;
         _isLoading = false;
       });
+      _loadQuickAddPermission();
     } catch (_) {
       if (!mounted) return;
       if (silent) {
@@ -107,6 +113,17 @@ class _CorrespondenceLetterDetailScreenState
         _isLoading = false;
       });
     }
+  }
+
+  /// Quyền thêm nhanh danh mục: không chặn việc mở công văn nếu đọc trạng thái lỗi.
+  Future<void> _loadQuickAddPermission() async {
+    if (_canQuickAdd) return;
+    try {
+      final status = await _repository.getStatus();
+      if (!mounted) return;
+      final allowed = status.canConfigure || status.canRegister || status.isTenantAdmin;
+      if (allowed != _canQuickAdd) setState(() => _canQuickAdd = allowed);
+    } catch (_) {}
   }
 
   Future<void> _handleDispatch(Map<String, dynamic> body) async {
@@ -452,10 +469,8 @@ class _CorrespondenceLetterDetailScreenState
 
   Future<void> _handleUploadAttachment(String kind) async {
     try {
-      final files = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg'],
-      );
+      // Như web: nhận mọi loại tệp (kiểu nội dung đoán theo đuôi tệp).
+      final files = await FilePicker.pickFiles(type: FileType.any);
       if (files.isEmpty) return;
 
       // Như web: tệp lỗi thì báo riêng tệp đó và vẫn tải tiếp các tệp còn lại.
@@ -525,43 +540,30 @@ class _CorrespondenceLetterDetailScreenState
     }
   }
 
-  void _handleRemind() {
-    final noteCtrl = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('correspondence.detail_screen.remind_title'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        content: TextField(
-          controller: noteCtrl,
-          maxLines: 3,
-          decoration: InputDecoration(
-            hintText: 'correspondence.detail_screen.remind_hint'.tr(),
-            border: const OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text('common.cancel'.tr())),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              try {
-                await _repository.remindLetter(widget.letterId, 'urgent', noteCtrl.text.trim());
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('correspondence.detail_screen.remind_success'.tr()), behavior: SnackBarBehavior.floating),
-                );
-              } catch (e) {
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(correspondenceErrorMessage(e, 'correspondence.detail_screen.remind_failed'.tr())), behavior: SnackBarBehavior.floating),
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7), foregroundColor: Colors.white),
-            child: Text('correspondence.detail_screen.remind_submit'.tr()),
-          ),
-        ],
-      ),
+  Future<void> _handleRemind() async {
+    final letter = _letter;
+    if (letter == null) return;
+    final sent = await RemindLetterDialog.show(
+      context,
+      letterId: letter.id,
+      displayNo: letter.displayNo,
+      stageLabel: letter.stageLabel,
+      pending: CorrespondenceLetterLogic.remindableAssignments(letter),
+    );
+    if (!sent || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('correspondence.detail_screen.remind_success'.tr()), behavior: SnackBarBehavior.floating),
+    );
+  }
+
+  Future<void> _handleEdit() async {
+    final letter = _letter;
+    if (letter == null) return;
+    final updated = await EditLetterDialog.show(context, letter, directory: _directory);
+    if (updated == null || !mounted) return;
+    setState(() => _letter = updated);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('correspondence.edit.saved'.tr()), behavior: SnackBarBehavior.floating),
     );
   }
 
@@ -656,14 +658,7 @@ class _CorrespondenceLetterDetailScreenState
                   letter: letter,
                   onReply: () => CorrespondenceOutgoingDialog.show(context, onCreated: _loadData, replyTo: letter),
                   onRemind: _handleRemind,
-                  onEdit: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('correspondence.detail_screen.edit_coming_soon'.tr()),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  },
+                  onEdit: _handleEdit,
                 ),
               ),
             ),
@@ -776,6 +771,8 @@ class _CorrespondenceLetterDetailScreenState
           onDecideRevoke: _handleDecideRevoke,
           onWithdrawRevoke: _handleWithdrawRevoke,
           onRemoveLetter: _handleRemoveLetter,
+          canQuickAdd: _canQuickAdd,
+          onCatalogAdded: (item) => setState(() => _config = _config.withCatalogItem(item)),
         ),
         const SizedBox(height: 14),
 
@@ -830,6 +827,7 @@ class _CorrespondenceLetterDetailScreenState
         LetterAttachmentsView(
           letter: letter,
           onUpload: _handleUploadAttachment,
+          onChanged: () => _loadData(silent: true),
         ),
         const SizedBox(height: 14),
 

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -24,7 +25,7 @@ class BatchRequisitionSheet extends StatefulWidget {
 
   static Future<String?> show(BuildContext context,
       {required ProcedureRequisition req, required LedgerWorkspace workspace}) {
-    return showModalBottomSheet<String>(
+    return showAppModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       isDismissible: false,

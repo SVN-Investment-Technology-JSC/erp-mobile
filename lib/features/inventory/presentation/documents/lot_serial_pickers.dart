@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/utils/formatters.dart';
@@ -20,7 +21,7 @@ Future<List<String>?> showSerialPicker(
   required List<String> value,
   required bool inbound,
 }) {
-  return showModalBottomSheet<List<String>>(
+  return showAppModalBottomSheet<List<String>>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -243,7 +244,7 @@ Future<List<LotAllocation>?> showLotPicker(
   String? unit,
   String? current,
 }) {
-  return showModalBottomSheet<List<LotAllocation>>(
+  return showAppModalBottomSheet<List<LotAllocation>>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

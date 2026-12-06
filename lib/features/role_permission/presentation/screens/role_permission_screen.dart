@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../shared/widgets/app_create_fab.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,8 @@ import '../../../../shared/widgets/no_access_view.dart';
 import '../../../auth/data/models/platform_models.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/data/services/platform_service.dart';
+import '../../../user_management/data/user_security_service.dart';
+import '../../../user_management/domain/user_security_models.dart';
 import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 
@@ -31,6 +34,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
   List<TenantRole> _roles = [];
   List<TenantPermission> _permissions = [];
   List<TenantUser> _users = [];
+  Map<String, String> _actionLabels = const {};
   List<ModuleCatalogItem> _modules = [];
 
   TenantRole? _selectedRole;
@@ -41,7 +45,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
   String? _selectedMemberUserIdToAdd;
   bool _isAssigningMember = false;
 
-  /// The role detail bottom sheet is built once by showModalBottomSheet, so it must be told to rebuild
+  /// The role detail bottom sheet is built once by showAppModalBottomSheet, so it must be told to rebuild
   /// whenever this screen's state changes (picked user, assigning flag, reloaded roles...).
   final ValueNotifier<int> _sheetTick = ValueNotifier<int>(0);
 
@@ -128,6 +132,8 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
         _platformService.getTenantPermissions(),
         _platformService.getTenantUsers(),
         _platformService.getModuleCatalog(),
+        // Nhãn tiếng Việt chuẩn của từng quyền (như web); lỗi thì dùng nhãn suy ra cũ.
+        UserSecurityService.instance.actionCatalog().catchError((Object _) => <PermissionActionDef>[]),
       ]);
 
       setState(() {
@@ -135,6 +141,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
         _permissions = results[1] as List<TenantPermission>;
         _users = results[2] as List<TenantUser>;
         _modules = results[3] as List<ModuleCatalogItem>;
+        _actionLabels = {for (final a in results[4] as List<PermissionActionDef>) a.key: a.label};
 
         if (_roles.isNotEmpty && (_selectedRole == null || !_roles.any((r) => r.id == _selectedRole!.id))) {
           _selectedRole = _roles.first;

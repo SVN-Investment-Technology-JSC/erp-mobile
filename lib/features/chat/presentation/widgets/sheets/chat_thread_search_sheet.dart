@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../data/models/chat_models.dart';
@@ -11,7 +12,7 @@ Future<String?> showChatThreadSearchSheet(
   BuildContext context, {
   required Future<ChatSearchPage> Function(String query, {String? before}) search,
 }) {
-  return showModalBottomSheet<String>(
+  return showAppModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
