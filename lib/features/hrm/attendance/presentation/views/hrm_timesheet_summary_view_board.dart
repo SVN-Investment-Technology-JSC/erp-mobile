@@ -1132,7 +1132,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
   }
 
   void _showTimesheetLegendBottomSheet() {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

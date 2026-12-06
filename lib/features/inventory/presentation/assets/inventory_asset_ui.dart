@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
@@ -358,7 +359,7 @@ Future<String?> invPickOption(
   String? searchHint,
   String? emptyText,
 }) {
-  return showModalBottomSheet<String>(
+  return showAppModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -555,7 +556,7 @@ class InvSheetFrame extends StatelessWidget {
   }
 }
 
-Future<T?> invShowSheet<T>(BuildContext context, Widget child) => showModalBottomSheet<T>(
+Future<T?> invShowSheet<T>(BuildContext context, Widget child) => showAppModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
       isDismissible: false,

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/utils/app_toast.dart';
 import '../../data/hrm_secondment_api.dart';
@@ -97,7 +98,7 @@ class _HrmSecondmentsViewState extends State<HrmSecondmentsView> {
   }
 
   Future<void> _openCreateSheet() async {
-    final created = await showModalBottomSheet<bool>(
+    final created = await showAppModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -110,7 +111,7 @@ class _HrmSecondmentsViewState extends State<HrmSecondmentsView> {
   }
 
   Future<void> _openDetailSheet(HrmSecondmentOrder order) async {
-    final changed = await showModalBottomSheet<bool>(
+    final changed = await showAppModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -318,7 +319,7 @@ class _CreateSecondmentSheetState extends State<_CreateSecondmentSheet> {
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   Future<void> _pickPerson({required bool isActingManager}) async {
-    final picked = await showModalBottomSheet<HrmSecondmentPersonOption>(
+    final picked = await showAppModalBottomSheet<HrmSecondmentPersonOption>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

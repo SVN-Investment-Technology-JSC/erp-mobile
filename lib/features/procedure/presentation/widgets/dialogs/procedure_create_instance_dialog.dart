@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../../core/i18n/app_i18n.dart';
@@ -21,7 +22,7 @@ Future<void> showCreateProcedureInstanceDialog({
   String? initialDescription,
   ValueChanged<ProcedureInstance>? onCreatedInstance,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

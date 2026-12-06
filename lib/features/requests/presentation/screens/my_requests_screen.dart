@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 import 'dart:convert';
 import '../../../../core/i18n/app_i18n.dart';
@@ -516,7 +517,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                   iconColor: isRemote ? const Color(0xFF0284C7) : const Color(0xFF475569),
                   title: (ct['name'] ?? 'Đơn tuỳ chỉnh').toString(),
                   buttonText: 'my_requests.start_request'.tr(),
-                  onTap: () => showModalBottomSheet(
+                  onTap: () => showAppModalBottomSheet(
                     context: context,
                     isScrollControlled: true,
                     backgroundColor: Colors.transparent,
@@ -880,7 +881,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       customRequestTypes: _customRequestTypes,
       onSelectCustomRequestType: (ct) {
         if (!mounted) return;
-        showModalBottomSheet(
+        showAppModalBottomSheet(
           context: context,
           isScrollControlled: true,
           backgroundColor: Colors.transparent,

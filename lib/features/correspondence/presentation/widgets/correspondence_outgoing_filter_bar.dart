@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/models/correspondence_models.dart';
@@ -343,7 +344,7 @@ class _CorrespondenceOutgoingFilterBarState extends State<CorrespondenceOutgoing
   }
 
   void _showMonthPickerSheet(BuildContext context) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),

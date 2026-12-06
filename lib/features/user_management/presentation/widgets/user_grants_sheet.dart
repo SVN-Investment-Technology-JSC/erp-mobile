@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/data/models/platform_models.dart';
@@ -27,7 +28,7 @@ class UserGrantsSheet extends StatefulWidget {
   });
 
   /// Trả `true` khi đã lưu.
-  static Future<bool?> show(BuildContext context, UserGrantsSheet sheet) => showModalBottomSheet<bool>(
+  static Future<bool?> show(BuildContext context, UserGrantsSheet sheet) => showAppModalBottomSheet<bool>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.white,

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:provider/provider.dart';
@@ -622,7 +623,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
   }
 
   Future<void> _showOrgProfileModal(TenantUser user) async {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -859,7 +860,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
     String selectedStatus = editingUser?.status ?? 'active';
     bool obscurePassword = true;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

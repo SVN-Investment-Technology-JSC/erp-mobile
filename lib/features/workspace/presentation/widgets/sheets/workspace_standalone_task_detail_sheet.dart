@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../task_detail/workspace_procedure_steps_panel.dart';
 import '../../../../../core/i18n/app_i18n.dart';
@@ -31,7 +32,7 @@ void showWorkspaceStandaloneTaskDetailSheet(
   required WorkspaceService service,
   required VoidCallback onRefresh,
 }) {
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

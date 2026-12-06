@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../shared/widgets/app_create_fab.dart';
 import 'package:provider/provider.dart';
@@ -802,7 +803,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   }
 
   Future<void> _showOrgProfileModal(TenantUser user) async {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -1112,7 +1113,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     String? inlineError;
     bool isSaving = false;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

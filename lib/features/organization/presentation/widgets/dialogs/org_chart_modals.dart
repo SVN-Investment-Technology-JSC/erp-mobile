@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../auth/data/models/platform_models.dart';
@@ -99,7 +100,7 @@ void showOrgNodeDetailBottomSheet(
   // Personnel assigned if this is a position
   final positionAssignments = snapshot.assignments.where((a) => a.nodeId == node.id && a.status == 'active').toList();
 
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -712,7 +713,7 @@ void showOrgNodeAddOrEditDialog(
       : (defaultCategory ?? 'unit');
   String? selectedParentId = existingNode?.parentId ?? parentNodeId;
 
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

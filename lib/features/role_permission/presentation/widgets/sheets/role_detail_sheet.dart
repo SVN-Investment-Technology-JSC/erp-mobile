@@ -2,7 +2,7 @@
 
 extension _RoleDetailSheetExtension on _RolePermissionScreenState {
   void _showRoleDetailModal(TenantRole role, bool canManage) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

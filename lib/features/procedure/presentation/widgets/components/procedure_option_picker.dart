@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 
@@ -21,7 +22,7 @@ Future<ProcedureOptionResult<T>?> showProcedureOptionPicker<T>(
   String? clearLabel,
   String? emptyText,
 }) {
-  return showModalBottomSheet<ProcedureOptionResult<T>>(
+  return showAppModalBottomSheet<ProcedureOptionResult<T>>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

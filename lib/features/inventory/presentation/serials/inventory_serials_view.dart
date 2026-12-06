@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
@@ -87,7 +88,7 @@ class _InventorySerialsViewState extends State<InventorySerialsView> {
   Future<void> _pickMaterial() async {
     final names = _names;
     final codes = {for (final r in _rows) if (r.materialCode != null) r.materialCode!}.toList()..sort();
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -99,7 +100,7 @@ class _InventorySerialsViewState extends State<InventorySerialsView> {
 
   Future<void> _pickState() async {
     final options = <String>['', 'IN_STOCK', 'ISSUED', 'IN_TRANSIT', 'SCRAPPED', kSerialNotInLedger];
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -195,7 +196,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
       final auth = context.read<AuthProvider>();
       final canEdit = ev.canEdit || auth.canManageCalendarEvents || (auth.canCreateCalendar && ev.createdByUserId == _scope?.selfUserId);
       final canDelete = ev.canDelete || auth.canManageCalendarEvents || (auth.canCreateCalendar && ev.createdByUserId == _scope?.selfUserId);
-      await showModalBottomSheet(
+      await showAppModalBottomSheet(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
@@ -228,7 +229,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
     final canBook = (_scope?.canBookRooms ?? false) ||
         auth.canBookCalendarRooms ||
         (auth.canCreateCalendar && (_settings?.everyoneCanBookRooms ?? false));
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -272,7 +273,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
     if (people.isEmpty) return;
     final temp = Set<String>.from(_selectedUserIds);
     final searchCtrl = TextEditingController();
-    await showModalBottomSheet(
+    await showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

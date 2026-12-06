@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/finance_format.dart';
@@ -22,7 +23,7 @@ Future<FinanceSelectResult?> showFinanceSelectSheet(
   String? selected,
   String? clearLabel,
 }) {
-  return showModalBottomSheet<FinanceSelectResult>(
+  return showAppModalBottomSheet<FinanceSelectResult>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

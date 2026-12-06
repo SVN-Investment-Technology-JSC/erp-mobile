@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../core/i18n/app_i18n.dart';
@@ -188,7 +189,7 @@ class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabVie
 
   Future<void> _openActions(MaintSchedule s) async {
     final health = procedureHealth(s, widget.procedureCatalog);
-    final action = await showModalBottomSheet<String>(
+    final action = await showAppModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),

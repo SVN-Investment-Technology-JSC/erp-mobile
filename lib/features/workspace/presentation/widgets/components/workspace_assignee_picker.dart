@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../../auth/data/services/platform_service.dart';
@@ -39,7 +40,7 @@ class WorkspaceAssigneePicker extends StatelessWidget {
   }
 
   void _openBottomSheet(BuildContext context) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

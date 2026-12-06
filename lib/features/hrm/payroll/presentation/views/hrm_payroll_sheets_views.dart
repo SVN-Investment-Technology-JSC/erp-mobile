@@ -3,7 +3,7 @@ part of 'hrm_payroll_views.dart';
 extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
   // --- MODAL: CẤU HÌNH LƯƠNG / OT ---
   void _showPayrollConfigBottomSheet() {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -116,7 +116,7 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
       {'code': 'KC-2026-08', 'name': 'hrm_ops.payroll.create.ts3'.tr()},
     ];
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -376,7 +376,7 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
     String search = '';
     final searchCtrl = TextEditingController();
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -481,7 +481,7 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
 
   // --- MODAL: CHI TIẾT KỲ LƯƠNG ---
   void _showPayrollPeriodDetailBottomSheet(Map<String, dynamic> p) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

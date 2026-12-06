@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_models.dart';
 import '../../../data/models/hrm_personnel_decision_model.dart';
@@ -32,7 +33,7 @@ class PersonnelDecisionDialog extends StatefulWidget {
     required List<HrmPositionItem> positions,
     required VoidCallback onSuccess,
   }) {
-    return showModalBottomSheet(
+    return showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

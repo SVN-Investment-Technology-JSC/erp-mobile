@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -13,7 +14,7 @@ import '../../domain/call_models.dart';
 /// kết thúc cuộc gọi là xoá sạch. Tệp nhận được KHÔNG bao giờ tự mở — người dùng bấm thẻ tệp mới xem.
 Future<void> showCallChatSheet(BuildContext context, CallController controller) async {
   controller.setChatOpen(true);
-  await showModalBottomSheet<void>(
+  await showAppModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

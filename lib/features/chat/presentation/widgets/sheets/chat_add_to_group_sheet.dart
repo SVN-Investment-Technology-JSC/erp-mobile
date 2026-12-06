@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/chat_models.dart';
 import '../components/chat_attachment_widgets.dart';
@@ -11,7 +12,7 @@ Future<void> showChatAddToGroupSheet(
   required Future<String?> Function(ChatConversation group) onPick,
   required VoidCallback onCreateNew,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

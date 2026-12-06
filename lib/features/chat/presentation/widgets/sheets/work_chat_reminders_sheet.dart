@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../workspace/data/datasources/workspace_chat_inbox_api.dart';
@@ -9,7 +10,7 @@ Future<void> showWorkspaceChatRemindersSheet(
   required String entityType,
   required String entityId,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.white,

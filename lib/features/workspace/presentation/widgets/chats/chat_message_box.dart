@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_api_base.dart';
@@ -181,7 +182,7 @@ class _ChatMessageBoxState extends State<ChatMessageBox> {
   Future<void> _openAttachSheet() async {
     final attach = widget.attach;
     if (attach == null) return;
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (ctx) {

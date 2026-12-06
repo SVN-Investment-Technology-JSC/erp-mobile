@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/finance_models.dart';
@@ -13,7 +14,7 @@ typedef FinanceAccountSaver = Future<void> Function(String? id, Map<String, dyna
 /// Form "Thêm tài khoản" / "Sửa tài khoản" (web `AccountDialog`) dạng bottom sheet gần toàn màn.
 /// Trả true khi đã lưu.
 Future<bool> showFinanceAccountForm(BuildContext context, {FinanceAccount? account, required FinanceAccountSaver onSave}) async {
-  final saved = await showModalBottomSheet<bool>(
+  final saved = await showAppModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

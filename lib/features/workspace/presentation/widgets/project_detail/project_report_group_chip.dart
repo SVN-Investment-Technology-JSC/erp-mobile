@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../core/utils/app_toast.dart';
@@ -47,7 +48,7 @@ class _ProjectReportGroupChipState extends State<ProjectReportGroupChip> {
     if (!mounted) return;
     final groups = _groups ?? const [];
     final current = _currentId;
-    final picked = await showModalBottomSheet<({String? id})>(
+    final picked = await showAppModalBottomSheet<({String? id})>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../core/i18n/app_i18n.dart';
@@ -10,7 +11,7 @@ import '../maintenance_ui.dart';
 import 'maintenance_occurrence_dialogs.dart' show pickMaintenanceAssignee;
 
 /// Mở khung biểu mẫu kéo lên từ dưới màn hình, cao gần hết màn.
-Future<T?> _showFormSheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
+Future<T?> _showFormSheet<T>(BuildContext context, WidgetBuilder builder) => showAppModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

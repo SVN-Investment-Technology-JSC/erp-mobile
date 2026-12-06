@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/colors.dart';
@@ -150,7 +151,7 @@ Future<MaintenanceMember?> pickMaintenanceAssignee(
   required List<MaintenanceMember> members,
   String? currentId,
 }) {
-  return showModalBottomSheet<MaintenanceMember>(
+  return showAppModalBottomSheet<MaintenanceMember>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.white,

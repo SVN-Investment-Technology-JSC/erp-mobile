@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -563,7 +564,7 @@ class _InCallViewState extends State<_InCallView> {
 
   void _tileMenu(CallParticipantView p) {
     final pinned = c.pinned == p.identity;
-    showModalBottomSheet<void>(
+    showAppModalBottomSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(

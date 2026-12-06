@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../shared/widgets/app_create_fab.dart';
 import 'package:flutter/services.dart';
@@ -44,7 +45,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
   String? _selectedMemberUserIdToAdd;
   bool _isAssigningMember = false;
 
-  /// The role detail bottom sheet is built once by showModalBottomSheet, so it must be told to rebuild
+  /// The role detail bottom sheet is built once by showAppModalBottomSheet, so it must be told to rebuild
   /// whenever this screen's state changes (picked user, assigning flag, reloaded roles...).
   final ValueNotifier<int> _sheetTick = ValueNotifier<int>(0);
 

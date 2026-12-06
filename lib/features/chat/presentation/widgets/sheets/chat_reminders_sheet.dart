@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/chat_models.dart';
 import '../../../data/services/chat_service.dart';
@@ -9,7 +10,7 @@ Future<void> showChatRemindersSheet(
   String? initialMessageId,
   String? initialTitle,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

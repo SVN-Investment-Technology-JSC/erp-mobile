@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../auth/data/models/platform_models.dart';
 import '../../../auth/data/services/platform_service.dart';
@@ -268,7 +269,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
   }
 
   void _showDetailBottomSheet(ModuleCatalogItem m, ModuleAppMetadata meta) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

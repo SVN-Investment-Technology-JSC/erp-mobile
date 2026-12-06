@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/app_toast.dart';
@@ -325,7 +326,7 @@ class _PostQueueState extends State<_PostQueue> with AutomaticKeepAliveClientMix
   }
 
   void _openComments(SocialPost post) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -338,7 +339,7 @@ class _PostQueueState extends State<_PostQueue> with AutomaticKeepAliveClientMix
   Future<void> _resubmit(SocialPost post) async {
     final topics = await SocialService().getTopics();
     if (!mounted) return;
-    await showModalBottomSheet<void>(
+    await showAppModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

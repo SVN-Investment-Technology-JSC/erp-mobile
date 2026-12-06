@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -108,7 +109,7 @@ Widget _sheetFrame(BuildContext context, String title, List<Widget> children, {S
       ),
     );
 
-Future<T?> _showSheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
+Future<T?> _showSheet<T>(BuildContext context, WidgetBuilder builder) => showAppModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

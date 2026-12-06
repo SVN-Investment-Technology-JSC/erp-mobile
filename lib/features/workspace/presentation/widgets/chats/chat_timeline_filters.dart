@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
@@ -56,7 +57,7 @@ class _ChatTimelineFilterBarState extends State<ChatTimelineFilterBar> {
       for (final i in widget.items) _PickOption(i.id, i.title, i.code),
     ];
     var draft = widget.draft;
-    await showModalBottomSheet<void>(
+    await showAppModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

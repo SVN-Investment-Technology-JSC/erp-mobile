@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/quotes/crm_quote_models.dart';
@@ -66,7 +67,7 @@ class CrmQuoteLinesSection extends StatelessWidget {
   Future<void> _menu(BuildContext context, CrmQuoteLine line) async {
     final blocked = addBlockedText != null;
     final items = editable ? [if (!blocked) 'add', 'edit', if (!blocked) 'insert', 'remove'] : ['view'];
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),

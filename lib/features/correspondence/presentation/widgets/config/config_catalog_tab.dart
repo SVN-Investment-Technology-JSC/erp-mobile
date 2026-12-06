@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/repositories/correspondence_repository_impl.dart';
@@ -38,7 +39,7 @@ class ConfigCatalogTab extends StatelessWidget {
   }
 
   Future<void> _edit(BuildContext context, String kind, CatalogItem? item) async {
-    final saved = await showModalBottomSheet<bool>(
+    final saved = await showAppModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

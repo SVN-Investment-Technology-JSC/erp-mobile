@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../../core/realtime/realtime_service.dart';
@@ -221,7 +222,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
   }
 
   Future<void> _openProjectPicker() async {
-    final picked = await showModalBottomSheet<String?>(
+    final picked = await showAppModalBottomSheet<String?>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),

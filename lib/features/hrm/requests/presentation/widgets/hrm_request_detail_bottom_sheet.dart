@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:power_quality_analysis/features/hrm/data/models/hrm_models.dart';
 import 'package:power_quality_analysis/features/hrm/data/services/hrm_service.dart';
@@ -771,7 +772,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                   child: TextButton.icon(
                     onPressed: _isActionBusy
                         ? null
-                        : () => showModalBottomSheet(
+                        : () => showAppModalBottomSheet(
                               context: context,
                               isScrollControlled: true,
                               backgroundColor: Colors.transparent,

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../core/i18n/app_i18n.dart';
 import '../../../core/theme/colors.dart';
@@ -64,7 +65,7 @@ class _SharedTrashScreenState extends State<SharedTrashScreen> {
     }
   }
 
-  Future<String?> _pickFolder() => showModalBottomSheet<String>(
+  Future<String?> _pickFolder() => showAppModalBottomSheet<String>(
         context: context,
         isScrollControlled: true,
         builder: (ctx) => SizedBox(

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -219,7 +220,7 @@ class _SocialGroupScreenState extends State<SocialGroupScreen> with TickerProvid
     final group = _group;
     if (group == null) return;
     final announcement = _controller != null && _tabs[_controller!.index] == 'announcements';
-    await showModalBottomSheet<void>(
+    await showAppModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -464,7 +465,7 @@ class _GroupFeedTabState extends State<_GroupFeedTab> with AutomaticKeepAliveCli
   }
 
   void _openComments(SocialPost post) {
-    showModalBottomSheet<void>(
+    showAppModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

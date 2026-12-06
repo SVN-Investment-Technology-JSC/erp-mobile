@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../data/calendar_service.dart';
@@ -87,7 +88,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
               ],
             ),
           );
-    final action = await showModalBottomSheet<String>(
+    final action = await showAppModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
       isScrollControlled: true,
@@ -201,7 +202,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
   }
 
   Future<void> _openDispatchForm({CalendarFleetDispatch? editing}) async {
-    final saved = await showModalBottomSheet<bool>(
+    final saved = await showAppModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

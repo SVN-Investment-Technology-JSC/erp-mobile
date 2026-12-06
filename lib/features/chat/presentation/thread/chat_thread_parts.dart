@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
@@ -479,7 +480,7 @@ void showChatMessageActionSheet(
     }
   }
 
-  showModalBottomSheet<void>(
+  showAppModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,

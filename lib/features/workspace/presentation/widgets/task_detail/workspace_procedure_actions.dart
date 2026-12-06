@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -202,7 +203,7 @@ class _WorkspaceProcedureActionsState extends State<WorkspaceProcedureActions> {
             ? 'Đang mở hồ sơ cho công việc này; chờ vài giây.'
             : changeProcedureGateReason(gate, item.status) ?? procedureChangeBlockReason(_steps);
     final retry = _isProcedure && !linked;
-    final action = await showModalBottomSheet<String>(
+    final action = await showAppModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
@@ -235,7 +236,7 @@ class _WorkspaceProcedureActionsState extends State<WorkspaceProcedureActions> {
     final item = widget.item;
     final code = (_ref?['externalCode'] ?? _steps?.instanceCode ?? '').toString();
     final current = _request?.definitionId;
-    await showModalBottomSheet<void>(
+    await showAppModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

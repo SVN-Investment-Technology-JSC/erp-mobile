@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 
@@ -29,7 +30,7 @@ Future<List<String>?> showConfigMultiPicker(
   required List<ConfigOption> options,
   required List<String> selected,
 }) {
-  return showModalBottomSheet<List<String>>(
+  return showAppModalBottomSheet<List<String>>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -129,7 +130,7 @@ Future<ConfigPick?> showConfigSinglePicker(
   String? selected,
   String? clearLabel,
 }) {
-  return showModalBottomSheet<ConfigPick>(
+  return showAppModalBottomSheet<ConfigPick>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

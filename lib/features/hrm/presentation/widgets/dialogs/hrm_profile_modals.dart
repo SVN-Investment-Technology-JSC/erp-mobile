@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:file_picker/file_picker.dart';
 import '../components/hrm_employee_custody_section.dart';
 import 'package:flutter/material.dart';
@@ -32,7 +33,7 @@ class HrmProfileModals {
     String? feedbackMessage;
     bool feedbackIsError = false;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

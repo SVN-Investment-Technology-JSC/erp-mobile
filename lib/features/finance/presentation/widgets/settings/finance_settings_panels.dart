@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/app_toast.dart';
@@ -395,7 +396,7 @@ class _FinanceApprovalPanelState extends State<FinanceApprovalPanel> {
   Future<void> _pickDefinition(FinanceApprovalBinding b) async {
     final options = _options(b);
     final value = _valueOf(b);
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
       isScrollControlled: true,

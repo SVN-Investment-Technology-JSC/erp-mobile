@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/chat_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
@@ -11,7 +12,7 @@ class ChatPinnedMessagesBar extends StatelessWidget {
   const ChatPinnedMessagesBar({super.key, required this.pins, required this.onTapMessage, required this.onUnpin});
 
   void _openAllPinsSheet(BuildContext context) {
-    showModalBottomSheet<void>(
+    showAppModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

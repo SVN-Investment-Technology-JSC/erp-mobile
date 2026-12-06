@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/finance_models.dart';
@@ -14,7 +15,7 @@ typedef VoucherMenuPick = ({VoucherMenuAction action, FinanceApprovalMode approv
 /// Sheet "⋯" của một dòng phiếu. Như web: tải phiếu đầy đủ rồi dựng menu từ `permissions` máy chủ đã tính.
 /// [canCreate]: lập được loại phiếu này → luôn có "Nhân bản" (web: không phụ thuộc trạng thái hay chủ phiếu).
 Future<VoucherMenuPick?> showVoucherActionsSheet(BuildContext context, FinanceVoucherSummary row, {bool canCreate = false}) {
-  return showModalBottomSheet<VoucherMenuPick>(
+  return showAppModalBottomSheet<VoucherMenuPick>(
     context: context,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),

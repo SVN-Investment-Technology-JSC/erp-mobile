@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../../core/i18n/app_i18n.dart';
@@ -25,7 +26,7 @@ class StocktakeDetailSheet extends StatefulWidget {
     required InvStocktakeSession session,
     ValueChanged<InvStocktakeSession>? onSessionUpdated,
   }) {
-    return showModalBottomSheet<void>(
+    return showAppModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       enableDrag: false,

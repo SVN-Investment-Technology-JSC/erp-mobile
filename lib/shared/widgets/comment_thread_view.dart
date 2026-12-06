@@ -387,7 +387,8 @@ class _CommentThreadViewState extends State<CommentThreadView> {
         else ...[
           if (widget.composerHeader != null) ...[widget.composerHeader!, const SizedBox(height: 6)],
           if (_showPicker && _candidates.isNotEmpty) _picker(),
-          Container(
+          TextFieldTapRegion(
+            child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -435,6 +436,7 @@ class _CommentThreadViewState extends State<CommentThreadView> {
                 ),
               ),
             ]),
+            ),
           ),
         ],
       ],

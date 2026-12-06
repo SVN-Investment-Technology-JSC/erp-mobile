@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../assistant/presentation/widgets/assistant_insight_widgets.dart';
 import '../../../../../core/i18n/app_i18n.dart';
@@ -958,7 +959,7 @@ class HomeMobileDashboardView extends StatelessWidget {
   }
 
   void _openRequestDetailModal(BuildContext context, HrmRequestItem req) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

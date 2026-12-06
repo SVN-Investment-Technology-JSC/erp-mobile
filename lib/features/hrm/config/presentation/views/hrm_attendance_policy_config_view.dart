@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/services/hrm_service.dart';
@@ -411,7 +412,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
   }
 
   void _showPolicyVersionDetailModal(Map<String, dynamic> v) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -490,7 +491,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
     bool isSubmitting = false;
     String? submitErrorMessage;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

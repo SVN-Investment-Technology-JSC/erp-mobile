@@ -154,7 +154,7 @@ void _openReasonSearchSheet({
   bool showPaid = true,
   bool isLeave = false,
 }) {
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -474,7 +474,7 @@ void _openProjectSearchSheet({
   required ProjectItem? selectedProject,
   required ValueChanged<ProjectItem?> onProjectChanged,
 }) {
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

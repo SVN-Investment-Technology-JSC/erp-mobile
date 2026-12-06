@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -244,7 +245,7 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
   }
 
   Future<void> _openColumnPicker(List<CustomReportColumnChoice> choices) async {
-    await showModalBottomSheet<void>(
+    await showAppModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.white,
       isScrollControlled: true,

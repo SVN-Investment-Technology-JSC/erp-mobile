@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
@@ -76,7 +77,7 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
 
   Future<void> _showRawEvents(HrmAttendanceDataRow row) async {
     final canAdjust = HrmCapabilities.instance.can('hrm.attendance.adjust');
-    await showModalBottomSheet<void>(
+    await showAppModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),

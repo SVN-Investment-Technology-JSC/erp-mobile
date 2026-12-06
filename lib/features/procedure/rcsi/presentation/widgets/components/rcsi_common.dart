@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../../core/i18n/app_i18n.dart';
@@ -250,7 +251,7 @@ class RcsiSheetFrame extends StatelessWidget {
 }
 
 /// Mở một bottom sheet RCSI (nền trắng, bo góc trên, cuộn theo nội dung).
-Future<T?> showRcsiSheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
+Future<T?> showRcsiSheet<T>(BuildContext context, WidgetBuilder builder) => showAppModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

@@ -1003,7 +1003,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
               border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
             ),
             child: SafeArea(
-              child: Row(
+              child: TextFieldTapRegion(child: Row(
                 children: [
                   Expanded(
                     child: Container(
@@ -1056,7 +1056,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                     ),
                   ),
                 ],
-              ),
+              )),
             ),
           ),
         ],

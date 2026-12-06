@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/notification_models.dart';
@@ -131,7 +132,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     List<NotificationPreference> prefs,
   ) async {
     final options = _buildGroupOptions(serverGroups, notifications, prefs);
-    final chosen = await showModalBottomSheet<({String? key, String label})>(
+    final chosen = await showAppModalBottomSheet<({String? key, String label})>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -156,7 +157,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     final provider = context.read<NotificationProvider>();
     final prefs = List<NotificationPreference>.from(provider.preferences);
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

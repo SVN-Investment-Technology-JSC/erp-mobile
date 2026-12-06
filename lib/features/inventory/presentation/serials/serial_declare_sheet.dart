@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/goods/goods_models.dart';
@@ -28,7 +29,7 @@ class SerialDeclareSheet extends StatefulWidget {
     required List<String> usageStates,
     String initialMaterialCode = '',
   }) =>
-      showModalBottomSheet<({int added, int requested})>(
+      showAppModalBottomSheet<({int added, int requested})>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.white,
@@ -71,7 +72,7 @@ class _SerialDeclareSheetState extends State<SerialDeclareSheet> {
       widget.materials.where((m) => m.kind != 'SERVICE' && m.isActive).toList();
 
   Future<void> _pickMaterial() async {
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       builder: (ctx) {

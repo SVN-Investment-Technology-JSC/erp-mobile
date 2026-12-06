@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -22,7 +23,7 @@ const Map<String, String> _statusLabels = {
 /// Danh sách người tham gia (giống web): trạng thái từng người, ai là chủ phòng, mic tắt. Chủ phòng có thêm: tắt mic, mời ra
 /// khỏi phòng, chuyển quyền chủ phòng, mời thêm người.
 Future<void> showCallParticipantsSheet(BuildContext context, CallController controller) {
-  return showModalBottomSheet<void>(
+  return showAppModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -162,7 +163,7 @@ class _HostMenu extends StatelessWidget {
 Future<void> showCallAddPeopleSheet(BuildContext context, CallController controller) {
   final chat = context.read<ChatProvider>();
   if (chat.people.isEmpty) unawaited(chat.loadPeople());
-  return showModalBottomSheet<void>(
+  return showAppModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

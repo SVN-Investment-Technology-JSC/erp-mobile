@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'dart:math' as math;
@@ -185,7 +186,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
   bool isSavingDraft = false;
   String? modalErrorMessage;
 
-  return showModalBottomSheet<AttendanceCorrection>(
+  return showAppModalBottomSheet<AttendanceCorrection>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

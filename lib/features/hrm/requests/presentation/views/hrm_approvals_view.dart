@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_models.dart';
 import '../../../data/services/hrm_service.dart';
@@ -297,7 +298,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
   }
 
   void _showRequestDetailModal(HrmRequestItem r, {String? highlightCommentId}) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -1109,7 +1110,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
       {'key': 'ADVANCE', 'label': '${'hrm_requests.type_advance'.tr()} (${_requests.where((r) => r.type == HrmRequestType.advance).length})'},
     ];
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (ctx) => Container(
@@ -1142,7 +1143,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
 
   void _showDeptFilterPicker() {
     final depts = <String>{'common.all'.tr(), ..._requests.map((r) => r.department).where((d) => d.isNotEmpty)};
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (ctx) => Container(
@@ -1182,7 +1183,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
           .map((r) => (r.currentAssigneeName ?? r.approverName ?? '').trim())
           .where((s) => s.isNotEmpty),
     }.toList();
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (ctx) => Container(
@@ -1224,7 +1225,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
       {'key': 'REJECTED', 'label': '${'common.reject'.tr()} (${_requests.where((r) => r.status == HrmRequestStatus.rejected).length})'},
     ];
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (ctx) => Container(

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
@@ -387,7 +388,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
   }
 
   void _openCreatePost() {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -399,7 +400,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
   }
 
   void _openComments(SocialPost post) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

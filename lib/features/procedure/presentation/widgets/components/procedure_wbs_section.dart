@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
@@ -247,7 +248,7 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
       } catch (_) {}
     }
     if (!mounted) return;
-    final outcome = await showModalBottomSheet<_OrderChoice>(
+    final outcome = await showAppModalBottomSheet<_OrderChoice>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

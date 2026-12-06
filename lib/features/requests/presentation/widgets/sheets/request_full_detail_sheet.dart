@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../hrm/requests/presentation/widgets/hrm_request_comments_section.dart';
 import '../../../../hrm/requests/presentation/widgets/hrm_multi_approver_section.dart';
@@ -62,7 +63,7 @@ void showFullCorrectionDetailSheet({
           ? 'Đã đồng bộ'
           : 'Chưa đồng bộ';
 
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

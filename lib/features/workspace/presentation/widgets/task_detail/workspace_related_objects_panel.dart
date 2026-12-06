@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -127,7 +128,7 @@ class _WorkspaceRelatedObjectsPanelState extends State<WorkspaceRelatedObjectsPa
         .where((i) => _forWorkItem ? i.entityId == widget.workItemId : i.entityType == 'project')
         .map((i) => '${i.kind}|${i.objectId}')
         .toSet();
-    final saved = await showModalBottomSheet<int>(
+    final saved = await showAppModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

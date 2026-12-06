@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../../data/models/social_models.dart';
@@ -330,7 +331,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
 
   Future<void> _showEditDialog() async {
     final textController = TextEditingController(text: _stripHtml(_post.bodyHtml));
-    final updatedText = await showModalBottomSheet<String>(
+    final updatedText = await showAppModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
@@ -17,7 +18,7 @@ void showWorkspaceProjectDetailSheet(
   String? initialMessageId,
   String? initialCalendarEventId,
 }) {
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -39,7 +40,7 @@ void showWorkspaceCustomerContractsSheet(
   required Map<String, String> projectMap,
   required VoidCallback onRefreshParent,
 }) {
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -58,7 +59,7 @@ void showWorkspaceTaskStatusSheet(
   required WorkspaceService service,
   required VoidCallback onStatusChanged,
 }) {
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     backgroundColor: Colors.transparent,
     builder: (ctx) => TaskStatusSheet(

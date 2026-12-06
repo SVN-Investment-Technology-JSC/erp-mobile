@@ -49,7 +49,7 @@ void _showCreateContractModal(
       }
     }
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -476,7 +476,7 @@ void _showUploadDocumentModal(
     String? pickedPath;
     bool isUploading = false;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(

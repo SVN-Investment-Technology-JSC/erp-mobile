@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -23,7 +24,7 @@ Future<RelatedObjectCandidate?> showRelatedObjectCreateSheet(
   required WorkspaceRelatedObjectsApi api,
   required RelatedObjectKind kind,
 }) {
-  return showModalBottomSheet<RelatedObjectCandidate>(
+  return showAppModalBottomSheet<RelatedObjectCandidate>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
@@ -384,7 +385,7 @@ class _RelatedCreateSheetState extends State<_RelatedCreateSheet> {
 
   Future<void> _pickReference(RelatedFormField f) async {
     final filters = RelatedCreateLogic.referenceFilters(f, _values);
-    final picked = await showModalBottomSheet<RelatedObjectCandidate>(
+    final picked = await showAppModalBottomSheet<RelatedObjectCandidate>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

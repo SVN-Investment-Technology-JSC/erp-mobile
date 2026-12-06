@@ -7,7 +7,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
     String permSearch = '';
     final selectedPermIds = <String>{};
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: sheetContext,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -474,7 +474,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
       }
     }
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: sheetContext,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

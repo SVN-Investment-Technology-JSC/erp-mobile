@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../core/i18n/app_i18n.dart';
@@ -19,7 +20,7 @@ Future<void> showLinkedDocDetailSheet(
   required String Function(String folderId) pathOf,
   required VoidCallback onChanged,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -184,7 +185,7 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
       return;
     }
     final options = LinkedDocsUtils.folderRefOptions(doc, res.data ?? const []);
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

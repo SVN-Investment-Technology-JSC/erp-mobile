@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -61,7 +62,7 @@ class InventoryAssetDetailSheet extends StatefulWidget {
     void Function(InvAsset asset)? onRetire,
     void Function(InvAsset asset)? onAddChild,
   }) =>
-      showModalBottomSheet(
+      showAppModalBottomSheet(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
@@ -82,7 +83,7 @@ class InventoryAssetDetailSheet extends StatefulWidget {
     required String code,
     required Future<void> Function() onSaved,
   }) =>
-      showModalBottomSheet(
+      showAppModalBottomSheet(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
@@ -192,7 +193,7 @@ class _AssistantBriefButtonState extends State<AssistantBriefButton> {
       side: const BorderSide(color: _amber),
       onPressed: () async {
         if (_brief == null) _ask();
-        await showModalBottomSheet<void>(
+        await showAppModalBottomSheet<void>(
           context: context,
           isScrollControlled: true,
           backgroundColor: Colors.white,
@@ -363,7 +364,7 @@ class _AssistantSummaryButtonState extends State<AssistantSummaryButton> {
       side: const BorderSide(color: _amber),
       onPressed: () async {
         if (_answer == null || _content != _currentContent) _ask();
-        await showModalBottomSheet<void>(
+        await showAppModalBottomSheet<void>(
           context: context,
           isScrollControlled: true,
           backgroundColor: Colors.white,

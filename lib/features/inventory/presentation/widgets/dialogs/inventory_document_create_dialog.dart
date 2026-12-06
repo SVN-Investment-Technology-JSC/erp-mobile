@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/formatters.dart';
@@ -50,7 +51,7 @@ class InventoryDocumentCreateDialog extends StatefulWidget {
     required DocRefs refs,
     String? documentId,
   }) {
-    return showModalBottomSheet<({StockDoc document, String message})>(
+    return showAppModalBottomSheet<({StockDoc document, String message})>(
       context: context,
       isScrollControlled: true,
       isDismissible: false,

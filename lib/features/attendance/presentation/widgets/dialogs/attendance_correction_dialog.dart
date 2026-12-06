@@ -1,4 +1,5 @@
 // import 'dart:convert';
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../data/models/hrm_attendance_models.dart';
@@ -125,7 +126,7 @@ void showAttendanceCorrectionDialog(
     bool isSubmitting = false;
     const double currentAvailableBalance = 12.0;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
