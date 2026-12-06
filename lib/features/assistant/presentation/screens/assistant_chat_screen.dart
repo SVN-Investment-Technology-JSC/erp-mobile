@@ -513,7 +513,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
 
   Widget _composer() {
     final canSend = _input.text.trim().isNotEmpty || _image != null;
-    return Container(
+    return TextFieldTapRegion(child: Container(
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
@@ -604,7 +604,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
           ],
         ),
       ),
-    );
+    ));
   }
 
   @override

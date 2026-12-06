@@ -134,8 +134,14 @@ void showAttendanceCorrectionDialog(
           builder: (modalCtx, setModalState) {
             final remainingBalance = currentAvailableBalance - durationDays;
 
-            return Container(
-              height: MediaQuery.of(ctx).size.height * 0.90,
+            // Bàn phím mở: thu chiều cao theo `viewInsets` để nút gửi luôn nhìn thấy.
+            final mq = MediaQuery.of(modalCtx);
+            final keyboard = mq.viewInsets.bottom;
+            final sheetHeight = (mq.size.height * 0.90).clamp(0.0, (mq.size.height - keyboard - mq.padding.top - 8).clamp(0.0, mq.size.height));
+            return Padding(
+              padding: EdgeInsets.only(bottom: keyboard),
+              child: Container(
+              height: sheetHeight,
               decoration: const BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -1004,6 +1010,7 @@ void showAttendanceCorrectionDialog(
                     ),
                   ),
                 ],
+              ),
               ),
             );
           },

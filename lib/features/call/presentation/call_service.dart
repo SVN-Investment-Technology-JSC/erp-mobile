@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../core/realtime/realtime_service.dart';
 import '../../../core/utils/app_toast.dart';
@@ -17,6 +18,7 @@ import '../data/meeting_api_client.dart';
 import '../domain/meeting_api.dart';
 import '../data/livekit_call_room.dart';
 import '../domain/call_controller.dart';
+import '../domain/call_keep_awake.dart';
 import '../domain/call_ringing_logic.dart';
 import '../domain/call_launch_inbox.dart';
 import '../domain/call_models.dart';
@@ -102,6 +104,17 @@ class CallService with WidgetsBindingObserver {
     _sessionKey = key;
     _stop();
     if (key != null) _start(userId!);
+  }
+
+  /// Giữ màn hình sáng suốt cuộc gọi/họp (đếm tham chiếu, an toàn khi đổi pha nhanh).
+  final ScreenAwakeHolder _awake = ScreenAwakeHolder((on) => on ? WakelockPlus.enable() : WakelockPlus.disable());
+
+  void _syncKeepAwake(CallController c) {
+    if (callNeedsScreenOn(c.phase, hasIncoming: c.incoming != null)) {
+      _awake.acquire(this);
+    } else {
+      _awake.release(this);
+    }
   }
 
   void _start(String userId) {
@@ -282,6 +295,7 @@ class CallService with WidgetsBindingObserver {
       PushNotificationService.callMissedForegroundHandler = null;
     }
     _missedShown.clear();
+    _awake.releaseAll();
     if (_activeMarked != null) {
       _activeMarked = null;
       unawaited(_coordinator.setActiveCall(null));
@@ -462,6 +476,7 @@ class CallService with WidgetsBindingObserver {
   void _onControllerChanged() {
     final c = controller.value;
     if (c == null) return;
+    _syncKeepAwake(c);
     _syncRinging(c);
     _syncRingback(c);
     final phase = c.phase;

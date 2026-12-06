@@ -295,8 +295,14 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
             if (corMatch != null) selectedCorrectionReason = corMatch;
           }
 
-          return Container(
-            height: MediaQuery.of(modalContext).size.height * 0.94,
+          // Bàn phím mở: thu chiều cao theo `viewInsets` để nút Gửi duyệt đơn luôn nhìn thấy (phần thân tự cuộn).
+          final mq = MediaQuery.of(modalContext);
+          final keyboard = mq.viewInsets.bottom;
+          final sheetHeight = (mq.size.height * 0.94).clamp(0.0, (mq.size.height - keyboard - mq.padding.top - 8).clamp(0.0, mq.size.height));
+          return Padding(
+            padding: EdgeInsets.only(bottom: keyboard),
+            child: Container(
+            height: sheetHeight,
             decoration: const BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -1150,6 +1156,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                 ),
                 ],
               ],
+            ),
             ),
           );
         },

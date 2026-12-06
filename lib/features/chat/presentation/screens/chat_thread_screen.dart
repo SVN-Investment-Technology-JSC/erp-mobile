@@ -1463,7 +1463,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     final hasEdit = _editingMessage != null;
     final people = context.watch<ChatProvider>().people;
 
-    return Container(
+    // Khung soạn tin tính là "trong ô nhập": bấm Gửi/đính kèm không làm ẩn bàn phím (bố cục chat).
+    return TextFieldTapRegion(child: Container(
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: Colors.grey.shade200)),
@@ -1591,6 +1592,6 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
             ),
         ],
       ),
-    );
+    ));
   }
 }
