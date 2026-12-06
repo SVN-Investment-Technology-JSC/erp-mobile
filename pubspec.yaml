@@ -65,6 +65,7 @@ dependencies:
   markdown: ^7.3.1
   image: ^4.3.0
   livekit_client: 2.13.2
+  wakelock_plus: ^1.7.0
 
 dev_dependencies:
   flutter_test:

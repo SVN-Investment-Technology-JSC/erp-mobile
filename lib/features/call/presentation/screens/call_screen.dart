@@ -9,10 +9,12 @@ import '../../../../shared/widgets/user_avatar.dart';
 import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
 import '../../domain/call_room.dart';
+import '../../domain/call_video_layout.dart';
 import '../../domain/meeting_logic.dart';
 import '../call_service.dart';
 import '../widgets/call_chat_sheet.dart';
 import '../widgets/call_people_sheets.dart';
+import '../widgets/call_pair_view.dart';
 import '../widgets/call_tile.dart';
 import '../widgets/meeting_share.dart';
 
@@ -525,6 +527,8 @@ class _InCallView extends StatefulWidget {
 
 class _InCallViewState extends State<_InCallView> {
   Timer? _tick;
+  bool _swapped = false;
+  PipCorner _corner = PipCorner.topRight;
 
   CallController get c => widget.controller;
 
@@ -635,12 +639,30 @@ class _InCallViewState extends State<_InCallView> {
               padding: const EdgeInsets.all(8),
               child: views.isEmpty
                   ? const Center(child: CircularProgressIndicator(color: Colors.white))
-                  : (c.layout == CallLayout.speaker ? _speaker(views) : _grid(views)),
+                  : (_pair(views) ?? (c.layout == CallLayout.speaker ? _speaker(views) : _grid(views))),
             ),
           ),
           _controls(),
         ],
       ),
+    );
+  }
+
+  /// Video 1-1 kiểu Zalo: người kia toàn màn hình, mình là khung nhỏ nổi (chạm để hoán đổi, kéo tới 4 góc).
+  Widget? _pair(List<CallParticipantView> views) {
+    final pair = pickPairLayout(
+      views,
+      isVideo: c.call?.media == CallMedia.video,
+      isMeeting: c.isMeeting,
+      swapped: _swapped,
+    );
+    if (pair == null) return null;
+    return CallPairView(
+      main: CallTile(participant: pair.main, name: _nameFor(pair.main)),
+      pip: CallTile(participant: pair.pip, name: _nameFor(pair.pip), compact: true, preferScreen: false),
+      corner: _corner,
+      onCornerChanged: (v) => setState(() => _corner = v),
+      onSwap: () => setState(() => _swapped = !_swapped),
     );
   }
 

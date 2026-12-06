@@ -170,7 +170,7 @@ class _CallChatPanelState extends State<CallChatPanel> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(4, 6, 6, 6),
-              child: Row(
+              child: TextFieldTapRegion(child: Row(
                 children: [
                   IconButton(
                     tooltip: 'Chèn biểu tượng cảm xúc',
@@ -214,7 +214,7 @@ class _CallChatPanelState extends State<CallChatPanel> {
                     icon: const Icon(Icons.send_rounded, color: Color(0xFF2563EB)),
                   ),
                 ],
-              ),
+              )),
             ),
           ),
           if (_emojiOpen)

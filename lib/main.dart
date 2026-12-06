@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'shared/widgets/keyboard_dismisser.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
@@ -125,7 +126,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         return MaterialApp(
           navigatorKey: appNavigatorKey,
           // Lớp cuộc gọi: hộp cuộc gọi đến và thanh nổi khi thu nhỏ, nổi trên mọi màn hình.
-          builder: (context, child) => CallOverlayHost(navigatorKey: appNavigatorKey, child: child ?? const SizedBox.shrink()),
+          builder: (context, child) => KeyboardDismisser(
+            child: CallOverlayHost(navigatorKey: appNavigatorKey, child: child ?? const SizedBox.shrink()),
+          ),
           // Rebuild the whole tree when the language changes.
           key: ValueKey(i18n.locale.languageCode),
           locale: i18n.locale,
