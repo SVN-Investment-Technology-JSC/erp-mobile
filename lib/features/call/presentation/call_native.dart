@@ -13,6 +13,16 @@ class CallNative {
 
   static bool get _android => !kIsWeb && Platform.isAndroid;
 
+  /// Giữ màn hình sáng (Android `FLAG_KEEP_SCREEN_ON`, iOS `isIdleTimerDisabled`) trong cuộc gọi/họp.
+  static Future<void> setKeepScreenOn(bool on) async {
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+    try {
+      await _channel.invokeMethod<void>('setKeepScreenOn', {'on': on});
+    } catch (e) {
+      debugPrint('[CallNative] setKeepScreenOn failed: $e');
+    }
+  }
+
   static Future<T?> _invoke<T>(String method) async {
     if (!_android) return null;
     try {

@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../core/realtime/realtime_service.dart';
 import '../../../core/utils/app_toast.dart';
@@ -107,7 +106,7 @@ class CallService with WidgetsBindingObserver {
   }
 
   /// Giữ màn hình sáng suốt cuộc gọi/họp (đếm tham chiếu, an toàn khi đổi pha nhanh).
-  final ScreenAwakeHolder _awake = ScreenAwakeHolder((on) => on ? WakelockPlus.enable() : WakelockPlus.disable());
+  final ScreenAwakeHolder _awake = ScreenAwakeHolder(CallNative.setKeepScreenOn);
 
   void _syncKeepAwake(CallController c) {
     if (callNeedsScreenOn(c.phase, hasIncoming: c.incoming != null)) {
