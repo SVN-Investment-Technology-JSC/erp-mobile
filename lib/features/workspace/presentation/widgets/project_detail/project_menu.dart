@@ -13,11 +13,12 @@ Future<ProjectMenuAction?> showProjectMenu(
   BuildContext context, {
   required ProjectItem project,
   bool canEditProject = false,
-  /// Dự án đã huỷ và máy chủ có API xoá dự án: hiện "Xoá dự án" (web `delete-project`).
+  /// Máy chủ có API xoá dự án: hiện "Xoá dự án" (web `delete-project`); dự án chưa huỷ thì khoá kèm chú thích.
   bool canDeleteProject = false,
 }) {
   final access = project.access;
   final archived = project.isArchived;
+  final cancelled = project.status == 'cancelled';
   final entries = <(ProjectMenuAction, String, bool, bool, bool)>[
     // (action, label, enabled, danger, separatorBefore)
     if (!archived) (ProjectMenuAction.addRootItem, 'workspace.project_menu.add_root_item'.tr(), access.canWrite, false, false),
@@ -25,9 +26,9 @@ Future<ProjectMenuAction?> showProjectMenu(
       (ProjectMenuAction.editProject, 'workspace.project_menu.edit_project'.tr(), access.canManage && canEditProject, false, false),
     (ProjectMenuAction.openChat, 'workspace.project_menu.open_chat'.tr(), true, false, !archived),
     (ProjectMenuAction.refresh, 'workspace.task_detail.menu.refresh'.tr(), true, false, false),
-    if (!archived) (ProjectMenuAction.cancelProject, 'workspace.project_menu.cancel_project'.tr(), access.canOwn, true, true),
-    if (canDeleteProject)
-      (ProjectMenuAction.deleteProject, 'workspace.project_delete.menu'.tr(), access.canOwn, true, archived),
+    if (!archived) (ProjectMenuAction.cancelProject, 'workspace.project_menu.cancel_project'.tr(), access.canCancel, true, true),
+    if (canDeleteProject && access.canCancel)
+      (ProjectMenuAction.deleteProject, 'workspace.project_delete.menu'.tr(), cancelled, true, false),
   ];
   return showAppModalBottomSheet<ProjectMenuAction>(
     context: context,
@@ -44,6 +45,9 @@ Future<ProjectMenuAction?> showProjectMenu(
             ListTile(
               dense: true,
               enabled: e.$3,
+              subtitle: e.$1 == ProjectMenuAction.deleteProject && !cancelled
+                  ? Text('workspace.project_delete.cancel_first'.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)))
+                  : null,
               title: Text(
                 e.$2,
                 style: TextStyle(

@@ -5627,6 +5627,7 @@
   "workspace.progress.toast_reported": "Đã báo cáo tiến độ {code}: {percent}%.",
   "workspace.progress.toast_status_moved": " Trạng thái: {status}.",
   "workspace.project_delete.blocked": "Chưa xoá được dự án:",
+  "workspace.project_delete.cancel_first": "Hãy huỷ dự án trước",
   "workspace.project_delete.check_failed": "Không kiểm tra được điều kiện xoá dự án.",
   "workspace.project_delete.confirm": "Xoá dự án",
   "workspace.project_delete.done": "Đã xoá dự án {code}. Quản trị có thể khôi phục từ Thùng rác dự án.",
