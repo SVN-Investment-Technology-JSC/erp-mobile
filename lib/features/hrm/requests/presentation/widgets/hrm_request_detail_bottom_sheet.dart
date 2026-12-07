@@ -9,6 +9,8 @@ import 'hrm_request_comments_section.dart';
 import 'hrm_multi_approver_section.dart';
 import 'hrm_request_formatters.dart';
 import 'hrm_request_revise_sheet.dart';
+import 'hrm_post_approval_edit_action.dart';
+import 'hrm_post_approval_history_section.dart';
 import '../../../../attendance/data/services/linkable_projects.dart';
 
 class HrmRequestDetailBottomSheet extends StatefulWidget {
@@ -750,6 +752,9 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
               ),
               const SizedBox(height: 18),
 
+              // Section: Đã chỉnh sửa sau duyệt (lịch sử điều chỉnh của đơn đã duyệt; không hiện khi chưa có lần nào).
+              HrmPostApprovalHistorySection(kind: _request.apiKind, requestId: _request.id),
+
               // Section: Trao đổi và ý kiến — Mục 3.2: luôn mở, không khoá theo trạng thái.
               HrmRequestCommentsSection(
                 hrmService: widget.hrmService,
@@ -972,6 +977,16 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                   ],
                 ),
               ] else ...[
+                // Đơn đã duyệt: người có thẩm quyền sửa thẳng đơn (giữ trạng thái đã duyệt, không duyệt lại).
+                if (isApproved)
+                  HrmPostApprovalEditAction(
+                    request: _request,
+                    hrmService: widget.hrmService,
+                    onChanged: (_) {
+                      widget.onRefreshData();
+                      if (mounted) Navigator.pop(context);
+                    },
+                  ),
                 if (_request.status == HrmRequestStatus.approved &&
                     _request.type != HrmRequestType.shiftChange &&
                     HrmCapabilities.instance.canAny(const [
