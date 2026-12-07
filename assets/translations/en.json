@@ -5627,6 +5627,7 @@
   "workspace.progress.toast_reported": "Reported progress for {code}: {percent}%.",
   "workspace.progress.toast_status_moved": " Status: {status}.",
   "workspace.project_delete.blocked": "The project cannot be deleted yet:",
+  "workspace.project_delete.cancel_first": "Cancel the project first",
   "workspace.project_delete.check_failed": "Could not check whether the project can be deleted.",
   "workspace.project_delete.confirm": "Delete project",
   "workspace.project_delete.done": "Project {code} deleted. An administrator can restore it from the project trash.",

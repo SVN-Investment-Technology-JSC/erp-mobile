@@ -96,7 +96,12 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
   bool _deleteSupported = false;
 
   Future<void> _probeDelete() async {
-    if (_project.status != 'cancelled' || !_project.access.canOwn) return;
+    if (!_project.access.canCancel) return;
+    // Dự án chưa huỷ: không cần hỏi server; cờ `myCanCancel` có mặt nghĩa là máy chủ có tính năng xoá dự án.
+    if (_project.status != 'cancelled') {
+      if (_project.access.serverReportsCancel) setState(() => _deleteSupported = true);
+      return;
+    }
     final res = await WorkspaceProjectDeleteApi().check(_project.id);
     if (!mounted) return;
     setState(() => _deleteSupported = !WorkspaceProjectDeleteApi.isUnsupported(res));
@@ -336,7 +341,7 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
     final action = await showProjectMenu(
       context,
       project: _project,
-      canDeleteProject: _deleteSupported && _project.status == 'cancelled',
+      canDeleteProject: _deleteSupported,
     );
     if (!mounted || action == null) return;
     switch (action) {
