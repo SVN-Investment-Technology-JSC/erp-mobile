@@ -10,6 +10,7 @@ import '../../../leave_balances/data/models/hrm_leave_balance_models.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/network/api_client_helper.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../requests/domain/approval_progress_logic.dart';
 import '../../../requests/domain/request_group_logic.dart';
 
 part 'hrm_service_time_settings.dart';
@@ -746,7 +747,12 @@ class HrmService {
   }
 
   // 4. Approve Request
-  Future<bool> approveRequest(String id, {String? note, HrmRequestType? type}) async {
+  Future<bool> approveRequest(String id, {String? note, HrmRequestType? type}) async =>
+      (await approveRequestDetailed(id, note: note, type: type)).ok;
+
+  /// Như [approveRequest] nhưng trả kèm lỗi có cấu trúc của máy chủ: 409 `HRM_ALREADY_APPROVED_BY_ME` (người đã duyệt phần
+  /// mình bấm duyệt lại) và các thông điệp nghiệp vụ khác để hiện đúng nội dung thay vì báo chung.
+  Future<ApproveOutcome> approveRequestDetailed(String id, {String? note, HrmRequestType? type}) async {
     final preferred = _endpointSegmentForType(type);
     final endpoints = <String>{
       if (preferred != null) '/hrm/v1/$preferred/$id/approve',
@@ -758,15 +764,24 @@ class HrmService {
       '/hrm/v1/shift-change-requests/$id/approve',
       '/hrm/v1/salary-advance-requests/$id/approve',
     };
+    ApprovalFailure? firstFailure;
     for (final ep in endpoints) {
       try {
-        final res = await _dio.post(ep, data: {'note': note ?? ''});
-        if (res.statusCode == 200 || res.statusCode == 201) {
-          return true;
+        final res = await _dio.post(
+          ep,
+          data: {'note': note ?? ''},
+          options: Options(validateStatus: (s) => s != null && s < 500),
+        );
+        final status = res.statusCode ?? 0;
+        if (status == 200 || status == 201) return const ApproveOutcome.success();
+        if (status >= 400 && status != 404) {
+          final failure = parseApprovalFailure(status, res.data);
+          if (failure != null && failure.alreadyApprovedByMe) return ApproveOutcome.failed(failure);
+          firstFailure ??= failure;
         }
       } catch (_) {}
     }
-    return false;
+    return ApproveOutcome.failed(firstFailure);
   }
 
   // 5. Reject Request (Äá»“ng bá»™ React: cho phÃ©p bá» trá»‘ng lÃ½ do tá»« chá»‘i)

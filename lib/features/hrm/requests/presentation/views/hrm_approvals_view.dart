@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../data/models/hrm_models.dart';
 import '../../../data/services/hrm_service.dart';
 import '../widgets/hrm_request_detail_bottom_sheet.dart';
+import '../../data/hrm_approval_progress_service.dart';
+import '../../domain/approval_progress_logic.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 
@@ -53,9 +55,32 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
   /// Web `scopeWarning` (`/approval-scope`): người duyệt chưa có cấp dưới do thiếu "Báo cáo cho"/trưởng đơn vị.
   String _scopeWarning = '';
 
+  /// Tiến độ duyệt trực tiếp theo đơn (`request-direct-approvals`) và số tab do máy chủ đếm. Máy chủ cũ trả rỗng / null:
+  /// màn hình tự đếm từ danh sách đã tải.
+  Map<String, DirectApprovalSummary> _direct = const {};
+  ApprovalTabCounts? _serverCounts;
+  int _progressLoadSeq = 0;
+
+  Future<void> _loadProgress() async {
+    final seq = ++_progressLoadSeq;
+    final service = HrmApprovalProgressService.instance;
+    final results = await Future.wait<Object?>([service.fetchDirectApprovals(), service.fetchCounts()]);
+    if (!mounted || seq != _progressLoadSeq) return;
+    setState(() {
+      _direct = results[0] as Map<String, DirectApprovalSummary>;
+      _serverCounts = results[1] as ApprovalTabCounts?;
+    });
+  }
+
+  DirectApprovalSummary? _directOf(HrmRequestItem r) => _direct[directApprovalKey(r.apiKind, r.id)];
+
+  /// Tôi đã duyệt phần của mình, đơn còn chờ người khác.
+  bool _myPartDone(HrmRequestItem r) => r.status == HrmRequestStatus.pending && (_directOf(r)?.myPartDone ?? false);
+
   @override
   void initState() {
     super.initState();
+    _loadProgress();
     _checkAndOpenInitialRequest();
     _hrmService.getApprovalScopeWarning().then((msg) {
       if (mounted && msg != _scopeWarning) setState(() => _scopeWarning = msg);
@@ -65,6 +90,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
   @override
   void didUpdateWidget(covariant HrmApprovalsView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.requests, widget.requests)) _loadProgress();
     _checkAndOpenInitialRequest();
   }
 
@@ -225,7 +251,10 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
   }
 
   /// Web `isMine`: đơn đang chờ và đến lượt người dùng duyệt (đúng quyền, đúng QLTT khi nhân viên đang điều động).
-  bool _isMine(HrmRequestItem r) => r.canCurrentUserApprove(
+  /// Đơn tôi đã duyệt phần của mình (chờ người còn lại) không còn là "Chờ tôi duyệt": nằm ở "Đang xử lý".
+  bool _isMine(HrmRequestItem r) =>
+      !_myPartDone(r) &&
+      r.canCurrentUserApprove(
         currentUserId: HrmCapabilities.instance.userId,
         hasApproveAll: HrmCapabilities.instance.can('hrm.request.approve.all'),
         hasApprove: HrmCapabilities.instance.can('hrm.request.approve'),
@@ -391,6 +420,18 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
       return dt.year == now.year && dt.month == now.month;
     }).length;
     final processedCount = _requests.where((r) => r.status != HrmRequestStatus.pending && r.status != HrmRequestStatus.processing).length;
+    final hasLocalFilter = _approvalTypeFilter != 'ALL' ||
+        _approvalDeptFilter != 'ALL' ||
+        _approvalStepFilter != 'ALL' ||
+        _approvalStatusFilter != 'ALL' ||
+        _approvalStartDateFilter != null ||
+        _approvalEndDateFilter != null ||
+        _approvalSearchQuery.trim().isNotEmpty;
+    final tabCounts = resolveTabCounts(
+      local: ApprovalTabCounts(all: _requests.length, mine: pendingCount, processing: processingCount, done: processedCount),
+      server: _serverCounts,
+      filtered: hasLocalFilter,
+    );
 
     // Filter list
     var filteredList = List<HrmRequestItem>.from(_requests);
@@ -662,10 +703,10 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        _buildSubTabChip('${'common.all'.tr()} (${_requests.length})', 'ALL'),
-                        _buildSubTabChip('${'hrm_requests.stat_pending_me'.tr()} ($pendingCount)', 'PENDING'),
-                        _buildSubTabChip('${'hrm_requests.status_processing'.tr()} ($processingCount)', 'PROCESSING'),
-                        _buildSubTabChip('${'hrm_requests.tab_processed'.tr()} ($processedCount)', 'PROCESSED'),
+                        _buildSubTabChip(tabLabelWithCount('common.all'.tr(), tabCounts.all), 'ALL'),
+                        _buildSubTabChip(tabLabelWithCount('hrm_requests.stat_pending_me'.tr(), tabCounts.mine), 'PENDING'),
+                        _buildSubTabChip(tabLabelWithCount('hrm_requests.status_processing'.tr(), tabCounts.processing), 'PROCESSING'),
+                        _buildSubTabChip(tabLabelWithCount('hrm_requests.tab_processed'.tr(), tabCounts.done), 'PROCESSED'),
                       ],
                     ),
                   ),
@@ -919,7 +960,13 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              _buildStatusBadge(r.status),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _buildStatusBadge(r.status),
+                                  ..._buildProgressChips(r),
+                                ],
+                              ),
                               Row(
                                 children: [
                                   Text(
@@ -942,6 +989,28 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
         ],
       ),
     );
+  }
+
+  /// "1/2 đã duyệt" (đơn nhiều người duyệt) và "Bạn đã duyệt" khi tôi đã duyệt phần mình, đơn còn chờ.
+  List<Widget> _buildProgressChips(HrmRequestItem r) {
+    final summary = _directOf(r);
+    if (summary == null || r.status != HrmRequestStatus.pending) return const [];
+    final progress = summary.progress;
+    Widget chip(String text, Color fg, Color bg) => Container(
+          margin: const EdgeInsets.only(left: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+          child: Text(text, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: fg)),
+        );
+    return [
+      if (progress != null)
+        chip(
+          'hrm_approval.progress'.tr(args: {'done': progress.done, 'total': progress.total}),
+          const Color(0xFF1D4ED8),
+          const Color(0xFFDBEAFE),
+        ),
+      if (summary.myPartDone) chip('hrm_approval.status_approved'.tr(), const Color(0xFF047857), const Color(0xFFD1FAE5)),
+    ];
   }
 
   // Helper: Dropdown Box matching Web Screenshot 2
