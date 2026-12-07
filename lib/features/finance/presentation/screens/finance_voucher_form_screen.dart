@@ -8,6 +8,7 @@ import '../finance_routes.dart';
 import '../utils/finance_format.dart';
 import '../utils/finance_labels.dart';
 import '../utils/finance_scope.dart';
+import '../utils/finance_voucher_rules.dart';
 import '../widgets/common/finance_page_guard.dart';
 import '../widgets/common/finance_ui.dart';
 import '../widgets/voucher_form/voucher_attachments_section.dart';
@@ -118,6 +119,8 @@ class _FinanceVoucherFormScreenState extends State<FinanceVoucherFormScreen> {
         _revision = v.revision;
         _locked = !v.permissions.canEdit && !v.permissions.sourced.canEditSourced;
         _source = v.approvalMode == FinanceApprovalMode.inherited ? v.source : null;
+        await _prefillProcedureDefaults(v);
+        if (!mounted) return;
         _savedFiles = [...v.attachments];
         _applyStoredLinks(v);
       } else {
@@ -139,6 +142,29 @@ class _FinanceVoucherFormScreenState extends State<FinanceVoucherFormScreen> {
     }
     if (!mounted) return;
     setState(() => _loading = false);
+  }
+
+  /// Phiếu sinh từ hồ sơ quy trình, đang được phép sửa: ô lý do / tài khoản còn trống thì điền sẵn mặc định của tenant (chỉ trên
+  /// form, chưa lưu). Không lấy được cấu hình (404, lỗi mạng) thì giữ nguyên, không điền.
+  Future<void> _prefillProcedureDefaults(FinanceVoucher v) async {
+    final source = _source;
+    if (source == null || source.isExternal || _locked) return;
+    FinanceProcedureVoucherDefaults? defaults;
+    try {
+      defaults = (await _repo.getSettings()).procedureVoucherDefaults;
+    } catch (_) {
+      return;
+    }
+    final fill = procedureVoucherPrefill(
+      v.kind,
+      currentReasonId: _form.reasonId,
+      currentAccountId: _form.accountId,
+      defaults: defaults,
+      catalogs: _catalogs,
+      accounts: _accounts,
+    );
+    if (fill.reasonId != null) _form.reasonId = fill.reasonId!;
+    if (fill.accountId != null) _form.accountId = fill.accountId!;
   }
 
   Future<void> _loadProjects() async {
