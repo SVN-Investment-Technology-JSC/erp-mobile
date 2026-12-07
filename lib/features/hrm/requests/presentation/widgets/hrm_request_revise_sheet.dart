@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
+import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/services/hrm_service.dart';
+import '../../data/approval_hidden_store.dart';
 
 /// Mục 3.1: Sheet sửa đơn đang chờ duyệt (đồng bộ 1:1 với Web `Chỉnh sửa nghỉ phép / OT / công tác / giải trình`).
 /// Hỗ trợ cả Người duyệt (`POST /revise`) và Người nộp (`POST /edit`).
@@ -433,17 +435,34 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
       if (!mounted) return;
       final rawChanges = (res['changes'] as List?) ?? const [];
       final changes = rawChanges.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      // Đơn cần tất cả cùng duyệt mà còn người chưa duyệt: máy chủ chỉ ghi lượt của mình (`partial`), đơn vẫn chờ.
+      final partial = res['partial'] is Map ? Map<String, dynamic>.from(res['partial'] as Map) : null;
+      final partialMessage = partial == null
+          ? null
+          : ((partial['message']?.toString().trim().isNotEmpty ?? false)
+              ? partial['message'].toString().trim()
+              : 'hrm_approval.partial_recorded'.tr());
+      // Đã duyệt phần của mình (xong hẳn hay còn chờ người khác): rời "Chờ tôi duyệt" ngay, không chờ tải lại.
+      if (widget.isApprover && approveAfterSave) ApprovalHiddenStore.instance.hide(widget.kind, widget.requestId);
       widget.onSuccess();
+      final messenger = ScaffoldMessenger.of(context);
       if (changes.isNotEmpty) {
         setState(() {
           _submitting = false;
           _appliedChanges = changes;
         });
+        if (partialMessage != null) {
+          messenger.showSnackBar(SnackBar(content: Text('Đã lưu chỉnh sửa. $partialMessage'), behavior: SnackBarBehavior.floating));
+        }
       } else {
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
-            content: Text(approveAfterSave ? 'Đã lưu chỉnh sửa và phê duyệt đơn' : 'Đã cập nhật đơn thành công'),
+            content: Text(
+              partialMessage != null
+                  ? 'Đã lưu chỉnh sửa. $partialMessage'
+                  : (approveAfterSave ? 'Đã lưu chỉnh sửa và phê duyệt đơn' : 'Đã cập nhật đơn thành công'),
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );

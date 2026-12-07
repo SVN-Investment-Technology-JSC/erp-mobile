@@ -1,3 +1,4 @@
+import '../../../../chat/data/services/chat_draft_logic.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:power_quality_analysis/features/hrm/data/services/hrm_service.da
 
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../shared/widgets/comment_thread_view.dart';
+import '../../../../../core/lifecycle/polling_controller.dart';
 
 /// Khối "Trao đổi và ý kiến" của một đơn (web `RequestComments`): tải bình luận và tự làm mới 15 giây/lần, nhắc tên
 /// bằng @, gửi trao đổi; đơn đã duyệt/từ chối/huỷ (hoặc server báo `closed`) thì chỉ xem.
@@ -45,7 +47,7 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
   bool _loading = true;
   String? _error;
   bool _apiClosed = false;
-  Timer? _pollTimer;
+  late final PollingController _poll;
 
   bool get _closed => widget.closedByStatus || _apiClosed;
 
@@ -53,9 +55,18 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
   void initState() {
     super.initState();
     reload();
-    _pollTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (mounted) reload(quiet: true);
-    });
+    _poll = PollingController(
+      name: 'hrm_comments',
+      interval: const Duration(seconds: 15),
+      onTick: () => mounted ? reload(quiet: true) : null,
+    )..start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Màn hình bị che (route khác đè lên / tab ẩn) thì tạm dừng polling, hiện lại thì chạy bù một lần.
+    syncPollingVisibility(_poll, context);
   }
 
   @override
@@ -66,7 +77,7 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
 
   @override
   void dispose() {
-    _pollTimer?.cancel();
+    _poll.dispose();
     super.dispose();
   }
 
@@ -159,6 +170,7 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
   @override
   Widget build(BuildContext context) {
     return CommentThreadView(
+      draftKey: chatDraftScope('comment', '${widget.kind}-${widget.requestId}'),
       title: 'hrm_requests.comments_title'.tr(args: {'count': _comments.length}),
       loading: _loading,
       loadingText: 'hrm_requests.comments_loading'.tr(),

@@ -53,7 +53,6 @@ class UserAccountCard extends StatelessWidget {
                     Text(
                       user.fullName,
                       style: AppTextStyles.h3.copyWith(fontSize: 14),
-                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(

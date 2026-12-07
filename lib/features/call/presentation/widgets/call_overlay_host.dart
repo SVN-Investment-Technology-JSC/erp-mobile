@@ -11,9 +11,11 @@ import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
 import '../../domain/call_room.dart';
 import '../call_service.dart';
+import 'call_record_button.dart';
+import '../../../../core/lifecycle/polling_controller.dart';
 
-/// Lớp nổi của cuộc gọi, bọc quanh toàn bộ app (`MaterialApp.builder`): hộp **cuộc gọi đến** (Nhận / Từ chối / Xem trước
-/// rồi nhận) và **thanh nổi** khi cuộc gọi đang thu nhỏ. Cũng gắn [CallService] với phiên đăng nhập hiện tại.
+/// Lớp nổi của cuộc gọi, bọc quanh toàn bộ app (`MaterialApp.builder`): **màn cuộc gọi đến toàn màn hình** (Nghe / Từ chối /
+/// Xem trước rồi nghe) và **thanh nổi** khi cuộc gọi đang thu nhỏ. Cũng gắn [CallService] với phiên đăng nhập hiện tại.
 class CallOverlayHost extends StatefulWidget {
   const CallOverlayHost({super.key, required this.navigatorKey, required this.child});
 
@@ -88,67 +90,94 @@ class _IncomingCallCard extends StatelessWidget {
     final subtitle = call.isMeeting
         ? 'meeting.invite.subtitle'.tr(args: {'title': call.meetingTitle ?? ''})
         : (video ? 'Cuộc gọi video đến' : 'Cuộc gọi thoại đến');
+    final kindLabel = call.isMeeting ? 'Lời mời họp' : (video ? 'Cuộc gọi video đến' : 'Cuộc gọi thoại đến');
+    // Toàn màn hình như màn cuộc gọi đến của điện thoại (che hết app phía dưới, kể cả khi mở trên màn hình khoá).
     return Material(
-      color: Colors.black.withValues(alpha: 0.55),
-      child: SafeArea(
-        child: Center(
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 20),
-            padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
-            constraints: const BoxConstraints(maxWidth: 420),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0F172A),
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 30)],
-            ),
-            child: Semantics(
-              label: call.isMeeting ? '$caller mời bạn vào cuộc họp. $subtitle' : '$caller đang gọi. $subtitle',
-              liveRegion: true,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _PulsingAvatar(userId: call.initiatorId, name: caller),
-                  const SizedBox(height: 16),
-                  Text(
-                    caller,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    !call.isMeeting && others > 1 ? '$subtitle · nhóm $others người' : subtitle,
-                    style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 14),
-                  ),
-                  const SizedBox(height: 26),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _RoundAction(
-                        icon: Icons.call_end_rounded,
-                        label: 'Từ chối',
-                        color: const Color(0xFFEF4444),
-                        onTap: () => unawaited(controller.decline()),
-                      ),
-                      _RoundAction(
-                        icon: video ? Icons.videocam_rounded : Icons.call_rounded,
-                        label: 'Nhận',
-                        color: const Color(0xFF10B981),
-                        onTap: () => unawaited(controller.beginAccept()),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  TextButton.icon(
-                    onPressed: () => unawaited(controller.beginAccept(withPreview: true)),
-                    icon: const Icon(Icons.tune_rounded, size: 18, color: Color(0xFF93C5FD)),
-                    label: const Text(
-                      'Xem trước micro/camera rồi nhận',
-                      style: TextStyle(color: Color(0xFF93C5FD), fontWeight: FontWeight.w600),
+      color: const Color(0xFF0B1220),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF0F172A), Color(0xFF064E3B)],
+          ),
+        ),
+        child: SafeArea(
+          child: Semantics(
+            label: call.isMeeting ? '$caller mời bạn vào cuộc họp. $subtitle' : '$caller đang gọi. $subtitle',
+            liveRegion: true,
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(video ? Icons.videocam_rounded : Icons.call_rounded, color: const Color(0xFF6EE7B7), size: 18),
+                                const SizedBox(width: 6),
+                                Text(kindLabel, style: const TextStyle(color: Color(0xFFA7F3D0), fontSize: 15, fontWeight: FontWeight.w600)),
+                              ],
+                            ),
+                            const SizedBox(height: 36),
+                            _PulsingAvatar(userId: call.initiatorId, name: caller),
+                            const SizedBox(height: 24),
+                            Text(
+                              caller,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              !call.isMeeting && others > 1 ? '$subtitle · nhóm $others người' : subtitle,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 15),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 40),
+                        Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: [
+                                _RoundAction(
+                                  icon: Icons.call_end_rounded,
+                                  label: 'Từ chối',
+                                  color: const Color(0xFFEF4444),
+                                  onTap: () => unawaited(controller.decline()),
+                                ),
+                                _RoundAction(
+                                  icon: video ? Icons.videocam_rounded : Icons.call_rounded,
+                                  label: 'Nghe',
+                                  color: const Color(0xFF10B981),
+                                  onTap: () => unawaited(controller.beginAccept()),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 22),
+                            TextButton.icon(
+                              onPressed: () => unawaited(controller.beginAccept(withPreview: true)),
+                              icon: const Icon(Icons.tune_rounded, size: 18, color: Color(0xFF93C5FD)),
+                              label: const Text(
+                                'Xem trước micro/camera rồi nghe',
+                                style: TextStyle(color: Color(0xFF93C5FD), fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -181,8 +210,8 @@ class _PulsingAvatarState extends State<_PulsingAvatar> with SingleTickerProvide
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 120,
-      height: 120,
+      width: 170,
+      height: 170,
       child: AnimatedBuilder(
         animation: _pulse,
         builder: (context, child) {
@@ -191,8 +220,8 @@ class _PulsingAvatarState extends State<_PulsingAvatar> with SingleTickerProvide
             alignment: Alignment.center,
             children: [
               Container(
-                width: 84 + 36 * t,
-                height: 84 + 36 * t,
+                width: 112 + 58 * t,
+                height: 112 + 58 * t,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: const Color(0xFF10B981).withValues(alpha: 0.35 * (1 - t)),
@@ -202,7 +231,7 @@ class _PulsingAvatarState extends State<_PulsingAvatar> with SingleTickerProvide
             ],
           );
         },
-        child: UserAvatar(userId: widget.userId, name: widget.name, size: 84),
+        child: UserAvatar(userId: widget.userId, name: widget.name, size: 112),
       ),
     );
   }
@@ -230,12 +259,12 @@ class _RoundAction extends StatelessWidget {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onTap,
-              child: SizedBox(width: 64, height: 64, child: Icon(icon, color: Colors.white, size: 30)),
+              child: SizedBox(width: 76, height: 76, child: Icon(icon, color: Colors.white, size: 36)),
             ),
           ),
           const SizedBox(height: 8),
           ExcludeSemantics(
-            child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+            child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
           ),
         ],
       ),
@@ -254,19 +283,30 @@ class _MinimizedCallBar extends StatefulWidget {
 }
 
 class _MinimizedCallBarState extends State<_MinimizedCallBar> {
-  Timer? _tick;
+  late final PollingController _tick;
 
   @override
   void initState() {
     super.initState();
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
+    // Đồng hồ 1 giây: chỉ chạy khi đang nhìn thấy và app ở foreground (ở nền không đánh thức CPU).
+    _tick = PollingController(
+      name: 'call_minimized_bar_tick',
+      interval: const Duration(seconds: 1),
+      onTick: () {
+        if (mounted) setState(() {});
+      },
+    )..start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    syncPollingVisibility(_tick, context);
   }
 
   @override
   void dispose() {
-    _tick?.cancel();
+    _tick.dispose();
     super.dispose();
   }
 
@@ -315,6 +355,7 @@ class _MinimizedCallBarState extends State<_MinimizedCallBar> {
                     ],
                   ),
                 ),
+                const CallRecordingBadge(),
                 Semantics(
                   button: true,
                   label: c.micOn ? 'Tắt micro' : 'Bật micro',

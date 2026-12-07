@@ -46,6 +46,13 @@ class RealtimeService with WidgetsBindingObserver {
 
   bool get isConnected => _socket?.connected ?? false;
 
+  /// Trạng thái nối của socket (đổi khi nối/mất/đóng) — để polling dự phòng giãn chu kỳ khi realtime đang tốt.
+  final ValueNotifier<bool> connection = ValueNotifier<bool>(false);
+
+  void _setConnection(bool value) {
+    if (connection.value != value) connection.value = value;
+  }
+
   /// Số nơi đang cần giữ socket khi app ở nền (cuộc gọi đang diễn ra: máy chủ coi socket đóng là rời cuộc gọi).
   int _backgroundHolds = 0;
 
@@ -180,6 +187,7 @@ class RealtimeService with WidgetsBindingObserver {
     );
     socket.onConnect((_) {
       debugPrint('[Realtime] connected');
+      _setConnection(true);
       final again = _hasConnected;
       _hasConnected = true;
       if (again) {
@@ -196,7 +204,10 @@ class RealtimeService with WidgetsBindingObserver {
       }
     });
     socket.onConnectError((e) => debugPrint('[Realtime] connect_error: $e'));
-    socket.onDisconnect((reason) => debugPrint('[Realtime] disconnected: $reason'));
+    socket.onDisconnect((reason) {
+      debugPrint('[Realtime] disconnected: $reason');
+      _setConnection(false);
+    });
     socket.on('session.revoked', (_) => debugPrint('[Realtime] session revoked'));
     for (final event in _handlers.keys) {
       _bindEvent(event, socket);
@@ -236,6 +247,7 @@ class RealtimeService with WidgetsBindingObserver {
     final socket = _socket;
     _socket = null;
     _hasConnected = false;
+    _setConnection(false);
     if (socket == null) return;
     try {
       socket.dispose();

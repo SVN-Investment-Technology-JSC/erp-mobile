@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_links_api.dart';
 import '../../../domain/procedure_steps_model.dart';
+import '../../../../../core/lifecycle/polling_controller.dart';
 
 /// Các bước hồ sơ quy trình gắn với một công việc (web `ProcedureStepsPanel` + `useProcedureSteps`).
 /// Không gắn hồ sơ thì không hiện gì; không đọc được module Quy trình thì báo tạm thời kèm nút thử lại.
@@ -22,12 +23,12 @@ class WorkspaceProcedureStepsPanel extends StatefulWidget {
 
 const _pollInterval = Duration(seconds: 20);
 
-class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPanel> with WidgetsBindingObserver {
+class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPanel> {
   final WorkspaceLinksApi _api = WorkspaceLinksApi();
   WorkItemProcedureSteps? _data;
   bool _loading = false;
   int _seq = 0;
-  Timer? _timer;
+  late final PollingController _poll;
   bool _flow = true;
   bool _skippedOpen = false;
   bool _eventsOpen = false;
@@ -36,13 +37,21 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _load();
-    _timer = Timer.periodic(_pollInterval, (_) {
-      if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
-      if (_data?.status != 'running' || _loading) return;
-      _load();
-    });
+    _poll = PollingController(
+      name: 'workspace_procedure_steps',
+      interval: _pollInterval,
+      onTick: () {
+        if (_data?.status != 'running' || _loading) return null;
+        return _load();
+      },
+    )..start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    syncPollingVisibility(_poll, context);
   }
 
   @override
@@ -59,8 +68,7 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
 
   @override
   void dispose() {
-    _timer?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
+    _poll.dispose();
     super.dispose();
   }
 
@@ -378,7 +386,7 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(_assignee(step), style: _muted, maxLines: 2, overflow: TextOverflow.ellipsis),
+        Text(_assignee(step), style: _muted),
         if (sla != null)
           Text(sla,
               style: _muted.copyWith(

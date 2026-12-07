@@ -141,7 +141,6 @@ class _WorkspaceReportPerformanceSectionState extends State<WorkspaceReportPerfo
                         child: Text(
                           name,
                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ),

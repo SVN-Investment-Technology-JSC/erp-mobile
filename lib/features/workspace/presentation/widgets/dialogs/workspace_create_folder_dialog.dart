@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/i18n/app_i18n.dart';
+import '../../../domain/models/document_explorer_models.dart';
+import '../sheets/workspace_folder_picker_sheet.dart';
 import '../../../data/datasources/workspace_remote_datasource.dart';
 import '../searchable_dropdown_field.dart';
 import '../../../data/models/workspace_models.dart';
@@ -10,7 +13,9 @@ Future<bool> showCreateWorkspaceFolderDialog(
   List<WorkspaceFolderItem> existingFolders = const [],
   List<ProjectItem> projects = const [],
   String? defaultParentId,
+  String? defaultParentLabel,
   String? defaultProjectId,
+  Future<List<DocFolderHit>> Function(String text)? folderSearch,
 }) async {
   final result = await showDialog<bool>(
     context: context,
@@ -19,7 +24,9 @@ Future<bool> showCreateWorkspaceFolderDialog(
       existingFolders: existingFolders,
       projects: projects,
       defaultParentId: defaultParentId,
+      defaultParentLabel: defaultParentLabel,
       defaultProjectId: defaultProjectId,
+      folderSearch: folderSearch,
     ),
   );
   return result ?? false;
@@ -30,14 +37,18 @@ class _CreateWorkspaceFolderDialog extends StatefulWidget {
   final List<WorkspaceFolderItem> existingFolders;
   final List<ProjectItem> projects;
   final String? defaultParentId;
+  final String? defaultParentLabel;
   final String? defaultProjectId;
+  final Future<List<DocFolderHit>> Function(String text)? folderSearch;
 
   const _CreateWorkspaceFolderDialog({
     required this.remote,
     required this.existingFolders,
     required this.projects,
     this.defaultParentId,
+    this.defaultParentLabel,
     this.defaultProjectId,
+    this.folderSearch,
   });
 
   @override
@@ -48,6 +59,7 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
   final TextEditingController _nameController = TextEditingController();
   String? _selectedParentId;
   String? _selectedProjectId;
+  String? _parentLabel;
   bool _isSubmitting = false;
 
   @override
@@ -55,6 +67,30 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
     super.initState();
     _selectedParentId = widget.defaultParentId;
     _selectedProjectId = widget.defaultProjectId;
+    _parentLabel = widget.defaultParentLabel;
+  }
+
+  /// Chọn thư mục cha bằng tìm kiếm ở máy chủ (không nạp cả cây).
+  Future<void> _pickParent() async {
+    final search = widget.folderSearch;
+    if (search == null) return;
+    final pick = await showWorkspaceFolderPickerSheet(
+      context,
+      search: search,
+      title: 'workspace.docs.parent_folder'.tr(),
+      rootLabel: 'workspace.docs.folder_root'.tr(),
+    );
+    if (pick == null || !mounted) return;
+    setState(() {
+      if (pick.isRoot) {
+        _selectedParentId = null;
+        _parentLabel = null;
+      } else {
+        _selectedParentId = pick.id;
+        _parentLabel = pick.path;
+        if ((pick.projectId ?? '').isNotEmpty) _selectedProjectId = pick.projectId;
+      }
+    });
   }
 
   @override
@@ -172,6 +208,39 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
                   ),
                 ),
               ),
+              if (widget.folderSearch != null) ...[
+                const SizedBox(height: 14),
+                Text(
+                  'workspace.docs.parent_folder'.tr(),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                ),
+                const SizedBox(height: 6),
+                InkWell(
+                  key: const ValueKey('create-folder-parent'),
+                  onTap: _isSubmitting ? null : _pickParent,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                    ),
+                    child: Row(children: [
+                      const Icon(Icons.folder_outlined, size: 16, color: Color(0xFF64748B)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _parentLabel ?? 'workspace.docs.folder_root'.tr(),
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ),
+                      const Icon(Icons.search, size: 16, color: Color(0xFF64748B)),
+                    ]),
+                  ),
+                ),
+              ],
               const SizedBox(height: 14),
               const Text(
                 'Dự án (tuỳ chọn)',

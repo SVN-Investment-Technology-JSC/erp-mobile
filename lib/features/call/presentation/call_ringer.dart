@@ -8,10 +8,13 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
+import 'call_ring_native.dart';
+
 /// Chuông + rung khi có cuộc gọi đến lúc app đang mở.
 ///
-/// - Android: phát nhạc chuông mặc định của máy (`content://settings/system/ringtone`, âm thanh hệ thống, không thêm tài
-///   nguyên nào vào app); không phát được thì dùng tiếng chuông tự sinh.
+/// - Android: plugin nội bộ `ep_call_ring` ([CallRingNative]) phát nhạc chuông của máy trên LUỒNG CHUÔNG (theo âm lượng
+///   chuông, im lặng thì không kêu) và rung thật lặp lại như điện thoại. Plugin lỗi thì dùng đường cũ: phát nhạc chuông bằng
+///   `video_player` (luồng media) hoặc tiếng chuông tự sinh, rung bằng phản hồi xúc giác.
 /// - iOS (không cho app đọc nhạc chuông hệ thống): tiếng chuông tự sinh bằng mã ([buildCallRingtoneWav]) ghi ra thư mục
 ///   tạm — không có tệp âm thanh nào nằm trong app.
 /// - Rung: rung ngắn lặp lại mỗi ~1,2 giây bằng phản hồi xúc giác của hệ thống.
@@ -20,8 +23,12 @@ import 'package:video_player/video_player.dart';
 class CallRinger {
   VideoPlayerController? _player;
   Timer? _vibrateTimer;
+  Timer? _safetyTimer;
   bool _active = false;
   int _generation = 0;
+
+  /// Chốt an toàn: chuông + rung không bao giờ kêu quá mức này dù ai đó quên gọi [stop].
+  static const Duration maxRing = Duration(seconds: 95);
 
   bool get isActive => _active;
 
@@ -29,6 +36,14 @@ class CallRinger {
     if (_active) return;
     _active = true;
     final generation = ++_generation;
+    _safetyTimer?.cancel();
+    _safetyTimer = Timer(maxRing, () => unawaited(stop()));
+    if (CallRingNative.supported && await CallRingNative.startRinging()) {
+      // Đã bị dừng trong lúc chờ: stop() đã gọi tắt chuông native, gọi lại cho chắc.
+      if (!_active || generation != _generation) await CallRingNative.stopRinging();
+      return;
+    }
+    if (!_active || generation != _generation) return;
     _vibrateTimer?.cancel();
     unawaited(HapticFeedback.vibrate());
     _vibrateTimer = Timer.periodic(const Duration(milliseconds: 1200), (_) => unawaited(HapticFeedback.vibrate()));
@@ -61,8 +76,11 @@ class CallRinger {
   Future<void> stop() async {
     _active = false;
     _generation++;
+    _safetyTimer?.cancel();
+    _safetyTimer = null;
     _vibrateTimer?.cancel();
     _vibrateTimer = null;
+    unawaited(CallRingNative.stopRinging());
     final player = _player;
     _player = null;
     if (player != null) {
@@ -159,6 +177,7 @@ Uint8List buildCallRingtoneWav({int sampleRate = 16000}) {
 /// ([buildCallRingbackWav]) ghi ra thư mục tạm, phát bằng `video_player` như [CallRinger]; không có tệp âm thanh nào nằm trong app.
 class CallRingback {
   VideoPlayerController? _player;
+  Timer? _safetyTimer;
   bool _active = false;
   int _generation = 0;
 
@@ -168,6 +187,8 @@ class CallRingback {
     if (_active) return;
     _active = true;
     final generation = ++_generation;
+    _safetyTimer?.cancel();
+    _safetyTimer = Timer(CallRinger.maxRing, () => unawaited(stop()));
     VideoPlayerController? player;
     try {
       final file = await _generatedRingback();
@@ -197,6 +218,8 @@ class CallRingback {
   Future<void> stop() async {
     _active = false;
     _generation++;
+    _safetyTimer?.cancel();
+    _safetyTimer = null;
     final player = _player;
     _player = null;
     if (player != null) {

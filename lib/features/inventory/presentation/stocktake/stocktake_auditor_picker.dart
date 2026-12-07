@@ -105,7 +105,6 @@ class _StocktakeAuditorPickerState extends State<StocktakeAuditorPicker> {
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 150),
                     child: Text(name,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 12.5, color: Color(0xFF1E40AF))),
                   ),
                   if (cand?.hasWarehouseAccess == true) ...[

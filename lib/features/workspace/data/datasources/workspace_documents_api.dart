@@ -78,6 +78,10 @@ class LinkedDoc {
   /// Thư mục khác mà tài liệu cũng hiện ở đó, không nhân bản tệp (web `DocumentFolderRef`).
   final List<LinkedDocFolderRef> folderRefs;
 
+  /// Đường dẫn đọc được tới thư mục gốc ("Kho / Thư mục" hoặc "MÃ · Tên dự án / ..."), máy chủ mới trả sẵn
+  /// để khỏi tải cả cây thư mục. Vắng ở máy chủ cũ.
+  final String? folderPath;
+
   const LinkedDoc({
     required this.id,
     required this.name,
@@ -96,6 +100,7 @@ class LinkedDoc {
     this.links = const [],
     this.projectId,
     this.folderRefs = const [],
+    this.folderPath,
   });
 
   factory LinkedDoc.fromJson(Map<String, dynamic> json) {
@@ -134,8 +139,13 @@ class LinkedDoc {
       versions: versions,
       projectId: (json['projectId']?.toString() ?? '').isEmpty ? null : json['projectId'].toString(),
       folderRefs: maps(json['folderRefs'])
-          .map((e) => LinkedDocFolderRef(id: e['id']?.toString() ?? '', folderId: e['folderId']?.toString() ?? ''))
+          .map((e) => LinkedDocFolderRef(
+                id: e['id']?.toString() ?? '',
+                folderId: e['folderId']?.toString() ?? '',
+                path: (e['path']?.toString() ?? '').isEmpty ? null : e['path'].toString(),
+              ))
           .toList(),
+      folderPath: (json['folderPath']?.toString() ?? '').isEmpty ? null : json['folderPath'].toString(),
       links: maps(json['links'])
           .map((e) => LinkedDocLink(
                 id: e['id']?.toString() ?? '',
@@ -155,7 +165,10 @@ class LinkedDoc {
 class LinkedDocFolderRef {
   final String id;
   final String folderId;
-  const LinkedDocFolderRef({required this.id, required this.folderId});
+
+  /// Đường dẫn đọc được của thư mục tham chiếu (chỉ có khi người xem thấy thư mục đó).
+  final String? path;
+  const LinkedDocFolderRef({required this.id, required this.folderId, this.path});
 }
 
 /// Thư mục tài liệu (web `DocumentFolder`).

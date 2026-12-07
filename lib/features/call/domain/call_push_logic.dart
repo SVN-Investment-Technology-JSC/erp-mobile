@@ -341,10 +341,15 @@ enum CallNotificationAction {
 
   /// Bấm thân thông báo (hoặc màn toàn màn hình tự mở): mở màn nhận cuộc gọi, xem trước.
   open,
+
+  /// Thông báo cuộc gọi kiểu điện thoại (Android, `ep_call_ring`): bấm thân thông báo hoặc màn toàn màn hình khi máy khoá
+  /// → hiện màn cuộc gọi đến (đang đổ chuông, Nghe/Từ chối) trong app, KHÔNG tự nhận và không tắt chuông.
+  show,
 }
 
 const String kCallActionAccept = 'ep_call_accept';
 const String kCallActionDecline = 'ep_call_decline';
+const String kCallActionShow = 'ep_call_show';
 
 /// Id nút của thông báo → hành động; rỗng/lạ = bấm thân thông báo.
 CallNotificationAction callActionFromId(String? actionId) {
@@ -353,6 +358,8 @@ CallNotificationAction callActionFromId(String? actionId) {
       return CallNotificationAction.accept;
     case kCallActionDecline:
       return CallNotificationAction.decline;
+    case kCallActionShow:
+      return CallNotificationAction.show;
   }
   return CallNotificationAction.open;
 }

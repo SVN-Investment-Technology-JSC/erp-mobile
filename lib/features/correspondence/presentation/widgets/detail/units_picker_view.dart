@@ -223,8 +223,6 @@ class UnitsPickerView extends StatelessWidget {
                         fontWeight: selectedMember != null ? FontWeight.w600 : FontWeight.w400,
                         color: selectedMember != null ? const Color(0xFF0F172A) : const Color(0xFF64748B),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   if (selectedMember != null) ...[

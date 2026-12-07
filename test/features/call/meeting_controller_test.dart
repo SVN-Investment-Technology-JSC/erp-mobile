@@ -5,6 +5,7 @@ import 'package:power_quality_analysis/features/call/domain/call_api.dart';
 import 'package:power_quality_analysis/features/call/domain/call_controller.dart';
 import 'package:power_quality_analysis/features/call/domain/call_launch_inbox.dart';
 import 'package:power_quality_analysis/features/call/domain/call_models.dart';
+import 'package:power_quality_analysis/features/call/domain/call_audio_logic.dart';
 import 'package:power_quality_analysis/features/call/domain/call_room.dart';
 
 const me = 'u-me';
@@ -98,6 +99,12 @@ class _Room implements CallRoom {
   Future<void> switchCamera({required bool frontCamera}) async {}
   @override
   Future<void> setSpeaker(bool on) async {}
+
+  @override
+  Future<void> routeAudio(CallAudioRoute route) async {}
+
+  @override
+  Future<void> setOutputMuted(bool muted) async {}
   @override
   Future<void> sendChat(CallChatMessage message) async {}
   @override

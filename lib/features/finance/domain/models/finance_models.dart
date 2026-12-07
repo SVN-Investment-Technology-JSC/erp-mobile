@@ -414,6 +414,31 @@ class FinanceCatalogs {
 
 /* ------------------------------ Cài đặt & duyệt ------------------------------ */
 
+/// Mặc định điền sẵn ở form SỬA phiếu sinh từ quy trình (id danh mục của tenant; null = không điền).
+class FinanceProcedureVoucherDefaults {
+  final String? expenseReasonId;
+  final String? incomeReasonId;
+  final String? expenseAccountId;
+  final String? incomeAccountId;
+
+  const FinanceProcedureVoucherDefaults({this.expenseReasonId, this.incomeReasonId, this.expenseAccountId, this.incomeAccountId});
+
+  factory FinanceProcedureVoucherDefaults.fromJson(Object? raw) {
+    if (raw is! Map) return const FinanceProcedureVoucherDefaults();
+    String? id(String key) {
+      final v = fStrOrNull(raw[key]);
+      return v == null || v.isEmpty ? null : v;
+    }
+
+    return FinanceProcedureVoucherDefaults(
+      expenseReasonId: id('expenseReasonId'),
+      incomeReasonId: id('incomeReasonId'),
+      expenseAccountId: id('expenseAccountId'),
+      incomeAccountId: id('incomeAccountId'),
+    );
+  }
+}
+
 class FinanceSettings {
   /// Không ghi sổ/đảo phiếu có ngày hạch toán trước hoặc bằng ngày này (`YYYY-MM-DD`).
   final String? booksLockedUntil;
@@ -422,12 +447,21 @@ class FinanceSettings {
   /// Bắt buộc hạch toán dự án cho phiếu thu/chi.
   final bool requireAllocation;
 
-  const FinanceSettings({this.booksLockedUntil, this.allowSelfApproval = false, this.requireAllocation = false});
+  /// Server cũ chưa có (404/thiếu trường) thì để trống: không điền gì.
+  final FinanceProcedureVoucherDefaults procedureVoucherDefaults;
+
+  const FinanceSettings({
+    this.booksLockedUntil,
+    this.allowSelfApproval = false,
+    this.requireAllocation = false,
+    this.procedureVoucherDefaults = const FinanceProcedureVoucherDefaults(),
+  });
 
   factory FinanceSettings.fromJson(Map<String, dynamic> j) => FinanceSettings(
         booksLockedUntil: fStrOrNull(j['booksLockedUntil']),
         allowSelfApproval: fBool(j['allowSelfApproval']),
         requireAllocation: fBool(j['requireAllocation']),
+        procedureVoucherDefaults: FinanceProcedureVoucherDefaults.fromJson(j['procedureVoucherDefaults']),
       );
 }
 

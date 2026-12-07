@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'call_audio_logic.dart';
 import 'call_models.dart';
 
 /// Lớp bọc phòng phương tiện (LiveKit) — bản Dart của `call-room.ts` (web). Bộ điều khiển và thử nghiệm chỉ biết
@@ -79,7 +80,14 @@ class CallRoomHandlers {
 
 /// Lựa chọn khi vào phòng.
 class CallJoinMedia {
-  const CallJoinMedia({required this.micOn, required this.cameraOn, this.frontCamera = true, this.speakerOn = false});
+  const CallJoinMedia({
+    required this.micOn,
+    required this.cameraOn,
+    this.frontCamera = true,
+    this.speakerOn = false,
+    this.outputMuted = false,
+    this.audioPick,
+  });
 
   final bool micOn;
   final bool cameraOn;
@@ -87,6 +95,12 @@ class CallJoinMedia {
 
   /// Loa ngoài (true) hay loa trong/tai nghe (false).
   final bool speakerOn;
+
+  /// Tắt loa từ lúc vào (đã chọn "Tắt loa" ở màn xem trước).
+  final bool outputMuted;
+
+  /// Đường âm thanh đã chọn tay ở màn xem trước (`null` = mặc định).
+  final CallAudioRoute? audioPick;
 }
 
 abstract class CallRoom {
@@ -100,6 +114,12 @@ abstract class CallRoom {
 
   /// Loa ngoài / loa trong (tai nghe vẫn được ưu tiên khi đang cắm).
   Future<void> setSpeaker(bool on);
+
+  /// Chọn thiết bị phát cụ thể (loa trong, loa ngoài, tai nghe có dây, Bluetooth). Cố gắng hết sức: máy không có thiết bị đó thì bỏ qua.
+  Future<void> routeAudio(CallAudioRoute route);
+
+  /// Tắt/bật tiếng phát của mọi người khác (nút "Tắt loa"). Áp cả cho người vào phòng/bật mic về sau.
+  Future<void> setOutputMuted(bool muted);
   Future<void> sendChat(CallChatMessage message);
 
   /// Gửi tệp tới mọi người trong phòng qua byte stream topic `ep.call.file`, thuộc tính `mid` = [messageId].

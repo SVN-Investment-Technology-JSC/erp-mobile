@@ -1,10 +1,16 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../providers/home_hero_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../auth/data/models/platform_models.dart';
 import '../../../hrm/data/models/hrm_models.dart';
 import '../../../hrm/data/services/hrm_service.dart';
+import '../../../hrm/requests/data/approval_hidden_store.dart';
+import '../../../hrm/requests/data/hrm_approval_progress_service.dart';
+import '../../../hrm/requests/domain/approval_need_action.dart';
+import '../../../hrm/requests/domain/approval_progress_logic.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/data/services/platform_service.dart';
 import '../../../../core/services/module_business_service.dart';
@@ -70,7 +76,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   OrganizationSnapshot? _orgSnapshot;
   bool _isLoadingData = false;
   HomeModuleStats? _moduleStats;
-  List<HrmRequestItem> _pendingHrmRequests = [];
+  List<HrmRequestItem> _pendingHrmRequestsRaw = [];
+  Map<String, DirectApprovalSummary> _directApprovals = const {};
+
+  /// Thẻ "Đơn từ": chỉ đơn thật sự cần tôi hành động (bỏ đơn tôi đã duyệt phần mình / vừa duyệt).
+  List<HrmRequestItem> get _pendingHrmRequests {
+    final c = HrmCapabilities.instance;
+    return requestsNeedingMyAction(
+      _pendingHrmRequestsRaw,
+      direct: _directApprovals,
+      hiddenKeys: ApprovalHiddenStore.instance.keys,
+      caps: (
+        userId: c.userId,
+        approveAll: c.can('hrm.request.approve.all'),
+        approve: c.can('hrm.request.approve'),
+        loaded: c.loaded,
+      ),
+    );
+  }
+
+  void _onApprovalHiddenChanged() {
+    if (mounted) setState(() {});
+  }
+
   final ModuleBusinessService _businessService = ModuleBusinessService();
   final HrmService _hrmService = HrmService();
   DateTime? _lastDataLoadTime;
@@ -83,6 +111,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    ApprovalHiddenStore.instance.addListener(_onApprovalHiddenChanged);
     _hydrateCachedCoreData();
     _loadAllPlatformData();
   }
@@ -119,6 +148,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    ApprovalHiddenStore.instance.removeListener(_onApprovalHiddenChanged);
     WidgetsBinding.instance.removeObserver(this);
     _attentionScrollController.dispose();
     _requestsScrollController.dispose();
@@ -194,6 +224,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _loadAllPlatformData({bool silent = false}) async {
+    // Tuỳ chỉnh khối chào của người dùng (không chặn việc tải Trang chủ; lỗi thì giữ giao diện cũ).
+    unawaited(HomeHeroController.instance.load());
     if (!silent && _modules.isEmpty) {
       setState(() => _isLoadingData = true);
     }
@@ -232,10 +264,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final isDesktop = MediaQuery.sizeOf(context).width >= 900;
 
     if (_hasModule('hrm')) {
-      HrmCapabilities.instance.load(force: true).catchError((_) {});
-      _hrmService.getRequests(status: 'pending').catchError((_) => <HrmRequestItem>[]).then((reqs) {
+      final capsFuture = HrmCapabilities.instance.load(force: true).catchError((_) {});
+      Future.wait<Object?>([
+        _hrmService.getRequests(status: 'pending').catchError((_) => <HrmRequestItem>[]),
+        HrmApprovalProgressService.instance.fetchDirectApprovals(),
+        capsFuture,
+      ]).then((res) {
         if (!mounted) return;
-        setState(() => _pendingHrmRequests = reqs);
+        setState(() {
+          _pendingHrmRequestsRaw = res[0] as List<HrmRequestItem>;
+          _directApprovals = res[1] as Map<String, DirectApprovalSummary>;
+        });
       });
     }
 
@@ -731,8 +770,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         Text(
                           userName,
                           style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.bold),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
                         Text(

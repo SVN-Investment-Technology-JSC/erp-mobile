@@ -419,7 +419,7 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
         foregroundColor: Colors.white,
         elevation: 0,
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_u.fullName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
+          Text(_u.fullName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           Text(_u.email, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)), overflow: TextOverflow.ellipsis),
         ]),
         bottom: _isAdmin

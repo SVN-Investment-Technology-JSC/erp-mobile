@@ -22,8 +22,15 @@ import io.flutter.plugin.common.MethodChannel
  * Kênh `ep_call/native`: quyền thông báo toàn màn hình (Android 14+) và tối ưu pin, để hướng dẫn người dùng bật.
  */
 class MainActivity : FlutterActivity() {
+    companion object {
+        /** Id thông báo cuộc gọi đến (trùng `CallNotifications.incomingId` và plugin `ep_call_ring`). */
+        private const val INCOMING_CALL_NOTIFICATION_ID = 73010
+    }
+
     private var lockScreenOpened = false
     private var dismissKeyguardPending = false
+    /** Ghi âm cuộc gọi (kênh `ep_call/recording`, xem `CallRecording.kt`). */
+    private var callRecording: CallRecording? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         applyCallLockScreen(intent)
@@ -48,6 +55,17 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (callRecording?.onActivityResult(requestCode, resultCode, data) == true) return
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        callRecording?.dispose()
+        callRecording = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun onStop() {
         releaseLockScreen()
         super.onStop()
@@ -70,8 +88,16 @@ class MainActivity : FlutterActivity() {
                 WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
             )
         }
-        // Bấm "Nhận": đòi mở khoá (vân tay/mã) để vào cuộc gọi; không mở khoá được thì màn hình khoá vẫn giữ.
-        if (intent?.getStringExtra("actionId") == "ep_call_accept") dismissKeyguardPending = true
+        // Bấm "Nhận": đòi mở khoá (vân tay/mã) để vào cuộc gọi; không mở khoá được thì màn hình khoá vẫn giữ. Tắt chuông ngay
+        // (không chờ Flutter khởi động). Thân thông báo / màn toàn màn hình (`ep_call_show`) thì để chuông kêu tiếp tới khi
+        // màn cuộc gọi đến trong app hiện ra.
+        if (intent?.getStringExtra("actionId") == "ep_call_accept") {
+            dismissKeyguardPending = true
+            try {
+                (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(INCOMING_CALL_NOTIFICATION_ID)
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun releaseLockScreen() {
@@ -102,8 +128,33 @@ class MainActivity : FlutterActivity() {
     private fun appDetailsIntent() =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
 
+    /**
+     * Trang quyền riêng của hãng (Xiaomi: "Hiển thị trên màn hình khoá", "Hiển thị cửa sổ bật lên khi chạy nền", "Tự khởi
+     * động"; Oppo/Realme/OnePlus, Vivo, Huawei/Honor: quản lý tự khởi động). Không mở được thì về trang thông tin app.
+     */
+    private fun oemCallSettingsIntent(): Intent? {
+        val maker = (Build.MANUFACTURER ?: "").lowercase()
+        return when {
+            maker in setOf("xiaomi", "redmi", "poco") ->
+                Intent("miui.intent.action.APP_PERM_EDITOR")
+                    .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
+                    .putExtra("extra_pkgname", packageName)
+            maker in setOf("oppo", "realme", "oneplus") ->
+                Intent().setClassName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity")
+            maker in setOf("vivo", "iqoo") ->
+                Intent().setClassName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity")
+            maker == "samsung" ->
+                Intent().setClassName("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity")
+            maker in setOf("huawei", "honor") ->
+                Intent().setClassName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity")
+            else -> null
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        callRecording?.dispose()
+        callRecording = CallRecording(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ep_call/native").setMethodCallHandler { call, result ->
             when (call.method) {
                 "setKeepScreenOn" -> {
@@ -146,6 +197,14 @@ class MainActivity : FlutterActivity() {
                         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
                         appDetailsIntent(),
                     )
+                    result.success(null)
+                }
+                "openOemCallSettings" -> {
+                    openSettings(oemCallSettingsIntent() ?: appDetailsIntent(), appDetailsIntent())
+                    result.success(null)
+                }
+                "openAppDetails" -> {
+                    openSettings(appDetailsIntent(), appDetailsIntent())
                     result.success(null)
                 }
                 "releaseLockScreen" -> {

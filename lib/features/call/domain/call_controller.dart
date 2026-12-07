@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import 'call_api.dart';
+import 'call_audio_logic.dart';
 import 'call_files.dart';
 import 'call_ringing_logic.dart';
 import 'call_models.dart';
@@ -92,21 +93,60 @@ class CallChatFileState {
 
 /// Lựa chọn thiết bị (nhớ cho lần sau).
 class CallPrefs {
-  const CallPrefs({this.micOn = true, this.cameraOn = true, this.frontCamera = true, this.speakerOn = true});
+  const CallPrefs({
+    this.micOn = true,
+    this.cameraOn = true,
+    this.frontCamera = true,
+    this.speakerOn = true,
+    this.outputMuted = false,
+    this.audioPick,
+  });
 
   final bool micOn;
   final bool cameraOn;
   final bool frontCamera;
+
+  /// Loa ngoài (true) hay loa trong (false) khi chưa có tai nghe.
   final bool speakerOn;
 
-  CallPrefs copyWith({bool? micOn, bool? cameraOn, bool? frontCamera, bool? speakerOn}) => CallPrefs(
+  /// Tắt loa: không phát tiếng người khác (chọn "Tắt loa" trong menu Loa); chọn lại loa thì bật tiếng.
+  final bool outputMuted;
+
+  /// Đường âm thanh người dùng chọn tay trong menu Loa (`null` = theo mặc định: tai nghe ưu tiên, rồi loa mặc định của cuộc gọi).
+  final CallAudioRoute? audioPick;
+
+  CallPrefs copyWith({
+    bool? micOn,
+    bool? cameraOn,
+    bool? frontCamera,
+    bool? speakerOn,
+    bool? outputMuted,
+    CallAudioRoute? audioPick,
+    bool clearAudioPick = false,
+  }) =>
+      CallPrefs(
         micOn: micOn ?? this.micOn,
         cameraOn: cameraOn ?? this.cameraOn,
         frontCamera: frontCamera ?? this.frontCamera,
         speakerOn: speakerOn ?? this.speakerOn,
+        outputMuted: outputMuted ?? this.outputMuted,
+        audioPick: clearAudioPick ? null : (audioPick ?? this.audioPick),
       );
 
-  CallJoinMedia toJoin() => CallJoinMedia(micOn: micOn, cameraOn: cameraOn, frontCamera: frontCamera, speakerOn: speakerOn);
+  /// Đổi theo một mục của menu Loa ([applyCallAudioRoute]).
+  CallPrefs withAudioRoute(CallAudioRoute route) {
+    final choice = applyCallAudioRoute(route, speakerOn: speakerOn, pick: audioPick);
+    return copyWith(speakerOn: choice.speakerOn, outputMuted: choice.muted, audioPick: choice.pick, clearAudioPick: choice.pick == null);
+  }
+
+  CallJoinMedia toJoin() => CallJoinMedia(
+        micOn: micOn,
+        cameraOn: cameraOn,
+        frontCamera: frontCamera,
+        speakerOn: speakerOn,
+        outputMuted: outputMuted,
+        audioPick: audioPick,
+      );
 }
 
 /// Tệp người dùng chọn để gửi (đọc nội dung khi cần, sau khi đã kiểm tên/dung lượng).
@@ -298,13 +338,13 @@ class CallController extends ChangeNotifier {
   /* ------------------------------------------------------------ bắt đầu và nhận */
 
   /// Bấm nút gọi: mở màn xem trước (chưa gọi ai).
-  void beginStart(String conversationId, CallMedia media, String title) {
+  void beginStart(String conversationId, CallMedia media, String title, {bool group = false}) {
     if (!_enabled) return _fail('Tính năng gọi chưa được bật cho công ty của bạn.');
     if (busy) return _fail('Bạn đang trong một cuộc gọi khác.');
     _openPreview(
       CallPreviewIntent.start(conversationId: conversationId, media: media, title: title),
-      // Gọi thoại không tự bật camera; loa ngoài mặc định cho gọi video, loa trong cho gọi thoại.
-      _prefs.copyWith(cameraOn: media == CallMedia.video, speakerOn: media == CallMedia.video),
+      // Gọi thoại không tự bật camera; loa ngoài mặc định cho gọi video và gọi nhóm, loa trong cho gọi thoại 1-1.
+      _prefs.copyWith(cameraOn: media == CallMedia.video, speakerOn: callDefaultSpeakerOn(media: media, group: group)),
     );
   }
 
@@ -344,11 +384,14 @@ class CallController extends ChangeNotifier {
     _markResolved(incoming.call.callId);
     final video = incoming.call.media == CallMedia.video;
     if (withPreview) {
-      _openPreview(CallPreviewIntent.accept(incoming.call), _prefs.copyWith(cameraOn: video && _prefs.cameraOn, speakerOn: video));
+      _openPreview(
+        CallPreviewIntent.accept(incoming.call),
+        _prefs.copyWith(cameraOn: video && _prefs.cameraOn, speakerOn: _defaultSpeakerFor(incoming.call)),
+      );
       return;
     }
     await confirmPreview(
-      _prefs.copyWith(cameraOn: video && _prefs.cameraOn, speakerOn: video),
+      _prefs.copyWith(cameraOn: video && _prefs.cameraOn, speakerOn: _defaultSpeakerFor(incoming.call)),
       forced: CallPreviewIntent.accept(incoming.call),
     );
   }
@@ -388,7 +431,7 @@ class CallController extends ChangeNotifier {
       return;
     }
     final video = call.media == CallMedia.video;
-    final prefs = _prefs.copyWith(cameraOn: video && _prefs.cameraOn, speakerOn: video);
+    final prefs = _prefs.copyWith(cameraOn: video && _prefs.cameraOn, speakerOn: _defaultSpeakerFor(call));
     if (withPreview) {
       _openPreview(CallPreviewIntent.accept(call), prefs);
       return;
@@ -768,6 +811,7 @@ class CallController extends ChangeNotifier {
     } catch (error) {
       _fail(describeCallMediaProblem(error, 'mic'));
     }
+    _keepSpeaker(room);
     _syncRoom();
   }
 
@@ -780,6 +824,7 @@ class CallController extends ChangeNotifier {
     } catch (error) {
       _fail(describeCallMediaProblem(error, 'camera'));
     }
+    _keepSpeaker(room);
     _syncRoom();
   }
 
@@ -794,7 +839,32 @@ class CallController extends ChangeNotifier {
     } catch (error) {
       _fail(describeCallMediaProblem(error, 'camera'));
     }
+    _keepSpeaker(room);
     _syncRoom();
+  }
+
+  /// Loa mặc định khi nhận cuộc gọi: video / nhóm → loa ngoài, thoại 1-1 → loa trong.
+  bool _defaultSpeakerFor(CallState call) => callDefaultSpeakerOn(media: call.media, group: callIsGroup(call));
+
+  /// Bật/tắt mic, camera có thể làm hệ thống đổi lại đường âm thanh: áp lại lựa chọn loa đang có.
+  void _keepSpeaker(CallRoom room) {
+    unawaited(_applyAudio(room));
+  }
+
+  /// Áp lựa chọn loa của người dùng (loa ngoài/trong, đường chọn tay, tắt loa) lên phòng; lỗi từng bước bị nuốt.
+  Future<void> _applyAudio(CallRoom room) async {
+    final pick = _prefs.audioPick;
+    try {
+      await room.setSpeaker(_prefs.speakerOn);
+    } catch (_) {}
+    if (pick != null) {
+      try {
+        await room.routeAudio(pick);
+      } catch (_) {}
+    }
+    try {
+      await room.setOutputMuted(_prefs.outputMuted);
+    } catch (_) {}
   }
 
   /// Loa ngoài / loa trong.
@@ -804,6 +874,19 @@ class CallController extends ChangeNotifier {
     _emit();
     try {
       await _room?.setSpeaker(on);
+    } catch (_) {
+      _fail('Chưa đổi được loa.');
+    }
+  }
+
+  /// Chọn một mục của menu Loa (loa trong / loa ngoài / tai nghe / tắt loa) giữa cuộc gọi.
+  Future<void> selectAudioRoute(CallAudioRoute route) async {
+    _prefs = _prefs.withAudioRoute(route);
+    _emit();
+    final room = _room;
+    if (room == null) return;
+    try {
+      await _applyAudio(room);
     } catch (_) {
       _fail('Chưa đổi được loa.');
     }

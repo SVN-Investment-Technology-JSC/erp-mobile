@@ -6,6 +6,9 @@ import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../chat_call_hooks.dart';
 import '../../../data/services/chat_service.dart';
+import '../../../data/services/chat_draft_store.dart';
+import '../../../data/services/chat_draft_logic.dart';
+import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../assistant/presentation/screens/assistant_chat_screen.dart';
@@ -31,8 +34,12 @@ class _ChatInternalViewState extends State<ChatInternalView> {
   @override
   void initState() {
     super.initState();
+    _drafts.addListener(_onDraftsChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
+        final auth = context.read<AuthProvider>();
+        _drafts.bind(userId: auth.userId, tenantId: auth.tenantId);
+        unawaited(_drafts.ensureLoaded());
         final chat = context.read<ChatProvider>();
         chat.loadPeople();
         chat.loadAliases();
@@ -42,8 +49,18 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     });
   }
 
+  final ChatDraftStore _drafts = ChatDraftStore.instance;
+
+  void _onDraftsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Nháp chưa gửi của hội thoại (dòng xem trước một dòng), null nếu không có.
+  String? _draftOf(ChatConversation c) => _drafts.preview(chatDraftScope('chat', c.id));
+
   @override
   void dispose() {
+    _drafts.removeListener(_onDraftsChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -131,6 +148,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               (c.kind == 'group' ||
                   c.isPinned ||
                   c.markedUnread ||
+                  _draftOf(c) != null ||
                   c.lastMessage != null ||
                   (c.lastMessageAt != null && c.lastMessageAt!.isNotEmpty) ||
                   c.unreadCount > 0),
@@ -472,7 +490,9 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    companyConv.lastMessage?.excerpt ?? 'Tin nhắn gửi đến toàn bộ nhân sự trong công ty',
+                    _draftOf(companyConv) ??
+                        companyConv.lastMessage?.excerpt ??
+                        'Tin nhắn gửi đến toàn bộ nhân sự trong công ty',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: Colors.amber.shade900.withValues(alpha: 0.8)),
@@ -541,6 +561,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     final bool isOnline =
         isDirect && peerUserId != null && peerUserId.isNotEmpty && chatProvider.isUserOnline(peerUserId);
     final lastMsg = conv.lastMessage;
+    final draftPreview = _draftOf(conv);
     final hasUnread = conv.markedUnread || conv.unreadCount > 0;
     final isPinned = conv.isPinned;
     final isMuted = conv.muted;
@@ -761,6 +782,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
           ),
           subtitle: Text(
             () {
+              if (draftPreview != null) return draftPreview;
               if (lastMsg == null) return isOnline ? 'Đang trực tuyến' : 'Bắt đầu cuộc trò chuyện';
               if (lastMsg.isDeleted) return 'Tin nhắn đã được thu hồi';
               if (lastMsg.kind == 'system' && lastMsg.systemEvent != null) {
@@ -793,13 +815,22 @@ class _ChatInternalViewState extends State<ChatInternalView> {
             style: TextStyle(
               fontSize: 12,
               fontStyle: lastMsg?.isDeleted == true ? FontStyle.italic : FontStyle.normal,
-              color: (lastMsg == null && isOnline)
+              color: draftPreview != null
+                  ? const Color(0xFF64748B)
+                  : (lastMsg == null && isOnline)
                   ? const Color(0xFF10B981)
                   : (hasUnread ? const Color(0xFF0F172A) : const Color(0xFF64748B)),
-              fontWeight: (lastMsg == null && isOnline) || hasUnread ? FontWeight.w600 : FontWeight.normal,
+              fontWeight: draftPreview == null && ((lastMsg == null && isOnline) || hasUnread)
+                  ? FontWeight.w600
+                  : FontWeight.normal,
             ),
           ),
-          trailing: hasUnread
+          trailing: draftPreview != null
+              ? Text(
+                  'chat.draft.unsent'.tr(),
+                  style: const TextStyle(fontSize: 11, color: AppColors.rose, fontWeight: FontWeight.w600),
+                )
+              : hasUnread
               ? Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                   decoration: BoxDecoration(color: Colors.redAccent, borderRadius: BorderRadius.circular(10)),

@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../core/realtime/realtime_service.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/models/chat_models.dart';
+import '../../data/services/chat_draft_store.dart';
+import '../../data/services/chat_draft_logic.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/chat_provider.dart';
 import '../chat_call_hooks.dart';
@@ -18,6 +21,7 @@ import '../widgets/sheets/group_info_sheet.dart';
 import '../thread/chat_thread_backend.dart';
 import '../thread/chat_thread_parts.dart';
 import '../thread/core_chat_thread_backend.dart';
+import '../../../../core/lifecycle/polling_controller.dart';
 
 /// Dựng thêm nút trên thanh tiêu đề khung chat cho [conversation] (`kind`: `direct`, `group`, `company`, `work`).
 typedef ChatThreadHeaderActionsBuilder = List<Widget> Function(BuildContext context, ChatConversation conversation);
@@ -54,7 +58,7 @@ class ChatThreadScreen extends StatefulWidget {
   State<ChatThreadScreen> createState() => _ChatThreadScreenState();
 }
 
-class _ChatThreadScreenState extends State<ChatThreadScreen> {
+class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBindingObserver {
   late final ChatThreadBackend _backend;
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -65,7 +69,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   bool _isLoading = true;
   bool _hasMore = false;
   bool _isLoadingMore = false;
-  Timer? _pollingTimer;
+  PollingController? _poll;
 
   final FocusNode _focusNode = FocusNode();
   ChatMessage? _replyTo;
@@ -88,6 +92,14 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   bool _showEmoji = false;
   bool _jumpedToInitial = false;
 
+  // Nháp tin nhắn (lưu theo hội thoại, như Zalo)
+  final ChatDraftStore _drafts = ChatDraftStore.instance;
+  Timer? _draftTimer;
+  String? _pendingReplyId;
+  bool _draftsReady = false;
+  String get _draftScope => chatDraftScope('chat', widget.conversation.id);
+  String get _editDraftScope => chatDraftScope('chat', widget.conversation.id, edit: true);
+
   @override
   void initState() {
     super.initState();
@@ -103,6 +115,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     }
     _scrollController.addListener(_onScroll);
     _textController.addListener(_onComposerTextChanged);
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_restoreDraft());
     _subscribeRealtime();
     _loadMessages(silent: cached != null);
     _startPolling();
@@ -190,7 +204,114 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     }
   }
 
+  // ---- Nháp ----
+
+  Future<void> _restoreDraft() async {
+    final auth = context.read<AuthProvider>();
+    _drafts.bind(userId: auth.userId, tenantId: auth.tenantId);
+    await _drafts.ensureLoaded();
+    if (!mounted) return;
+    final stash = _drafts.attachmentsOf<ChatAttachment>(_draftScope);
+    final edit = _drafts.get(_editDraftScope);
+    final normal = _drafts.get(_draftScope);
+    _draftsReady = true;
+    setState(() {
+      for (final a in stash) {
+        if (!_pendingAttachments.any((x) => x.id == a.id)) _pendingAttachments.add(a);
+      }
+      if (_textController.text.isEmpty && edit == null && normal != null) {
+        _applyNormalDraft(normal);
+      }
+    });
+    _tryRestoreEdit(edit);
+    _applyPendingReply();
+  }
+
+  void _setComposerText(String text) {
+    _textController.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+  }
+
+  void _applyNormalDraft(ChatDraft d) {
+    _setComposerText(d.text);
+    _selectedMentionIds
+      ..clear()
+      ..addAll(d.mentionIds);
+    _pendingReplyId = d.replyToId;
+  }
+
+  /// Tin đang trả lời có thể chưa nằm trong trang đã tải: chờ tới khi thấy.
+  void _applyPendingReply() {
+    final id = _pendingReplyId;
+    if (id == null || !mounted || _editingMessage != null) return;
+    final msg = _messages.where((m) => m.id == id).firstOrNull;
+    if (msg != null) {
+      setState(() => _replyTo = msg);
+      _pendingReplyId = null;
+    }
+  }
+
+  void _tryRestoreEdit(ChatDraft? edit) {
+    if (edit == null || edit.editMessageId == null || _editingMessage != null) return;
+    final msg = _messages.where((m) => m.id == edit.editMessageId).firstOrNull;
+    if (msg == null) return;
+    if (!_canEditMessage(msg, true)) {
+      unawaited(_drafts.remove(_editDraftScope));
+      return;
+    }
+    setState(() {
+      _editingMessage = msg;
+      _replyTo = null;
+      _setComposerText(edit.text);
+    });
+  }
+
+  void _scheduleDraftSave() {
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 300), _persistDraftNow); // đã là debounce theo lần gõ cuối (không ghi mỗi 300ms); rời màn/ra nền thì ghi ngay
+  }
+
+  void _persistDraftNow() {
+    _draftTimer?.cancel();
+    _draftTimer = null;
+    if (!_draftsReady) return;
+    final text = _textController.text;
+    if (_editingMessage != null) {
+      unawaited(_drafts.save(_editDraftScope, text, editMessageId: _editingMessage!.id));
+    } else {
+      unawaited(
+        _drafts.save(_draftScope, text, replyToId: _replyTo?.id ?? _pendingReplyId, mentionIds: _selectedMentionIds.toList()),
+      );
+    }
+    _drafts.stashAttachments(_draftScope, List<Object>.from(_pendingAttachments));
+  }
+
+  /// Thoát chế độ sửa tin: bỏ nháp sửa, nạp lại nháp thường của hội thoại.
+  void _leaveEditMode({bool dropEditDraft = true}) {
+    if (dropEditDraft) unawaited(_drafts.remove(_editDraftScope));
+    final normal = _drafts.get(_draftScope);
+    setState(() {
+      _editingMessage = null;
+      if (normal != null) {
+        _applyNormalDraft(normal);
+      } else {
+        _textController.clear();
+      }
+    });
+    _applyPendingReply();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _persistDraftNow();
+    }
+  }
+
   void _onComposerTextChanged() {
+    _scheduleDraftSave();
     final text = _textController.text;
     if (text.trim().isNotEmpty) {
       _emitTyping(true);
@@ -331,9 +452,22 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
 
   void _startPolling() {
     // Realtime là kênh chính; polling 15s làm dự phòng khi socket tạm ngắt
-    _pollingTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      _pollNewMessages();
-    });
+    // Dừng khi app ở nền / màn hình bị che; 15 giây khi socket mất, 45 giây khi realtime đang nối tốt.
+    _poll?.dispose();
+    _poll = PollingController(
+      name: 'chat_thread',
+      interval: const Duration(seconds: 15),
+      intervalResolver: () => RealtimeService.instance.isConnected ? const Duration(seconds: 45) : const Duration(seconds: 15),
+      rescheduleOn: RealtimeService.instance.connection,
+      onTick: () => mounted ? _pollNewMessages() : null,
+    )..start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final poll = _poll;
+    if (poll != null) syncPollingVisibility(poll, context);
   }
 
   Future<void> _loadMessages({bool silent = false}) async {
@@ -358,6 +492,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     }
     _markLastRead();
     _jumpToInitialMessage();
+    _applyPendingReply();
+    _tryRestoreEdit(_drafts.get(_editDraftScope));
   }
 
   /// Mở từ thông báo của một tin: cuộn tới đúng tin đó (một lần), sau khi trang mới nhất đã vẽ.
@@ -492,21 +628,17 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
             behavior: SnackBarBehavior.floating,
           ),
         );
-        setState(() {
-          _editingMessage = null;
-          _textController.clear();
-        });
+        _leaveEditMode();
         return;
       }
 
-      _textController.clear();
-      setState(() {
-        _editingMessage = null;
-      });
+      _persistDraftNow();
+      _leaveEditMode(dropEditDraft: false);
 
       final edited = await _backend.edit(msgId, text, mentions);
       final updated = edited.message;
 
+      if (updated != null) unawaited(_drafts.remove(_editDraftScope));
       if (updated != null && mounted) {
         setState(() {
           final idx = _messages.indexWhere((m) => m.id == msgId);
@@ -535,12 +667,23 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       clientId: clientId,
     );
 
-    if (!mounted) return;
+    if (!mounted) {
+      // Rời màn hình khi đang gửi: gửi xong thì bỏ nháp, lỗi thì giữ.
+      if (result.ok) {
+        unawaited(_drafts.remove(_draftScope));
+        _drafts.stashAttachments(_draftScope, const []);
+      }
+      return;
+    }
     setState(() => _isSendingMessage = false);
 
     if (result.ok) {
       _pendingClientId = null;
+      _draftTimer?.cancel();
+      _pendingReplyId = null;
       _textController.clear();
+      unawaited(_drafts.remove(_draftScope));
+      _drafts.stashAttachments(_draftScope, const []);
       setState(() {
         _replyTo = null;
         _mentionQuery = null;
@@ -583,14 +726,17 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   }
 
   void _startReply(ChatMessage msg) {
+    if (_editingMessage != null) _leaveEditMode();
     setState(() {
       _replyTo = msg;
-      _editingMessage = null;
+      _pendingReplyId = null;
     });
+    _scheduleDraftSave();
     _focusNode.requestFocus();
   }
 
   void _startEdit(ChatMessage msg) {
+    if (_editingMessage == null) _persistDraftNow();
     setState(() {
       _editingMessage = msg;
       _replyTo = null;
@@ -795,18 +941,17 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     setState(() {
       _messages = _messages.where((m) => m.id != msg.id).toList();
       _pins = _pins.where((p) => p.message.id != msg.id).toList();
-      if (_editingMessage?.id == msg.id) {
-        _editingMessage = null;
-        _textController.clear();
-      }
       if (_replyTo?.id == msg.id) _replyTo = null;
     });
+    if (_editingMessage?.id == msg.id) _leaveEditMode();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _persistDraftNow();
     _emitTyping(false);
-    _pollingTimer?.cancel();
+    _poll?.dispose();
     _reloadTimer?.cancel();
     _stopTypingTimer?.cancel();
     for (final t in _typingTimers.values) {
@@ -1480,7 +1625,13 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               title: 'Trả lời ${chatSenderName(_replyTo!.senderId, people)}',
               snippet: _replyTo!.body,
               snippetColor: const Color(0xFF64748B),
-              onClose: () => setState(() => _replyTo = null),
+              onClose: () {
+                setState(() {
+                  _replyTo = null;
+                  _pendingReplyId = null;
+                });
+                _scheduleDraftSave();
+              },
             ),
           if (hasEdit)
             ChatComposerBanner(
@@ -1490,10 +1641,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               title: 'Chỉnh sửa tin nhắn',
               snippet: _editingMessage!.body,
               snippetColor: const Color(0xFF78350F),
-              onClose: () => setState(() {
-                _editingMessage = null;
-                _textController.clear();
-              }),
+              onClose: _leaveEditMode,
             ),
 
           // Pending attachments preview

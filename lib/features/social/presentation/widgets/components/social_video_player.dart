@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import '../../../data/models/social_models.dart';
@@ -15,7 +16,7 @@ class SocialVideoPlayer extends StatefulWidget {
   State<SocialVideoPlayer> createState() => _SocialVideoPlayerState();
 }
 
-class _SocialVideoPlayerState extends State<SocialVideoPlayer> {
+class _SocialVideoPlayerState extends State<SocialVideoPlayer> with WidgetsBindingObserver {
   VideoPlayerController? _controller;
   bool _isInitialized = false;
   bool _isPlaying = false;
@@ -100,7 +101,23 @@ class _SocialVideoPlayerState extends State<SocialVideoPlayer> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Ra nền thì tạm dừng video (không giải mã/phát khi không ai xem).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      final c = _controller;
+      if (c != null && c.value.isPlaying) unawaited(c.pause());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller?.removeListener(_videoListener);
     _controller?.dispose();
     super.dispose();

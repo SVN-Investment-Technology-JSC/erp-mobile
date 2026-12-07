@@ -496,8 +496,6 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
                         Flexible(
                           child: Text(
                             letter.currentAssigneeNames.first,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 11.5,
                               color: Color(0xFF64748B),

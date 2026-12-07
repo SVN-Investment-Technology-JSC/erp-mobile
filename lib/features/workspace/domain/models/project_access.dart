@@ -38,17 +38,23 @@ class ProjectAccess {
   final bool archived;
   final Set<String> granted;
 
-  const ProjectAccess._(this.role, this.archived, this.granted);
+  /// Cờ do server tính (`myCanOwn` / `myCanCancel`); null khi server cũ chưa trả.
+  final bool? _serverCanOwn;
+  final bool? _serverCanCancel;
+
+  const ProjectAccess._(this.role, this.archived, this.granted, this._serverCanOwn, this._serverCanCancel);
 
   factory ProjectAccess.of({
     String? role,
     List<String>? permissions,
     bool archived = false,
+    bool? canOwn,
+    bool? canCancel,
   }) {
     final hasRole = role != null && role.isNotEmpty;
     final given = permissions ??
         (hasRole ? (defaultRolePermissions[role] ?? const <String>[]) : allPermissions);
-    return ProjectAccess._(hasRole ? role : null, archived, given.toSet());
+    return ProjectAccess._(hasRole ? role : null, archived, given.toSet(), canOwn, canCancel);
   }
 
   /// Quyền còn hiệu lực: dự án lưu trữ thì không còn quyền ghi nào.
@@ -63,7 +69,19 @@ class ProjectAccess {
   bool get canChangeProjectStatus => _effective.contains('project.update_status');
   bool get canManageMembers => _effective.contains('project.manage_members');
   bool get canUnarchive => archived && granted.contains('project.update_status');
-  bool get canOwn => (role == 'owner' || role == null) && !archived;
+
+  /// Thẩm quyền chủ nhiệm: chủ nhiệm, hoặc quản trị tenant / quản trị dự án (kể cả khi đang là thành viên vai khác).
+  /// Ưu tiên cờ server `myCanOwn`; server cũ thì suy từ vai, hoặc giữ đủ mọi quyền (dấu hiệu của quản trị).
+  bool get canOwn =>
+      !archived &&
+      (_serverCanOwn ??
+          (role == null || role == 'owner' || allPermissions.every(granted.contains)));
+
+  /// Huỷ / xoá dự án: cờ server `myCanCancel` (đã gồm quyền huỷ dự án của tenant); server cũ thì như [canOwn].
+  bool get canCancel => !archived && (_serverCanCancel ?? canOwn);
+
+  /// Server đã trả cờ huỷ/xoá, tức là bản có API xoá dự án.
+  bool get serverReportsCancel => _serverCanCancel != null;
 }
 
 /// Bảng `WORK_ITEM_STATUS_TRANSITIONS` của contracts-workspace: chỉ đưa ra bước hợp lệ

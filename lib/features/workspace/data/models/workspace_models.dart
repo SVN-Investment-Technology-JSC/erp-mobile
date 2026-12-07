@@ -130,6 +130,9 @@ class ProjectItem {
   final int overdueItems;
   final String? myRole;
   final List<String> myPermissions;
+  /// Cờ server tính: thẩm quyền chủ nhiệm / huỷ-xoá dự án (web `ProjectSummary.myCanOwn` / `myCanCancel`); null khi server cũ.
+  final bool? myCanOwn;
+  final bool? myCanCancel;
   final DateTime? startDate;
   final DateTime? endDate;
   final List<StandaloneTaskItem> tasks;
@@ -161,6 +164,8 @@ class ProjectItem {
     this.overdueItems = 0,
     this.myRole,
     this.myPermissions = const [],
+    this.myCanOwn,
+    this.myCanCancel,
     this.startDate,
     this.endDate,
     this.tasks = const [],
@@ -213,6 +218,8 @@ class ProjectItem {
       overdueItems: CustomerItem.parseInt(json['overdueItems']),
       myRole: json['myRole']?.toString(),
       myPermissions: perms,
+      myCanOwn: json['myCanOwn'] is bool ? json['myCanOwn'] as bool : null,
+      myCanCancel: json['myCanCancel'] is bool ? json['myCanCancel'] as bool : null,
       startDate: json['startDate'] != null ? DateTime.tryParse(json['startDate'].toString()) : null,
       endDate: json['endDate'] != null ? DateTime.tryParse(json['endDate'].toString()) : null,
       tasks: taskList,
@@ -688,6 +695,10 @@ class WorkspaceDocumentItem {
   final String? uploadedBy;
   final DateTime? updatedAt;
 
+  /// Tên dự án và thư mục gốc do máy chủ kèm trong danh sách (vắng ở máy chủ cũ).
+  final String? projectName;
+  final String? folderName;
+
   const WorkspaceDocumentItem({
     required this.id,
     required this.name,
@@ -702,6 +713,8 @@ class WorkspaceDocumentItem {
     this.versionCount = 0,
     this.uploadedBy,
     this.updatedAt,
+    this.projectName,
+    this.folderName,
   });
 
   factory WorkspaceDocumentItem.fromJson(Map<String, dynamic> json) {
@@ -727,6 +740,8 @@ class WorkspaceDocumentItem {
       versionCount: (json['versionCount'] as num?)?.toInt() ?? 1,
       uploadedBy: ver['uploadedBy']?.toString() ?? json['createdBy']?.toString(),
       updatedAt: DateTime.tryParse(json['updatedAt']?.toString() ?? '')?.toLocal(),
+      projectName: json['projectName']?.toString(),
+      folderName: json['folderName']?.toString(),
     );
   }
 

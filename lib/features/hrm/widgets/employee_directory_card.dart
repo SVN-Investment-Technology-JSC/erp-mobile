@@ -56,7 +56,6 @@ class EmployeeDirectoryCard extends StatelessWidget {
                           child: Text(
                             employee.fullName,
                             style: AppTextStyles.h3.copyWith(fontSize: 14),
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         const SizedBox(width: 6),

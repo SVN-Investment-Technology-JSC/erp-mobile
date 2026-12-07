@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:livekit_client/livekit_client.dart';
 
 import '../domain/call_files.dart';
+import '../domain/call_audio_logic.dart';
 import '../domain/call_models.dart';
 import '../domain/call_room.dart';
 
@@ -49,7 +50,12 @@ class LiveKitCallRoom implements CallRoom {
       ..on<TrackUnpublishedEvent>(change)
       ..on<LocalTrackPublishedEvent>(change)
       ..on<LocalTrackUnpublishedEvent>(change)
-      ..on<TrackSubscribedEvent>(change)
+      ..on<TrackSubscribedEvent>((event) {
+        // Đang "Tắt loa" thì tiếng của người vào sau cũng phải bị tắt.
+        final track = event.track;
+        if (_outputMuted && track is RemoteAudioTrack) unawaited(track.disable().then((_) {}, onError: (Object _) {}));
+        _handlers.onChange();
+      })
       ..on<TrackUnsubscribedEvent>(change)
       ..on<ParticipantNameUpdatedEvent>(change)
       ..on<ActiveSpeakersChangedEvent>((event) {
@@ -85,6 +91,7 @@ class LiveKitCallRoom implements CallRoom {
   late final EventsListener<RoomEvent> _listener;
   List<String> _speakers = const [];
   bool _closing = false;
+  bool _outputMuted = false;
 
   LocalParticipant? get _local => _room.localParticipant;
 
@@ -92,6 +99,9 @@ class LiveKitCallRoom implements CallRoom {
   Future<void> connect(String url, String token, CallJoinMedia media) async {
     await _room.connect(url, token, connectOptions: const ConnectOptions(autoSubscribe: true));
     await setSpeaker(media.speakerOn).catchError((Object _) {});
+    final pick = media.audioPick;
+    if (pick != null) await routeAudio(pick).catchError((Object _) {});
+    if (media.outputMuted) await setOutputMuted(true).catchError((Object _) {});
     // Mic/camera có thể thất bại (bị từ chối quyền, thiết bị bận): vẫn vào phòng được, giao diện báo lý do.
     if (media.micOn) {
       await setMic(true).catchError((Object error) => _handlers.onDeviceError(error, 'mic'));
@@ -148,6 +158,48 @@ class LiveKitCallRoom implements CallRoom {
 
   @override
   Future<void> setSpeaker(bool on) => AudioManager.instance.setSpeakerOutputPreferred(on);
+
+  @override
+  Future<void> routeAudio(CallAudioRoute route) async {
+    final id = switch (route) {
+      CallAudioRoute.speaker => 'speaker',
+      CallAudioRoute.earpiece => 'earpiece',
+      CallAudioRoute.wiredHeadset => 'wired-headset',
+      CallAudioRoute.bluetooth => 'bluetooth',
+      CallAudioRoute.off => null,
+    };
+    if (id == null) return;
+    if (route == CallAudioRoute.speaker || route == CallAudioRoute.earpiece) {
+      await AudioManager.instance.setSpeakerOutputPreferred(route == CallAudioRoute.speaker);
+    }
+    try {
+      final outputs = await Hardware.instance.audioOutputs();
+      final device = outputs.where((d) => d.deviceId == id).firstOrNull;
+      if (device != null) await Hardware.instance.selectAudioOutput(device);
+    } catch (e) {
+      debugPrint('[Call] routeAudio($id): $e');
+    }
+  }
+
+  @override
+  Future<void> setOutputMuted(bool muted) async {
+    _outputMuted = muted;
+    for (final participant in _room.remoteParticipants.values) {
+      for (final publication in participant.audioTrackPublications) {
+        final track = publication.track;
+        if (track == null) continue;
+        try {
+          if (muted) {
+            await track.disable();
+          } else {
+            await track.enable();
+          }
+        } catch (e) {
+          debugPrint('[Call] setOutputMuted: $e');
+        }
+      }
+    }
+  }
 
   @override
   Future<void> sendChat(CallChatMessage message) async {

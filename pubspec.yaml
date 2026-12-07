@@ -65,6 +65,9 @@ dependencies:
   markdown: ^7.3.1
   image: ^4.3.0
   livekit_client: 2.13.2
+  # Mã Android nội bộ cho cuộc gọi đến (thông báo CallStyle + chuông hệ thống), chạy được cả ở isolate nền FCM.
+  ep_call_ring:
+    path: packages/ep_call_ring
 
 dev_dependencies:
   flutter_test:

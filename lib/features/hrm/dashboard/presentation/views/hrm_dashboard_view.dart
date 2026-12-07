@@ -11,7 +11,12 @@ import '../../../../notifications/presentation/screens/notification_center_scree
 import '../../../../procedure/presentation/screens/procedure_screen.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../data/services/hrm_service.dart';
+import '../../../requests/data/approval_hidden_store.dart';
+import '../../../requests/domain/approval_progress_logic.dart';
+import '../../../data/models/hrm_models.dart';
+import '../../../requests/data/hrm_approval_progress_service.dart';
 import '../widgets/hrm_dashboard_personal_cards.dart';
+import '../../../../../core/lifecycle/polling_controller.dart';
 
 /// Bàn làm việc HRM đồng bộ 1:1 với Web `dashboard-screen.tsx` + `my-dashboard.tsx`
 /// (theo đúng phân quyền `dashboardPlan`, bỏ khối "Thao tác nhanh" theo yêu cầu).
@@ -42,7 +47,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
   final HrmAttendanceService _attendanceService = HrmAttendanceService();
 
   DateTime _vnNow = nowVietnamTime();
-  Timer? _clockTimer;
+  late final PollingController _clockPoll;
 
   late String _todayIso;
   late String _currentMonthKey;
@@ -65,17 +70,35 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
     super.initState();
     _syncTimeKeys();
     _calendarMonthKey = _currentMonthKey;
-    _clockTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (!mounted) return;
-      setState(() => _vnNow = nowVietnamTime());
-    });
+    // Đồng hồ chỉ cần chạy khi đang nhìn thấy; quay lại thì cập nhật ngay một lần.
+    _clockPoll = PollingController(
+      name: 'hrm_dashboard_clock',
+      interval: const Duration(seconds: 30),
+      onTick: () {
+        if (!mounted) return;
+        setState(() => _vnNow = nowVietnamTime());
+      },
+    )..start();
+    ApprovalHiddenStore.instance.addListener(_onApprovalHidden);
     _loadAll();
+  }
+
+  /// Vừa duyệt xong một đơn: nạp lại số "cần xử lý" ngay để không còn đếm đơn đó.
+  void _onApprovalHidden() {
+    if (mounted && _canSeeApprovals) _loadApprovalCounts();
   }
 
   @override
   void dispose() {
-    _clockTimer?.cancel();
+    ApprovalHiddenStore.instance.removeListener(_onApprovalHidden);
+    _clockPoll.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    syncPollingVisibility(_clockPoll, context);
   }
 
   void _syncTimeKeys() {
@@ -247,7 +270,43 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
 
   Future<void> _loadApprovalCounts() async {
     if (mounted) setState(() => _approvalsLoading = true);
-    final counts = await _hrmService.getDashboardApprovalPendingCounts();
+    final direct = await HrmApprovalProgressService.instance.fetchDirectApprovals();
+    final excluded = <String>{
+      ...direct.entries.where((e) => e.value.myPartDone).map((e) => e.key),
+      ...ApprovalHiddenStore.instance.keys,
+    };
+    final counts = Map<String, ({String status, int count})>.of(
+      await _hrmService.getDashboardApprovalPendingCounts(excludeKeys: excluded),
+    );
+    // "Chờ tôi duyệt" phải khớp đúng danh sách ở màn Đơn từ cần xử lý: chỉ đơn ĐẾN LƯỢT TÔI (đúng quyền, đúng QLTT, tôi chưa duyệt
+    // phần của mình). Đơn tôi đã duyệt (chờ người còn lại) hay của người khác là "Đang xử lý", không tính vào đây.
+    try {
+      final caps = HrmCapabilities.instance;
+      final mine = (await _hrmService.getRequests(forApproval: true, forceRefresh: true)).where((r) {
+        final key = directApprovalKey(r.apiKind, r.id);
+        return needsMyAction(
+          isPending: r.status == HrmRequestStatus.pending,
+          canDecide: r.canCurrentUserApprove(
+            currentUserId: caps.userId,
+            hasApproveAll: caps.can('hrm.request.approve.all'),
+            hasApprove: caps.can('hrm.request.approve'),
+          ),
+          myPartDone: direct.entries.any((e) => e.key == key && e.value.myPartDone),
+          hiddenLocally: ApprovalHiddenStore.instance.isHidden(r.apiKind, r.id),
+        );
+      });
+      final byKind = <String, int>{};
+      for (final r in mine) {
+        byKind[r.apiKind] = (byKind[r.apiKind] ?? 0) + 1;
+      }
+      for (final key in counts.keys.toList()) {
+        // Đơn tuỳ chỉnh (`custom`) chưa có trong HrmRequestItem: giữ số đếm cũ (đã loại đơn tôi duyệt rồi).
+        if (key == 'custom' || counts[key]!.status != 'ok') continue;
+        counts[key] = (status: 'ok', count: byKind[key] ?? 0);
+      }
+    } catch (_) {
+      // Không đọc được danh sách chi tiết: giữ số đếm đã loại đơn tôi duyệt rồi.
+    }
     if (!mounted) return;
     setState(() {
       _approvalCounts = counts;
@@ -913,8 +972,6 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                       Expanded(
                         child: Text(
                           '${e.employeeName}${e.employeeCode.isNotEmpty ? ' (${e.employeeCode})' : ''}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
                         ),
                       ),

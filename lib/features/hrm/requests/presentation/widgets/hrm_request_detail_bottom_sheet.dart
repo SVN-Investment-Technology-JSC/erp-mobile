@@ -7,8 +7,13 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import 'hrm_request_comments_section.dart';
 import 'hrm_multi_approver_section.dart';
+import '../../data/approval_hidden_store.dart';
+import '../../data/hrm_approval_progress_service.dart';
+import '../../domain/approval_progress_logic.dart';
 import 'hrm_request_formatters.dart';
 import 'hrm_request_revise_sheet.dart';
+import 'hrm_post_approval_edit_action.dart';
+import 'hrm_post_approval_history_section.dart';
 import '../../../../attendance/data/services/linkable_projects.dart';
 
 class HrmRequestDetailBottomSheet extends StatefulWidget {
@@ -46,6 +51,20 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
   final ScrollController _scrollCtrl = ScrollController();
 
   bool _isActionBusy = false;
+
+  /// Tiến độ duyệt trực tiếp của đơn (người duyệt từng suất, `myPartDone`, `waitingFor`); null khi không thuộc nhóm này.
+  DirectApprovalSummary? _summary;
+  int _reloadToken = 0;
+
+  void _reloadApprovalProgress() => setState(() => _reloadToken++);
+
+  /// Dòng "Bạn đã duyệt, đang chờ" kèm tên người còn thiếu.
+  String _waitingNotice() {
+    final names = waitingNames(_summary?.waitingFor ?? const []);
+    return names.isEmpty
+        ? 'hrm_approval.my_part_done_generic'.tr()
+        : 'hrm_approval.my_part_done'.tr(args: {'names': names});
+  }
 
   @override
   void initState() {
@@ -125,14 +144,24 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
     final reason = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Hủy phê duyệt đơn', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        content: TextField(
-          maxLines: 3,
-          onChanged: (v) => reasonDraft = v,
-          decoration: InputDecoration(
-            hintText: 'Nhập lý do hủy phê duyệt...',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-            isDense: true,
+        title: Text('hrm_approval.reverse'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('hrm_approval.reverse_desc'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
+              const SizedBox(height: 10),
+              TextField(
+                maxLines: 3,
+                onChanged: (v) => reasonDraft = v,
+                decoration: InputDecoration(
+                  hintText: 'hrm_approval.reverse_hint'.tr(),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  isDense: true,
+                ),
+              ),
+            ],
           ),
         ),
         actions: [
@@ -144,7 +173,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
               Navigator.pop(ctx, text);
             },
             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
-            child: const Text('Xác nhận hủy'),
+            child: Text('hrm_approval.reverse_confirm'.tr()),
           ),
         ],
       ),
@@ -164,9 +193,9 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
       WidgetsBinding.instance.addPostFrameCallback((_) {
         widget.onRefreshData();
         messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Đã hủy phê duyệt — đơn đã quay về trạng thái Chờ duyệt'),
-            backgroundColor: Color(0xFF059669),
+          SnackBar(
+            content: Text('hrm_approval.reverse_done'.tr()),
+            backgroundColor: const Color(0xFF059669),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -175,12 +204,110 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
       setState(() => _isActionBusy = false);
       messenger.showSnackBar(
         SnackBar(
-          content: Text(res.errorMessage ?? 'Không thể hủy phê duyệt đơn. Vui lòng thử lại.'),
+          content: Text(res.errorMessage ?? 'hrm_approval.reverse_failed'.tr()),
           backgroundColor: Colors.redAccent,
           behavior: SnackBarBehavior.floating,
         ),
       );
     }
+  }
+
+  /// "Rút lại duyệt của tôi": hỏi lý do (bắt buộc), xóa lượt duyệt của mình rồi nạp lại để duyệt / từ chối lại.
+  Future<void> _handleWithdrawApproval() async {
+    final messenger = ScaffoldMessenger.of(context);
+    String reasonDraft = '';
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('hrm_approval.withdraw'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('hrm_approval.withdraw_desc'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
+              const SizedBox(height: 10),
+              TextField(
+                maxLines: 3,
+                onChanged: (v) => reasonDraft = v,
+                decoration: InputDecoration(
+                  hintText: 'hrm_approval.withdraw_hint'.tr(),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  isDense: true,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text('common.cancel'.tr())),
+          ElevatedButton(
+            onPressed: () {
+              final text = reasonDraft.trim();
+              if (text.isEmpty) return;
+              Navigator.pop(ctx, text);
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD97706), foregroundColor: Colors.white),
+            child: Text('hrm_approval.withdraw_confirm'.tr()),
+          ),
+        ],
+      ),
+    );
+    if (reason == null || reason.isEmpty || !mounted) return;
+
+    setState(() => _isActionBusy = true);
+    String? error;
+    try {
+      await HrmApprovalProgressService.instance.withdrawApproval(_request.apiKind, _request.id, reason);
+    } on HrmApprovalException catch (e) {
+      error = e.message;
+    } catch (_) {
+      error = 'hrm_approval.withdraw_failed'.tr();
+    }
+    if (!mounted) return;
+    setState(() => _isActionBusy = false);
+    if (error == null) ApprovalHiddenStore.instance.unhide(_request.apiKind, _request.id);
+    // Thành công hay lỗi 409 (đã đổi trạng thái) đều nạp lại để thẻ và nút khớp máy chủ.
+    _reloadApprovalProgress();
+    widget.onRefreshData();
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(error ?? 'hrm_approval.withdraw_done'.tr()),
+        backgroundColor: error == null ? const Color(0xFF059669) : Colors.redAccent,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  /// Nút "Chỉnh sửa đơn" của người duyệt (dùng cho cả lúc chờ duyệt lẫn lúc đã duyệt phần mình).
+  Widget _buildReviseButton() {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: TextButton.icon(
+        onPressed: _isActionBusy
+            ? null
+            : () => showAppModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => HrmRequestReviseSheet(
+                    hrmService: widget.hrmService,
+                    kind: _request.apiKind,
+                    requestId: _request.id,
+                    isApprover: true,
+                    initialFromAt: _request.startDate,
+                    initialToAt: _request.endDate,
+                    initialDescription: _request.note ?? _request.reason,
+                    initialLeaveTypeName: _request.type == HrmRequestType.leave ? _request.title : null,
+                    expectedUpdatedAt: _request.updatedAt,
+                    onSuccess: widget.onRefreshData,
+                  ),
+                ),
+        icon: const Icon(Icons.edit_outlined, size: 16),
+        label: const Text('Chỉnh sửa đơn', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+      ),
+    );
   }
 
   Widget _buildDetailRow(String label, String value) {
@@ -662,8 +789,6 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                             _request.employeeName,
                             style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
                             textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 2),
                         ],
@@ -713,8 +838,6 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                           _resolveApproverName(_request),
                           style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
                           textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -747,8 +870,16 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                 requestId: _request.id,
                 directApprovalMode: _request.directApprovalMode,
                 procedureApprovalNotes: _request.procedureApprovalNotes,
+                initialSummary: _summary,
+                reloadToken: _reloadToken,
+                onSummary: (summary) {
+                  if (mounted) setState(() => _summary = summary);
+                },
               ),
               const SizedBox(height: 18),
+
+              // Section: Đã chỉnh sửa sau duyệt (lịch sử điều chỉnh của đơn đã duyệt; không hiện khi chưa có lần nào).
+              HrmPostApprovalHistorySection(kind: _request.apiKind, requestId: _request.id),
 
               // Section: Trao đổi và ý kiến — Mục 3.2: luôn mở, không khoá theo trạng thái.
               HrmRequestCommentsSection(
@@ -761,38 +892,65 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
               ),
             const SizedBox(height: 18),
 
-              // Bottom Action Area matching Web (chỉ hiện khi user có quyền phê duyệt đơn & đúng QLTT nếu có)
-              if (_request.canCurrentUserApprove(
+              // Bottom Action Area matching Web (chỉ hiện khi user có quyền phê duyệt đơn & đúng QLTT nếu có).
+              // Đã duyệt phần của mình: ẩn Duyệt / Từ chối, hiện "Bạn đã duyệt, đang chờ ..." và Rút lại duyệt.
+              if (approvalActionMode(
+                    isPending: isPending,
+                    canDecide: _request.canCurrentUserApprove(
+                      currentUserId: HrmCapabilities.instance.userId,
+                      hasApproveAll: HrmCapabilities.instance.can('hrm.request.approve.all'),
+                      hasApprove: HrmCapabilities.instance.can('hrm.request.approve'),
+                    ),
+                    myPartDone: _summary?.myPartDone ?? false,
+                  ) ==
+                  ApprovalActionMode.myPartDone) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(8)),
+                  child: Text(
+                    _waitingNotice(),
+                    key: const Key('hrm-my-part-done'),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF047857)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _buildReviseButton(),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const Key('hrm-withdraw-approval'),
+                    onPressed: _isActionBusy ? null : _handleWithdrawApproval,
+                    icon: const Icon(Icons.undo_rounded, size: 16, color: Color(0xFFB45309)),
+                    label: Text('hrm_approval.withdraw'.tr(),
+                        style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.bold, fontSize: 13)),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Color(0xFFFCD34D)),
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0F172A),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    onPressed: () => Navigator.pop(context),
+                    child: Text('common.close'.tr()),
+                  ),
+                ),
+              ] else if (_request.canCurrentUserApprove(
                 currentUserId: HrmCapabilities.instance.userId,
                 hasApproveAll: HrmCapabilities.instance.can('hrm.request.approve.all'),
                 hasApprove: HrmCapabilities.instance.can('hrm.request.approve'),
               )) ...[
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: _isActionBusy
-                        ? null
-                        : () => showAppModalBottomSheet(
-                              context: context,
-                              isScrollControlled: true,
-                              backgroundColor: Colors.transparent,
-                              builder: (_) => HrmRequestReviseSheet(
-                                hrmService: widget.hrmService,
-                                kind: _request.apiKind,
-                                requestId: _request.id,
-                                isApprover: true,
-                                initialFromAt: _request.startDate,
-                                initialToAt: _request.endDate,
-                                initialDescription: _request.note ?? _request.reason,
-                                initialLeaveTypeName: _request.type == HrmRequestType.leave ? _request.title : null,
-                                expectedUpdatedAt: _request.updatedAt,
-                                onSuccess: widget.onRefreshData,
-                              ),
-                            ),
-                    icon: const Icon(Icons.edit_outlined, size: 16),
-                    label: const Text('Chỉnh sửa đơn', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-                  ),
-                ),
+                _buildReviseButton(),
                 TextField(
                   controller: _opinionCtrl,
                   maxLines: 2,
@@ -917,18 +1075,48 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                 });
                                 final messenger = ScaffoldMessenger.of(context);
                                 final nav = Navigator.of(context);
-                                var ok = await widget.hrmService.approveRequest(
+                                final outcome = await widget.hrmService.approveRequestDetailed(
                                   _request.id,
                                   note: opinion.isNotEmpty ? opinion : null,
                                   type: _request.type,
                                 );
+                                if (outcome.alreadyApprovedByMe) {
+                                  // 409 HRM_ALREADY_APPROVED_BY_ME: hiện đúng thông điệp máy chủ, không đóng; nạp lại để
+                                  // thẻ chuyển sang "Bạn đã duyệt, đang chờ ..." và ẩn Duyệt / Từ chối.
+                                  ApprovalHiddenStore.instance.hide(_request.apiKind, _request.id);
+                                  if (!mounted) return;
+                                  setState(() => _isActionBusy = false);
+                                  _reloadApprovalProgress();
+                                  widget.onRefreshData();
+                                  messenger.hideCurrentSnackBar();
+                                  messenger.showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        outcome.failure?.message ?? 'hrm_approval.already_approved'.tr(),
+                                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                                      ),
+                                      backgroundColor: const Color(0xFF1E293B),
+                                      behavior: SnackBarBehavior.floating,
+                                      margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                      duration: const Duration(seconds: 4),
+                                    ),
+                                  );
+                                  return;
+                                }
+                                var ok = outcome.ok;
+                                var partialMessage = outcome.partialMessage;
+                                var failure = outcome.failure;
                                 if (!ok) {
-                                  ok = await widget.hrmService.executeProcedureRequestAction(
+                                  final fallback = await widget.hrmService.executeProcedureRequestActionDetailed(
                                     type: _request.type,
                                     id: _request.id,
                                     action: 'approve',
                                     note: opinion.isNotEmpty ? opinion : null,
                                   );
+                                  ok = fallback.ok;
+                                  partialMessage = fallback.partialMessage;
+                                  failure = fallback.failure ?? failure;
                                 }
                                 if (ok && opinion.isNotEmpty) {
                                   await widget.hrmService.postRequestComment(
@@ -939,6 +1127,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                     decision: 'APPROVE',
                                   );
                                 }
+                                if (ok) ApprovalHiddenStore.instance.hide(_request.apiKind, _request.id);
                                 widget.onRefreshData();
                                 if (mounted) {
                                   nav.pop();
@@ -946,7 +1135,9 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                   messenger.showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        ok ? 'hrm_requests.approve_success'.tr() : 'hrm_requests.approve_failed'.tr(),
+                                        ok
+                                            ? (partialMessage ?? 'hrm_requests.approve_success'.tr())
+                                            : (failure?.message ?? 'hrm_requests.approve_failed'.tr()),
                                         style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                                       ),
                                       backgroundColor: ok ? const Color(0xFF00A86B) : const Color(0xFF1E293B),
@@ -972,6 +1163,16 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                   ],
                 ),
               ] else ...[
+                // Đơn đã duyệt: người có thẩm quyền sửa thẳng đơn (giữ trạng thái đã duyệt, không duyệt lại).
+                if (isApproved)
+                  HrmPostApprovalEditAction(
+                    request: _request,
+                    hrmService: widget.hrmService,
+                    onChanged: (_) {
+                      widget.onRefreshData();
+                      if (mounted) Navigator.pop(context);
+                    },
+                  ),
                 if (_request.status == HrmRequestStatus.approved &&
                     _request.type != HrmRequestType.shiftChange &&
                     HrmCapabilities.instance.canAny(const [
@@ -983,9 +1184,9 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                     child: OutlinedButton.icon(
                       onPressed: _isActionBusy ? null : _handleReverseApprovedRequest,
                       icon: const Icon(Icons.undo_rounded, size: 16, color: Color(0xFFDC2626)),
-                      label: const Text(
-                        'Hủy phê duyệt',
-                        style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold, fontSize: 13),
+                      label: Text(
+                        'hrm_approval.reverse'.tr(),
+                        style: const TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold, fontSize: 13),
                       ),
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: Color(0xFFFECACA)),

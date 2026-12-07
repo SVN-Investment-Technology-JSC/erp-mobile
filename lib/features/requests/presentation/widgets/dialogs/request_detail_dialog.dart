@@ -4,6 +4,7 @@ import '../../../../hrm/requests/presentation/widgets/hrm_request_comments_secti
 import '../../../../hrm/requests/presentation/widgets/hrm_multi_approver_section.dart';
 import '../../../../hrm/requests/presentation/widgets/hrm_request_formatters.dart';
 import '../../../../hrm/requests/presentation/widgets/hrm_request_revise_sheet.dart';
+import '../../../../hrm/requests/presentation/widgets/hrm_post_approval_history_section.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
 import 'package:provider/provider.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
@@ -596,6 +597,12 @@ void showCorrectionDetailDialog({
                       procedureApprovalNotes: c.procedureApprovalNotes,
                     ),
                     const SizedBox(height: 14),
+
+                    // Đã chỉnh sửa sau duyệt: chủ đơn chỉ xem lịch sử (không có nút sửa); không hiện khi chưa có lần nào.
+                    HrmPostApprovalHistorySection(
+                      kind: (c.kind ?? '').isNotEmpty ? c.kind! : 'correction',
+                      requestId: c.id,
+                    ),
 
                     // 4. Trao đổi và ý kiến — Mục 3.2: luôn mở, không khoá theo trạng thái.
                     HrmRequestCommentsSection(

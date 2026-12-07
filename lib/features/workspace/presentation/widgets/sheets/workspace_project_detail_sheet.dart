@@ -2,6 +2,7 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_project_api.dart';
+import '../../../data/datasources/workspace_project_delete_api.dart';
 import '../../../data/datasources/workspace_remote_datasource.dart';
 import '../../../domain/models/workspace_report_models.dart' show TagItem;
 import '../../utils/project_access_extension.dart';
@@ -10,6 +11,7 @@ import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../data/services/workspace_service.dart';
 import '../../../../../core/utils/app_toast.dart';
 import '../project_detail/project_header.dart';
+import '../project_detail/project_delete_sheet.dart';
 import '../project_detail/project_menu.dart';
 import '../project_detail/project_work_model.dart';
 import '../project_detail/project_work_tab.dart';
@@ -87,6 +89,35 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
     _loadAllData();
     _loadTags();
     _probeRelated();
+    _probeDelete();
+  }
+
+  /// Máy chủ có API xoá dự án (chỉ hỏi với dự án đã huỷ mình là chủ nhiệm); máy chủ cũ trả 404 thì ẩn "Xoá dự án".
+  bool _deleteSupported = false;
+
+  Future<void> _probeDelete() async {
+    if (!_project.access.canCancel) return;
+    // Dự án chưa huỷ: không cần hỏi server; cờ `myCanCancel` có mặt nghĩa là máy chủ có tính năng xoá dự án.
+    if (_project.status != 'cancelled') {
+      if (_project.access.serverReportsCancel) setState(() => _deleteSupported = true);
+      return;
+    }
+    final res = await WorkspaceProjectDeleteApi().check(_project.id);
+    if (!mounted) return;
+    setState(() => _deleteSupported = !WorkspaceProjectDeleteApi.isUnsupported(res));
+  }
+
+  Future<void> _deleteProject() async {
+    final deleted = await showDeleteProjectSheet(
+      context,
+      projectId: _project.id,
+      code: _project.code,
+      name: _project.name,
+    );
+    if (!deleted || !mounted) return;
+    AppToast.success(context, 'workspace.project_delete.done'.tr(args: {'code': _project.code}));
+    widget.onProjectsChanged?.call();
+    Navigator.pop(context);
   }
 
   /// Số đối tượng liên quan của dự án; null là chưa biết.
@@ -307,7 +338,11 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
   }
 
   Future<void> _openMenu() async {
-    final action = await showProjectMenu(context, project: _project);
+    final action = await showProjectMenu(
+      context,
+      project: _project,
+      canDeleteProject: _deleteSupported,
+    );
     if (!mounted || action == null) return;
     switch (action) {
       case ProjectMenuAction.addRootItem:
@@ -320,6 +355,8 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
         await _loadAllData();
       case ProjectMenuAction.cancelProject:
         await _cancelProject();
+      case ProjectMenuAction.deleteProject:
+        await _deleteProject();
     }
   }
 

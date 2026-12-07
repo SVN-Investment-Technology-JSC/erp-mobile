@@ -72,8 +72,6 @@ class ChatMentionSuggestionsBar extends StatelessWidget {
             leading: UserAvatar(userId: person.id, name: person.fullName, size: 28, fontSize: 11),
             title: Text(
               person.fullName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
             ),
             subtitle: person.email.isNotEmpty

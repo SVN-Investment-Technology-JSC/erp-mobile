@@ -206,8 +206,6 @@ class _ChatThreadSearchSheetState extends State<_ChatThreadSearchSheet> {
                                     Expanded(
                                       child: Text(
                                         sender,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w700,

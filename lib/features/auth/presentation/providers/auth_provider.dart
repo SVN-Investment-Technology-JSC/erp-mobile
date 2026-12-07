@@ -1,3 +1,4 @@
+import '../../../chat/data/services/chat_draft_store.dart';
 import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
 import '../../../../core/permissions/hrm_permissions.dart';
 import 'dart:async';
@@ -333,6 +334,11 @@ class AuthProvider extends ChangeNotifier {
   Future<void> logout() async {
     _isLoading = true;
     notifyListeners();
+
+    // Xoá nháp tin nhắn chưa gửi của tài khoản này khỏi máy.
+    try {
+      await ChatDraftStore.instance.clearForCurrentUser();
+    } catch (_) {}
 
     try {
       await PushNotificationService.instance.unregisterDeviceToken();

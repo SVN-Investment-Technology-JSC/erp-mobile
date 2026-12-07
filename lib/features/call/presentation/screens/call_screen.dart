@@ -7,17 +7,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../shared/widgets/user_avatar.dart';
+import '../../domain/call_audio_logic.dart';
 import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
 import '../../domain/call_room.dart';
 import '../../domain/call_video_layout.dart';
 import '../../domain/meeting_logic.dart';
+import '../call_headset_watcher.dart';
 import '../call_service.dart';
+import '../widgets/call_audio_route_sheet.dart';
 import '../widgets/call_chat_sheet.dart';
 import '../widgets/call_people_sheets.dart';
 import '../widgets/call_pair_view.dart';
+import '../widgets/call_record_button.dart';
 import '../widgets/call_tile.dart';
 import '../widgets/meeting_share.dart';
+import '../../../../core/lifecycle/polling_controller.dart';
 
 const Color _bg = Color(0xFF0B1220);
 
@@ -343,12 +348,7 @@ class _PreviewViewState extends State<_PreviewView> {
                 active: true,
                 onTap: prefs.cameraOn ? () => _update(prefs.copyWith(frontCamera: !prefs.frontCamera)) : null,
               ),
-              _ControlButton(
-                icon: prefs.speakerOn ? Icons.volume_up_rounded : Icons.phone_in_talk_rounded,
-                label: prefs.speakerOn ? 'Đang dùng loa ngoài' : 'Đang dùng loa trong',
-                active: prefs.speakerOn,
-                onTap: () => _update(prefs.copyWith(speakerOn: !prefs.speakerOn)),
-              ),
+              _speakerButton(prefs, (route) => unawaited(_update(prefs.withAudioRoute(route)))),
             ],
           ),
           const SizedBox(height: 18),
@@ -527,7 +527,7 @@ class _InCallView extends StatefulWidget {
 }
 
 class _InCallViewState extends State<_InCallView> {
-  Timer? _tick;
+  late final PollingController _tick;
   bool _swapped = false;
   PipCorner _corner = PipCorner.topRight;
 
@@ -536,14 +536,25 @@ class _InCallViewState extends State<_InCallView> {
   @override
   void initState() {
     super.initState();
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
+    // Đồng hồ 1 giây: chỉ chạy khi đang nhìn thấy và app ở foreground (ở nền không đánh thức CPU).
+    _tick = PollingController(
+      name: 'call_screen_tick',
+      interval: const Duration(seconds: 1),
+      onTick: () {
+        if (mounted) setState(() {});
+      },
+    )..start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    syncPollingVisibility(_tick, context);
   }
 
   @override
   void dispose() {
-    _tick?.cancel();
+    _tick.dispose();
     super.dispose();
   }
 
@@ -764,12 +775,7 @@ class _InCallViewState extends State<_InCallView> {
             active: true,
             onTap: c.cameraOn ? () => unawaited(c.switchCamera()) : null,
           ),
-          _ControlButton(
-            icon: c.prefs.speakerOn ? Icons.volume_up_rounded : Icons.phone_in_talk_rounded,
-            label: c.prefs.speakerOn ? 'Chuyển sang loa trong' : 'Bật loa ngoài',
-            active: c.prefs.speakerOn,
-            onTap: () => unawaited(c.toggleSpeaker()),
-          ),
+          _speakerButton(c.prefs, (route) => unawaited(c.selectAudioRoute(route))),
           _ControlButton(
             icon: Icons.chat_rounded,
             label: 'Chat trong cuộc gọi: tin, biểu tượng, tệp (chỉ người đang ở trong cuộc thấy, không lưu lại)',
@@ -777,6 +783,7 @@ class _InCallViewState extends State<_InCallView> {
             badge: c.unreadChat,
             onTap: () => showCallChatSheet(context, c),
           ),
+          CallRecordButton(controller: c),
           if (c.isMeeting && c.meetingCode != null)
             _ControlButton(
               icon: Icons.link_rounded,
@@ -840,6 +847,30 @@ class _InCallViewState extends State<_InCallView> {
       child: const _ControlButton(icon: Icons.admin_panel_settings_rounded, label: 'Quyền chủ phòng', active: true),
     );
   }
+}
+
+/// Nút Loa: CHẠM mở ngay menu Loa trong / Loa ngoài / (tai nghe) / Tắt loa. Biểu tượng và màu theo đường âm thanh đang dùng
+/// (tai nghe có dây/Bluetooth được ưu tiên khi đang cắm và chưa chọn tay).
+Widget _speakerButton(CallPrefs prefs, ValueChanged<CallAudioRoute> onSelect) {
+  CallHeadsetWatcher.ensureStarted();
+  return ValueListenableBuilder<CallHeadsetKind>(
+    valueListenable: CallHeadsetWatcher.headset,
+    builder: (context, headset, _) {
+      final route = resolveCallAudioRoute(
+        speakerOn: prefs.speakerOn,
+        headset: headset,
+        pick: prefs.audioPick,
+        muted: prefs.outputMuted,
+      );
+      return _ControlButton(
+        // Mặc định (loa trong) vẫn hiện biểu tượng loa, nền tối; chỉ khi bật loa ngoài mới nền trắng.
+        icon: route == CallAudioRoute.earpiece ? Icons.volume_up_rounded : callAudioRouteIcon(route),
+        label: callSpeakerButtonLabelKey(route).tr(),
+        active: route != CallAudioRoute.speaker,
+        onTap: () => unawaited(showCallAudioRouteSheet(context, headset: headset, current: route, onSelect: onSelect)),
+      );
+    },
+  );
 }
 
 class _ControlButton extends StatelessWidget {

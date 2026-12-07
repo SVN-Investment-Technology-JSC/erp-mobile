@@ -155,7 +155,6 @@ void showOrgAppointmentDialog({
                           child: Text(
                             u.fullName,
                             style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
-                            overflow: TextOverflow.ellipsis,
                           ),
                         );
                       }).toList(),

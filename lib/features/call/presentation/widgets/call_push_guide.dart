@@ -5,7 +5,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../core/i18n/app_i18n.dart';
+import '../../data/call_test_ring_client.dart';
+import '../../domain/call_incoming_logic.dart';
+import '../../domain/call_oem_guide_logic.dart';
+import '../../domain/call_test_ring_logic.dart';
 import '../call_native.dart';
+import '../call_ring_native.dart';
 
 /// Hướng dẫn để **nhận cuộc gọi khi tắt app / máy khoá** (chỉ Android; iOS không có CallKit nên chỉ hiện thông báo thường).
 /// Có hai phần: một lời nhắc MỘT LẦN khi Android 14+ chưa cấp "Thông báo toàn màn hình" ([maybePromptFullScreen]), và thẻ
@@ -14,38 +20,130 @@ class CallPushGuide {
   CallPushGuide._();
 
   static const String _promptedKey = 'ep_call_fsi_prompted_v1';
+  static const String _issuesKey = 'ep_call_setup_prompted_v2';
+  static const String _oemShownKey = 'ep_call_oem_guide_shown_v1';
 
   static bool get supported => !kIsWeb && Platform.isAndroid;
 
-  /// Hỏi một lần: chưa được dùng thông báo toàn màn hình thì giải thích và đưa người dùng tới Cài đặt. Không chặn app:
-  /// chọn "Để sau" thì thôi (cuộc gọi vẫn đổ chuông bằng thông báo nổi).
+  /// Đọc những việc người dùng cần bật (thông báo / toàn màn hình / pin / quyền riêng của hãng máy).
+  static Future<List<CallSetupIssue>> readIssues() async {
+    final status = await CallRingNative.status();
+    return callSetupIssues(
+      notificationsEnabled: status?['notificationsEnabled'] as bool? ?? true,
+      channelImportance: (status?['channelImportance'] as num?)?.toInt() ?? -1,
+      canUseFullScreenIntent: await CallNative.canUseFullScreenIntent(),
+      ignoringBatteryOptimizations: await CallNative.isIgnoringBatteryOptimizations(),
+      manufacturer: status?['manufacturer']?.toString() ?? '',
+    );
+  }
+
+  /// Hãng máy hiện tại (nhận diện từ `Build.MANUFACTURER`/`Build.BRAND` do plugin báo).
+  static Future<CallOemBrand> readBrand() async {
+    final status = await CallRingNative.status();
+    return callOemBrandOf(status?['manufacturer']?.toString() ?? '', brand: status?['brand']?.toString() ?? '');
+  }
+
+  /// Hỏi MỘT LẦN (cho mỗi việc mới phát sinh) NGAY SAU LẦN ĐĂNG NHẬP ĐẦU: còn thiếu quyền để cuộc gọi đến đổ chuông/hiện toàn
+  /// màn hình khi app tắt thì giải thích và đưa người dùng tới đúng trang Cài đặt, kèm hướng dẫn theo hãng máy. Không chặn app:
+  /// chọn "Để sau" thì thôi (vẫn xem lại được ở Cài đặt thông báo).
   static Future<void> maybePromptFullScreen(BuildContext context) async {
     if (!supported) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(_promptedKey) == true) return;
-      if (await CallNative.canUseFullScreenIntent()) return;
-      await prefs.setBool(_promptedKey, true);
+      final issues = await readIssues();
+      final brand = await readBrand();
+      final prompted = <String>{
+        ...?prefs.getStringList(_issuesKey),
+        if (prefs.getBool(_promptedKey) == true) CallSetupIssue.fullScreen.name,
+      };
+      final oemFirst = shouldShowOemGuideOnFirstLogin(brand: brand, alreadyShown: prefs.getBool(_oemShownKey) == true);
+      if (!shouldPromptCallSetup(issues, prompted) && !oemFirst) return;
+      await prefs.setStringList(_issuesKey, {...prompted, ...issues.map((issue) => issue.name)}.toList());
+      await prefs.setBool(_oemShownKey, true);
       if (!context.mounted) return;
-      final open = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Hiện cuộc gọi đến trên màn hình khoá'),
-          content: const Text(
-            'Để cuộc gọi đến hiện toàn màn hình khi điện thoại đang khoá hoặc tắt màn hình, hãy bật '
-            '"Thông báo toàn màn hình" cho SVN ERP trong Cài đặt. Nếu không bật, cuộc gọi vẫn đổ chuông bằng thông báo '
-            'nổi phía trên màn hình.',
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Để sau')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Mở cài đặt')),
-          ],
-        ),
-      );
-      if (open == true) await CallNative.openFullScreenIntentSettings();
+      await showGuideDialog(context, issues: issues, brand: brand);
     } catch (e) {
       debugPrint('[CallPushGuide] prompt failed: $e');
     }
+  }
+
+  /// Hộp hướng dẫn đầy đủ: câu giải thích, các bước theo hãng máy, các quyền còn thiếu, nút mở đúng màn hình cài đặt.
+  static Future<void> showGuideDialog(BuildContext context, {List<CallSetupIssue>? issues, CallOemBrand? brand}) async {
+    final shownIssues = issues ?? await readIssues();
+    final shownBrand = brand ?? await readBrand();
+    if (!context.mounted) return;
+    final guide = callOemGuideFor(shownBrand);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('call.guide.dialog_title'.tr()),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(guide.explainKey.tr(), style: const TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 12),
+              Text(guide.titleKey.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              for (var i = 0; i < guide.stepKeys.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text('${i + 1}. ${guide.stepKeys[i].tr()}', style: const TextStyle(fontSize: 12.5, height: 1.4)),
+                ),
+              if (shownIssues.where((issue) => issue != CallSetupIssue.oemRestrictions).isNotEmpty) ...[
+                const SizedBox(height: 12),
+                for (final issue in shownIssues.where((issue) => issue != CallSetupIssue.oemRestrictions)) _issueRow(issue, ok: false),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text('call.guide.later'.tr())),
+          TextButton(onPressed: () => unawaited(CallNative.openAppDetails()), child: Text('call.guide.open_app_info'.tr())),
+          FilledButton(onPressed: () => unawaited(CallNative.openOemCallSettings()), child: Text('call.guide.open_settings'.tr())),
+        ],
+      ),
+    );
+  }
+}
+
+/// Một dòng hướng dẫn cho [issue] (dùng ở hộp nhắc một lần và thẻ trong Cài đặt thông báo).
+Widget _issueRow(CallSetupIssue issue, {required bool ok}) {
+  switch (issue) {
+    case CallSetupIssue.notifications:
+      return _GuideRow(
+        ok: ok,
+        title: 'Thông báo và kênh "Cuộc gọi đến"',
+        hint: 'Bật thông báo của SVN ERP; kênh "Cuộc gọi đến" để mức Khẩn cấp/Hiện nổi, có âm thanh (không để im lặng).',
+        action: 'Mở cài đặt thông báo',
+        onTap: () => unawaited(CallNative.openAppNotificationSettings()),
+      );
+    case CallSetupIssue.fullScreen:
+      return _GuideRow(
+        ok: ok,
+        title: 'Thông báo toàn màn hình',
+        hint: 'Hiện cuộc gọi trên màn hình khoá (Android 14 trở lên có thể cần bật tay).',
+        action: 'Mở cài đặt',
+        onTap: () => unawaited(CallNative.openFullScreenIntentSettings()),
+      );
+    case CallSetupIssue.battery:
+      return _GuideRow(
+        ok: ok,
+        title: 'Không tối ưu pin cho SVN ERP',
+        hint: 'Chọn "Không tối ưu" / "Không hạn chế" để máy không chặn cuộc gọi đến khi app tắt.',
+        action: 'Mở cài đặt pin',
+        onTap: () => unawaited(CallNative.openBatterySettings()),
+      );
+    case CallSetupIssue.oemRestrictions:
+      return _GuideRow(
+        ok: ok,
+        title: 'Quyền riêng của máy Xiaomi, Oppo, Vivo...',
+        hint: 'Bật "Hiển thị trên màn hình khoá", "Hiển thị cửa sổ bật lên khi chạy nền", "Thông báo nổi" và "Tự khởi động" '
+            'cho SVN ERP. Không vuốt tắt app trong đa nhiệm (có thể khoá app bằng biểu tượng ổ khoá).',
+        action: 'Mở quyền của app',
+        onTap: () => unawaited(CallNative.openOemCallSettings()),
+      );
   }
 }
 
@@ -60,6 +158,8 @@ class CallPushGuideCard extends StatefulWidget {
 class _CallPushGuideCardState extends State<CallPushGuideCard> with WidgetsBindingObserver {
   bool _fullScreenOk = true;
   bool _batteryOk = true;
+  bool _testing = false;
+  List<CallSetupIssue> _issues = const [];
 
   @override
   void initState() {
@@ -81,13 +181,22 @@ class _CallPushGuideCardState extends State<CallPushGuideCard> with WidgetsBindi
   }
 
   Future<void> _refresh() async {
-    final fullScreen = await CallNative.canUseFullScreenIntent();
-    final battery = await CallNative.isIgnoringBatteryOptimizations();
+    final issues = await CallPushGuide.readIssues();
     if (!mounted) return;
     setState(() {
-      _fullScreenOk = fullScreen;
-      _batteryOk = battery;
+      _issues = issues;
+      _fullScreenOk = !issues.contains(CallSetupIssue.fullScreen);
+      _batteryOk = !issues.contains(CallSetupIssue.battery);
     });
+  }
+
+  /// Nhờ máy chủ gửi một cuộc gọi thử sau 10 giây; người dùng vuốt tắt app trong lúc chờ để kiểm nghiệm.
+  Future<void> _runTest() async {
+    setState(() => _testing = true);
+    final result = await requestCallTestRing();
+    if (!mounted) return;
+    setState(() => _testing = false);
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(callTestRingMessageKey(result).tr())));
   }
 
   @override
@@ -109,8 +218,8 @@ class _CallPushGuideCardState extends State<CallPushGuideCard> with WidgetsBindi
           title: const Text('Nhận cuộc gọi khi tắt app',
               style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
           subtitle: Text(
-            _fullScreenOk && _batteryOk ? 'Đã sẵn sàng' : 'Cần bật thêm một số quyền',
-            style: TextStyle(fontSize: 11.5, color: _fullScreenOk && _batteryOk ? const Color(0xFF16A34A) : const Color(0xFFD97706)),
+            _issues.isEmpty ? 'Đã sẵn sàng' : 'Cần bật thêm một số quyền',
+            style: TextStyle(fontSize: 11.5, color: _issues.isEmpty ? const Color(0xFF16A34A) : const Color(0xFFD97706)),
           ),
           children: [
             const Align(
@@ -121,27 +230,28 @@ class _CallPushGuideCardState extends State<CallPushGuideCard> with WidgetsBindi
               ),
             ),
             const SizedBox(height: 10),
-            _GuideRow(
-              ok: _fullScreenOk,
-              title: 'Thông báo toàn màn hình',
-              hint: 'Hiện cuộc gọi trên màn hình khoá (Android 14 trở lên có thể cần bật tay).',
-              action: 'Mở cài đặt',
-              onTap: () => unawaited(CallNative.openFullScreenIntentSettings()),
+            _issueRow(CallSetupIssue.fullScreen, ok: _fullScreenOk),
+            _issueRow(CallSetupIssue.battery, ok: _batteryOk),
+            _issueRow(CallSetupIssue.notifications, ok: !_issues.contains(CallSetupIssue.notifications)),
+            if (_issues.contains(CallSetupIssue.oemRestrictions)) _issueRow(CallSetupIssue.oemRestrictions, ok: false),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => unawaited(CallPushGuide.showGuideDialog(context, issues: _issues)),
+                icon: const Icon(Icons.menu_book_rounded, size: 16),
+                label: Text('call.guide.show_again'.tr(), style: const TextStyle(fontSize: 12.5)),
+              ),
             ),
-            _GuideRow(
-              ok: _batteryOk,
-              title: 'Không tối ưu pin cho SVN ERP',
-              hint: 'Máy Xiaomi, Oppo, Vivo, Samsung... có thể chặn app chạy nền. Chọn "Không tối ưu" / "Không hạn chế" '
-                  'và bật "Tự khởi động" cho SVN ERP nếu máy có mục này.',
-              action: 'Mở cài đặt pin',
-              onTap: () => unawaited(CallNative.openBatterySettings()),
-            ),
-            _GuideRow(
-              ok: true,
-              title: 'Thông báo của ứng dụng',
-              hint: 'Phải bật thông báo và kênh "Cuộc gọi đến" (không để im lặng).',
-              action: 'Mở cài đặt thông báo',
-              onTap: () => unawaited(CallNative.openAppNotificationSettings()),
+            const SizedBox(height: 4),
+            Text('call.guide.test_hint'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.35)),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _testing ? null : () => unawaited(_runTest()),
+                icon: const Icon(Icons.phone_callback_rounded, size: 16),
+                label: Text('call.guide.test_button'.tr(), style: const TextStyle(fontSize: 12.5)),
+              ),
             ),
           ],
         ),

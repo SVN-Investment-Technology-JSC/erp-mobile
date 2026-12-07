@@ -72,3 +72,24 @@ FinanceBulkBlock? financeBulkApproveBlock(FinanceVoucherSummary row) {
   if (row.missingFields.isNotEmpty) return FinanceBulkBlock.missingFields;
   return null;
 }
+
+/// Giá trị điền sẵn ở form SỬA phiếu sinh từ quy trình (web `procedureVoucherPrefill`): chỉ ô còn trống, chỉ khi mặc định của
+/// tenant còn hiệu lực (lý do đúng loại và còn dùng, tài khoản còn dùng). Phiếu chuyển tiền không có lý do nên không điền.
+({String? reasonId, String? accountId}) procedureVoucherPrefill(
+  FinanceVoucherKind kind, {
+  required String currentReasonId,
+  required String currentAccountId,
+  required FinanceProcedureVoucherDefaults? defaults,
+  required FinanceCatalogs? catalogs,
+  required List<FinanceAccount> accounts,
+}) {
+  if (defaults == null || kind == FinanceVoucherKind.transfer) return (reasonId: null, accountId: null);
+  final payment = kind == FinanceVoucherKind.payment;
+  final reasonId = payment ? defaults.expenseReasonId : defaults.incomeReasonId;
+  final accountId = payment ? defaults.expenseAccountId : defaults.incomeAccountId;
+  final reasonOk = currentReasonId.isEmpty &&
+      reasonId != null &&
+      (catalogs?.reasons.any((r) => r.id == reasonId && r.isActive && r.kind == kind) ?? false);
+  final accountOk = currentAccountId.isEmpty && accountId != null && accounts.any((a) => a.id == accountId && a.isActive);
+  return (reasonId: reasonOk ? reasonId : null, accountId: accountOk ? accountId : null);
+}

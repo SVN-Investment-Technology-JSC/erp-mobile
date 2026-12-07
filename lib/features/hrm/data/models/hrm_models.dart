@@ -57,6 +57,9 @@ class HrmRequestItem {
   final List<String> procedureApprovalNotes;
   final String? updatedAt;
 
+  /// Dữ liệu gốc của máy chủ (để điền sẵn form "Chỉnh sửa đơn đã duyệt": mã lý do, loại nghỉ, ca đề xuất, số tiền đề nghị...).
+  final Map<String, dynamic>? raw;
+
   /// Mục 3.4: Khoảng ngày áp dụng của đơn (ưu tiên `groupRanges` / `startDate..endDate`, fallback `requestDate`/`createdAt`).
   ({DateTime start, DateTime end}) get appliedDateRange {
     DateTime? minD;
@@ -162,6 +165,7 @@ class HrmRequestItem {
     this.directApprovalMode,
     this.procedureApprovalNotes = const [],
     this.updatedAt,
+    this.raw,
   });
 
   HrmRequestItem copyWith({
@@ -207,6 +211,8 @@ class HrmRequestItem {
       groupId: groupId ?? this.groupId,
       groupRanges: groupRanges ?? this.groupRanges,
       nextDayRest: nextDayRest ?? this.nextDayRest,
+      updatedAt: updatedAt,
+      raw: raw,
     );
   }
 
@@ -516,6 +522,7 @@ class HrmRequestItem {
           .where((s) => s.trim().isNotEmpty)
           .toList(),
       updatedAt: (json['updatedAt'] ?? json['updated_at'])?.toString(),
+      raw: json,
     );
   }
 }
