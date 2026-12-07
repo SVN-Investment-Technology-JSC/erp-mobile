@@ -1135,7 +1135,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                     SnackBar(
                                       content: Text(
                                         ok
-                                            ? 'hrm_requests.approve_success'.tr()
+                                            ? (outcome.partialMessage ?? 'hrm_requests.approve_success'.tr())
                                             : (outcome.failure?.message ?? 'hrm_requests.approve_failed'.tr()),
                                         style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                                       ),

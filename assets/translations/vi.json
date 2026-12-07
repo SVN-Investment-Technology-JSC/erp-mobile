@@ -12118,6 +12118,7 @@
   "hrm_approval.reverse_done": "Đã hoàn duyệt — đơn đã quay về trạng thái Chờ duyệt",
   "hrm_approval.reverse_failed": "Không thể hoàn duyệt đơn. Vui lòng thử lại.",
   "hrm_approval.already_approved": "Bạn đã duyệt phần của mình; đơn đang chờ người duyệt còn lại.",
+  "hrm_approval.partial_recorded": "Đã ghi nhận lượt duyệt của bạn; đơn đang chờ người duyệt còn lại.",
   "home_hero.title": "Khối chào Trang chủ",
   "home_hero.subtitle": "Chỉnh màu, cỡ chữ và font của khối chào ở Trang chủ. Lưu theo tài khoản nên đồng bộ với web và mọi thiết bị.",
   "home_hero.presets": "Bộ màu dựng sẵn",

@@ -12118,6 +12118,7 @@
   "hrm_approval.reverse_done": "Approval reversed — the request is back to Pending",
   "hrm_approval.reverse_failed": "Could not reverse the approval. Please try again.",
   "hrm_approval.already_approved": "You have already approved your part; the request is waiting for the other approver.",
+  "hrm_approval.partial_recorded": "Your approval was recorded; the request is waiting for the other approver.",
   "home_hero.title": "Home greeting card",
   "home_hero.subtitle": "Customize the colors, text size and font of the greeting card on Home. Saved to your account, so it stays in sync with the web and all your devices.",
   "home_hero.presets": "Color presets",

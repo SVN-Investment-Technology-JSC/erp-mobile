@@ -268,10 +268,23 @@ class ApproveOutcome {
   final bool ok;
   final ApprovalFailure? failure;
 
+  /// Đơn "tất cả phải duyệt" còn người chưa duyệt: máy chủ chỉ ghi lượt của mình (200 `data.partial`), đơn vẫn chờ.
+  /// Không phải "đã duyệt xong": hiện đúng thông điệp máy chủ (vd. "1/2, chờ ... duyệt").
+  final String? partialMessage;
+
   const ApproveOutcome.success()
       : ok = true,
-        failure = null;
-  const ApproveOutcome.failed([this.failure]) : ok = false;
+        failure = null,
+        partialMessage = null;
+  const ApproveOutcome.partial(String message)
+      : ok = true,
+        failure = null,
+        partialMessage = message;
+  const ApproveOutcome.failed([this.failure])
+      : ok = false,
+        partialMessage = null;
+
+  bool get isPartial => partialMessage != null;
 
   bool get alreadyApprovedByMe => failure?.alreadyApprovedByMe ?? false;
 }

@@ -773,7 +773,15 @@ class HrmService {
           options: Options(validateStatus: (s) => s != null && s < 500),
         );
         final status = res.statusCode ?? 0;
-        if (status == 200 || status == 201) return const ApproveOutcome.success();
+        if (status == 200 || status == 201) {
+          final body = res.data;
+          final data = body is Map ? body['data'] : null;
+          if (data is Map && data['partial'] == true) {
+            final message = data['message']?.toString().trim() ?? '';
+            return ApproveOutcome.partial(message.isNotEmpty ? message : 'hrm_approval.partial_recorded'.tr());
+          }
+          return const ApproveOutcome.success();
+        }
         if (status >= 400 && status != 404) {
           final failure = parseApprovalFailure(status, res.data);
           if (failure != null && failure.alreadyApprovedByMe) return ApproveOutcome.failed(failure);

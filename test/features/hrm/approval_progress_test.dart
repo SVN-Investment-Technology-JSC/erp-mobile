@@ -249,4 +249,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('ApproveOutcome', () {
+    test('partial: thành công nhưng đơn còn chờ, mang thông điệp máy chủ', () {
+      const outcome = ApproveOutcome.partial('Đã ghi nhận lượt duyệt của bạn (1/2)');
+      expect(outcome.ok, isTrue);
+      expect(outcome.isPartial, isTrue);
+      expect(outcome.partialMessage, contains('1/2'));
+      expect(const ApproveOutcome.success().isPartial, isFalse);
+      expect(const ApproveOutcome.failed().isPartial, isFalse);
+    });
+  });
 }
