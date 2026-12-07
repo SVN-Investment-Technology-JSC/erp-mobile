@@ -2,7 +2,10 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../data/datasources/workspace_document_explorer_api.dart';
 import '../../../data/datasources/workspace_documents_api.dart';
+import '../../../domain/models/document_explorer_models.dart';
+import '../sheets/workspace_folder_picker_sheet.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'linked_docs_shared.dart';
@@ -176,6 +179,47 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
 
   /// Web `AddFolderRefDialog`: cho tài liệu hiện thêm ở một thư mục khác, vẫn là một tài liệu duy nhất.
   Future<void> _addFolderRef(LinkedDoc doc) async {
+    // Hộp chọn tìm thư mục ở máy chủ (không nạp cả cây); máy chủ cũ chưa có thì dùng đường cũ.
+    final explorer = WorkspaceDocumentExplorerApi();
+    setState(() => _busy = true);
+    var legacy = false;
+    try {
+      await explorer.searchFolders(limit: 1);
+    } on DocExplorerException catch (e) {
+      if (looksLikeOldServer(e.statusCode, e.code)) {
+        legacy = true;
+      } else {
+        if (mounted) {
+          setState(() {
+            _busy = false;
+            _error = e.kind == DocErrorKind.noProject
+                ? 'workspace.docs.err_no_project'.tr()
+                : 'workspace.docs.pick_folder_failed'.tr();
+          });
+        }
+        return;
+      }
+    }
+    if (!mounted) return;
+    if (legacy) return _addFolderRefLegacy(doc);
+    setState(() => _busy = false);
+    final taken = {doc.folderId, for (final r in doc.folderRefs) r.folderId};
+    final pick = await showWorkspaceFolderPickerSheet(
+      context,
+      title: 'workspace.docs.add_to_folder'.tr(),
+      // Tài liệu của một dự án chỉ thêm vào thư mục của chính dự án đó hoặc kho đơn vị; bỏ nơi đã có mặt.
+      search: (text) async => (await explorer.searchFolders(search: text, projectId: doc.projectId, limit: 30))
+          .where((h) => !taken.contains(h.id))
+          .toList(),
+    );
+    if (pick == null || pick.isRoot || !mounted) return;
+    await _act(() async {
+      final r = await widget.api.addFolderRef(doc.id, pick.id);
+      return (ok: r.ok, error: r.error);
+    }, 'Không thêm được vào thư mục.');
+  }
+
+  Future<void> _addFolderRefLegacy(LinkedDoc doc) async {
     setState(() => _busy = true);
     final res = await widget.api.listFolders(null);
     if (!mounted) return;
@@ -274,7 +318,7 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
 
   List<Widget> _content(LinkedDoc doc) {
     final current = doc.currentVersion;
-    final folderName = widget.pathOf(doc.folderId).split(' / ').last;
+    final folderName = (doc.folderPath ?? widget.pathOf(doc.folderId)).split(' / ').last;
     final subtitle = [
       if (current != null) 'workspace.linked_docs.version_label'.tr(args: {'n': current.versionNo}),
       current?.sizeBytes == null
@@ -374,11 +418,11 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
           ]),
         ),
       _heading('Nơi hiển thị'),
-      _placeRow(Icons.folder_outlined, widget.pathOf(doc.folderId), 'Thư mục gốc'),
+      _placeRow(Icons.folder_outlined, doc.folderPath ?? widget.pathOf(doc.folderId), 'Thư mục gốc'),
       for (final ref in doc.folderRefs)
         _placeRow(
           Icons.link_rounded,
-          widget.pathOf(ref.folderId),
+          ref.path ?? widget.pathOf(ref.folderId),
           null,
           onRemove: widget.canWrite ? () => _removeFolderRef(doc, ref) : null,
         ),

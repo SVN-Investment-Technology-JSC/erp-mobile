@@ -688,6 +688,10 @@ class WorkspaceDocumentItem {
   final String? uploadedBy;
   final DateTime? updatedAt;
 
+  /// Tên dự án và thư mục gốc do máy chủ kèm trong danh sách (vắng ở máy chủ cũ).
+  final String? projectName;
+  final String? folderName;
+
   const WorkspaceDocumentItem({
     required this.id,
     required this.name,
@@ -702,6 +706,8 @@ class WorkspaceDocumentItem {
     this.versionCount = 0,
     this.uploadedBy,
     this.updatedAt,
+    this.projectName,
+    this.folderName,
   });
 
   factory WorkspaceDocumentItem.fromJson(Map<String, dynamic> json) {
@@ -727,6 +733,8 @@ class WorkspaceDocumentItem {
       versionCount: (json['versionCount'] as num?)?.toInt() ?? 1,
       uploadedBy: ver['uploadedBy']?.toString() ?? json['createdBy']?.toString(),
       updatedAt: DateTime.tryParse(json['updatedAt']?.toString() ?? '')?.toLocal(),
+      projectName: json['projectName']?.toString(),
+      folderName: json['folderName']?.toString(),
     );
   }
 

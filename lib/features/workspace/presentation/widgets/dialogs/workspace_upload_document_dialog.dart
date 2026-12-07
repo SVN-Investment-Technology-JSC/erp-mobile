@@ -7,6 +7,8 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_remote_datasource.dart';
 import '../searchable_dropdown_field.dart';
 import '../../../data/models/workspace_models.dart';
+import '../../../domain/models/document_explorer_models.dart';
+import '../sheets/workspace_folder_picker_sheet.dart';
 
 /// Số tệp tối đa trong một lượt tải lên (web `UPLOAD_BATCH_MAX`).
 const int kWorkspaceUploadBatchMax = 10;
@@ -70,6 +72,8 @@ Future<List<String>?> showUploadWorkspaceDocumentsDialog(
   String? defaultFolderId,
   WorkspaceUploadLink? linkedTo,
   WorkspaceUploadAutoPath? autoPath,
+  String? defaultFolderLabel,
+  Future<List<DocFolderHit>> Function(String text)? folderSearch,
 }) {
   return showDialog<List<String>>(
     context: context,
@@ -80,6 +84,8 @@ Future<List<String>?> showUploadWorkspaceDocumentsDialog(
       defaultFolderId: defaultFolderId,
       linkedTo: linkedTo,
       autoPath: autoPath,
+      defaultFolderLabel: defaultFolderLabel,
+      folderSearch: folderSearch,
     ),
   );
 }
@@ -94,6 +100,8 @@ Future<bool> showUploadWorkspaceDocumentDialog(
   String? defaultProjectId,
   WorkspaceUploadLink? linkedTo,
   WorkspaceUploadAutoPath? autoPath,
+  String? defaultFolderLabel,
+  Future<List<DocFolderHit>> Function(String text)? folderSearch,
 }) async {
   final ids = await showUploadWorkspaceDocumentsDialog(
     context,
@@ -102,6 +110,8 @@ Future<bool> showUploadWorkspaceDocumentDialog(
     defaultFolderId: defaultFolderId,
     linkedTo: linkedTo,
     autoPath: autoPath,
+    defaultFolderLabel: defaultFolderLabel,
+    folderSearch: folderSearch,
   );
   return ids != null && ids.isNotEmpty;
 }
@@ -119,6 +129,10 @@ class _UploadWorkspaceDocumentDialog extends StatefulWidget {
   final String? defaultFolderId;
   final WorkspaceUploadLink? linkedTo;
   final WorkspaceUploadAutoPath? autoPath;
+  final String? defaultFolderLabel;
+
+  /// Có thì chọn thư mục đích bằng tìm kiếm ở máy chủ thay vì danh sách [folders].
+  final Future<List<DocFolderHit>> Function(String text)? folderSearch;
 
   const _UploadWorkspaceDocumentDialog({
     required this.remote,
@@ -126,6 +140,8 @@ class _UploadWorkspaceDocumentDialog extends StatefulWidget {
     this.defaultFolderId,
     this.linkedTo,
     this.autoPath,
+    this.defaultFolderLabel,
+    this.folderSearch,
   });
 
   @override
@@ -142,6 +158,8 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
   late final Map<String, String> _pathLabels;
   List<_PickedFile> _files = [];
   String _folderId = '';
+  String? _pickedLabel;
+  bool get _remotePick => widget.folderSearch != null && widget.autoPath == null;
   String? _pickProblem;
   String? _error;
   ({int done, int total})? _progress;
@@ -160,8 +178,13 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
         : List.of(_active);
     _pathLabels = _buildPathLabels();
     _targets.sort((a, b) => _pathLabels[a.id]!.toLowerCase().compareTo(_pathLabels[b.id]!.toLowerCase()));
-    final preset = _targets.any((f) => f.id == widget.defaultFolderId) ? widget.defaultFolderId : null;
-    _folderId = preset ?? (_targets.isNotEmpty ? _targets.first.id : '');
+    if (_remotePick) {
+      _folderId = widget.defaultFolderId ?? '';
+      _pickedLabel = widget.defaultFolderLabel;
+    } else {
+      final preset = _targets.any((f) => f.id == widget.defaultFolderId) ? widget.defaultFolderId : null;
+      _folderId = preset ?? (_targets.isNotEmpty ? _targets.first.id : '');
+    }
   }
 
   @override
@@ -387,7 +410,49 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
     );
   }
 
+  Future<void> _pickRemoteFolder() async {
+    final pick = await showWorkspaceFolderPickerSheet(context, search: widget.folderSearch!);
+    if (pick == null || pick.isRoot || !mounted) return;
+    setState(() {
+      _folderId = pick.id;
+      _pickedLabel = pick.path;
+    });
+  }
+
   Widget _folderField() {
+    if (_remotePick) {
+      return _field(
+        label: '${'workspace.upload.folder'.tr()} *',
+        child: IgnorePointer(
+          ignoring: _submitting,
+          child: InkWell(
+            key: const ValueKey('upload-folder-pick'),
+            onTap: _pickRemoteFolder,
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFCBD5E1)),
+              ),
+              child: Row(children: [
+                const Icon(Icons.folder, size: 16, color: Color(0xFFF59E0B)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    (_pickedLabel ?? '').isNotEmpty ? _pickedLabel! : 'workspace.upload.folder_hint'.tr(),
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, color: (_pickedLabel ?? '').isNotEmpty ? const Color(0xFF0F172A) : const Color(0xFF94A3B8)),
+                  ),
+                ),
+                const Icon(Icons.search, size: 16, color: Color(0xFF64748B)),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
     final auto = widget.autoPath != null;
     final projectOwn = WorkspaceFolderItem(id: _projectOwnId, name: 'workspace.upload.project_own_folder'.tr());
     // Tự xếp đường dẫn thì luôn có lựa chọn "thư mục riêng của dự án" (tenant chưa có kho chung vẫn tải được).
