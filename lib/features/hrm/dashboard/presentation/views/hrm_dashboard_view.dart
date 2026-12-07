@@ -12,6 +12,8 @@ import '../../../../procedure/presentation/screens/procedure_screen.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../data/services/hrm_service.dart';
 import '../../../requests/data/approval_hidden_store.dart';
+import '../../../requests/domain/approval_progress_logic.dart';
+import '../../../data/models/hrm_models.dart';
 import '../../../requests/data/hrm_approval_progress_service.dart';
 import '../widgets/hrm_dashboard_personal_cards.dart';
 import '../../../../../core/lifecycle/polling_controller.dart';
@@ -273,7 +275,38 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
       ...direct.entries.where((e) => e.value.myPartDone).map((e) => e.key),
       ...ApprovalHiddenStore.instance.keys,
     };
-    final counts = await _hrmService.getDashboardApprovalPendingCounts(excludeKeys: excluded);
+    final counts = Map<String, ({String status, int count})>.of(
+      await _hrmService.getDashboardApprovalPendingCounts(excludeKeys: excluded),
+    );
+    // "Chờ tôi duyệt" phải khớp đúng danh sách ở màn Đơn từ cần xử lý: chỉ đơn ĐẾN LƯỢT TÔI (đúng quyền, đúng QLTT, tôi chưa duyệt
+    // phần của mình). Đơn tôi đã duyệt (chờ người còn lại) hay của người khác là "Đang xử lý", không tính vào đây.
+    try {
+      final caps = HrmCapabilities.instance;
+      final mine = (await _hrmService.getRequests(forApproval: true, forceRefresh: true)).where((r) {
+        final key = directApprovalKey(r.apiKind, r.id);
+        return needsMyAction(
+          isPending: r.status == HrmRequestStatus.pending,
+          canDecide: r.canCurrentUserApprove(
+            currentUserId: caps.userId,
+            hasApproveAll: caps.can('hrm.request.approve.all'),
+            hasApprove: caps.can('hrm.request.approve'),
+          ),
+          myPartDone: direct.entries.any((e) => e.key == key && e.value.myPartDone),
+          hiddenLocally: ApprovalHiddenStore.instance.isHidden(r.apiKind, r.id),
+        );
+      });
+      final byKind = <String, int>{};
+      for (final r in mine) {
+        byKind[r.apiKind] = (byKind[r.apiKind] ?? 0) + 1;
+      }
+      for (final key in counts.keys.toList()) {
+        // Đơn tuỳ chỉnh (`custom`) chưa có trong HrmRequestItem: giữ số đếm cũ (đã loại đơn tôi duyệt rồi).
+        if (key == 'custom' || counts[key]!.status != 'ok') continue;
+        counts[key] = (status: 'ok', count: byKind[key] ?? 0);
+      }
+    } catch (_) {
+      // Không đọc được danh sách chi tiết: giữ số đếm đã loại đơn tôi duyệt rồi.
+    }
     if (!mounted) return;
     setState(() {
       _approvalCounts = counts;
