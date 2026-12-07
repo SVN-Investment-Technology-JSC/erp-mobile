@@ -863,9 +863,10 @@ Widget _speakerButton(CallPrefs prefs, ValueChanged<CallAudioRoute> onSelect) {
         muted: prefs.outputMuted,
       );
       return _ControlButton(
-        icon: callAudioRouteIcon(route),
+        // Mặc định (loa trong) vẫn hiện biểu tượng loa, nền tối; chỉ khi bật loa ngoài mới nền trắng.
+        icon: route == CallAudioRoute.earpiece ? Icons.volume_up_rounded : callAudioRouteIcon(route),
         label: callSpeakerButtonLabelKey(route).tr(),
-        active: route != CallAudioRoute.off && route != CallAudioRoute.earpiece,
+        active: route != CallAudioRoute.speaker,
         onTap: () => unawaited(showCallAudioRouteSheet(context, headset: headset, current: route, onSelect: onSelect)),
       );
     },
