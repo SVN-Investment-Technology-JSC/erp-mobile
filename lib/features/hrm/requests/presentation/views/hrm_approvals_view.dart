@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/hrm_models.dart';
 import '../../../data/services/hrm_service.dart';
 import '../widgets/hrm_request_detail_bottom_sheet.dart';
+import '../../data/approval_hidden_store.dart';
 import '../../data/hrm_approval_progress_service.dart';
 import '../../domain/approval_progress_logic.dart';
 import '../../../../../core/i18n/app_i18n.dart';
@@ -77,9 +78,14 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
   /// Tôi đã duyệt phần của mình, đơn còn chờ người khác.
   bool _myPartDone(HrmRequestItem r) => r.status == HrmRequestStatus.pending && (_directOf(r)?.myPartDone ?? false);
 
+  void _onHiddenChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    ApprovalHiddenStore.instance.addListener(_onHiddenChanged);
     _loadProgress();
     _checkAndOpenInitialRequest();
     _hrmService.getApprovalScopeWarning().then((msg) {
@@ -188,6 +194,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
 
   @override
   void dispose() {
+    ApprovalHiddenStore.instance.removeListener(_onHiddenChanged);
     _approvalSearchCtrl.dispose();
     super.dispose();
   }
@@ -252,12 +259,16 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
 
   /// Web `isMine`: đơn đang chờ và đến lượt người dùng duyệt (đúng quyền, đúng QLTT khi nhân viên đang điều động).
   /// Đơn tôi đã duyệt phần của mình (chờ người còn lại) không còn là "Chờ tôi duyệt": nằm ở "Đang xử lý".
-  bool _isMine(HrmRequestItem r) =>
-      !_myPartDone(r) &&
-      r.canCurrentUserApprove(
-        currentUserId: HrmCapabilities.instance.userId,
-        hasApproveAll: HrmCapabilities.instance.can('hrm.request.approve.all'),
-        hasApprove: HrmCapabilities.instance.can('hrm.request.approve'),
+  /// Đơn tôi vừa duyệt trong phiên cũng không còn "cần tôi xử lý" (dự phòng máy chủ cũ chưa có cờ `myPartDone`).
+  bool _isMine(HrmRequestItem r) => needsMyAction(
+        isPending: r.status == HrmRequestStatus.pending,
+        canDecide: r.canCurrentUserApprove(
+          currentUserId: HrmCapabilities.instance.userId,
+          hasApproveAll: HrmCapabilities.instance.can('hrm.request.approve.all'),
+          hasApprove: HrmCapabilities.instance.can('hrm.request.approve'),
+        ),
+        myPartDone: _myPartDone(r),
+        hiddenLocally: ApprovalHiddenStore.instance.isHidden(r.apiKind, r.id),
       );
 
   /// Web `isProcessing`: đơn chưa xong nhưng chưa đến lượt người dùng (bước của người khác, QLTT khác, đang qua quy trình).
@@ -290,6 +301,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
       final selected = _requests.where((r) => _selectedApprovalIds.contains(r.id) && _isMine(r)).toList();
       for (final r in selected) {
         final ok = await _hrmService.approveRequest(r.id, type: r.type);
+        if (ok) ApprovalHiddenStore.instance.hide(r.apiKind, r.id);
         if (!ok) {
           failed = r;
           break;
@@ -1009,8 +1021,17 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
           const Color(0xFF1D4ED8),
           const Color(0xFFDBEAFE),
         ),
-      if (summary.myPartDone) chip('hrm_approval.status_approved'.tr(), const Color(0xFF047857), const Color(0xFFD1FAE5)),
+      if (summary.myPartDone)
+        chip(_waitingChipText(summary), const Color(0xFF047857), const Color(0xFFD1FAE5)),
     ];
+  }
+
+  /// "Bạn đã duyệt, đang chờ (tên người còn thiếu)" để phân biệt với đơn đang chờ người khác mà tôi chưa tham gia.
+  String _waitingChipText(DirectApprovalSummary summary) {
+    final names = waitingNames(summary.waitingFor);
+    return names.isEmpty
+        ? 'hrm_approval.my_part_done_generic'.tr()
+        : 'hrm_approval.my_part_done'.tr(args: {'names': names});
   }
 
   // Helper: Dropdown Box matching Web Screenshot 2

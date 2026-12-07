@@ -11,6 +11,8 @@ import '../../../../notifications/presentation/screens/notification_center_scree
 import '../../../../procedure/presentation/screens/procedure_screen.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../data/services/hrm_service.dart';
+import '../../../requests/data/approval_hidden_store.dart';
+import '../../../requests/data/hrm_approval_progress_service.dart';
 import '../widgets/hrm_dashboard_personal_cards.dart';
 
 /// Bàn làm việc HRM đồng bộ 1:1 với Web `dashboard-screen.tsx` + `my-dashboard.tsx`
@@ -69,11 +71,18 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
       if (!mounted) return;
       setState(() => _vnNow = nowVietnamTime());
     });
+    ApprovalHiddenStore.instance.addListener(_onApprovalHidden);
     _loadAll();
+  }
+
+  /// Vừa duyệt xong một đơn: nạp lại số "cần xử lý" ngay để không còn đếm đơn đó.
+  void _onApprovalHidden() {
+    if (mounted && _canSeeApprovals) _loadApprovalCounts();
   }
 
   @override
   void dispose() {
+    ApprovalHiddenStore.instance.removeListener(_onApprovalHidden);
     _clockTimer?.cancel();
     super.dispose();
   }
@@ -247,7 +256,12 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
 
   Future<void> _loadApprovalCounts() async {
     if (mounted) setState(() => _approvalsLoading = true);
-    final counts = await _hrmService.getDashboardApprovalPendingCounts();
+    final direct = await HrmApprovalProgressService.instance.fetchDirectApprovals();
+    final excluded = <String>{
+      ...direct.entries.where((e) => e.value.myPartDone).map((e) => e.key),
+      ...ApprovalHiddenStore.instance.keys,
+    };
+    final counts = await _hrmService.getDashboardApprovalPendingCounts(excludeKeys: excluded);
     if (!mounted) return;
     setState(() {
       _approvalCounts = counts;

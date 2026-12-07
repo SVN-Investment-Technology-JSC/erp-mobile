@@ -67,7 +67,7 @@ String tabLabelWithCount(String name, int count) => '$name ($count)';
 /// sách). Máy chủ cũ (không có số) thì dùng trọn số tự đếm.
 ApprovalTabCounts resolveTabCounts({required ApprovalTabCounts local, ApprovalTabCounts? server, required bool filtered}) {
   if (server == null || filtered) return local;
-  return ApprovalTabCounts(all: local.all, mine: server.mine, processing: local.processing, done: local.done);
+  return ApprovalTabCounts(all: local.all, mine: resolveMineCount(local: local.mine, server: server.mine), processing: local.processing, done: local.done);
 }
 
 // ---------------------------------------------------------------------------
@@ -307,3 +307,36 @@ class WithdrawResult {
 
 /// Khoá loại đơn của API `/requests/:kind/...` (chữ thường). Đơn không thuộc nhóm có quy tắc rút lại thì vẫn gửi như web.
 String normalizeRequestKind(String kind) => kind.trim().toLowerCase();
+
+// ---------------------------------------------------------------------------
+// Danh sách "cần tôi xử lý" (Chờ tôi duyệt, thẻ Đơn từ ở Trang chủ, số đếm)
+// ---------------------------------------------------------------------------
+
+/// Đơn có thật sự cần tôi hành động không. Đơn tôi đã duyệt phần mình ([myPartDone], còn chờ người khác) hoặc vừa
+/// duyệt xong trong phiên ([hiddenLocally], dự phòng máy chủ cũ chưa có cờ) thì KHÔNG tính: nằm ở "Đang xử lý".
+bool needsMyAction({
+  required bool isPending,
+  required bool canDecide,
+  required bool myPartDone,
+  required bool hiddenLocally,
+}) =>
+    isPending && canDecide && !myPartDone && !hiddenLocally;
+
+/// Lọc các phần tử cần tôi xử lý. [test] trả về (đang chờ, đủ quyền, cờ myPartDone, đã ẩn cục bộ) cho từng phần tử.
+List<T> filterNeedMyAction<T>(
+  Iterable<T> items,
+  ({bool isPending, bool canDecide, bool myPartDone, bool hiddenLocally}) Function(T item) test,
+) =>
+    items.where((e) {
+      final t = test(e);
+      return needsMyAction(
+        isPending: t.isPending,
+        canDecide: t.canDecide,
+        myPartDone: t.myPartDone,
+        hiddenLocally: t.hiddenLocally,
+      );
+    }).toList();
+
+/// Số hiển thị ở tab "Chờ tôi duyệt": số máy chủ có thể còn tính cả đơn tôi đã duyệt phần mình (máy chủ cũ) nên lấy
+/// số nhỏ hơn giữa máy chủ và số đếm cục bộ (danh sách đã lọc), để số luôn khớp danh sách.
+int resolveMineCount({required int local, int? server}) => server == null ? local : (server < local ? server : local);

@@ -7,6 +7,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import 'hrm_request_comments_section.dart';
 import 'hrm_multi_approver_section.dart';
+import '../../data/approval_hidden_store.dart';
 import '../../data/hrm_approval_progress_service.dart';
 import '../../domain/approval_progress_logic.dart';
 import 'hrm_request_formatters.dart';
@@ -265,6 +266,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
     }
     if (!mounted) return;
     setState(() => _isActionBusy = false);
+    if (error == null) ApprovalHiddenStore.instance.unhide(_request.apiKind, _request.id);
     // Thành công hay lỗi 409 (đã đổi trạng thái) đều nạp lại để thẻ và nút khớp máy chủ.
     _reloadApprovalProgress();
     widget.onRefreshData();
@@ -1085,6 +1087,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                 if (outcome.alreadyApprovedByMe) {
                                   // 409 HRM_ALREADY_APPROVED_BY_ME: hiện đúng thông điệp máy chủ, không đóng; nạp lại để
                                   // thẻ chuyển sang "Bạn đã duyệt, đang chờ ..." và ẩn Duyệt / Từ chối.
+                                  ApprovalHiddenStore.instance.hide(_request.apiKind, _request.id);
                                   if (!mounted) return;
                                   setState(() => _isActionBusy = false);
                                   _reloadApprovalProgress();
@@ -1123,6 +1126,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                     decision: 'APPROVE',
                                   );
                                 }
+                                if (ok) ApprovalHiddenStore.instance.hide(_request.apiKind, _request.id);
                                 widget.onRefreshData();
                                 if (mounted) {
                                   nav.pop();
