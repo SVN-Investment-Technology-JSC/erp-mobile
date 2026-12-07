@@ -5,7 +5,7 @@ import '../../utils/project_access_extension.dart';
 import '../../../data/models/workspace_models.dart';
 
 /// Lệnh của menu "⋯" dự án (web projects-view.tsx `allActionsFor({kind:'project'})`).
-enum ProjectMenuAction { addRootItem, editProject, openChat, refresh, cancelProject }
+enum ProjectMenuAction { addRootItem, editProject, openChat, refresh, cancelProject, deleteProject }
 
 /// Mở menu dự án. Dự án đã lưu trữ chỉ còn "Mở trao đổi" và "Tải lại".
 /// [canEditProject]: mobile chưa có form sửa dự án — tắt mục thay vì mở màn trống.
@@ -13,6 +13,8 @@ Future<ProjectMenuAction?> showProjectMenu(
   BuildContext context, {
   required ProjectItem project,
   bool canEditProject = false,
+  /// Dự án đã huỷ và máy chủ có API xoá dự án: hiện "Xoá dự án" (web `delete-project`).
+  bool canDeleteProject = false,
 }) {
   final access = project.access;
   final archived = project.isArchived;
@@ -24,6 +26,8 @@ Future<ProjectMenuAction?> showProjectMenu(
     (ProjectMenuAction.openChat, 'workspace.project_menu.open_chat'.tr(), true, false, !archived),
     (ProjectMenuAction.refresh, 'workspace.task_detail.menu.refresh'.tr(), true, false, false),
     if (!archived) (ProjectMenuAction.cancelProject, 'workspace.project_menu.cancel_project'.tr(), access.canOwn, true, true),
+    if (canDeleteProject)
+      (ProjectMenuAction.deleteProject, 'workspace.project_delete.menu'.tr(), access.canOwn, true, archived),
   ];
   return showAppModalBottomSheet<ProjectMenuAction>(
     context: context,
