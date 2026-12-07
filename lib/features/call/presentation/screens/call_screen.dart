@@ -16,6 +16,7 @@ import '../call_service.dart';
 import '../widgets/call_chat_sheet.dart';
 import '../widgets/call_people_sheets.dart';
 import '../widgets/call_pair_view.dart';
+import '../widgets/call_record_button.dart';
 import '../widgets/call_tile.dart';
 import '../widgets/meeting_share.dart';
 
@@ -777,6 +778,7 @@ class _InCallViewState extends State<_InCallView> {
             badge: c.unreadChat,
             onTap: () => showCallChatSheet(context, c),
           ),
+          CallRecordButton(controller: c),
           if (c.isMeeting && c.meetingCode != null)
             _ControlButton(
               icon: Icons.link_rounded,

@@ -30,5 +30,282 @@ import UserNotifications
         }
       }
     }
+    // Ghi âm cuộc gọi (kênh `ep_call/recording`, xem `EpCallRecorder` bên dưới).
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "EpCallRecording") {
+      let channel = FlutterMethodChannel(name: "ep_call/recording", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { call, result in
+        EpCallRecorder.shared.handle(call, result: result)
+      }
+    }
   }
 }
+
+/*
+ Ghi âm cuộc gọi/cuộc họp về máy người ghi (phía Dart: `call_recording_native.dart`). CHƯA BIÊN DỊCH THỬ TRÊN XCODE.
+ Móc vào bộ xử lý âm thanh mà flutter_webrtc dựng sẵn (`AudioManager.sharedInstance()`):
+  - `capturePostProcessingAdapter`: mic của mình (sau khử vọng/lọc ồn);
+  - `renderPreProcessingAdapter`: tiếng mọi người khác đã được WebRTC trộn, trước khi ra loa.
+ Hai luồng về 48 kHz mono, trộn theo đồng hồ thật (thiếu mẫu thì im lặng), ghi AAC vào `.m4a` bằng `AVAudioFile`.
+ Không thêm quyền (micro đã có). Nếu không nhập được module `flutter_webrtc`/`WebRTC` thì báo `none` (nút ghi âm bị tắt).
+ Lưu: phía Dart mở bảng chia sẻ (share_plus) để người dùng chọn "Lưu vào Tệp".
+*/
+#if canImport(flutter_webrtc) && canImport(WebRTC)
+import AVFoundation
+import os
+import flutter_webrtc
+import WebRTC
+
+/// Hàng đợi PCM mono 48 kHz (Float, thang -1...1), đổi tần số tuyến tính, có khoá.
+final class EpPcmQueue {
+  private var buf: [Float] = []
+  private var lock = os_unfair_lock()
+  private var inRate: Double = 0
+  private var pos: Double = 0
+  private var prev: Float = 0
+  private let outRate: Double = 48000
+  private let maxLatency = 24000
+  private let trimTo = 7200
+
+  func push(_ pcm: AVAudioPCMBuffer) {
+    let frames = Int(pcm.frameLength)
+    let channels = Int(pcm.format.channelCount)
+    let rate = pcm.format.sampleRate
+    guard frames > 0, channels > 0, rate > 0 else { return }
+    var mono = [Float](repeating: 0, count: frames)
+    if let int16 = pcm.int16ChannelData {
+      for c in 0..<channels {
+        let src = int16[c]
+        for i in 0..<frames { mono[i] += Float(src[i]) / 32768 }
+      }
+    } else if let f32 = pcm.floatChannelData {
+      for c in 0..<channels {
+        let src = f32[c]
+        for i in 0..<frames { mono[i] += src[i] }
+      }
+    } else {
+      return
+    }
+    if channels > 1 {
+      let k = 1 / Float(channels)
+      for i in 0..<frames { mono[i] *= k }
+    }
+    os_unfair_lock_lock(&lock)
+    defer { os_unfair_lock_unlock(&lock) }
+    if rate != inRate {
+      inRate = rate
+      pos = 0
+      prev = 0
+    }
+    if rate == outRate {
+      buf.append(contentsOf: mono)
+    } else {
+      let step = rate / outRate
+      while pos < Double(frames - 1) {
+        let i0 = Int(pos.rounded(.down))
+        let frac = Float(pos - Double(i0))
+        let s0 = i0 < 0 ? prev : mono[i0]
+        let s1 = mono[i0 + 1]
+        buf.append(s0 + (s1 - s0) * frac)
+        pos += step
+      }
+      pos -= Double(frames)
+      prev = mono[frames - 1]
+    }
+    if buf.count > maxLatency { buf.removeFirst(buf.count - trimTo) }
+  }
+
+  /// Lấy đúng `count` mẫu (thiếu thì im lặng).
+  func pop(_ count: Int) -> [Float] {
+    os_unfair_lock_lock(&lock)
+    defer { os_unfair_lock_unlock(&lock) }
+    let n = min(count, buf.count)
+    var out = Array(buf[0..<n])
+    buf.removeFirst(n)
+    if n < count { out.append(contentsOf: [Float](repeating: 0, count: count - n)) }
+    return out
+  }
+
+  var available: Int {
+    os_unfair_lock_lock(&lock)
+    defer { os_unfair_lock_unlock(&lock) }
+    return buf.count
+  }
+}
+
+final class EpAudioTap: NSObject, RTCAudioRenderer {
+  private let onBuffer: (AVAudioPCMBuffer) -> Void
+  init(_ onBuffer: @escaping (AVAudioPCMBuffer) -> Void) { self.onBuffer = onBuffer }
+  func render(pcmBuffer: AVAudioPCMBuffer) { onBuffer(pcmBuffer) }
+}
+
+final class EpRecordingSession {
+  private static let rate: Double = 48000
+  private static let frame = 960 // 20 ms
+  private static let leadSeconds = 0.15
+
+  let url: URL
+  var micEnabled: Bool
+  private let mic = EpPcmQueue()
+  private let remote = EpPcmQueue()
+  private var micTap: EpAudioTap!
+  private var remoteTap: EpAudioTap!
+  private var file: AVAudioFile?
+  private let format: AVAudioFormat
+  private let queue = DispatchQueue(label: "ep.call.recorder")
+  private var timer: DispatchSourceTimer?
+  private var start = Date()
+  private var framesWritten: Int64 = 0
+  private var running = false
+
+  init(url: URL, micEnabled: Bool) throws {
+    self.url = url
+    self.micEnabled = micEnabled
+    guard let fmt = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Self.rate, channels: 1, interleaved: false) else {
+      throw NSError(domain: "EpCallRecording", code: 1)
+    }
+    format = fmt
+    try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    file = try AVAudioFile(
+      forWriting: url,
+      settings: [
+        AVFormatIDKey: kAudioFormatMPEG4AAC,
+        AVSampleRateKey: Self.rate,
+        AVNumberOfChannelsKey: 1,
+        AVEncoderBitRateKey: 64000,
+      ],
+      commonFormat: .pcmFormatFloat32,
+      interleaved: false
+    )
+    micTap = EpAudioTap { [weak self] pcm in
+      guard let self, self.running, self.micEnabled else { return }
+      self.mic.push(pcm)
+    }
+    remoteTap = EpAudioTap { [weak self] pcm in
+      guard let self, self.running else { return }
+      self.remote.push(pcm)
+    }
+  }
+
+  func begin() {
+    start = Date()
+    running = true
+    let manager = AudioManager.sharedInstance()
+    manager.capturePostProcessingAdapter.addAudioRenderer(micTap)
+    manager.renderPreProcessingAdapter.addAudioRenderer(remoteTap)
+    let t = DispatchSource.makeTimerSource(queue: queue)
+    t.schedule(deadline: .now() + .milliseconds(20), repeating: .milliseconds(20))
+    t.setEventHandler { [weak self] in self?.tick(flush: false) }
+    timer = t
+    t.resume()
+  }
+
+  private func tick(flush: Bool) {
+    let elapsed = Date().timeIntervalSince(start) - Self.leadSeconds
+    let due = Int64(elapsed * Self.rate)
+    var left = flush ? Int(Self.leadSeconds * Self.rate) / Self.frame + 1 : Int.max
+    while left > 0 {
+      if flush {
+        if mic.available == 0 && remote.available == 0 { break }
+      } else if framesWritten + Int64(Self.frame) > due {
+        break
+      }
+      left -= 1
+      writeFrame()
+    }
+  }
+
+  private func writeFrame() {
+    let a = mic.pop(Self.frame)
+    let b = remote.pop(Self.frame)
+    guard let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(Self.frame)),
+          let dst = out.floatChannelData?[0] else { return }
+    out.frameLength = AVAudioFrameCount(Self.frame)
+    for i in 0..<Self.frame { dst[i] = max(-1, min(1, a[i] + b[i])) }
+    do {
+      try file?.write(from: out)
+      framesWritten += Int64(Self.frame)
+    } catch {
+      NSLog("[EpCallRecording] write failed: \(error)")
+    }
+  }
+
+  /// Dừng, đóng tệp. Trả (số byte, thời lượng ms).
+  func finish() -> (Int64, Int64) {
+    let manager = AudioManager.sharedInstance()
+    manager.capturePostProcessingAdapter.removeAudioRenderer(micTap)
+    manager.renderPreProcessingAdapter.removeAudioRenderer(remoteTap)
+    timer?.cancel()
+    timer = nil
+    queue.sync {
+      self.tick(flush: true)
+      self.running = false
+      self.file = nil // đóng tệp, ghi phần đuôi MP4
+    }
+    let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0
+    return (size, framesWritten * 1000 / Int64(Self.rate))
+  }
+}
+
+final class EpCallRecorder {
+  static let shared = EpCallRecorder()
+  private var session: EpRecordingSession?
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any]
+    switch call.method {
+    case "capability":
+      result("both")
+    case "start":
+      guard session == nil else {
+        result(FlutterError(code: "busy", message: "đang ghi một bản khác.", details: nil))
+        return
+      }
+      guard let path = args?["path"] as? String, !path.isEmpty else {
+        result(FlutterError(code: "bad_args", message: "thiếu đường dẫn tệp.", details: nil))
+        return
+      }
+      do {
+        let s = try EpRecordingSession(url: URL(fileURLWithPath: path), micEnabled: args?["micOn"] as? Bool ?? true)
+        s.begin()
+        session = s
+        result(nil)
+      } catch {
+        result(FlutterError(code: "start_failed", message: "không mở được bộ mã hoá âm thanh (\(error.localizedDescription)).", details: nil))
+      }
+    case "setMic":
+      session?.micEnabled = args?["on"] as? Bool ?? false
+      result(nil)
+    case "stop":
+      guard let s = session else {
+        result(nil)
+        return
+      }
+      session = nil
+      DispatchQueue.global(qos: .userInitiated).async {
+        let (bytes, durationMs) = s.finish()
+        DispatchQueue.main.async {
+          result(["path": s.url.path, "bytes": bytes, "durationMs": durationMs])
+        }
+      }
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+}
+#else
+/// Không nhập được flutter_webrtc/WebRTC: báo không hỗ trợ, nút ghi âm bị tắt.
+final class EpCallRecorder {
+  static let shared = EpCallRecorder()
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "capability":
+      result("none")
+    case "stop":
+      result(nil)
+    default:
+      result(FlutterError(code: "unsupported", message: "máy này chưa hỗ trợ ghi âm cuộc gọi.", details: nil))
+    }
+  }
+}
+#endif

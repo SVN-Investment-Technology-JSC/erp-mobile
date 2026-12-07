@@ -24,6 +24,8 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var lockScreenOpened = false
     private var dismissKeyguardPending = false
+    /** Ghi âm cuộc gọi (kênh `ep_call/recording`, xem `CallRecording.kt`). */
+    private var callRecording: CallRecording? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         applyCallLockScreen(intent)
@@ -46,6 +48,17 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (callRecording?.onActivityResult(requestCode, resultCode, data) == true) return
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        callRecording?.dispose()
+        callRecording = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onStop() {
@@ -104,6 +117,8 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        callRecording?.dispose()
+        callRecording = CallRecording(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ep_call/native").setMethodCallHandler { call, result ->
             when (call.method) {
                 "setKeepScreenOn" -> {

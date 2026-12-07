@@ -65,6 +65,9 @@ kotlin {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // Ghi âm cuộc gọi (CallRecording.kt) dùng kiểu `org.webrtc.audio.JavaAudioDeviceModule`: chỉ để biên dịch, lúc chạy dùng
+    // đúng bản mà flutter_webrtc đã kéo vào (cùng phiên bản trong android/build.gradle của flutter_webrtc 1.6.3); không thêm gì vào APK.
+    compileOnly("io.github.webrtc-sdk:android:150.7871.04")
 }
 
 flutter {

@@ -88,6 +88,9 @@ class CallService with WidgetsBindingObserver {
 
   bool get isRouteOpen => _routeOpen;
 
+  /// Navigator gốc của app (để hộp lưu bản ghi âm hiện được cả khi màn cuộc gọi đã đóng).
+  GlobalKey<NavigatorState>? get navigatorKey => _navigatorKey;
+
   /// Gắn với phiên đăng nhập hiện tại. Gọi lại mỗi khi trạng thái đăng nhập đổi; cùng phiên thì không làm gì.
   void attach({
     required bool loggedIn,

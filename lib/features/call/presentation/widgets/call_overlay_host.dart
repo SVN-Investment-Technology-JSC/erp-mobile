@@ -11,6 +11,7 @@ import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
 import '../../domain/call_room.dart';
 import '../call_service.dart';
+import 'call_record_button.dart';
 
 /// Lớp nổi của cuộc gọi, bọc quanh toàn bộ app (`MaterialApp.builder`): hộp **cuộc gọi đến** (Nhận / Từ chối / Xem trước
 /// rồi nhận) và **thanh nổi** khi cuộc gọi đang thu nhỏ. Cũng gắn [CallService] với phiên đăng nhập hiện tại.
@@ -315,6 +316,7 @@ class _MinimizedCallBarState extends State<_MinimizedCallBar> {
                     ],
                   ),
                 ),
+                const CallRecordingBadge(),
                 Semantics(
                   button: true,
                   label: c.micOn ? 'Tắt micro' : 'Bật micro',
