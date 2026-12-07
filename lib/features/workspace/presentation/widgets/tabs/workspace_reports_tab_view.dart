@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_custom_reports_api.dart';
+import '../../../data/datasources/workspace_report_center_api.dart';
+import '../../../domain/models/report_center_models.dart';
+import '../report_center/report_center_view.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../data/services/workspace_service.dart';
 import '../../../domain/models/custom_report_models.dart';
@@ -23,11 +27,15 @@ class WorkspaceReportsTabView extends StatefulWidget {
   final WorkspaceService? service;
   final VoidCallback? onRefresh;
 
+  /// API Trung tâm báo cáo (truyền vào để kiểm thử bằng máy chủ giả).
+  final WorkspaceReportCenterApi? centerApi;
+
   const WorkspaceReportsTabView({
     super.key,
     required this.projects,
     this.service,
     this.onRefresh,
+    this.centerApi,
   });
 
   @override
@@ -58,8 +66,15 @@ class _WorkspaceReportsTabViewState extends State<WorkspaceReportsTabView> {
   /// Báo cáo riêng của công ty mà người này được xem (web `ReportsHub`); rỗng thì chỉ có báo cáo chuẩn, không có dải chọn.
   List<CustomReportListItem> _customReports = const [];
 
-  /// Khoá báo cáo riêng đang xem; rỗng là "Báo cáo chuẩn".
-  String _activeReport = '';
+  /// Khoá mục đang xem: [_centerKey] là Trung tâm báo cáo, rỗng là "Báo cáo chuẩn", còn lại là báo cáo riêng.
+  /// Null khi người dùng chưa chọn: mặc định mở Trung tâm báo cáo nếu có, không thì báo cáo chuẩn (như web).
+  String? _activeReport;
+
+  static const String _centerKey = '__center__';
+
+  late final WorkspaceReportCenterApi _centerApi = widget.centerApi ?? WorkspaceReportCenterApi();
+  ReportCenterCatalogResult? _centerResult;
+  bool _centerLoading = true;
 
   @override
   void initState() {
@@ -72,6 +87,29 @@ class _WorkspaceReportsTabViewState extends State<WorkspaceReportsTabView> {
     _loadMetadata();
     _loadReport();
     _loadCustomReports();
+    _loadCenter();
+  }
+
+  /// Tải danh mục Trung tâm báo cáo. API chưa có (404) hoặc không được dùng (403) thì mục tự ẩn; quá 4 giây coi như chưa có
+  /// để màn Báo cáo cũ không bị chặn.
+  Future<void> _loadCenter() async {
+    ReportCenterCatalogResult result;
+    try {
+      result = await _centerApi.catalog().timeout(const Duration(seconds: 4));
+    } catch (_) {
+      result = const ReportCenterCatalogResult(ReportCenterAvailability.unavailable);
+    }
+    if (mounted) {
+      setState(() {
+        _centerResult = result;
+        _centerLoading = false;
+      });
+    }
+  }
+
+  bool get _showCenter {
+    final r = _centerResult;
+    return r != null && shouldShowReportCenter(r.availability);
   }
 
   Future<void> _loadCustomReports() async {
@@ -248,11 +286,26 @@ class _WorkspaceReportsTabViewState extends State<WorkspaceReportsTabView> {
 
   @override
   Widget build(BuildContext context) {
-    if (_customReports.isEmpty) return _buildStandard(context);
-    // Báo cáo đang xem bị tắt/ẩn (cài đặt đổi) thì về báo cáo chuẩn.
-    CustomReportListItem? active;
-    for (final r in _customReports) {
-      if (r.key == _activeReport) active = r;
+    // Đang hỏi máy chủ có Trung tâm báo cáo không (tối đa vài giây) và người dùng chưa chọn mục nào.
+    if (_centerLoading && _activeReport == null) {
+      return const Center(child: CircularProgressIndicator(color: Color(0xFF2563EB)));
+    }
+    if (!_showCenter && _customReports.isEmpty) return _buildStandard(context);
+    // Mục đang xem bị tắt/ẩn (cài đặt đổi) thì về mục mặc định.
+    final requested = _activeReport;
+    CustomReportListItem? activeCustom;
+    var current = _showCenter ? _centerKey : '';
+    if (requested == '') {
+      current = '';
+    } else if (requested == _centerKey && _showCenter) {
+      current = _centerKey;
+    } else if (requested != null) {
+      for (final r in _customReports) {
+        if (r.key == requested) {
+          activeCustom = r;
+          current = r.key;
+        }
+      }
     }
     return Column(
       children: [
@@ -263,21 +316,32 @@ class _WorkspaceReportsTabViewState extends State<WorkspaceReportsTabView> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             children: [
-              _reportTab('', 'Báo cáo chuẩn', active == null),
-              for (final r in _customReports) _reportTab(r.key, r.name, active?.key == r.key),
+              if (_showCenter) _reportTab(_centerKey, 'workspace.report_center.tab'.tr(), current == _centerKey),
+              _reportTab('', 'Báo cáo chuẩn', current == ''),
+              for (final r in _customReports) _reportTab(r.key, r.name, current == r.key),
             ],
           ),
         ),
         const Divider(height: 1, color: Color(0xFFE2E8F0)),
         Expanded(
-          child: active == null
-              ? _buildStandard(context)
-              : WorkspaceCustomReportView(
-                  key: ValueKey('custom-report-${active.key}'),
-                  report: active,
+          child: current == _centerKey
+              ? ReportCenterView(
+                  key: const ValueKey('report-center'),
+                  catalog: _centerResult?.catalog,
+                  error: _centerResult?.error,
+                  api: _centerApi,
                   projects: widget.projects,
                   service: _service,
-                ),
+                  onReload: _loadCenter,
+                )
+              : activeCustom == null
+                  ? _buildStandard(context)
+                  : WorkspaceCustomReportView(
+                      key: ValueKey('custom-report-${activeCustom.key}'),
+                      report: activeCustom,
+                      projects: widget.projects,
+                      service: _service,
+                    ),
         ),
       ],
     );
