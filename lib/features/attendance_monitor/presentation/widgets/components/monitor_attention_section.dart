@@ -32,7 +32,7 @@ class MonitorEmployeeAttentionCard extends StatelessWidget {
           ],
         ),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Avatar with Initials
             Container(
@@ -49,7 +49,8 @@ class MonitorEmployeeAttentionCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            // Employee Name & Department / Position
+            // Họ tên + phòng ban chiếm cả bề rộng còn lại; nhãn trạng thái và "Xem chi tiết" nằm hàng dưới
+            // để không ép họ tên bị cắt "…".
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,9 +58,8 @@ class MonitorEmployeeAttentionCard extends StatelessWidget {
                 children: [
                   Text(
                     row.employeeName,
-                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A), height: 1.25),
+                    softWrap: true,
                   ),
                   const SizedBox(height: 3),
                   Text(
@@ -69,44 +69,43 @@ class MonitorEmployeeAttentionCard extends StatelessWidget {
                       if (row.positionName != null && row.positionName!.isNotEmpty)
                         row.positionName!,
                     ].join(' · '),
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.25),
+                    softWrap: true,
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: row.statusBgColor,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: row.statusBorderColor),
+                          ),
+                          child: Text(
+                            row.statusDisplayLabel,
+                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: row.statusTextColor),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'common.view_detail'.tr(),
+                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                          ),
+                          const SizedBox(width: 1),
+                          const Icon(Icons.chevron_right, size: 13, color: Color(0xFF2563EB)),
+                        ],
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ),
-            const SizedBox(width: 8),
-            // Status Badge & "Chi tiết" indicator
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: row.statusBgColor,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: row.statusBorderColor),
-                  ),
-                  child: Text(
-                    row.statusDisplayLabel,
-                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: row.statusTextColor),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'common.view_detail'.tr(),
-                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
-                    ),
-                    const SizedBox(width: 1),
-                    const Icon(Icons.chevron_right, size: 13, color: Color(0xFF2563EB)),
-                  ],
-                ),
-              ],
             ),
           ],
         ),
