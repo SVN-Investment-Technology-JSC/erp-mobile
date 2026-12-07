@@ -28,6 +28,14 @@ class CallHeadsetWatcher {
     unawaited(refresh());
   }
 
+  /// Ngừng theo dõi khi hết cuộc gọi (bộ nghe thiết bị không cần sống khi không gọi); lần sau [ensureStarted] mở lại.
+  static void stop() {
+    final sub = _sub;
+    _sub = null;
+    _lastRefresh = null;
+    if (sub != null) unawaited(sub.cancel());
+  }
+
   static Future<void> refresh() async {
     try {
       _update(await Hardware.instance.audioOutputs());

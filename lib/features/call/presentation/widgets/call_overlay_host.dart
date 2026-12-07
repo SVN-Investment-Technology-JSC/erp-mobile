@@ -12,6 +12,7 @@ import '../../domain/call_models.dart';
 import '../../domain/call_room.dart';
 import '../call_service.dart';
 import 'call_record_button.dart';
+import '../../../../core/lifecycle/polling_controller.dart';
 
 /// Lớp nổi của cuộc gọi, bọc quanh toàn bộ app (`MaterialApp.builder`): **màn cuộc gọi đến toàn màn hình** (Nghe / Từ chối /
 /// Xem trước rồi nghe) và **thanh nổi** khi cuộc gọi đang thu nhỏ. Cũng gắn [CallService] với phiên đăng nhập hiện tại.
@@ -282,19 +283,30 @@ class _MinimizedCallBar extends StatefulWidget {
 }
 
 class _MinimizedCallBarState extends State<_MinimizedCallBar> {
-  Timer? _tick;
+  late final PollingController _tick;
 
   @override
   void initState() {
     super.initState();
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
+    // Đồng hồ 1 giây: chỉ chạy khi đang nhìn thấy và app ở foreground (ở nền không đánh thức CPU).
+    _tick = PollingController(
+      name: 'call_minimized_bar_tick',
+      interval: const Duration(seconds: 1),
+      onTick: () {
+        if (mounted) setState(() {});
+      },
+    )..start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    syncPollingVisibility(_tick, context);
   }
 
   @override
   void dispose() {
-    _tick?.cancel();
+    _tick.dispose();
     super.dispose();
   }
 

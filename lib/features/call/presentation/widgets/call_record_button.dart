@@ -6,6 +6,7 @@ import '../../domain/call_controller.dart';
 import '../../domain/call_recording_logic.dart';
 import '../call_recorder.dart';
 import '../call_recording_native.dart';
+import '../../../../core/lifecycle/polling_controller.dart';
 
 const Color _recRed = Color(0xFFEF4444);
 
@@ -142,20 +143,30 @@ class CallRecordingClock extends StatefulWidget {
 }
 
 class _CallRecordingClockState extends State<CallRecordingClock> {
-  Timer? _tick;
+  late final PollingController _tick;
   bool _on = true;
 
   @override
   void initState() {
     super.initState();
-    _tick = Timer.periodic(const Duration(milliseconds: 500), (_) {
-      if (mounted) setState(() => _on = !_on);
-    });
+    _tick = PollingController(
+      name: 'call_record_clock',
+      interval: const Duration(milliseconds: 500),
+      onTick: () {
+        if (mounted) setState(() => _on = !_on);
+      },
+    )..start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    syncPollingVisibility(_tick, context);
   }
 
   @override
   void dispose() {
-    _tick?.cancel();
+    _tick.dispose();
     super.dispose();
   }
 

@@ -14,6 +14,7 @@ import '../components/procedure_step_extras.dart';
 import '../components/procedure_linked_panel.dart';
 import '../components/procedure_wbs_section.dart';
 import '../components/procedure_material_status.dart';
+import '../../../../../core/lifecycle/polling_controller.dart';
 
 class ProcedureDetailSheetWidget extends StatefulWidget {
   final ProcedureInstance initialItem;
@@ -43,7 +44,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
   bool isExecutingAction = false;
   bool _isSavingDraft = false;
   bool _isUploadingFile = false;
-  Timer? _pollingTimer;
+  late final PollingController _poll;
 
   @override
   void initState() {
@@ -53,7 +54,14 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
     _loadOrgContext();
     _loadAttachments();
     // Tự động tải lại mỗi 5s để cập nhật trao đổi và trạng thái mới nhất
-    _pollingTimer = Timer.periodic(const Duration(seconds: 5), (_) => _pollLatestData());
+    _poll = PollingController(name: 'procedure_sheet', interval: const Duration(seconds: 5), onTick: _pollLatestData)..start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Màn hình bị che (route khác đè lên / tab ẩn) thì tạm dừng polling, hiện lại thì chạy bù một lần.
+    syncPollingVisibility(_poll, context);
   }
 
   void _showSnack(String message, {bool isError = false}) {
@@ -301,7 +309,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
 
   @override
   void dispose() {
-    _pollingTimer?.cancel();
+    _poll.dispose();
     stepNoteController.dispose();
     chatController.dispose();
     super.dispose();

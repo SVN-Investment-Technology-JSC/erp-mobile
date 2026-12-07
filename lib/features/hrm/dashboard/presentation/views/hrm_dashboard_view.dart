@@ -14,6 +14,7 @@ import '../../../data/services/hrm_service.dart';
 import '../../../requests/data/approval_hidden_store.dart';
 import '../../../requests/data/hrm_approval_progress_service.dart';
 import '../widgets/hrm_dashboard_personal_cards.dart';
+import '../../../../../core/lifecycle/polling_controller.dart';
 
 /// Bàn làm việc HRM đồng bộ 1:1 với Web `dashboard-screen.tsx` + `my-dashboard.tsx`
 /// (theo đúng phân quyền `dashboardPlan`, bỏ khối "Thao tác nhanh" theo yêu cầu).
@@ -44,7 +45,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
   final HrmAttendanceService _attendanceService = HrmAttendanceService();
 
   DateTime _vnNow = nowVietnamTime();
-  Timer? _clockTimer;
+  late final PollingController _clockPoll;
 
   late String _todayIso;
   late String _currentMonthKey;
@@ -67,10 +68,15 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
     super.initState();
     _syncTimeKeys();
     _calendarMonthKey = _currentMonthKey;
-    _clockTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (!mounted) return;
-      setState(() => _vnNow = nowVietnamTime());
-    });
+    // Đồng hồ chỉ cần chạy khi đang nhìn thấy; quay lại thì cập nhật ngay một lần.
+    _clockPoll = PollingController(
+      name: 'hrm_dashboard_clock',
+      interval: const Duration(seconds: 30),
+      onTick: () {
+        if (!mounted) return;
+        setState(() => _vnNow = nowVietnamTime());
+      },
+    )..start();
     ApprovalHiddenStore.instance.addListener(_onApprovalHidden);
     _loadAll();
   }
@@ -83,8 +89,14 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
   @override
   void dispose() {
     ApprovalHiddenStore.instance.removeListener(_onApprovalHidden);
-    _clockTimer?.cancel();
+    _clockPoll.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    syncPollingVisibility(_clockPoll, context);
   }
 
   void _syncTimeKeys() {

@@ -22,6 +22,7 @@ import '../widgets/call_pair_view.dart';
 import '../widgets/call_record_button.dart';
 import '../widgets/call_tile.dart';
 import '../widgets/meeting_share.dart';
+import '../../../../core/lifecycle/polling_controller.dart';
 
 const Color _bg = Color(0xFF0B1220);
 
@@ -526,7 +527,7 @@ class _InCallView extends StatefulWidget {
 }
 
 class _InCallViewState extends State<_InCallView> {
-  Timer? _tick;
+  late final PollingController _tick;
   bool _swapped = false;
   PipCorner _corner = PipCorner.topRight;
 
@@ -535,14 +536,25 @@ class _InCallViewState extends State<_InCallView> {
   @override
   void initState() {
     super.initState();
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
+    // Đồng hồ 1 giây: chỉ chạy khi đang nhìn thấy và app ở foreground (ở nền không đánh thức CPU).
+    _tick = PollingController(
+      name: 'call_screen_tick',
+      interval: const Duration(seconds: 1),
+      onTick: () {
+        if (mounted) setState(() {});
+      },
+    )..start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    syncPollingVisibility(_tick, context);
   }
 
   @override
   void dispose() {
-    _tick?.cancel();
+    _tick.dispose();
     super.dispose();
   }
 

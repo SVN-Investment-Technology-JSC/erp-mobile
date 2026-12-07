@@ -9,6 +9,7 @@ import '../widgets/components/monitor_attention_section.dart';
 import '../widgets/components/monitor_department_stats_section.dart';
 import '../widgets/components/monitor_related_requests_section.dart';
 import '../widgets/sheets/monitor_detail_bottom_sheet.dart';
+import '../../../../core/lifecycle/polling_controller.dart';
 
 class AttendanceMonitorScreen extends StatefulWidget {
   static final Map<String, HrmAttendanceMonitor> _dateCache = {};
@@ -49,7 +50,7 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
   bool _isLoading = true;
   bool _isRefreshing = false;
   String? _errorMessage;
-  Timer? _autoRefreshTimer;
+  late final PollingController _poll;
 
   // Active Screen Tab: 'OVERVIEW' | 'ATTENTION'
   String _activeMonitorTab = 'OVERVIEW';
@@ -177,16 +178,23 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
     _loadData(silent: cached != null);
 
     // Auto-refresh every 60s when viewing today
-    _autoRefreshTimer = Timer.periodic(const Duration(seconds: 60), (_) {
-      if (mounted && _isToday) {
-        _loadData(silent: true);
-      }
-    });
+    _poll = PollingController(
+      name: 'attendance_monitor',
+      interval: const Duration(seconds: 60),
+      onTick: () => mounted && _isToday ? _loadData(silent: true) : null,
+    )..start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Màn hình bị che (route khác đè lên / tab ẩn) thì tạm dừng polling, hiện lại thì chạy bù một lần.
+    syncPollingVisibility(_poll, context);
   }
 
   @override
   void dispose() {
-    _autoRefreshTimer?.cancel();
+    _poll.dispose();
     _searchCtrl.dispose();
     _mainScrollController.dispose();
     _attentionListScrollController.dispose();

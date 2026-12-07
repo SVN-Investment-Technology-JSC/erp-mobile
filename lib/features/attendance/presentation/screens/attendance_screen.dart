@@ -19,6 +19,7 @@ import '../../../../core/location/device_location_service.dart';
 import '../../../../core/utils/error_handler.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/permissions/hrm_permissions.dart';
+import '../../../../core/lifecycle/polling_controller.dart';
 
 class _AttendanceScreenCache {
   static DateTime? loadedAt;
@@ -60,7 +61,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
   final HrmAttendanceService _service = HrmAttendanceService();
 
   late TabController _tabController;
-  Timer? _clockTimer;
+  late final PollingController _clockPoll;
   final ValueNotifier<DateTime> _clockNotifier = ValueNotifier<DateTime>(DateTime.now());
   DateTime get _currentTime => _clockNotifier.value;
 
@@ -139,18 +140,27 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
 
   @override
   void dispose() {
-    _clockTimer?.cancel();
+    _clockPoll.dispose();
     _clockNotifier.dispose();
     _tabController.dispose();
     super.dispose();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    syncPollingVisibility(_clockPoll, context);
+  }
+
   void _startLiveClock() {
-    _clockTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (mounted) {
-        _clockNotifier.value = DateTime.now();
-      }
-    });
+    // Đồng hồ 1 giây chỉ chạy khi màn hình đang hiển thị và app ở foreground.
+    _clockPoll = PollingController(
+      name: 'attendance_clock',
+      interval: const Duration(seconds: 1),
+      onTick: () {
+        if (mounted) _clockNotifier.value = DateTime.now();
+      },
+    )..start();
   }
 
   Future<List<AttendanceCorrection>> _loadLocalDrafts() async {
