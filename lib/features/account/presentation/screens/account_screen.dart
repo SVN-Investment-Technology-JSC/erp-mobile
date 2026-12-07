@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../home/presentation/screens/home_hero_settings_screen.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/network/api_client_helper.dart';
 import '../../../../shared/widgets/language_selector_tile.dart';
@@ -400,6 +401,26 @@ class _AccountScreenState extends State<AccountScreen> {
             const Padding(
               padding: EdgeInsets.only(bottom: 16),
               child: LanguageSelectorTile(),
+            ),
+
+            // Giao diện khối chào Trang chủ (đồng bộ với web)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                child: ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                  leading: const Icon(Icons.palette_outlined, color: Color(0xFF2563EB)),
+                  title: Text('account.home_hero'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  subtitle: Text('account.home_hero_desc'.tr(), style: const TextStyle(fontSize: 12)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HomeHeroSettingsScreen())),
+                ),
+              ),
             ),
 
             // Card 1: Master Hồ sơ
