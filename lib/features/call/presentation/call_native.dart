@@ -51,6 +51,9 @@ class CallNative {
   /// Mở trang quyền riêng của hãng máy (Xiaomi/Oppo/Vivo/Huawei...: màn hình khoá, cửa sổ bật lên, tự khởi động).
   static Future<void> openOemCallSettings() => _invoke<void>('openOemCallSettings');
 
+  /// Mở trang "Thông tin ứng dụng" của hệ thống (pin, quyền, tự khởi động tuỳ máy).
+  static Future<void> openAppDetails() => _invoke<void>('openAppDetails');
+
   /// Hết cuộc gọi: bỏ cờ "hiện trên màn hình khoá / bật màn hình" của Activity.
   static Future<void> releaseLockScreen() => _invoke<void>('releaseLockScreen');
 }

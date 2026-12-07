@@ -143,6 +143,8 @@ class MainActivity : FlutterActivity() {
                 Intent().setClassName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity")
             maker in setOf("vivo", "iqoo") ->
                 Intent().setClassName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity")
+            maker == "samsung" ->
+                Intent().setClassName("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity")
             maker in setOf("huawei", "honor") ->
                 Intent().setClassName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity")
             else -> null
@@ -199,6 +201,10 @@ class MainActivity : FlutterActivity() {
                 }
                 "openOemCallSettings" -> {
                     openSettings(oemCallSettingsIntent() ?: appDetailsIntent(), appDetailsIntent())
+                    result.success(null)
+                }
+                "openAppDetails" -> {
+                    openSettings(appDetailsIntent(), appDetailsIntent())
                     result.success(null)
                 }
                 "releaseLockScreen" -> {

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/call/domain/call_api.dart';
+import 'package:power_quality_analysis/features/call/domain/call_audio_logic.dart';
 import 'package:power_quality_analysis/features/call/domain/call_controller.dart';
 import 'package:power_quality_analysis/features/call/domain/call_files.dart';
 import 'package:power_quality_analysis/features/call/domain/call_models.dart';
@@ -137,9 +138,17 @@ class FakeRoom implements CallRoom {
   Future<void> switchCamera({required bool frontCamera}) async {}
 
   final speakerCalls = <bool>[];
+  final routeCalls = <CallAudioRoute>[];
+  final muteCalls = <bool>[];
 
   @override
   Future<void> setSpeaker(bool on) async => speakerCalls.add(on);
+
+  @override
+  Future<void> routeAudio(CallAudioRoute route) async => routeCalls.add(route);
+
+  @override
+  Future<void> setOutputMuted(bool muted) async => muteCalls.add(muted);
 
   @override
   Future<void> sendChat(CallChatMessage message) async => sentChats.add(message);
@@ -247,6 +256,34 @@ void main() {
       await h.controller.switchCamera();
       expect(h.room!.speakerCalls, [true, true, true]);
       expect(h.controller.prefs.speakerOn, isTrue);
+    });
+
+    test('menu Loa: chọn loa ngoài / loa trong / tắt loa rồi chọn lại loa', () async {
+      final h = Harness();
+      await h.startCall(media: CallMedia.audio);
+      expect(h.controller.prefs.speakerOn, isFalse);
+
+      await h.controller.selectAudioRoute(CallAudioRoute.speaker);
+      expect(h.controller.prefs.speakerOn, isTrue);
+      expect(h.controller.prefs.outputMuted, isFalse);
+      expect(h.controller.prefs.audioPick, CallAudioRoute.speaker);
+      expect(h.room!.speakerCalls.last, isTrue);
+      expect(h.room!.routeCalls.last, CallAudioRoute.speaker);
+      expect(h.room!.muteCalls.last, isFalse);
+
+      await h.controller.selectAudioRoute(CallAudioRoute.off);
+      expect(h.controller.prefs.outputMuted, isTrue);
+      expect(h.controller.prefs.speakerOn, isTrue, reason: 'giữ lựa chọn loa cũ để bật lại');
+      expect(h.room!.muteCalls.last, isTrue);
+
+      await h.controller.toggleMic(); // đổi thiết bị khác vẫn giữ trạng thái tắt loa
+      expect(h.room!.muteCalls.last, isTrue);
+
+      await h.controller.selectAudioRoute(CallAudioRoute.earpiece);
+      expect(h.controller.prefs.outputMuted, isFalse);
+      expect(h.controller.prefs.speakerOn, isFalse);
+      expect(h.room!.muteCalls.last, isFalse);
+      expect(h.room!.routeCalls.last, CallAudioRoute.earpiece);
     });
   });
   group('gọi đi', () {

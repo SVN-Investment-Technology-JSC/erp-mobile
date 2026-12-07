@@ -20,3 +20,7 @@
 -keep class java.time.** { *; }
 -keep class j$.time.** { *; }
 
+
+# Cuộc gọi đến xử lý native (dịch vụ FCM + plugin ep_call_ring): không để R8 đổi tên/loại bỏ.
+-keep class com.savina.epcall.** { *; }
+-keep class com.savina.powerquality.power_quality_analysis.CallAwareMessagingService { *; }

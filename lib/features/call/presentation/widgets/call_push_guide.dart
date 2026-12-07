@@ -5,7 +5,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../core/i18n/app_i18n.dart';
+import '../../data/call_test_ring_client.dart';
 import '../../domain/call_incoming_logic.dart';
+import '../../domain/call_oem_guide_logic.dart';
+import '../../domain/call_test_ring_logic.dart';
 import '../call_native.dart';
 import '../call_ring_native.dart';
 
@@ -17,6 +21,7 @@ class CallPushGuide {
 
   static const String _promptedKey = 'ep_call_fsi_prompted_v1';
   static const String _issuesKey = 'ep_call_setup_prompted_v2';
+  static const String _oemShownKey = 'ep_call_oem_guide_shown_v1';
 
   static bool get supported => !kIsWeb && Platform.isAndroid;
 
@@ -32,46 +37,74 @@ class CallPushGuide {
     );
   }
 
-  /// Hỏi MỘT LẦN (cho mỗi việc mới phát sinh): còn thiếu quyền để cuộc gọi đến đổ chuông/hiện toàn màn hình khi app tắt thì
-  /// giải thích và đưa người dùng tới đúng trang Cài đặt. Không chặn app: chọn "Để sau" thì thôi.
+  /// Hãng máy hiện tại (nhận diện từ `Build.MANUFACTURER`/`Build.BRAND` do plugin báo).
+  static Future<CallOemBrand> readBrand() async {
+    final status = await CallRingNative.status();
+    return callOemBrandOf(status?['manufacturer']?.toString() ?? '', brand: status?['brand']?.toString() ?? '');
+  }
+
+  /// Hỏi MỘT LẦN (cho mỗi việc mới phát sinh) NGAY SAU LẦN ĐĂNG NHẬP ĐẦU: còn thiếu quyền để cuộc gọi đến đổ chuông/hiện toàn
+  /// màn hình khi app tắt thì giải thích và đưa người dùng tới đúng trang Cài đặt, kèm hướng dẫn theo hãng máy. Không chặn app:
+  /// chọn "Để sau" thì thôi (vẫn xem lại được ở Cài đặt thông báo).
   static Future<void> maybePromptFullScreen(BuildContext context) async {
     if (!supported) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final issues = await readIssues();
+      final brand = await readBrand();
       final prompted = <String>{
         ...?prefs.getStringList(_issuesKey),
         if (prefs.getBool(_promptedKey) == true) CallSetupIssue.fullScreen.name,
       };
-      if (!shouldPromptCallSetup(issues, prompted)) return;
+      final oemFirst = shouldShowOemGuideOnFirstLogin(brand: brand, alreadyShown: prefs.getBool(_oemShownKey) == true);
+      if (!shouldPromptCallSetup(issues, prompted) && !oemFirst) return;
       await prefs.setStringList(_issuesKey, {...prompted, ...issues.map((issue) => issue.name)}.toList());
+      await prefs.setBool(_oemShownKey, true);
       if (!context.mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Nhận cuộc gọi đến như điện thoại'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Để cuộc gọi đến đổ chuông và hiện toàn màn hình cả khi máy khoá hoặc đã tắt SVN ERP, hãy bật các mục sau:',
-                  style: TextStyle(fontSize: 13, height: 1.4),
-                ),
-                const SizedBox(height: 12),
-                for (final issue in issues) _issueRow(issue, ok: false),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Để sau')),
-          ],
-        ),
-      );
+      await showGuideDialog(context, issues: issues, brand: brand);
     } catch (e) {
       debugPrint('[CallPushGuide] prompt failed: $e');
     }
+  }
+
+  /// Hộp hướng dẫn đầy đủ: câu giải thích, các bước theo hãng máy, các quyền còn thiếu, nút mở đúng màn hình cài đặt.
+  static Future<void> showGuideDialog(BuildContext context, {List<CallSetupIssue>? issues, CallOemBrand? brand}) async {
+    final shownIssues = issues ?? await readIssues();
+    final shownBrand = brand ?? await readBrand();
+    if (!context.mounted) return;
+    final guide = callOemGuideFor(shownBrand);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('call.guide.dialog_title'.tr()),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(guide.explainKey.tr(), style: const TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 12),
+              Text(guide.titleKey.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              for (var i = 0; i < guide.stepKeys.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text('${i + 1}. ${guide.stepKeys[i].tr()}', style: const TextStyle(fontSize: 12.5, height: 1.4)),
+                ),
+              if (shownIssues.where((issue) => issue != CallSetupIssue.oemRestrictions).isNotEmpty) ...[
+                const SizedBox(height: 12),
+                for (final issue in shownIssues.where((issue) => issue != CallSetupIssue.oemRestrictions)) _issueRow(issue, ok: false),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text('call.guide.later'.tr())),
+          TextButton(onPressed: () => unawaited(CallNative.openAppDetails()), child: Text('call.guide.open_app_info'.tr())),
+          FilledButton(onPressed: () => unawaited(CallNative.openOemCallSettings()), child: Text('call.guide.open_settings'.tr())),
+        ],
+      ),
+    );
   }
 }
 
@@ -125,6 +158,7 @@ class CallPushGuideCard extends StatefulWidget {
 class _CallPushGuideCardState extends State<CallPushGuideCard> with WidgetsBindingObserver {
   bool _fullScreenOk = true;
   bool _batteryOk = true;
+  bool _testing = false;
   List<CallSetupIssue> _issues = const [];
 
   @override
@@ -154,6 +188,15 @@ class _CallPushGuideCardState extends State<CallPushGuideCard> with WidgetsBindi
       _fullScreenOk = !issues.contains(CallSetupIssue.fullScreen);
       _batteryOk = !issues.contains(CallSetupIssue.battery);
     });
+  }
+
+  /// Nhờ máy chủ gửi một cuộc gọi thử sau 10 giây; người dùng vuốt tắt app trong lúc chờ để kiểm nghiệm.
+  Future<void> _runTest() async {
+    setState(() => _testing = true);
+    final result = await requestCallTestRing();
+    if (!mounted) return;
+    setState(() => _testing = false);
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(callTestRingMessageKey(result).tr())));
   }
 
   @override
@@ -191,6 +234,25 @@ class _CallPushGuideCardState extends State<CallPushGuideCard> with WidgetsBindi
             _issueRow(CallSetupIssue.battery, ok: _batteryOk),
             _issueRow(CallSetupIssue.notifications, ok: !_issues.contains(CallSetupIssue.notifications)),
             if (_issues.contains(CallSetupIssue.oemRestrictions)) _issueRow(CallSetupIssue.oemRestrictions, ok: false),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => unawaited(CallPushGuide.showGuideDialog(context, issues: _issues)),
+                icon: const Icon(Icons.menu_book_rounded, size: 16),
+                label: Text('call.guide.show_again'.tr(), style: const TextStyle(fontSize: 12.5)),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text('call.guide.test_hint'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.35)),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _testing ? null : () => unawaited(_runTest()),
+                icon: const Icon(Icons.phone_callback_rounded, size: 16),
+                label: Text('call.guide.test_button'.tr(), style: const TextStyle(fontSize: 12.5)),
+              ),
+            ),
           ],
         ),
       ),

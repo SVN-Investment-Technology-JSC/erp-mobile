@@ -39,7 +39,9 @@ enum CallSetupIssue {
 }
 
 /// Các hãng có lớp giao diện mặc định chặn app chạy nền / hiện trên màn hình khoá (cần bật tay).
-const Set<String> kCallRestrictiveOems = {'xiaomi', 'redmi', 'poco', 'oppo', 'realme', 'oneplus', 'vivo', 'iqoo', 'huawei', 'honor'};
+const Set<String> kCallRestrictiveOems = {
+  'xiaomi', 'redmi', 'poco', 'oppo', 'realme', 'oneplus', 'vivo', 'iqoo', 'huawei', 'honor', 'samsung', //
+};
 
 bool isRestrictiveOem(String manufacturer) => kCallRestrictiveOems.contains(manufacturer.trim().toLowerCase());
 

@@ -52,18 +52,7 @@ public class EpCallRingPlugin implements FlutterPlugin, MethodChannel.MethodCall
   /** Trùng id thông báo cuộc gọi đến của phía Dart ({@code CallNotifications.incomingId}) để huỷ từ đâu cũng được. */
   static final int NOTIFICATION_ID = 73010;
 
-  // Khoá/Action của flutter_local_notifications (xem FlutterLocalNotificationsPlugin / ActionBroadcastReceiver).
-  private static final String FLN_SELECT_NOTIFICATION = "SELECT_NOTIFICATION";
-  private static final String FLN_SELECT_FOREGROUND_ACTION = "SELECT_FOREGROUND_NOTIFICATION";
-  private static final String FLN_ACTION_RECEIVER = "com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver";
-  private static final String FLN_ACTION_TAPPED =
-      "com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver.ACTION_TAPPED";
-  private static final String EXTRA_ID = "notificationId";
-  private static final String EXTRA_ACTION_ID = "actionId";
-  private static final String EXTRA_PAYLOAD = "payload";
-  private static final String EXTRA_CANCEL = "cancelNotification";
-
-  private static final long[] VIBRATION = new long[] {0, 1000, 1000};
+  static final long[] VIBRATION = new long[] {0, 1000, 1000};
 
   private static Ringtone ringtone;
   private static Vibrator vibrator;
@@ -94,7 +83,7 @@ public class EpCallRingPlugin implements FlutterPlugin, MethodChannel.MethodCall
           result.success(showIncoming(call));
           break;
         case "cancelIncoming":
-          manager().cancel(NOTIFICATION_ID);
+          new EpCallNotifier(context).cancel();
           result.success(null);
           break;
         case "startRinging":
@@ -120,68 +109,20 @@ public class EpCallRingPlugin implements FlutterPlugin, MethodChannel.MethodCall
     return (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
   }
 
-  private static AudioAttributes ringAttributes() {
+  static AudioAttributes ringAttributes() {
     return new AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build();
   }
 
-  private static Uri ringtoneUri(Context context) {
+  static Uri ringtoneUri(Context context) {
     Uri uri = null;
     try {
       uri = RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE);
     } catch (Exception ignored) {
     }
     return uri != null ? uri : Settings.System.DEFAULT_RINGTONE_URI;
-  }
-
-  /** Kênh MỚI (Android không cho sửa âm thanh/mức ưu tiên của kênh đã tạo). Bỏ kênh cũ để Cài đặt không có hai mục trùng. */
-  private void ensureChannel(NotificationManager nm) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-    if (nm.getNotificationChannel(CHANNEL_ID) != null) return;
-    NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "Cuộc gọi đến", NotificationManager.IMPORTANCE_HIGH);
-    ch.setDescription("Đổ chuông và rung khi có cuộc gọi thoại/video hoặc lời mời họp nội bộ");
-    ch.setSound(Settings.System.DEFAULT_RINGTONE_URI, ringAttributes());
-    ch.enableVibration(true);
-    ch.setVibrationPattern(VIBRATION);
-    ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-    ch.setShowBadge(false);
-    nm.createNotificationChannel(ch);
-    try {
-      nm.deleteNotificationChannel(OLD_CHANNEL_ID);
-    } catch (Exception ignored) {
-    }
-  }
-
-  private int smallIcon() {
-    int id = context.getResources().getIdentifier("ic_stat_notification", "drawable", context.getPackageName());
-    return id != 0 ? id : context.getApplicationInfo().icon;
-  }
-
-  private static int immutable() {
-    return PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-  }
-
-  private PendingIntent activityIntent(String action, String actionId, String payload, boolean cancel, int requestCode) {
-    Intent intent = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
-    if (intent == null) return null;
-    intent.setAction(action);
-    intent.putExtra(EXTRA_ID, NOTIFICATION_ID);
-    intent.putExtra(EXTRA_ACTION_ID, actionId);
-    intent.putExtra(EXTRA_PAYLOAD, payload);
-    intent.putExtra(EXTRA_CANCEL, cancel);
-    return PendingIntent.getActivity(context, requestCode, intent, immutable());
-  }
-
-  private PendingIntent declineIntent(String actionId, String payload, int requestCode) {
-    Intent intent = new Intent(FLN_ACTION_TAPPED);
-    intent.setComponent(new ComponentName(context.getPackageName(), FLN_ACTION_RECEIVER));
-    intent.putExtra(EXTRA_ID, NOTIFICATION_ID);
-    intent.putExtra(EXTRA_ACTION_ID, actionId);
-    intent.putExtra(EXTRA_PAYLOAD, payload);
-    intent.putExtra(EXTRA_CANCEL, true);
-    return PendingIntent.getBroadcast(context, requestCode, intent, immutable());
   }
 
   private static String text(MethodCall call, String key, String fallback) {
@@ -191,77 +132,19 @@ public class EpCallRingPlugin implements FlutterPlugin, MethodChannel.MethodCall
   }
 
   private boolean showIncoming(MethodCall call) {
-    NotificationManager nm = manager();
-    ensureChannel(nm);
-    String payload = text(call, "payload", "");
-    String title = text(call, "title", "Cuộc gọi đến");
-    String body = text(call, "body", "");
-    String caller = text(call, "caller", title);
-    String showId = text(call, "showActionId", "ep_call_show");
-    String acceptId = text(call, "acceptActionId", "ep_call_accept");
-    String declineId = text(call, "declineActionId", "ep_call_decline");
+    EpCallNotifier.Args a = new EpCallNotifier.Args();
+    a.payload = text(call, "payload", "");
+    a.title = text(call, "title", "Cuộc gọi đến");
+    a.body = text(call, "body", "");
+    a.caller = text(call, "caller", a.title);
+    a.showActionId = text(call, "showActionId", "ep_call_show");
+    a.acceptActionId = text(call, "acceptActionId", "ep_call_accept");
+    a.declineActionId = text(call, "declineActionId", "ep_call_decline");
     Boolean videoArg = call.argument("video");
-    boolean video = videoArg != null && videoArg;
+    a.video = videoArg != null && videoArg;
     Number timeoutArg = call.argument("timeoutMs");
-    long timeoutMs = timeoutArg == null ? 0 : timeoutArg.longValue();
-
-    int base = NOTIFICATION_ID * 16 + 8;
-    // Thân thông báo và màn toàn màn hình: mở màn cuộc gọi đến (đang đổ chuông) trong app, KHÔNG tự nhận.
-    PendingIntent show = activityIntent(FLN_SELECT_NOTIFICATION, showId, payload, false, base);
-    PendingIntent answer = activityIntent(FLN_SELECT_FOREGROUND_ACTION, acceptId, payload, true, base + 1);
-    PendingIntent decline = declineIntent(declineId, payload, base + 2);
-    if (show == null || answer == null) return false;
-
-    Notification.Builder builder =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-            ? new Notification.Builder(context, CHANNEL_ID)
-            : new Notification.Builder(context);
-    builder
-        .setSmallIcon(smallIcon())
-        .setContentTitle(title)
-        .setContentText(body)
-        .setCategory(Notification.CATEGORY_CALL)
-        .setVisibility(Notification.VISIBILITY_PUBLIC)
-        .setOngoing(true)
-        .setAutoCancel(false)
-        .setShowWhen(false)
-        .setColor(0xFF10B981)
-        .setContentIntent(show)
-        .setFullScreenIntent(show, true);
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      if (timeoutMs > 0) builder.setTimeoutAfter(timeoutMs);
-    } else {
-      setLegacyAlert(builder);
-    }
-
-    Notification notification = null;
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-      try {
-        Person person = new Person.Builder().setName(caller).setImportant(true).build();
-        builder.setStyle(Notification.CallStyle.forIncomingCall(person, decline, answer).setIsVideo(video));
-        notification = builder.build();
-      } catch (Exception e) {
-        Log.w(TAG, "CallStyle failed, fallback to actions", e);
-        builder.setStyle(null);
-        notification = null;
-      }
-    }
-    if (notification == null) {
-      builder.addAction(new Notification.Action.Builder(null, "Từ chối", decline).build());
-      builder.addAction(new Notification.Action.Builder(null, "Nghe", answer).build());
-      notification = builder.build();
-    }
-    // Chuông + rung lặp tới khi thông báo bị huỷ (nghe / từ chối / người gọi huỷ / hết giờ).
-    notification.flags |= Notification.FLAG_INSISTENT;
-    nm.notify(NOTIFICATION_ID, notification);
-    return true;
-  }
-
-  @SuppressWarnings("deprecation")
-  private void setLegacyAlert(Notification.Builder builder) {
-    builder.setPriority(Notification.PRIORITY_MAX);
-    builder.setSound(ringtoneUri(context), AudioManager.STREAM_RING);
-    builder.setVibrate(VIBRATION);
+    a.timeoutMs = timeoutArg == null ? 0 : timeoutArg.longValue();
+    return new EpCallNotifier(context).show(a);
   }
 
   private Map<String, Object> status() {
@@ -269,6 +152,7 @@ public class EpCallRingPlugin implements FlutterPlugin, MethodChannel.MethodCall
     Map<String, Object> out = new HashMap<>();
     out.put("sdk", Build.VERSION.SDK_INT);
     out.put("manufacturer", Build.MANUFACTURER == null ? "" : Build.MANUFACTURER);
+    out.put("brand", Build.BRAND == null ? "" : Build.BRAND);
     out.put("notificationsEnabled", nm.areNotificationsEnabled());
     int importance = -1;
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

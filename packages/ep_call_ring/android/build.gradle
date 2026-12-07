@@ -24,3 +24,9 @@ android {
         minSdkVersion 24
     }
 }
+
+dependencies {
+    // Chỉ để chạy test đơn vị logic thuần (CallPushLogic) bằng JVM; không vào APK.
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

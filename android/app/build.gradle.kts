@@ -68,6 +68,10 @@ dependencies {
     // Ghi âm cuộc gọi (CallRecording.kt) dùng kiểu `org.webrtc.audio.JavaAudioDeviceModule`: chỉ để biên dịch, lúc chạy dùng
     // đúng bản mà flutter_webrtc đã kéo vào (cùng phiên bản trong android/build.gradle của flutter_webrtc 1.6.3); không thêm gì vào APK.
     compileOnly("io.github.webrtc-sdk:android:150.7871.04")
+    // CallAwareMessagingService kế thừa FlutterFirebaseMessagingService (firebase_messaging): chỉ để biên dịch (kiểu RemoteMessage /
+    // FirebaseMessagingService), lúc chạy dùng đúng bản plugin đã kéo vào (cùng BoM 35.1.0 của firebase_core 5.1.0); không thêm gì vào APK.
+    compileOnly(platform("com.google.firebase:firebase-bom:35.1.0"))
+    compileOnly("com.google.firebase:firebase-messaging")
 }
 
 flutter {
