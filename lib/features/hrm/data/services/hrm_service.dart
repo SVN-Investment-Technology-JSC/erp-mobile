@@ -407,6 +407,16 @@ class HrmService {
     required String id,
     required String action, // 'approve' | 'reject'
     String? note,
+  }) async =>
+      (await executeProcedureRequestActionDetailed(type: type, id: id, action: action, note: note)).ok;
+
+  /// Như [executeProcedureRequestAction] nhưng phân biệt "đã duyệt xong" với "mới ghi lượt của mình, đơn còn chờ"
+  /// (`newStatus: PENDING` + thông điệp) và trả kèm lỗi có cấu trúc của máy chủ.
+  Future<ApproveOutcome> executeProcedureRequestActionDetailed({
+    required HrmRequestType? type,
+    required String id,
+    required String action, // 'approve' | 'reject'
+    String? note,
   }) async {
     final kind = _apiKindForType(type);
     final payload = <String, dynamic>{
@@ -414,6 +424,7 @@ class HrmService {
       'idempotencyKey': 'mob-$kind-$id-$action-${DateTime.now().millisecondsSinceEpoch}',
       if (note != null && note.trim().isNotEmpty) 'comment': note.trim(),
     };
+    ApprovalFailure? firstFailure;
     for (final ep in ['/hrm/v1/requests/$kind/$id/actions', '/api/hrm/v1/requests/$kind/$id/actions']) {
       try {
         final res = await _dio.post(
@@ -421,10 +432,20 @@ class HrmService {
           data: payload,
           options: Options(validateStatus: (s) => s != null && s < 500),
         );
-        if (res.statusCode == 200 || res.statusCode == 201) return true;
+        final status = res.statusCode ?? 0;
+        if (status == 200 || status == 201) {
+          final body = res.data;
+          final data = body is Map ? (body['data'] is Map ? body['data'] as Map : body) : null;
+          if (action == 'approve' && data != null && data['newStatus']?.toString().toUpperCase() == 'PENDING') {
+            final message = data['message']?.toString().trim() ?? '';
+            return ApproveOutcome.partial(message.isNotEmpty ? message : 'hrm_approval.partial_recorded'.tr());
+          }
+          return const ApproveOutcome.success();
+        }
+        if (status >= 400 && status != 404) firstFailure ??= parseApprovalFailure(status, res.data);
       } catch (_) {}
     }
-    return false;
+    return ApproveOutcome.failed(firstFailure);
   }
 
   /// Mục 3.1: Người duyệt sửa đơn đang chờ duyệt (`POST /api/hrm/v1/requests/:kind/:id/revise`)

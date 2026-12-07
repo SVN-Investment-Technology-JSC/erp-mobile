@@ -1109,13 +1109,18 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                   return;
                                 }
                                 var ok = outcome.ok;
+                                var partialMessage = outcome.partialMessage;
+                                var failure = outcome.failure;
                                 if (!ok) {
-                                  ok = await widget.hrmService.executeProcedureRequestAction(
+                                  final fallback = await widget.hrmService.executeProcedureRequestActionDetailed(
                                     type: _request.type,
                                     id: _request.id,
                                     action: 'approve',
                                     note: opinion.isNotEmpty ? opinion : null,
                                   );
+                                  ok = fallback.ok;
+                                  partialMessage = fallback.partialMessage;
+                                  failure = fallback.failure ?? failure;
                                 }
                                 if (ok && opinion.isNotEmpty) {
                                   await widget.hrmService.postRequestComment(
@@ -1135,8 +1140,8 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                     SnackBar(
                                       content: Text(
                                         ok
-                                            ? (outcome.partialMessage ?? 'hrm_requests.approve_success'.tr())
-                                            : (outcome.failure?.message ?? 'hrm_requests.approve_failed'.tr()),
+                                            ? (partialMessage ?? 'hrm_requests.approve_success'.tr())
+                                            : (failure?.message ?? 'hrm_requests.approve_failed'.tr()),
                                         style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                                       ),
                                       backgroundColor: ok ? const Color(0xFF00A86B) : const Color(0xFF1E293B),
