@@ -6,10 +6,13 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../domain/call_models.dart';
 import '../domain/call_push_coordinator.dart';
 import '../domain/call_push_logic.dart';
+import 'call_ring_native.dart';
 
 /// Thông báo cục bộ của cuộc gọi (dùng `flutter_local_notifications` đã có, plugin đã được `PushNotificationService` khởi tạo):
 ///
-/// - **Cuộc gọi đến khi app ở nền hoặc đã tắt hẳn** (cả isolate FCM nền): thông báo "X đang gọi" kêu nhạc chuông hệ thống,
+/// - **Cuộc gọi đến khi app ở nền hoặc đã tắt hẳn** (cả isolate FCM nền): Android dùng plugin nội bộ `ep_call_ring`
+///   ([CallRingNative]: `CallStyle` nút Trả lời/Từ chối lớn, kênh mới `ep_call_ring_v2`); plugin lỗi thì dùng đường cũ dưới đây.
+///   Đường cũ: thông báo "X đang gọi" kêu nhạc chuông hệ thống,
 ///   rung, lặp tới khi tắt (cờ INSISTENT), toàn màn hình khi máy khoá (`fullScreenIntent`, Android 14+ cần người dùng cấp
 ///   quyền, chưa cấp thì tự rơi về thông báo nổi), có nút **Nhận** (mở app) / **Từ chối** (xử lý ở isolate nền, không mở
 ///   app). Bấm vào thân thông báo mở app vào màn nhận cuộc gọi.
@@ -46,6 +49,7 @@ class CallNotifications {
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _channelsReady = false;
+  bool _ongoingChannelReady = false;
   bool _foregroundService = false;
 
   bool get _android => !kIsWeb && Platform.isAndroid;
@@ -53,14 +57,26 @@ class CallNotifications {
   AndroidFlutterLocalNotificationsPlugin? get _androidPlugin =>
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
+  /// Kênh cũ `ep_call_incoming_v1` chỉ tạo khi phải dùng đường dự phòng (plugin `ep_call_ring` lỗi); bình thường thông báo cuộc
+  /// gọi đến đi kênh mới `ep_call_ring_v2` do plugin tạo.
   Future<void> _ensureChannels() async {
     if (_channelsReady || !_android) return;
     _channelsReady = true;
     try {
       await _androidPlugin?.createNotificationChannel(incomingChannel);
-      await _androidPlugin?.createNotificationChannel(ongoingChannel);
     } catch (e) {
       debugPrint('[Call] create channels failed: $e');
+    }
+    await _ensureOngoingChannel();
+  }
+
+  Future<void> _ensureOngoingChannel() async {
+    if (_ongoingChannelReady || !_android) return;
+    _ongoingChannelReady = true;
+    try {
+      await _androidPlugin?.createNotificationChannel(ongoingChannel);
+    } catch (e) {
+      debugPrint('[Call] create ongoing channel failed: $e');
     }
   }
 
@@ -122,6 +138,18 @@ class CallNotifications {
     required CallNotificationPayload payload,
   }) async {
     if (ringFor <= Duration.zero) return;
+    // Android: thông báo cuộc gọi kiểu điện thoại (CallStyle, chuông hệ thống lặp, toàn màn hình) qua plugin nội bộ.
+    if (_android &&
+        await CallRingNative.showIncoming(
+          payload: payload.encode(),
+          title: title,
+          body: body,
+          caller: payload.caller.isNotEmpty ? payload.caller : title,
+          video: payload.media == CallMedia.video,
+          ringFor: ringFor,
+        )) {
+      return;
+    }
     await _ensureChannels();
     try {
       await _plugin.show(
@@ -166,13 +194,15 @@ class CallNotifications {
     try {
       await _plugin.cancel(id: incomingId);
     } catch (_) {}
+    // Cùng id với thông báo của plugin `ep_call_ring`; huỷ thêm bằng plugin cho chắc (isolate nào cũng gọi được).
+    await CallRingNative.cancelIncoming();
   }
 
   /// Bật thông báo "đang trong cuộc gọi". [withMicService]: chạy kèm dịch vụ nền loại micro (Android) — CHỈ gọi khi app
   /// đang ở trước và micro đã được cấp quyền (Android 14 bắt buộc, sai thì hệ điều hành dừng app).
   Future<void> showOngoing({required String callId, required String title, required bool withMicService}) async {
     if (!_android) return;
-    await _ensureChannels();
+    await _ensureOngoingChannel();
     final details = AndroidNotificationDetails(
       ongoingChannel.id,
       ongoingChannel.name,

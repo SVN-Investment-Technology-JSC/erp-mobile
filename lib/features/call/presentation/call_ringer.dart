@@ -8,10 +8,13 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
+import 'call_ring_native.dart';
+
 /// Chuông + rung khi có cuộc gọi đến lúc app đang mở.
 ///
-/// - Android: phát nhạc chuông mặc định của máy (`content://settings/system/ringtone`, âm thanh hệ thống, không thêm tài
-///   nguyên nào vào app); không phát được thì dùng tiếng chuông tự sinh.
+/// - Android: plugin nội bộ `ep_call_ring` ([CallRingNative]) phát nhạc chuông của máy trên LUỒNG CHUÔNG (theo âm lượng
+///   chuông, im lặng thì không kêu) và rung thật lặp lại như điện thoại. Plugin lỗi thì dùng đường cũ: phát nhạc chuông bằng
+///   `video_player` (luồng media) hoặc tiếng chuông tự sinh, rung bằng phản hồi xúc giác.
 /// - iOS (không cho app đọc nhạc chuông hệ thống): tiếng chuông tự sinh bằng mã ([buildCallRingtoneWav]) ghi ra thư mục
 ///   tạm — không có tệp âm thanh nào nằm trong app.
 /// - Rung: rung ngắn lặp lại mỗi ~1,2 giây bằng phản hồi xúc giác của hệ thống.
@@ -29,6 +32,12 @@ class CallRinger {
     if (_active) return;
     _active = true;
     final generation = ++_generation;
+    if (CallRingNative.supported && await CallRingNative.startRinging()) {
+      // Đã bị dừng trong lúc chờ: stop() đã gọi tắt chuông native, gọi lại cho chắc.
+      if (!_active || generation != _generation) await CallRingNative.stopRinging();
+      return;
+    }
+    if (!_active || generation != _generation) return;
     _vibrateTimer?.cancel();
     unawaited(HapticFeedback.vibrate());
     _vibrateTimer = Timer.periodic(const Duration(milliseconds: 1200), (_) => unawaited(HapticFeedback.vibrate()));
@@ -63,6 +72,7 @@ class CallRinger {
     _generation++;
     _vibrateTimer?.cancel();
     _vibrateTimer = null;
+    unawaited(CallRingNative.stopRinging());
     final player = _player;
     _player = null;
     if (player != null) {
