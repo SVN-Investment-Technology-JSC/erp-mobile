@@ -449,6 +449,9 @@ internal class CallAudioRecorder(private val file: File, micOn: Boolean) : WebRt
         } catch (e: Exception) {
             Log.e(TAG, "recorder loop failed", e)
         } finally {
+            // Vòng lặp thoát (kể cả do lỗi): ngừng nhận mẫu để bộ đệm không bị đẩy mãi.
+            running = false
+            if (WebRtcAudioTap.sink === this) WebRtcAudioTap.sink = null
             try {
                 codec.stop()
             } catch (_: Exception) {

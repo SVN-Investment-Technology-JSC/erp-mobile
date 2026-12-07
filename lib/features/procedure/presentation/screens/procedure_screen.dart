@@ -15,6 +15,7 @@ import '../../../finance/presentation/utils/finance_csv_exporter.dart';
 import 'procedure_settings_screen.dart';
 import '../../../../shared/widgets/app_create_fab.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../../core/lifecycle/polling_controller.dart';
 
 class ProcedureScreen extends StatefulWidget {
   final int initialTab;
@@ -60,7 +61,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
   bool _bulkMode = false;
   final Set<String> _selectedIds = {};
   bool _isBusyAction = false;
-  Timer? _liveRefreshTimer;
+  late final PollingController _livePoll;
   Timer? _historySearchDebounce;
 
   // Phân trang 15 mục/trang + Lịch sử 1Office (GET /api/procedure/v1/history)
@@ -90,11 +91,18 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
     _activeTab = widget.initialTab;
     _selectedStatusFilter = widget.initialStatusFilter;
     _loadData();
-    _liveRefreshTimer = Timer.periodic(const Duration(seconds: 15), (_) => _silentRefresh());
+    _livePoll = PollingController(name: 'procedure_list', interval: const Duration(seconds: 15), onTick: _silentRefresh)..start();
     final initialId = ProcedureScreen.normalizeInstanceId(widget.initialInstanceId);
     if (initialId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _openInitialInstance(initialId));
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Màn hình bị che (route khác đè lên / tab ẩn) thì tạm dừng polling, hiện lại thì chạy bù một lần.
+    syncPollingVisibility(_livePoll, context);
   }
 
   /// Mở chi tiết hồ sơ được chỉ định (một lần), làm mới danh sách sau khi xử lý trong sheet.
@@ -115,7 +123,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
 
   @override
   void dispose() {
-    _liveRefreshTimer?.cancel();
+    _livePoll.dispose();
     _historySearchDebounce?.cancel();
     super.dispose();
   }

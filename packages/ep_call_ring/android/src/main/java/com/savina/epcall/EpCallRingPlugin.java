@@ -69,6 +69,10 @@ public class EpCallRingPlugin implements FlutterPlugin, MethodChannel.MethodCall
   private static Vibrator vibrator;
   private static Handler handler;
   private static Runnable keepRinging;
+  /** Chốt an toàn: chuông/rung trong app không bao giờ kêu quá mức này dù phía Dart quên gọi stopRinging. */
+  private static final long MAX_RING_MS = 95_000;
+  private static Handler safetyHandler;
+  private static Runnable safetyStop;
 
   private Context context;
   private MethodChannel channel;
@@ -318,6 +322,17 @@ public class EpCallRingPlugin implements FlutterPlugin, MethodChannel.MethodCall
         Log.w(TAG, "vibrate failed", e);
       }
     }
+    if (ringtone != null || vibrator != null) {
+      safetyHandler = new Handler(Looper.getMainLooper());
+      safetyStop =
+          new Runnable() {
+            @Override
+            public void run() {
+              stopRinging();
+            }
+          };
+      safetyHandler.postDelayed(safetyStop, MAX_RING_MS);
+    }
     // Android < 9 không lặp được Ringtone: phát lại khi hết bài.
     if (ringtone != null && Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
       handler = new Handler(Looper.getMainLooper());
@@ -346,6 +361,9 @@ public class EpCallRingPlugin implements FlutterPlugin, MethodChannel.MethodCall
   }
 
   private static void stopRinging() {
+    if (safetyHandler != null && safetyStop != null) safetyHandler.removeCallbacks(safetyStop);
+    safetyHandler = null;
+    safetyStop = null;
     if (handler != null && keepRinging != null) handler.removeCallbacks(keepRinging);
     handler = null;
     keepRinging = null;

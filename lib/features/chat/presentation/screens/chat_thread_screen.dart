@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../core/realtime/realtime_service.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
@@ -20,6 +21,7 @@ import '../widgets/sheets/group_info_sheet.dart';
 import '../thread/chat_thread_backend.dart';
 import '../thread/chat_thread_parts.dart';
 import '../thread/core_chat_thread_backend.dart';
+import '../../../../core/lifecycle/polling_controller.dart';
 
 /// Dựng thêm nút trên thanh tiêu đề khung chat cho [conversation] (`kind`: `direct`, `group`, `company`, `work`).
 typedef ChatThreadHeaderActionsBuilder = List<Widget> Function(BuildContext context, ChatConversation conversation);
@@ -67,7 +69,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   bool _isLoading = true;
   bool _hasMore = false;
   bool _isLoadingMore = false;
-  Timer? _pollingTimer;
+  PollingController? _poll;
 
   final FocusNode _focusNode = FocusNode();
   ChatMessage? _replyTo;
@@ -265,7 +267,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
   void _scheduleDraftSave() {
     _draftTimer?.cancel();
-    _draftTimer = Timer(const Duration(milliseconds: 300), _persistDraftNow);
+    _draftTimer = Timer(const Duration(milliseconds: 300), _persistDraftNow); // đã là debounce theo lần gõ cuối (không ghi mỗi 300ms); rời màn/ra nền thì ghi ngay
   }
 
   void _persistDraftNow() {
@@ -450,9 +452,22 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
   void _startPolling() {
     // Realtime là kênh chính; polling 15s làm dự phòng khi socket tạm ngắt
-    _pollingTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      _pollNewMessages();
-    });
+    // Dừng khi app ở nền / màn hình bị che; 15 giây khi socket mất, 45 giây khi realtime đang nối tốt.
+    _poll?.dispose();
+    _poll = PollingController(
+      name: 'chat_thread',
+      interval: const Duration(seconds: 15),
+      intervalResolver: () => RealtimeService.instance.isConnected ? const Duration(seconds: 45) : const Duration(seconds: 15),
+      rescheduleOn: RealtimeService.instance.connection,
+      onTick: () => mounted ? _pollNewMessages() : null,
+    )..start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final poll = _poll;
+    if (poll != null) syncPollingVisibility(poll, context);
   }
 
   Future<void> _loadMessages({bool silent = false}) async {
@@ -936,7 +951,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     WidgetsBinding.instance.removeObserver(this);
     _persistDraftNow();
     _emitTyping(false);
-    _pollingTimer?.cancel();
+    _poll?.dispose();
     _reloadTimer?.cancel();
     _stopTypingTimer?.cancel();
     for (final t in _typingTimers.values) {

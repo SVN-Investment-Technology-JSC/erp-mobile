@@ -13,6 +13,7 @@ import '../../../data/models/workspace_models.dart';
 import '../../../domain/procedure_actions_model.dart';
 import '../../../domain/procedure_steps_model.dart';
 import 'task_detail_format.dart';
+import '../../../../../core/lifecycle/polling_controller.dart';
 
 /// Nút "Quy trình" của một công việc trong dự án (web `ProcedureActions` + `ProcedureRetryDialog`):
 /// Tạo quy trình / Thử mở lại / Đổi quy trình. Workspace chỉ ghi yêu cầu, module Quy trình tự mở hồ sơ rồi báo về,
@@ -48,7 +49,7 @@ class _WorkspaceProcedureActionsState extends State<WorkspaceProcedureActions> {
   ProcedureRequestState? _request;
   ProcedureGateSettings _gate = const ProcedureGateSettings();
   bool _loaded = false;
-  Timer? _poll;
+  PollingController? _poll;
   int _pollCount = 0;
 
   bool get _isProcedure => widget.item.meta.executionType == 'procedure';
@@ -64,7 +65,7 @@ class _WorkspaceProcedureActionsState extends State<WorkspaceProcedureActions> {
   void didUpdateWidget(covariant WorkspaceProcedureActions old) {
     super.didUpdateWidget(old);
     if (old.item.id != widget.item.id) {
-      _poll?.cancel();
+      _poll?.dispose();
       _ref = null;
       _steps = null;
       _request = null;
@@ -75,7 +76,7 @@ class _WorkspaceProcedureActionsState extends State<WorkspaceProcedureActions> {
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll?.dispose();
     super.dispose();
   }
 
@@ -126,23 +127,27 @@ class _WorkspaceProcedureActionsState extends State<WorkspaceProcedureActions> {
   }
 
   void _stopPolling() {
-    _poll?.cancel();
+    _poll?.dispose();
     _poll = null;
     _pollCount = 0;
   }
 
   /// Quy trình mở hồ sơ qua sự kiện (vài giây): nạp lại định kỳ tới khi hồ sơ xuất hiện, tối đa 40 giây.
   void _startPolling() {
-    _poll?.cancel();
+    _poll?.dispose();
     _pollCount = 1;
-    _poll = Timer.periodic(const Duration(seconds: 3), (t) {
-      _pollCount++;
-      if (_pollCount > 14 || !mounted) {
-        _stopPolling();
-        return;
-      }
-      _refresh();
-    });
+    _poll = PollingController(
+      name: 'procedure_open_wait',
+      interval: const Duration(seconds: 3),
+      onTick: () {
+        _pollCount++;
+        if (_pollCount > 14 || !mounted) {
+          _stopPolling();
+          return null;
+        }
+        return _refresh();
+      },
+    )..start();
   }
 
   Future<ProcedureGateSettings> _loadGate() async {

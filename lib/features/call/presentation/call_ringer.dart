@@ -23,8 +23,12 @@ import 'call_ring_native.dart';
 class CallRinger {
   VideoPlayerController? _player;
   Timer? _vibrateTimer;
+  Timer? _safetyTimer;
   bool _active = false;
   int _generation = 0;
+
+  /// Chốt an toàn: chuông + rung không bao giờ kêu quá mức này dù ai đó quên gọi [stop].
+  static const Duration maxRing = Duration(seconds: 95);
 
   bool get isActive => _active;
 
@@ -32,6 +36,8 @@ class CallRinger {
     if (_active) return;
     _active = true;
     final generation = ++_generation;
+    _safetyTimer?.cancel();
+    _safetyTimer = Timer(maxRing, () => unawaited(stop()));
     if (CallRingNative.supported && await CallRingNative.startRinging()) {
       // Đã bị dừng trong lúc chờ: stop() đã gọi tắt chuông native, gọi lại cho chắc.
       if (!_active || generation != _generation) await CallRingNative.stopRinging();
@@ -70,6 +76,8 @@ class CallRinger {
   Future<void> stop() async {
     _active = false;
     _generation++;
+    _safetyTimer?.cancel();
+    _safetyTimer = null;
     _vibrateTimer?.cancel();
     _vibrateTimer = null;
     unawaited(CallRingNative.stopRinging());
@@ -169,6 +177,7 @@ Uint8List buildCallRingtoneWav({int sampleRate = 16000}) {
 /// ([buildCallRingbackWav]) ghi ra thư mục tạm, phát bằng `video_player` như [CallRinger]; không có tệp âm thanh nào nằm trong app.
 class CallRingback {
   VideoPlayerController? _player;
+  Timer? _safetyTimer;
   bool _active = false;
   int _generation = 0;
 
@@ -178,6 +187,8 @@ class CallRingback {
     if (_active) return;
     _active = true;
     final generation = ++_generation;
+    _safetyTimer?.cancel();
+    _safetyTimer = Timer(CallRinger.maxRing, () => unawaited(stop()));
     VideoPlayerController? player;
     try {
       final file = await _generatedRingback();
@@ -207,6 +218,8 @@ class CallRingback {
   Future<void> stop() async {
     _active = false;
     _generation++;
+    _safetyTimer?.cancel();
+    _safetyTimer = null;
     final player = _player;
     _player = null;
     if (player != null) {

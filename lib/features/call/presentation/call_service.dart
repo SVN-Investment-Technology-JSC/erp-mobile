@@ -27,6 +27,7 @@ import '../domain/call_push_logic.dart';
 import 'call_native.dart';
 import 'widgets/call_push_guide.dart';
 import 'call_notifications.dart';
+import 'call_headset_watcher.dart';
 import 'call_ringer.dart';
 import 'screens/call_screen.dart';
 
@@ -515,6 +516,7 @@ class CallService with WidgetsBindingObserver {
       _releaseSocket?.call();
       _releaseSocket = null;
     }
+    if (phase == CallPhase.ended || phase == CallPhase.idle) CallHeadsetWatcher.stop();
     if (phase == CallPhase.ended) {
       _cancelOngoing();
       _endedTimer?.cancel();

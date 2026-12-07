@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../../../../core/lifecycle/polling_controller.dart';
 import '../../../../core/realtime/realtime_service.dart';
 import '../../data/models/chat_models.dart';
 import '../../data/services/chat_service.dart';
@@ -19,7 +20,7 @@ class ChatProvider extends ChangeNotifier {
   PresenceSnapshot? _presence;
   int _unreadTotal = 0;
   bool _isLoading = false;
-  Timer? _pollingTimer;
+  PollingController? _polling;
   Timer? _realtimeRefreshDebounce;
   VoidCallback? _unsubChatChanged;
 
@@ -154,16 +155,22 @@ class ChatProvider extends ChangeNotifier {
   }
 
   void _startPolling() {
-    _pollingTimer?.cancel();
-    // Realtime là kênh chính; polling 30s làm dự phòng khi socket tạm ngắt
-    _pollingTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      loadUnreadCount(notify: false);
-      loadConversations(silent: true);
-      loadPresence(silent: true);
-      if (_people.isEmpty) {
-        loadPeople();
-      }
-    });
+    _polling?.dispose();
+    // Realtime là kênh chính; polling chỉ là dự phòng: dừng khi app ở nền, 30 giây khi socket mất, 90 giây khi socket tốt.
+    // Ba lệnh gọi (chưa đọc, hội thoại, hiện diện) chạy song song để radio mạng chỉ thức một lần mỗi chu kỳ.
+    _polling = PollingController(
+      name: 'chat',
+      interval: const Duration(seconds: 30),
+      intervalResolver: () => RealtimeService.instance.isConnected ? const Duration(seconds: 90) : const Duration(seconds: 30),
+      rescheduleOn: RealtimeService.instance.connection,
+      onTick: () async {
+        await Future.wait([
+          loadUnreadCount(notify: false),
+          loadConversations(silent: true),
+          loadPresence(silent: true),
+        ]);
+      },
+    )..start();
   }
 
   /// Kiểm tra một người dùng có đang trực tuyến không
@@ -409,7 +416,7 @@ class ChatProvider extends ChangeNotifier {
 
   @override
   void dispose() {
-    _pollingTimer?.cancel();
+    _polling?.dispose();
     _realtimeRefreshDebounce?.cancel();
     _unsubChatChanged?.call();
     super.dispose();
