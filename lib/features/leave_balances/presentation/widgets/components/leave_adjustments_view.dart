@@ -64,8 +64,6 @@ class LeaveAdjustmentCard extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF0F172A),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 1),
                       Text(

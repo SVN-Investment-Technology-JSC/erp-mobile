@@ -174,7 +174,6 @@ class _UnitMemberPickerSheetState extends State<UnitMemberPickerSheet> {
                               fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
                               color: isCurrent ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
                             ),
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         if (m.isHead) ...[

@@ -134,7 +134,6 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
                             child: Text(
                               emp.employeeName,
                               style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           const SizedBox(width: 6),

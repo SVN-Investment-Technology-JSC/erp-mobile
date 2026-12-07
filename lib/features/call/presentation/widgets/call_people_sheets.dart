@@ -87,7 +87,7 @@ class _ParticipantsPanel extends StatelessWidget {
               ].join(' · ');
               return ListTile(
                 leading: UserAvatar(userId: p.userId, name: name, size: 38),
-                title: Text(me ? '$name (Bạn)' : name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                title: Text(me ? '$name (Bạn)' : name),
                 subtitle: Text(subtitle, style: const TextStyle(fontSize: 12.5)),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -246,7 +246,7 @@ class _AddPeoplePanelState extends State<_AddPeoplePanel> {
                       value: checked,
                       onChanged: full ? null : (v) => setState(() => v == true ? _selected.add(p.id) : _selected.remove(p.id)),
                       secondary: UserAvatar(userId: p.id, name: p.fullName, size: 36),
-                      title: Text(p.fullName, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      title: Text(p.fullName),
                       subtitle: p.email.isEmpty ? null : Text(p.email, maxLines: 1, overflow: TextOverflow.ellipsis),
                     );
                   },

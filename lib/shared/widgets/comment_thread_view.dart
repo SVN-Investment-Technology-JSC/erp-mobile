@@ -351,8 +351,7 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(name,
-                                  style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),
-                                  overflow: TextOverflow.ellipsis),
+                                  style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),),
                             ),
                           ]),
                         ),

@@ -302,8 +302,6 @@ class _CrmOpportunityBoardViewState extends State<CrmOpportunityBoardView> {
                           Expanded(
                             child: Text(
                               CrmScope.instance.personName(card.ownerUserId),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 11.5, color: CrmColors.faint),
                             ),
                           ),

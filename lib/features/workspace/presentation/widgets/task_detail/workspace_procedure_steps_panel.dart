@@ -386,7 +386,7 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(_assignee(step), style: _muted, maxLines: 2, overflow: TextOverflow.ellipsis),
+        Text(_assignee(step), style: _muted),
         if (sla != null)
           Text(sla,
               style: _muted.copyWith(

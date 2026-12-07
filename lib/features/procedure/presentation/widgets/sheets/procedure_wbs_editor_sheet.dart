@@ -342,8 +342,6 @@ class _WbsEditorPageState extends State<_WbsEditorPage> {
             icon: const Icon(Icons.person_outline, size: 16),
             label: Text(
               (row.draft.assigneeName ?? '').isNotEmpty ? row.draft.assigneeName! : (row.draft.assigneeId != null ? 'procedure.wbs.assigned'.tr() : 'procedure.wbs.unassigned'.tr()),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 12.5),
             ),
           ),

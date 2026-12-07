@@ -69,8 +69,6 @@ extension _AttendanceHistoryMatrixExt on _AttendanceHistoryViewState {
                             ? myRow!.employeeName
                             : 'attendance.history.my_history'.tr(),
                         style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                       Text(
                         myRow != null && (myRow.departmentName.isNotEmpty || myRow.positionName.isNotEmpty)

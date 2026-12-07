@@ -200,8 +200,6 @@ class _CrmQuoteSellerSectionState extends State<CrmQuoteSellerSection> {
                   Expanded(
                     child: Text(
                       selectedName ?? 'crm.quotes.seller.none'.tr(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.right,
                       style: const TextStyle(fontSize: 12.5, color: CrmColors.muted),
                     ),

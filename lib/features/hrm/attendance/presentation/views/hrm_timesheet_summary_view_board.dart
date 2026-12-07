@@ -528,8 +528,6 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                               fontWeight: FontWeight.bold,
                                               color: Color(0xFF0F172A),
                                             ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
                                           ),
                                           Text(
                                             '${emp.employeeCode} · ${emp.departmentName ?? ""}',

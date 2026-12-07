@@ -964,8 +964,6 @@ class HomeMobileDashboardView extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                             color: Color(0xFF0F172A),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       if (req.department.isNotEmpty) ...[

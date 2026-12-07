@@ -789,8 +789,6 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                             _request.employeeName,
                             style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
                             textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 2),
                         ],
@@ -840,8 +838,6 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                           _resolveApproverName(_request),
                           style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
                           textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
                         Text(

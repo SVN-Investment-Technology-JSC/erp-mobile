@@ -972,8 +972,6 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                       Expanded(
                         child: Text(
                           '${e.employeeName}${e.employeeCode.isNotEmpty ? ' (${e.employeeCode})' : ''}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
                         ),
                       ),

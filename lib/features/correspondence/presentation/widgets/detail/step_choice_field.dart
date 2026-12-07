@@ -116,8 +116,6 @@ class StepChoiceField extends StatelessWidget {
                         value: candidate.userId,
                         child: Text(
                           candidate.detail == null ? candidate.name : '${candidate.name} · ${candidate.detail}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 13),
                         ),
                       ),

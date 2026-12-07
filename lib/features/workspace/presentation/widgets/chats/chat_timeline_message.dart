@@ -139,8 +139,6 @@ class ChatTimelineMessageTile extends StatelessWidget {
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 220),
                         child: Text(name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155))),
                       ),
                     ]),
