@@ -618,26 +618,33 @@ extension _AttendanceHistoryMatrixExt on _AttendanceHistoryViewState {
   ) {
     final summary = myRow?.summary;
 
-    int validDays = 0;
+    int workedDays = 0;
     int lateDays = 0;
+    int earlyDays = 0;
     int abnormalDays = 0;
     int totalLateMinutes = 0;
+    int totalEarlyMinutes = 0;
 
+    // Đi trễ và về sớm đếm riêng: một ngày vừa trễ vừa sớm là hai lượt (một trễ, một sớm).
     for (var r in dayRecordMap.values) {
-      if (r.status == 'VALID' || r.status == 'APPROVED_CORRECTION') validDays++;
-      if (r.status == 'LATE') {
+      if (const {'VALID', 'APPROVED_CORRECTION', 'LATE', 'EARLY_LEAVE', 'LATE_EARLY'}.contains(r.status)) workedDays++;
+      if (r.lateMinutes > 0) {
         lateDays++;
         totalLateMinutes += r.lateMinutes;
+      }
+      if (r.earlyLeaveMinutes > 0) {
+        earlyDays++;
+        totalEarlyMinutes += r.earlyLeaveMinutes;
       }
       if (r.status == 'ABNORMAL') abnormalDays++;
     }
 
     final standardDays = summary?.standardWorkDays ?? 0.0;
-    final actualWorkDays = summary?.actualWorkDays ?? (validDays + lateDays).toDouble();
+    final actualWorkDays = summary?.actualWorkDays ?? workedDays.toDouble();
     final lateCount = summary?.lateDays ?? lateDays;
     final lateMins = summary?.lateMinutes ?? totalLateMinutes;
-    final earlyCount = summary?.earlyDays ?? 0;
-    final earlyMins = summary?.earlyMinutes ?? 0;
+    final earlyCount = summary?.earlyDays ?? earlyDays;
+    final earlyMins = summary?.earlyMinutes ?? totalEarlyMinutes;
     final leaveDays = summary?.leaveDays ?? 0.0;
     final absentCount = summary?.absentDays ?? 0;
     final otHours = summary?.otHours ?? 0.0;
