@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../providers/home_hero_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../auth/data/models/platform_models.dart';
 import '../../../hrm/data/models/hrm_models.dart';
@@ -194,6 +196,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _loadAllPlatformData({bool silent = false}) async {
+    // Tuỳ chỉnh khối chào của người dùng (không chặn việc tải Trang chủ; lỗi thì giữ giao diện cũ).
+    unawaited(HomeHeroController.instance.load());
     if (!silent && _modules.isEmpty) {
       setState(() => _isLoadingData = true);
     }

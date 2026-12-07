@@ -22,6 +22,9 @@ import '../../../../hrm/requests/presentation/widgets/hrm_request_detail_bottom_
 import '../../../../../core/services/module_business_service.dart';
 import '../../../../procedure/presentation/widgets/dialogs/procedure_modals.dart';
 import 'home_module_stats.dart';
+import '../../../data/models/home_hero_settings.dart';
+import '../../providers/home_hero_controller.dart';
+import '../home_hero_decoration.dart';
 
 class HomeMobileDashboardView extends StatelessWidget {
   final String userName;
@@ -244,34 +247,61 @@ class HomeMobileDashboardView extends StatelessWidget {
 
   // 2. Welcome Card (Xin chào)
   Widget _buildMobileWelcomeCard(BuildContext context, String userName) {
+    // Tuỳ chỉnh theo người dùng (web "Giao diện > Khối chào Trang chủ"); chưa ai chỉnh thì giữ giao diện cũ.
+    return ListenableBuilder(
+      listenable: HomeHeroController.instance,
+      builder: (context, _) {
+        final prefs = HomeHeroController.instance.prefs;
+        return _buildWelcomeCardBody(context, userName, prefs.customized ? prefs.effective : null);
+      },
+    );
+  }
+
+  Widget _buildWelcomeCardBody(BuildContext context, String userName, HomeHeroSettings? hero) {
+    final fontFamily = hero?.platformFontFamily;
+    final primary = hero == null ? const Color(0xFF0F172A) : colorFromHex(hero.textPrimary);
+    final muted = hero == null ? AppColors.slate600 : colorFromHex(hero.textSecondary);
+    final accent = hero == null ? const Color(0xFF0F172A) : colorFromHex(hero.accent);
+    // Cỡ chữ trên mobile nhỏ hơn web một chút (màn hẹp): lời chào 75%, mô tả và nút trừ vài px.
+    final titleSize = hero == null ? 18.0 : hero.titleSize * 0.75;
+    final bodySize = hero == null ? 12.5 : hero.bodySize - 1.5;
+    final decoration = hero == null
+        ? BoxDecoration(
+            color: const Color(0xFFEFF6FF),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFDBEAFE)),
+          )
+        : homeHeroDecoration(hero);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFDBEAFE)),
-      ),
+      decoration: decoration,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'home.mobile.hello'.tr(),
-            style: TextStyle(fontSize: 12, color: AppColors.slate500, fontWeight: FontWeight.w500),
+            style: TextStyle(
+              fontSize: 12,
+              color: hero == null ? AppColors.slate500 : muted,
+              fontWeight: FontWeight.w500,
+              fontFamily: fontFamily,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             userName,
-            style: const TextStyle(
-              fontSize: 18,
+            style: TextStyle(
+              fontSize: titleSize,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF0F172A),
+              color: hero == null ? primary : accent,
+              fontFamily: fontFamily,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             'home.mobile.welcome_wish'.tr(),
-            style: TextStyle(fontSize: 12.5, color: AppColors.slate600),
+            style: TextStyle(fontSize: bodySize, color: muted, fontFamily: fontFamily),
           ),
           const SizedBox(height: 14),
           SingleChildScrollView(
@@ -280,6 +310,7 @@ class HomeMobileDashboardView extends StatelessWidget {
             child: Row(
               children: [
                 _buildWelcomeActionButton(
+                  hero: hero,
                   icon: Icons.auto_awesome,
                   label: 'home.mobile.ai_assistant'.tr(),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AssistantChatScreen())),
@@ -287,6 +318,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                 const SizedBox(width: 8),
                 if (_canAttend(context)) ...[
                   _buildWelcomeActionButton(
+                    hero: hero,
                     icon: Icons.fingerprint_rounded,
                     label: 'home.mobile.gps_attendance'.tr(),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendanceScreen())),
@@ -295,6 +327,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                 ],
                 if (_canRequests(context)) ...[
                   _buildWelcomeActionButton(
+                    hero: hero,
                     icon: Icons.assignment_outlined,
                     label: 'home.mobile.my_requests'.tr(),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyRequestsScreen())),
@@ -303,24 +336,28 @@ class HomeMobileDashboardView extends StatelessWidget {
                 ],
                 if (context.watch<AuthProvider>().canViewUsers)
                   _buildWelcomeActionButton(
+                    hero: hero,
                     icon: Icons.manage_accounts_outlined,
                     label: 'home.mobile.user_management'.tr(),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UserManagementScreen())),
                   ),
                 const SizedBox(width: 8),
                 _buildWelcomeActionButton(
+                  hero: hero,
                   icon: Icons.verified_user_outlined,
                   label: 'home.mobile.roles_permissions'.tr(),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RolePermissionScreen())),
                 ),
                 const SizedBox(width: 8),
                 _buildWelcomeActionButton(
+                  hero: hero,
                   icon: Icons.account_tree_outlined,
                   label: 'home.mobile.org_setup'.tr(),
                   onTap: () => onNavigateTab(2),
                 ),
                 const SizedBox(width: 8),
                 _buildWelcomeActionButton(
+                  hero: hero,
                   icon: Icons.apps_outlined,
                   label: 'home.mobile.app_management'.tr(),
                   onTap: () => onNavigateTab(1),
@@ -334,10 +371,31 @@ class HomeMobileDashboardView extends StatelessWidget {
   }
 
   Widget _buildWelcomeActionButton({
+    HomeHeroSettings? hero,
     required IconData icon,
     required String label,
     required VoidCallback onTap,
   }) {
+    if (hero != null) {
+      final fg = colorFromHex(hero.textPrimary);
+      final size = (hero.buttonSize - 2).toDouble();
+      return OutlinedButton.icon(
+        onPressed: onTap,
+        icon: Icon(icon, size: 15, color: fg),
+        label: Text(
+          label,
+          style: TextStyle(fontSize: size, fontWeight: FontWeight.w600, color: fg, fontFamily: hero.platformFontFamily),
+        ),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: fg.withValues(alpha: 0.12),
+          side: BorderSide(color: fg.withValues(alpha: 0.28)),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          minimumSize: const Size(0, 34),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+      );
+    }
     return ElevatedButton.icon(
       onPressed: onTap,
       icon: Icon(icon, size: 15, color: Colors.white),
