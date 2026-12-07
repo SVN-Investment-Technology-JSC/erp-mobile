@@ -11957,5 +11957,6 @@
   "crm.receivables.voucher_lines": "Voucher lines",
   "crm.receivables.col.status": "Status",
   "chat.thread.dropped_mentions": "Some mentioned people are not project members, so they will not be notified.",
+  "chat.draft.unsent": "Unsent",
   "chat.thread.jump_failed": "Cannot open this message (deleted, too old, or before you cleared the conversation)."
 }

@@ -1,3 +1,4 @@
+import '../../../../chat/data/services/chat_draft_logic.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -159,6 +160,7 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
   @override
   Widget build(BuildContext context) {
     return CommentThreadView(
+      draftKey: chatDraftScope('comment', '${widget.kind}-${widget.requestId}'),
       title: 'hrm_requests.comments_title'.tr(args: {'count': _comments.length}),
       loading: _loading,
       loadingText: 'hrm_requests.comments_loading'.tr(),

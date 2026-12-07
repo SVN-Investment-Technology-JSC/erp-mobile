@@ -1,4 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../features/chat/data/services/chat_draft_store.dart';
 
 import 'user_avatar.dart';
 
@@ -83,6 +89,9 @@ class CommentThreadView extends StatefulWidget {
   final VoidCallback? onAttach;
   final String? attachTooltip;
 
+  /// Khoá nháp (vd. `chatDraftScope('comment', id)`): có thì chữ gõ dở được lưu và nạp lại khi mở lại.
+  final String? draftKey;
+
   const CommentThreadView({
     super.key,
     required this.title,
@@ -100,13 +109,14 @@ class CommentThreadView extends StatefulWidget {
     this.composerHeader,
     this.onAttach,
     this.attachTooltip,
+    this.draftKey,
   });
 
   @override
   State<CommentThreadView> createState() => _CommentThreadViewState();
 }
 
-class _CommentThreadViewState extends State<CommentThreadView> {
+class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindingObserver {
   final TextEditingController _ctrl = TextEditingController();
   final FocusNode _focus = FocusNode();
   bool _sending = false;
@@ -116,14 +126,76 @@ class _CommentThreadViewState extends State<CommentThreadView> {
   int _mentionStart = 0;
   int _searchSeq = 0;
 
+  static const String _sep = '\u0001';
+  final ChatDraftStore _drafts = ChatDraftStore.instance;
+  Timer? _draftTimer;
+  bool _draftsReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.draftKey != null) {
+      WidgetsBinding.instance.addObserver(this);
+      unawaited(_restoreDraft());
+    }
+  }
+
+  Future<void> _restoreDraft() async {
+    final auth = context.read<AuthProvider>();
+    _drafts.bind(userId: auth.userId, tenantId: auth.tenantId);
+    await _drafts.ensureLoaded();
+    if (!mounted) return;
+    _draftsReady = true;
+    final d = _drafts.get(widget.draftKey!);
+    if (d == null || _ctrl.text.isNotEmpty) return;
+    setState(() {
+      _ctrl.value = TextEditingValue(text: d.text, selection: TextSelection.collapsed(offset: d.text.length));
+      for (final raw in d.mentionIds) {
+        final parts = raw.split(_sep);
+        if (parts.length == 3) {
+          _selected.add(CommentMentionCandidate(userId: parts[0], name: parts[1], insertText: parts[2]));
+        }
+      }
+    });
+  }
+
+  void _persistDraftNow() {
+    _draftTimer?.cancel();
+    _draftTimer = null;
+    final key = widget.draftKey;
+    if (key == null || !_draftsReady) return;
+    final text = _ctrl.text;
+    unawaited(
+      _drafts.save(
+        key,
+        text,
+        mentionIds: [
+          for (final m in _selected)
+            if (text.contains('@${m.insertText}')) [m.userId, m.name, m.insertText].join(_sep),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _persistDraftNow();
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _persistDraftNow();
     _ctrl.dispose();
     _focus.dispose();
     super.dispose();
   }
 
   void _onChanged(String val) {
+    if (widget.draftKey != null) {
+      _draftTimer?.cancel();
+      _draftTimer = Timer(const Duration(milliseconds: 300), _persistDraftNow);
+    }
     final pos = _ctrl.selection.baseOffset;
     if (pos > 0 && pos <= val.length) {
       final before = val.substring(0, pos);
@@ -185,7 +257,14 @@ class _CommentThreadViewState extends State<CommentThreadView> {
     setState(() => _sending = true);
     final mentions = _selected.where((m) => body.contains('@${m.insertText}')).map((m) => m.userId).toList();
     final ok = await widget.onSend(body, mentions);
-    if (!mounted) return;
+    if (!mounted) {
+      if (ok && widget.draftKey != null) unawaited(_drafts.remove(widget.draftKey!));
+      return;
+    }
+    if (ok) {
+      _draftTimer?.cancel();
+      if (widget.draftKey != null) unawaited(_drafts.remove(widget.draftKey!));
+    }
     setState(() {
       _sending = false;
       if (ok) {

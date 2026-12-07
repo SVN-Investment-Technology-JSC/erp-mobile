@@ -11957,5 +11957,6 @@
   "crm.receivables.voucher_lines": "Chi tiết dòng phiếu",
   "crm.receivables.col.status": "Trạng thái",
   "chat.thread.dropped_mentions": "Có người được nhắc không phải thành viên dự án nên sẽ không nhận được thông báo.",
+  "chat.draft.unsent": "Chưa gửi",
   "chat.thread.jump_failed": "Không mở được tin nhắn này (tin đã xoá, quá cũ hoặc trước lúc bạn xoá hội thoại)."
 }

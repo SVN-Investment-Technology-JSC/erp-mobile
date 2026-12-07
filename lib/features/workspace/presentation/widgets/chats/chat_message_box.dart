@@ -1,5 +1,9 @@
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../chat/data/services/chat_draft_store.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_api_base.dart';
 import '../../../data/models/workspace_models.dart';
@@ -61,6 +65,9 @@ class ChatMessageBox extends StatefulWidget {
   final VoidCallback? onCancel;
   final VoidCallback onSent;
 
+  /// Khoá nháp (vd. `chatDraftScope('wsproject', id)`): có thì chữ gõ dở được lưu và nạp lại khi mở lại.
+  final String? draftKey;
+
   const ChatMessageBox({
     super.key,
     required this.label,
@@ -74,13 +81,14 @@ class ChatMessageBox extends StatefulWidget {
     this.attach,
     this.autoFocus = false,
     this.onCancel,
+    this.draftKey,
   });
 
   @override
   State<ChatMessageBox> createState() => _ChatMessageBoxState();
 }
 
-class _ChatMessageBoxState extends State<ChatMessageBox> {
+class _ChatMessageBoxState extends State<ChatMessageBox> with WidgetsBindingObserver {
   final _MentionController _ctrl = _MentionController();
   final FocusNode _focus = FocusNode();
   bool _busy = false;
@@ -92,6 +100,47 @@ class _ChatMessageBoxState extends State<ChatMessageBox> {
     super.initState();
     _ctrl.addListener(_onChanged);
     _syncMentionSource();
+    if (widget.draftKey != null) {
+      WidgetsBinding.instance.addObserver(this);
+      unawaited(_restoreDraft());
+    }
+  }
+
+  final ChatDraftStore _drafts = ChatDraftStore.instance;
+  Timer? _draftTimer;
+  bool _draftsReady = false;
+
+  Future<void> _restoreDraft() async {
+    final key = widget.draftKey!;
+    final auth = context.read<AuthProvider>();
+    _drafts.bind(userId: auth.userId, tenantId: auth.tenantId);
+    await _drafts.ensureLoaded();
+    if (!mounted) return;
+    _draftsReady = true;
+    final d = _drafts.get(key);
+    final ids = _drafts.attachmentsOf<String>(key);
+    setState(() {
+      for (final id in ids) {
+        if (!_attachmentIds.contains(id)) _attachmentIds.add(id);
+      }
+      if (d != null && _ctrl.text.isEmpty) {
+        _ctrl.value = TextEditingValue(text: d.text, selection: TextSelection.collapsed(offset: d.text.length));
+      }
+    });
+  }
+
+  void _persistDraftNow() {
+    _draftTimer?.cancel();
+    _draftTimer = null;
+    final key = widget.draftKey;
+    if (key == null || !_draftsReady) return;
+    unawaited(_drafts.save(key, _ctrl.text));
+    _drafts.stashAttachments(key, List<Object>.from(_attachmentIds));
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _persistDraftNow();
   }
 
   @override
@@ -107,6 +156,8 @@ class _ChatMessageBoxState extends State<ChatMessageBox> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _persistDraftNow();
     _ctrl.removeListener(_onChanged);
     _ctrl.dispose();
     _focus.dispose();
@@ -114,6 +165,10 @@ class _ChatMessageBoxState extends State<ChatMessageBox> {
   }
 
   void _onChanged() {
+    if (widget.draftKey != null) {
+      _draftTimer?.cancel();
+      _draftTimer = Timer(const Duration(milliseconds: 300), _persistDraftNow);
+    }
     final caret = _ctrl.selection.baseOffset >= 0 ? _ctrl.selection.baseOffset : _ctrl.text.length;
     final next = findMentionQuery(_ctrl.text, caret);
     if (next?.start != _mention?.start || next?.term != _mention?.term) setState(() => _mention = next);
@@ -157,7 +212,13 @@ class _ChatMessageBoxState extends State<ChatMessageBox> {
       extractMentions(body, widget.members, widget.handles),
       List.of(_attachmentIds),
     );
-    if (!mounted) return;
+    if (!mounted) {
+      if (result.ok && widget.draftKey != null) {
+        unawaited(_drafts.remove(widget.draftKey!));
+        _drafts.stashAttachments(widget.draftKey!, const []);
+      }
+      return;
+    }
     setState(() => _busy = false);
     if (!result.ok) {
       AppToast.error(context, result.error ?? widget.failureText);
@@ -171,7 +232,12 @@ class _ChatMessageBoxState extends State<ChatMessageBox> {
           : 'workspace.chat_timeline.dropped_mentions'
               .tr(args: {'success': widget.successText, 'names': dropped.map(widget.nameOf).join(', ')}),
     );
+    _draftTimer?.cancel();
     _ctrl.clear();
+    if (widget.draftKey != null) {
+      unawaited(_drafts.remove(widget.draftKey!));
+      _drafts.stashAttachments(widget.draftKey!, const []);
+    }
     setState(() {
       _mention = null;
       _attachmentIds.clear();
@@ -374,7 +440,19 @@ class _ChatMessageBoxState extends State<ChatMessageBox> {
             if (widget.onCancel != null) ...[
               const SizedBox(width: 4),
               TextButton(
-                onPressed: _busy ? null : widget.onCancel,
+                onPressed: _busy
+                    ? null
+                    : () {
+                        // Huỷ chủ động thì bỏ luôn nháp.
+                        _draftTimer?.cancel();
+                        _ctrl.clear();
+                        final k = widget.draftKey;
+                        if (k != null) {
+                          unawaited(_drafts.remove(k));
+                          _drafts.stashAttachments(k, const []);
+                        }
+                        widget.onCancel!();
+                      },
                 child: Text('workspace.chat_timeline.cancel'.tr()),
               ),
             ],

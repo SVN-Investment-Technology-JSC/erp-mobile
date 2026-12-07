@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:power_quality_analysis/features/chat/data/services/chat_draft_store.dart';
+import 'package:power_quality_analysis/features/chat/data/services/chat_draft_logic.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
@@ -188,6 +191,12 @@ Future<void> _openMenu(WidgetTester tester, String text) async {
 }
 
 void main() {
+  setUp(() {
+    final store = ChatDraftStore.instance;
+    store.bind(userId: 'reset', tenantId: 'reset');
+    store.bind(userId: 'me', tenantId: '');
+  });
+
   testWidgets('shows messages and subtitle, marks the thread read', (tester) async {
     final backend = _FakeBackend(work: true, messages: _thread());
     await _pump(tester, backend);
@@ -325,5 +334,80 @@ void main() {
     await _pump(tester, core);
     expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
     expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+  });
+
+  group('nháp tin nhắn', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    String composerText(WidgetTester t) => t.widget<TextField>(find.byType(TextField)).controller!.text;
+
+    Future<void> leave(WidgetTester t) async {
+      await t.pumpWidget(const MaterialApp(home: SizedBox()));
+      await t.pump(const Duration(milliseconds: 50));
+    }
+
+    testWidgets('gõ dở rồi rời màn hình, mở lại còn nháp và con trỏ ở cuối', (tester) async {
+      await _pump(tester, _FakeBackend(messages: _thread()));
+      await tester.enterText(find.byType(TextField), 'nhắn dở');
+      await tester.pump(const Duration(milliseconds: 400));
+      await leave(tester);
+      expect(ChatDraftStore.instance.get(chatDraftScope('chat', 'conv'))?.text, 'nhắn dở');
+
+      await _pump(tester, _FakeBackend(messages: _thread()));
+      await tester.pump(const Duration(milliseconds: 50));
+      final ctrl = tester.widget<TextField>(find.byType(TextField)).controller!;
+      expect(ctrl.text, 'nhắn dở');
+      expect(ctrl.selection.baseOffset, 'nhắn dở'.length);
+    });
+
+    testWidgets('lưu cả ngữ cảnh trả lời', (tester) async {
+      await _pump(tester, _FakeBackend(messages: _thread()));
+      await _openMenu(tester, 'Chào cả nhà');
+      await tester.tap(find.text('Trả lời'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'dạ');
+      await leave(tester);
+      expect(ChatDraftStore.instance.get(chatDraftScope('chat', 'conv'))?.replyToId, 'm1');
+
+      await _pump(tester, _FakeBackend(messages: _thread()));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(composerText(tester), 'dạ');
+      expect(find.textContaining('Trả lời'), findsWidgets);
+    });
+
+    testWidgets('gửi xong thì hết nháp; gửi lỗi thì giữ nháp', (tester) async {
+      final backend = _FakeBackend(messages: _thread());
+      await _pump(tester, backend);
+      await tester.enterText(find.byType(TextField), 'gửi đi');
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(ChatDraftStore.instance.get(chatDraftScope('chat', 'conv')), isNotNull);
+      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.pumpAndSettle();
+      expect(ChatDraftStore.instance.get(chatDraftScope('chat', 'conv')), isNull);
+    });
+
+    testWidgets('xoá hết chữ thì xoá nháp', (tester) async {
+      await _pump(tester, _FakeBackend(messages: _thread()));
+      await tester.enterText(find.byType(TextField), 'abc');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(ChatDraftStore.instance.get(chatDraftScope('chat', 'conv')), isNull);
+    });
+
+    testWidgets('nháp sửa tin riêng, không ghi đè nháp thường', (tester) async {
+      await _pump(tester, _FakeBackend(messages: _thread()));
+      await tester.enterText(find.byType(TextField), 'nháp thường');
+      await tester.pump(const Duration(milliseconds: 400));
+      await _openMenu(tester, 'Báo giá xong rồi');
+      await tester.tap(find.text('Chỉnh sửa'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Báo giá sửa dở');
+      await leave(tester);
+      final store = ChatDraftStore.instance;
+      expect(store.get(chatDraftScope('chat', 'conv'))?.text, 'nháp thường');
+      expect(store.get(chatDraftScope('chat', 'conv', edit: true))?.text, 'Báo giá sửa dở');
+      expect(store.get(chatDraftScope('chat', 'conv', edit: true))?.editMessageId, 'm2');
+    });
   });
 }

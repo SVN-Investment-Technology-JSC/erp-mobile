@@ -1,3 +1,4 @@
+import '../../../../chat/data/services/chat_draft_logic.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 
@@ -474,6 +475,7 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
     final me = AuthProvider.instance?.userId;
     final mentionPattern = RegExp(r'@[a-zA-Z0-9_À-ɏḀ-ỿ]+');
     return CommentThreadView(
+      draftKey: chatDraftScope('wscomment', '${widget.entityType}-${widget.task.id}'),
       title: 'workspace.task_chat.title'.tr(args: {'count': _messages.length}),
       loading: _loading,
       loadingText: 'workspace.task_chat.loading'.tr(),
