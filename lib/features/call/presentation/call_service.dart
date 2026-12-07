@@ -18,6 +18,7 @@ import '../domain/meeting_api.dart';
 import '../data/livekit_call_room.dart';
 import '../domain/call_controller.dart';
 import '../domain/call_keep_awake.dart';
+import '../domain/call_incoming_logic.dart';
 import '../domain/call_ringing_logic.dart';
 import '../domain/call_launch_inbox.dart';
 import '../domain/call_models.dart';
@@ -388,7 +389,7 @@ class CallService with WidgetsBindingObserver {
     final c = controller.value;
     if (c == null) return;
     _titles[conversation.id] = title;
-    c.beginStart(conversation.id, media, title);
+    c.beginStart(conversation.id, media, title, group: conversation.kind != 'direct');
   }
 
   /// Mở cuộc họp bằng link [code]: tra thông tin (cùng công ty) rồi mở màn xem trước mic/camera. Chưa đăng nhập / chưa có bộ
@@ -664,6 +665,12 @@ class CallService with WidgetsBindingObserver {
   void _onLaunchIntent(CallLaunchIntent intent) {
     final c = controller.value;
     if (c == null) return;
+    // Thông báo cuộc gọi kiểu điện thoại: thân thông báo / màn toàn màn hình khi máy khoá → hiện màn cuộc gọi đến đang đổ
+    // chuông (không tự nhận, không tắt chuông, không ghi chống trùng để nút Nghe/Từ chối bấm sau vẫn chạy).
+    if (!callLaunchStopsRinging(intent.action)) {
+      unawaited(_showRingingFromNotification(c, intent));
+      return;
+    }
     // Cùng một cú bấm có thể tới hai đường (phản hồi thông báo + chi tiết khởi chạy): chỉ xử lý một lần.
     final now = DateTime.now();
     if (_lastLaunchCallId == intent.callId && _lastLaunchAt != null && now.difference(_lastLaunchAt!) < const Duration(seconds: 20)) {
@@ -680,7 +687,18 @@ class CallService with WidgetsBindingObserver {
         unawaited(c.beginAcceptRemote(intent.callId, withPreview: true, callerName: intent.caller));
       case CallNotificationAction.decline:
         unawaited(_declineRemote(c, intent.callId));
+      case CallNotificationAction.show:
+        break;
     }
+  }
+
+  /// Mở app từ thông báo cuộc gọi đang đổ chuông: dựng màn cuộc gọi đến trong app theo trạng thái thật của máy chủ (khi đã
+  /// hiện thì thôi). Màn trong app hiện ra thì thông báo/chuông hệ thống được thay bằng chuông của app ([_ring]).
+  Future<void> _showRingingFromNotification(CallController c, CallLaunchIntent intent) async {
+    if (c.incoming?.call.callId == intent.callId || c.phase != CallPhase.idle) return;
+    await _adoptRingingFromPush();
+    if (controller.value != c || c.incoming != null || c.phase != CallPhase.idle) return;
+    await pickupRinging();
   }
 
   Future<void> _declineRemote(CallController c, String callId) async {

@@ -88,6 +88,11 @@
                 <data android:scheme="savinaerp"/>
             </intent-filter>
         </activity>
+        <!-- Nút thông báo không mở app (Từ chối cuộc gọi) của flutter_local_notifications: thiếu khai báo này thì bấm
+             "Từ chối" trên thông báo cuộc gọi không có tác dụng (không tắt chuông, không báo máy chủ). -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"
+            android:exported="false"/>
         <!-- Dịch vụ nền của flutter_local_notifications: giữ micro khi đang gọi mà người dùng chuyển sang app khác -->
         <service
             android:name="com.dexterous.flutterlocalnotifications.ForegroundService"

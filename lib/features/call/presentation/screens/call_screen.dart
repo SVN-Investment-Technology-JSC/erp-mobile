@@ -7,11 +7,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../shared/widgets/user_avatar.dart';
+import '../../domain/call_audio_logic.dart';
 import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
 import '../../domain/call_room.dart';
 import '../../domain/call_video_layout.dart';
 import '../../domain/meeting_logic.dart';
+import '../call_headset_watcher.dart';
 import '../call_service.dart';
 import '../widgets/call_chat_sheet.dart';
 import '../widgets/call_people_sheets.dart';
@@ -344,12 +346,7 @@ class _PreviewViewState extends State<_PreviewView> {
                 active: true,
                 onTap: prefs.cameraOn ? () => _update(prefs.copyWith(frontCamera: !prefs.frontCamera)) : null,
               ),
-              _ControlButton(
-                icon: prefs.speakerOn ? Icons.volume_up_rounded : Icons.phone_in_talk_rounded,
-                label: prefs.speakerOn ? 'Đang dùng loa ngoài' : 'Đang dùng loa trong',
-                active: prefs.speakerOn,
-                onTap: () => _update(prefs.copyWith(speakerOn: !prefs.speakerOn)),
-              ),
+              _speakerButton(prefs.speakerOn, () => _update(prefs.copyWith(speakerOn: !prefs.speakerOn))),
             ],
           ),
           const SizedBox(height: 18),
@@ -765,12 +762,7 @@ class _InCallViewState extends State<_InCallView> {
             active: true,
             onTap: c.cameraOn ? () => unawaited(c.switchCamera()) : null,
           ),
-          _ControlButton(
-            icon: c.prefs.speakerOn ? Icons.volume_up_rounded : Icons.phone_in_talk_rounded,
-            label: c.prefs.speakerOn ? 'Chuyển sang loa trong' : 'Bật loa ngoài',
-            active: c.prefs.speakerOn,
-            onTap: () => unawaited(c.toggleSpeaker()),
-          ),
+          _speakerButton(c.prefs.speakerOn, () => unawaited(c.toggleSpeaker())),
           _ControlButton(
             icon: Icons.chat_rounded,
             label: 'Chat trong cuộc gọi: tin, biểu tượng, tệp (chỉ người đang ở trong cuộc thấy, không lưu lại)',
@@ -842,6 +834,28 @@ class _InCallViewState extends State<_InCallView> {
       child: const _ControlButton(icon: Icons.admin_panel_settings_rounded, label: 'Quyền chủ phòng', active: true),
     );
   }
+}
+
+/// Nút Loa ngoài (bật/tắt), hiển thị đúng khi đang nghe bằng tai nghe có dây/Bluetooth (tai nghe được ưu tiên).
+Widget _speakerButton(bool speakerOn, VoidCallback onTap) {
+  CallHeadsetWatcher.ensureStarted();
+  return ValueListenableBuilder<CallHeadsetKind>(
+    valueListenable: CallHeadsetWatcher.headset,
+    builder: (context, headset, _) {
+      final route = callAudioRoute(speakerOn: speakerOn, headset: headset);
+      return _ControlButton(
+        icon: switch (route) {
+          CallAudioRoute.speaker => Icons.volume_up_rounded,
+          CallAudioRoute.earpiece => Icons.volume_off_rounded,
+          CallAudioRoute.wiredHeadset => Icons.headphones_rounded,
+          CallAudioRoute.bluetooth => Icons.bluetooth_audio_rounded,
+        },
+        label: callSpeakerButtonLabel(route),
+        active: speakerOn,
+        onTap: onTap,
+      );
+    },
+  );
 }
 
 class _ControlButton extends StatelessWidget {

@@ -136,8 +136,10 @@ class FakeRoom implements CallRoom {
   @override
   Future<void> switchCamera({required bool frontCamera}) async {}
 
+  final speakerCalls = <bool>[];
+
   @override
-  Future<void> setSpeaker(bool on) async {}
+  Future<void> setSpeaker(bool on) async => speakerCalls.add(on);
 
   @override
   Future<void> sendChat(CallChatMessage message) async => sentChats.add(message);
@@ -204,6 +206,49 @@ CallLocalFile file(String name, int size) =>
 
 void main() {
   ringbackWavTests();
+  group('loa ngoài mặc định và giữ lựa chọn loa', () {
+    test('gọi thoại 1-1 → loa trong; gọi video / gọi nhóm → loa ngoài', () {
+      final h = Harness();
+      h.controller.beginStart('conv1', CallMedia.audio, 'Bob');
+      expect(h.controller.prefs.speakerOn, isFalse);
+      h.controller.cancelPreview();
+      h.controller.beginStart('conv1', CallMedia.video, 'Bob');
+      expect(h.controller.prefs.speakerOn, isTrue);
+      h.controller.cancelPreview();
+      h.controller.beginStart('g1', CallMedia.audio, 'Nhóm', group: true);
+      expect(h.controller.prefs.speakerOn, isTrue, reason: 'gọi thoại nhóm mặc định loa ngoài');
+    });
+
+    test('nhận cuộc gọi thoại nhóm → loa ngoài, thoại 1-1 → loa trong', () async {
+      final h = Harness();
+      h.controller.onIncoming(CallIncoming(
+        call: state(status: 'ringing', initiator: bob, media: CallMedia.audio, people: {bob: 'joined', me: 'invited', carol: 'invited'}),
+        ringTimeout: kCallRingTimeout,
+      ));
+      await h.controller.beginAccept(withPreview: true);
+      expect(h.controller.prefs.speakerOn, isTrue);
+      h.controller.cancelPreview();
+      h.controller.onIncoming(CallIncoming(
+        call: state(callId: 'c2', status: 'ringing', initiator: bob, media: CallMedia.audio, people: {bob: 'joined', me: 'invited'}),
+        ringTimeout: kCallRingTimeout,
+      ));
+      await h.controller.beginAccept(withPreview: true);
+      expect(h.controller.prefs.speakerOn, isFalse);
+    });
+
+    test('bật/tắt mic, camera, đổi camera thì áp lại lựa chọn loa đang có', () async {
+      final h = Harness();
+      await h.startCall(media: CallMedia.audio);
+      await h.controller.toggleSpeaker();
+      expect(h.controller.prefs.speakerOn, isTrue);
+      h.room!.speakerCalls.clear();
+      await h.controller.toggleMic();
+      await h.controller.toggleCamera();
+      await h.controller.switchCamera();
+      expect(h.room!.speakerCalls, [true, true, true]);
+      expect(h.controller.prefs.speakerOn, isTrue);
+    });
+  });
   group('gọi đi', () {
     test('bấm gọi mở màn xem trước, xác nhận thì mời rồi vào phòng LiveKit', () async {
       final h = Harness();
