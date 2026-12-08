@@ -4,6 +4,7 @@ import '../../../../core/lifecycle/polling_controller.dart';
 import '../../../../core/realtime/realtime_service.dart';
 import '../../data/models/chat_models.dart';
 import '../../data/services/chat_service.dart';
+import '../thread/chat_names.dart';
 
 class ChatProvider extends ChangeNotifier {
   final ChatService _chatService = ChatService();
@@ -29,6 +30,9 @@ class ChatProvider extends ChangeNotifier {
   PresenceSnapshot? get presence => _presence;
   int get unreadTotal => _unreadTotal;
   bool get isLoading => _isLoading;
+
+  /// Bản sao bảng biệt danh (đổi tham chiếu mỗi lần thay đổi) để `context.select` biết khi nào cần vẽ lại.
+  Map<String, String> get aliasesSnapshot => _aliases;
 
   /// Tên gợi nhớ người dùng đã đặt cho [userId] (chỉ mình thấy).
   String? aliasOf(String? userId) {
@@ -65,6 +69,7 @@ class ChatProvider extends ChangeNotifier {
     _people = [];
     _peopleById = {};
     _aliases = {};
+    ChatNames.reset();
     _peopleLoadedAt = null;
     _threadCache.clear();
     _presence = null;
@@ -258,8 +263,10 @@ class ChatProvider extends ChangeNotifier {
 
   Future<void> loadAliases() async {
     final map = await _chatService.getAliases();
+    if (map == null) return; // lỗi mạng: giữ bảng cũ
     if (!mapEquals(_aliases, map)) {
       _aliases = map;
+      ChatNames.setAliases(map);
       notifyListeners();
     }
   }
@@ -373,11 +380,13 @@ class ChatProvider extends ChangeNotifier {
     final ok = await _chatService.setAlias(userId, alias);
     if (ok) {
       final trimmed = alias?.trim();
+      _aliases = Map<String, String>.of(_aliases); // bản mới để context.select nhận ra thay đổi
       if (trimmed == null || trimmed.isEmpty) {
         _aliases.remove(userId.toLowerCase());
       } else {
         _aliases[userId.toLowerCase()] = trimmed;
       }
+      ChatNames.setAliases(_aliases);
       notifyListeners();
     }
     return ok;

@@ -1,4 +1,7 @@
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
+import '../../thread/chat_names.dart';
+import '../../thread/chat_search_rank.dart';
+import '../components/chat_search_clear_button.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../data/models/chat_models.dart';
@@ -35,6 +38,7 @@ class _ChatForwardSheet extends StatefulWidget {
 
 class _ChatForwardSheetState extends State<_ChatForwardSheet> {
   final TextEditingController _searchCtrl = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
   final Set<String> _selectedIds = {};
   String _query = '';
   bool _sending = false;
@@ -42,6 +46,7 @@ class _ChatForwardSheetState extends State<_ChatForwardSheet> {
   @override
   void dispose() {
     _searchCtrl.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -88,12 +93,11 @@ class _ChatForwardSheetState extends State<_ChatForwardSheet> {
   @override
   Widget build(BuildContext context) {
     final chat = context.watch<ChatProvider>();
-    final q = _query.trim().toLowerCase();
-    final targets = chat.conversations.where((c) {
-      if (c.id == widget.currentConversationId) return false;
-      if (q.isEmpty) return true;
-      return _titleOf(c, chat).toLowerCase().contains(q);
-    }).toList();
+    final targets = rankedSearch<ChatConversation>(
+      chat.conversations.where((c) => c.id != widget.currentConversationId),
+      _query,
+      names: (c) => [_titleOf(c, chat), ChatNames.searchText(c.peerUserId, c.title)],
+    );
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.75,
@@ -133,9 +137,17 @@ class _ChatForwardSheetState extends State<_ChatForwardSheet> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
               child: TextField(
                 controller: _searchCtrl,
+                focusNode: _searchFocus,
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   hintText: 'Tìm hội thoại đích...',
+                  suffixIcon: _query.isNotEmpty
+                      ? ChatSearchClearButton(
+                          controller: _searchCtrl,
+                          focusNode: _searchFocus,
+                          onCleared: () => setState(() => _query = ''),
+                        )
+                      : null,
                   prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF94A3B8)),
                   isDense: true,
                   filled: true,

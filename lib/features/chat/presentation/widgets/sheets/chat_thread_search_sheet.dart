@@ -1,6 +1,7 @@
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../components/chat_search_clear_button.dart';
 import '../../../data/models/chat_models.dart';
 import '../../thread/chat_thread_backend.dart';
 import '../../../../../core/utils/user_resolver.dart';
@@ -30,6 +31,7 @@ class _ChatThreadSearchSheet extends StatefulWidget {
 
 class _ChatThreadSearchSheetState extends State<_ChatThreadSearchSheet> {
   final TextEditingController _queryCtrl = TextEditingController();
+  final FocusNode _queryFocus = FocusNode();
   Timer? _debounce;
   bool _loading = false;
   bool _loadingMore = false;
@@ -41,6 +43,7 @@ class _ChatThreadSearchSheetState extends State<_ChatThreadSearchSheet> {
   void dispose() {
     _debounce?.cancel();
     _queryCtrl.dispose();
+    _queryFocus.dispose();
     super.dispose();
   }
 
@@ -131,6 +134,7 @@ class _ChatThreadSearchSheetState extends State<_ChatThreadSearchSheet> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
               child: TextField(
                 controller: _queryCtrl,
+                focusNode: _queryFocus,
                 autofocus: true,
                 maxLength: 100,
                 onChanged: _onQueryChanged,
@@ -139,12 +143,10 @@ class _ChatThreadSearchSheetState extends State<_ChatThreadSearchSheet> {
                   hintText: 'Nhập từ khoá cần tìm...',
                   prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF94A3B8)),
                   suffixIcon: _queryCtrl.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 16),
-                          onPressed: () {
-                            _queryCtrl.clear();
-                            _onQueryChanged('');
-                          },
+                      ? ChatSearchClearButton(
+                          controller: _queryCtrl,
+                          focusNode: _queryFocus,
+                          onCleared: () => _onQueryChanged(''),
                         )
                       : null,
                   isDense: true,

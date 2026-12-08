@@ -123,6 +123,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         final chat = context.read<ChatProvider>();
+        unawaited(chat.loadAliases()); // mở lại màn hình thì lấy lại biệt danh mới nhất từ máy chủ
         if (chat.people.isEmpty) {
           chat.loadPeople();
         }
@@ -1014,6 +1015,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     final people = context.select<ChatProvider, List<ChatPerson>>((p) => p.people);
     final mentionPeople = _backend.mentionPeople ?? people;
     context.select<ChatProvider, PresenceSnapshot?>((p) => p.presence);
+    context.select<ChatProvider, Map<String, String>>((p) => p.aliasesSnapshot); // biệt danh đổi → vẽ lại tiêu đề
     final chatProvider = context.read<ChatProvider>();
 
     // Xác định peerUserId cho cuộc trò chuyện 1-1
@@ -1030,7 +1032,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     // Xác định tiêu đề hiển thị
     String displayTitle = _groupTitle;
     if (widget.conversation.kind == 'direct' && peerUserId != null && peerUserId.isNotEmpty) {
-      final peerName = chatSenderName(peerUserId, people);
+      // Chat 1-1: tên gợi nhớ (đồng bộ với web/Trợ lý) > tên thật. Nhóm/@ vẫn dùng tên thật như web.
+      final peerName = chatProvider.aliasOf(peerUserId) ?? chatSenderName(peerUserId, people);
       if (peerName.isNotEmpty && peerName != 'Người dùng') {
         displayTitle = peerName;
       }

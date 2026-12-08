@@ -523,7 +523,8 @@ class ChatService {
   }
 
   /// Lấy toàn bộ tên gợi nhớ của chính mình (GET /api/platform/v1/chat/aliases)
-  Future<Map<String, String>> getAliases() async {
+  /// Trả null khi LỖI (mất mạng, 401…) để nơi gọi giữ bảng cũ, không xoá nhầm hết biệt danh; bảng rỗng thật thì trả `{}`.
+  Future<Map<String, String>?> getAliases() async {
     try {
       final res = await _dio.get('/api/platform/v1/chat/aliases');
       if (res.statusCode == 200 && res.data != null) {
@@ -545,7 +546,7 @@ class ChatService {
     } catch (e) {
       debugPrint('[ChatService] getAliases error: $e');
     }
-    return {};
+    return null;
   }
 
   /// Đặt/xoá tên gợi nhớ cho một người (PUT /api/platform/v1/chat/aliases/:userId, tối đa 60 ký tự)
