@@ -7,6 +7,9 @@ import 'package:provider/provider.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../../chat/data/models/chat_models.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
+import '../../../chat/presentation/thread/chat_names.dart';
+import '../../../chat/presentation/thread/chat_search_rank.dart';
+import '../../../chat/presentation/widgets/components/chat_search_clear_button.dart';
 import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
 import '../../domain/call_room.dart';
@@ -186,6 +189,15 @@ class _AddPeoplePanelState extends State<_AddPeoplePanel> {
   final Set<String> _selected = {};
   String _query = '';
   bool _sending = false;
+  final TextEditingController _searchCtrl = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    _searchFocus.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -198,11 +210,11 @@ class _AddPeoplePanelState extends State<_AddPeoplePanel> {
         if (p.status == 'joined' || p.status == 'invited') p.userId.toLowerCase(),
     };
     final room = (call.maxParticipants > 0 ? call.maxParticipants : kCallDefaultMaxParticipants) - active.length;
-    final q = _query.trim().toLowerCase();
-    final candidates = people
-        .where((p) => p.id.isNotEmpty && !active.contains(p.id.toLowerCase()) && p.id.toLowerCase() != c.me.toLowerCase())
-        .where((p) => q.isEmpty || p.fullName.toLowerCase().contains(q) || p.email.toLowerCase().contains(q))
-        .toList();
+    final candidates = rankedSearch<ChatPerson>(
+      people.where((p) => p.id.isNotEmpty && !active.contains(p.id.toLowerCase()) && p.id.toLowerCase() != c.me.toLowerCase()),
+      _query,
+      names: (p) => [ChatNames.searchText(p.id, p.fullName), p.email],
+    );
     return Column(
       children: [
         Padding(
@@ -217,9 +229,18 @@ class _AddPeoplePanelState extends State<_AddPeoplePanel> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: TextField(
+            controller: _searchCtrl,
+            focusNode: _searchFocus,
             onChanged: (v) => setState(() => _query = v),
             decoration: InputDecoration(
               hintText: 'Tìm theo tên hoặc email',
+              suffixIcon: _query.isNotEmpty
+                  ? ChatSearchClearButton(
+                      controller: _searchCtrl,
+                      focusNode: _searchFocus,
+                      onCleared: () => setState(() => _query = ''),
+                    )
+                  : null,
               prefixIcon: const Icon(Icons.search_rounded),
               isDense: true,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),

@@ -1,4 +1,7 @@
 import 'dart:typed_data';
+import '../components/chat_search_clear_button.dart';
+import '../../thread/chat_names.dart';
+import '../../thread/chat_search_rank.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -847,23 +850,24 @@ class _AddMembersDialog extends StatefulWidget {
 
 class _AddMembersDialogState extends State<_AddMembersDialog> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
   final Set<String> _selectedIds = {};
   String _query = '';
 
   @override
   void dispose() {
     _searchController.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final q = _query.toLowerCase();
-    final filtered = q.isEmpty
-        ? widget.people
-        : widget.people
-              .where((p) => p.fullName.toLowerCase().contains(q) || p.email.toLowerCase().contains(q))
-              .toList(growable: false);
+    final filtered = rankedSearch<ChatPerson>(
+      widget.people,
+      _query,
+      names: (p) => [ChatNames.searchText(p.id, p.fullName), p.email],
+    );
 
     final allSelected = filtered.isNotEmpty && filtered.every((p) => _selectedIds.contains(p.id));
 
@@ -915,16 +919,15 @@ class _AddMembersDialogState extends State<_AddMembersDialog> {
               decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
               child: TextField(
                 controller: _searchController,
+                focusNode: _searchFocus,
                 onChanged: (v) => setState(() => _query = v.trim()),
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
                   suffixIcon: _query.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _query = '');
-                          },
+                      ? ChatSearchClearButton(
+                          controller: _searchController,
+                          focusNode: _searchFocus,
+                          onCleared: () => setState(() => _query = ''),
                         )
                       : null,
                   hintText: 'Tìm theo tên hoặc email...',

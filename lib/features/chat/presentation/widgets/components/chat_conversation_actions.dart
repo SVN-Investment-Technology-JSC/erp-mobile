@@ -117,7 +117,7 @@ class _SwipeableConversationRowState extends State<SwipeableConversationRow> {
   }
 }
 
-enum ConversationMenuAction { toggleRead, togglePin, toggleMute, setAlias, renameGroup, addToGroup, hide, delete }
+enum ConversationMenuAction { viewDetail, toggleRead, togglePin, toggleMute, setAlias, renameGroup, addToGroup, hide, delete }
 
 /// Hiển thị menu nổi kiểu Meta Messenger khi nhấn giữ một đoạn chat.
 Future<ConversationMenuAction?> showMessengerConversationMenu({
@@ -131,6 +131,9 @@ Future<ConversationMenuAction?> showMessengerConversationMenu({
   bool canRenameGroup = false,
   bool canAddToGroup = false,
   String? muteNote,
+
+  /// Có thì thêm mục đầu menu "Xem chi tiết …" (chat công việc: chi tiết công việc/dự án).
+  String? detailLabel,
 }) {
   return showAppModalBottomSheet<ConversationMenuAction>(
     context: context,
@@ -157,7 +160,7 @@ Future<ConversationMenuAction?> showMessengerConversationMenu({
                     Expanded(
                       child: Text(
                         title,
-                        maxLines: 1,
+                        maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
                       ),
@@ -166,6 +169,12 @@ Future<ConversationMenuAction?> showMessengerConversationMenu({
                 ),
               ),
               const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              if (detailLabel != null)
+                _MenuActionTile(
+                  icon: Icons.open_in_new_rounded,
+                  label: detailLabel,
+                  onTap: () => Navigator.pop(ctx, ConversationMenuAction.viewDetail),
+                ),
               _MenuActionTile(
                 icon: isUnread ? Icons.mark_chat_read_outlined : Icons.mark_chat_unread_outlined,
                 label: isUnread ? 'Đánh dấu đã đọc' : 'Đánh dấu chưa đọc',
@@ -463,9 +472,11 @@ class _MenuActionTile extends StatelessWidget {
           children: [
             Icon(icon, size: 21, color: color),
             const SizedBox(width: 14),
-            Text(
-              label,
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: color),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: color),
+              ),
             ),
           ],
         ),

@@ -171,7 +171,9 @@ void main() {
       expect(r?.channel.entityType, 'project');
       expect(r?.channel.entityId, 'p3');
       expect(r?.channel.projectId, 'p3');
-      expect(r?.title, 'Trao đổi chung · Nhà máy');
+      expect(r?.title, 'Trao đổi chung');
+      expect(r?.subtitle, 'DA03 · Nhà máy'); // tên dự án chỉ ở dòng phụ
+      expect(r?.channel.title, 'Trao đổi chung');
     });
 
     test('không tra được cả hai thì trả null; bản ghi lệch id bị bỏ', () async {
