@@ -30,7 +30,7 @@ void showWorkspaceTaskChatSheet(
 }) {
   final isProject = entityType == 'project';
   final title = isProject
-      ? (task.title.startsWith('Trao đổi chung') ? task.title : 'Trao đổi chung · ${task.title}')
+      ? 'Trao đổi chung'
       : (task.code.isNotEmpty ? '${task.code} · ${task.title}' : task.title);
   final projectLabel = [task.projectCode ?? '', task.projectName ?? ''].where((e) => e.isNotEmpty).join(' · ');
   openWorkChatThread(
@@ -40,7 +40,7 @@ void showWorkspaceTaskChatSheet(
       entityId: task.id,
       projectId: isProject ? task.id : (task.projectId ?? ''),
       code: isProject ? '' : task.code,
-      title: task.title,
+      title: isProject ? 'Trao đổi chung' : task.title,
       projectLabel: projectLabel,
     ),
     workspace: service,

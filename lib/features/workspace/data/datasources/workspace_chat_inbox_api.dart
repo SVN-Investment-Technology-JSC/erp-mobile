@@ -57,8 +57,8 @@ class WorkspaceChatInboxItem {
   String get displayTitle {
     if (alias != null && alias!.trim().isNotEmpty) return alias!.trim();
     if (isProject) {
-      final pName = projectName.isNotEmpty ? projectName : workItemTitle;
-      return pName.startsWith('Trao đổi chung') ? pName : 'Trao đổi chung · $pName';
+      // Tiêu đề CHỈ của cuộc chat: tên dự án đã nằm ở dòng phụ "mã · tên dự án", không ghép vào đây.
+      return 'Trao đổi chung';
     }
     return workItemCode.isNotEmpty ? '$workItemCode · $workItemTitle' : workItemTitle;
   }
