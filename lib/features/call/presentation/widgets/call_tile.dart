@@ -13,6 +13,7 @@ class CallTile extends StatelessWidget {
     this.preferScreen = true,
     this.pinned = false,
     this.compact = false,
+    this.mirrorLocal = true,
     this.onTap,
     this.onLongPress,
   });
@@ -22,6 +23,9 @@ class CallTile extends StatelessWidget {
   final bool preferScreen;
   final bool pinned;
   final bool compact;
+
+  /// Soi gương hình của chính mình: chỉ đúng với camera TRƯỚC (như soi gương); camera SAU phải hiện đúng hướng nhìn thực tế, không lật.
+  final bool mirrorLocal;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
@@ -55,7 +59,7 @@ class CallTile extends StatelessWidget {
                 VideoTrackRenderer(
                   track,
                   fit: isScreen ? VideoViewFit.contain : VideoViewFit.cover,
-                  mirrorMode: participant.isLocal && !isScreen ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off,
+                  mirrorMode: participant.isLocal && !isScreen && mirrorLocal ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off,
                 )
               else
                 Center(
