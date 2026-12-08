@@ -8,6 +8,8 @@
 	<string>Savina cần vị trí của bạn để xác thực địa điểm chấm công.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
 	<string>Savina cần vị trí của bạn để xác thực địa điểm chấm công.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Ứng dụng cần đọc danh bạ để bạn chọn người gửi danh thiếp trong tin nhắn.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Ứng dụng cần camera để bạn bật hình trong cuộc gọi video nội bộ và chụp ảnh đính kèm.</string>
 	<key>NSMicrophoneUsageDescription</key>

@@ -68,6 +68,7 @@ dependencies:
   # Mã Android nội bộ cho cuộc gọi đến (thông báo CallStyle + chuông hệ thống), chạy được cả ở isolate nền FCM.
   ep_call_ring:
     path: packages/ep_call_ring
+  flutter_contacts: ^2.1.0
 
 dev_dependencies:
   flutter_test:
