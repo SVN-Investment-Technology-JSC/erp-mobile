@@ -1,0 +1,229 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:power_quality_analysis/features/chat/presentation/thread/work_chat_grouping.dart';
+import 'package:power_quality_analysis/features/chat/presentation/widgets/components/workspace_chat_inbox_view.dart';
+import 'package:power_quality_analysis/features/workspace/data/datasources/workspace_api_base.dart';
+import 'package:power_quality_analysis/features/workspace/data/datasources/workspace_chat_inbox_api.dart';
+
+WorkspaceChatInboxItem ch(
+  String id, {
+  String project = 'P1',
+  String code = '',
+  String title = 'Việc',
+  String kind = 'work_item',
+  String at = '2026-12-01T10:00:00Z',
+  int unread = 0,
+  bool muted = false,
+  bool markedUnread = false,
+  String? pinnedAt,
+  String body = 'xin chào',
+  String? alias,
+}) =>
+    WorkspaceChatInboxItem(
+      channelId: 'c-$id',
+      kind: kind,
+      workItemId: id,
+      workItemCode: code,
+      workItemTitle: title,
+      projectId: project,
+      projectCode: 'DA-$project',
+      projectName: 'Dự án $project',
+      lastMessageBody: body,
+      lastMessageSenderId: 'u1',
+      lastMessageAt: at,
+      unread: unread,
+      muted: muted,
+      markedUnread: markedUnread,
+      pinnedAt: pinnedAt,
+      alias: alias,
+    );
+
+String name(String id) => 'An';
+
+void main() {
+  group('gom theo dự án', () {
+    test('200 kênh của 50 dự án thành 50 dòng', () {
+      final items = [
+        for (var p = 0; p < 50; p++) ...[
+          ch('g$p', project: 'P$p', kind: 'project'),
+          for (var w = 0; w < 4; w++) ch('w$p-$w', project: 'P$p', code: 'CV$w'),
+        ],
+      ];
+      final groups = groupWorkChatByProject(items);
+      expect(groups, hasLength(50));
+      expect(groups.first.channels, hasLength(5));
+      expect(groups.first.workItemCount, 4);
+    });
+
+    test('tổng chưa đọc dự án = cộng các kênh; đánh dấu chưa đọc tính 1', () {
+      final g = groupWorkChatByProject([
+        ch('a', code: 'CV1', unread: 3),
+        ch('b', code: 'CV2', unread: 2),
+        ch('c', code: 'CV3', markedUnread: true),
+        ch('d', code: 'CV4'),
+      ]).single;
+      expect(g.unread, 6);
+      expect(g.hasUnread, isTrue);
+      expect(g.allUnreadMuted, isFalse);
+    });
+
+    test('huy hiệu xám khi mọi kênh chưa đọc đều tắt tiếng', () {
+      final g = groupWorkChatByProject([ch('a', unread: 2, muted: true), ch('b')]).single;
+      expect(g.allUnreadMuted, isTrue);
+    });
+
+    test('dự án nhảy lên theo tin mới nhất của bất kỳ kênh con; dự án có kênh ghim đứng đầu', () {
+      final groups = groupWorkChatByProject([
+        ch('a', project: 'A', at: '2026-12-01T09:00:00Z'),
+        ch('b', project: 'B', at: '2026-12-01T08:00:00Z'),
+        ch('b2', project: 'B', at: '2026-12-02T08:00:00Z'),
+        ch('c', project: 'C', at: '2026-11-01T08:00:00Z', pinnedAt: '2026-11-02T00:00:00Z'),
+      ]);
+      expect(groups.map((g) => g.projectId), ['C', 'B', 'A']);
+    });
+
+    test('trong dự án: Trao đổi chung trước, rồi ghim, rồi mới nhất', () {
+      final g = groupWorkChatByProject([
+        ch('w1', at: '2026-12-03T00:00:00Z'),
+        ch('w2', at: '2026-12-01T00:00:00Z', pinnedAt: '2026-12-01T00:00:00Z'),
+        ch('gen', kind: 'project', at: '2026-11-01T00:00:00Z'),
+        ch('w3', at: '2026-12-02T00:00:00Z'),
+      ]).single;
+      expect(g.channels.map((c) => c.workItemId), ['gen', 'w2', 'w1', 'w3']);
+    });
+
+    test('xem trước dòng dự án kèm mã công việc của tin mới nhất', () {
+      final g = groupWorkChatByProject([
+        ch('a', code: 'CV005', body: 'báo giá xong', at: '2026-12-05T00:00:00Z'),
+        ch('gen', kind: 'project', body: 'cũ', at: '2026-12-01T00:00:00Z'),
+      ]).single;
+      expect(workChatGroupPreview(g, name), 'CV005 · An: báo giá xong');
+      final onlyGeneral = groupWorkChatByProject([ch('gen', kind: 'project', body: 'chào')]).single;
+      expect(workChatGroupPreview(onlyGeneral, name), 'An: chào');
+    });
+
+    test('tiêu đề kênh trong dự án', () {
+      expect(workChatChannelTitle(ch('g', kind: 'project')), 'Trao đổi chung');
+      expect(workChatChannelTitle(ch('a', code: 'CV5', title: 'Báo giá')), 'CV5 · Báo giá');
+      expect(workChatChannelTitle(ch('a', code: 'CV5', title: 'Báo giá', alias: 'Giá')), 'Giá');
+    });
+
+    test('tìm dự án chứa kênh (cho liên kết sâu) và làm phẳng khi bung', () {
+      final groups = groupWorkChatByProject([ch('a', project: 'A'), ch('b', project: 'B')]);
+      expect(workChatGroupOfChannel(groups, 'B')?.projectId, 'B');
+      expect(workChatGroupOfChannel(groups, 'zzz'), isNull);
+      expect(flattenWorkChatRows(groups, {}), hasLength(2));
+      expect(flattenWorkChatRows(groups, {'A'}), hasLength(3));
+    });
+  });
+
+  group('màn hình', () {
+    Future<void> pump(WidgetTester tester, FakeApi api, {void Function(WorkspaceChatInboxItem)? onOpen, double scale = 1, Size size = const Size(390, 800)}) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
+            child: Scaffold(
+              body: WorkspaceChatInboxView(api: api, openChannelOverride: (i) async => onOpen?.call(i)),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final items = [
+      ch('gen', kind: 'project', body: 'chung', at: '2026-12-01T00:00:00Z'),
+      ch('w1', code: 'CV001', title: 'Báo giá', unread: 2, at: '2026-12-02T00:00:00Z'),
+      ch('w2', code: 'CV002', title: 'Hợp đồng', unread: 1, at: '2026-12-03T00:00:00Z'),
+      ch('x1', project: 'P2', code: 'CV010', title: 'Khảo sát', at: '2026-11-01T00:00:00Z'),
+    ];
+
+    testWidgets('một dòng mỗi dự án, tổng chưa đọc, bung ra thấy việc con kèm huy hiệu riêng', (tester) async {
+      await pump(tester, FakeApi(items));
+      expect(find.byKey(const Key('workChatProject-P1')), findsOneWidget);
+      expect(find.byKey(const Key('workChatProject-P2')), findsOneWidget);
+      expect(find.byKey(const Key('workChatChannel-w1')), findsNothing);
+      // tổng 3 ở dòng dự án
+      expect(find.descendant(of: find.byKey(const Key('workChatProject-P1')), matching: find.text('3')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('workChatProject-P1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Trao đổi chung'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('workChatChannel-w1')), matching: find.text('2')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('workChatChannel-w2')), matching: find.text('1')), findsOneWidget);
+    });
+
+    testWidgets('bấm việc con mở đúng kênh', (tester) async {
+      WorkspaceChatInboxItem? opened;
+      await pump(tester, FakeApi(items), onOpen: (i) => opened = i);
+      await tester.tap(find.byKey(const Key('workChatProject-P1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('workChatChannel-w2')));
+      await tester.pumpAndSettle();
+      expect(opened?.workItemId, 'w2');
+    });
+
+    testWidgets('đang tìm kiếm thì tự bung dự án có kết quả', (tester) async {
+      await pump(tester, FakeApi(items));
+      await tester.enterText(find.byType(TextField), 'Báo');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('workChatChannel-w1')), findsOneWidget);
+    });
+
+    testWidgets('máy 320px chữ 1.6 không tràn', (tester) async {
+      await pump(tester, FakeApi(items), scale: 1.6, size: const Size(320, 700));
+      await tester.tap(find.byKey(const Key('workChatProject-P1')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('tải đủ nhiều trang để tổng chưa đọc dự án đúng', (tester) async {
+      final many = [
+        for (var i = 0; i < 120; i++) ch('m$i', project: 'P1', code: 'CV$i', unread: 1, at: '2026-12-01T00:${(i % 60).toString().padLeft(2, '0')}:00Z'),
+      ];
+      await pump(tester, FakeApi(many));
+      expect(find.descendant(of: find.byKey(const Key('workChatProject-P1')), matching: find.text('99+')), findsOneWidget);
+    });
+  });
+}
+
+class FakeApi extends WorkspaceChatInboxApi {
+  FakeApi(this.all);
+  final List<WorkspaceChatInboxItem> all;
+
+  @override
+  Future<WorkspaceApiResult<WorkspaceChatInboxPage>> loadInbox({
+    String? before,
+    int? page,
+    int limit = 25,
+    String? q,
+    String? filter,
+    String? projectId,
+  }) async {
+    var list = all.where((i) {
+      if (q != null && q.trim().isNotEmpty) {
+        final needle = q.toLowerCase();
+        if (!('${i.workItemTitle} ${i.projectName} ${i.workItemCode}'.toLowerCase().contains(needle))) return false;
+      }
+      return true;
+    }).toList();
+    final p = page ?? 1;
+    final start = (p - 1) * limit;
+    final slice = list.skip(start).take(limit).toList();
+    return WorkspaceApiResult.success(
+      WorkspaceChatInboxPage(items: slice, hasMore: start + limit < list.length, page: p, total: list.length, pageSize: limit),
+    );
+  }
+
+  @override
+  Future<WorkspaceApiResult<WorkspaceChatInboxUnread>> loadUnread() async =>
+      const WorkspaceApiResult.success(WorkspaceChatInboxUnread(total: 3));
+
+  @override
+  Future<WorkspaceApiResult<List<WorkspaceChatInboxProject>>> loadInboxProjects() async =>
+      const WorkspaceApiResult.success(<WorkspaceChatInboxProject>[]);
+}

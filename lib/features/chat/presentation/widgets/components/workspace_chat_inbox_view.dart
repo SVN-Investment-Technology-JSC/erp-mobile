@@ -6,6 +6,7 @@ import '../../../../workspace/data/datasources/workspace_chat_inbox_api.dart';
 import '../../../../workspace/data/datasources/workspace_remote_datasource.dart';
 import '../../../../workspace/data/datasources/workspace_task_detail_api.dart';
 import '../../thread/work_chat_channel_resolver.dart';
+import '../../thread/work_chat_grouping.dart';
 import 'work_chat_thread_launcher.dart';
 import '../../../../workspace/data/services/workspace_service.dart';
 import '../../../../../core/utils/user_resolver.dart';
@@ -16,14 +17,24 @@ class WorkspaceChatInboxView extends StatefulWidget {
   final ValueChanged<int>? onUnreadChanged;
   final String? initialWorkChatId;
 
-  const WorkspaceChatInboxView({super.key, this.onUnreadChanged, this.initialWorkChatId});
+  /// Chỉ để test: thay API thật và hành vi mở kênh.
+  final WorkspaceChatInboxApi? api;
+  final Future<void> Function(WorkspaceChatInboxItem item)? openChannelOverride;
+
+  const WorkspaceChatInboxView({
+    super.key,
+    this.onUnreadChanged,
+    this.initialWorkChatId,
+    this.api,
+    this.openChannelOverride,
+  });
 
   @override
   State<WorkspaceChatInboxView> createState() => _WorkspaceChatInboxViewState();
 }
 
 class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
-  final WorkspaceChatInboxApi _api = WorkspaceChatInboxApi();
+  late final WorkspaceChatInboxApi _api = widget.api ?? WorkspaceChatInboxApi();
   final WorkspaceService _workspaceService = WorkspaceService();
   final TextEditingController _searchCtrl = TextEditingController();
 
@@ -31,8 +42,9 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
   List<WorkspaceChatInboxProject> _projects = [];
   bool _loading = true;
   bool _loadingMore = false;
-  bool _hasMore = false;
-  int _page = 1;
+  int _generation = 0;
+  final Set<String> _expanded = <String>{};
+  List<WorkChatProjectGroup> _groups = const [];
   String _query = '';
   String _filter = 'all'; // 'all' | 'unread' | 'mentions'
   String? _selectedProjectId;
@@ -40,15 +52,15 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
   VoidCallback? _offRealtime;
   Timer? _realtimeDebounce;
   Timer? _searchDebounce;
-  final ScrollController _scrollCtrl = ScrollController();
 
-  /// Mỗi lần tải 10 kênh; kéo xuống gần cuối thì tải tiếp 10 kênh nữa.
-  static const int _pageSize = 10;
+  /// Máy chủ trả tối đa 50 kênh mỗi trang. Danh sách gom theo dự án nên cần đủ kênh để tổng chưa đọc của dự án đúng:
+  /// trang đầu hiện ngay, các trang sau nạp nối tiếp (tối đa `_maxPages` trang).
+  static const int _pageSize = 50;
+  static const int _maxPages = 40;
 
   @override
   void initState() {
     super.initState();
-    _scrollCtrl.addListener(_onScroll);
     _loadInitial();
     unawaited(_loadProjects());
     // Mục 5 & 6: nhận `workspace.chat.changed` (kể cả `change == 'prefs'`) -> làm mới hộp thư + tổng chưa đọc.
@@ -64,15 +76,8 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
     _offRealtime?.call();
     _realtimeDebounce?.cancel();
     _searchDebounce?.cancel();
-    _scrollCtrl.dispose();
     _searchCtrl.dispose();
     super.dispose();
-  }
-
-  void _onScroll() {
-    if (!_scrollCtrl.hasClients) return;
-    final pos = _scrollCtrl.position;
-    if (pos.pixels >= pos.maxScrollExtent - 240) unawaited(_loadMore());
   }
 
   Future<void> _loadProjects() async {
@@ -98,32 +103,42 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
   }
 
   Future<void> _loadInitial({bool silent = false}) async {
+    final generation = ++_generation;
     if (!silent && mounted) setState(() => _loading = true);
-    final pageFuture = _api.loadInbox(
-      page: 1,
-      // Làm mới ngầm giữ nguyên số kênh đã cuộn tới, để danh sách không bị co về 10 mục.
-      limit: silent && _items.length > _pageSize ? _items.length : _pageSize,
-      q: _query,
-      filter: _filter,
-      projectId: _selectedProjectId,
-    );
     final unreadFuture = _api.loadUnread();
-    final pageRes = await pageFuture;
-    final unreadRes = await unreadFuture;
-    if (!mounted) return;
-    final page = pageRes.data;
-    final unread = unreadRes.data;
-    if (unread != null) {
-      widget.onUnreadChanged?.call(unread.total);
-    }
-    setState(() {
-      if (page != null) {
-        _items = page.items;
-        _page = (page.items.length / _pageSize).ceil().clamp(1, 1 << 30);
-        _hasMore = page.hasMore;
+    final collected = <WorkspaceChatInboxItem>[];
+    final seen = <String>{};
+    var pageNo = 1;
+    var hasMore = true;
+    var failed = false;
+    while (hasMore && pageNo <= _maxPages) {
+      final res = await _api.loadInbox(
+        page: pageNo,
+        limit: _pageSize,
+        q: _query,
+        filter: _filter,
+        projectId: _selectedProjectId,
+      );
+      if (!mounted || generation != _generation) return;
+      final page = res.data;
+      if (page == null) {
+        failed = true;
+        break;
       }
-      _loading = false;
-    });
+      for (final item in page.items) {
+        if (seen.add('${item.kind}:${item.workItemId}')) collected.add(item);
+      }
+      hasMore = page.hasMore;
+      pageNo++;
+      // Trang đầu hiện ngay; các trang sau gộp dần vào danh sách.
+      _applyItems(collected, loadingMore: hasMore);
+    }
+    final unreadRes = await unreadFuture;
+    if (!mounted || generation != _generation) return;
+    final unread = unreadRes.data;
+    if (unread != null) widget.onUnreadChanged?.call(unread.total);
+    if (failed && collected.isEmpty) setState(() => _loading = false);
+    if (!failed || collected.isNotEmpty) _applyItems(collected, loadingMore: false);
 
     // Tự động mở luồng chat công việc/dự án từ deep-link `#chat/work/<id>` nếu có.
     final deepId = widget.initialWorkChatId;
@@ -133,12 +148,28 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         if (found != null) {
+          setState(() => _expanded.add(found.projectId));
           _openChannel(found);
         } else {
           unawaited(_openUnlistedChannel(deepId));
         }
       });
     }
+  }
+
+  void _applyItems(List<WorkspaceChatInboxItem> items, {required bool loadingMore}) {
+    setState(() {
+      _items = List.of(items);
+      _groups = groupWorkChatByProject(_items);
+      _loadingMore = loadingMore;
+      _loading = false;
+    });
+  }
+
+  void _toggleGroup(WorkChatProjectGroup group) {
+    setState(() {
+      if (!_expanded.remove(group.projectId)) _expanded.add(group.projectId);
+    });
   }
 
   /// Kênh không nằm trong các trang hộp thư đã tải (web `find` + thử công việc rồi dự án): hỏi máy chủ id đó là công việc
@@ -179,30 +210,6 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
       subtitle: resolved.subtitle,
     );
     if (mounted) unawaited(_loadInitial(silent: true));
-  }
-
-  Future<void> _loadMore() async {
-    if (_loadingMore || !_hasMore) return;
-    setState(() => _loadingMore = true);
-    final nextPage = _page + 1;
-    final res = await _api.loadInbox(
-      page: nextPage,
-      limit: _pageSize,
-      q: _query,
-      filter: _filter,
-      projectId: _selectedProjectId,
-    );
-    if (!mounted) return;
-    final page = res.data;
-    setState(() {
-      if (page != null) {
-        final seen = _items.map((e) => '${e.kind}:${e.workItemId}').toSet();
-        _items = [..._items, ...page.items.where((e) => !seen.contains('${e.kind}:${e.workItemId}'))];
-        _page = page.page;
-        _hasMore = page.hasMore;
-      }
-      _loadingMore = false;
-    });
   }
 
   Future<void> _markAllRead() async {
@@ -273,6 +280,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
   }
 
   Future<void> _openChannel(WorkspaceChatInboxItem item) async {
+    if (widget.openChannelOverride != null) return widget.openChannelOverride!(item);
     if (item.hasUnread) {
       unawaited(_api.markInboxRead(item.workItemId).then((_) => _loadInitial(silent: true)));
     }
@@ -377,7 +385,6 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
 
   @override
   Widget build(BuildContext context) {
-    final filtered = _items;
     final selectedProject = _selectedProjectId == null
         ? null
         : _projects.where((p) => p.id == _selectedProjectId).firstOrNull;
@@ -469,162 +476,288 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
               ),
             ),
           ),
-          Expanded(
-            child: _loading && _items.isEmpty
-                ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
-                : filtered.isEmpty
-                ? ListView(
-                    children: const [
-                      SizedBox(height: 80),
-                      Center(
-                        child: Text(
-                          'Chưa có trao đổi công việc nào liên quan tới bạn.',
-                          style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                        ),
-                      ),
-                    ],
-                  )
-                : ListView.separated(
-                    controller: _scrollCtrl,
-                    padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
-                    itemCount: filtered.length + (_hasMore ? 1 : 0),
-                    separatorBuilder: (_, _) => const SizedBox(height: 6),
-                    itemBuilder: (_, i) {
-                      if (i == filtered.length) {
-                        return const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 14),
-                          child: Center(
-                            child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                          ),
-                        );
-                      }
-                      final item = filtered[i];
-                      final sender = (item.lastMessageSenderId ?? '').isNotEmpty
-                          ? UserResolver.resolveName(item.lastMessageSenderId!)
-                          : '';
-                      final preview = item.lastMessageBody.isNotEmpty
-                          ? (sender.isNotEmpty ? '$sender: ${item.lastMessageBody}' : item.lastMessageBody)
-                          : (item.lastMessageHasAttachment ? '$sender đã gửi tệp đính kèm' : 'Mở trao đổi công việc');
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () => _openChannel(item),
-                        onLongPress: () => _handleLongPress(item),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: item.isPinned ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0),
-                            ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEFF6FF),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                alignment: Alignment.center,
-                                child: const Icon(Icons.work_outline_rounded, size: 20, color: Color(0xFF2563EB)),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        if (item.isPinned) ...[
-                                          const Icon(Icons.push_pin_rounded, size: 12, color: Color(0xFF2563EB)),
-                                          const SizedBox(width: 4),
-                                        ],
-                                        Expanded(
-                                          child: Text(
-                                            item.displayTitle,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 13.5,
-                                              fontWeight: item.hasUnread ? FontWeight.w700 : FontWeight.w600,
-                                              color: const Color(0xFF0F172A),
-                                            ),
-                                          ),
-                                        ),
-                                        if (item.muted)
-                                          const Padding(
-                                            padding: EdgeInsets.only(left: 4),
-                                            child: Icon(
-                                              Icons.notifications_off_outlined,
-                                              size: 13,
-                                              color: Color(0xFF94A3B8),
-                                            ),
-                                          ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          _fmtTime(item.lastMessageAt),
-                                          style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${item.projectCode} · ${item.projectName}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            preview,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: item.hasUnread ? FontWeight.w600 : FontWeight.w400,
-                                              color: item.hasUnread ? const Color(0xFF0F172A) : const Color(0xFF64748B),
-                                            ),
-                                          ),
-                                        ),
-                                        if (item.hasUnread) ...[
-                                          const SizedBox(width: 8),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: item.muted ? const Color(0xFF94A3B8) : const Color(0xFFEF4444),
-                                              borderRadius: BorderRadius.circular(10),
-                                            ),
-                                            child: Text(
-                                              item.unread > 0 ? (item.unread > 99 ? '99+' : '${item.unread}') : '1',
-                                              style: const TextStyle(
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.bold,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
+          Expanded(child: _buildList()),
         ],
       ),
     );
+  }
+
+  /// Dòng dự án + (khi bung) các kênh con, dựng bằng builder để danh sách dài vẫn mượt.
+  Widget _buildList() {
+    if (_loading && _items.isEmpty) return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+    if (_groups.isEmpty) {
+      return ListView(
+        children: const [
+          SizedBox(height: 80),
+          Center(
+            child: Text(
+              'Chưa có trao đổi công việc nào liên quan tới bạn.',
+              style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+            ),
+          ),
+        ],
+      );
+    }
+    // Đang tìm kiếm: bung sẵn mọi dự án có kết quả để thấy ngay kênh khớp.
+    final searching = _query.trim().isNotEmpty;
+    final expanded = searching ? _groups.map((g) => g.projectId).toSet() : _expanded;
+    final rows = flattenWorkChatRows(_groups, expanded);
+    return ListView.builder(
+      key: const Key('workChatProjectList'),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+      itemCount: rows.length + (_loadingMore ? 1 : 0),
+      itemBuilder: (_, i) {
+        if (i == rows.length) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 14),
+            child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
+          );
+        }
+        final row = rows[i];
+        return switch (row) {
+          WorkChatGroupRow() => _projectRow(row),
+          WorkChatChannelRow() => _channelRow(row),
+        };
+      },
+    );
+  }
+
+  Widget _badge(int count, {required bool muted}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: muted ? const Color(0xFF94A3B8) : const Color(0xFFEF4444),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        count > 99 ? '99+' : '$count',
+        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
+      ),
+    );
+  }
+
+  Widget _projectRow(WorkChatGroupRow row) {
+    final group = row.group;
+    final bold = group.hasUnread;
+    final preview = workChatGroupPreview(group, (id) => UserResolver.resolveName(id));
+    final meta = [
+      if (group.projectCode.isNotEmpty) group.projectCode,
+      '${group.workItemCount} công việc',
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: InkWell(
+        key: Key('workChatProject-${group.projectId}'),
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _toggleGroup(group),
+        onLongPress: () => _projectMenu(group),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: group.hasPinned ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: const Color(0xFFFFF4E6), borderRadius: BorderRadius.circular(12)),
+                alignment: Alignment.center,
+                child: const Icon(Icons.folder_rounded, size: 21, color: Color(0xFFEA7A1A)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        if (group.hasPinned) ...[
+                          const Icon(Icons.push_pin_rounded, size: 12, color: Color(0xFF2563EB)),
+                          const SizedBox(width: 4),
+                        ],
+                        Expanded(
+                          child: Text(
+                            group.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+                              color: const Color(0xFF0F172A),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          _fmtTime(group.latest.lastMessageAt),
+                          style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            preview,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
+                              color: bold ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                            ),
+                          ),
+                        ),
+                        if (group.hasUnread) ...[
+                          const SizedBox(width: 8),
+                          _badge(group.unread, muted: group.allUnreadMuted),
+                        ],
+                        const SizedBox(width: 4),
+                        AnimatedRotation(
+                          turns: row.expanded ? 0.5 : 0,
+                          duration: const Duration(milliseconds: 160),
+                          child: const Icon(Icons.expand_more_rounded, size: 20, color: Color(0xFF94A3B8)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _channelRow(WorkChatChannelRow row) {
+    final item = row.item;
+    final unread = workChatUnreadOf(item);
+    final preview = workChatMessagePreview(item, (id) => UserResolver.resolveName(id));
+    return Padding(
+      padding: EdgeInsets.only(left: 18, top: 4, bottom: row.last ? 2 : 0),
+      child: InkWell(
+        key: Key('workChatChannel-${item.workItemId}'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _openChannel(item),
+        onLongPress: () => _handleLongPress(item),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: unread > 0 ? const Color(0xFFFFF9F2) : const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: item.isPinned ? const Color(0xFF93C5FD) : const Color(0xFFE8EDF3)),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                item.isProject ? Icons.forum_outlined : Icons.work_outline_rounded,
+                size: 17,
+                color: item.isProject ? const Color(0xFF7C3AED) : const Color(0xFF2563EB),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        if (item.isPinned) ...[
+                          const Icon(Icons.push_pin_rounded, size: 11, color: Color(0xFF2563EB)),
+                          const SizedBox(width: 3),
+                        ],
+                        Expanded(
+                          child: Text(
+                            workChatChannelTitle(item),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: unread > 0 ? FontWeight.w700 : FontWeight.w600,
+                              color: const Color(0xFF0F172A),
+                            ),
+                          ),
+                        ),
+                        if (item.muted)
+                          const Padding(
+                            padding: EdgeInsets.only(left: 4),
+                            child: Icon(Icons.notifications_off_outlined, size: 12, color: Color(0xFF94A3B8)),
+                          ),
+                        const SizedBox(width: 6),
+                        Text(_fmtTime(item.lastMessageAt), style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8))),
+                      ],
+                    ),
+                    if (preview.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        preview,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: unread > 0 ? FontWeight.w600 : FontWeight.w400,
+                          color: unread > 0 ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (unread > 0) ...[const SizedBox(width: 8), _badge(unread, muted: item.muted)],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _markChannelRead(WorkspaceChatInboxItem c) async {
+    await _api.markInboxRead(c.workItemId);
+    if (c.markedUnread) await _api.updatePrefs(c.workItemId, markedUnread: false);
+  }
+
+  /// Giữ lâu dòng dự án: đánh dấu đọc hết các kênh của dự án.
+  Future<void> _projectMenu(WorkChatProjectGroup group) async {
+    final pick = await showAppModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(group.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.done_all_rounded),
+              title: const Text('Đánh dấu đọc cả dự án'),
+              enabled: group.hasUnread,
+              onTap: () => Navigator.pop(ctx, 'read'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (pick != 'read' || !mounted) return;
+    await Future.wait([
+      for (final c in group.channels)
+        if (workChatUnreadOf(c) > 0)
+          _markChannelRead(c),
+    ]);
+    if (mounted) await _loadInitial(silent: true);
   }
 }
 
