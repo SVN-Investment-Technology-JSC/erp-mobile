@@ -1,3 +1,4 @@
+import '../widgets/chat_bubble_logic.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/realtime/realtime_service.dart';
@@ -106,6 +107,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   @override
   void initState() {
     super.initState();
+    ChatBubbleVisibility.enterChatScreen();
     _backend =
         widget.backend ?? CoreChatThreadBackend(conversation: widget.conversation, chat: context.read<ChatProvider>());
     final cached = _backend.cachedPage();
@@ -980,6 +982,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
   @override
   void dispose() {
+    ChatBubbleVisibility.leaveChatScreen();
     WidgetsBinding.instance.removeObserver(this);
     _persistDraftNow();
     _emitTyping(false);

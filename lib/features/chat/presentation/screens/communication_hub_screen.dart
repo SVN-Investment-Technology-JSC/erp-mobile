@@ -1,3 +1,4 @@
+import '../widgets/chat_bubble_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
@@ -28,6 +29,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Si
   @override
   void initState() {
     super.initState();
+    ChatBubbleVisibility.enterChatScreen();
     _tabController = TabController(
       length: 2,
       vsync: this,
@@ -47,6 +49,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Si
 
   @override
   void dispose() {
+    ChatBubbleVisibility.leaveChatScreen();
     _tabController.dispose();
     super.dispose();
   }
