@@ -1,5 +1,9 @@
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'chat_search_clear_button.dart';
+import '../../../../../core/utils/app_toast.dart';
+import '../../../../workspace/data/models/workspace_models.dart';
+import '../../../../workspace/presentation/widgets/sheets/workspace_sheets.dart';
+import '../../../../workspace/presentation/widgets/sheets/workspace_standalone_task_detail_sheet.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../../core/realtime/realtime_service.dart';
@@ -350,9 +354,17 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
       canSetAlias: true,
       hasAlias: (item.alias ?? '').isNotEmpty,
       muteNote: item.muted ? chatMuteNote(item.mutedUntil) : null,
+      detailLabel: item.isProject ? 'Xem chi tiết dự án' : 'Xem chi tiết công việc',
     );
     if (!mounted || action == null) return;
     switch (action) {
+      case ConversationMenuAction.viewDetail:
+        if (item.isProject) {
+          await _openProjectDetail(item.projectId);
+        } else {
+          await _openWorkItemDetail(item);
+        }
+        break;
       case ConversationMenuAction.toggleRead:
         if (item.hasUnread) {
           await _api.markInboxRead(item.workItemId);
@@ -617,15 +629,20 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (group.hasPinned) ...[
-                          const Icon(Icons.push_pin_rounded, size: 12, color: Color(0xFF2563EB)),
+                          const Padding(
+                            padding: EdgeInsets.only(top: 3),
+                            child: Icon(Icons.push_pin_rounded, size: 12, color: Color(0xFF2563EB)),
+                          ),
                           const SizedBox(width: 4),
                         ],
+                        // Tên dự án hiện ĐỦ (tối đa 3 dòng); giờ và mũi tên nằm ở hàng dưới nên không làm cắt tên.
                         Expanded(
                           child: Text(
                             group.title,
-                            maxLines: 1,
+                            maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 13.5,
@@ -634,6 +651,14 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                             ),
                           ),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(meta, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                        ),
                         const SizedBox(width: 6),
                         Text(
                           _fmtTime(group.latest.lastMessageAt),
@@ -641,15 +666,14 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                     const SizedBox(height: 3),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: Text(
                             preview,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
@@ -719,7 +743,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                         Expanded(
                           child: Text(
                             workChatChannelTitle(item),
-                            maxLines: 1,
+                            maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12.5,
@@ -741,7 +765,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                       const SizedBox(height: 2),
                       Text(
                         preview,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11.5,
@@ -766,8 +790,32 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
     if (c.markedUnread) await _api.updatePrefs(c.workItemId, markedUnread: false);
   }
 
-  /// Giữ lâu dòng dự án: đánh dấu đọc hết các kênh của dự án.
+  Future<void> _openProjectDetail(String projectId) async {
+    final project = await _workspaceService.getProjectDetail(projectId);
+    if (!mounted) return;
+    if (project == null) {
+      AppToast.error(context, 'Không mở được dự án (không có quyền hoặc đã bị xoá).');
+      return;
+    }
+    showWorkspaceProjectDetailSheet(context, project: project, service: _workspaceService);
+  }
+
+  Future<void> _openWorkItemDetail(WorkspaceChatInboxItem item) async {
+    final res = await WorkspaceTaskDetailApi().getWorkItem(item.workItemId);
+    if (!mounted) return;
+    if (!res.ok || res.data == null || res.data!.isEmpty) {
+      AppToast.error(context, res.error ?? 'Không mở được công việc.');
+      return;
+    }
+    var task = StandaloneTaskItem.fromJson(res.data!);
+    if (task.projectId == null && item.projectId.isNotEmpty) task = task.copyWith(projectId: item.projectId);
+    showWorkspaceStandaloneTaskDetailSheet(context, task: task, service: _workspaceService, onRefresh: () => _loadInitial(silent: true));
+  }
+
+  /// Giữ lâu DÒNG DỰ ÁN: menu của dự án (xem chi tiết dự án, đọc hết, tắt/bật thông báo cả dự án).
+  /// Menu của từng công việc con nằm ở `_handleLongPress` (không lẫn cấp).
   Future<void> _projectMenu(WorkChatProjectGroup group) async {
+    final allMuted = group.channels.every((c) => c.muted);
     final pick = await showAppModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
@@ -780,8 +828,13 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Text(group.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                child: Text(group.title, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
               ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.open_in_new_rounded),
+              title: const Text('Xem chi tiết dự án'),
+              onTap: () => Navigator.pop(ctx, 'detail'),
             ),
             ListTile(
               leading: const Icon(Icons.done_all_rounded),
@@ -789,16 +842,36 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
               enabled: group.hasUnread,
               onTap: () => Navigator.pop(ctx, 'read'),
             ),
+            ListTile(
+              leading: Icon(allMuted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined),
+              title: Text(allMuted ? 'Bật thông báo cả dự án' : 'Tắt thông báo cả dự án'),
+              onTap: () => Navigator.pop(ctx, 'mute'),
+            ),
           ],
         ),
       ),
     );
-    if (pick != 'read' || !mounted) return;
-    await Future.wait([
-      for (final c in group.channels)
-        if (workChatUnreadOf(c) > 0)
-          _markChannelRead(c),
-    ]);
+    if (pick == null || !mounted) return;
+    switch (pick) {
+      case 'detail':
+        await _openProjectDetail(group.projectId);
+        return;
+      case 'read':
+        await Future.wait([
+          for (final c in group.channels)
+            if (workChatUnreadOf(c) > 0) _markChannelRead(c),
+        ]);
+      case 'mute':
+        if (allMuted) {
+          await Future.wait([for (final c in group.channels) _api.updatePrefs(c.workItemId, muted: false, clearMutedUntil: true)]);
+        } else {
+          final choice = await showMuteDurationSheet(context);
+          if (!mounted || !choice.selected) return;
+          await Future.wait([
+            for (final c in group.channels) _api.updatePrefs(c.workItemId, muted: true, mutedUntil: choice.mutedUntil),
+          ]);
+        }
+    }
     if (mounted) await _loadInitial(silent: true);
   }
 }

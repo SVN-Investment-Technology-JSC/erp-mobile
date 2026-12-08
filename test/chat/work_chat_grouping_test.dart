@@ -167,6 +167,56 @@ void main() {
       expect(find.byKey(const Key('workChatChannel-w1')), findsOneWidget);
     });
 
+    testWidgets('chạm dòng dự án bung luôn việc con (không cần chạm mũi tên)', (tester) async {
+      await pump(tester, FakeApi(items));
+      await tester.tap(find.text('Dự án P1'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('workChatChannel-w1')), findsOneWidget);
+    });
+
+    testWidgets('tên dự án dài hiện đủ nhiều dòng, 320px chữ to không tràn', (tester) async {
+      final long = [
+        WorkspaceChatInboxItem(
+          channelId: 'c1',
+          kind: 'work_item',
+          workItemId: 'wl',
+          workItemCode: 'CV1',
+          workItemTitle: 'Việc',
+          projectId: 'PL',
+          projectCode: 'DA-PL',
+          projectName: 'Dự án cải tạo mở rộng nhà máy sản xuất phụ tùng ô tô giai đoạn hai khu công nghiệp phía Nam',
+          lastMessageBody: 'Nội dung tin nhắn khá dài để kiểm tra xem dòng xem trước có bị cắt cụt vô lý hay không khi màn hình hẹp',
+          lastMessageSenderId: 'u1',
+          lastMessageAt: '2026-12-01T10:00:00Z',
+          unread: 1,
+        ),
+      ];
+      await pump(tester, FakeApi(long), scale: 1.6, size: const Size(320, 800));
+      expect(tester.takeException(), isNull);
+      final title = tester.widget<Text>(find.textContaining('Dự án cải tạo').first);
+      expect(title.maxLines, greaterThanOrEqualTo(2));
+    });
+
+    testWidgets('nhấn giữ: dòng dự án ra menu dự án, dòng việc con ra menu công việc (không lẫn cấp)', (tester) async {
+      await pump(tester, FakeApi(items));
+      await tester.longPress(find.byKey(const Key('workChatProject-P1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Xem chi tiết dự án'), findsOneWidget);
+      expect(find.text('Đánh dấu đọc cả dự án'), findsOneWidget);
+      expect(find.text('Tắt thông báo cả dự án'), findsOneWidget);
+      expect(find.text('Ghim hội thoại'), findsNothing);
+      await tester.tapAt(const Offset(5, 5)); // đóng menu
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('workChatProject-P1')));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.byKey(const Key('workChatChannel-w1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Xem chi tiết công việc'), findsOneWidget);
+      expect(find.text('Đánh dấu đã đọc'), findsOneWidget);
+      expect(find.text('Ghim hội thoại'), findsOneWidget);
+      expect(find.text('Đánh dấu đọc cả dự án'), findsNothing);
+    });
+
     testWidgets('bấm việc con mở đúng kênh', (tester) async {
       WorkspaceChatInboxItem? opened;
       await pump(tester, FakeApi(items), onOpen: (i) => opened = i);

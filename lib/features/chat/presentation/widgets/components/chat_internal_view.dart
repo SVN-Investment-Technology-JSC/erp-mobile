@@ -622,6 +622,8 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       );
       if (!mounted || action == null) return;
       switch (action) {
+        case ConversationMenuAction.viewDetail:
+          break; // chỉ có ở chat công việc
         case ConversationMenuAction.toggleRead:
           if (hasUnread) {
             if (conv.unreadCount > 0 && conv.lastMessage != null) {
