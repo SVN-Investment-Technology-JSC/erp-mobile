@@ -26,12 +26,18 @@ class WorkspaceChatInboxView extends StatefulWidget {
   final WorkspaceChatInboxApi? api;
   final Future<void> Function(WorkspaceChatInboxItem item)? openChannelOverride;
 
+  /// Chỉ dùng trong test: thay cho việc mở màn chi tiết dự án / công việc thật.
+  final Future<void> Function(String projectId)? openProjectOverride;
+  final Future<void> Function(WorkspaceChatInboxItem item)? openWorkItemOverride;
+
   const WorkspaceChatInboxView({
     super.key,
     this.onUnreadChanged,
     this.initialWorkChatId,
     this.api,
     this.openChannelOverride,
+    this.openProjectOverride,
+    this.openWorkItemOverride,
   });
 
   @override
@@ -360,7 +366,8 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
     switch (action) {
       case ConversationMenuAction.viewDetail:
         if (item.isProject) {
-          await _openProjectDetail(item.projectId);
+          // Kênh "Trao đổi chung": luôn mở trang DỰ ÁN (id dự án; thiếu projectId thì chính id kênh là id dự án).
+          await _openProjectDetail(item.projectId.isNotEmpty ? item.projectId : item.workItemId);
         } else {
           await _openWorkItemDetail(item);
         }
@@ -761,6 +768,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
   }
 
   Future<void> _openProjectDetail(String projectId) async {
+    if (widget.openProjectOverride != null) return widget.openProjectOverride!(projectId);
     final project = await _workspaceService.getProjectDetail(projectId);
     if (!mounted) return;
     if (project == null) {
@@ -771,6 +779,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
   }
 
   Future<void> _openWorkItemDetail(WorkspaceChatInboxItem item) async {
+    if (widget.openWorkItemOverride != null) return widget.openWorkItemOverride!(item);
     final res = await WorkspaceTaskDetailApi().getWorkItem(item.workItemId);
     if (!mounted) return;
     if (!res.ok || res.data == null || res.data!.isEmpty) {

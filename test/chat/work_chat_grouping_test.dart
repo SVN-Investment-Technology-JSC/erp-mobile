@@ -118,7 +118,7 @@ void main() {
   });
 
   group('màn hình', () {
-    Future<void> pump(WidgetTester tester, FakeApi api, {void Function(WorkspaceChatInboxItem)? onOpen, double scale = 1, Size size = const Size(390, 800)}) async {
+    Future<void> pump(WidgetTester tester, FakeApi api, {void Function(WorkspaceChatInboxItem)? onOpen, Future<void> Function(String)? onProject, Future<void> Function(WorkspaceChatInboxItem)? onWork, double scale = 1, Size size = const Size(390, 800)}) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -127,7 +127,7 @@ void main() {
           home: MediaQuery(
             data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
             child: Scaffold(
-              body: WorkspaceChatInboxView(api: api, openChannelOverride: (i) async => onOpen?.call(i)),
+              body: WorkspaceChatInboxView(api: api, openChannelOverride: (i) async => onOpen?.call(i), openProjectOverride: onProject, openWorkItemOverride: onWork),
             ),
           ),
         ),
@@ -189,6 +189,33 @@ void main() {
       await tester.tap(find.byKey(const Key('workChatProject-P1')));
       await tester.pumpAndSettle();
       expect(tester.getSize(find.byKey(const Key('workChatChannel-w1'))).height, lessThanOrEqualTo(72));
+    });
+
+    testWidgets('"Xem chi tiết dự án" mở trang DỰ ÁN (dòng dự án và dòng Trao đổi chung); việc con mở chi tiết công việc', (tester) async {
+      final projects = <String>[];
+      final works = <String>[];
+      await pump(tester, FakeApi(items), onProject: (id) async => projects.add(id), onWork: (i) async => works.add(i.workItemId));
+      // 1) nhấn giữ dòng dự án
+      await tester.longPress(find.byKey(const Key('workChatProject-P1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xem chi tiết dự án'));
+      await tester.pumpAndSettle();
+      expect(projects, ['P1']);
+      // 2) nhấn giữ dòng "Trao đổi chung" bên trong
+      await tester.tap(find.byKey(const Key('workChatProject-P1')));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.byKey(const Key('workChatChannel-gen')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xem chi tiết dự án'));
+      await tester.pumpAndSettle();
+      expect(projects, ['P1', 'P1']);
+      // 3) việc con → chi tiết công việc, không đụng tới trang dự án
+      await tester.longPress(find.byKey(const Key('workChatChannel-w1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xem chi tiết công việc'));
+      await tester.pumpAndSettle();
+      expect(works, ['w1']);
+      expect(projects.length, 2);
     });
 
     testWidgets('chạm dòng dự án bung luôn việc con (không cần chạm mũi tên)', (tester) async {
