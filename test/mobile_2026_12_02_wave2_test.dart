@@ -109,7 +109,7 @@ void main() {
       });
       expect(projItem.isProject, isTrue);
       expect(projItem.mentionsMe, isTrue);
-      expect(projItem.displayTitle, 'Trao đổi chung · Triển khai ERP');
+      expect(projItem.displayTitle, 'Trao đổi chung');
 
       final aliased = WorkspaceChatInboxItem.fromJson({
         'channelId': 'ch-2',

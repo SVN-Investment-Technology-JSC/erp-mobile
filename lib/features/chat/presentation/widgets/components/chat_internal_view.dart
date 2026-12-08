@@ -12,7 +12,10 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../assistant/presentation/screens/assistant_chat_screen.dart';
+import '../../thread/chat_names.dart';
+import '../../thread/chat_search_rank.dart';
 import '../sheets/chat_add_to_group_sheet.dart';
+import 'chat_search_clear_button.dart';
 import 'chat_attachment_widgets.dart';
 import 'chat_conversation_actions.dart';
 import '../../screens/chat_thread_screen.dart';
@@ -28,6 +31,7 @@ class ChatInternalView extends StatefulWidget {
 
 class _ChatInternalViewState extends State<ChatInternalView> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
   String _searchQuery = '';
   String? _swipedConversationId;
 
@@ -62,6 +66,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
   void dispose() {
     _drafts.removeListener(_onDraftsChanged);
     _searchController.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -113,28 +118,33 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     final conversations = chatProvider.conversations;
     final people = chatProvider.people;
 
-    // Filter conversations & people by search query
-    final q = _searchQuery.toLowerCase();
-    final filteredConversations = conversations.where((c) {
-      if (q.isEmpty) return true;
-      final title = c.title?.toLowerCase() ?? '';
-      final excerpt = c.lastMessage?.excerpt.toLowerCase() ?? '';
-      if (title.contains(q) || excerpt.contains(q)) return true;
-      if (c.kind == 'direct') {
-        final peerId = (c.peerUserId != null && c.peerUserId!.isNotEmpty)
-            ? c.peerUserId!
-            : c.memberIds.firstWhere((id) => id.toLowerCase() != myUserId.toLowerCase(), orElse: () => '');
-        final peer = chatProvider.personById(peerId);
-        if (peer != null && (peer.fullName.toLowerCase().contains(q) || peer.email.toLowerCase().contains(q))) {
-          return true;
+    // Lọc + xếp hạng theo tên gọi (từ cuối của họ tên) rồi tới các chỗ khác; biệt danh cũng được tìm.
+    final q = _searchQuery;
+    final filteredConversations = rankedSearch<ChatConversation>(
+      conversations,
+      q,
+      names: (c) {
+        final names = <String>[c.title ?? ''];
+        if (c.kind == 'direct') {
+          final peerId = (c.peerUserId != null && c.peerUserId!.isNotEmpty)
+              ? c.peerUserId!
+              : c.memberIds.firstWhere((id) => id.toLowerCase() != myUserId.toLowerCase(), orElse: () => '');
+          final peer = chatProvider.personById(peerId);
+          names.add(ChatNames.searchText(peerId, peer?.fullName));
+          if (peer != null) names.add(peer.email);
         }
-      }
-      return false;
-    }).toList();
+        return names;
+      },
+      others: (c) => [c.lastMessage?.excerpt ?? ''],
+    );
 
     final filteredPeople = q.isEmpty
         ? const <ChatPerson>[]
-        : people.where((p) => p.fullName.toLowerCase().contains(q) || p.email.toLowerCase().contains(q)).toList();
+        : rankedSearch<ChatPerson>(
+            people,
+            q,
+            names: (p) => [ChatNames.searchText(p.id, p.fullName), p.email],
+          );
 
     // Find "Tất cả nội bộ" (company channel)
     final companyConv = conversations.firstWhere(
@@ -193,16 +203,15 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                           ),
                           child: TextField(
                             controller: _searchController,
+                            focusNode: _searchFocus,
                             onChanged: (val) => setState(() => _searchQuery = val.trim()),
                             decoration: InputDecoration(
                               prefixIcon: const Icon(Icons.search, size: 20, color: Color(0xFF94A3B8)),
                               suffixIcon: _searchQuery.isNotEmpty
-                                  ? IconButton(
-                                      icon: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        setState(() => _searchQuery = '');
-                                      },
+                                  ? ChatSearchClearButton(
+                                      controller: _searchController,
+                                      focusNode: _searchFocus,
+                                      onCleared: () => setState(() => _searchQuery = ''),
                                     )
                                   : null,
                               hintText: 'Tìm người hoặc nhóm...',
@@ -613,6 +622,8 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       );
       if (!mounted || action == null) return;
       switch (action) {
+        case ConversationMenuAction.viewDetail:
+          break; // chỉ có ở chat công việc
         case ConversationMenuAction.toggleRead:
           if (hasUnread) {
             if (conv.unreadCount > 0 && conv.lastMessage != null) {
@@ -651,10 +662,11 @@ class _ChatInternalViewState extends State<ChatInternalView> {
           }
           break;
         case ConversationMenuAction.setAlias:
-          if (peerUserId == null || peerUserId.isEmpty) break;
+          final aliasTarget = peerUserId;
+          if (aliasTarget == null || aliasTarget.isEmpty) break;
           final res = await showChatAliasDialog(context, personName: rawName, currentAlias: currentAlias);
           if (!mounted || !res.saved) return;
-          final ok = await chatProvider.setAlias(peerUserId, res.alias);
+          final ok = await chatProvider.setAlias(aliasTarget, res.alias);
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -903,7 +915,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
           ],
         ),
         title: Text(
-          person.fullName,
+          ChatNames.name(person.id, personName: person.fullName),
           style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
         ),
         subtitle: Row(

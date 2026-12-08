@@ -11,6 +11,7 @@ import '../../../notifications/data/services/push_notification_service.dart';
 import '../../../finance/presentation/utils/finance_scope.dart';
 import '../../../inventory/presentation/utils/inventory_scope.dart';
 import '../../../crm/presentation/utils/crm_scope.dart';
+import '../../../social/data/services/social_service.dart';
 import '../../../workspace/presentation/controllers/workspace_controller.dart';
 import '../../../../core/config/app_environment.dart';
 import '../../../../core/realtime/realtime_service.dart';
@@ -320,6 +321,7 @@ class AuthProvider extends ChangeNotifier {
     InventoryScope.instance.reset();
     CrmScope.instance.reset();
     WorkspaceController.clearCache();
+    SocialService().clearDirectoryCache();
     RealtimeService.instance.reset();
     PeopleAvatarDirectory.instance.reset();
     DevToolkitController.instance.reset();
@@ -365,6 +367,7 @@ class AuthProvider extends ChangeNotifier {
     InventoryScope.instance.reset();
     CrmScope.instance.reset();
     WorkspaceController.clearCache();
+    SocialService().clearDirectoryCache();
     RealtimeService.instance.reset();
     PeopleAvatarDirectory.instance.reset();
     DevToolkitController.instance.reset();

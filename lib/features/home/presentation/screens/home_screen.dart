@@ -28,9 +28,7 @@ import '../../../role_permission/presentation/screens/role_permission_screen.dar
 import '../../../user_management/presentation/screens/user_management_screen.dart';
 import '../../../requests/presentation/screens/my_requests_screen.dart';
 import '../../../workspace/presentation/screens/workspace_screen.dart';
-import '../../../chat/presentation/screens/communication_hub_screen.dart';
 import '../../../assistant/presentation/screens/assistant_chat_screen.dart';
-import '../../../chat/presentation/providers/chat_provider.dart';
 import '../../../crm/presentation/crm_nav.dart';
 import '../../../crm/presentation/crm_routes.dart';
 import '../../../crm/presentation/utils/crm_scope.dart';
@@ -50,6 +48,7 @@ import '../widgets/components/home_desktop_users_view.dart';
 import '../widgets/components/home_mobile_dashboard_view.dart';
 import '../widgets/components/home_desktop_dashboard_view.dart';
 import '../../../shared_docs/presentation/shared_documents_screen.dart';
+import '../../../shared_docs/presentation/shared_nas_screen.dart';
 import '../../../social/presentation/widgets/components/social_feed_view.dart';
 import '../../../calendar/presentation/screens/calendar_screen.dart';
 import '../../../organization/presentation/screens/org_chart_workspace_screen.dart';
@@ -369,6 +368,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 3)));
     } else if (key == 'shared' || key == 'tai-lieu-cong-ty' || key == 'company-documents') {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedDocumentsScreen()));
+    } else if (key == 'nas' || key == 'kho-nas' || key == 'nas-storage') {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedNasScreen()));
     } else if (key == 'documents' || key == 'tai-lieu') {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 4)));
     } else if (key == 'workspace-reports' || key == 'bao-cao-cong-viec') {
@@ -432,65 +433,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             : _buildMobileBody(userName, userInitials, tenantDisplay),
       ),
       bottomNavigationBar: _buildMobileBottomBar(),
-      floatingActionButton: Builder(
-        builder: (context) {
-          final unreadCount = context.watch<ChatProvider>().unreadTotal;
-
-          return SizedBox(
-            width: 58,
-            height: 58,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                FloatingActionButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const CommunicationHubScreen(initialIndex: 0)),
-                  ),
-                  elevation: 4,
-                  backgroundColor: const Color(0xFFFBBF24), // Vibrant Yellow/Amber matching Web
-                  shape: const CircleBorder(),
-                  child: const Icon(
-                    Icons.chat_bubble_outline_rounded,
-                    size: 26,
-                    color: Color(0xFF1E293B),
-                  ),
-                ),
-                if (unreadCount > 0)
-                  Positioned(
-                    top: -2,
-                    right: -2,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFDC2626), // Crisp Red
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.white, width: 2),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.2),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-                      child: Text(
-                        unreadCount > 99 ? '99+' : '$unreadCount',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          );
-        },
-      ),
     );
   }
 

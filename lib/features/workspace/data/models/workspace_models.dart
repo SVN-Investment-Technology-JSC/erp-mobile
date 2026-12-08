@@ -337,6 +337,9 @@ class StandaloneTaskItem {
   final int childCount;
   final int openChildCount;
   final bool isReversed;
+
+  /// `true` khi việc hiện ở Công việc của tôi nhờ quyền xem tất cả công việc của dự án (`work_item.view_all_items`), không giao cho mình.
+  final bool notAssignedToMe;
   final String? reversalReason;
   final String? blockedReason;
   final String? projectId;
@@ -376,6 +379,7 @@ class StandaloneTaskItem {
     this.childCount = 0,
     this.openChildCount = 0,
     this.isReversed = false,
+    this.notAssignedToMe = false,
     this.reversalReason,
     this.blockedReason,
     this.projectId,
@@ -472,6 +476,7 @@ class StandaloneTaskItem {
       childCount: CustomerItem.parseInt(task['childCount']),
       openChildCount: CustomerItem.parseInt(task['openChildCount']),
       isReversed: task['reversal'] != null,
+      notAssignedToMe: json['notAssignedToMe'] == true || task['notAssignedToMe'] == true,
       reversalReason: task['reversal'] is Map ? task['reversal']['reason']?.toString() : null,
       blockedReason: task['blockedReason']?.toString() ?? task['blocked_reason']?.toString(),
       projectId: task['projectId']?.toString() ?? json['projectId']?.toString(),
@@ -551,6 +556,7 @@ class StandaloneTaskItem {
       childCount: childCount ?? this.childCount,
       openChildCount: openChildCount ?? this.openChildCount,
       isReversed: isReversed ?? this.isReversed,
+      notAssignedToMe: notAssignedToMe,
       reversalReason: reversalReason ?? this.reversalReason,
       blockedReason: blockedReason ?? this.blockedReason,
       projectId: projectId ?? this.projectId,

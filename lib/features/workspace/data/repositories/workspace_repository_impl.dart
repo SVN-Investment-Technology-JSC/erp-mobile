@@ -333,6 +333,8 @@ class WorkspaceRepositoryImpl with _WorkspaceChatReportsRepository implements IW
                 itemData['projectId'] = pId;
                 itemData['projectCode'] = pCode;
                 itemData['projectName'] = pName;
+                // Cờ nằm ở dòng bọc ngoài (`{item, bucket, notAssignedToMe}`), không nằm trong `item`.
+                if (entry['notAssignedToMe'] == true) itemData['notAssignedToMe'] = true;
                 taskList.add(StandaloneTaskItem.fromJson(itemData));
               }
             }

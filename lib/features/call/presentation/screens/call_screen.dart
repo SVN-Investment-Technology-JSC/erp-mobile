@@ -670,8 +670,8 @@ class _InCallViewState extends State<_InCallView> {
     );
     if (pair == null) return null;
     return CallPairView(
-      main: CallTile(participant: pair.main, name: _nameFor(pair.main)),
-      pip: CallTile(participant: pair.pip, name: _nameFor(pair.pip), compact: true, preferScreen: false),
+      main: CallTile(participant: pair.main, name: _nameFor(pair.main), mirrorLocal: c.prefs.frontCamera),
+      pip: CallTile(participant: pair.pip, name: _nameFor(pair.pip), compact: true, preferScreen: false, mirrorLocal: c.prefs.frontCamera),
       corner: _corner,
       onCornerChanged: (v) => setState(() => _corner = v),
       onSwap: () => setState(() => _swapped = !_swapped),
@@ -696,6 +696,7 @@ class _InCallViewState extends State<_InCallView> {
         itemBuilder: (context, i) => CallTile(
           participant: views[i],
           name: _nameFor(views[i]),
+          mirrorLocal: c.prefs.frontCamera,
           pinned: c.pinned == views[i].identity,
           onTap: () => c.pin(views[i].identity),
           onLongPress: () => _tileMenu(views[i]),
@@ -719,6 +720,7 @@ class _InCallViewState extends State<_InCallView> {
           child: CallTile(
             participant: mainView,
             name: _nameFor(mainView),
+            mirrorLocal: c.prefs.frontCamera,
             pinned: c.pinned == mainView.identity,
             onTap: () => c.pin(c.pinned == mainView.identity ? null : mainView.identity),
             onLongPress: () => _tileMenu(mainView),
@@ -738,6 +740,7 @@ class _InCallViewState extends State<_InCallView> {
                   participant: others[i],
                   name: _nameFor(others[i]),
                   compact: true,
+                  mirrorLocal: c.prefs.frontCamera,
                   onTap: () => c.pin(others[i].identity),
                   onLongPress: () => _tileMenu(others[i]),
                 ),

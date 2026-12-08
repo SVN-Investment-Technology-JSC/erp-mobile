@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/utils/search_match.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -443,10 +444,8 @@ void showProcedureSelectorBottomSheet({
     builder: (ctx) {
       return StatefulBuilder(
         builder: (context, setSheetState) {
-          final filtered = definitions.where((d) {
-            final q = query.toLowerCase();
-            return d.name.toLowerCase().contains(q) || d.code.toLowerCase().contains(q);
-          }).toList();
+          // Dạng %text%: chứa chữ ở bất kỳ vị trí nào của tên/mã, không phân biệt dấu; nhiều từ thì đủ mọi từ.
+          final filtered = definitions.where((d) => matchesSearch(query, [d.name, d.code])).toList();
 
           return Container(
             height: MediaQuery.of(context).size.height * 0.75,

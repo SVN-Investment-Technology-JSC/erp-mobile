@@ -346,7 +346,9 @@ class WorkChatThreadBackend extends ChatThreadBackend {
   /// Web: chuyển tiếp sang chat nội bộ chỉ có phần chữ (tệp là tài liệu dự án, không chuyển được).
   @override
   Future<void> forward(BuildContext context, ChatMessage message) {
-    final source = _c.code.isNotEmpty ? '${_c.code} · ${_c.title}' : _c.title;
+    final base = _c.code.isNotEmpty ? '${_c.code} · ${_c.title}' : _c.title;
+    // Kênh chung của dự án: thêm tên dự án để người nhận biết tin đến từ dự án nào.
+    final source = _c.entityType == 'project' && _c.projectLabel.isNotEmpty ? '$base · ${_c.projectLabel}' : base;
     final text = message.body.trim().isNotEmpty ? message.body.trim() : '(Tin có tệp đính kèm trong $source)';
     final chat = ChatService();
     return showChatForwardSheet(

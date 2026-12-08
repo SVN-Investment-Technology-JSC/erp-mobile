@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../components/chat_search_clear_button.dart';
+import '../../thread/chat_names.dart';
+import '../../thread/chat_search_rank.dart';
 import '../../../data/models/chat_models.dart';
 import '../../../data/services/chat_service.dart';
 import '../../../../../core/theme/colors.dart';
@@ -20,6 +23,7 @@ class CreateGroupDialog extends StatefulWidget {
 class _CreateGroupDialogState extends State<CreateGroupDialog> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
   late final Set<String> _selectedUserIds = {...widget.initialMemberIds};
   List<ChatOrgUnit> _orgUnits = const [];
   String? _selectedUnitId;
@@ -40,6 +44,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
   void dispose() {
     _titleController.dispose();
     _searchController.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -74,19 +79,14 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final q = _searchQuery.toLowerCase();
     final selectedUnit = _selectedUnitId == null ? null : _orgUnits.where((u) => u.id == _selectedUnitId).firstOrNull;
     final unitMemberSet = selectedUnit?.memberIds.map((e) => e.toLowerCase()).toSet();
 
-    final filteredPeople = widget.people
-        .where((p) {
-          if (unitMemberSet != null && !unitMemberSet.contains(p.id.toLowerCase())) {
-            return false;
-          }
-          if (q.isEmpty) return true;
-          return p.fullName.toLowerCase().contains(q) || p.email.toLowerCase().contains(q);
-        })
-        .toList(growable: false);
+    final filteredPeople = rankedSearch<ChatPerson>(
+      widget.people.where((p) => unitMemberSet == null || unitMemberSet.contains(p.id.toLowerCase())),
+      _searchQuery,
+      names: (p) => [ChatNames.searchText(p.id, p.fullName), p.email],
+    );
 
     final allFilteredSelected =
         filteredPeople.isNotEmpty && filteredPeople.every((p) => _selectedUserIds.contains(p.id));
@@ -181,16 +181,15 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
               decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
               child: TextField(
                 controller: _searchController,
+                focusNode: _searchFocus,
                 onChanged: (val) => setState(() => _searchQuery = val.trim()),
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
                   suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _searchQuery = '');
-                          },
+                      ? ChatSearchClearButton(
+                          controller: _searchController,
+                          focusNode: _searchFocus,
+                          onCleared: () => setState(() => _searchQuery = ''),
                         )
                       : null,
                   hintText: 'Tìm theo tên hoặc email...',

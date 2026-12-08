@@ -1,3 +1,4 @@
+import '../widgets/chat_bubble_logic.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/realtime/realtime_service.dart';
@@ -15,6 +16,9 @@ import '../../../../core/theme/colors.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../widgets/components/chat_attachment_widgets.dart';
 import '../widgets/components/chat_composer_extras.dart';
+import '../widgets/components/chat_contact_card_widgets.dart';
+import '../widgets/sheets/contact_picker_sheet.dart';
+import '../thread/chat_contact_card.dart';
 import '../widgets/components/chat_emoji_picker.dart';
 import '../widgets/components/chat_pinned_messages_bar.dart';
 import '../widgets/sheets/group_info_sheet.dart';
@@ -103,6 +107,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   @override
   void initState() {
     super.initState();
+    ChatBubbleVisibility.enterChatScreen();
     _backend =
         widget.backend ?? CoreChatThreadBackend(conversation: widget.conversation, chat: context.read<ChatProvider>());
     final cached = _backend.cachedPage();
@@ -123,6 +128,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         final chat = context.read<ChatProvider>();
+        unawaited(chat.loadAliases()); // mở lại màn hình thì lấy lại biệt danh mới nhất từ máy chủ
         if (chat.people.isEmpty) {
           chat.loadPeople();
         }
@@ -412,6 +418,34 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       if (!mounted) return;
       setState(() => _isUploadingAttachments = false);
       _snack('Lỗi chọn tệp: $e');
+    }
+  }
+
+  /// Chọn người trong danh bạ rồi gửi ngay thành danh thiếp (như Zalo).
+  Future<void> _sendContactCard() async {
+    if (_isSendingMessage) return;
+    final card = await showChatContactPicker(context);
+    if (card == null || !mounted) return;
+    final clientId = 'mob-card-${DateTime.now().microsecondsSinceEpoch}-${widget.conversation.id.hashCode.abs()}';
+    setState(() => _isSendingMessage = true);
+    final result = await _backend.send(
+      body: card.toMessageBody(),
+      mentions: const [],
+      replyToId: _replyTo?.id,
+      attachmentIds: const [],
+      clientId: clientId,
+    );
+    if (!mounted) return;
+    setState(() => _isSendingMessage = false);
+    if (result.ok) {
+      setState(() {
+        _replyTo = null;
+        if (!_messages.any((m) => m.id == result.message!.id)) _messages.add(result.message!);
+      });
+      _scrollToBottom();
+      _backend.afterSent();
+    } else {
+      _snack(result.errorMessage ?? 'Không thể gửi danh thiếp, vui lòng thử lại.', error: true);
     }
   }
 
@@ -948,6 +982,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
   @override
   void dispose() {
+    ChatBubbleVisibility.leaveChatScreen();
     WidgetsBinding.instance.removeObserver(this);
     _persistDraftNow();
     _emitTyping(false);
@@ -1014,6 +1049,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     final people = context.select<ChatProvider, List<ChatPerson>>((p) => p.people);
     final mentionPeople = _backend.mentionPeople ?? people;
     context.select<ChatProvider, PresenceSnapshot?>((p) => p.presence);
+    context.select<ChatProvider, Map<String, String>>((p) => p.aliasesSnapshot); // biệt danh đổi → vẽ lại tiêu đề
     final chatProvider = context.read<ChatProvider>();
 
     // Xác định peerUserId cho cuộc trò chuyện 1-1
@@ -1030,7 +1066,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     // Xác định tiêu đề hiển thị
     String displayTitle = _groupTitle;
     if (widget.conversation.kind == 'direct' && peerUserId != null && peerUserId.isNotEmpty) {
-      final peerName = chatSenderName(peerUserId, people);
+      // Chat 1-1: tên gợi nhớ (đồng bộ với web/Trợ lý) > tên thật. Nhóm/@ vẫn dùng tên thật như web.
+      final peerName = chatProvider.aliasOf(peerUserId) ?? chatSenderName(peerUserId, people);
       if (peerName.isNotEmpty && peerName != 'Người dùng') {
         displayTitle = peerName;
       }
@@ -1553,7 +1590,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           ),
                           if (msg.body.trim().isNotEmpty) const SizedBox(height: 6),
                         ],
-                        if (msg.body.trim().isNotEmpty)
+                        if (msg.body.trim().isNotEmpty && ChatContactCard.tryParse(msg.body) != null)
+                          ChatContactCardView(card: ChatContactCard.tryParse(msg.body)!, isMe: isMe)
+                        else if (msg.body.trim().isNotEmpty)
                           ChatMessageBody(
                             text: msg.body,
                             isMe: isMe,
@@ -1676,6 +1715,12 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     tooltip: 'Đính kèm tệp',
                     visualDensity: VisualDensity.compact,
                     onPressed: _isUploadingAttachments ? null : () => _pickAndUploadAttachments(),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.contact_phone_outlined, color: Color(0xFF475569), size: 22),
+                    tooltip: 'Gửi danh thiếp',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: (_isUploadingAttachments || _isSendingMessage) ? null : _sendContactCard,
                   ),
                 ],
                 Expanded(

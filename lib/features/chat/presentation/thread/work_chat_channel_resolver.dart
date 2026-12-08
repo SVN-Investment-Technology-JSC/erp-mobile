@@ -74,7 +74,7 @@ Future<ResolvedWorkChat?> resolveWorkChatChannel(
     final code = _str(project, 'code');
     final name = _str(project, 'name');
     final projectLine = [code, name].where((e) => e.isNotEmpty).join(' · ');
-    final title = name.isNotEmpty ? 'Trao đổi chung · $name' : 'Trao đổi chung';
+    const title = 'Trao đổi chung'; // tên dự án ở dòng phụ (projectLine)
     return ResolvedWorkChat(
       channel: WorkChatChannel(
         entityType: 'project',

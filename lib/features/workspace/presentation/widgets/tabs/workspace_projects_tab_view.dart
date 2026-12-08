@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/utils/search_match.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
@@ -61,11 +62,8 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
 
     // Filter projects
     final filtered = allProjects.where((p) {
-      if (controller.projectSearch.isNotEmpty) {
-        final q = controller.projectSearch.toLowerCase();
-        if (!p.name.toLowerCase().contains(q) && !p.code.toLowerCase().contains(q)) {
-          return false;
-        }
+      if (controller.projectSearch.isNotEmpty && !matchesSearch(controller.projectSearch, [p.name, p.code])) {
+        return false;
       }
       if (controller.projectStatusFilter != 'ALL' && p.status != controller.projectStatusFilter) {
         return false;
