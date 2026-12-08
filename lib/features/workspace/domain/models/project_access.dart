@@ -19,6 +19,10 @@ class ProjectAccess {
     'viewer': ['project.view_all', 'project.view_related'],
   };
 
+  /// Quyền TUỲ CHỌN (`PROJECT_OPTIONAL_PERMISSIONS`): mặc định tắt ở mọi vai kể cả chủ nhiệm, nên KHÔNG nằm trong `allPermissions`.
+  /// `work_item.view_all_items`: xem mọi công việc của dự án (kể cả việc không giao cho mình) và được trao đổi ở các việc đó.
+  static const String viewAllItems = 'work_item.view_all_items';
+
   /// `PROJECT_PERMISSIONS` của contracts-workspace.
   static const List<String> allPermissions = [
     'project.view_all',
