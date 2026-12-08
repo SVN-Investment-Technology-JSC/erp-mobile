@@ -190,8 +190,8 @@ final class EpRecordingSession {
     start = Date()
     running = true
     let manager = AudioManager.sharedInstance()
-    manager.capturePostProcessingAdapter.addAudioRenderer(micTap)
-    manager.renderPreProcessingAdapter.addAudioRenderer(remoteTap)
+    manager.capturePostProcessingAdapter.add(micTap)
+    manager.renderPreProcessingAdapter.add(remoteTap)
     let t = DispatchSource.makeTimerSource(queue: queue)
     t.schedule(deadline: .now() + .milliseconds(20), repeating: .milliseconds(20))
     t.setEventHandler { [weak self] in self?.tick(flush: false) }
@@ -232,8 +232,8 @@ final class EpRecordingSession {
   /// Dừng, đóng tệp. Trả (số byte, thời lượng ms).
   func finish() -> (Int64, Int64) {
     let manager = AudioManager.sharedInstance()
-    manager.capturePostProcessingAdapter.removeAudioRenderer(micTap)
-    manager.renderPreProcessingAdapter.removeAudioRenderer(remoteTap)
+    manager.capturePostProcessingAdapter.remove(micTap)
+    manager.renderPreProcessingAdapter.remove(remoteTap)
     timer?.cancel()
     timer = nil
     queue.sync {
