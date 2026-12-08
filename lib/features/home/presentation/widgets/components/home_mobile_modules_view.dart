@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../workspace/presentation/screens/workspace_screen.dart';
+import '../../../../shared_docs/data/shared_repository.dart';
+import '../../../../shared_docs/presentation/shared_documents_screen.dart';
+import '../../../../shared_docs/presentation/shared_nas_screen.dart';
 import '../../../../procedure/presentation/screens/procedure_screen.dart';
 import '../../../../procedure/rcsi/presentation/screens/rcsi_screen.dart';
 import '../../../../hrm/presentation/screens/hrm_hub_screen.dart';
@@ -75,12 +78,25 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     // Ô CRM hiện theo quyền `GET /api/crm/v1/status` (web: menu chỉ hiện khi đã biết quyền).
     CrmScope.instance.status.addListener(_onCrmStatusChanged);
     if (_modCrm) CrmScope.instance.ensureStatus();
+    _loadNasEnabled();
+  }
+
+  /// Kho NAS bật cho công ty (web: `status.nasEnabled`). Chỉ hỏi khi người dùng có phân hệ Hồ sơ & Tài liệu.
+  bool _nasEnabled = false;
+  bool _nasAsked = false;
+
+  Future<void> _loadNasEnabled() async {
+    if (_nasAsked || !_mod('shared')) return;
+    _nasAsked = true;
+    final on = await SharedRepository.instance.nasEnabled();
+    if (mounted && on != _nasEnabled) setState(() => _nasEnabled = on);
   }
 
   @override
   void didUpdateWidget(covariant HomeMobileModulesView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_modCrm && CrmScope.instance.status.value == null) CrmScope.instance.ensureStatus();
+    _loadNasEnabled();
   }
 
   void _onFinanceCapsChanged() {
@@ -790,6 +806,25 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                       builder: (_) => const EnterpriseApplicationsScreen(),
                     ),
                   ),
+                },
+                {
+                  // Phân hệ Hồ sơ & Tài liệu (web: tab Tài liệu công ty). Quyền trong từng thư mục do máy chủ quyết định.
+                  'title': 'Tài liệu công ty',
+                  'visible': _mod('shared'),
+                  'icon': Icons.folder_open_outlined,
+                  'imageAsset': 'assets/images/icons/sidebar_shared_library.png',
+                  'bg': const Color(0xFFF1F5F9), // Slate 50
+                  'iconColor': const Color(0xFF334155),
+                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedDocumentsScreen())),
+                },
+                {
+                  // Như web: tab Kho NAS chỉ hiện khi NAS được bật cho công ty; tài khoản NAS và thư mục được vào do máy chủ trả.
+                  'title': 'Kho NAS',
+                  'visible': _mod('shared') && _nasEnabled,
+                  'icon': Icons.dns_outlined,
+                  'bg': const Color(0xFFEFF6FF), // Blue 50
+                  'iconColor': const Color(0xFF2563EB),
+                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedNasScreen())),
                 },
                 {
                   'title': 'Tài khoản người dùng',
