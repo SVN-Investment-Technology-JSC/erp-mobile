@@ -594,11 +594,9 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
   Widget _projectRow(WorkChatGroupRow row) {
     final group = row.group;
     final bold = group.hasUnread;
-    final preview = workChatGroupPreview(group, (id) => UserResolver.resolveName(id));
-    final meta = [
-      if (group.projectCode.isNotEmpty) group.projectCode,
-      '${group.workItemCount} công việc',
-    ].join(' · ');
+    final label = group.projectCode.isNotEmpty && group.projectName.isNotEmpty
+        ? '${group.projectCode} · ${group.projectName}'
+        : group.title;
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: InkWell(
@@ -638,10 +636,10 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                           ),
                           const SizedBox(width: 4),
                         ],
-                        // Tên dự án hiện ĐỦ (tối đa 3 dòng); giờ và mũi tên nằm ở hàng dưới nên không làm cắt tên.
+                        // Chỉ "mã · tên dự án" (tối đa 3 dòng); xem trước tin của việc con chỉ thấy khi bung dự án.
                         Expanded(
                           child: Text(
-                            group.title,
+                            label,
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -653,34 +651,13 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        Expanded(
-                          child: Text(meta, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-                        ),
-                        const SizedBox(width: 6),
                         Text(
                           _fmtTime(group.latest.lastMessageAt),
                           style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            preview,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
-                              color: bold ? const Color(0xFF0F172A) : const Color(0xFF64748B),
-                            ),
-                          ),
                         ),
                         if (group.hasUnread) ...[
                           const SizedBox(width: 8),
@@ -747,7 +724,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12.5,
-                              fontWeight: unread > 0 ? FontWeight.w700 : FontWeight.w600,
+                              fontWeight: unread > 0 ? FontWeight.w800 : FontWeight.w600,
                               color: const Color(0xFF0F172A),
                             ),
                           ),
@@ -765,7 +742,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                       const SizedBox(height: 2),
                       Text(
                         preview,
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11.5,

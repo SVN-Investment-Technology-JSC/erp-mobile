@@ -167,9 +167,22 @@ void main() {
       expect(find.byKey(const Key('workChatChannel-w1')), findsOneWidget);
     });
 
+    testWidgets('dòng dự án chỉ có mã · tên, không có xem trước tin; xem trước chỉ ở dòng việc con khi bung', (tester) async {
+      await pump(tester, FakeApi(items));
+      expect(find.text('DA-P1 · Dự án P1'), findsOneWidget);
+      expect(find.textContaining('xin chào'), findsNothing);
+      expect(find.textContaining(RegExp(r'\d+ công việc')), findsNothing);
+      await tester.tap(find.byKey(const Key('workChatProject-P1')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: find.byKey(const Key('workChatChannel-w1')), matching: find.textContaining('xin chào')),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('chạm dòng dự án bung luôn việc con (không cần chạm mũi tên)', (tester) async {
       await pump(tester, FakeApi(items));
-      await tester.tap(find.text('Dự án P1'));
+      await tester.tap(find.text('DA-P1 · Dự án P1'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('workChatChannel-w1')), findsOneWidget);
     });
