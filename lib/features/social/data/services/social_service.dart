@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import '../models/social_directory_models.dart';
 import '../models/social_extra_models.dart';
 import '../models/social_models.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -600,6 +601,33 @@ class SocialService {
       if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
     });
     return SocialBirthdaysUpcoming.fromJson(Map<String, dynamic>.from(res.data as Map));
+  }
+
+  SocialDirectory? _directoryCache;
+  DateTime? _directoryAt;
+
+  /// Thời gian giữ danh bạ trong bộ nhớ: mở lại màn trong khoảng này thì hiện ngay, không gọi lại máy chủ.
+  static const Duration directoryTtl = Duration(minutes: 5);
+
+  /// Danh bạ nhân viên (GET /directory): cả danh sách một lần, tìm/lọc ở máy. `force` bỏ qua bộ nhớ (kéo để làm mới).
+  Future<SocialDirectory> getDirectory({bool force = false}) async {
+    final cached = _directoryCache;
+    final at = _directoryAt;
+    if (!force && cached != null && at != null && DateTime.now().difference(at) < directoryTtl) return cached;
+    final res = await _dio.get('/api/social/v1/directory');
+    final directory = SocialDirectory.fromJson(res.data);
+    _directoryCache = directory;
+    _directoryAt = DateTime.now();
+    return directory;
+  }
+
+  /// Danh bạ đã có trong bộ nhớ (kể cả hết hạn) để hiện tức thì rồi làm mới nền; null nếu chưa tải lần nào.
+  SocialDirectory? get cachedDirectory => _directoryCache;
+
+  /// Xoá bộ nhớ danh bạ (đăng xuất / đổi tài khoản).
+  void clearDirectoryCache() {
+    _directoryCache = null;
+    _directoryAt = null;
   }
 
   /// Tìm kiếm tổng hợp bài, người, nhóm (web `searchOverview`: GET /search?q=).
