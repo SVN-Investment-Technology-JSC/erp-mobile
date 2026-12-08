@@ -4,6 +4,7 @@ import '../../../core/network/api_client_helper.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../auth/presentation/providers/auth_provider.dart';
 import '../domain/shared_models.dart';
+import '../domain/shared_nas_models.dart';
 
 /// Lỗi gọi API Tài liệu công ty, kèm lời nhắn tiếng Việt của máy chủ.
 class SharedApiException implements Exception {
@@ -191,5 +192,75 @@ class SharedRepository {
   Future<({int purged, int failed})> emptyTrash() async {
     final j = _map(await _send('DELETE', '/trash', fallback: 'Không dọn được Thùng rác.'));
     return (purged: (j['purged'] as num?)?.toInt() ?? 0, failed: (j['failed'] as num?)?.toInt() ?? 0);
+  }
+
+  // ------------------------------------------------------------ Kho NAS
+
+  String _nasShare(String share) => '/nas/shares/${_enc(share)}';
+
+  Future<NasOverview> nasOverview() async => NasOverview.fromJson(_map(await _send('GET', '/nas', fallback: 'Không đọc được Kho NAS.')));
+
+  Future<NasListing> nasEntries(String share, String path, {int offset = 0}) async => NasListing.fromJson(_map(await _send(
+        'GET',
+        '${_nasShare(share)}/entries',
+        query: {'path': path, 'offset': '$offset'},
+        fallback: 'Không đọc được thư mục trên NAS.',
+      )));
+
+  Future<NasSearchResult> nasSearch(String share, String path, String query) async => NasSearchResult.fromJson(_map(await _send(
+        'GET',
+        '${_nasShare(share)}/search',
+        query: {'path': path, 'q': query},
+        fallback: 'Không tìm được trên NAS.',
+      )));
+
+  Future<SharedDownloadTicket> nasDownloadTicket(String share, String path, {bool preview = false}) async => SharedDownloadTicket.fromJson(_map(await _send(
+        'GET',
+        '${_nasShare(share)}/download',
+        query: {'path': path, 'mode': preview ? 'preview' : 'download'},
+        fallback: 'Không mở được tệp.',
+      )));
+
+  Future<void> nasCreateFolder(String share, String path, String name) =>
+      _send('POST', '${_nasShare(share)}/folders', body: {'path': path, 'name': name}, fallback: 'Không tạo được thư mục.');
+
+  Future<void> nasRename(String share, String path, String name) =>
+      _send('POST', '${_nasShare(share)}/rename', body: {'path': path, 'name': name}, fallback: 'Không đổi được tên.');
+
+  Future<void> nasMove(String share, List<String> paths, String to) =>
+      _send('POST', '${_nasShare(share)}/move', body: {'paths': paths, 'to': to}, fallback: 'Không chuyển được.');
+
+  Future<void> nasDelete(String share, String path) =>
+      _send('POST', '${_nasShare(share)}/delete', body: {'path': path}, fallback: 'Không xoá được.');
+
+  /// Tải một tệp lên thư mục `path` của Kho NAS: xin phiếu rồi PUT thân tệp qua đường chuyển tiếp của máy chủ (như web `uploadToNas`).
+  Future<void> nasUpload(String share, String path, String fileName, Uint8List bytes) async {
+    final ticket = _map(await _send(
+      'POST',
+      '${_nasShare(share)}/uploads',
+      body: {'path': path, 'fileName': fileName, 'sizeBytes': bytes.length},
+      fallback: 'Không tạo được phiếu tải lên NAS.',
+    ));
+    final uploadUrl = ticket['uploadUrl']?.toString() ?? '';
+    if (uploadUrl.isEmpty) throw const SharedApiException('Máy chủ không trả liên kết tải lên.');
+    final url = uploadUrl.startsWith('http') ? uploadUrl : '${AuthProvider.authBaseUrl}$uploadUrl';
+    try {
+      final res = await _plain.put<dynamic>(
+        url,
+        data: Stream.fromIterable([bytes]),
+        options: Options(headers: {'content-type': 'application/octet-stream', Headers.contentLengthHeader: bytes.length}, validateStatus: (_) => true),
+      );
+      final code = res.statusCode ?? 0;
+      if (code < 200 || code >= 300) {
+        final d = res.data;
+        throw SharedApiException(
+          d is Map && d['message'] is String ? d['message'] as String : 'Tải tệp lên NAS thất bại ($code).',
+          code: d is Map ? d['code']?.toString() : 'UPLOAD_FAILED',
+          status: code,
+        );
+      }
+    } on DioException {
+      throw const SharedApiException('Tải tệp lên thất bại. Kiểm tra kết nối rồi thử lại.', code: 'UPLOAD_FAILED');
+    }
   }
 }
