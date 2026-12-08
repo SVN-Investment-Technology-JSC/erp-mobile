@@ -591,6 +591,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
     );
   }
 
+  /// Cỡ chữ/khoảng cách/avatar giữ đúng như dòng chat công việc cũ (trước khi gom): padding 12×10, avatar 40, tên 13.5, phụ 12/11.
   Widget _projectRow(WorkChatGroupRow row) {
     final group = row.group;
     final bold = group.hasUnread;
@@ -612,67 +613,44 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
             border: Border.all(color: group.hasPinned ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0)),
           ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(color: const Color(0xFFFFF4E6), borderRadius: BorderRadius.circular(12)),
                 alignment: Alignment.center,
-                child: const Icon(Icons.folder_rounded, size: 21, color: Color(0xFFEA7A1A)),
+                child: const Icon(Icons.folder_rounded, size: 20, color: Color(0xFFEA7A1A)),
               ),
               const SizedBox(width: 10),
+              if (group.hasPinned) ...[
+                const Icon(Icons.push_pin_rounded, size: 12, color: Color(0xFF2563EB)),
+                const SizedBox(width: 4),
+              ],
+              // Tên dự án chỉ xuống dòng khi cần (tối đa 2 dòng); tên ngắn không nới chiều cao dòng.
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (group.hasPinned) ...[
-                          const Padding(
-                            padding: EdgeInsets.only(top: 3),
-                            child: Icon(Icons.push_pin_rounded, size: 12, color: Color(0xFF2563EB)),
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        // Chỉ "mã · tên dự án" (tối đa 3 dòng); xem trước tin của việc con chỉ thấy khi bung dự án.
-                        Expanded(
-                          child: Text(
-                            label,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-                              color: const Color(0xFF0F172A),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Text(
-                          _fmtTime(group.latest.lastMessageAt),
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
-                        ),
-                        if (group.hasUnread) ...[
-                          const SizedBox(width: 8),
-                          _badge(group.unread, muted: group.allUnreadMuted),
-                        ],
-                        const SizedBox(width: 4),
-                        AnimatedRotation(
-                          turns: row.expanded ? 0.5 : 0,
-                          duration: const Duration(milliseconds: 160),
-                          child: const Icon(Icons.expand_more_rounded, size: 20, color: Color(0xFF94A3B8)),
-                        ),
-                      ],
-                    ),
-                  ],
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
+                    color: const Color(0xFF0F172A),
+                  ),
                 ),
+              ),
+              const SizedBox(width: 6),
+              Text(_fmtTime(group.latest.lastMessageAt), style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+              if (group.hasUnread) ...[
+                const SizedBox(width: 8),
+                _badge(group.unread, muted: group.allUnreadMuted),
+              ],
+              const SizedBox(width: 2),
+              AnimatedRotation(
+                turns: row.expanded ? 0.5 : 0,
+                duration: const Duration(milliseconds: 160),
+                child: const Icon(Icons.expand_more_rounded, size: 18, color: Color(0xFF94A3B8)),
               ),
             ],
           ),
@@ -686,45 +664,56 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
     final unread = workChatUnreadOf(item);
     final preview = workChatMessagePreview(item, (id) => UserResolver.resolveName(id));
     return Padding(
-      padding: EdgeInsets.only(left: 18, top: 4, bottom: row.last ? 2 : 0),
+      padding: EdgeInsets.only(left: 14, top: 4, bottom: row.last ? 2 : 0),
       child: InkWell(
         key: Key('workChatChannel-${item.workItemId}'),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         onTap: () => _openChannel(item),
         onLongPress: () => _handleLongPress(item),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: unread > 0 ? const Color(0xFFFFF9F2) : const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: item.isPinned ? const Color(0xFF93C5FD) : const Color(0xFFE8EDF3)),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: item.isPinned ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0)),
           ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                item.isProject ? Icons.forum_outlined : Icons.work_outline_rounded,
-                size: 17,
-                color: item.isProject ? const Color(0xFF7C3AED) : const Color(0xFF2563EB),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: item.isProject ? const Color(0xFFF5F3FF) : const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  item.isProject ? Icons.forum_outlined : Icons.work_outline_rounded,
+                  size: 20,
+                  color: item.isProject ? const Color(0xFF7C3AED) : const Color(0xFF2563EB),
+                ),
               ),
-              const SizedBox(width: 9),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (item.isPinned) ...[
-                          const Icon(Icons.push_pin_rounded, size: 11, color: Color(0xFF2563EB)),
-                          const SizedBox(width: 3),
+                          const Icon(Icons.push_pin_rounded, size: 12, color: Color(0xFF2563EB)),
+                          const SizedBox(width: 4),
                         ],
                         Expanded(
                           child: Text(
                             workChatChannelTitle(item),
-                            maxLines: 3,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: unread > 0 ? FontWeight.w800 : FontWeight.w600,
+                              fontSize: 13.5,
+                              fontWeight: unread > 0 ? FontWeight.w700 : FontWeight.w600,
                               color: const Color(0xFF0F172A),
                             ),
                           ),
@@ -732,29 +721,33 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                         if (item.muted)
                           const Padding(
                             padding: EdgeInsets.only(left: 4),
-                            child: Icon(Icons.notifications_off_outlined, size: 12, color: Color(0xFF94A3B8)),
+                            child: Icon(Icons.notifications_off_outlined, size: 13, color: Color(0xFF94A3B8)),
                           ),
                         const SizedBox(width: 6),
-                        Text(_fmtTime(item.lastMessageAt), style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8))),
+                        Text(_fmtTime(item.lastMessageAt), style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
                       ],
                     ),
-                    if (preview.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        preview,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: unread > 0 ? FontWeight.w600 : FontWeight.w400,
-                          color: unread > 0 ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            preview,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: unread > 0 ? FontWeight.w600 : FontWeight.w400,
+                              color: unread > 0 ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                        if (unread > 0) ...[const SizedBox(width: 8), _badge(unread, muted: item.muted)],
+                      ],
+                    ),
                   ],
                 ),
               ),
-              if (unread > 0) ...[const SizedBox(width: 8), _badge(unread, muted: item.muted)],
             ],
           ),
         ),

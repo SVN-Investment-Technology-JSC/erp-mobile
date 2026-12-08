@@ -180,6 +180,17 @@ void main() {
       );
     });
 
+    testWidgets('kích thước giữ như dòng chat công việc cũ: tên ngắn không nới chiều cao, chữ 13.5', (tester) async {
+      await pump(tester, FakeApi(items));
+      final h = tester.getSize(find.byKey(const Key('workChatProject-P1'))).height;
+      expect(h, lessThanOrEqualTo(62)); // avatar 40 + padding dọc 10×2 + viền
+      final t = tester.widget<Text>(find.text('DA-P1 · Dự án P1'));
+      expect(t.style?.fontSize, 13.5);
+      await tester.tap(find.byKey(const Key('workChatProject-P1')));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const Key('workChatChannel-w1'))).height, lessThanOrEqualTo(72));
+    });
+
     testWidgets('chạm dòng dự án bung luôn việc con (không cần chạm mũi tên)', (tester) async {
       await pump(tester, FakeApi(items));
       await tester.tap(find.text('DA-P1 · Dự án P1'));
