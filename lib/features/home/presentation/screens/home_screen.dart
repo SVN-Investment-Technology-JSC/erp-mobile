@@ -50,6 +50,7 @@ import '../widgets/components/home_desktop_users_view.dart';
 import '../widgets/components/home_mobile_dashboard_view.dart';
 import '../widgets/components/home_desktop_dashboard_view.dart';
 import '../../../shared_docs/presentation/shared_documents_screen.dart';
+import '../../../shared_docs/presentation/shared_nas_screen.dart';
 import '../../../social/presentation/widgets/components/social_feed_view.dart';
 import '../../../calendar/presentation/screens/calendar_screen.dart';
 import '../../../organization/presentation/screens/org_chart_workspace_screen.dart';
@@ -369,6 +370,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 3)));
     } else if (key == 'shared' || key == 'tai-lieu-cong-ty' || key == 'company-documents') {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedDocumentsScreen()));
+    } else if (key == 'nas' || key == 'kho-nas' || key == 'nas-storage') {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedNasScreen()));
     } else if (key == 'documents' || key == 'tai-lieu') {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 4)));
     } else if (key == 'workspace-reports' || key == 'bao-cao-cong-viec') {
