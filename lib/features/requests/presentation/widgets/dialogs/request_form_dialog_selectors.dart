@@ -500,13 +500,10 @@ void _openProjectSearchSheet({
               }
             });
           }
-          final query = searchQuery.trim().toLowerCase();
-          final filtered = query.isEmpty
+          // Dạng %text%, không phân biệt dấu; nhiều từ thì đủ mọi từ (mã, tên, trạng thái).
+          final filtered = searchQuery.trim().isEmpty
               ? localProjects
-              : localProjects.where((p) =>
-                  p.name.toLowerCase().contains(query) ||
-                  p.code.toLowerCase().contains(query) ||
-                  hrmProjectStatusLabel(p.status).toLowerCase().contains(query)).toList();
+              : localProjects.where((p) => matchesSearch(searchQuery, [p.code, p.name, hrmProjectStatusLabel(p.status)])).toList();
 
           return Container(
             constraints: BoxConstraints(
