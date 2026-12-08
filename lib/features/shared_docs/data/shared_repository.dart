@@ -60,6 +60,16 @@ class SharedRepository {
     return SharedCapabilities.fromJson(_map(j['capabilities']));
   }
 
+  /// Kho NAS đã bật cho công ty (`GET /status` → `nasEnabled`), như web: tab Kho NAS chỉ hiện khi bật. Quyền vào từng thư mục
+  /// vẫn do máy chủ quyết định trong màn Kho NAS. Lỗi (kể cả không có quyền vào phân hệ) coi như chưa bật.
+  Future<bool> nasEnabled() async {
+    try {
+      return _map(await _send('GET', '/status'))['nasEnabled'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<SharedStorageUsage?> storage() async {
     try {
       return SharedStorageUsage.fromJson(_map(await _send('GET', '/storage')));
