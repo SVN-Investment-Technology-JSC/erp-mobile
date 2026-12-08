@@ -156,6 +156,17 @@ void main() {
       expect(find.descendant(of: find.byKey(const Key('workChatChannel-w2')), matching: find.text('1')), findsOneWidget);
     });
 
+    testWidgets('dùng chat-inbox/groups khi máy chủ có: tổng chưa đọc theo máy chủ, không gọi đường phẳng', (tester) async {
+      final api = ServerGroupsApi(items, serverUnread: {'P1': 7});
+      await pump(tester, api);
+      expect(find.byKey(const Key('workChatProject-P2')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('workChatProject-P1')), matching: find.text('7')), findsOneWidget);
+      expect(api.flatCalls, 0);
+      await tester.tap(find.byKey(const Key('workChatProject-P1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('workChatChannel-w1')), findsOneWidget);
+    });
+
     testWidgets('bấm việc con mở đúng kênh', (tester) async {
       WorkspaceChatInboxItem? opened;
       await pump(tester, FakeApi(items), onOpen: (i) => opened = i);
@@ -219,6 +230,17 @@ class FakeApi extends WorkspaceChatInboxApi {
     );
   }
 
+  /// Mặc định giả lập máy chủ cũ chưa có `chat-inbox/groups` (404) → màn hình quay về đường phẳng.
+  @override
+  Future<WorkspaceApiResult<WorkspaceChatInboxGroupPage>> loadInboxGroups({
+    int page = 1,
+    int limit = 20,
+    String? q,
+    String? filter,
+    String? projectId,
+  }) async =>
+      const WorkspaceApiResult.failure('404', statusCode: 404);
+
   @override
   Future<WorkspaceApiResult<WorkspaceChatInboxUnread>> loadUnread() async =>
       const WorkspaceApiResult.success(WorkspaceChatInboxUnread(total: 3));
@@ -226,4 +248,55 @@ class FakeApi extends WorkspaceChatInboxApi {
   @override
   Future<WorkspaceApiResult<List<WorkspaceChatInboxProject>>> loadInboxProjects() async =>
       const WorkspaceApiResult.success(<WorkspaceChatInboxProject>[]);
+}
+
+/// Máy chủ có `chat-inbox/groups`: trả nhóm đã gom, tổng chưa đọc do máy chủ tính.
+class ServerGroupsApi extends FakeApi {
+  ServerGroupsApi(super.all, {this.serverUnread = const {}});
+  final Map<String, int> serverUnread;
+  int flatCalls = 0;
+
+  @override
+  Future<WorkspaceApiResult<WorkspaceChatInboxPage>> loadInbox({
+    String? before,
+    int? page,
+    int limit = 25,
+    String? q,
+    String? filter,
+    String? projectId,
+  }) {
+    flatCalls++;
+    return super.loadInbox(before: before, page: page, limit: limit, q: q, filter: filter, projectId: projectId);
+  }
+
+  @override
+  Future<WorkspaceApiResult<WorkspaceChatInboxGroupPage>> loadInboxGroups({
+    int page = 1,
+    int limit = 20,
+    String? q,
+    String? filter,
+    String? projectId,
+  }) async {
+    final groups = groupWorkChatByProject(all);
+    final slice = groups.skip((page - 1) * limit).take(limit).toList();
+    return WorkspaceApiResult.success(
+      WorkspaceChatInboxGroupPage(
+        page: page,
+        hasMore: page * limit < groups.length,
+        groups: [
+          for (final g in slice)
+            WorkspaceChatInboxGroup(
+              projectId: g.projectId,
+              projectCode: g.projectCode,
+              projectName: g.projectName,
+              unread: serverUnread[g.projectId] ?? g.unread,
+              lastChannelId: g.latest.workItemId,
+              lastChannelKind: g.latest.kind,
+              general: g.channels.where((c) => c.isProject).firstOrNull,
+              items: g.channels.where((c) => !c.isProject).toList(),
+            ),
+        ],
+      ),
+    );
+  }
 }

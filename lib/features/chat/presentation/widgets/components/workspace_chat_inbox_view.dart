@@ -1,4 +1,5 @@
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
+import 'chat_search_clear_button.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../../core/realtime/realtime_service.dart';
@@ -37,6 +38,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
   late final WorkspaceChatInboxApi _api = widget.api ?? WorkspaceChatInboxApi();
   final WorkspaceService _workspaceService = WorkspaceService();
   final TextEditingController _searchCtrl = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
 
   List<WorkspaceChatInboxItem> _items = [];
   List<WorkspaceChatInboxProject> _projects = [];
@@ -56,6 +58,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
   /// Máy chủ trả tối đa 50 kênh mỗi trang. Danh sách gom theo dự án nên cần đủ kênh để tổng chưa đọc của dự án đúng:
   /// trang đầu hiện ngay, các trang sau nạp nối tiếp (tối đa `_maxPages` trang).
   static const int _pageSize = 50;
+  static const int _groupPageSize = 20;
   static const int _maxPages = 40;
 
   @override
@@ -77,6 +80,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
     _realtimeDebounce?.cancel();
     _searchDebounce?.cancel();
     _searchCtrl.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -106,39 +110,69 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
     final generation = ++_generation;
     if (!silent && mounted) setState(() => _loading = true);
     final unreadFuture = _api.loadUnread();
-    final collected = <WorkspaceChatInboxItem>[];
-    final seen = <String>{};
-    var pageNo = 1;
-    var hasMore = true;
+    var collected = <WorkspaceChatInboxItem>[];
     var failed = false;
-    while (hasMore && pageNo <= _maxPages) {
-      final res = await _api.loadInbox(
-        page: pageNo,
-        limit: _pageSize,
-        q: _query,
-        filter: _filter,
-        projectId: _selectedProjectId,
-      );
+
+    // Ưu tiên API gom theo dự án của máy chủ (phân trang theo dự án, tổng chưa đọc đúng luật web).
+    final serverGroups = <WorkChatProjectGroup>[];
+    final seenProjects = <String>{};
+    var groupPage = 1;
+    var groupsHasMore = true;
+    var groupsOk = false;
+    while (groupsHasMore && groupPage <= _maxPages) {
+      final res = await _api.loadInboxGroups(page: groupPage, limit: _groupPageSize, q: _query, filter: _filter, projectId: _selectedProjectId);
       if (!mounted || generation != _generation) return;
       final page = res.data;
-      if (page == null) {
-        failed = true;
-        break;
+      if (page == null) break; // máy chủ cũ (404) hoặc lỗi mạng: dùng đường cũ bên dưới nếu chưa có gì
+      groupsOk = true;
+      for (final g in page.groups) {
+        final converted = WorkChatProjectGroup.fromServer(g);
+        if (converted != null && seenProjects.add(converted.projectId)) serverGroups.add(converted);
       }
-      for (final item in page.items) {
-        if (seen.add('${item.kind}:${item.workItemId}')) collected.add(item);
+      groupsHasMore = page.hasMore;
+      groupPage++;
+      _applyGroups(serverGroups, loadingMore: groupsHasMore);
+    }
+
+    if (!groupsOk) {
+      // Dự phòng: máy chủ chưa có `chat-inbox/groups` → tải phẳng từng trang rồi gom ở máy.
+      collected = <WorkspaceChatInboxItem>[];
+      final seen = <String>{};
+      var pageNo = 1;
+      var hasMore = true;
+      while (hasMore && pageNo <= _maxPages) {
+        final res = await _api.loadInbox(
+          page: pageNo,
+          limit: _pageSize,
+          q: _query,
+          filter: _filter,
+          projectId: _selectedProjectId,
+        );
+        if (!mounted || generation != _generation) return;
+        final page = res.data;
+        if (page == null) {
+          failed = true;
+          break;
+        }
+        for (final item in page.items) {
+          if (seen.add('${item.kind}:${item.workItemId}')) collected.add(item);
+        }
+        hasMore = page.hasMore;
+        pageNo++;
+        // Trang đầu hiện ngay; các trang sau gộp dần vào danh sách.
+        _applyItems(collected, loadingMore: hasMore);
       }
-      hasMore = page.hasMore;
-      pageNo++;
-      // Trang đầu hiện ngay; các trang sau gộp dần vào danh sách.
-      _applyItems(collected, loadingMore: hasMore);
     }
     final unreadRes = await unreadFuture;
     if (!mounted || generation != _generation) return;
     final unread = unreadRes.data;
     if (unread != null) widget.onUnreadChanged?.call(unread.total);
     if (failed && collected.isEmpty) setState(() => _loading = false);
-    if (!failed || collected.isNotEmpty) _applyItems(collected, loadingMore: false);
+    if (groupsOk) {
+      _applyGroups(serverGroups, loadingMore: false);
+    } else if (!failed || collected.isNotEmpty) {
+      _applyItems(collected, loadingMore: false);
+    }
 
     // Tự động mở luồng chat công việc/dự án từ deep-link `#chat/work/<id>` nếu có.
     final deepId = widget.initialWorkChatId;
@@ -155,6 +189,15 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
         }
       });
     }
+  }
+
+  void _applyGroups(List<WorkChatProjectGroup> groups, {required bool loadingMore}) {
+    setState(() {
+      _groups = List.of(groups);
+      _items = [for (final g in groups) ...g.channels];
+      _loadingMore = loadingMore;
+      _loading = false;
+    });
   }
 
   void _applyItems(List<WorkspaceChatInboxItem> items, {required bool loadingMore}) {
@@ -400,18 +443,17 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                 Expanded(
                   child: TextField(
                     controller: _searchCtrl,
+                    focusNode: _searchFocus,
                     onChanged: _onSearchChanged,
                     decoration: InputDecoration(
                       hintText: 'Tìm trao đổi công việc, mã dự án...',
                       hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
                       prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF94A3B8)),
                       suffixIcon: _query.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear_rounded, size: 16),
-                              onPressed: () {
-                                _searchCtrl.clear();
-                                _onSearchChanged('');
-                              },
+                          ? ChatSearchClearButton(
+                              controller: _searchCtrl,
+                              focusNode: _searchFocus,
+                              onCleared: () => _onSearchChanged(''),
                             )
                           : null,
                       isDense: true,

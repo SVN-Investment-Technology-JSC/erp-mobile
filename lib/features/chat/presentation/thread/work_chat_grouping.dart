@@ -40,6 +40,25 @@ class WorkChatProjectGroup {
 
   bool get hasUnread => unread > 0;
 
+  /// Dựng từ nhóm do máy chủ trả (`chat-inbox/groups`): tổng chưa đọc lấy từ máy chủ (cùng luật chấm đỏ với web).
+  static WorkChatProjectGroup? fromServer(WorkspaceChatInboxGroup g) {
+    final channels = <WorkspaceChatInboxItem>[if (g.general != null) g.general!, ...g.items];
+    if (channels.isEmpty) return null;
+    final latest = channels.where((c) => c.workItemId == g.lastChannelId && (g.lastChannelKind.isEmpty || c.kind == g.lastChannelKind)).firstOrNull ??
+        channels.reduce((a, b) => b.lastMessageAt.compareTo(a.lastMessageAt) > 0 ? b : a);
+    return WorkChatProjectGroup(
+      projectId: g.projectId,
+      projectCode: g.projectCode,
+      projectName: g.projectName,
+      channels: channels,
+      latest: latest,
+      unread: g.unread,
+      unreadMentions: g.unreadMentions,
+      allUnreadMuted: g.muted,
+      hasPinned: g.pinnedAt != null && g.pinnedAt!.isNotEmpty,
+    );
+  }
+
   /// Số kênh công việc con (không tính "Trao đổi chung").
   int get workItemCount => channels.where((c) => !c.isProject).length;
 
