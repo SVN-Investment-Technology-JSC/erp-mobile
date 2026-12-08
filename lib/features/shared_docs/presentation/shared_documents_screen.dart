@@ -7,6 +7,7 @@ import '../domain/shared_models.dart';
 import 'shared_document_detail_screen.dart';
 import 'shared_folder_share_sheet.dart';
 import 'shared_forms.dart';
+import 'shared_nas_screen.dart';
 import 'shared_trash_screen.dart';
 import 'shared_widgets.dart';
 
@@ -29,6 +30,7 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
   List<SharedFolder> _folders = const [];
   List<SharedDocument> _docs = const [];
   SharedStorageUsage? _usage;
+  bool _hasNas = false;
   String? _folderId;
   String _query = '';
   String _kind = '';
@@ -70,11 +72,22 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
         _usage = results[2] as SharedStorageUsage?;
         if (_folderId != null && !_folders.any((f) => f.id == _folderId)) _folderId = null;
       });
+      _probeNas();
       await _loadDocs();
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _loadingFolders = false);
+    }
+  }
+
+  /// Chỉ hiện lối vào Kho NAS khi người dùng có gì để xem; lỗi thì coi như không có, không ảnh hưởng màn hình này.
+  Future<void> _probeNas() async {
+    try {
+      final o = await _repo.nasOverview();
+      if (mounted && o.usable != _hasNas) setState(() => _hasNas = o.usable);
+    } catch (_) {
+      if (mounted && _hasNas) setState(() => _hasNas = false);
     }
   }
 
@@ -235,6 +248,7 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
             Text('shared.subtitle'.tr(), style: const TextStyle(fontSize: 11, color: AppColors.slate400)),
           ]),
           actions: [
+            if (_hasNas) IconButton(icon: const Icon(Icons.dns_outlined), tooltip: 'Kho NAS', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedNasScreen()))),
             if (canOpenTrash) IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'shared.trash.title'.tr(), onPressed: _openTrash),
             IconButton(icon: const Icon(Icons.refresh), onPressed: _refresh),
           ],
