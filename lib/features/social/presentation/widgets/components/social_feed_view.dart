@@ -16,6 +16,7 @@ import 'social_nav_drawer.dart';
 import 'social_groups_view.dart';
 import 'social_profile_view.dart';
 import '../../screens/social_birthdays_screen.dart';
+import '../../screens/social_directory_screen.dart';
 import '../../screens/social_group_screen.dart';
 import '../../screens/social_pending_screen.dart';
 
@@ -331,6 +332,11 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
     // Sinh nhật là trang riêng như web `/birthday`.
     if (section == 'birthdays') {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SocialBirthdaysScreen()));
+      return;
+    }
+    // Danh bạ nhân viên cũng là trang riêng (web: trang danh bạ).
+    if (section == 'directory') {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SocialDirectoryScreen()));
       return;
     }
     setState(() {
