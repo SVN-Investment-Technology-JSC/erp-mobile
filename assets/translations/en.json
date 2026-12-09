@@ -12213,5 +12213,13 @@
   "call.guide.test_unsupported": "The server does not support test calls yet. Ask your admin to update it.",
   "call.guide.test_failed": "Could not schedule the test call. Try again in a few minutes.",
   "call.guide.test_wait": "You just ran a test. Please wait a moment and try again.",
-  "call.guide.dialog_title": "Make incoming calls ring when the app is closed"
+  "call.guide.dialog_title": "Make incoming calls ring when the app is closed",
+  "share_link.tooltip": "Share link (recipient must sign in and have access)",
+  "share_link.share": "Share link",
+  "share_link.copy": "Copy link",
+  "share_link.share_item": "Share {name} link",
+  "share_link.copy_item": "Copy {name} link",
+  "share_link.copied": "Link copied.",
+  "share_link.label_request": "request",
+  "share_link.label_procedure": "procedure case"
 }

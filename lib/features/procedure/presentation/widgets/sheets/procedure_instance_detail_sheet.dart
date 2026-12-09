@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/utils/erp_share_link.dart';
 import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -607,6 +608,10 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                               ),
                             ],
                             const SizedBox(width: 4),
+                            if (currentItem.id.isNotEmpty)
+                              ErpShareButton(
+                                targets: [ErpShareTarget(label: 'share_link.label_procedure'.tr(), url: ErpShareLink.procedureInstance(currentItem.id))],
+                              ),
                             IconButton(
                               icon: const Icon(Icons.close, size: 20, color: AppColors.slate500),
                               padding: EdgeInsets.zero,
