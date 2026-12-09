@@ -346,6 +346,11 @@ class InAppFileViewerScreen extends StatefulWidget {
       final parsed = <ParsedExcelSheet>[];
       for (final entry in decoded.tables.entries) {
         final allRows = entry.value.rows;
+        // Thư viện `excel` trả CHUỖI CÔNG THỨC (`+I19*D19`) cho ô có công thức, không có giá trị đã tính: gặp công thức thì đọc thẳng XML để
+        // lấy giá trị đã lưu trong tệp (`<v>`), người xem thấy số chứ không thấy công thức.
+        if (allRows.any((row) => row.any((cell) => cell?.value is xls.FormulaCellValue))) {
+          return _decodeXlsxXmlFallback(bytes);
+        }
         final limited = allRows.take(300).map((row) {
           return row.map((cell) => cell?.value?.toString() ?? '').toList();
         }).toList();
@@ -601,6 +606,11 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
         await _loadOfficePdf();
         return;
       }
+      // Word/Excel hiện đại (`.docx`, `.xlsx`): điện thoại không dựng được đúng bố cục (mất màu, ô gộp, công thức hiện thành chuỗi) nên ưu
+      // tiên bản PDF máy chủ chuyển bằng LibreOffice. Máy chủ chưa bật/bận/lỗi thì lặng lẽ quay về cách dựng trong app như cũ.
+      if ((_kind == InAppFileKind.excel || _kind == InAppFileKind.docx) && widget.officePdfLoader != null) {
+        if (await _loadOfficePdf(silent: true)) return;
+      }
       final opensOutside = _kind == InAppFileKind.other || _kind == InAppFileKind.officeLegacy;
       if (opensOutside && widget.initialBytes == null) {
         setState(() => _loading = false);
@@ -654,27 +664,36 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
   }
 
   /// Office đời cũ: xin bản PDF của máy chủ rồi hiện như PDF; lỗi thì hiện đúng lời nhắn của máy chủ kèm nút Tải về.
-  Future<void> _loadOfficePdf() async {
-    final res = await widget.officePdfLoader!();
-    if (!mounted) return;
+  /// `silent`: không hiện lỗi mà trả `false` để chỗ gọi quay về cách khác (dùng cho `.docx`/`.xlsx`). Trả `true` khi đã hiện bản PDF.
+  Future<bool> _loadOfficePdf({bool silent = false}) async {
+    ({String? url, String? error}) res;
+    try {
+      res = await widget.officePdfLoader!();
+    } catch (_) {
+      if (silent) return false;
+      rethrow;
+    }
+    if (!mounted) return !silent;
     final pdfUrl = res.url ?? '';
     if (pdfUrl.isEmpty) {
+      if (silent) return false;
       setState(() {
         _loading = false;
         _error = (res.error ?? '').trim().isNotEmpty
             ? res.error!.trim()
             : 'Không chuyển được tệp để xem trước, hãy tải về.';
       });
-      return;
+      return false;
     }
     final bytes = await InAppFileViewerScreen.fetchFileBytes(pdfUrl);
-    if (!mounted) return;
+    if (!mounted) return !silent;
     if (bytes == null || bytes.isEmpty) {
+      if (silent) return false;
       setState(() {
         _loading = false;
         _error = 'Không tải được bản xem trước, hãy tải về.';
       });
-      return;
+      return false;
     }
     final base = widget.fileName.contains('.')
         ? widget.fileName.substring(0, widget.fileName.lastIndexOf('.'))
@@ -685,6 +704,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
       _pdfName = '$base.pdf';
       _loading = false;
     });
+    return true;
   }
 
   Future<void> _handleDownload() async {
