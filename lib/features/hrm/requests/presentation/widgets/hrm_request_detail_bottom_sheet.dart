@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/utils/erp_share_link.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:power_quality_analysis/features/hrm/data/models/hrm_models.dart';
@@ -408,11 +409,21 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                         'hrm_requests.detail_title'.tr(),
                         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
-                        onPressed: () => Navigator.pop(context),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Chia sẻ link đơn: cho người làm đơn gửi người khác và cho người duyệt gửi người xử lý (như web).
+                          if (_request.id.isNotEmpty)
+                            ErpShareButton(
+                              targets: [ErpShareTarget(label: 'share_link.label_request'.tr(), url: ErpShareLink.hrmRequest(_request.id))],
+                            ),
+                          IconButton(
+                            icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                            onPressed: () => Navigator.pop(context),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                          ),
+                        ],
                       ),
                     ],
                   ),

@@ -12213,5 +12213,13 @@
   "call.guide.test_unsupported": "Máy chủ chưa hỗ trợ thử cuộc gọi. Hãy báo quản trị cập nhật.",
   "call.guide.test_failed": "Chưa hẹn được cuộc gọi thử. Thử lại sau ít phút.",
   "call.guide.test_wait": "Vừa thử xong, vui lòng đợi một lát rồi thử lại.",
-  "call.guide.dialog_title": "Để cuộc gọi đến đổ chuông khi tắt app"
+  "call.guide.dialog_title": "Để cuộc gọi đến đổ chuông khi tắt app",
+  "share_link.tooltip": "Chia sẻ link (người nhận cần đăng nhập và có quyền xem)",
+  "share_link.share": "Chia sẻ link",
+  "share_link.copy": "Sao chép link",
+  "share_link.share_item": "Chia sẻ link {name}",
+  "share_link.copy_item": "Sao chép link {name}",
+  "share_link.copied": "Đã sao chép link.",
+  "share_link.label_request": "đơn",
+  "share_link.label_procedure": "hồ sơ quy trình"
 }
