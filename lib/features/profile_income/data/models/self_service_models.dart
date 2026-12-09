@@ -1,5 +1,5 @@
-// Nhân viên tự xem: Quá trình công tác (`GET /hrm/v1/my-profile/career-events?include=pending,salary`),
-// Mức lương của tôi (`GET /hrm/v1/my-salary`) và các khoản của phiếu lương (`lines` trong `GET /hrm/v1/my-payslips`).
+// Nhân viên tự xem: Quá trình công tác (`GET /hrm/v1/my-profile/career-events?include=pending,salary`) và
+// Mức lương của tôi (`GET /hrm/v1/my-salary`). Phiếu lương (`lines`, phiếu điều chỉnh): `core/utils/payslip_view.dart`.
 //
 // Parse chịu lỗi: máy chủ cũ thiếu trường mới thì trường đó là null/false và giao diện giữ cách hiển thị cũ.
 
@@ -228,39 +228,6 @@ String? salaryTypeLabelKey(String? type) => switch (type?.toUpperCase()) {
       'NET' => 'profile.salary.type_net',
       _ => null,
     };
-
-/// Một khoản trên phiếu lương (`lines` của `my-payslips`, máy chủ sẽ thêm ở giai đoạn sau).
-class PayslipLine {
-  final String name;
-  final num amount;
-  final String? description;
-  final bool isDeduction;
-
-  const PayslipLine({required this.name, required this.amount, this.description, this.isDeduction = false});
-
-  static PayslipLine? tryParse(dynamic raw) {
-    final json = _map(raw);
-    if (json == null) return null;
-    final name = _str(json['name']) ?? _str(json['label']) ?? _str(json['itemName']) ?? _str(json['item_name']);
-    if (name == null) return null;
-    final kind = (_str(json['category']) ?? _str(json['kind']) ?? _str(json['type']) ?? _str(json['direction']) ?? '')
-        .toUpperCase();
-    final amount = _num(json['amount']) ?? _num(json['value']) ?? 0;
-    return PayslipLine(
-      name: name,
-      amount: amount,
-      description: _str(json['description']) ?? _str(json['explanation']) ?? _str(json['note']),
-      isDeduction: kind.contains('DEDUCT') || json['isDeduction'] == true || amount < 0,
-    );
-  }
-}
-
-/// Các khoản của phiếu lương; rỗng khi máy chủ chưa gửi `lines` (giữ cách hiển thị cũ theo `snapshotJson`).
-List<PayslipLine> parsePayslipLines(Map<String, dynamic> payslip) {
-  final raw = payslip['lines'];
-  if (raw is! List) return const [];
-  return [for (final e in raw) ?PayslipLine.tryParse(e)];
-}
 
 /// Tab của màn "Hồ sơ và thu nhập".
 enum ProfileIncomeTab { profile, salary, payslips }

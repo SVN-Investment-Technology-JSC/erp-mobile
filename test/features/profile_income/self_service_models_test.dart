@@ -1,5 +1,5 @@
-// Nhân viên tự xem Quá trình công tác, Mức lương, Phiếu lương: parse chịu lỗi (máy chủ cũ / mới), nhãn trạng thái,
-// ẩn tab "Mức lương" theo quyền.
+// Nhân viên tự xem Quá trình công tác, Mức lương: parse chịu lỗi (máy chủ cũ / mới), nhãn trạng thái,
+// ẩn tab "Mức lương" theo quyền. Phiếu lương: test/core/payslip_view_test.dart.
 import 'dart:convert';
 import 'dart:io';
 
@@ -194,34 +194,6 @@ void main() {
       expect(salaryTypeLabelKey('GROSS'), 'profile.salary.type_gross');
       expect(salaryTypeLabelKey('net'), 'profile.salary.type_net');
       expect(salaryTypeLabelKey(null), isNull);
-    });
-  });
-
-  group('Phiếu lương: lines', () {
-    test('không có lines (máy chủ hiện tại) thì rỗng để giữ hiển thị cũ', () {
-      expect(parsePayslipLines({'id': 'p1', 'snapshotJson': {}}), isEmpty);
-      expect(parsePayslipLines({'id': 'p1', 'lines': null}), isEmpty);
-    });
-
-    test('có lines: tên khoản, số tiền, diễn giải, khoản trừ', () {
-      final lines = parsePayslipLines({
-        'lines': [
-          {'name': 'Lương cơ bản', 'amount': 12000000, 'description': '26/26 ngày công'},
-          {'label': 'BHXH', 'amount': '1260000', 'category': 'DEDUCTION', 'explanation': '10,5% lương đóng'},
-          {'itemName': 'Phạt', 'amount': -200000},
-          {'amount': 5},
-          'rác',
-        ],
-      });
-      expect(lines, hasLength(3));
-      expect(lines[0].name, 'Lương cơ bản');
-      expect(lines[0].amount, 12000000);
-      expect(lines[0].description, '26/26 ngày công');
-      expect(lines[0].isDeduction, isFalse);
-      expect(lines[1].isDeduction, isTrue);
-      expect(lines[1].amount, 1260000);
-      expect(lines[1].description, '10,5% lương đóng');
-      expect(lines[2].isDeduction, isTrue);
     });
   });
 

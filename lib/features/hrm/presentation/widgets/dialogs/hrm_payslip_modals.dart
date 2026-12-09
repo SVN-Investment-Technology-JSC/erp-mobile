@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../../../core/services/pdf_export_service.dart';
 import '../../../../../core/i18n/app_i18n.dart';
-import '../../../../profile_income/data/models/self_service_models.dart';
+import '../../../../../core/utils/payslip_view.dart';
 
 /// Reusable Modals for Payslip Breakdown and Employee Profile Corrections
 class HrmPayslipModals {
@@ -24,11 +24,15 @@ class HrmPayslipModals {
     final itemsList = snapshot['items'] is List ? snapshot['items'] as List : [];
     // Máy chủ mới gửi `lines` (tên khoản, số tiền, diễn giải): có thì hiện thay cho bảng kê từ snapshot.
     final lines = parsePayslipLines(item);
+    // Phiếu điều chỉnh: tổng là số chênh lệch so với phiếu trước; số sau điều chỉnh ở `full_*`.
+    final isAdjustment = isAdjustmentPayslip(item);
+    final totals = PayslipTotals.of(item);
+    _markViewed(item);
 
-    final payslipNo = item['payslipNumber'] ?? item['payslip_number'] ?? 'PS-001';
-    final periodCode = periodInfo['code'] ?? item['periodCode'] ?? item['period_code'] ?? 'KY-LUONG';
-    final fromDate = periodInfo['from_date'] ?? item['from_date'] ?? '----';
-    final toDate = periodInfo['to_date'] ?? item['to_date'] ?? '----';
+    final payslipNo = item['payslipNo'] ?? item['payslipNumber'] ?? item['payslip_number'] ?? 'PS-001';
+    final periodCode = periodInfo['periodCode'] ?? periodInfo['code'] ?? item['periodCode'] ?? item['period_code'] ?? 'KY-LUONG';
+    final fromDate = periodInfo['fromDate'] ?? periodInfo['from_date'] ?? item['from_date'] ?? '----';
+    final toDate = periodInfo['toDate'] ?? periodInfo['to_date'] ?? item['to_date'] ?? '----';
     final netSalary = totalInfo['net_salary'] ?? item['netSalary'] ?? item['net_salary'] ?? 0;
     final grossSalary = totalInfo['gross_salary'] ?? item['baseSalary'] ?? item['base_salary'] ?? 0;
 
@@ -69,6 +73,21 @@ class HrmPayslipModals {
                       Text('hrm_modals.payslip.chi_tiet_phieu_luong_payslip_no'.tr(args: {'payslip_no': payslipNo}), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
                       const SizedBox(height: 2),
                       Text('hrm_modals.payslip.ky_period_code_from_date_to'.tr(args: {'period_code': periodCode, 'from_date': fromDate, 'to_date': toDate}), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                      if (isAdjustment) ...[
+                        const SizedBox(height: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFBEB),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: const Color(0xFFFCD34D)),
+                          ),
+                          child: Text(
+                            'hrm_modals.payslip.adjustment_badge'.tr(),
+                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                   IconButton(
@@ -100,10 +119,17 @@ class HrmPayslipModals {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('hrm_modals.payslip.thuc_linh_net'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontWeight: FontWeight.bold)),
+                              Text(
+                                isAdjustment ? 'hrm_modals.payslip.adjustment_net_delta'.tr() : 'hrm_modals.payslip.thuc_linh_net'.tr(),
+                                style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontWeight: FontWeight.bold),
+                              ),
                               const SizedBox(height: 4),
                               Text(
-                                'hrm_modals.payslip.net_salary_d'.tr(args: {'net_salary': _formatCurrency(netSalary)}),
+                                'hrm_modals.payslip.net_salary_d'.tr(args: {
+                                  'net_salary': isAdjustment
+                                      ? signedMoney(totals.net ?? 0, _formatCurrency)
+                                      : _formatCurrency(netSalary),
+                                }),
                                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF10B981)),
                               ),
                             ],
@@ -111,10 +137,23 @@ class HrmPayslipModals {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Text('hrm_modals.payslip.tong_thu_nhap_gross'.tr(), style: TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
+                              Text(
+                                isAdjustment
+                                    ? (totals.fullNet != null
+                                        ? 'hrm_modals.payslip.adjustment_full_net'.tr()
+                                        : 'hrm_modals.payslip.adjustment_gross_delta'.tr())
+                                    : 'hrm_modals.payslip.tong_thu_nhap_gross'.tr(),
+                                style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+                              ),
                               const SizedBox(height: 4),
                               Text(
-                                'hrm_modals.payslip.gross_salary_d'.tr(args: {'gross_salary': _formatCurrency(grossSalary)}),
+                                'hrm_modals.payslip.gross_salary_d'.tr(args: {
+                                  'gross_salary': !isAdjustment
+                                      ? _formatCurrency(grossSalary)
+                                      : totals.fullNet != null
+                                          ? _formatCurrency(totals.fullNet)
+                                          : signedMoney(totals.gross ?? 0, _formatCurrency),
+                                }),
                                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
                               ),
                             ],
@@ -122,6 +161,13 @@ class HrmPayslipModals {
                         ],
                       ),
                     ),
+                    if (isAdjustment) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'hrm_modals.payslip.adjustment_note'.tr(),
+                        style: const TextStyle(fontSize: 11, color: Color(0xFF92400E), height: 1.35),
+                      ),
+                    ],
                     const SizedBox(height: 16),
 
                     // Section: Bảng kê chi tiết
@@ -486,7 +532,7 @@ class HrmPayslipModals {
       child: Column(
         children: [
           for (final line in lines)
-            Container(
+            if (line.change != null) _buildAdjustmentLine(line) else Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: const BoxDecoration(
                 border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
@@ -511,10 +557,10 @@ class HrmPayslipModals {
                           line.name,
                           style: const TextStyle(fontSize: 12, color: Color(0xFF334155), fontWeight: FontWeight.w500),
                         ),
-                        if (line.description != null) ...[
+                        if (line.explanation != null) ...[
                           const SizedBox(height: 2),
                           Text(
-                            line.description!,
+                            line.explanation!,
                             style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), height: 1.3),
                           ),
                         ],
@@ -539,6 +585,57 @@ class HrmPayslipModals {
         ],
       ),
     );
+  }
+
+  /// Dòng của phiếu điều chỉnh: tăng/giảm so với phiếu trước, số chênh lệch có dấu.
+  static Widget _buildAdjustmentLine(PayslipLine line) {
+    final up = line.change == PayslipLineChange.increase;
+    final color = up ? const Color(0xFF059669) : const Color(0xFFDC2626);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(up ? Icons.trending_up_rounded : Icons.trending_down_rounded, size: 16, color: color),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(line.name, style: const TextStyle(fontSize: 12, color: Color(0xFF334155), fontWeight: FontWeight.w500)),
+                const SizedBox(height: 2),
+                Text(
+                  line.explanation ??
+                      (up ? 'hrm_modals.payslip.adjustment_increase'.tr() : 'hrm_modals.payslip.adjustment_decrease'.tr()),
+                  style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), height: 1.3),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            'hrm_modals.payslip.net_salary_d'.tr(args: {'net_salary': signedMoney(line.signedDelta, _formatCurrency)}),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: color),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Đánh dấu phiếu đã xem (`POST my-payslips/:id/viewed`); lỗi thì bỏ qua.
+  static void _markViewed(Map<String, dynamic> item) {
+    final id = item['id']?.toString().trim() ?? '';
+    final status = item['status']?.toString().toUpperCase();
+    if (id.isEmpty || status == 'VIEWED' || status == 'DOWNLOADED') return;
+    _service.markMyPayslipViewed(id).then((ok) {
+      if (ok) item['status'] = 'VIEWED';
+    }).catchError((_) {});
   }
 
   static String _formatCurrency(dynamic amount) {

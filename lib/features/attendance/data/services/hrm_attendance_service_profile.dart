@@ -77,6 +77,20 @@ extension HrmAttendanceServiceProfile on HrmAttendanceService {
     return [];
   }
 
+  /// Đánh dấu phiếu lương của mình đã xem (`POST /hrm/v1/my-payslips/:id/viewed`, PUBLISHED -> VIEWED). Lỗi trả false.
+  Future<bool> markMyPayslipViewed(String payslipId) async {
+    try {
+      final res = await _dio.post(
+        '/hrm/v1/my-payslips/${Uri.encodeComponent(payslipId)}/viewed',
+        options: Options(validateStatus: (status) => status != null && status < 500),
+      );
+      return res.statusCode != null && res.statusCode! >= 200 && res.statusCode! < 300;
+    } catch (e) {
+      debugPrint('[HrmAttendanceService] markMyPayslipViewed error: $e');
+      return false;
+    }
+  }
+
   /// Mức lương của tôi (`GET /hrm/v1/my-salary`, quyền `hrm.self.salary`). Trả mã HTTP và thân phản hồi; lỗi mạng thì
   /// `statusCode` null.
   Future<({int? statusCode, Map<String, dynamic>? body, String? message})> getMySalaryRaw() async {
