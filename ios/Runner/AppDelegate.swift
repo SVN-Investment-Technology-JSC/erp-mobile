@@ -3,9 +3,19 @@ import UIKit
 import UserNotifications
 import PushKit
 import CallKit
+import AVFoundation
+#if canImport(WebRTC)
+import WebRTC
+#endif
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+@objc class AppDelegate: FlutterAppDelegate {
+  /// Flutter engine chạy NGAY lúc khởi động, không chờ màn hình (scene). iOS đánh thức app ở nền bằng push VoIP khi app đã
+  /// tắt hẳn: lúc đó không có scene nào, nên engine "ngầm" của storyboard chưa có; engine này giúp Dart đăng nhập lại, nối
+  /// socket và vào phòng ngay khi người dùng bấm Nghe trên màn hình khoá (như Zalo). `SceneDelegate` gắn màn hình vào chính
+  /// engine này khi app hiện lên, nên chỉ có một bản Dart.
+  lazy var flutterEngine = FlutterEngine(name: "ep_main")
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -13,17 +23,19 @@ import CallKit
     // flutter_local_notifications + firebase_messaging: app làm delegate của trung tâm thông báo để nhận sự kiện
     // bấm thông báo và hiện thông báo khi app đang mở.
     UNUserNotificationCenter.current().delegate = self
-    application.registerForRemoteNotifications()
-    // Cuộc gọi đến khi app tắt hẳn: PushKit + CallKit phải sẵn sàng NGAY lúc khởi động (kể cả khi iOS mở app ở nền chỉ để
-    // giao push VoIP và chưa có Flutter engine), xem `EpVoipCall`.
+    flutterEngine.run()
+    // Đăng ký plugin với engine TRƯỚC `super` để plugin nhận các sự kiện vòng đời của app (khởi động, token APNs...).
+    GeneratedPluginRegistrant.register(with: flutterEngine)
+    registerNativeChannels(flutterEngine)
+    // Cuộc gọi đến khi app tắt hẳn: PushKit + CallKit sẵn sàng NGAY lúc khởi động, xem `EpVoipCall`.
     EpVoipCall.shared.start()
+    application.registerForRemoteNotifications()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
-  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
-    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+  private func registerNativeChannels(_ registry: FlutterPluginRegistry) {
     // Giữ màn hình sáng trong cuộc gọi/họp (kênh `ep_call/native`, hàm `setKeepScreenOn`).
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "EpCallNative") {
+    if let registrar = registry.registrar(forPlugin: "EpCallNative") {
       let channel = FlutterMethodChannel(name: "ep_call/native", binaryMessenger: registrar.messenger())
       channel.setMethodCallHandler { call, result in
         if call.method == "setKeepScreenOn" {
@@ -36,18 +48,18 @@ import CallKit
       }
     }
     // Cuộc gọi đến qua PushKit/CallKit (kênh `ep_call/voip`, phía Dart: `call_voip_ios.dart`).
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "EpCallVoip") {
+    if let registrar = registry.registrar(forPlugin: "EpCallVoip") {
       EpVoipCall.shared.attach(messenger: registrar.messenger())
     }
     // Ghi âm cuộc gọi (kênh `ep_call/recording`, xem `EpCallRecorder` bên dưới).
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "EpCallRecording") {
+    if let registrar = registry.registrar(forPlugin: "EpCallRecording") {
       let channel = FlutterMethodChannel(name: "ep_call/recording", binaryMessenger: registrar.messenger())
       channel.setMethodCallHandler { call, result in
         EpCallRecorder.shared.handle(call, result: result)
       }
     }
     // Cầu nối Apple Watch (chỉ hoạt động với tài khoản được phép trong Flutter).
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "EpWatchDevPunch") {
+    if let registrar = registry.registrar(forPlugin: "EpWatchDevPunch") {
       let channel = FlutterMethodChannel(name: "ep_watch/dev_punch", binaryMessenger: registrar.messenger())
       EpWatchPunchBridge.shared.activate(channel: channel)
     }
@@ -390,7 +402,8 @@ final class EpWatchPunchBridge: NSObject, WCSessionDelegate {
 
  Nghe / Từ chối / Kết thúc bấm trên CallKit được xếp vào hàng chờ (UserDefaults, sống qua lần khởi động) rồi báo Dart lấy về
  (`takePending`): Dart nhận cuộc gọi qua socket và vào phòng LiveKit như khi bấm thông báo. Dart báo lại `endCall` khi cuộc
- gọi kết thúc / bị huỷ / nhận ở máy khác để tắt màn hình CallKit. CHƯA BIÊN DỊCH THỬ TRÊN XCODE.
+ gọi kết thúc / bị huỷ / nhận ở máy khác để tắt màn hình CallKit. Engine Flutter chạy từ lúc khởi động (xem `AppDelegate`) nên
+ bấm Nghe khi máy khoá thì Dart vào phòng ngay, CallKit giữ âm thanh. CHƯA BIÊN DỊCH THỬ TRÊN XCODE.
 */
 final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
   static let shared = EpVoipCall()
@@ -449,6 +462,16 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
       case "endCall":
         DispatchQueue.main.async { self.endCall(callId: args?["callId"] as? String ?? "") }
         result(nil)
+      case "ringingInApp":
+        // Màn trong app đổ chuông: chỉ tắt CallKit khi app thật sự đang mở (engine chạy ở nền thì CallKit lo chuông).
+        DispatchQueue.main.async {
+          if UIApplication.shared.applicationState == .active {
+            self.endCall(callId: args?["callId"] as? String ?? "")
+          }
+        }
+        result(nil)
+      case "appActive":
+        result(UIApplication.shared.applicationState == .active)
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -557,6 +580,19 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
 
   func provider(_ provider: CXProvider, perform action: CXSetHeldCallAction) {
     action.fulfill()
+  }
+
+  // CallKit bật / tắt phiên âm thanh của cuộc gọi: báo WebRTC (LiveKit) để micro và loa chạy cả khi máy khoá.
+  func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
+    #if canImport(WebRTC)
+    RTCAudioSession.sharedInstance().audioSessionDidActivate(audioSession)
+    #endif
+  }
+
+  func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
+    #if canImport(WebRTC)
+    RTCAudioSession.sharedInstance().audioSessionDidDeactivate(audioSession)
+    #endif
   }
 
   // MARK: Nội bộ

@@ -93,6 +93,27 @@ class CallVoipIos {
     }
   }
 
+  /// Màn cuộc gọi đến trong app đang đổ chuông cho [callId]: tắt màn CallKit của cuộc đó, nhưng chỉ khi app thật sự đang mở
+  /// (engine chạy ngầm lúc app ở nền thì để CallKit đổ chuông).
+  static Future<void> ringingInApp(String callId) async {
+    if (!supported || callId.isEmpty) return;
+    try {
+      await _channel.invokeMethod<void>('ringingInApp', {'callId': callId});
+    } catch (e) {
+      debugPrint('[CallVoip] ringingInApp failed: $e');
+    }
+  }
+
+  /// App đang ở phía trước (theo iOS, không theo Flutter: engine có thể chạy khi chưa có màn hình). Ngoài iOS / lỗi: `true`.
+  static Future<bool> appActive() async {
+    if (!supported) return true;
+    try {
+      return await _channel.invokeMethod<bool>('appActive') ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
   /// Cuộc [callId] đã kết thúc / bị huỷ / được nhận hay từ chối ở nơi khác: tắt màn hình CallKit của cuộc đó (nếu có) và nhớ
   /// lại để gói VoIP đến muộn không đổ chuông nữa.
   static Future<void> endCall(String callId) async {

@@ -126,7 +126,10 @@ class CallService with WidgetsBindingObserver {
     if (!_observing) {
       _observing = true;
       WidgetsBinding.instance.addObserver(this);
-      _lifecycle = WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
+      // iOS: engine chạy từ lúc khởi động có thể chưa có màn hình (app được đánh thức ở nền bằng push VoIP) → chưa biết trạng
+      // thái thì coi là ở nền, để khỏi đổ chuông trong app chồng lên CallKit.
+      _lifecycle = WidgetsBinding.instance.lifecycleState ??
+          (CallVoipIos.supported ? AppLifecycleState.hidden : AppLifecycleState.resumed);
     }
     PushNotificationService.localResponseHandler = _onNotificationResponse;
     PushNotificationService.callPushForegroundHandler = _onForegroundPush;
@@ -608,7 +611,7 @@ class CallService with WidgetsBindingObserver {
       unawaited(_notifications.cancelIncoming());
       unawaited(_coordinator.finishRinging(callId));
       // Màn trong app đã đổ chuông: tắt màn hình CallKit của cùng cuộc (nếu push VoIP đã hiện nó) để khỏi kêu hai nơi.
-      unawaited(CallVoipIos.endCall(callId));
+      unawaited(CallVoipIos.ringingInApp(callId));
       unawaited(_ringer.start());
     } else if (CallVoipIos.ringsViaCallKit) {
       // iPhone đã đăng ký VoIP: máy chủ đổ chuông bằng CallKit, app ở nền không hiện thêm thông báo (tránh kêu hai lần).
@@ -697,7 +700,12 @@ class CallService with WidgetsBindingObserver {
     unawaited(_coordinator.finishRinging(intent.callId));
     switch (intent.action) {
       case CallNotificationAction.accept:
-        unawaited(c.beginAcceptRemote(intent.callId, withPreview: false, callerName: intent.caller));
+        unawaited(c.beginAcceptRemote(
+          intent.callId,
+          withPreview: false,
+          callerName: intent.caller,
+          allowCamera: !_acceptInBackground.remove(intent.callId),
+        ));
       case CallNotificationAction.open:
         unawaited(c.beginAcceptRemote(intent.callId, withPreview: true, callerName: intent.caller));
       case CallNotificationAction.decline:
@@ -797,6 +805,9 @@ class CallService with WidgetsBindingObserver {
   String? _callKitIncomingId;
   String? _callKitActiveId;
 
+  /// Cuộc nhận từ CallKit lúc app chưa mở (máy khoá / ở nền): vào phòng không camera.
+  final Set<String> _acceptInBackground = {};
+
   /// Lấy các thao tác bấm trên màn hình CallKit và xử lý như bấm thông báo cuộc gọi: Nghe → nhận và vào phòng ngay,
   /// Từ chối → từ chối (gửi bù khi socket chưa nối), Kết thúc → rời cuộc gọi đang diễn ra.
   Future<void> _drainVoip() async {
@@ -807,6 +818,7 @@ class CallService with WidgetsBindingObserver {
         if (c.call?.callId == action.callId || c.remoteCallId == action.callId) unawaited(c.hangup());
         continue;
       }
+      if (action.action == 'accept' && !await CallVoipIos.appActive()) _acceptInBackground.add(action.callId);
       CallLaunchInbox.put(CallLaunchIntent(
         callId: action.callId,
         action: action.action == 'accept' ? CallNotificationAction.accept : CallNotificationAction.decline,
