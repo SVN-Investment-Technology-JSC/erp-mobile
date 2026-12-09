@@ -36,6 +36,8 @@ class ProcedureWorkspaceApi {
       final canAssignOthers = myPerms != null ? myPerms.contains('project.update_all') : _assignerRoles.contains(myRole);
       final canManageMembers = myPerms != null ? myPerms.contains('project.manage_members') : _assignerRoles.contains(myRole);
       final status = (row['status'] ?? '').toString();
+      // Ô "Dự án liên quan" chỉ chào mời dự án ĐANG THỰC HIỆN (như web).
+      if (status != 'active') continue;
 
       result.add(ProcedureRelatedProject(
         id: (row['id'] ?? '').toString(),

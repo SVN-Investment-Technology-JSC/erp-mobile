@@ -18,7 +18,7 @@ ProjectItem project(String id, String status, {String? role = 'member', String? 
 
 void main() {
   group('Dự án gắn đơn (web loadLinkableProjects 2026-12-05)', () {
-    test('không lọc theo trạng thái, chỉ bỏ dự án lưu trữ và dự án không tham gia', () {
+    test('chỉ dự án đang thực hiện; bỏ hoàn thành, huỷ, tạm dừng, lập kế hoạch, lưu trữ và dự án không tham gia', () {
       final list = filterLinkableProjects([
         project('5', 'cancelled'),
         project('1', 'planning'),
@@ -30,7 +30,7 @@ void main() {
         project('8', 'active', role: 'viewer', perms: const ['project.view']),
         project('9', 'active', role: 'viewer', perms: const ['project.update_related']),
       ]);
-      expect(list.map((p) => p.id), ['1', '2', '3', '4', '5', '9']);
+      expect(list.map((p) => p.id), ['2', '9']);
     });
 
     test('không còn dự án nào hợp lệ thì trả rỗng (không rơi về mọi dự án)', () {
