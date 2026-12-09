@@ -1,4 +1,5 @@
 import '../widgets/chat_bubble_logic.dart';
+import '../../../notifications/domain/chat_push_logic.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/realtime/realtime_service.dart';
@@ -110,6 +111,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   void initState() {
     super.initState();
     ChatBubbleVisibility.enterChatScreen();
+    // Đang xem cuộc này: tin mới của nó không phát thông báo đẩy; thông báo đang chờ của cuộc được gỡ.
+    ChatActiveConversation.enter(widget.conversation.id);
     _backend =
         widget.backend ?? CoreChatThreadBackend(conversation: widget.conversation, chat: context.read<ChatProvider>());
     final cached = _backend.cachedPage();
@@ -985,6 +988,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   @override
   void dispose() {
     ChatBubbleVisibility.leaveChatScreen();
+    ChatActiveConversation.leave(widget.conversation.id);
     WidgetsBinding.instance.removeObserver(this);
     _persistDraftNow();
     _emitTyping(false);
