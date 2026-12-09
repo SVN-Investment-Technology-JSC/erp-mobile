@@ -23,6 +23,7 @@ import 'features/call/presentation/call_service.dart';
 import 'features/call/presentation/widgets/call_overlay_host.dart';
 import 'features/chat/presentation/widgets/chat_bubble_overlay.dart';
 import 'features/call/presentation/widgets/call_message_card.dart';
+import 'features/dev_tools/data/dev_watch_bridge.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKey;
 
@@ -53,6 +54,8 @@ Future<void> main() async {
   ChatThreadScreen.headerActionsHook = callHeaderActions;
   // Thẻ cuộc gọi trong khung chat và dòng xem trước ở danh sách hội thoại.
   installCallChatHooks();
+  // Cầu nối Apple Watch cục bộ (chỉ hoạt động ở bản Debug).
+  DevWatchBridge.instance.init();
 
   runApp(
     MultiProvider(
