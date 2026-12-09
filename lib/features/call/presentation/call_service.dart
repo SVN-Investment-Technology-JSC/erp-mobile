@@ -29,6 +29,7 @@ import 'widgets/call_push_guide.dart';
 import 'call_notifications.dart';
 import 'call_headset_watcher.dart';
 import 'call_ringer.dart';
+import 'call_voip_ios.dart';
 import 'screens/call_screen.dart';
 
 /// Điều phối cuộc gọi của cả app (một người chỉ ở một cuộc gọi): giữ [CallController] của người đang đăng nhập, nghe
@@ -125,11 +126,15 @@ class CallService with WidgetsBindingObserver {
     if (!_observing) {
       _observing = true;
       WidgetsBinding.instance.addObserver(this);
-      _lifecycle = WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
+      // iOS: engine chạy từ lúc khởi động có thể chưa có màn hình (app được đánh thức ở nền bằng push VoIP) → chưa biết trạng
+      // thái thì coi là ở nền, để khỏi đổ chuông trong app chồng lên CallKit.
+      _lifecycle = WidgetsBinding.instance.lifecycleState ??
+          (CallVoipIos.supported ? AppLifecycleState.hidden : AppLifecycleState.resumed);
     }
     PushNotificationService.localResponseHandler = _onNotificationResponse;
     PushNotificationService.callPushForegroundHandler = _onForegroundPush;
     PushNotificationService.callMissedForegroundHandler = _onMissedPush;
+    CallVoipIos.onPending = () => unawaited(_drainVoip());
     final c = CallController(
       me: userId,
       api: CallApiClient(),
@@ -161,6 +166,7 @@ class CallService with WidgetsBindingObserver {
       ..add(realtime.listen(kCallStateEvent, (data) {
         final state = CallState.tryParse(data);
         if (state != null) controller.value?.onState(state);
+        if (state != null) _endCallKitIfSettled(state);
         // Thẻ cuộc gọi do máy chủ ghi chậm một nhịp: làm mới danh sách hội thoại để dòng cuối hiện "Cuộc gọi nhỡ"/"Cuộc gọi video".
         if (state != null && state.isEnded) {
           Future<void>.delayed(const Duration(milliseconds: 1500), () => _chat?.loadConversations(silent: true));
@@ -186,6 +192,9 @@ class CallService with WidgetsBindingObserver {
     unawaited(_promptFullScreenOnce());
     CallLaunchInbox.listen(_onLaunchIntent);
     CallLaunchInbox.listenMeeting((code) => unawaited(openMeeting(code)));
+    // Nghe / Từ chối bấm trên màn hình CallKit lúc app còn tắt hoặc chưa đăng nhập xong.
+    await _drainVoip();
+    if (controller.value != c) return;
     final pendingMeeting = CallLaunchInbox.takeMeeting();
     if (pendingMeeting != null) {
       // Link họp bấm lúc app còn tắt / chưa đăng nhập: vào đúng cuộc họp sau khi đăng nhập.
@@ -290,6 +299,7 @@ class CallService with WidgetsBindingObserver {
   }
 
   void _stop() {
+    CallVoipIos.onPending = null;
     CallLaunchInbox.listen(null);
     CallLaunchInbox.listenMeeting(null);
     if (PushNotificationService.callPushForegroundHandler == _onForegroundPush) {
@@ -480,6 +490,7 @@ class CallService with WidgetsBindingObserver {
   void _onControllerChanged() {
     final c = controller.value;
     if (c == null) return;
+    _syncCallKit(c);
     _syncKeepAwake(c);
     _syncRinging(c);
     _syncRingback(c);
@@ -599,7 +610,12 @@ class CallService with WidgetsBindingObserver {
     if (_lifecycle == AppLifecycleState.resumed) {
       unawaited(_notifications.cancelIncoming());
       unawaited(_coordinator.finishRinging(callId));
+      // Màn trong app đã đổ chuông: tắt màn hình CallKit của cùng cuộc (nếu push VoIP đã hiện nó) để khỏi kêu hai nơi.
+      unawaited(CallVoipIos.ringingInApp(callId));
       unawaited(_ringer.start());
+    } else if (CallVoipIos.ringsViaCallKit) {
+      // iPhone đã đăng ký VoIP: máy chủ đổ chuông bằng CallKit, app ở nền không hiện thêm thông báo (tránh kêu hai lần).
+      unawaited(_ringer.stop());
     } else {
       unawaited(_ringer.stop());
       unawaited(_showNotificationOnce(c, incoming, left.isNegative ? Duration.zero : left));
@@ -684,7 +700,12 @@ class CallService with WidgetsBindingObserver {
     unawaited(_coordinator.finishRinging(intent.callId));
     switch (intent.action) {
       case CallNotificationAction.accept:
-        unawaited(c.beginAcceptRemote(intent.callId, withPreview: false, callerName: intent.caller));
+        unawaited(c.beginAcceptRemote(
+          intent.callId,
+          withPreview: false,
+          callerName: intent.caller,
+          allowCamera: !_acceptInBackground.remove(intent.callId),
+        ));
       case CallNotificationAction.open:
         unawaited(c.beginAcceptRemote(intent.callId, withPreview: true, callerName: intent.caller));
       case CallNotificationAction.decline:
@@ -753,6 +774,7 @@ class CallService with WidgetsBindingObserver {
         final cancel = CallPushCancel.tryParse(data);
         if (cancel == null) return;
         c.dismissIncoming(cancel.callId);
+        unawaited(CallVoipIos.endCall(cancel.callId));
         await _coordinator.finishRinging(cancel.callId, cancelled: true);
       case CallPushKind.other:
         return;
@@ -776,6 +798,65 @@ class CallService with WidgetsBindingObserver {
     if (intent == null) return false;
     CallLaunchInbox.put(intent);
     return true;
+  }
+
+  /* ------------------------------------------------------------ iOS CallKit (push VoIP) */
+
+  String? _callKitIncomingId;
+  String? _callKitActiveId;
+
+  /// Cuộc nhận từ CallKit lúc app chưa mở (máy khoá / ở nền): vào phòng không camera.
+  final Set<String> _acceptInBackground = {};
+
+  /// Lấy các thao tác bấm trên màn hình CallKit và xử lý như bấm thông báo cuộc gọi: Nghe → nhận và vào phòng ngay,
+  /// Từ chối → từ chối (gửi bù khi socket chưa nối), Kết thúc → rời cuộc gọi đang diễn ra.
+  Future<void> _drainVoip() async {
+    for (final action in await CallVoipIos.takePending()) {
+      final c = controller.value;
+      if (c == null) return;
+      if (action.action == 'end') {
+        if (c.call?.callId == action.callId || c.remoteCallId == action.callId) unawaited(c.hangup());
+        continue;
+      }
+      if (action.action == 'accept' && !await CallVoipIos.appActive()) _acceptInBackground.add(action.callId);
+      CallLaunchInbox.put(CallLaunchIntent(
+        callId: action.callId,
+        action: action.action == 'accept' ? CallNotificationAction.accept : CallNotificationAction.decline,
+        caller: action.caller,
+        expiresAtMs: action.expiresAtMs,
+      ));
+    }
+  }
+
+  /// Hộp cuộc gọi đến trong app được xử lý (nhận, từ chối, huỷ, nhận ở máy khác) hoặc cuộc gọi kết thúc: tắt màn CallKit
+  /// của cuộc đó. Native bỏ qua cuộc không có trên CallKit.
+  void _syncCallKit(CallController c) {
+    if (!CallVoipIos.supported) return;
+    final incomingId = c.incoming?.call.callId;
+    if (incomingId != _callKitIncomingId) {
+      final previous = _callKitIncomingId;
+      _callKitIncomingId = incomingId;
+      final nowActive = c.call?.callId ?? c.remoteCallId;
+      if (previous != null && previous != nowActive) unawaited(CallVoipIos.endCall(previous));
+    }
+    final activeId = (c.phase == CallPhase.idle || c.phase == CallPhase.ended) ? null : (c.call?.callId ?? c.remoteCallId);
+    if (activeId != _callKitActiveId) {
+      final previous = _callKitActiveId;
+      _callKitActiveId = activeId;
+      if (previous != null) unawaited(CallVoipIos.endCall(previous));
+    }
+  }
+
+  /// `call.state` từ máy chủ: cuộc đã kết thúc, hoặc mình đã nhận/từ chối ở máy khác mà máy này không ở trong cuộc → tắt
+  /// màn CallKit đang đổ chuông của cuộc đó.
+  void _endCallKitIfSettled(CallState state) {
+    if (!CallVoipIos.supported) return;
+    final c = controller.value;
+    final mine = c != null && (c.call?.callId == state.callId || c.remoteCallId == state.callId);
+    final status = c == null ? null : state.statusOf(c.me);
+    if (state.isEnded || (!mine && status != null && status != 'invited')) {
+      unawaited(CallVoipIos.endCall(state.callId));
+    }
   }
 
   @override

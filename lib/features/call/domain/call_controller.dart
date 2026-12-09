@@ -401,7 +401,9 @@ class CallController extends ChangeNotifier {
   /// đang được mời) và chờ socket nối tối đa [CallTimings.remoteConnectWait]; rồi vào xem trước ([withPreview]) hoặc nhận
   /// ngay theo lựa chọn mic/camera đã nhớ. Cuộc gọi đã hết hạn / đã nhận ở nơi khác thì báo bằng câu rõ ràng; chưa nối kịp
   /// mạng thì báo lỗi mạng, KHÔNG báo "đã kết thúc".
-  Future<void> beginAcceptRemote(String callId, {bool withPreview = true, String callerName = ''}) async {
+  /// [allowCamera] = `false`: nhận từ màn hình cuộc gọi của hệ thống khi app ở nền / máy khoá (iOS không cho mở camera lúc
+  /// đó), vào phòng chỉ với micro; bật camera sau trong cuộc gọi.
+  Future<void> beginAcceptRemote(String callId, {bool withPreview = true, String callerName = '', bool allowCamera = true}) async {
     if (callId.isEmpty || _disposed) return;
     final incoming = _incoming;
     if (incoming != null) {
@@ -431,7 +433,7 @@ class CallController extends ChangeNotifier {
       return;
     }
     final video = call.media == CallMedia.video;
-    final prefs = _prefs.copyWith(cameraOn: video && _prefs.cameraOn, speakerOn: _defaultSpeakerFor(call));
+    final prefs = _prefs.copyWith(cameraOn: video && _prefs.cameraOn && allowCamera, speakerOn: _defaultSpeakerFor(call));
     if (withPreview) {
       _openPreview(CallPreviewIntent.accept(call), prefs);
       return;

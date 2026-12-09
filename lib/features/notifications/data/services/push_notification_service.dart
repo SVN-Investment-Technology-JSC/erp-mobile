@@ -14,6 +14,7 @@ import '../../../../core/network/api_client_helper.dart';
 import '../../../call/data/call_push_background.dart';
 import '../../../call/domain/call_launch_inbox.dart';
 import '../../../call/domain/call_push_logic.dart';
+import '../../../call/presentation/call_voip_ios.dart';
 import '../../domain/chat_push_logic.dart';
 
 @pragma('vm:entry-point')
@@ -133,6 +134,10 @@ class PushNotificationService {
       } catch (e) {
         debugPrint('[PushNotificationService] Message listeners error: $e');
       }
+
+      // iOS: token PushKit để đổ chuông cuộc gọi bằng CallKit khi app tắt hẳn. Token đổi thì đăng ký lại thiết bị.
+      CallVoipIos.onTokenChanged = () => unawaited(registerDeviceToken());
+      await CallVoipIos.init();
 
       // Request user notification permissions
       await _requestPermissions();
@@ -323,6 +328,9 @@ class PushNotificationService {
           'token': targetToken.trim(),
           'platform': platform,
           'deviceId': deviceId,
+          // Máy chủ gửi cuộc gọi đến qua APNs VoIP cho máy có token này; bản Debug Xcode dùng máy chủ APNs sandbox.
+          if (CallVoipIos.token != null) 'voipToken': CallVoipIos.token,
+          if (CallVoipIos.token != null) 'apnsSandbox': kDebugMode,
         },
       );
 

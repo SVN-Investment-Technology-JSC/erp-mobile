@@ -13,6 +13,7 @@ import '../domain/call_models.dart';
 import '../domain/call_push_coordinator.dart';
 import '../domain/call_push_logic.dart';
 import '../presentation/call_notifications.dart';
+import '../presentation/call_voip_ios.dart';
 import 'call_api_client.dart';
 import 'call_push_store.dart';
 
@@ -24,6 +25,13 @@ import 'call_push_store.dart';
 Future<bool> handleCallPushInBackground(RemoteMessage message) async {
   final data = Map<String, dynamic>.from(message.data);
   if (classifyCallPush(data) == CallPushKind.other) return false;
+  if (!kIsWeb && Platform.isIOS) {
+    // iOS: chuông do CallKit (push VoIP) hiện; người gọi huỷ thì tắt màn CallKit. Kênh native có thể không có ở isolate nền:
+    // khi đó mốc hết giờ đổ chuông của native và sự kiện socket vẫn tắt nó.
+    final cancel = classifyCallPush(data) == CallPushKind.cancelled ? CallPushCancel.tryParse(data) : null;
+    if (cancel != null) await CallVoipIos.endCall(cancel.callId);
+    return true;
+  }
   if (kIsWeb || !Platform.isAndroid) return true;
   try {
     DartPluginRegistrant.ensureInitialized();

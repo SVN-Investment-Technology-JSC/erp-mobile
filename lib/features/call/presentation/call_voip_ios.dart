@@ -1,0 +1,127 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+/// Một thao tác người dùng bấm trên màn hình cuộc gọi của hệ thống (CallKit) khi app ở nền / đã tắt hẳn.
+class CallVoipAction {
+  const CallVoipAction({required this.callId, required this.action, this.caller = '', this.expiresAtMs = 0});
+
+  final String callId;
+
+  /// `accept` (Nghe), `decline` (Từ chối khi chưa nghe) hoặc `end` (Kết thúc sau khi đã nghe).
+  final String action;
+  final String caller;
+  final int expiresAtMs;
+
+  static CallVoipAction? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final callId = raw['callId']?.toString() ?? '';
+    final action = raw['action']?.toString() ?? '';
+    if (callId.isEmpty || !const {'accept', 'decline', 'end'}.contains(action)) return null;
+    final expires = raw['expiresAtMs'];
+    return CallVoipAction(
+      callId: callId,
+      action: action,
+      caller: raw['caller']?.toString() ?? '',
+      expiresAtMs: expires is num ? expires.toInt() : int.tryParse('$expires') ?? 0,
+    );
+  }
+}
+
+/// Cầu nối tới phần PushKit + CallKit của iOS (`EpVoipCall` trong `ios/Runner/AppDelegate.swift`, kênh `ep_call/voip`).
+///
+/// iPhone tắt hẳn app (vuốt khỏi đa nhiệm) chỉ đổ chuông được bằng push VoIP: app đăng ký `voipToken` lên máy chủ cùng token
+/// FCM; máy chủ gửi `call.incoming` qua APNs VoIP và iOS hiện màn hình cuộc gọi của hệ thống. Nghe / Từ chối / Kết thúc bấm ở
+/// đó được native xếp hàng rồi giao cho [CallService] qua [takePending]. Mọi lỗi kênh đều nuốt: máy không phải iOS hay bản
+/// app chưa có phần native thì coi như không có VoIP (máy chủ tự rơi về thông báo FCM thường).
+class CallVoipIos {
+  CallVoipIos._();
+
+  static const MethodChannel _channel = MethodChannel('ep_call/voip');
+
+  static bool get supported => !kIsWeb && Platform.isIOS;
+
+  static String? _token;
+  static bool _initialized = false;
+
+  /// Token PushKit (hex) mới nhất; `null` khi chưa có / không hỗ trợ.
+  static String? get token => _token;
+
+  /// Đã có token VoIP: máy chủ đổ chuông bằng CallKit, app ở nền không cần tự hiện thông báo cuộc gọi nữa.
+  static bool get ringsViaCallKit => supported && (_token?.isNotEmpty ?? false);
+
+  /// Gọi khi token VoIP đổi (để đăng ký lại thiết bị với máy chủ).
+  static void Function()? onTokenChanged;
+
+  /// Gọi khi có thao tác mới trên màn hình CallKit (người nghe gọi [takePending] để lấy).
+  static void Function()? onPending;
+
+  static Future<void> init() async {
+    if (!supported || _initialized) return;
+    _initialized = true;
+    _channel.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'onToken':
+          final args = call.arguments;
+          final value = args is Map ? args['token']?.toString() ?? '' : '';
+          _token = value.isEmpty ? null : value;
+          onTokenChanged?.call();
+        case 'onPending':
+          onPending?.call();
+      }
+      return null;
+    });
+    try {
+      final value = await _channel.invokeMethod<String>('getToken');
+      _token = (value == null || value.isEmpty) ? null : value;
+    } catch (e) {
+      debugPrint('[CallVoip] getToken failed: $e');
+    }
+  }
+
+  /// Lấy và xoá các thao tác đang chờ (cũ nhất trước).
+  static Future<List<CallVoipAction>> takePending() async {
+    if (!supported) return const [];
+    try {
+      final raw = await _channel.invokeMethod<List<Object?>>('takePending');
+      return [for (final item in raw ?? const <Object?>[]) ?CallVoipAction.tryParse(item)];
+    } catch (e) {
+      debugPrint('[CallVoip] takePending failed: $e');
+      return const [];
+    }
+  }
+
+  /// Màn cuộc gọi đến trong app đang đổ chuông cho [callId]: tắt màn CallKit của cuộc đó, nhưng chỉ khi app thật sự đang mở
+  /// (engine chạy ngầm lúc app ở nền thì để CallKit đổ chuông).
+  static Future<void> ringingInApp(String callId) async {
+    if (!supported || callId.isEmpty) return;
+    try {
+      await _channel.invokeMethod<void>('ringingInApp', {'callId': callId});
+    } catch (e) {
+      debugPrint('[CallVoip] ringingInApp failed: $e');
+    }
+  }
+
+  /// App đang ở phía trước (theo iOS, không theo Flutter: engine có thể chạy khi chưa có màn hình). Ngoài iOS / lỗi: `true`.
+  static Future<bool> appActive() async {
+    if (!supported) return true;
+    try {
+      return await _channel.invokeMethod<bool>('appActive') ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Cuộc [callId] đã kết thúc / bị huỷ / được nhận hay từ chối ở nơi khác: tắt màn hình CallKit của cuộc đó (nếu có) và nhớ
+  /// lại để gói VoIP đến muộn không đổ chuông nữa.
+  static Future<void> endCall(String callId) async {
+    if (!supported || callId.isEmpty) return;
+    try {
+      await _channel.invokeMethod<void>('endCall', {'callId': callId});
+    } catch (e) {
+      debugPrint('[CallVoip] endCall failed: $e');
+    }
+  }
+}

@@ -1,9 +1,21 @@
 import Flutter
 import UIKit
 import UserNotifications
+import PushKit
+import CallKit
+import AVFoundation
+#if canImport(WebRTC)
+import WebRTC
+#endif
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+@objc class AppDelegate: FlutterAppDelegate {
+  /// Flutter engine chạy NGAY lúc khởi động, không chờ màn hình (scene). iOS đánh thức app ở nền bằng push VoIP khi app đã
+  /// tắt hẳn: lúc đó không có scene nào, nên engine "ngầm" của storyboard chưa có; engine này giúp Dart đăng nhập lại, nối
+  /// socket và vào phòng ngay khi người dùng bấm Nghe trên màn hình khoá (như Zalo). `SceneDelegate` gắn màn hình vào chính
+  /// engine này khi app hiện lên, nên chỉ có một bản Dart.
+  lazy var flutterEngine = FlutterEngine(name: "ep_main")
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -11,14 +23,19 @@ import UserNotifications
     // flutter_local_notifications + firebase_messaging: app làm delegate của trung tâm thông báo để nhận sự kiện
     // bấm thông báo và hiện thông báo khi app đang mở.
     UNUserNotificationCenter.current().delegate = self
+    flutterEngine.run()
+    // Đăng ký plugin với engine TRƯỚC `super` để plugin nhận các sự kiện vòng đời của app (khởi động, token APNs...).
+    GeneratedPluginRegistrant.register(with: flutterEngine)
+    registerNativeChannels(flutterEngine)
+    // Cuộc gọi đến khi app tắt hẳn: PushKit + CallKit sẵn sàng NGAY lúc khởi động, xem `EpVoipCall`.
+    EpVoipCall.shared.start()
     application.registerForRemoteNotifications()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
-  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
-    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+  private func registerNativeChannels(_ registry: FlutterPluginRegistry) {
     // Giữ màn hình sáng trong cuộc gọi/họp (kênh `ep_call/native`, hàm `setKeepScreenOn`).
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "EpCallNative") {
+    if let registrar = registry.registrar(forPlugin: "EpCallNative") {
       let channel = FlutterMethodChannel(name: "ep_call/native", binaryMessenger: registrar.messenger())
       channel.setMethodCallHandler { call, result in
         if call.method == "setKeepScreenOn" {
@@ -30,15 +47,19 @@ import UserNotifications
         }
       }
     }
+    // Cuộc gọi đến qua PushKit/CallKit (kênh `ep_call/voip`, phía Dart: `call_voip_ios.dart`).
+    if let registrar = registry.registrar(forPlugin: "EpCallVoip") {
+      EpVoipCall.shared.attach(messenger: registrar.messenger())
+    }
     // Ghi âm cuộc gọi (kênh `ep_call/recording`, xem `EpCallRecorder` bên dưới).
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "EpCallRecording") {
+    if let registrar = registry.registrar(forPlugin: "EpCallRecording") {
       let channel = FlutterMethodChannel(name: "ep_call/recording", binaryMessenger: registrar.messenger())
       channel.setMethodCallHandler { call, result in
         EpCallRecorder.shared.handle(call, result: result)
       }
     }
     // Cầu nối Apple Watch (chỉ hoạt động với tài khoản được phép trong Flutter).
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "EpWatchDevPunch") {
+    if let registrar = registry.registrar(forPlugin: "EpWatchDevPunch") {
       let channel = FlutterMethodChannel(name: "ep_watch/dev_punch", binaryMessenger: registrar.messenger())
       EpWatchPunchBridge.shared.activate(channel: channel)
     }
@@ -366,5 +387,294 @@ final class EpWatchPunchBridge: NSObject, WCSessionDelegate {
         }
       }
     }
+  }
+}
+
+
+/*
+ Cuộc gọi đến khi iPhone đã tắt hẳn app (vuốt khỏi đa nhiệm): APNs VoIP (PushKit) đánh thức app, CallKit hiện màn hình cuộc
+ gọi của hệ thống (như Zalo). Máy chủ gửi `call.incoming` qua VoIP tới máy có `voipToken` (xem `apns-voip.ts`); huỷ chuông vẫn
+ đi FCM nền + sự kiện socket, cộng mốc hết giờ đổ chuông tự tắt ở đây.
+
+ Luật của Apple: mỗi push VoIP PHẢI gọi `reportNewIncomingCall` ngay, nếu không iOS giết app và ngừng giao VoIP. Vì vậy phần
+ này nằm ở native, không chờ Flutter: cuộc gọi hết hạn / đã kết thúc / app đang mở (đã có màn hình trong app) vẫn được báo rồi
+ kết thúc ngay.
+
+ Nghe / Từ chối / Kết thúc bấm trên CallKit được xếp vào hàng chờ (UserDefaults, sống qua lần khởi động) rồi báo Dart lấy về
+ (`takePending`): Dart nhận cuộc gọi qua socket và vào phòng LiveKit như khi bấm thông báo. Dart báo lại `endCall` khi cuộc
+ gọi kết thúc / bị huỷ / nhận ở máy khác để tắt màn hình CallKit. Engine Flutter chạy từ lúc khởi động (xem `AppDelegate`) nên
+ bấm Nghe khi máy khoá thì Dart vào phòng ngay, CallKit giữ âm thanh. CHƯA BIÊN DỊCH THỬ TRÊN XCODE.
+*/
+final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
+  static let shared = EpVoipCall()
+
+  private struct Ringing {
+    let callId: String
+    let caller: String
+    let expiresAtMs: Int64
+    var answered: Bool
+  }
+
+  private static let pendingKey = "ep_voip_pending_actions"
+  private static let tokenKey = "ep_voip_token"
+  private static let endedKey = "ep_voip_ended_calls"
+  /// Chuông mặc định khi gói thiếu `expiresAt` / `ringTimeoutMs`.
+  private static let defaultRingMs: Int64 = 45_000
+
+  private var registry: PKPushRegistry?
+  private lazy var provider: CXProvider = {
+    let config = CXProviderConfiguration()
+    config.supportsVideo = true
+    config.maximumCallGroups = 1
+    config.maximumCallsPerCallGroup = 1
+    config.supportedHandleTypes = [.generic]
+    config.includesCallsInRecents = false
+    let provider = CXProvider(configuration: config)
+    provider.setDelegate(self, queue: nil)
+    return provider
+  }()
+  private var channel: FlutterMethodChannel?
+  private var calls: [UUID: Ringing] = [:]
+  private var uuidByCallId: [String: UUID] = [:]
+  private var timers: [UUID: DispatchWorkItem] = [:]
+
+  func start() {
+    guard registry == nil else { return }
+    _ = provider
+    let registry = PKPushRegistry(queue: .main)
+    registry.delegate = self
+    registry.desiredPushTypes = [.voIP]
+    self.registry = registry
+  }
+
+  func attach(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "ep_call/voip", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self = self else { return result(nil) }
+      let args = call.arguments as? [String: Any]
+      switch call.method {
+      case "getToken":
+        result(UserDefaults.standard.string(forKey: Self.tokenKey))
+      case "takePending":
+        let pending = UserDefaults.standard.array(forKey: Self.pendingKey) ?? []
+        UserDefaults.standard.removeObject(forKey: Self.pendingKey)
+        result(pending)
+      case "endCall":
+        DispatchQueue.main.async { self.endCall(callId: args?["callId"] as? String ?? "") }
+        result(nil)
+      case "ringingInApp":
+        // Màn trong app đổ chuông: chỉ tắt CallKit khi app thật sự đang mở (engine chạy ở nền thì CallKit lo chuông).
+        DispatchQueue.main.async {
+          if UIApplication.shared.applicationState == .active {
+            self.endCall(callId: args?["callId"] as? String ?? "")
+          }
+        }
+        result(nil)
+      case "appActive":
+        result(UIApplication.shared.applicationState == .active)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    self.channel = channel
+  }
+
+  // MARK: PushKit
+
+  func pushRegistry(_ registry: PKPushRegistry, didUpdate credentials: PKPushCredentials, for type: PKPushType) {
+    guard type == .voIP else { return }
+    let token = credentials.token.map { String(format: "%02x", $0) }.joined()
+    UserDefaults.standard.set(token, forKey: Self.tokenKey)
+    channel?.invokeMethod("onToken", arguments: ["token": token])
+  }
+
+  func pushRegistry(_ registry: PKPushRegistry, didInvalidatePushTokenFor type: PKPushType) {
+    guard type == .voIP else { return }
+    UserDefaults.standard.removeObject(forKey: Self.tokenKey)
+    channel?.invokeMethod("onToken", arguments: ["token": ""])
+  }
+
+  func pushRegistry(
+    _ registry: PKPushRegistry,
+    didReceiveIncomingPushWith payload: PKPushPayload,
+    for type: PKPushType,
+    completion: @escaping () -> Void
+  ) {
+    guard type == .voIP else { return completion() }
+    let data = payload.dictionaryPayload
+    let callId = (data["callId"] as? String) ?? ""
+    let fromName = (data["fromName"] as? String) ?? ""
+    let groupName = (data["groupName"] as? String) ?? ""
+    let isVideo = ((data["media"] as? String) ?? "audio") == "video"
+    let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+    let ringMs = Int64(truncating: (data["ringTimeoutMs"] as? NSNumber) ?? 0)
+    let expiresAtMs = Self.parseIsoMs(data["expiresAt"] as? String)
+      ?? nowMs + (ringMs > 0 ? ringMs : Self.defaultRingMs)
+
+    let uuid = uuidFor(callId)
+    let update = CXCallUpdate()
+    update.remoteHandle = CXHandle(type: .generic, value: callId.isEmpty ? uuid.uuidString : callId)
+    let caller = fromName.isEmpty ? "Có người" : fromName
+    update.localizedCallerName = groupName.isEmpty ? caller : "\(caller) · \(groupName)"
+    update.hasVideo = isVideo
+    update.supportsHolding = false
+    update.supportsGrouping = false
+    update.supportsUngrouping = false
+    update.supportsDTMF = false
+
+    // Không cần đổ chuông nữa: gói hỏng, hết giờ, cuộc đã kết thúc trước đó, hay app đang mở (màn trong app đã đổ chuông).
+    let stale = callId.isEmpty
+      || expiresAtMs <= nowMs
+      || wasEnded(callId)
+      || calls.values.contains(where: { $0.callId == callId })
+      || UIApplication.shared.applicationState == .active
+
+    provider.reportNewIncomingCall(with: uuid, update: update) { [weak self] error in
+      defer { completion() }
+      guard let self = self else { return }
+      if error != nil {
+        self.forget(uuid)
+        return
+      }
+      if stale {
+        self.provider.reportCall(with: uuid, endedAt: nil, reason: .remoteEnded)
+        self.forget(uuid)
+        return
+      }
+      self.calls[uuid] = Ringing(callId: callId, caller: caller, expiresAtMs: expiresAtMs, answered: false)
+      self.scheduleTimeout(uuid, afterMs: expiresAtMs - nowMs)
+    }
+  }
+
+  // MARK: CallKit
+
+  func providerDidReset(_ provider: CXProvider) {
+    timers.values.forEach { $0.cancel() }
+    timers.removeAll()
+    calls.removeAll()
+    uuidByCallId.removeAll()
+  }
+
+  func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
+    guard var call = calls[action.callUUID] else { return action.fail() }
+    call.answered = true
+    calls[action.callUUID] = call
+    cancelTimeout(action.callUUID)
+    action.fulfill()
+    deliver(action: "accept", call: call)
+  }
+
+  func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
+    let call = calls[action.callUUID]
+    cancelTimeout(action.callUUID)
+    forget(action.callUUID)
+    action.fulfill()
+    guard let call = call else { return }
+    rememberEnded(call.callId)
+    deliver(action: call.answered ? "end" : "decline", call: call)
+  }
+
+  func provider(_ provider: CXProvider, perform action: CXSetMutedCallAction) {
+    action.fulfill()
+  }
+
+  func provider(_ provider: CXProvider, perform action: CXSetHeldCallAction) {
+    action.fulfill()
+  }
+
+  // CallKit bật / tắt phiên âm thanh của cuộc gọi: báo WebRTC (LiveKit) để micro và loa chạy cả khi máy khoá.
+  func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
+    #if canImport(WebRTC)
+    RTCAudioSession.sharedInstance().audioSessionDidActivate(audioSession)
+    #endif
+  }
+
+  func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
+    #if canImport(WebRTC)
+    RTCAudioSession.sharedInstance().audioSessionDidDeactivate(audioSession)
+    #endif
+  }
+
+  // MARK: Nội bộ
+
+  /// Dart báo cuộc gọi đã kết thúc / bị huỷ / được xử lý ở nơi khác: tắt màn CallKit (không phát lại hành động về Dart).
+  private func endCall(callId: String) {
+    guard !callId.isEmpty else { return }
+    rememberEnded(callId)
+    guard let uuid = uuidByCallId[callId] else { return }
+    let answered = calls[uuid]?.answered ?? false
+    cancelTimeout(uuid)
+    forget(uuid)
+    provider.reportCall(with: uuid, endedAt: Date(), reason: answered ? .remoteEnded : .answeredElsewhere)
+  }
+
+  private func scheduleTimeout(_ uuid: UUID, afterMs: Int64) {
+    cancelTimeout(uuid)
+    let work = DispatchWorkItem { [weak self] in
+      guard let self = self, let call = self.calls[uuid], !call.answered else { return }
+      self.rememberEnded(call.callId)
+      self.forget(uuid)
+      self.provider.reportCall(with: uuid, endedAt: Date(), reason: .unanswered)
+    }
+    timers[uuid] = work
+    DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(Int(max(afterMs, 1_000))), execute: work)
+  }
+
+  private func cancelTimeout(_ uuid: UUID) {
+    timers.removeValue(forKey: uuid)?.cancel()
+  }
+
+  private func uuidFor(_ callId: String) -> UUID {
+    if let existing = uuidByCallId[callId] { return existing }
+    let uuid = UUID(uuidString: callId) ?? UUID()
+    if !callId.isEmpty { uuidByCallId[callId] = uuid }
+    return uuid
+  }
+
+  private func forget(_ uuid: UUID) {
+    if let call = calls.removeValue(forKey: uuid) {
+      uuidByCallId.removeValue(forKey: call.callId)
+    } else if let key = uuidByCallId.first(where: { $0.value == uuid })?.key {
+      uuidByCallId.removeValue(forKey: key)
+    }
+  }
+
+  /// Xếp hành động vào hàng chờ bền rồi báo Dart (nếu engine đang chạy) lấy về. Engine chưa chạy thì Dart lấy lúc khởi động.
+  private func deliver(action: String, call: Ringing) {
+    var pending = UserDefaults.standard.array(forKey: Self.pendingKey) as? [[String: Any]] ?? []
+    pending.append([
+      "callId": call.callId,
+      "action": action,
+      "caller": call.caller,
+      "expiresAtMs": NSNumber(value: call.expiresAtMs),
+      "atMs": NSNumber(value: Int64(Date().timeIntervalSince1970 * 1000)),
+    ])
+    UserDefaults.standard.set(Array(pending.suffix(10)), forKey: Self.pendingKey)
+    channel?.invokeMethod("onPending", arguments: nil)
+  }
+
+  /// Nhớ các cuộc đã kết thúc trong 10 phút: gói VoIP đến muộn của cuộc đó không đổ chuông lại.
+  private func rememberEnded(_ callId: String) {
+    guard !callId.isEmpty else { return }
+    let nowMs = Date().timeIntervalSince1970 * 1000
+    var ended = (UserDefaults.standard.dictionary(forKey: Self.endedKey) as? [String: Double]) ?? [:]
+    ended = ended.filter { nowMs - $0.value < 600_000 }
+    ended[callId] = nowMs
+    UserDefaults.standard.set(ended, forKey: Self.endedKey)
+  }
+
+  private func wasEnded(_ callId: String) -> Bool {
+    guard let ended = UserDefaults.standard.dictionary(forKey: Self.endedKey) as? [String: Double],
+          let at = ended[callId] else { return false }
+    return Date().timeIntervalSince1970 * 1000 - at < 600_000
+  }
+
+  private static func parseIsoMs(_ value: String?) -> Int64? {
+    guard let value = value, !value.isEmpty else { return nil }
+    let withFraction = ISO8601DateFormatter()
+    withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    let plain = ISO8601DateFormatter()
+    guard let date = withFraction.date(from: value) ?? plain.date(from: value) else { return nil }
+    return Int64(date.timeIntervalSince1970 * 1000)
   }
 }
