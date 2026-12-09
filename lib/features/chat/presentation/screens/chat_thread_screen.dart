@@ -18,6 +18,8 @@ import '../widgets/components/chat_attachment_widgets.dart';
 import '../widgets/components/chat_composer_extras.dart';
 import '../widgets/components/chat_contact_card_widgets.dart';
 import '../widgets/sheets/contact_picker_sheet.dart';
+import '../thread/chat_composer_menu_logic.dart';
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import '../thread/chat_contact_card.dart';
 import '../widgets/components/chat_emoji_picker.dart';
 import '../widgets/components/chat_pinned_messages_bar.dart';
@@ -1542,6 +1544,12 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     onCopy: () => _copyMessage(msg.body),
                     onTogglePin: () => _togglePinMessage(msg),
                     onForward: () => _backend.forward(context, msg),
+                    onShareOut: (attachment) => downloadAndShareChatAttachment(
+                      context,
+                      attachment,
+                      urlLoader: _backend.attachmentUrl,
+                      downloadUrlLoader: _backend.attachmentDownloadUrl,
+                    ),
                     onRemind: () => _backend.openReminders(context, message: msg),
                     onEdit: () => _startEdit(msg),
                     onRecall: () => _handleRecall(msg),
@@ -1642,6 +1650,26 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     );
   }
 
+  /// Menu ba chấm của ô soạn tin: ảnh, tệp, danh thiếp (mục theo [composerMenuActions]).
+  Future<void> _openComposerMenu() async {
+    final actions = composerMenuActions(hasImageButton: _backend.hasImageButton, editing: _editingMessage != null);
+    if (actions.isEmpty) return;
+    final picked = await showAppModalBottomSheet<ChatComposerAction>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => ChatComposerMenuSheet(actions: actions),
+    );
+    if (!mounted || picked == null) return;
+    switch (picked) {
+      case ChatComposerAction.image:
+        await _pickAndUploadAttachments(imagesOnly: true);
+      case ChatComposerAction.file:
+        await _pickAndUploadAttachments();
+      case ChatComposerAction.contact:
+        if (!_isUploadingAttachments && !_isSendingMessage) await _sendContactCard();
+    }
+  }
+
   Widget _buildComposer() {
     final hasReply = _replyTo != null;
     final hasEdit = _editingMessage != null;
@@ -1700,29 +1728,16 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             ),
             child: Row(
               children: [
-                if (!hasEdit) ...[
-                  if (_backend.hasImageButton)
-                    IconButton(
-                      icon: const Icon(Icons.image_outlined, color: Color(0xFF475569), size: 22),
-                      tooltip: 'Gửi hình ảnh',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: _isUploadingAttachments ? null : () => _pickAndUploadAttachments(imagesOnly: true),
-                    ),
+                // Ảnh / tệp / danh thiếp gom vào MỘT nút ba chấm (như Zalo): bấm mới hiện các chức năng, ô soạn tin gọn.
+                if (!hasEdit)
                   IconButton(
                     icon: _isUploadingAttachments
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.attach_file_rounded, color: Color(0xFF475569), size: 22),
-                    tooltip: 'Đính kèm tệp',
+                        : const Icon(Icons.more_horiz_rounded, color: Color(0xFF475569), size: 24),
+                    tooltip: 'Thêm',
                     visualDensity: VisualDensity.compact,
-                    onPressed: _isUploadingAttachments ? null : () => _pickAndUploadAttachments(),
+                    onPressed: _isUploadingAttachments ? null : _openComposerMenu,
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.contact_phone_outlined, color: Color(0xFF475569), size: 22),
-                    tooltip: 'Gửi danh thiếp',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: (_isUploadingAttachments || _isSendingMessage) ? null : _sendContactCard,
-                  ),
-                ],
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -1730,8 +1745,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     child: TextField(
                       controller: _textController,
                       focusNode: _focusNode,
-                      minLines: 2,
-                      maxLines: 9,
+                      minLines: 1,
+                      maxLines: 6,
                       textInputAction: TextInputAction.newline,
                       onSubmitted: (_) => _sendMessage(),
                       onTap: () {

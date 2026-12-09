@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../call/domain/meeting_logic.dart';
 import '../../../call/presentation/call_service.dart';
 import '../../data/models/chat_models.dart';
+import 'chat_composer_menu_logic.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 
@@ -468,6 +469,7 @@ void showChatMessageActionSheet(
   required VoidCallback onCopy,
   required VoidCallback onTogglePin,
   required VoidCallback onForward,
+  required void Function(ChatAttachment attachment) onShareOut,
   required VoidCallback onRemind,
   required VoidCallback onEdit,
   required VoidCallback onRecall,
@@ -630,6 +632,17 @@ void showChatMessageActionSheet(
                       onForward();
                     },
                   ),
+                  if (showShareAction(msg)) ...[
+                    const Divider(height: 1, indent: 48),
+                    _ActionMenuItem(
+                      icon: Icons.ios_share_rounded,
+                      title: 'Chia sẻ tệp',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _showShareChoices(context, msg: msg, onForward: onForward, onShareOut: onShareOut);
+                      },
+                    ),
+                  ],
                   if (hasMessageReminder) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
@@ -671,6 +684,58 @@ void showChatMessageActionSheet(
         ),
       );
     },
+  );
+}
+
+/// Hai đường chia sẻ một tin có tệp: chuyển tiếp cho người / nhóm khác trong ứng dụng, hoặc đưa tệp ra ứng dụng khác qua bảng chia sẻ của điện thoại.
+void _showShareChoices(
+  BuildContext context, {
+  required ChatMessage msg,
+  required VoidCallback onForward,
+  required void Function(ChatAttachment attachment) onShareOut,
+}) {
+  final routes = chatShareRoutes(msg);
+  showAppModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) => Container(
+      margin: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(ctx).padding.bottom + 16),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 14, 16, 6),
+              child: Align(alignment: Alignment.centerLeft, child: Text('Chia sẻ', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+            ),
+            if (routes.contains(ChatShareRoute.forwardInApp))
+              _ActionMenuItem(
+                icon: Icons.forward_rounded,
+                title: 'Chuyển tiếp cho người / nhóm khác',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onForward();
+                },
+              ),
+            if (routes.contains(ChatShareRoute.shareOut))
+              for (final attachment in msg.attachments)
+                _ActionMenuItem(
+                  icon: Icons.apps_rounded,
+                  title: msg.attachments.length == 1
+                      ? 'Chia sẻ ra ứng dụng khác'
+                      : 'Ra ứng dụng khác: ${shareFileLabel(attachment.fileName)}',
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    onShareOut(attachment);
+                  },
+                ),
+          ],
+        ),
+      ),
+    ),
   );
 }
 
