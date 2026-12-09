@@ -341,8 +341,8 @@ void main() {
     });
   });
 
-  group('Chọn dự án khi tạo hồ sơ (không xét trạng thái)', () {
-    test('giữ dự án mọi trạng thái kể cả tạm dừng / hoàn thành, chỉ cần có quyền ghi', () {
+  group('Chọn dự án khi tạo hồ sơ (chỉ dự án đang thực hiện)', () {
+    test('chỉ giữ dự án đang thực hiện và có quyền ghi; tạm dừng / hoàn thành / huỷ / lập kế hoạch không hiện', () {
       final projects = ProcedureWorkspaceApi.relatedProjectsFromRows([
         {'id': '1', 'code': 'B', 'name': 'Tạm dừng', 'status': 'on_hold', 'myRole': 'member'},
         {'id': '2', 'code': 'A', 'name': 'Hoàn thành', 'status': 'completed', 'myRole': 'owner'},
@@ -356,15 +356,16 @@ void main() {
           'myRole': 'viewer',
           'myPermissions': ['project.update_related', 'project.manage_members'],
         },
+        {'id': '6', 'code': 'F', 'name': 'Đang chạy', 'status': 'active', 'myRole': 'owner'},
+        {'id': '7', 'code': 'G', 'name': 'Đã huỷ', 'status': 'cancelled', 'myRole': 'owner'},
+        {'id': '8', 'code': 'H', 'name': 'Lập kế hoạch', 'status': 'planning', 'myRole': 'owner'},
       ]);
-      expect(projects.map((p) => p.id), ['2', '1', '5']);
-      expect(projects.first.statusLabel, 'Hoàn thành');
-      expect(projects[1].statusLabel, 'Tạm dừng');
-      final byPerm = projects.last;
+      expect(projects.map((p) => p.id), ['5', '6']);
+      final byPerm = projects.first;
       expect(byPerm.canAssignOthers, isFalse);
       expect(byPerm.canManageMembers, isTrue);
-      expect(projects[1].canAssignOthers, isFalse);
-      expect(projects.first.canAssignOthers, isTrue);
+      expect(projects.last.canAssignOthers, isTrue);
+      expect(projects.last.statusLabel, 'Đang thực hiện');
     });
   });
 
