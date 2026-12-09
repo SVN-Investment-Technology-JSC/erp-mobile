@@ -50,7 +50,8 @@ Future<void> copyErpLink(BuildContext context, ErpShareTarget target) async {
 
 enum _ShareAction { share, copy }
 
-/// Nút "Chia sẻ" ở đầu chi tiết đơn / hồ sơ: bấm mở menu "Chia sẻ" (bảng chia sẻ của điện thoại) và "Sao chép link" cho từng link.
+/// Nút chia sẻ ở đầu chi tiết đơn / hồ sơ: một link thì chỉ biểu tượng, bấm mở thẳng bảng chia sẻ của điện thoại (máy không mở được thì
+/// sao chép link); nhiều link thì có menu chọn.
 class ErpShareButton extends StatelessWidget {
   final List<ErpShareTarget> targets;
   const ErpShareButton({super.key, required this.targets});
@@ -58,6 +59,16 @@ class ErpShareButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (targets.isEmpty) return const SizedBox.shrink();
+    // Một link (thường là link đơn): chỉ biểu tượng chia sẻ, bấm là mở thẳng bảng chia sẻ của điện thoại (không menu).
+    if (targets.length == 1) {
+      return IconButton(
+        tooltip: 'share_link.tooltip'.tr(),
+        padding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
+        icon: const Icon(Icons.share_outlined, size: 20, color: Color(0xFF64748B)),
+        onPressed: () => shareErpLink(context, targets.first),
+      );
+    }
     return PopupMenuButton<(_ShareAction, int)>(
       tooltip: 'share_link.tooltip'.tr(),
       padding: EdgeInsets.zero,
