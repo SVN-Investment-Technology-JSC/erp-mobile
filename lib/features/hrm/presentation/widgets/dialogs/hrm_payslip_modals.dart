@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../../../core/services/pdf_export_service.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../profile_income/data/models/self_service_models.dart';
 
 /// Reusable Modals for Payslip Breakdown and Employee Profile Corrections
 class HrmPayslipModals {
@@ -21,6 +22,8 @@ class HrmPayslipModals {
     final periodInfo = snapshot['period'] is Map<String, dynamic> ? snapshot['period'] as Map<String, dynamic> : <String, dynamic>{};
     final totalInfo = snapshot['total'] is Map<String, dynamic> ? snapshot['total'] as Map<String, dynamic> : <String, dynamic>{};
     final itemsList = snapshot['items'] is List ? snapshot['items'] as List : [];
+    // Máy chủ mới gửi `lines` (tên khoản, số tiền, diễn giải): có thì hiện thay cho bảng kê từ snapshot.
+    final lines = parsePayslipLines(item);
 
     final payslipNo = item['payslipNumber'] ?? item['payslip_number'] ?? 'PS-001';
     final periodCode = periodInfo['code'] ?? item['periodCode'] ?? item['period_code'] ?? 'KY-LUONG';
@@ -125,7 +128,9 @@ class HrmPayslipModals {
                     Text('hrm_modals.payslip.bang_ke_thu_nhap_khau_tru'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
                     const SizedBox(height: 8),
 
-                    if (itemsList.isEmpty)
+                    if (lines.isNotEmpty)
+                      _buildPayslipLines(lines)
+                    else if (itemsList.isEmpty)
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
@@ -467,6 +472,72 @@ class HrmPayslipModals {
           ),
         ),
       ],
+    );
+  }
+
+  /// Danh sách khoản của phiếu lương kèm diễn giải ngắn (`lines`).
+  static Widget _buildPayslipLines(List<PayslipLine> lines) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        children: [
+          for (final line in lines)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(
+                      line.isDeduction ? Icons.remove_circle_outline : Icons.add_circle_outline,
+                      size: 16,
+                      color: line.isDeduction ? const Color(0xFFDC2626) : const Color(0xFF059669),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          line.name,
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF334155), fontWeight: FontWeight.w500),
+                        ),
+                        if (line.description != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            line.description!,
+                            style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), height: 1.3),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'hrm_modals.payslip.is_deduction_amount_d'.tr(args: {
+                      'is_deduction': line.isDeduction ? '-' : '+',
+                      'amount': _formatCurrency(line.amount.abs()),
+                    }),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: line.isDeduction ? const Color(0xFFDC2626) : const Color(0xFF059669),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 

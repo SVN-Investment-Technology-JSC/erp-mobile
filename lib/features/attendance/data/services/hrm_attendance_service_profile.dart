@@ -38,10 +38,13 @@ extension HrmAttendanceServiceProfile on HrmAttendanceService {
     return [];
   }
 
-  Future<List<Map<String, dynamic>>> getCareerEvents() async {
+  /// [include] (`pending,salary`): thêm quyết định chờ hiệu lực và mốc thay đổi lương (máy chủ chỉ trả mốc lương khi có
+  /// `hrm.self.salary`). Máy chủ cũ bỏ qua tham số này.
+  Future<List<Map<String, dynamic>>> getCareerEvents({String? include}) async {
     try {
       final res = await _dio.get(
         '/hrm/v1/my-profile/career-events',
+        queryParameters: include != null && include.isNotEmpty ? {'include': include} : null,
         options: Options(validateStatus: (status) => status != null && status < 500),
       );
       if (res.statusCode == 200 && res.data != null) {
@@ -72,6 +75,23 @@ extension HrmAttendanceServiceProfile on HrmAttendanceService {
       debugPrint('[HrmAttendanceService] getMyPayslips error: $e');
     }
     return [];
+  }
+
+  /// Mức lương của tôi (`GET /hrm/v1/my-salary`, quyền `hrm.self.salary`). Trả mã HTTP và thân phản hồi; lỗi mạng thì
+  /// `statusCode` null.
+  Future<({int? statusCode, Map<String, dynamic>? body, String? message})> getMySalaryRaw() async {
+    try {
+      final res = await _dio.get(
+        '/hrm/v1/my-salary',
+        options: Options(validateStatus: (status) => status != null && status < 500),
+      );
+      final data = res.data;
+      final body = data is Map<String, dynamic> ? data : null;
+      return (statusCode: res.statusCode, body: body, message: body?['message']?.toString());
+    } catch (e) {
+      debugPrint('[HrmAttendanceService] getMySalary error: $e');
+      return (statusCode: null, body: null, message: null);
+    }
   }
 
   Future<bool> updateMyProfile(Map<String, dynamic> updateData) async {

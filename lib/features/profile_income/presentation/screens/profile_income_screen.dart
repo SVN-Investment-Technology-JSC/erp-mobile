@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +13,8 @@ import '../widgets/tabs/profile_personal_tab.dart';
 import '../widgets/tabs/profile_work_history_tab.dart';
 import '../widgets/tabs/profile_bank_tax_tab.dart';
 import '../widgets/tabs/profile_payslips_tab.dart';
+import '../widgets/tabs/profile_salary_tab.dart';
+import '../../data/models/self_service_models.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/permissions/hrm_permissions.dart';
 import '../../../../core/utils/app_toast.dart';
@@ -42,6 +45,14 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
   List<Map<String, dynamic>> _careerEvents = [];
   List<Map<String, dynamic>> _payslips = [];
   List<Map<String, dynamic>> _dependents = [];
+
+  // Tab chính: Hồ sơ, Mức lương (khi có `hrm.self.salary`), Phiếu lương.
+  late List<ProfileIncomeTab> _tabs;
+  late ProfileIncomeTab _initialTab;
+  MySalary? _mySalary;
+  bool _salaryLoading = false;
+  bool _salaryDenied = false;
+  String? _salaryError;
   List<Map<String, dynamic>> _qualifications = [];
   List<Map<String, dynamic>> _contracts = [];
   Map<String, dynamic>? _reportingOverview;
@@ -65,16 +76,66 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
   @override
   void initState() {
     super.initState();
+    _initialTab = initialProfileIncomeTab(widget.initialTabIndex, payslipId: widget.initialPayslipId);
+    _tabs = profileIncomeTabs(canSalary: _canSalary);
     _mainTabController = TabController(
-      length: 2,
+      length: _tabs.length,
       vsync: this,
-      initialIndex: (widget.initialPayslipId?.trim().isNotEmpty == true ? 1 : widget.initialTabIndex).clamp(0, 1),
+      initialIndex: profileIncomeTabIndex(_tabs, _initialTab),
     );
+    HrmCapabilities.instance.addListener(_onCapabilitiesChanged);
+    HrmCapabilities.instance.load();
     _loadData();
+  }
+
+  bool get _canSalary => HrmCapabilities.instance.can('hrm.self.salary') && !_salaryDenied;
+
+  void _onCapabilitiesChanged() {
+    if (!mounted) return;
+    _syncTabs();
+    if (_canSalary && _mySalary == null && !_salaryLoading) _loadSalary();
+  }
+
+  /// Dựng lại thanh tab khi quyền đổi (capabilities nạp xong, hoặc máy chủ trả 403 cho `my-salary`), giữ tab đang xem.
+  void _syncTabs() {
+    final next = profileIncomeTabs(canSalary: _canSalary);
+    if (next.length == _tabs.length && next.every(_tabs.contains)) return;
+    final old = _mainTabController;
+    final viewing = _tabs[old.index];
+    // Lần đầu (chưa bấm tab nào) thì vẫn mở tab được yêu cầu, ví dụ "Mức lương" khi quyền về sau.
+    final wanted = old.index == profileIncomeTabIndex(_tabs, _initialTab) ? _initialTab : viewing;
+    setState(() {
+      _tabs = next;
+      _mainTabController = TabController(
+        length: next.length,
+        vsync: this,
+        initialIndex: profileIncomeTabIndex(next, next.contains(wanted) ? wanted : viewing),
+      );
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+  }
+
+  Future<void> _loadSalary() async {
+    if (!_canSalary || _salaryLoading) return;
+    setState(() {
+      _salaryLoading = true;
+      _salaryError = null;
+    });
+    final res = await _service.getMySalaryRaw();
+    if (!mounted) return;
+    final result = MySalaryResult.fromResponse(res.statusCode, res.body, message: res.message);
+    setState(() {
+      _salaryLoading = false;
+      _salaryDenied = result.denied;
+      _salaryError = result.error;
+      if (result.salary != null) _mySalary = result.salary;
+    });
+    if (result.denied) _syncTabs();
   }
 
   @override
   void dispose() {
+    HrmCapabilities.instance.removeListener(_onCapabilitiesChanged);
     _mainTabController.dispose();
     _personalEmailCtrl.dispose();
     _phoneCtrl.dispose();
@@ -100,8 +161,9 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
             ? _service.getMyPayslips()
             : Future.value(<Map<String, dynamic>>[]),
         _service.getDependents(),
-        _service.getCareerEvents(),
+        _service.getCareerEvents(include: 'pending,salary'),
       ]);
+      if (mounted && _canSalary) unawaited(_loadSalary());
 
       if (mounted) {
         final p = results[0] as Map<String, dynamic>?;
@@ -567,27 +629,32 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
               indicatorWeight: 3,
               labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
               unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+              isScrollable: _tabs.length > 2,
+              tabAlignment: _tabs.length > 2 ? TabAlignment.center : null,
               tabs: [
-                Tab(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.badge_outlined, size: 17),
-                      const SizedBox(width: 8),
-                      Text('profile.screen.tab_my_profile'.tr()),
-                    ],
+                for (final tab in _tabs)
+                  Tab(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          switch (tab) {
+                            ProfileIncomeTab.profile => Icons.badge_outlined,
+                            ProfileIncomeTab.salary => Icons.account_balance_wallet_outlined,
+                            ProfileIncomeTab.payslips => Icons.receipt_long_rounded,
+                          },
+                          size: 17,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(switch (tab) {
+                          ProfileIncomeTab.profile => 'profile.screen.tab_my_profile'.tr(),
+                          ProfileIncomeTab.salary => 'profile.screen.tab_salary'.tr(),
+                          ProfileIncomeTab.payslips => 'profile.screen.tab_payslips'.tr(),
+                        }),
+                      ],
+                    ),
                   ),
-                ),
-                Tab(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.receipt_long_rounded, size: 17),
-                      const SizedBox(width: 8),
-                      Text('profile.screen.tab_payslips'.tr()),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),
@@ -607,8 +674,19 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
           : TabBarView(
               controller: _mainTabController,
               children: [
-                _buildMyProfileView(userFullName, userEmail, employeeCode, department, position, statusLabel),
-                _buildPayslipsTab(userFullName, userEmail, employeeCode, department, position, statusLabel),
+                for (final tab in _tabs)
+                  switch (tab) {
+                    ProfileIncomeTab.profile =>
+                      _buildMyProfileView(userFullName, userEmail, employeeCode, department, position, statusLabel),
+                    ProfileIncomeTab.salary => ProfileSalaryTabContent(
+                        salary: _mySalary,
+                        loading: _salaryLoading,
+                        error: _salaryError,
+                        onRefresh: _loadSalary,
+                      ),
+                    ProfileIncomeTab.payslips =>
+                      _buildPayslipsTab(userFullName, userEmail, employeeCode, department, position, statusLabel),
+                  },
               ],
             ),
     );
