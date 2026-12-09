@@ -37,6 +37,11 @@ import UserNotifications
         EpCallRecorder.shared.handle(call, result: result)
       }
     }
+    // Cầu nối Apple Watch (chỉ hoạt động với tài khoản được phép trong Flutter).
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "EpWatchDevPunch") {
+      let channel = FlutterMethodChannel(name: "ep_watch/dev_punch", binaryMessenger: registrar.messenger())
+      EpWatchPunchBridge.shared.activate(channel: channel)
+    }
   }
 }
 
@@ -309,3 +314,57 @@ final class EpCallRecorder {
   }
 }
 #endif
+
+import WatchConnectivity
+
+/// Cầu nối WatchConnectivity trên iPhone: nhận lệnh `checkIn` / `checkOut`
+/// từ Apple Watch và chuyển thẳng vào Flutter `DevWatchBridge` (`ep_watch/dev_punch`).
+final class EpWatchPunchBridge: NSObject, WCSessionDelegate {
+  static let shared = EpWatchPunchBridge()
+  private var channel: FlutterMethodChannel?
+
+  func activate(channel: FlutterMethodChannel) {
+    self.channel = channel
+    guard WCSession.isSupported() else { return }
+    let session = WCSession.default
+    session.delegate = self
+    session.activate()
+  }
+
+  func session(
+    _ session: WCSession,
+    activationDidCompleteWith activationState: WCSessionActivationState,
+    error: Error?
+  ) {}
+
+  func sessionDidBecomeInactive(_ session: WCSession) {}
+
+  func sessionDidDeactivate(_ session: WCSession) {
+    session.activate()
+  }
+
+  func session(
+    _ session: WCSession,
+    didReceiveMessage message: [String: Any],
+    replyHandler: @escaping ([String: Any]) -> Void
+  ) {
+    guard let action = message["action"] as? String,
+          action == "checkIn" || action == "checkOut" else {
+      replyHandler(["ok": false, "message": "Lệnh không hợp lệ."])
+      return
+    }
+    DispatchQueue.main.async { [weak self] in
+      guard let channel = self?.channel else {
+        replyHandler(["ok": false, "message": "App iPhone chưa sẵn sàng."])
+        return
+      }
+      channel.invokeMethod("punch", arguments: ["action": action]) { response in
+        if let map = response as? [String: Any] {
+          replyHandler(map)
+        } else {
+          replyHandler(["ok": false, "message": "Không nhận được phản hồi từ iPhone."])
+        }
+      }
+    }
+  }
+}
