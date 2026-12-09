@@ -1,10 +1,11 @@
 import '../../../workspace/data/models/workspace_models.dart';
 
 /// Dự án gắn được vào đơn từ (web `packages/features/hrm/src/lib/workspace-projects.ts` `loadLinkableProjects`):
-/// dự án người dùng tham gia (`canSubmit`), KHÔNG xét trạng thái dự án; chỉ bỏ dự án đã lưu trữ. Sắp theo mã.
+/// dự án người dùng tham gia (`canSubmit`) và đang THỰC HIỆN (`active`); hoàn thành, huỷ, tạm dừng, lập kế hoạch và đã lưu
+/// trữ không hiện trong ô chọn. Sắp theo mã.
 List<ProjectItem> filterLinkableProjects(Iterable<ProjectItem> projects) {
   final seen = <String>{};
-  return projects.where((p) => p.canSubmit && !p.isArchived && seen.add(p.id)).toList()
+  return projects.where((p) => p.status == 'active' && p.canSubmit && !p.isArchived && seen.add(p.id)).toList()
     ..sort((a, b) => a.code.compareTo(b.code));
 }
 

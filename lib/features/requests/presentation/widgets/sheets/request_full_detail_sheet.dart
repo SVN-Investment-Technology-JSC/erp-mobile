@@ -1,3 +1,5 @@
+import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/shared/utils/erp_share_link.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../hrm/requests/presentation/widgets/hrm_request_comments_section.dart';
@@ -126,6 +128,10 @@ void showFullCorrectionDetailSheet({
                         ),
                       ),
                       const SizedBox(width: 4),
+                      if (c.id.isNotEmpty)
+                        ErpShareButton(
+                        targets: [ErpShareTarget(label: 'share_link.label_request'.tr(), url: ErpShareLink.hrmRequest(c.id))],
+                      ),
                       IconButton(
                         icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
                         padding: EdgeInsets.zero,

@@ -196,11 +196,14 @@ class LinkedDocsUtils {
     final inferredName = (fileName != null && fileName.trim().isNotEmpty)
         ? fileName.trim()
         : (Uri.tryParse(url)?.pathSegments.lastOrNull ?? 'document');
+    // `.docx`/`.xlsx`: xin thêm bản PDF của máy chủ để xem đúng bố cục; không được thì viewer tự dựng trong app như cũ.
+    final modern = const {'docx', 'xlsx'}.contains(InAppFileViewerScreen.extensionOf(inferredName));
     await InAppFileViewerScreen.open(
       context,
       fileName: inferredName,
       url: url,
       contentType: contentType,
+      officePdfLoader: modern ? () => WorkAttachmentApi().ticket(documentId, mode: 'pdf', versionId: versionId) : null,
     );
   }
 }

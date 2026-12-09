@@ -259,6 +259,14 @@ class RealtimeService with WidgetsBindingObserver {
   /// Mở websocket với cookie MỚI NHẤT và Origin như trình duyệt (máy chủ kiểm Origin + cookie trong handshake).
   /// Bỏ qua lỗi chứng chỉ giống Dio của app (máy chủ thử nghiệm).
   static Future<ws.WebSocket> _openWebSocket(Uri uri, {Iterable<String>? protocols, Map<String, String>? headers}) async {
+    // Token truy cập sắp hết hạn thì làm mới TRƯỚC khi nối: handshake dùng cookie đã lưu, cookie cũ bị máy chủ từ chối và mọi lần nối lại
+    // (sau khi máy chủ khởi động lại, hoặc app để lâu) lặp lại đúng lỗi đó, khiến máy không bao giờ được tính là trực tuyến và không nhận
+    // tín hiệu realtime. Lỗi làm mới không chặn việc nối (vẫn thử với cookie hiện có).
+    try {
+      await AuthProvider.refreshIfExpiringSoon();
+    } catch (e) {
+      debugPrint('[Realtime] refresh before connect failed: $e');
+    }
     final cookies = await AuthProvider.getStoredCookies();
     final client = io.HttpClient()..badCertificateCallback = (cert, host, port) => true;
     try {

@@ -14,6 +14,7 @@ import '../../../../core/network/api_client_helper.dart';
 import '../../../call/data/call_push_background.dart';
 import '../../../call/domain/call_launch_inbox.dart';
 import '../../../call/domain/call_push_logic.dart';
+import '../../domain/chat_push_logic.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -23,12 +24,30 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   } catch (e) {
     debugPrint('[PushNotificationService] Call push background error: $e');
   }
+  // Gói im lặng "đã đọc cuộc này ở máy khác": gỡ thông báo chat cùng thẻ ngay (Android: gói data-only chạy được ở đây khi app ở nền/đã tắt).
+  try {
+    if (await handleChatReadInBackground(message)) return;
+  } catch (e) {
+    debugPrint('[PushNotificationService] Chat read background error: $e');
+  }
   try {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
     debugPrint('[PushNotificationService] Handling background message: ${message.messageId}');
   } catch (e) {
     debugPrint('[PushNotificationService] Background handler error: $e');
   }
+}
+
+/// Gỡ thông báo chat khi nhận gói "đã đọc ở máy khác" lúc app ở nền. Trả `true` nếu đã xử lý (không cần làm gì thêm).
+/// Thông báo do hệ thống (FCM) hiện trên Android mang thẻ `tag` và mã 0; thông báo do app tự hiện dùng mã băm của thẻ: gỡ cả hai.
+@pragma('vm:entry-point')
+Future<bool> handleChatReadInBackground(RemoteMessage message) async {
+  final data = Map<String, dynamic>.from(message.data);
+  if (!isChatReadCancel(data)) return false;
+  final tag = chatReadCancelTag(data);
+  if (tag.isEmpty) return true;
+  await PushNotificationService.cancelAnyByTag(FlutterLocalNotificationsPlugin(), tag);
+  return true;
 }
 
 class PushNotificationService {
@@ -371,17 +390,38 @@ class PushNotificationService {
   }
 
   /// Đóng thông báo đẩy cục bộ đã hiển thị trên máy theo thẻ (tag) gắn mã tin/bình luận (Mục 6).
-  Future<void> cancelByTag(String tag) async {
+  Future<void> cancelByTag(String tag) => cancelAnyByTag(_localNotifications, tag);
+
+  /// Gỡ thông báo theo thẻ bằng [plugin] (dùng được cả ở tiến trình nền). Android: thông báo app tự hiện (mã = băm của thẻ) và thông báo do
+  /// FCM hiện sẵn (mã 0, cùng thẻ). iOS: chỉ gỡ được thông báo do app tự hiện; thông báo FCM của iOS cần mã native (xem ghi chú ở docs).
+  static Future<void> cancelAnyByTag(FlutterLocalNotificationsPlugin plugin, String tag) async {
     if (tag.isEmpty) return;
     final id = _notificationIdForTag(tag);
     try {
       if (!kIsWeb && Platform.isAndroid) {
-        await _localNotifications.cancel(id: id, tag: tag);
+        await plugin.cancel(id: id, tag: tag);
+        await plugin.cancel(id: 0, tag: tag);
       } else {
-        await _localNotifications.cancel(id: id);
+        await plugin.cancel(id: id);
       }
     } catch (e) {
       debugPrint('[PushNotificationService] Failed to cancel notification $tag: $e');
+    }
+  }
+
+  /// Người dùng mở / đóng một cuộc chat (đăng ký qua [ChatActiveConversation.onChanged]): mở thì gỡ thông báo đang chờ của cuộc đó. iOS hiện
+  /// banner hệ thống cho mọi gói khi app ở trước: lúc đang trong một cuộc thì tắt banner hệ thống, gói của cuộc KHÁC tự hiện bằng thông báo
+  /// cục bộ trong [_setupMessageListeners].
+  Future<void> _onActiveChatChanged(String? conversationId) async {
+    if (conversationId != null) {
+      await cancelByTag(chatConversationTag(conversationId));
+    }
+    if (kIsWeb || !Platform.isIOS) return;
+    try {
+      final quiet = conversationId != null;
+      await _fcm.setForegroundNotificationPresentationOptions(alert: !quiet, badge: true, sound: !quiet);
+    } catch (e) {
+      debugPrint('[PushNotificationService] Foreground presentation options error: $e');
     }
   }
 
@@ -400,6 +440,7 @@ class PushNotificationService {
 
   void _setupMessageListeners() {
     // 1. Foreground message: Show local notification or cancel recalled/deleted message notification
+    ChatActiveConversation.onChanged = (id) => unawaited(_onActiveChatChanged(id));
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
       debugPrint('[PushNotificationService] Foreground message received: ${message.messageId}');
       if (classifyCallPush(Map<String, dynamic>.from(message.data)) != CallPushKind.other) {
@@ -419,6 +460,17 @@ class PushNotificationService {
           debugPrint('[PushNotificationService] Call missed foreground error: $e');
         }
         if (suppress) return;
+      }
+      // Đã đọc cuộc này ở máy khác: gỡ thông báo cùng thẻ trên máy này, không hiện gì.
+      if (isChatReadCancel(Map<String, dynamic>.from(message.data))) {
+        await cancelByTag(chatReadCancelTag(Map<String, dynamic>.from(message.data)));
+        onNotificationListInvalidated?.call();
+        return;
+      }
+      // Đang MỞ đúng cuộc chat này: tin hiện ngay trước mắt, không báo (cuộc khác vẫn báo).
+      if (shouldSuppressChatNotice(Map<String, dynamic>.from(message.data), ChatActiveConversation.current)) {
+        onNotificationListInvalidated?.call();
+        return;
       }
       final dataType = (message.data['type'] ?? message.data['eventType'] ?? '').toString();
       final action = (message.data['action'] ?? '').toString().toLowerCase();
@@ -456,7 +508,8 @@ class PushNotificationService {
 
       // iOS đã tự hiện banner nhờ `setForegroundNotificationPresentationOptions(alert: true)`; hiện thêm thông báo
       // cục bộ sẽ thành hai banner. Bấm banner của hệ thống đi qua `onMessageOpenedApp` như khi app ở nền.
-      if (!kIsWeb && Platform.isIOS && message.notification != null) return;
+      // Riêng lúc đang trong một cuộc chat, banner hệ thống của iOS đã tắt (xem `_onActiveChatChanged`): gói của cuộc khác tự hiện ở dưới.
+      if (!kIsWeb && Platform.isIOS && message.notification != null && ChatActiveConversation.current == null) return;
       final notification = message.notification;
       final android = message.notification?.android;
 
@@ -471,7 +524,11 @@ class PushNotificationService {
 
       final module = (message.data['module'] ?? '').toString().toLowerCase();
       String? notifTag;
-      if (explicitTag.isNotEmpty) {
+      // Tin chat: thẻ THEO CUỘC (`data.tag` của máy chủ, hoặc tự dựng khi máy chủ cũ không gửi) để một người nhắn nhiều tin vẫn một dòng.
+      final chatTag = chatPushTag(Map<String, dynamic>.from(message.data));
+      if (chatTag != null) {
+        notifTag = chatTag;
+      } else if (explicitTag.isNotEmpty) {
         notifTag = explicitTag;
       } else if ((module == 'chat' || dataType.startsWith('chat.')) && chatMessageId.isNotEmpty) {
         notifTag = _chatNotificationTag(chatMessageId);

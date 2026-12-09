@@ -1,3 +1,5 @@
+import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/shared/utils/erp_share_link.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../hrm/requests/presentation/widgets/hrm_request_comments_section.dart';
@@ -236,21 +238,30 @@ void showCorrectionDetailDialog({
                       color: Color(0xFF0F172A),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
-                    decoration: BoxDecoration(
-                      color: statusBg,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: statusBorder),
-                    ),
-                    child: Text(
-                      statusLabel,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: statusText,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (c.id.isNotEmpty)
+                        ErpShareButton(
+                        targets: [ErpShareTarget(label: 'share_link.label_request'.tr(), url: ErpShareLink.hrmRequest(c.id))],
                       ),
-                    ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                        decoration: BoxDecoration(
+                          color: statusBg,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: statusBorder),
+                        ),
+                        child: Text(
+                          statusLabel,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                            color: statusText,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

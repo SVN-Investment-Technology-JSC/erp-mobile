@@ -95,7 +95,7 @@ class _CallScreenState extends State<CallScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Bạn đang trong cuộc gọi'),
-        content: const Text('Thu nhỏ cuộc gọi để dùng tiếp ứng dụng (vẫn đang gọi), hay rời cuộc gọi?'),
+        content: const Text('Thu nhỏ để dùng tiếp ứng dụng, hay rời cuộc gọi?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, 'stay'), child: const Text('Ở lại')),
           TextButton(
@@ -385,7 +385,7 @@ class _PreviewViewState extends State<_PreviewView> {
           ),
           TextButton(
             onPressed: _starting ? null : () => _join(prefs.copyWith(micOn: false, cameraOn: false)),
-            child: const Text('Vào mà không dùng micro/camera (chỉ nghe/xem)', style: TextStyle(color: Color(0xFF93C5FD))),
+            child: const Text('Vào không dùng micro/camera', style: TextStyle(color: Color(0xFF93C5FD))),
           ),
           const SizedBox(height: 6),
         ],
@@ -404,16 +404,9 @@ class _PreviewViewState extends State<_PreviewView> {
             const Icon(Icons.perm_camera_mic_rounded, color: Color(0xFF93C5FD), size: 54),
             const SizedBox(height: 14),
             const Text(
-              'Cho phép dùng micro và camera',
+              'Cho phép micro và camera',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'Ứng dụng cần micro để người khác nghe bạn nói, và camera khi bạn bật hình trong cuộc gọi video. '
-              'Hình và tiếng chỉ truyền trong lúc gọi, không ghi lại. Bấm nút dưới đây, điện thoại sẽ hỏi bạn cho phép.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13.5, height: 1.4),
             ),
             const SizedBox(height: 18),
             FilledButton.icon(
@@ -609,7 +602,7 @@ class _InCallViewState extends State<_InCallView> {
             child: Row(
               children: [
                 IconButton(
-                  tooltip: 'Thu nhỏ cuộc gọi để dùng tiếp ứng dụng',
+                  tooltip: 'Thu nhỏ',
                   onPressed: CallService.instance.minimize,
                   icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 30),
                 ),
@@ -634,7 +627,7 @@ class _InCallViewState extends State<_InCallView> {
                   ),
                 ),
                 IconButton(
-                  tooltip: c.layout == CallLayout.grid ? 'Chuyển sang chế độ diễn giả' : 'Chuyển sang chế độ lưới',
+                  tooltip: c.layout == CallLayout.grid ? 'Diễn giả' : 'Lưới',
                   onPressed: () => c.setLayout(c.layout == CallLayout.grid ? CallLayout.speaker : CallLayout.grid),
                   icon: Icon(c.layout == CallLayout.grid ? Icons.view_agenda_rounded : Icons.grid_view_rounded, color: Colors.white),
                 ),
@@ -768,20 +761,20 @@ class _InCallViewState extends State<_InCallView> {
           ),
           _ControlButton(
             icon: c.cameraOn ? Icons.videocam_rounded : Icons.videocam_off_rounded,
-            label: c.cameraOn ? 'Tắt camera (mọi người sẽ không thấy hình của bạn)' : 'Bật camera',
+            label: c.cameraOn ? 'Tắt camera' : 'Bật camera',
             active: c.cameraOn,
             onTap: () => unawaited(c.toggleCamera()),
           ),
           _ControlButton(
             icon: Icons.cameraswitch_rounded,
-            label: c.prefs.frontCamera ? 'Đổi sang camera sau' : 'Đổi sang camera trước',
+            label: 'Đổi camera',
             active: true,
             onTap: c.cameraOn ? () => unawaited(c.switchCamera()) : null,
           ),
           _speakerButton(c.prefs, (route) => unawaited(c.selectAudioRoute(route))),
           _ControlButton(
             icon: Icons.chat_rounded,
-            label: 'Chat trong cuộc gọi: tin, biểu tượng, tệp (chỉ người đang ở trong cuộc thấy, không lưu lại)',
+            label: 'Chat',
             active: true,
             badge: c.unreadChat,
             onTap: () => showCallChatSheet(context, c),
@@ -827,7 +820,7 @@ class _InCallViewState extends State<_InCallView> {
             context: context,
             builder: (ctx) => AlertDialog(
               title: const Text('Kết thúc cho tất cả?'),
-              content: Text(c.isMeeting ? 'meeting.end_all_confirm'.tr() : 'Cuộc gọi sẽ kết thúc với mọi người đang tham gia.'),
+              content: Text(c.isMeeting ? 'meeting.end_all_confirm'.tr() : 'Cuộc gọi sẽ kết thúc với mọi người.'),
               actions: [
                 TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
                 FilledButton(
@@ -842,10 +835,10 @@ class _InCallViewState extends State<_InCallView> {
         }
       },
       itemBuilder: (_) => [
-        PopupMenuItem(value: 'add', child: Text(c.isMeeting ? 'meeting.host.add'.tr() : 'Mời thêm người vào cuộc gọi')),
-        const PopupMenuItem(value: 'people', child: Text('Người tham gia (tắt mic, mời ra, chuyển quyền)')),
+        PopupMenuItem(value: 'add', child: Text(c.isMeeting ? 'meeting.host.add'.tr() : 'Mời thêm người')),
+        const PopupMenuItem(value: 'people', child: Text('Người tham gia')),
         PopupMenuItem(
-            value: 'end-all', child: Text(c.isMeeting ? 'meeting.host.end_all'.tr() : 'Kết thúc cuộc gọi cho tất cả mọi người')),
+            value: 'end-all', child: Text(c.isMeeting ? 'meeting.host.end_all'.tr() : 'Kết thúc cho tất cả')),
       ],
       child: const _ControlButton(icon: Icons.admin_panel_settings_rounded, label: 'Quyền chủ phòng', active: true),
     );
