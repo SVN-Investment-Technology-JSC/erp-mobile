@@ -1,0 +1,33 @@
+import '../../data/models/chat_models.dart';
+
+/// Chức năng trong menu dấu ba chấm của ô soạn tin (gom nút ảnh / tệp / danh thiếp cho gọn, như Zalo).
+enum ChatComposerAction { image, file, contact }
+
+/// Mục hiện trong menu ba chấm theo cuộc trò chuyện: ảnh chỉ khi kênh có nút ảnh; không hiện gì khi đang sửa tin (menu bị ẩn).
+List<ChatComposerAction> composerMenuActions({required bool hasImageButton, required bool editing}) {
+  if (editing) return const [];
+  return [if (hasImageButton) ChatComposerAction.image, ChatComposerAction.file, ChatComposerAction.contact];
+}
+
+/// Cách chia sẻ một tin có tệp.
+enum ChatShareRoute { forwardInApp, shareOut }
+
+/// Lối chia sẻ của một tin: chuyển tiếp trong ứng dụng (người/nhóm khác) luôn có khi tin không phải tin hệ thống; chia sẻ ra ứng dụng khác
+/// (bảng chia sẻ của điện thoại) chỉ khi tin có tệp đính kèm. Tin đã thu hồi không chia sẻ được.
+List<ChatShareRoute> chatShareRoutes(ChatMessage message) {
+  if (message.isDeleted || message.kind == 'system') return const [];
+  return [ChatShareRoute.forwardInApp, if (message.attachments.isNotEmpty) ChatShareRoute.shareOut];
+}
+
+/// Có hiện mục "Chia sẻ" trong menu tin nhắn không: chỉ với tin có tệp (tin chữ vẫn dùng "Chuyển tiếp" sẵn có).
+bool showShareAction(ChatMessage message) => message.attachments.isNotEmpty && chatShareRoutes(message).isNotEmpty;
+
+/// Tên hiển thị của một tệp trong danh sách chia sẻ: cắt tên quá dài ở giữa, giữ đuôi tệp.
+String shareFileLabel(String fileName, {int max = 34}) {
+  final name = fileName.trim().isEmpty ? 'Tệp đính kèm' : fileName.trim();
+  if (name.length <= max) return name;
+  final dot = name.lastIndexOf('.');
+  final ext = (dot > 0 && name.length - dot <= 8) ? name.substring(dot) : '';
+  final keep = max - ext.length - 1;
+  return '${name.substring(0, keep < 4 ? 4 : keep)}…$ext';
+}

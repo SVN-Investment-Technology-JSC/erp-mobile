@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/chat_models.dart';
+import '../../thread/chat_composer_menu_logic.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 
 /// Thanh hiển thị trạng thái "Đang nhập..." phía trên ô soạn tin nhắn.
@@ -167,6 +168,55 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Bảng chọn của nút ba chấm ở ô soạn tin: ảnh, tệp, danh thiếp. Trả [ChatComposerAction] đã chọn.
+class ChatComposerMenuSheet extends StatelessWidget {
+  final List<ChatComposerAction> actions;
+
+  const ChatComposerMenuSheet({super.key, required this.actions});
+
+  static const _meta = {
+    ChatComposerAction.image: (Icons.image_outlined, 'Hình ảnh'),
+    ChatComposerAction.file: (Icons.attach_file_rounded, 'Tệp'),
+    ChatComposerAction.contact: (Icons.contact_phone_outlined, 'Danh thiếp'),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(context).padding.bottom + 16),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          for (final action in actions)
+            Expanded(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => Navigator.pop(context, action),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircleAvatar(
+                        radius: 24,
+                        backgroundColor: const Color(0xFFEFF6FF),
+                        child: Icon(_meta[action]!.$1, color: const Color(0xFF2563EB)),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(_meta[action]!.$2, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

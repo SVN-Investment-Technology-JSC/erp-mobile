@@ -328,12 +328,24 @@ void main() {
     expect(find.byIcon(Icons.search_rounded), findsOneWidget);
     expect(find.byIcon(Icons.alarm_rounded), findsOneWidget);
     expect(find.byIcon(Icons.info_outline_rounded), findsNothing);
-    expect(find.byIcon(Icons.image_outlined), findsNothing);
+    // Ảnh / tệp / danh thiếp gom vào một nút ba chấm; mở menu: chat công việc không có mục Hình ảnh.
+    expect(find.byIcon(Icons.more_horiz_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Tệp'), findsOneWidget);
+    expect(find.text('Danh thiếp'), findsOneWidget);
+    expect(find.text('Hình ảnh'), findsNothing);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
 
     final core = _FakeBackend(messages: _thread());
     await _pump(tester, core);
     expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Hình ảnh'), findsOneWidget);
+    expect(find.text('Tệp'), findsOneWidget);
+    expect(find.text('Danh thiếp'), findsOneWidget);
   });
 
   group('nháp tin nhắn', () {
