@@ -1,5 +1,5 @@
 /// Chia sẻ vị trí / hành trình trong chat (cùng quy ước với web `location-model.ts`): phần thuần, không phụ thuộc widget hay mạng nên thử nghiệm được.
-/// Bản đồ dựng từ ô OpenStreetMap (Web Mercator, ô 256 điểm).
+/// Bản đồ dựng từ ô CARTO Voyager (dữ liệu OpenStreetMap) (Web Mercator, ô 256 điểm).
 library;
 
 import 'dart:math' as math;
@@ -7,8 +7,8 @@ import 'dart:math' as math;
 const double kTileSize = 256;
 const int kMinZoom = 2;
 const int kMaxZoom = 18;
-const String kTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const String kMapAttribution = '© OpenStreetMap';
+const String kTileUrl = 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
+const String kMapAttribution = '© OpenStreetMap, © CARTO';
 
 /// Thời lượng chia sẻ trực tiếp cho chọn (phút): 15 phút, 1 giờ, 8 giờ.
 const List<int> kLiveLocationMinutes = [15, 60, 480];

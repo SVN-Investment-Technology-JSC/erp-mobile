@@ -73,7 +73,7 @@ void main() {
       final origin = projectLatLng(view.center, 16);
       final x = (origin.x / kTileSize).floor();
       final y = (origin.y / kTileSize).floor();
-      expect(tiles.map((t) => t.url), contains('https://tile.openstreetmap.org/16/$x/$y.png'));
+      expect(tiles.map((t) => t.url), contains('https://basemaps.cartocdn.com/rastertiles/voyager/16/$x/$y.png'));
       expect(tiles.map((t) => t.left).reduce((a, b) => a < b ? a : b), lessThanOrEqualTo(0));
       expect(tiles.map((t) => t.left + kTileSize).reduce((a, b) => a > b ? a : b), greaterThanOrEqualTo(300));
       final centre = pixelFor(view.center, view);
