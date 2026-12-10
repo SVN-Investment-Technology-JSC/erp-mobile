@@ -296,6 +296,7 @@ class ChatAttachmentBubbleList extends StatelessWidget {
                 _ChatImageThumbnail(
                   attachment: images[i],
                   size: images.length == 1 ? 200 : 108,
+                  single: images.length == 1,
                   urlLoader: urlLoader,
                   onTap: () => showChatImageGallery(
                     context,
@@ -485,13 +486,28 @@ class _ChatImageGalleryScreenState extends State<_ChatImageGalleryScreen> {
   }
 }
 
+/// Khung ảnh ĐƠN lớn nhất trong tin: ảnh hiện trọn theo tỉ lệ thật, không cắt (như Zalo). Nhiều ảnh vẫn xếp ô vuông vức.
+const double kChatSingleImageMaxWidth = 240;
+const double kChatSingleImageMaxHeight = 320;
+
+/// Tỉ lệ rộng/cao của ảnh đã tải, theo id tệp: cuộn lại không bị nhảy khung.
+final Map<String, double> _chatImageRatios = <String, double>{};
+
+/// Kích thước khung cho ảnh đơn theo tỉ lệ thật, vừa trong [maxWidth] x [maxHeight].
+Size chatSingleImageBox(double? ratio, {double maxWidth = kChatSingleImageMaxWidth, double maxHeight = kChatSingleImageMaxHeight}) {
+  final r = (ratio == null || !ratio.isFinite || ratio <= 0) ? 4 / 3 : ratio.clamp(0.2, 5.0);
+  final width = (maxHeight * r) < maxWidth ? maxHeight * r : maxWidth;
+  return Size(width, width / r);
+}
+
 class _ChatImageThumbnail extends StatefulWidget {
   final ChatAttachment attachment;
   final double size;
+  final bool single;
   final VoidCallback? onTap;
   final ChatAttachmentUrlLoader? urlLoader;
 
-  const _ChatImageThumbnail({required this.attachment, required this.size, this.onTap, this.urlLoader});
+  const _ChatImageThumbnail({required this.attachment, required this.size, this.single = false, this.onTap, this.urlLoader});
 
   @override
   State<_ChatImageThumbnail> createState() => _ChatImageThumbnailState();
@@ -500,6 +516,39 @@ class _ChatImageThumbnail extends StatefulWidget {
 class _ChatImageThumbnailState extends State<_ChatImageThumbnail> {
   String? _url;
   bool _loading = true;
+  late double? _ratio = _chatImageRatios[widget.attachment.id];
+  ImageStream? _stream;
+  ImageStreamListener? _listener;
+
+  /// Ảnh đơn: đo kích thước thật khi ảnh tải xong để vẽ khung đúng tỉ lệ (không cắt).
+  void _watchSize(ImageProvider provider) {
+    if (!widget.single || _ratio != null || _stream != null) return;
+    final stream = provider.resolve(const ImageConfiguration());
+    final listener = ImageStreamListener((info, _) {
+      final w = info.image.width, h = info.image.height;
+      if (w > 0 && h > 0) {
+        final ratio = w / h;
+        _chatImageRatios[widget.attachment.id] = ratio;
+        if (mounted) setState(() => _ratio = ratio);
+      }
+      _unwatch();
+    }, onError: (_, _) => _unwatch());
+    _stream = stream;
+    _listener = listener;
+    stream.addListener(listener);
+  }
+
+  void _unwatch() {
+    final listener = _listener;
+    if (listener != null) _stream?.removeListener(listener);
+    _listener = null;
+  }
+
+  @override
+  void dispose() {
+    _unwatch();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -519,25 +568,35 @@ class _ChatImageThumbnailState extends State<_ChatImageThumbnail> {
 
   @override
   Widget build(BuildContext context) {
+    final url = _url;
+    final provider = (url != null && url.isNotEmpty) ? ResizeImage.resizeIfNeeded(widget.single ? 720 : 480, null, NetworkImage(url)) : null;
+    if (provider != null) _watchSize(provider);
+    // Ảnh đơn: khung theo tỉ lệ thật, co theo bề rộng bong bóng; nhiều ảnh: ô cố định, cắt gọn như cũ.
+    final box = widget.single ? chatSingleImageBox(_ratio) : Size(widget.size, widget.size * 0.85);
     return GestureDetector(
       onTap: widget.onTap,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
-        child: Container(
-          width: widget.size,
-          height: widget.size * 0.85,
-          color: const Color(0xFFE2E8F0),
-          child: _loading
-              ? const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
-              : (_url != null && _url!.isNotEmpty)
-              ? Image.network(
-                  _url!,
-                  fit: BoxFit.cover,
-                  cacheWidth: 480,
-                  errorBuilder: (_, _, _) =>
-                      const Center(child: Icon(Icons.broken_image_outlined, color: Color(0xFF94A3B8))),
-                )
-              : const Center(child: Icon(Icons.image_not_supported_outlined, color: Color(0xFF94A3B8))),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: box.width),
+          child: AspectRatio(
+            aspectRatio: box.width / box.height,
+            child: Container(
+              key: widget.single ? const Key('chatSingleImage') : null,
+              width: box.width,
+              color: const Color(0xFFE2E8F0),
+              child: _loading
+                  ? const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
+                  : provider != null
+                  ? Image(
+                      image: provider,
+                      fit: widget.single ? BoxFit.contain : BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          const Center(child: Icon(Icons.broken_image_outlined, color: Color(0xFF94A3B8))),
+                    )
+                  : const Center(child: Icon(Icons.image_not_supported_outlined, color: Color(0xFF94A3B8))),
+            ),
+          ),
         ),
       ),
     );
