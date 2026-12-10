@@ -6,6 +6,7 @@ import '../../../../core/realtime/realtime_service.dart';
 import '../../data/models/chat_models.dart';
 import '../../data/services/chat_service.dart';
 import '../thread/chat_names.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 class ChatProvider extends ChangeNotifier {
   final ChatService _chatService = ChatService();
@@ -114,8 +115,9 @@ class ChatProvider extends ChangeNotifier {
 
   void _onRealtimeChatChanged(Map<String, dynamic> data) {
     final change = data['change']?.toString() ?? '';
-    // Tín hiệu delivered/read ở nhóm lớn đã gộp: không tải lại toàn bộ danh sách hội thoại.
-    if (change == 'delivered' || change == 'read') {
+    // Tín hiệu delivered/read ở nhóm lớn đã gộp: không tải lại toàn bộ danh sách hội thoại. Trừ khi CHÍNH MÌNH vừa đọc ở thiết bị
+    // khác (web, trợ lý máy tính): số chưa đọc phải đồng bộ ngay.
+    if (!chatSignalNeedsRefresh(change, data['actorUserId']?.toString(), AuthProvider.instance?.userId)) {
       return;
     }
     if (change == 'prefs.changed') {
@@ -454,3 +456,13 @@ class ChatProvider extends ChangeNotifier {
   }
 }
 
+/// Tín hiệu `core.chat.changed` có cần tải lại danh sách / số chưa đọc không: "đã nhận" thì không; "đã đọc" chỉ khi người đọc là mình
+/// (đọc ở web, trợ lý hay máy khác) để số chưa đọc ở mọi nơi khớp nhau; người khác đọc thì danh sách của mình không đổi.
+@visibleForTesting
+bool chatSignalNeedsRefresh(String change, String? actorUserId, String? myUserId) {
+  if (change == 'delivered') return false;
+  if (change == 'read') {
+    return actorUserId != null && myUserId != null && myUserId.isNotEmpty && actorUserId.toLowerCase() == myUserId.toLowerCase();
+  }
+  return true;
+}
