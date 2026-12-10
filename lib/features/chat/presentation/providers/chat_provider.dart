@@ -1,3 +1,4 @@
+import '../../data/services/live_location_service.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
@@ -74,6 +75,8 @@ class ChatProvider extends ChangeNotifier {
     _threadCache.clear();
     _presence = null;
     _unreadTotal = 0;
+    // Đăng xuất / đổi tài khoản: dừng mọi lần chia sẻ vị trí trực tiếp của tài khoản cũ (hết hạn sẽ tự dừng ở máy chủ).
+    LiveLocationService.instance.dispose();
     notifyListeners();
   }
 
@@ -90,6 +93,8 @@ class ChatProvider extends ChangeNotifier {
       loadPresence(),
     ]));
     _subscribeRealtime();
+    // Chia sẻ vị trí trực tiếp còn hạn (mở lại app): nối lại theo dõi và gửi vị trí.
+    unawaited(LiveLocationService.instance.resume());
     _startPolling();
   }
 

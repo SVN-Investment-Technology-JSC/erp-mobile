@@ -328,9 +328,9 @@ class PushNotificationService {
           'token': targetToken.trim(),
           'platform': platform,
           'deviceId': deviceId,
-          // Máy chủ gửi cuộc gọi đến qua APNs VoIP cho máy có token này; bản Debug Xcode dùng máy chủ APNs sandbox.
+          // Máy chủ gửi cuộc gọi đến qua APNs VoIP cho máy có token này; cài từ Xcode (hồ sơ development) thì token thuộc APNs sandbox.
           if (CallVoipIos.token != null) 'voipToken': CallVoipIos.token,
-          if (CallVoipIos.token != null) 'apnsSandbox': kDebugMode,
+          if (CallVoipIos.token != null) 'apnsSandbox': CallVoipIos.apnsSandbox,
         },
       );
 

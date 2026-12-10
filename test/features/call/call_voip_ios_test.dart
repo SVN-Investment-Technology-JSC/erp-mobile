@@ -58,4 +58,16 @@ void main() {
       expect(CallVoipIos.token, isNull);
     });
   });
+
+  group('apnsSandboxFor', () {
+    test('theo hồ sơ ký: development là sandbox (kể cả bản Release cài từ Xcode), production thì không', () {
+      expect(apnsSandboxFor('development', debugBuild: false), isTrue);
+      expect(apnsSandboxFor(' Production ', debugBuild: true), isFalse);
+    });
+
+    test('không đọc được (bản native cũ): đoán theo Debug như trước', () {
+      expect(apnsSandboxFor(null, debugBuild: true), isTrue);
+      expect(apnsSandboxFor('', debugBuild: false), isFalse);
+    });
+  });
 }

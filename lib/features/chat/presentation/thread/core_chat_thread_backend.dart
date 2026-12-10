@@ -65,6 +65,19 @@ class CoreChatThreadBackend extends ChatThreadBackend {
   );
 
   @override
+  bool get supportsLocation => true;
+
+  @override
+  Future<ChatSendResult> sendLocation({
+    required double lat,
+    required double lng,
+    double? accuracy,
+    String? label,
+    int? liveMinutes,
+    required String clientId,
+  }) => _service.sendLocation(conversation.id, lat: lat, lng: lng, accuracy: accuracy, label: label, liveMinutes: liveMinutes, clientId: clientId);
+
+  @override
   Future<ChatEditResult> edit(String messageId, String body, List<String> mentions) async {
     final updated = await _service.editMessage(messageId, body, mentions: mentions);
     return (message: updated, error: null);

@@ -207,6 +207,10 @@ class RealtimeService with WidgetsBindingObserver {
     socket.onDisconnect((reason) {
       debugPrint('[Realtime] disconnected: $reason');
       _setConnection(false);
+      // Máy chủ kiểm lại phiên của socket định kỳ bằng cookie lúc bắt tay (token truy cập sống 1 giờ) rồi chủ động ngắt khi hết hạn
+      // ("io server disconnect"). Với kiểu ngắt này socket.io KHÔNG tự nối lại, nên app mở lâu ở màn hình chính đứng im, tin mới không tới.
+      // Nối lại sau một nhịp ngẫu nhiên; `_openWebSocket` làm mới phiên trước khi mở nên lần nối này mang cookie mới.
+      if (reason == 'io server disconnect') _scheduleServerDisconnectRecovery(socket);
     });
     socket.on('session.revoked', (_) => debugPrint('[Realtime] session revoked'));
     for (final event in _handlers.keys) {
@@ -214,6 +218,22 @@ class RealtimeService with WidgetsBindingObserver {
     }
     _socket = socket;
     return socket;
+  }
+
+  Timer? _serverDisconnectTimer;
+
+  void _scheduleServerDisconnectRecovery(sio.Socket socket) {
+    _serverDisconnectTimer?.cancel();
+    _serverDisconnectTimer = Timer(Duration(milliseconds: 500 + _rng.nextInt(2500)), () {
+      _serverDisconnectTimer = null;
+      // Đã đóng socket này (hết người nghe, app xuống nền) hoặc đã nối lại bằng đường khác thì thôi.
+      if (_listeners == 0 || !identical(_socket, socket) || socket.connected) return;
+      try {
+        socket.connect();
+      } catch (e) {
+        debugPrint('[Realtime] reconnect after server disconnect failed: $e');
+      }
+    });
   }
 
   void _bindEvent(String event, [sio.Socket? target]) {
@@ -242,6 +262,8 @@ class RealtimeService with WidgetsBindingObserver {
   }
 
   void _closeSocket() {
+    _serverDisconnectTimer?.cancel();
+    _serverDisconnectTimer = null;
     _reconnectJitterTimer?.cancel();
     _reconnectJitterTimer = null;
     final socket = _socket;
