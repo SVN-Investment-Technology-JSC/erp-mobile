@@ -1,3 +1,5 @@
+import 'chat_location.dart';
+
 class ChatPerson {
   final String id;
   final String fullName;
@@ -337,6 +339,9 @@ class ChatMessage {
   /// Khối `call` của tin cuộc gọi (máy chủ tạo khi cuộc gọi kết thúc): `callId`, `media`, `mode`, `initiatorId`, `startedAt`,
   /// `answeredAt`, `endedAt`, `durationSeconds`, `endReason`, `participants`. Đọc bằng `CallCardInfo.tryParse`.
   final Map<String, dynamic>? call;
+
+  /// Vị trí / hành trình chia sẻ kèm tin (tin vẫn là `kind: text`, `body` là chữ + link bản đồ cho bản cũ); null với tin thường.
+  final ChatLocation? location;
   final ChatReplyPreview? replyTo;
   final List<ChatAttachment> attachments;
   final List<ChatReactionSummary> reactions;
@@ -354,6 +359,7 @@ class ChatMessage {
     this.mentions = const [],
     this.systemEvent,
     this.call,
+    this.location,
     this.replyTo,
     this.attachments = const [],
     this.reactions = const [],
@@ -395,6 +401,7 @@ class ChatMessage {
       mentions: mentionsList,
       systemEvent: sysEvent,
       call: json['call'] is Map ? Map<String, dynamic>.from(json['call'] as Map) : null,
+      location: ChatLocation.tryParse(json['location']),
       replyTo: replyObj,
       attachments: attachList,
       reactions: reactList,

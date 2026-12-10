@@ -1,12 +1,18 @@
 import '../../data/models/chat_models.dart';
 
 /// Chức năng trong menu dấu ba chấm của ô soạn tin (gom nút ảnh / tệp / danh thiếp cho gọn, như Zalo).
-enum ChatComposerAction { image, file, contact }
+enum ChatComposerAction { image, file, contact, location }
 
 /// Mục hiện trong menu ba chấm theo cuộc trò chuyện: ảnh chỉ khi kênh có nút ảnh; không hiện gì khi đang sửa tin (menu bị ẩn).
-List<ChatComposerAction> composerMenuActions({required bool hasImageButton, required bool editing}) {
+List<ChatComposerAction> composerMenuActions({required bool hasImageButton, required bool editing, bool hasLocation = false}) {
   if (editing) return const [];
-  return [if (hasImageButton) ChatComposerAction.image, ChatComposerAction.file, ChatComposerAction.contact];
+  return [
+    if (hasImageButton) ChatComposerAction.image,
+    ChatComposerAction.file,
+    ChatComposerAction.contact,
+    // Chia sẻ vị trí / hành trình: chat nội bộ (trao đổi công việc không có).
+    if (hasLocation) ChatComposerAction.location,
+  ];
 }
 
 /// Cách chia sẻ một tin có tệp.

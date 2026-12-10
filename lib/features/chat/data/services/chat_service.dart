@@ -2,10 +2,16 @@ import 'dart:io' as io;
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
+import '../models/chat_location.dart';
 import '../models/chat_models.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../../../core/network/api_client_helper.dart';
+
+/// Tin chia sẻ vị trí không còn (đã thu hồi) hoặc người gọi không còn quyền: dừng chia sẻ hẳn.
+class LocationGone implements Exception {
+  const LocationGone();
+}
 
 class ChatService {
   static final ChatService _instance = ChatService._internal();
@@ -178,6 +184,102 @@ class ChatService {
     } catch (e) {
       debugPrint('[ChatService] sendMessage error: $e');
       return const ChatSendResult(errorMessage: 'Không thể gửi tin nhắn, vui lòng thử lại.');
+    }
+  }
+
+  /// Gửi vị trí (tĩnh hoặc chia sẻ trực tiếp [liveMinutes] phút kèm hành trình). `body` để trống: máy chủ tự dựng chữ dự phòng.
+  Future<ChatSendResult> sendLocation(
+    String conversationId, {
+    required double lat,
+    required double lng,
+    double? accuracy,
+    String? label,
+    int? liveMinutes,
+    String? clientId,
+  }) async {
+    try {
+      final res = await _dio.post(
+        '/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/messages',
+        data: {
+          'body': '',
+          'location': {
+            'lat': lat,
+            'lng': lng,
+            'accuracy': ?accuracy,
+            if (label != null && label.trim().isNotEmpty) 'label': label.trim(),
+            'liveMinutes': ?liveMinutes,
+          },
+          if (clientId != null && clientId.isNotEmpty) 'clientId': clientId,
+        },
+      );
+      final raw = res.data['message'] ?? res.data;
+      if ((res.statusCode == 200 || res.statusCode == 201) && raw is Map<String, dynamic>) {
+        return ChatSendResult(message: ChatMessage.fromJson(raw));
+      }
+      return const ChatSendResult(errorMessage: 'Không thể gửi vị trí.');
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      final serverMsg = (e.response?.data is Map && e.response!.data['message'] != null) ? e.response!.data['message'].toString().trim() : '';
+      return ChatSendResult(
+        rateLimited: status == 429,
+        errorMessage: serverMsg.isNotEmpty ? serverMsg : 'Không thể gửi vị trí, vui lòng thử lại.',
+      );
+    } catch (e) {
+      debugPrint('[ChatService] sendLocation error: $e');
+      return const ChatSendResult(errorMessage: 'Không thể gửi vị trí, vui lòng thử lại.');
+    }
+  }
+
+  /// Người chia sẻ báo vị trí mới. Trả `true` nếu còn chia sẻ, `false` nếu đã hết hạn/dừng, `null` khi lỗi mạng (thử lại sau);
+  /// [LocationGone] khi tin không còn / không còn quyền (404, 403).
+  Future<bool?> updateLiveLocation(String conversationId, String messageId, {required double lat, required double lng, double? accuracy}) async {
+    try {
+      final res = await _dio.post(
+        '/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/messages/${Uri.encodeComponent(messageId)}/location',
+        data: {'lat': lat, 'lng': lng, 'accuracy': ?accuracy},
+      );
+      return res.data is Map ? res.data['live'] == true : true;
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 404 || status == 403) throw const LocationGone();
+      debugPrint('[ChatService] updateLiveLocation error ($status): $e');
+      return null;
+    } catch (e) {
+      debugPrint('[ChatService] updateLiveLocation error: $e');
+      return null;
+    }
+  }
+
+  Future<ChatMessage?> stopLiveLocation(String conversationId, String messageId) async {
+    try {
+      final res = await _dio.post('/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/messages/${Uri.encodeComponent(messageId)}/location/stop');
+      final raw = res.data is Map ? (res.data['message'] ?? res.data) : null;
+      return raw is Map<String, dynamic> ? ChatMessage.fromJson(raw) : null;
+    } catch (e) {
+      debugPrint('[ChatService] stopLiveLocation error: $e');
+      return null;
+    }
+  }
+
+  /// Hành trình của một lần chia sẻ trực tiếp.
+  Future<ChatLocationTrail?> getLocationTrail(String conversationId, String messageId) async {
+    try {
+      final res = await _dio.get('/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/messages/${Uri.encodeComponent(messageId)}/location/trail');
+      final data = res.data;
+      if (data is! Map) return null;
+      final location = ChatLocation.tryParse(data['location']);
+      if (location == null) return null;
+      final raw = data['points'];
+      final points = <ChatLocationPoint>[
+        if (raw is List)
+          for (final p in raw)
+            if (p is Map && p['lat'] is num && p['lng'] is num && DateTime.tryParse('${p['at']}') != null)
+              ChatLocationPoint(lat: (p['lat'] as num).toDouble(), lng: (p['lng'] as num).toDouble(), at: DateTime.parse('${p['at']}').toLocal()),
+      ];
+      return ChatLocationTrail(points: points, location: location);
+    } catch (e) {
+      debugPrint('[ChatService] getLocationTrail error: $e');
+      return null;
     }
   }
 

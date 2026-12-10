@@ -16,6 +16,9 @@ import '../../../../core/utils/user_resolver.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../widgets/components/chat_attachment_widgets.dart';
+import '../widgets/components/chat_location_widgets.dart';
+import '../../data/services/live_location_service.dart';
+import '../../domain/chat_location_logic.dart' show typedTextOfLocationMessage;
 import '../widgets/components/chat_composer_extras.dart';
 import '../widgets/components/chat_contact_card_widgets.dart';
 import '../widgets/components/mention_text_controller.dart';
@@ -454,6 +457,33 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       _backend.afterSent();
     } else {
       _snack(result.errorMessage ?? 'Không thể gửi danh thiếp, vui lòng thử lại.', error: true);
+    }
+  }
+
+  /// Chia sẻ vị trí / hành trình: chọn cách chia sẻ, gửi, và với chia sẻ trực tiếp thì bắt đầu theo dõi vị trí để cập nhật lên máy chủ.
+  Future<void> _shareLocation() async {
+    if (_isSendingMessage) return;
+    final choice = await showShareLocationSheet(context, allowLive: widget.conversation.kind != 'company');
+    if (choice == null || !mounted) return;
+    final clientId = 'mob-loc-${DateTime.now().microsecondsSinceEpoch}-${widget.conversation.id.hashCode.abs()}';
+    setState(() => _isSendingMessage = true);
+    final result = await _backend.sendLocation(lat: choice.lat, lng: choice.lng, accuracy: choice.accuracy, label: choice.label, liveMinutes: choice.liveMinutes, clientId: clientId);
+    if (!mounted) return;
+    setState(() => _isSendingMessage = false);
+    final sent = result.message;
+    if (sent == null) {
+      _snack(result.errorMessage ?? 'Không thể gửi vị trí, vui lòng thử lại.', error: true);
+      return;
+    }
+    setState(() {
+      if (!_messages.any((m) => m.id == sent.id)) _messages.add(sent);
+    });
+    _scrollToBottom();
+    _backend.afterSent();
+    final until = sent.location?.liveUntil;
+    if (sent.location?.live == true && until != null) {
+      final started = LiveLocationService.instance.start(LiveShare(conversationId: sent.conversationId, messageId: sent.id, liveUntil: until));
+      if (!started) _snack('Thiết bị không theo dõi được vị trí nên không cập nhật vị trí trực tiếp.', error: true);
     }
   }
 
@@ -1626,7 +1656,15 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           ),
                           if (msg.body.trim().isNotEmpty) const SizedBox(height: 6),
                         ],
-                        if (msg.body.trim().isNotEmpty && ChatContactCard.tryParse(msg.body) != null)
+                        if (msg.location != null) ...[
+                          if (typedTextOfLocationMessage(msg.body).isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: ChatMessageBody(text: typedTextOfLocationMessage(msg.body), isMe: isMe, mentionNames: [for (final p in people) p.fullName]),
+                            ),
+                          ChatLocationCard(message: msg, isMe: isMe),
+                        ]
+                        else if (msg.body.trim().isNotEmpty && ChatContactCard.tryParse(msg.body) != null)
                           ChatContactCardView(card: ChatContactCard.tryParse(msg.body)!, isMe: isMe)
                         else if (msg.body.trim().isNotEmpty)
                           ChatMessageBody(
@@ -1684,7 +1722,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
   /// Menu ba chấm của ô soạn tin: ảnh, tệp, danh thiếp (mục theo [composerMenuActions]).
   Future<void> _openComposerMenu() async {
-    final actions = composerMenuActions(hasImageButton: _backend.hasImageButton, editing: _editingMessage != null);
+    final actions = composerMenuActions(hasImageButton: _backend.hasImageButton, editing: _editingMessage != null, hasLocation: _backend.supportsLocation);
     if (actions.isEmpty) return;
     final picked = await showAppModalBottomSheet<ChatComposerAction>(
       context: context,
@@ -1699,6 +1737,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         await _pickAndUploadAttachments();
       case ChatComposerAction.contact:
         if (!_isUploadingAttachments && !_isSendingMessage) await _sendContactCard();
+      case ChatComposerAction.location:
+        if (!_isUploadingAttachments && !_isSendingMessage) await _shareLocation();
     }
   }
 

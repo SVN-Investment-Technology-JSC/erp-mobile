@@ -183,6 +183,7 @@ class ChatComposerMenuSheet extends StatelessWidget {
     ChatComposerAction.image: (Icons.image_outlined, 'Hình ảnh'),
     ChatComposerAction.file: (Icons.attach_file_rounded, 'Tệp'),
     ChatComposerAction.contact: (Icons.contact_phone_outlined, 'Danh thiếp'),
+    ChatComposerAction.location: (Icons.location_on_outlined, 'Vị trí'),
   };
 
   @override

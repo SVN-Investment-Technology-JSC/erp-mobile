@@ -62,6 +62,19 @@ abstract class ChatThreadBackend {
   /// Có "Nhắc về tin này" trong menu tin nhắn.
   bool get hasMessageReminder => true;
 
+  /// Có chia sẻ vị trí / hành trình (chat nội bộ).
+  bool get supportsLocation => false;
+
+  /// Gửi vị trí (tĩnh hoặc chia sẻ trực tiếp). Chỉ gọi khi [supportsLocation].
+  Future<ChatSendResult> sendLocation({
+    required double lat,
+    required double lng,
+    double? accuracy,
+    String? label,
+    int? liveMinutes,
+    required String clientId,
+  }) async => const ChatSendResult(errorMessage: 'Kênh này chưa hỗ trợ chia sẻ vị trí.');
+
   /// Người để gợi ý `@`; null là dùng danh bạ toàn công ty của [ChatProvider].
   List<ChatPerson>? get mentionPeople => null;
 
