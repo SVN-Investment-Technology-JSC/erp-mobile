@@ -159,3 +159,15 @@ String locationFailureText(String status) {
       return 'Chưa xác định được vị trí của bạn. Hãy bật GPS / Wi-Fi và thử lại.';
   }
 }
+
+/// Đường ảnh bản đồ kiểu Google của một tin vị trí (qua máy chủ ERP; khoá Google nằm ở máy chủ). [version] đổi theo mỗi lần vị trí cập nhật.
+String messageMapPath(String conversationId, String messageId, double width, double height, String version, {int scale = 1}) {
+  final query = Uri(queryParameters: {'w': '${width.round()}', 'h': '${height.round()}', 'scale': '$scale', 'v': version}).query;
+  return '/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/messages/${Uri.encodeComponent(messageId)}/map?$query';
+}
+
+/// Đường ảnh bản đồ kiểu Google quanh một toạ độ (xem trước ở hộp chia sẻ vị trí).
+String pointMapPath(LatLng point, int zoom, double width, double height, {int scale = 1}) {
+  final query = Uri(queryParameters: {'lat': '${point.lat}', 'lng': '${point.lng}', 'zoom': '$zoom', 'w': '${width.round()}', 'h': '${height.round()}', 'scale': '$scale'}).query;
+  return '/api/platform/v1/chat/static-map?$query';
+}

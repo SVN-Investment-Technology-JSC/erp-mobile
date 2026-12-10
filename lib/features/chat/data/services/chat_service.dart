@@ -187,6 +187,22 @@ class ChatService {
     }
   }
 
+  static String? _mapProvider;
+
+  /// Bản đồ dùng cho thẻ vị trí: `google` (ảnh kiểu Google Maps lấy qua máy chủ) hoặc `osm`. Hỏi một lần; lỗi / máy chủ cũ thì `osm`.
+  Future<String> getMapProvider() async {
+    final cached = _mapProvider;
+    if (cached != null) return cached;
+    try {
+      final res = await _dio.get('/api/platform/v1/chat/map-config');
+      final provider = res.data is Map && res.data['provider'] == 'google' ? 'google' : 'osm';
+      return _mapProvider = provider;
+    } catch (e) {
+      debugPrint('[ChatService] getMapProvider error: $e');
+      return 'osm';
+    }
+  }
+
   /// Gửi vị trí (tĩnh hoặc chia sẻ trực tiếp [liveMinutes] phút kèm hành trình). `body` để trống: máy chủ tự dựng chữ dự phòng.
   Future<ChatSendResult> sendLocation(
     String conversationId, {

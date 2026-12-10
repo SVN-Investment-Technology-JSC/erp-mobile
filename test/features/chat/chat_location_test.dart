@@ -252,6 +252,11 @@ void main() {
   });
 
   group('giao diện', () {
+    setUp(() {
+      LocationMapView.providerLoader = () async => 'osm';
+      LocationMapView.headersLoader = () async => const {};
+    });
+
     Widget host(Widget child) => MaterialApp(home: Scaffold(body: SingleChildScrollView(child: child)));
     Widget blank(PlacedTile tile) => const SizedBox.shrink();
 
@@ -356,6 +361,73 @@ void main() {
       await tester.tap(find.byKey(const Key('locModeLive')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('locMin-60')), findsNothing);
+    });
+  });
+
+  group('bản đồ kiểu Google qua máy chủ', () {
+    tearDown(() {
+      LocationMapView.providerLoader = () async => 'osm';
+      LocationMapView.headersLoader = () async => const {};
+    });
+
+    test('đường ảnh: của tin (kích thước làm tròn, version) và quanh toạ độ; đổi scale giữ nguyên tham số khác', () {
+      final path = Uri.parse(messageMapPath('c 1', 'm/1', 240.4, 140.6, '2026-12-10T08:00:00.000Z'));
+      expect(path.path, '/api/platform/v1/chat/conversations/c%201/messages/m%2F1/map');
+      expect(path.queryParameters, {'w': '240', 'h': '141', 'scale': '1', 'v': '2026-12-10T08:00:00.000Z'});
+      final point = Uri.parse(pointMapPath(const LatLng(21.0285, 105.8542), 17, 300, 200));
+      expect(point.path, '/api/platform/v1/chat/static-map');
+      expect(point.queryParameters, containsPair('zoom', '17'));
+      expect(Uri.parse(withMapScale(path.toString(), 2)).queryParameters, {'w': '240', 'h': '141', 'scale': '2', 'v': '2026-12-10T08:00:00.000Z'});
+    });
+
+    testWidgets('máy chủ báo google: dùng ảnh Google qua máy chủ kèm cookie phiên, không vẽ ô OpenStreetMap', (tester) async {
+      LocationMapView.providerLoader = () async => 'google';
+      LocationMapView.headersLoader = () async => const {'Cookie': 'ep_access=abc'};
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: LocationMapView(marker: const LatLng(10, 20), width: 240, height: 140, googlePath: messageMapPath('c1', 'm1', 240, 140, 'v1'), tileBuilder: (_) => const Text('OSM')),
+        ),
+      ));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const Key('googleMap')), findsOneWidget);
+      expect(find.text('OSM'), findsNothing);
+      final image = tester.widget<Image>(find.byKey(const Key('googleMap')));
+      final provider = image.image as NetworkImage;
+      expect(provider.url, contains('/api/platform/v1/chat/conversations/c1/messages/m1/map'));
+      expect(provider.headers, {'Cookie': 'ep_access=abc'});
+    });
+
+    testWidgets('ảnh Google lỗi tải (hết hạn mức, khoá sai, mất mạng): chuyển sang OpenStreetMap', (tester) async {
+      LocationMapView.providerLoader = () async => 'google';
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: LocationMapView(marker: const LatLng(10, 20), width: 240, height: 140, googlePath: messageMapPath('c1', 'm1', 240, 140, 'v1'), tileBuilder: (_) => const Text('OSM')),
+        ),
+      ));
+      // Trong môi trường thử nghiệm Image.network luôn lỗi: kiểm đường rơi về.
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(find.byKey(const Key('googleMap')), findsNothing);
+      expect(find.text('OSM'), findsWidgets);
+    });
+
+    testWidgets('máy chủ báo osm hoặc không có googlePath: vẽ ô OpenStreetMap', (tester) async {
+      LocationMapView.providerLoader = () async => 'osm';
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: Column(children: [
+            LocationMapView(marker: const LatLng(10, 20), width: 240, height: 140, googlePath: messageMapPath('c1', 'm1', 240, 140, 'v1'), tileBuilder: (_) => const Text('OSM')),
+            LocationMapView(marker: const LatLng(10, 20), width: 240, height: 140, tileBuilder: (_) => const Text('OSM2')),
+          ]),
+        ),
+      ));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const Key('googleMap')), findsNothing);
+      expect(find.text('OSM'), findsWidgets);
+      expect(find.text('OSM2'), findsWidgets);
     });
   });
 }

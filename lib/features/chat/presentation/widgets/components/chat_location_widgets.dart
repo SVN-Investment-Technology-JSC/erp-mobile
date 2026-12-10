@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/location/location_provider.dart';
+import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../../core/realtime/realtime_service.dart';
 import '../../../../../core/utils/app_toast.dart';
 import '../../../data/models/chat_location.dart';
@@ -15,9 +16,19 @@ import '../../../domain/chat_location_logic.dart';
 /// Tiêu đề trình duyệt gửi kèm khi tải ô bản đồ (chính sách dùng OpenStreetMap cần nhận diện ứng dụng).
 const Map<String, String> kTileHeaders = {'User-Agent': 'SVN-ERP-Mobile/1.0 (chat location)'};
 
-/// Bản đồ tĩnh dựng từ ô OpenStreetMap: ghim ở [marker], đường [track] (hành trình) nếu có. Không kéo/phóng tương tác (thẻ gọn, nhẹ).
-class LocationMapView extends StatelessWidget {
-  const LocationMapView({super.key, required this.marker, this.track = const [], required this.width, required this.height, this.zoom, this.tileBuilder});
+/// Bản đồ tĩnh của thẻ vị trí. Máy chủ có cấu hình Google (`provider = google`) thì dùng ảnh kiểu Google Maps lấy qua máy chủ ERP ([googlePath], kèm cookie
+/// phiên; khoá Google không nằm trong app); không thì (hoặc ảnh lỗi) tự dựng từ ô OpenStreetMap: ghim ở [marker], đường [track] (hành trình) nếu có.
+class LocationMapView extends StatefulWidget {
+  const LocationMapView({
+    super.key,
+    required this.marker,
+    this.track = const [],
+    required this.width,
+    required this.height,
+    this.zoom,
+    this.tileBuilder,
+    this.googlePath,
+  });
 
   final LatLng marker;
   final List<LatLng> track;
@@ -30,13 +41,87 @@ class LocationMapView extends StatelessWidget {
   /// Thay cách vẽ ô (thử nghiệm không tải mạng).
   final Widget Function(PlacedTile tile)? tileBuilder;
 
+  /// Đường ảnh bản đồ Google qua máy chủ (xem [messageMapPath] / [pointMapPath]); vắng thì luôn dùng OpenStreetMap.
+  final String? googlePath;
+
+  /// Nguồn nhà cung cấp bản đồ và cookie phiên (thay được khi thử nghiệm).
+  static Future<String> Function() providerLoader = () => ChatService().getMapProvider();
+  static Future<Map<String, String>> Function() headersLoader = () async {
+    final cookies = await AuthProvider.getStoredCookies();
+    return {if (cookies != null && cookies.isNotEmpty) 'Cookie': cookies};
+  };
+
+  @override
+  State<LocationMapView> createState() => _LocationMapViewState();
+}
+
+class _LocationMapViewState extends State<LocationMapView> {
+  String? _provider;
+  Map<String, String> _headers = const {};
+  bool _googleFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.googlePath != null) unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final provider = await LocationMapView.providerLoader();
+    final headers = provider == 'google' ? await LocationMapView.headersLoader() : const <String, String>{};
+    if (!mounted) return;
+    setState(() {
+      _provider = provider;
+      _headers = headers;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final fitted = fitMapView([marker, ...track], width, height, single: zoom ?? 16);
-    final view = (zoom != null && track.isEmpty) ? MapView(center: fitted.center, zoom: zoom!, width: width, height: height) : fitted;
+    final width = widget.width;
+    final height = widget.height;
+    final googlePath = widget.googlePath;
+    if (googlePath != null && _provider == null) {
+      // Chờ máy chủ cho biết dùng bản đồ nào (tránh nháy OpenStreetMap rồi đổi sang Google).
+      return ClipRRect(borderRadius: BorderRadius.circular(10), child: SizedBox(width: width, height: height, child: ColoredBox(color: Colors.grey.shade300)));
+    }
+    if (googlePath != null && _provider == 'google' && !_googleFailed) {
+      return Semantics(
+        label: 'Bản đồ vị trí',
+        image: true,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox(
+            width: width,
+            height: height,
+            child: Image.network(
+              '${AuthProvider.authBaseUrl}${withMapScale(googlePath, MediaQuery.devicePixelRatioOf(context) > 1.5 ? 2 : 1)}',
+              key: const Key('googleMap'),
+              headers: _headers,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) {
+                // Hết hạn mức / khoá sai / mất mạng: chuyển sang OpenStreetMap.
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted && !_googleFailed) setState(() => _googleFailed = true);
+                });
+                return ColoredBox(color: Colors.grey.shade300);
+              },
+            ),
+          ),
+        ),
+      );
+    }
+    return _buildOsm();
+  }
+
+  Widget _buildOsm() {
+    final width = widget.width;
+    final height = widget.height;
+    final fitted = fitMapView([widget.marker, ...widget.track], width, height, single: widget.zoom ?? 16);
+    final view = (widget.zoom != null && widget.track.isEmpty) ? MapView(center: fitted.center, zoom: widget.zoom!, width: width, height: height) : fitted;
     final tiles = tilesForView(view);
-    final pin = pixelFor(marker, view);
-    final path = [for (final p in track) pixelFor(p, view)];
+    final pin = pixelFor(widget.marker, view);
+    final path = [for (final p in widget.track) pixelFor(p, view)];
     return Semantics(
       label: 'Bản đồ vị trí',
       image: true,
@@ -55,20 +140,15 @@ class LocationMapView extends StatelessWidget {
                   top: tile.top,
                   width: kTileSize,
                   height: kTileSize,
-                  child: tileBuilder != null
-                      ? tileBuilder!(tile)
+                  child: widget.tileBuilder != null
+                      ? widget.tileBuilder!(tile)
                       : Image.network(tile.url, headers: kTileHeaders, width: kTileSize, height: kTileSize, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
                 ),
               if (path.length > 1) Positioned.fill(child: CustomPaint(painter: _TrackPainter(path))),
               Positioned(
                 left: pin.x - 16,
                 top: pin.y - 32,
-                child: const Icon(
-                  Icons.location_on_rounded,
-                  size: 32,
-                  color: Color(0xFFDC2626),
-                  shadows: [Shadow(blurRadius: 3, color: Colors.black38)],
-                ),
+                child: const Icon(Icons.location_on_rounded, size: 32, color: Color(0xFFDC2626), shadows: [Shadow(blurRadius: 3, color: Colors.black38)]),
               ),
               Positioned(
                 right: 0,
@@ -121,6 +201,13 @@ class _TrackPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _TrackPainter oldDelegate) => oldDelegate.points.length != points.length || oldDelegate.points.lastOrNull != points.lastOrNull;
+}
+
+/// Đổi `scale` trong đường ảnh bản đồ: màn hình nét cao lấy ảnh gấp đôi cho sắc.
+@visibleForTesting
+String withMapScale(String path, int scale) {
+  final uri = Uri.parse(path);
+  return uri.replace(queryParameters: {...uri.queryParameters, 'scale': '$scale'}).toString();
 }
 
 Future<void> _open(BuildContext context, String url) async {
@@ -190,7 +277,12 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          LocationMapView(marker: location.point, width: widget.width, height: 140),
+          LocationMapView(
+            marker: location.point,
+            width: widget.width,
+            height: 140,
+            googlePath: messageMapPath(widget.message.conversationId, widget.message.id, widget.width, 140, location.updatedAt.toUtc().toIso8601String()),
+          ),
           const SizedBox(height: 6),
           Text(
             location.label ?? (location.isLiveShare ? 'Vị trí trực tiếp' : 'Vị trí đã chia sẻ'),
@@ -367,7 +459,13 @@ class _LocationTrailScreenState extends State<LocationTrailScreen> {
             return ListView(
               padding: const EdgeInsets.all(12),
               children: [
-                LocationMapView(marker: _location.point, track: track, width: width, height: (width * 0.9).clamp(240, 460).toDouble()),
+                LocationMapView(
+                  marker: _location.point,
+                  track: track,
+                  width: width,
+                  height: (width * 0.9).clamp(240, 460).toDouble(),
+                  googlePath: messageMapPath(widget.conversationId, widget.messageId, width, (width * 0.9).clamp(240, 460).toDouble(), '${_location.updatedAt.toUtc().toIso8601String()}.${_points.length}'),
+                ),
                 const SizedBox(height: 12),
                 if (_loading) const LinearProgressIndicator(minHeight: 2),
                 if (_error != null) Text(_error!, style: const TextStyle(color: Color(0xFFDC2626))),
@@ -536,7 +634,14 @@ class _ShareLocationSheetState extends State<ShareLocationSheet> {
               ),
             ] else ...[
               LayoutBuilder(
-                builder: (context, constraints) => LocationMapView(marker: LatLng(fix.lat!, fix.lng!), width: constraints.maxWidth, height: 200, zoom: 17, tileBuilder: widget.tileBuilder),
+                builder: (context, constraints) => LocationMapView(
+                  marker: LatLng(fix.lat!, fix.lng!),
+                  width: constraints.maxWidth,
+                  height: 200,
+                  zoom: 17,
+                  tileBuilder: widget.tileBuilder,
+                  googlePath: pointMapPath(LatLng(fix.lat!, fix.lng!), 17, constraints.maxWidth, 200),
+                ),
               ),
               const SizedBox(height: 6),
               Text(
