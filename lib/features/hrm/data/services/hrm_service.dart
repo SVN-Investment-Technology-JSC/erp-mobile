@@ -974,33 +974,6 @@ class HrmService {
     await getPersonnelDecisions(forceRefresh: true);
   }
 
-  // 6.7 Salary Grades & Steps (1:1 Web)
-  Future<List<HrmSalaryGrade>> getSalaryGrades() async {
-    try {
-      final res = await _dio.get('/hrm/v1/salary-grades');
-      if (res.statusCode == 200 && res.data != null) {
-        final list = (res.data['data'] ?? res.data) as List;
-        return list.map((e) => HrmSalaryGrade.fromJson(e as Map<String, dynamic>)).toList();
-      }
-    } catch (e) {
-      debugPrint('[HrmService] getSalaryGrades error: $e');
-    }
-    return const [];
-  }
-
-  Future<List<HrmSalaryGradeStep>> getSalaryGradeSteps(String gradeId) async {
-    try {
-      final res = await _dio.get('/hrm/v1/salary-grades/$gradeId/steps');
-      if (res.statusCode == 200 && res.data != null) {
-        final list = (res.data['data'] ?? res.data) as List;
-        return list.map((e) => HrmSalaryGradeStep.fromJson(e as Map<String, dynamic>)).toList();
-      }
-    } catch (e) {
-      debugPrint('[HrmService] getSalaryGradeSteps error: $e');
-    }
-    return [];
-  }
-
   Future<Map<String, dynamic>?> getAppointmentContext(String employeeId) async {
     try {
       final res = await _dio.get('/hrm/v1/employees/$employeeId/appointment-context');

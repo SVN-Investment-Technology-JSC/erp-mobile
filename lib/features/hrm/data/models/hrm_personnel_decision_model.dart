@@ -21,8 +21,6 @@ class HrmPersonnelDecision {
   final String? toUnitName;
   final String? toManagerName;
   final bool salaryChanged;
-  final String? toSalaryGradeId;
-  final String? toSalaryStepId;
   final String? toSalaryType;
   final double? toBaseSalary;
   final String? attachmentId;
@@ -62,8 +60,6 @@ class HrmPersonnelDecision {
     this.toUnitName,
     this.toManagerName,
     this.salaryChanged = false,
-    this.toSalaryGradeId,
-    this.toSalaryStepId,
     this.toSalaryType,
     this.toBaseSalary,
     this.attachmentId,
@@ -111,8 +107,6 @@ class HrmPersonnelDecision {
       toUnitName: json['toUnitName']?.toString() ?? json['to_unit_name']?.toString(),
       toManagerName: json['toManagerName']?.toString() ?? json['to_manager_name']?.toString(),
       salaryChanged: json['salaryChanged'] == true || json['salary_changed'] == true,
-      toSalaryGradeId: json['toSalaryGradeId']?.toString() ?? json['to_salary_grade_id']?.toString(),
-      toSalaryStepId: json['toSalaryStepId']?.toString() ?? json['to_salary_step_id']?.toString(),
       toSalaryType: json['toSalaryType']?.toString() ?? json['to_salary_type']?.toString(),
       toBaseSalary: parseNum(json['toBaseSalary'] ?? json['to_base_salary']),
       attachmentId: json['attachmentId']?.toString() ?? json['attachment_id']?.toString(),
@@ -264,57 +258,5 @@ class HrmPersonnelDecision {
   final bool canReject = true;
   bool get canCancel => status == 'DRAFT' || status == 'RECORDED';
   bool get canRetry => status == 'APPLY_PENDING';
-}
-
-class HrmSalaryGrade {
-  final String id;
-  final String code;
-  final String name;
-  final String? description;
-  final String status;
-
-  const HrmSalaryGrade({
-    required this.id,
-    required this.code,
-    required this.name,
-    this.description,
-    this.status = 'ACTIVE',
-  });
-
-  factory HrmSalaryGrade.fromJson(Map<String, dynamic> json) {
-    return HrmSalaryGrade(
-      id: json['id']?.toString() ?? '',
-      code: json['code']?.toString() ?? '',
-      name: json['name']?.toString() ?? '',
-      description: json['description']?.toString(),
-      status: json['status']?.toString().toUpperCase() ?? 'ACTIVE',
-    );
-  }
-}
-
-class HrmSalaryGradeStep {
-  final String id;
-  final String salaryGradeId;
-  final int stepNo;
-  final double baseSalary;
-  final String status;
-
-  const HrmSalaryGradeStep({
-    required this.id,
-    required this.salaryGradeId,
-    required this.stepNo,
-    required this.baseSalary,
-    this.status = 'ACTIVE',
-  });
-
-  factory HrmSalaryGradeStep.fromJson(Map<String, dynamic> json) {
-    return HrmSalaryGradeStep(
-      id: json['id']?.toString() ?? '',
-      salaryGradeId: json['salaryGradeId']?.toString() ?? json['salary_grade_id']?.toString() ?? '',
-      stepNo: int.tryParse(json['stepNo']?.toString() ?? json['step_no']?.toString() ?? '1') ?? 1,
-      baseSalary: double.tryParse(json['baseSalary']?.toString() ?? json['base_salary']?.toString() ?? '0') ?? 0.0,
-      status: json['status']?.toString().toUpperCase() ?? 'ACTIVE',
-    );
-  }
 }
 

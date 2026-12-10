@@ -701,7 +701,6 @@ class HrmPositionItem {
   final String code;
   final String title;
   final String department;
-  final String? salaryGrade;
   final bool isConfigured;
   final int activeEmployeeCount;
   final String? jobPurpose;
@@ -711,7 +710,6 @@ class HrmPositionItem {
     required this.code,
     required this.title,
     required this.department,
-    this.salaryGrade,
     this.isConfigured = false,
     this.activeEmployeeCount = 0,
     this.jobPurpose,
@@ -757,18 +755,6 @@ class HrmPositionItem {
   factory HrmPositionItem.fromJson(Map<String, dynamic> json) {
     final unitName = _extractUnit(json);
 
-    String? sg;
-    if (json['salaryGrade'] is Map) {
-      final sgMap = json['salaryGrade'] as Map<String, dynamic>;
-      final code = sgMap['code']?.toString() ?? '';
-      final name = sgMap['name']?.toString() ?? '';
-      sg = code.isNotEmpty && name.isNotEmpty ? '$code - $name' : (name.isNotEmpty ? name : code);
-    } else if (json['salaryGrade'] != null && json['salaryGrade'].toString().isNotEmpty && json['salaryGrade'].toString() != 'null') {
-      sg = json['salaryGrade']?.toString();
-    } else if (json['salaryGradeName'] != null && json['salaryGradeName'].toString().isNotEmpty) {
-      sg = json['salaryGradeName']?.toString();
-    }
-
     final status = json['jdStatus']?.toString() ?? json['jd_status']?.toString() ?? json['jobDescriptionStatus']?.toString();
     final isConfigured = json['hasJd'] == true ||
         json['has_jd'] == true ||
@@ -790,7 +776,6 @@ class HrmPositionItem {
       code: json['positionCode']?.toString() ?? json['code']?.toString() ?? '',
       title: json['positionName']?.toString() ?? json['title']?.toString() ?? json['name']?.toString() ?? 'models.position.default_title'.tr(),
       department: unitName,
-      salaryGrade: (sg == null || sg.isEmpty || sg == 'null') ? 'models.position.no_grade'.tr() : sg,
       isConfigured: isConfigured,
       activeEmployeeCount: count,
       jobPurpose: json['jobPurpose']?.toString(),

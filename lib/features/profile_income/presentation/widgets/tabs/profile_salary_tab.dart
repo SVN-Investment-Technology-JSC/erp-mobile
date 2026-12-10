@@ -35,7 +35,6 @@ class ProfileSalaryTabContent extends StatelessWidget {
     final current = salary?.current;
     final upcoming = salary?.upcoming;
     final history = salary?.history ?? const <SalaryEntry>[];
-    final stepLabel = 'profile.salary.step'.tr();
 
     return RefreshIndicator(
       onRefresh: onRefresh,
@@ -86,7 +85,6 @@ class ProfileSalaryTabContent extends StatelessWidget {
                   : [
                       typeLabel(current.salaryType),
                       'profile.salary.applied_from'.tr(args: {'date': formatDate(current.effectiveFrom)}),
-                      ?current.gradeText(stepLabel),
                     ].join(' · '),
               empty: loading ? 'profile.salary.loading'.tr() : 'profile.salary.current_empty'.tr(),
             ),
@@ -135,7 +133,7 @@ class ProfileSalaryTabContent extends StatelessWidget {
               )
             else
               for (final e in history) ...[
-                _HistoryRow(entry: e, stepLabel: stepLabel),
+                _HistoryRow(entry: e),
                 const SizedBox(height: 8),
               ],
             const SizedBox(height: 16),
@@ -206,16 +204,14 @@ class _SummaryCard extends StatelessWidget {
 
 class _HistoryRow extends StatelessWidget {
   final SalaryEntry entry;
-  final String stepLabel;
 
-  const _HistoryRow({required this.entry, required this.stepLabel});
+  const _HistoryRow({required this.entry});
 
   @override
   Widget build(BuildContext context) {
     final to = entry.effectiveTo != null
         ? ProfileSalaryTabContent.formatDate(entry.effectiveTo)
         : 'profile.salary.until_now'.tr();
-    final grade = entry.gradeText(stepLabel);
     final reason = entry.changeReason;
     return Container(
       width: double.infinity,
@@ -246,7 +242,7 @@ class _HistoryRow extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            [ProfileSalaryTabContent.typeLabel(entry.salaryType), ?grade].join(' · '),
+            ProfileSalaryTabContent.typeLabel(entry.salaryType),
             style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
           ),
           if (reason != null) ...[

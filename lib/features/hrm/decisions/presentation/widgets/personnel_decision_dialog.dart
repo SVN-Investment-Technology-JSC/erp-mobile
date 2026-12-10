@@ -11,6 +11,7 @@ import 'dialog_parts/decision_compare_card.dart';
 import 'dialog_parts/decision_salary_form.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
+import '../../../../../core/utils/salary_raise.dart';
 
 class PersonnelDecisionDialog extends StatefulWidget {
   final HrmPersonnelDecision? decision;
@@ -64,12 +65,8 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
   late TextEditingController _baseSalaryCtrl;
   String _salaryType = 'GROSS';
 
-  String? _selectedSalaryGradeId;
-  String? _selectedSalaryStepId;
-  List<HrmSalaryGrade> _salaryGrades = [];
-  List<HrmSalaryGradeStep> _salarySteps = [];
-  bool _isLoadingGrades = false;
-  bool _isLoadingSteps = false;
+  late final TextEditingController _pctCtrl = TextEditingController();
+  late final TextEditingController _deltaCtrl = TextEditingController();
 
   Map<String, dynamic>? _appointmentContext;
 
@@ -110,10 +107,6 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
     );
     _salaryType = d?.toSalaryType ?? 'GROSS';
 
-    _selectedSalaryGradeId = d?.toSalaryGradeId;
-    _selectedSalaryStepId = d?.toSalaryStepId;
-
-    _loadSalaryGrades();
     if (_selectedEmployeeId != null) {
       _loadAppointmentContext(_selectedEmployeeId!);
     }
@@ -123,39 +116,49 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
   void dispose() {
     _reasonCtrl.dispose();
     _baseSalaryCtrl.dispose();
+    _pctCtrl.dispose();
+    _deltaCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _loadSalaryGrades() async {
-    setState(() => _isLoadingGrades = true);
-    final grades = await HrmService().getSalaryGrades();
-    if (mounted) {
-      setState(() {
-        _salaryGrades = grades;
-        _isLoadingGrades = false;
-        if (_selectedSalaryGradeId != null) {
-          _loadSalarySteps(_selectedSalaryGradeId!);
-        }
-      });
-    }
-  }
-
-  Future<void> _loadSalarySteps(String gradeId) async {
-    setState(() => _isLoadingSteps = true);
-    final steps = await HrmService().getSalaryGradeSteps(gradeId);
-    if (mounted) {
-      setState(() {
-        _salarySteps = steps;
-        _isLoadingSteps = false;
-      });
-    }
   }
 
   Future<void> _loadAppointmentContext(String empId) async {
     final ctx = await HrmService().getAppointmentContext(empId);
     if (mounted) {
-      setState(() => _appointmentContext = ctx);
+      setState(() {
+        _appointmentContext = ctx;
+        // Đổi nhân viên thì mức hiện tại đổi: xoá hai ô tăng đã tính.
+        _pctCtrl.clear();
+        _deltaCtrl.clear();
+      });
     }
+  }
+
+  /// Mức lương đang áp dụng: hồ sơ lương trong ngữ cảnh bổ nhiệm, không có thì lương trên hồ sơ nhân viên.
+  num? get _ctxSalary {
+    final fromContext = _appointmentContext?['salary']?['baseSalary'];
+    if (fromContext is num) return fromContext;
+    final base = _selectedEmployee?.baseSalary;
+    return base != null && base > 0 ? base : null;
+  }
+
+  /// Một trong ba ô (mức mới, %, tăng thêm) vừa được sửa: tính lại hai ô còn lại.
+  void _onRaiseEdited(SalaryRaiseField field) {
+    final value = switch (field) {
+      SalaryRaiseField.base => _baseSalaryCtrl.text,
+      SalaryRaiseField.pct => _pctCtrl.text,
+      SalaryRaiseField.delta => _deltaCtrl.text,
+    };
+    final next = linkSalaryFields(
+      usableCurrentSalary(_ctxSalary),
+      field,
+      value,
+      SalaryRaiseValues(base: _baseSalaryCtrl.text, pct: _pctCtrl.text, delta: _deltaCtrl.text),
+    );
+    setState(() {
+      if (field != SalaryRaiseField.base && _baseSalaryCtrl.text != next.base) _baseSalaryCtrl.text = next.base;
+      if (field != SalaryRaiseField.pct && _pctCtrl.text != next.pct) _pctCtrl.text = next.pct;
+      if (field != SalaryRaiseField.delta && _deltaCtrl.text != next.delta) _deltaCtrl.text = next.delta;
+    });
   }
 
   bool get _isPositionChanging =>
@@ -220,8 +223,6 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
         'toPositionNodeId': _showsTargetPosition ? _selectedPositionNodeId : null,
         'salaryChanged': _salaryChanged,
         if (_salaryChanged) ...{
-          'toSalaryGradeId': _selectedSalaryGradeId,
-          'toSalaryStepId': _selectedSalaryStepId,
           'toSalaryType': _salaryType,
           'toBaseSalary': tryParseMoney(_baseSalaryCtrl.text),
         },
@@ -281,9 +282,7 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
     final isUnitChanged = afterUnit != '----' && afterUnit != beforeUnit;
 
     // Lương cơ bản Trước / Sau (1:1 Web)
-    final num? ctxSalary = _appointmentContext?['salary']?['baseSalary'] is num
-        ? _appointmentContext!['salary']['baseSalary'] as num
-        : (emp != null && emp.baseSalary != null && emp.baseSalary! > 0 ? emp.baseSalary : null);
+    final num? ctxSalary = _ctxSalary;
 
     final beforeSalary = ctxSalary != null ? formatDecisionMoney(ctxSalary.toInt().toString()) : '----';
     final afterSalary = _salaryChanged
@@ -440,54 +439,23 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
                     ),
                     const SizedBox(height: 14),
 
-                    // 5. KHUNG ĐIỀU CHỈNH LƯƠNG (Ngạch lương, Bậc lương, Loại lương, Lương cơ bản)
+                    // 5. KHUNG ĐIỀU CHỈNH LƯƠNG (mức hiện tại, tăng %, loại lương, lương cơ bản mới)
                     DecisionSalaryForm(
                       salaryChanged: _salaryChanged,
                       onSalaryChangedToggle: (val) {
                         setState(() => _salaryChanged = val);
                       },
-                      selectedSalaryGradeId: _selectedSalaryGradeId,
-                      selectedSalaryStepId: _selectedSalaryStepId,
-                      salaryGrades: _salaryGrades,
-                      salarySteps: _salarySteps,
-                      isLoadingGrades: _isLoadingGrades,
-                      isLoadingSteps: _isLoadingSteps,
-                      onSelectGrade: (HrmSalaryGrade grade) {
-                        setState(() {
-                          _selectedSalaryGradeId = grade.id;
-                          _selectedSalaryStepId = null;
-                          _salarySteps = [];
-                        });
-                        _loadSalarySteps(grade.id);
-                      },
-                      onClearGrade: () {
-                        setState(() {
-                          _selectedSalaryGradeId = null;
-                          _selectedSalaryStepId = null;
-                          _salarySteps = [];
-                        });
-                      },
-                      onSelectStep: (HrmSalaryGradeStep step) {
-                        setState(() {
-                          _selectedSalaryStepId = step.id;
-                          if (step.baseSalary > 0) {
-                            _baseSalaryCtrl.text = moneyInputText(step.baseSalary.toInt());
-                          }
-                        });
-                      },
-                      onClearStep: () {
-                        setState(() {
-                          _selectedSalaryStepId = null;
-                        });
-                      },
+                      currentSalary: usableCurrentSalary(ctxSalary),
+                      pctCtrl: _pctCtrl,
+                      deltaCtrl: _deltaCtrl,
+                      onPctChanged: () => _onRaiseEdited(SalaryRaiseField.pct),
+                      onDeltaChanged: () => _onRaiseEdited(SalaryRaiseField.delta),
                       salaryType: _salaryType,
                       onSalaryTypeChanged: (type) {
                         setState(() => _salaryType = type);
                       },
                       baseSalaryCtrl: _baseSalaryCtrl,
-                      onBaseSalaryChanged: () {
-                        setState(() {});
-                      },
+                      onBaseSalaryChanged: () => _onRaiseEdited(SalaryRaiseField.base),
                     ),
                     const SizedBox(height: 20),
                   ],
