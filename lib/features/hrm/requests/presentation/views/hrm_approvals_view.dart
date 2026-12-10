@@ -374,7 +374,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
     );
   }
 
-  Widget _buildStatusBadge(HrmRequestStatus status) {
+  Widget _buildStatusBadge(HrmRequestStatus status, {bool partlyApproved = false}) {
     Color bg = const Color(0xFFFFF7ED);
     Color fg = const Color(0xFFEA580C);
     Color border = const Color(0xFFFFEDD5);
@@ -416,6 +416,13 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
         fg = const Color(0xFFEA580C);
         border = const Color(0xFFFFEDD5);
         label = 'hrm_requests.status_pending'.tr();
+        // Đã có người duyệt nhưng chưa đủ (1/2): "Đang duyệt" màu xanh dương, khác "Chờ duyệt" (cam, chưa ai duyệt).
+        if (partlyApproved) {
+          bg = const Color(0xFFEFF6FF);
+          fg = const Color(0xFF1D4ED8);
+          border = const Color(0xFFBFDBFE);
+          label = 'hrm_approval.status_in_review'.tr();
+        }
         break;
     }
 
@@ -979,7 +986,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  _buildStatusBadge(r.status),
+                                  _buildStatusBadge(r.status, partlyApproved: _directOf(r)?.partlyApproved == true),
                                   ..._buildProgressChips(r),
                                 ],
                               ),

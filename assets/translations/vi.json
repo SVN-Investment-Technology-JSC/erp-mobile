@@ -12143,6 +12143,7 @@
   "hrm_approval.my_part_done": "Bạn đã duyệt, đang chờ {names}",
   "hrm_approval.my_part_done_generic": "Bạn đã duyệt, đang chờ người duyệt còn lại",
   "hrm_approval.progress": "{done}/{total} đã duyệt",
+  "hrm_approval.status_in_review": "Đang duyệt",
   "hrm_approval.you": "bạn",
   "hrm_approval.approvers_title": "Người duyệt",
   "hrm_approval.status_approved": "Đã duyệt",

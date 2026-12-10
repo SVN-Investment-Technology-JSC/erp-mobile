@@ -152,6 +152,9 @@ class DirectApprovalSummary {
     required this.waitingFor,
   });
 
+  /// Đã có người duyệt nhưng chưa đủ (xem [isPartlyApproved]).
+  bool get partlyApproved => isPartlyApproved(approvedCount: approvedCount, requiredCount: requiredCount, approverCount: approvers.length);
+
   /// "1/2 đã duyệt" cho đơn từ 2 người duyệt trở lên; ngược lại null (đơn một người duyệt, thiếu dữ liệu).
   ({int done, int total})? get progress => approvalProgress(approvedCount: approvedCount, requiredCount: requiredCount, approverCount: approvers.length);
 
@@ -194,6 +197,13 @@ Map<String, DirectApprovalSummary> parseDirectApprovals(Object? body) {
 ({int done, int total})? approvalProgress({required int approvedCount, required int requiredCount, required int approverCount}) {
   if (approverCount < 2 || requiredCount < 2) return null;
   return (done: approvedCount.clamp(0, requiredCount), total: requiredCount);
+}
+
+/// Đơn nhiều người duyệt đã có ít nhất một người duyệt nhưng chưa đủ ("1/2 đã duyệt"): hiện là "Đang duyệt" (màu xanh dương) để
+/// phân biệt với đơn chưa ai duyệt ("0/2", vẫn là "Chờ duyệt", màu cam). Đơn một người duyệt hoặc thiếu dữ liệu thì không tính.
+bool isPartlyApproved({required int approvedCount, required int requiredCount, required int approverCount}) {
+  final progress = approvalProgress(approvedCount: approvedCount, requiredCount: requiredCount, approverCount: approverCount);
+  return progress != null && progress.done >= 1 && progress.done < progress.total;
 }
 
 // ---------------------------------------------------------------------------

@@ -12143,6 +12143,7 @@
   "hrm_approval.my_part_done": "You have approved; waiting for {names}",
   "hrm_approval.my_part_done_generic": "You have approved; waiting for the other approver",
   "hrm_approval.progress": "{done}/{total} approved",
+  "hrm_approval.status_in_review": "In approval",
   "hrm_approval.you": "you",
   "hrm_approval.approvers_title": "Approvers",
   "hrm_approval.status_approved": "Approved",
