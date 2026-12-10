@@ -171,7 +171,91 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       return 0;
     });
 
-    return RefreshIndicator(
+    // Thanh tìm kiếm (và nút tạo nhóm) GHIM ở trên: lướt danh sách xuống vẫn tìm được ngay, như tab Nội bộ / Công việc phía trên.
+    final searchBar = Padding(
+      key: const Key('chatInternalSearchBar'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: TextField(
+                controller: _searchController,
+                focusNode: _searchFocus,
+                onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search, size: 20, color: Color(0xFF94A3B8)),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? ChatSearchClearButton(
+                          controller: _searchController,
+                          focusNode: _searchFocus,
+                          onCleared: () => setState(() => _searchQuery = ''),
+                        )
+                      : null,
+                  hintText: 'Tìm người hoặc nhóm...',
+                  hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 9),
+                ),
+              ),
+            ),
+          ),
+          if (chatProvider.unreadTotal > 0) ...[
+            const SizedBox(width: 6),
+            Container(
+              height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: IconButton(
+                icon: const Icon(Icons.done_all_rounded, color: Color(0xFF0F172A), size: 20),
+                tooltip: 'Đánh dấu đã đọc tất cả',
+                onPressed: () async {
+                  final count = await chatProvider.markAllRead();
+                  if (!context.mounted) return;
+                  if (count != null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          count > 0 ? 'Đã đánh dấu đọc $count hội thoại' : 'Tất cả hội thoại đã được đọc',
+                        ),
+                        behavior: SnackBarBehavior.floating,
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ),
+          ],
+          const SizedBox(width: 8),
+          Container(
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.emerald.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.group_add_outlined, color: AppColors.emerald, size: 20),
+              tooltip: 'Tạo nhóm',
+              onPressed: () => _openCreateGroup(people),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Column(
+      children: [
+        searchBar,
+        Expanded(
+          child: RefreshIndicator(
       onRefresh: () async {
         await Future.wait([
           chatProvider.loadConversations(),
@@ -186,89 +270,11 @@ class _ChatInternalViewState extends State<ChatInternalView> {
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
             sliver: SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Search Bar & Create Group Action
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Container(
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: TextField(
-                            controller: _searchController,
-                            focusNode: _searchFocus,
-                            onChanged: (val) => setState(() => _searchQuery = val.trim()),
-                            decoration: InputDecoration(
-                              prefixIcon: const Icon(Icons.search, size: 20, color: Color(0xFF94A3B8)),
-                              suffixIcon: _searchQuery.isNotEmpty
-                                  ? ChatSearchClearButton(
-                                      controller: _searchController,
-                                      focusNode: _searchFocus,
-                                      onCleared: () => setState(() => _searchQuery = ''),
-                                    )
-                                  : null,
-                              hintText: 'Tìm người hoặc nhóm...',
-                              hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                              border: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(vertical: 9),
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (chatProvider.unreadTotal > 0) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: IconButton(
-                            icon: const Icon(Icons.done_all_rounded, color: Color(0xFF0F172A), size: 20),
-                            tooltip: 'Đánh dấu đã đọc tất cả',
-                            onPressed: () async {
-                              final count = await chatProvider.markAllRead();
-                              if (!context.mounted) return;
-                              if (count != null) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      count > 0 ? 'Đã đánh dấu đọc $count hội thoại' : 'Tất cả hội thoại đã được đọc',
-                                    ),
-                                    behavior: SnackBarBehavior.floating,
-                                    duration: const Duration(seconds: 2),
-                                  ),
-                                );
-                              }
-                            },
-                          ),
-                        ),
-                      ],
-                      const SizedBox(width: 8),
-                      Container(
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.emerald.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: IconButton(
-                          icon: const Icon(Icons.group_add_outlined, color: AppColors.emerald, size: 20),
-                          tooltip: 'Tạo nhóm',
-                          onPressed: () => _openCreateGroup(people),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 14),
-
                   // 2. Pinned AI Assistant conversation card (above "Tất cả nội bộ")
                   if (q.isEmpty || 'trợ lý ai savina'.contains(q) || 'tro ly ai savina'.contains(q)) ...[
                     _buildAssistantChatCard(),
@@ -375,6 +381,9 @@ class _ChatInternalViewState extends State<ChatInternalView> {
           ],
         ],
       ),
+          ),
+        ),
+      ],
     );
   }
 
