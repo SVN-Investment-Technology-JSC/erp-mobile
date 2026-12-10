@@ -591,7 +591,7 @@ extension HrmServiceTimeSettings on HrmService {
           'kind': kind,
           'requestId': requestId,
           'body': body,
-          if (mentionUserIds != null) 'mentionUserIds': mentionUserIds,
+          'mentionUserIds': ?mentionUserIds,
         },
       );
       return response.statusCode == 200 || response.statusCode == 201;

@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../features/call/domain/meeting_logic.dart';
 import '../features/notifications/data/services/notification_router.dart';
 
 /// Quản lý liên kết mở thẳng vào app (Universal Links `https://erp.svndts.com/...`
@@ -11,6 +15,10 @@ class DeepLinkService {
   static const String webHost = 'erp.svndts.com';
 
   String? _pendingWebPath;
+
+  /// Mở link họp của KHÁCH bằng trình duyệt trong app (thay được khi thử nghiệm).
+  @visibleForTesting
+  Future<bool> Function(Uri url) openInBrowser = (url) => launchUrl(url, mode: LaunchMode.inAppBrowserView);
   String? _lastDispatchedKey;
   DateTime? _lastDispatchedAt;
 
@@ -86,6 +94,14 @@ class DeepLinkService {
 
     debugPrint('[DeepLinkService] Incoming link -> $webPath (loggedIn=$isLoggedIn)');
     if (!isLoggedIn) {
+      // Link họp cho KHÁCH (`/meet/<mã>?org=...`) bấm trên máy có cài app nhưng chưa đăng nhập (Android mở app cho mọi link của miền ERP): mở
+      // trình duyệt trong app để vào họp như khách, không đòi đăng nhập. Đã đăng nhập thì vào họp như nhân viên (bên dưới).
+      if (isGuestMeetingLink(webPath)) {
+        _lastDispatchedKey = webPath;
+        _lastDispatchedAt = now;
+        unawaited(openInBrowser(Uri.parse('https://$webHost$webPath')).catchError((_) => false));
+        return;
+      }
       _pendingWebPath = webPath;
       return;
     }

@@ -13,11 +13,36 @@ class _Api implements MeetingApi {
   List<MeetingInfo> items;
   final deleted = <String>[];
   final created = <String>[];
+  final guestCalls = <String>[];
+  bool? lastAllowGuests;
 
   @override
-  Future<MeetingInfo> create({required String title, DateTime? scheduledAt, String? description}) async {
+  Future<MeetingInfo> create({required String title, DateTime? scheduledAt, String? description, bool allowGuests = false}) async {
     created.add(title);
-    return MeetingInfo(id: 'new', code: 'newcode1234', title: title.trim(), createdBy: 'me', scheduledAt: scheduledAt);
+    lastAllowGuests = allowGuests;
+    return MeetingInfo(
+      id: 'new',
+      code: 'newcode1234',
+      title: title.trim(),
+      createdBy: 'me',
+      scheduledAt: scheduledAt,
+      allowGuests: allowGuests,
+      guestUrl: allowGuests ? 'https://erp.svndts.com/meet/newcode1234?org=$_org' : '',
+    );
+  }
+
+  @override
+  Future<MeetingInfo> setGuests(String id, bool allowGuests) async {
+    guestCalls.add('$id:$allowGuests');
+    final m = items.firstWhere((e) => e.id == id);
+    return MeetingInfo(
+      id: m.id,
+      code: m.code,
+      title: m.title,
+      createdBy: m.createdBy,
+      allowGuests: allowGuests,
+      guestUrl: allowGuests ? 'https://erp.svndts.com/meet/${m.code}?org=$_org' : '',
+    );
   }
 
   @override
@@ -31,6 +56,8 @@ class _Api implements MeetingApi {
     deleted.add(id);
   }
 }
+
+const _org = 'cccccccc-0000-4000-8000-000000000001';
 
 MeetingInfo _m(String id, String title, {String by = 'me', DateTime? at}) =>
     MeetingInfo(id: id, code: 'code${id}abcdef', title: title, createdBy: by, scheduledAt: at);
@@ -103,5 +130,73 @@ void main() {
     expect(NotificationRouter.meetingCodeOf({'deepLink': 'abc123XYZ9'}), isNull);
     expect(NotificationRouter.meetingCodeOf({'deepLink': '/chat/abc123XYZ9'}), isNull);
     expect(NotificationRouter.meetingCodeOf({}), isNull);
+  });
+
+  testWidgets('Tạo cuộc họp có "Cho khách tham gia": gửi cờ khách, hiện link khách và nút gửi lời mời cho khách', (tester) async {
+    final api = _Api([]);
+    await tester.pumpWidget(MaterialApp(home: MeetingCreateScreen(api: api)));
+    await tester.enterText(find.byType(TextField).first, 'Họp với đối tác');
+    await tester.tap(find.byKey(const Key('meetingAllowGuests')));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Tạo cuộc họp'));
+    await tester.pumpAndSettle();
+    expect(api.lastAllowGuests, isTrue);
+    expect(find.text('https://erp.svndts.com/meet/newcode1234?org=$_org'), findsOneWidget);
+    expect(find.text('Gửi lời mời cho khách'), findsOneWidget);
+  });
+
+  testWidgets('Tạo cuộc họp không bật khách: không có link khách', (tester) async {
+    final api = _Api([]);
+    await tester.pumpWidget(MaterialApp(home: MeetingCreateScreen(api: api)));
+    await tester.enterText(find.byType(TextField).first, 'Nội bộ');
+    await tester.tap(find.widgetWithText(FilledButton, 'Tạo cuộc họp'));
+    await tester.pumpAndSettle();
+    expect(api.lastAllowGuests, isFalse);
+    expect(find.text('Gửi lời mời cho khách'), findsNothing);
+  });
+
+  testWidgets('Cuộc họp của tôi: người tạo bật cho khách thì hiện link khách; cuộc họp của người khác không có công tắc', (tester) async {
+    final api = _Api([_m('1', 'Họp của tôi'), _m('2', 'Họp của người khác', by: 'other')]);
+    await tester.pumpWidget(MaterialApp(home: MeetingHubScreen(api: api, me: 'me')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('meetingGuests-1')), findsOneWidget);
+    expect(find.byKey(const Key('meetingGuests-2')), findsNothing);
+    await tester.tap(find.byKey(const Key('meetingGuests-1')));
+    await tester.pumpAndSettle();
+    expect(api.guestCalls, ['1:true']);
+    expect(find.text('https://erp.svndts.com/meet/code1abcdef?org=$_org'), findsOneWidget);
+    // Chờ thông báo nhỏ ("Đã cho khách tham gia") tự tắt.
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  test('nhận diện link khách: có org là UUID, đúng miền ERP, đúng dạng /meet/<mã>', () {
+    expect(isGuestMeetingLink('/meet/abc123XYZ9?org=$_org'), isTrue);
+    expect(isGuestMeetingLink('https://erp.svndts.com/meet/abc123XYZ9?org=$_org'), isTrue);
+    expect(isGuestMeetingLink('/meet/abc123XYZ9'), isFalse);
+    expect(isGuestMeetingLink('/meet/abc123XYZ9?org=abc'), isFalse);
+    expect(isGuestMeetingLink('https://evil.test/meet/abc123XYZ9?org=$_org'), isFalse);
+    expect(isGuestMeetingLink('/chat/abc123XYZ9?org=$_org'), isFalse);
+    final guest = MeetingInfo(id: 'm', code: 'abc123XYZ9', title: 'Họp', createdBy: 'me', guestUrl: 'https://erp.svndts.com/meet/abc123XYZ9?org=$_org');
+    expect(meetingGuestShareText(guest), contains('?org=$_org'));
+    expect(meetingGuestShareText(guest), contains('không cần tài khoản'));
+    final parsed = MeetingInfo.tryParse({'id': 'm', 'code': 'abc123XYZ9', 'title': 'x', 'allowGuests': true, 'guestUrl': 'https://erp.svndts.com/meet/abc123XYZ9?org=$_org'});
+    expect(parsed?.allowGuests, isTrue);
+    expect(parsed?.guestUrl, contains('?org='));
+  });
+
+  test('app nhận link khách khi CHƯA đăng nhập: mở trình duyệt để vào như khách, không giữ chờ đăng nhập; đã đăng nhập thì vào như nhân viên', () {
+    final opened = <Uri>[];
+    final service = DeepLinkService.instance;
+    final saved = service.openInBrowser;
+    service.openInBrowser = (url) async {
+      opened.add(url);
+      return true;
+    };
+    addTearDown(() => service.openInBrowser = saved);
+    service.handleIncomingLink('https://erp.svndts.com/meet/guest12345a?org=$_org', isLoggedIn: false);
+    expect(opened.map((u) => u.toString()), ['https://erp.svndts.com/meet/guest12345a?org=$_org']);
+    // Link thường của nhân viên khi chưa đăng nhập: không mở trình duyệt (chờ đăng nhập như cũ).
+    service.handleIncomingLink('https://erp.svndts.com/meet/staff12345b', isLoggedIn: false);
+    expect(opened, hasLength(1));
   });
 }

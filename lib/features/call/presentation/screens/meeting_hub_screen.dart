@@ -8,6 +8,7 @@ import '../../data/meeting_api_client.dart';
 import '../../domain/meeting_api.dart';
 import '../../domain/meeting_logic.dart';
 import '../call_service.dart';
+import '../widgets/meeting_guest_section.dart';
 import '../widgets/meeting_share.dart';
 import 'meeting_create_screen.dart';
 
@@ -74,6 +75,17 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
   Future<void> _create() async {
     await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => MeetingCreateScreen(api: widget.api)));
     if (mounted) unawaited(_load());
+  }
+
+  Future<void> _setGuests(MeetingInfo m, bool allow) async {
+    try {
+      final updated = await _api.setGuests(m.id, allow);
+      if (!mounted) return;
+      setState(() => _items = [for (final e in _items) e.id == m.id ? updated : e]);
+      AppToast.show(context, (allow ? 'meeting.guest.enabled' : 'meeting.guest.disabled').tr());
+    } on MeetingApiException catch (e) {
+      if (mounted) AppToast.show(context, e.message.isNotEmpty ? e.message : 'meeting.guest.toggle_failed'.tr(), isError: true);
+    }
   }
 
   Future<void> _revoke(MeetingInfo m) async {
@@ -186,16 +198,25 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
     if (_items.isEmpty) {
       return [Text('meeting.hub.empty'.tr(), style: const TextStyle(color: Color(0xFF64748B)))];
     }
-    return [for (final m in _items) _MeetingTile(meeting: m, mine: m.isMine(_me), onRevoke: () => unawaited(_revoke(m)))];
+    return [
+      for (final m in _items)
+        _MeetingTile(
+          meeting: m,
+          mine: m.isMine(_me),
+          onRevoke: () => unawaited(_revoke(m)),
+          onGuests: (allow) => unawaited(_setGuests(m, allow)),
+        ),
+    ];
   }
 }
 
 class _MeetingTile extends StatelessWidget {
-  const _MeetingTile({required this.meeting, required this.mine, required this.onRevoke});
+  const _MeetingTile({required this.meeting, required this.mine, required this.onRevoke, required this.onGuests});
 
   final MeetingInfo meeting;
   final bool mine;
   final VoidCallback onRevoke;
+  final ValueChanged<bool> onGuests;
 
   @override
   Widget build(BuildContext context) {
@@ -263,6 +284,7 @@ class _MeetingTile extends StatelessWidget {
                   ),
               ],
             ),
+            if (mine && usable) MeetingGuestSection(meeting: meeting, onChanged: onGuests, dense: true),
           ],
         ),
       ),
