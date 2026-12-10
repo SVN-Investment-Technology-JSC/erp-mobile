@@ -49,6 +49,12 @@ class CallVoipIos {
   /// Token PushKit (hex) mới nhất; `null` khi chưa có / không hỗ trợ.
   static String? get token => _token;
 
+  static String? _apnsEnvironment;
+
+  /// Token VoIP thuộc máy chủ APNs sandbox (báo cho máy chủ khi đăng ký thiết bị). Lấy theo hồ sơ ký của bản đang cài (native), không
+  /// theo Debug/Release: cài thẳng từ Xcode bằng hồ sơ development thì token là sandbox kể cả bản Release.
+  static bool get apnsSandbox => apnsSandboxFor(_apnsEnvironment, debugBuild: kDebugMode);
+
   /// Đã có token VoIP: máy chủ đổ chuông bằng CallKit, app ở nền không cần tự hiện thông báo cuộc gọi nữa.
   static bool get ringsViaCallKit => supported && (_token?.isNotEmpty ?? false);
 
@@ -78,6 +84,11 @@ class CallVoipIos {
       _token = (value == null || value.isEmpty) ? null : value;
     } catch (e) {
       debugPrint('[CallVoip] getToken failed: $e');
+    }
+    try {
+      _apnsEnvironment = await _channel.invokeMethod<String>('apnsEnvironment');
+    } catch (e) {
+      debugPrint('[CallVoip] apnsEnvironment failed: $e');
     }
   }
 
@@ -124,4 +135,13 @@ class CallVoipIos {
       debugPrint('[CallVoip] endCall failed: $e');
     }
   }
+}
+
+/// `aps-environment` của hồ sơ ký → token VoIP là sandbox? Không đọc được (bản native cũ) thì đoán theo Debug như trước.
+@visibleForTesting
+bool apnsSandboxFor(String? environment, {required bool debugBuild}) {
+  final value = environment?.trim().toLowerCase();
+  if (value == 'development') return true;
+  if (value == 'production') return false;
+  return debugBuild;
 }

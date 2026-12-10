@@ -472,11 +472,30 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
         result(nil)
       case "appActive":
         result(UIApplication.shared.applicationState == .active)
+      case "apnsEnvironment":
+        result(Self.apnsEnvironment())
       default:
         result(FlutterMethodNotImplemented)
       }
     }
     self.channel = channel
+  }
+
+  /// Môi trường APNs THẬT của bản đang cài, đọc từ hồ sơ ký `embedded.mobileprovision`: cài từ Xcode / hồ sơ development → "development"
+  /// (token sandbox, kể cả khi build Release), Ad Hoc → "production". Bản TestFlight / App Store không có tệp này → "production".
+  static func apnsEnvironment() -> String {
+    #if targetEnvironment(simulator)
+    return "development"
+    #else
+    guard let path = Bundle.main.path(forResource: "embedded", ofType: "mobileprovision"),
+          let data = FileManager.default.contents(atPath: path),
+          let text = String(data: data, encoding: .isoLatin1),
+          let keyRange = text.range(of: "<key>aps-environment</key>"),
+          let openTag = text.range(of: "<string>", range: keyRange.upperBound..<text.endIndex),
+          let closeTag = text.range(of: "</string>", range: openTag.upperBound..<text.endIndex)
+    else { return "production" }
+    return text[openTag.upperBound..<closeTag.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+    #endif
   }
 
   // MARK: PushKit
