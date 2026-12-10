@@ -10,7 +10,7 @@ import '../../../../../shared/widgets/comment_thread_view.dart';
 import '../../../../../core/lifecycle/polling_controller.dart';
 
 /// Khối "Trao đổi và ý kiến" của một đơn (web `RequestComments`): tải bình luận và tự làm mới 15 giây/lần, nhắc tên
-/// bằng @, gửi trao đổi; đơn đã duyệt/từ chối/huỷ (hoặc server báo `closed`) thì chỉ xem.
+/// bằng @, gửi trao đổi; đơn đã duyệt/từ chối/hoàn tất VẪN trao đổi tiếp được, chỉ đơn huỷ/rút (server báo `closed`) thì chỉ xem.
 /// Dùng chung cho chi tiết đơn ở "Đơn từ cần xử lý" và "Đơn từ của tôi"; giao diện là [CommentThreadView].
 class HrmRequestCommentsSection extends StatefulWidget {
   final HrmService hrmService;

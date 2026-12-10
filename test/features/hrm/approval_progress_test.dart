@@ -260,4 +260,21 @@ void main() {
       expect(const ApproveOutcome.failed().isPartial, isFalse);
     });
   });
+
+  group('isPartlyApproved: Chờ duyệt (0/2) khác Đang duyệt (1/2)', () {
+    test('chỉ khi đã có người duyệt và chưa đủ', () {
+      bool f(int done, int need, int people) => isPartlyApproved(approvedCount: done, requiredCount: need, approverCount: people);
+      expect(f(0, 2, 2), isFalse);
+      expect(f(1, 2, 2), isTrue);
+      expect(f(2, 2, 2), isFalse);
+      expect(f(1, 3, 3), isTrue);
+      expect(f(2, 3, 3), isTrue);
+    });
+
+    test('đơn một người duyệt hoặc thiếu dữ liệu không bao giờ là Đang duyệt', () {
+      expect(isPartlyApproved(approvedCount: 1, requiredCount: 1, approverCount: 1), isFalse);
+      expect(isPartlyApproved(approvedCount: 1, requiredCount: 2, approverCount: 1), isFalse);
+      expect(isPartlyApproved(approvedCount: 0, requiredCount: 0, approverCount: 0), isFalse);
+    });
+  });
 }
