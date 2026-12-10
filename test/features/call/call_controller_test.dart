@@ -313,12 +313,22 @@ void main() {
       expect(h.controller.error, 'Bạn đang trong một cuộc gọi khác.');
     });
 
-    test('người nhận bận: máy chủ trả busy thì quay về rảnh và báo câu tiếng Việt', () async {
+    test('người nhận bận: hiện màn máy bận (không tắt lặng lẽ), không vào phòng', () async {
       final h = Harness();
       h.api.inviteAck = () => const CallAck.fail('busy', 'Người này đang trong một cuộc gọi khác.');
       await h.startCall();
+      expect(h.controller.phase, CallPhase.ended);
+      expect(h.controller.ended!.text, 'Người này đang trong một cuộc gọi khác.');
+      expect(h.controller.ended!.reason, 'busy');
+      expect(h.room, isNull);
+    });
+
+    test('gọi bị từ chối vì lý do khác: quay về rảnh và báo câu tiếng Việt', () async {
+      final h = Harness();
+      h.api.inviteAck = () => const CallAck.fail('forbidden', 'Bạn không thuộc cuộc trò chuyện này.');
+      await h.startCall();
       expect(h.controller.phase, CallPhase.idle);
-      expect(h.controller.error, 'Người này đang trong một cuộc gọi khác.');
+      expect(h.controller.error, 'Bạn không thuộc cuộc trò chuyện này.');
       expect(h.room, isNull);
     });
 

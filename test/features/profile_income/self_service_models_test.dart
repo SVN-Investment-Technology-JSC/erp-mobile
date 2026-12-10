@@ -132,9 +132,7 @@ void main() {
           'currency': 'VND',
           'effectiveFrom': '2026-01-01',
           'effectiveTo': null,
-          'gradeName': 'Chuyên viên',
-          'stepNo': 2,
-          'changeReason': 'Nâng bậc',
+          'changeReason': 'Tăng lương định kỳ',
         },
         'upcoming': {
           'baseSalary': '15000000',
@@ -142,8 +140,6 @@ void main() {
           'currency': 'VND',
           'effectiveFrom': '2027-01-01',
           'effectiveTo': null,
-          'gradeName': null,
-          'stepNo': null,
           'changeReason': null,
         },
         'history': [
@@ -159,10 +155,9 @@ void main() {
     test('đọc mức hiện hành, sắp tới, lịch sử', () {
       final s = MySalary.fromJson(body);
       expect(s.current?.baseSalary, 12000000);
-      expect(s.current?.gradeText('bậc'), 'Chuyên viên · bậc 2');
+      expect(s.current?.changeReason, 'Tăng lương định kỳ');
       expect(s.upcoming?.baseSalary, 15000000);
       expect(s.upcoming?.salaryType, 'NET');
-      expect(s.upcoming?.gradeText('bậc'), isNull);
       expect(s.history, hasLength(2));
       expect(s.history.last.effectiveTo, '2026-12-31');
       expect(s.asOf, '2026-12-10');

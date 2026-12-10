@@ -920,6 +920,10 @@ class HomeMobileDashboardView extends StatelessWidget {
         typeBg = const Color(0xFFF0FDF4);
         typeFg = const Color(0xFF15803D);
         break;
+      case HrmRequestType.absence:
+        typeBg = const Color(0xFFFFF1F2);
+        typeFg = const Color(0xFFBE123C);
+        break;
     }
 
     final empName = req.employeeName.isNotEmpty ? req.employeeName : 'Nhân sự';

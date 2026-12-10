@@ -137,8 +137,6 @@ class SalaryEntry {
   final String currency;
   final String? effectiveFrom;
   final String? effectiveTo;
-  final String? gradeName;
-  final int? stepNo;
   final String? changeReason;
 
   const SalaryEntry({
@@ -147,8 +145,6 @@ class SalaryEntry {
     this.currency = 'VND',
     this.effectiveFrom,
     this.effectiveTo,
-    this.gradeName,
-    this.stepNo,
     this.changeReason,
   });
 
@@ -161,16 +157,8 @@ class SalaryEntry {
       currency: _str(json['currency']) ?? 'VND',
       effectiveFrom: _str(json['effectiveFrom']),
       effectiveTo: _str(json['effectiveTo']),
-      gradeName: _str(json['gradeName']),
-      stepNo: _num(json['stepNo'])?.toInt(),
       changeReason: _str(json['changeReason']),
     );
-  }
-
-  /// "Ngạch A · bậc 2"; null khi hồ sơ không gán ngạch.
-  String? gradeText(String stepLabel) {
-    if (gradeName == null) return null;
-    return stepNo != null && stepNo! > 0 ? '$gradeName · $stepLabel $stepNo' : gradeName;
   }
 }
 

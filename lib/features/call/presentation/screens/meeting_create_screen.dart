@@ -138,7 +138,6 @@ class _MeetingCreateScreenState extends State<MeetingCreateScreen> {
           maxLength: 1000,
           decoration: InputDecoration(labelText: 'meeting.create.description'.tr(), border: const OutlineInputBorder()),
         ),
-        Text('meeting.create.hint_any_time'.tr(), style: const TextStyle(color: Color(0xFF64748B), fontSize: 12.5)),
         const SizedBox(height: 8),
         SwitchListTile.adaptive(
           key: const Key('meetingAllowGuests'),
@@ -146,7 +145,6 @@ class _MeetingCreateScreenState extends State<MeetingCreateScreen> {
           value: _allowGuests,
           onChanged: _saving ? null : (v) => setState(() => _allowGuests = v),
           title: Text('meeting.guest.allow'.tr(), style: const TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: Text('meeting.guest.allow_hint'.tr(), style: const TextStyle(fontSize: 12.5)),
         ),
         if (_error != null) ...[
           const SizedBox(height: 10),

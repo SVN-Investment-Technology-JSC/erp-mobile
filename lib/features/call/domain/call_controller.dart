@@ -544,6 +544,15 @@ class CallController extends ChangeNotifier {
             : await _api.invite(intent.conversationId!, intent.media);
     if (_disposed) return;
     if (!ack.ok) {
+      // Gọi đi mà máy bận: hiện màn "máy bận" như điện thoại (máy chủ đã ghi thẻ cuộc gọi và báo nhỡ cho người bận), không tắt lặng lẽ.
+      if (!intent.isMeeting && !intent.isAccept && ack.error == 'busy') {
+        _phase = CallPhase.ended;
+        _ended = CallEndedView(text: ack.message.isNotEmpty ? ack.message : 'Người nhận đang bận.', reason: 'busy');
+        _call = null;
+        _connection = CallConnection.disconnected;
+        _emit();
+        return;
+      }
       _phase = CallPhase.idle;
       _emit();
       return _fail(intent.isMeeting ? meetingErrorText(ack.error, serverMessage: ack.message) : ack.message);

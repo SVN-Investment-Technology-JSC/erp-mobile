@@ -1,3 +1,4 @@
+import '../../domain/chat_sticker_logic.dart' show chatStickerSafeText;
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 
@@ -334,7 +335,7 @@ class ChatReactionsDisplay extends StatelessWidget {
           return GestureDetector(
             onTap: () => onToggle(r.reaction),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
                 color: hasMyReaction ? const Color(0xFFEFF6FF) : Colors.white,
                 borderRadius: BorderRadius.circular(12),
@@ -349,13 +350,13 @@ class ChatReactionsDisplay extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(emoji, style: const TextStyle(fontSize: 12)),
+                  Text(emoji, style: const TextStyle(fontSize: 17, height: 1.15)),
                   if (r.userIds.isNotEmpty) ...[
-                    const SizedBox(width: 3.5),
+                    const SizedBox(width: 4),
                     Text(
                       '${r.userIds.length}',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                         color: hasMyReaction ? const Color(0xFF1D4ED8) : const Color(0xFF475569),
                       ),
@@ -502,7 +503,9 @@ void showChatMessageActionSheet(
                   BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 6)),
                 ],
               ),
-              child: Row(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _ReactionOption(
@@ -549,6 +552,7 @@ void showChatMessageActionSheet(
                   ),
                 ],
               ),
+              ),
             ),
             const SizedBox(height: 12),
 
@@ -576,7 +580,7 @@ void showChatMessageActionSheet(
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    msg.body,
+                    chatStickerSafeText(msg.body, sticker: msg.sticker),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 13, color: Color(0xFF1E293B)),
@@ -606,15 +610,17 @@ void showChatMessageActionSheet(
                     },
                   ),
                   const Divider(height: 1, indent: 48),
-                  _ActionMenuItem(
-                    icon: Icons.copy_rounded,
-                    title: 'Sao chép',
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      onCopy();
-                    },
-                  ),
-                  const Divider(height: 1, indent: 48),
+                  if (msg.sticker == null) ...[
+                    _ActionMenuItem(
+                      icon: Icons.copy_rounded,
+                      title: 'Sao chép',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onCopy();
+                      },
+                    ),
+                    const Divider(height: 1, indent: 48),
+                  ],
                   _ActionMenuItem(
                     icon: isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
                     title: isPinned ? 'Bỏ ghim tin' : 'Ghim tin',
@@ -762,13 +768,13 @@ class _ReactionOption extends StatelessWidget {
         onReact(reactionKey);
       },
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 5),
+        margin: const EdgeInsets.symmetric(horizontal: 3),
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
           color: isSelected ? Colors.white.withValues(alpha: 0.2) : Colors.transparent,
           shape: BoxShape.circle,
         ),
-        child: Text(emoji, style: const TextStyle(fontSize: 26)),
+        child: Text(emoji, style: const TextStyle(fontSize: 30, height: 1.15)),
       ),
     );
   }

@@ -118,11 +118,10 @@ void main() {
     });
 
     test('danh sách gần đây không trùng, mới nhất lên đầu, có giới hạn', () {
-      expect(rememberEmojiIn([1, 2, 3], 2), [2, 1, 3]);
-      final many = List<int>.generate(kChatEmojiRecentLimit, (i) => i);
-      expect(rememberEmojiIn(many, 999).length, kChatEmojiRecentLimit);
-      expect(rememberEmojiIn(many, 999).first, 999);
-      expect(kChatEmojiCategories.every((c) => c.codePoints.isNotEmpty), isTrue);
+      expect(rememberEmojiIn(['a', 'b', 'c'], 'b'), ['b', 'a', 'c']);
+      final many = List<String>.generate(kChatEmojiRecentLimit, (i) => 'e$i');
+      expect(rememberEmojiIn(many, 'x').length, kChatEmojiRecentLimit);
+      expect(rememberEmojiIn(many, 'x').first, 'x');
     });
   });
 

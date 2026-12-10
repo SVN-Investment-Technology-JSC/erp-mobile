@@ -6,6 +6,7 @@ import '../../../../core/realtime/realtime_service.dart';
 import '../../data/models/chat_models.dart';
 import '../../data/services/chat_service.dart';
 import '../thread/chat_names.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 class ChatProvider extends ChangeNotifier {
   final ChatService _chatService = ChatService();
@@ -31,6 +32,45 @@ class ChatProvider extends ChangeNotifier {
   PresenceSnapshot? get presence => _presence;
   int get unreadTotal => _unreadTotal;
   bool get isLoading => _isLoading;
+
+  ChatSettings _settings = const ChatSettings();
+
+  /// Đang ẩn trạng thái "Đã xem" với người khác (người khác chỉ thấy "Đã nhận").
+  bool get hideReadReceipts => _settings.hideReadReceipts;
+
+  /// Lấy cài đặt chat từ máy chủ (gọi khi mở app, khi nhận `prefs.changed` từ thiết bị khác). Lỗi thì giữ giá trị cũ.
+  Future<void> loadSettings() async {
+    final next = await fetchSettings();
+    if (next == null || next == _settings) return;
+    _settings = next;
+    notifyListeners();
+  }
+
+  /// Gạt "Ẩn trạng thái đã xem": đổi ngay trên giao diện, lưu lên máy chủ; lỗi thì trả lại giá trị cũ và trả `false`.
+  Future<bool> setHideReadReceipts(bool hide) async {
+    final previous = _settings;
+    if (previous.hideReadReceipts == hide) return true;
+    _settings = ChatSettings(hideReadReceipts: hide);
+    _lastSelfPrefsChange = DateTime.now();
+    notifyListeners();
+    final saved = await pushSettings(hide);
+    if (saved == null) {
+      _settings = previous;
+      notifyListeners();
+      return false;
+    }
+    if (saved != _settings) {
+      _settings = saved;
+      notifyListeners();
+    }
+    return true;
+  }
+
+  @protected
+  Future<ChatSettings?> fetchSettings() => _chatService.getSettings();
+
+  @protected
+  Future<ChatSettings?> pushSettings(bool hideReadReceipts) => _chatService.updateSettings(hideReadReceipts: hideReadReceipts);
 
   /// Bản sao bảng biệt danh (đổi tham chiếu mỗi lần thay đổi) để `context.select` biết khi nào cần vẽ lại.
   Map<String, String> get aliasesSnapshot => _aliases;
@@ -75,6 +115,7 @@ class ChatProvider extends ChangeNotifier {
     _threadCache.clear();
     _presence = null;
     _unreadTotal = 0;
+    _settings = const ChatSettings();
     // Đăng xuất / đổi tài khoản: dừng mọi lần chia sẻ vị trí trực tiếp của tài khoản cũ (hết hạn sẽ tự dừng ở máy chủ).
     LiveLocationService.instance.dispose();
     notifyListeners();
@@ -91,6 +132,7 @@ class ChatProvider extends ChangeNotifier {
       loadAliases(),
       loadConversations(),
       loadPresence(),
+      loadSettings(),
     ]));
     _subscribeRealtime();
     // Chia sẻ vị trí trực tiếp còn hạn (mở lại app): nối lại theo dõi và gửi vị trí.
@@ -114,8 +156,9 @@ class ChatProvider extends ChangeNotifier {
 
   void _onRealtimeChatChanged(Map<String, dynamic> data) {
     final change = data['change']?.toString() ?? '';
-    // Tín hiệu delivered/read ở nhóm lớn đã gộp: không tải lại toàn bộ danh sách hội thoại.
-    if (change == 'delivered' || change == 'read') {
+    // Tín hiệu delivered/read ở nhóm lớn đã gộp: không tải lại toàn bộ danh sách hội thoại. Trừ khi CHÍNH MÌNH vừa đọc ở thiết bị
+    // khác (web, trợ lý máy tính): số chưa đọc phải đồng bộ ngay.
+    if (!chatSignalNeedsRefresh(change, data['actorUserId']?.toString(), AuthProvider.instance?.userId)) {
       return;
     }
     if (change == 'prefs.changed') {
@@ -140,6 +183,7 @@ class ChatProvider extends ChangeNotifier {
       unawaited(loadConversations(silent: true));
       if (change == 'prefs.changed') {
         unawaited(loadAliases());
+        unawaited(loadSettings());
       }
     });
   }
@@ -161,6 +205,7 @@ class ChatProvider extends ChangeNotifier {
     unawaited(loadUnreadCount());
     unawaited(loadConversations(silent: true));
     unawaited(loadAliases());
+    unawaited(loadSettings());
     unawaited(loadPresence(silent: true));
   }
 
@@ -454,3 +499,13 @@ class ChatProvider extends ChangeNotifier {
   }
 }
 
+/// Tín hiệu `core.chat.changed` có cần tải lại danh sách / số chưa đọc không: "đã nhận" thì không; "đã đọc" chỉ khi người đọc là mình
+/// (đọc ở web, trợ lý hay máy khác) để số chưa đọc ở mọi nơi khớp nhau; người khác đọc thì danh sách của mình không đổi.
+@visibleForTesting
+bool chatSignalNeedsRefresh(String change, String? actorUserId, String? myUserId) {
+  if (change == 'delivered') return false;
+  if (change == 'read') {
+    return actorUserId != null && myUserId != null && myUserId.isNotEmpty && actorUserId.toLowerCase() == myUserId.toLowerCase();
+  }
+  return true;
+}

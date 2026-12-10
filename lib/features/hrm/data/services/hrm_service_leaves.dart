@@ -810,6 +810,7 @@ extension HrmServiceLeaves on HrmService {
       (key: 'ot', path: '/hrm/v1/ot-requests'),
       (key: 'business_trip', path: '/hrm/v1/business-trip-requests'),
       (key: 'correction', path: '/hrm/v1/attendance-corrections'),
+      (key: 'absence', path: '/hrm/v1/absence-requests'),
       (key: 'custom', path: '/hrm/v1/custom-requests'),
     ];
     final entries = await Future.wait(sources.map((src) async {

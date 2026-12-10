@@ -2,6 +2,9 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_attendance_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../hrm/absence/domain/absence_logic.dart';
+import '../../../../hrm/absence/domain/absence_models.dart';
+import '../../../../hrm/absence/presentation/absence_day_section.dart';
 
 part 'attendance_day_request_modals.dart';
 
@@ -64,6 +67,9 @@ void showAttendanceDayDetailModal(
   required List<AttendanceRecord> history,
   required HrmTimesheetBoard? timesheetBoard,
   required Function(AttendanceRecord? item) onOpenCorrectionDialog,
+
+  /// Nút "Tạo đơn vắng mặt" ở ngày có gợi ý; null thì không hiện nút (không có quyền tạo đơn hoặc tháng đã chốt).
+  void Function(AbsenceSuggestion suggestion)? onCreateAbsence,
 }) {
     showAppModalBottomSheet(
       context: context,
@@ -305,6 +311,12 @@ void showAttendanceDayDetailModal(
                                 Navigator.pop(ctx);
                                 onOpenCorrectionDialog(record);
                               },
+                              onCreateAbsence: onCreateAbsence == null
+                                  ? null
+                                  : (suggestion) {
+                                      Navigator.pop(ctx);
+                                      onCreateAbsence(suggestion);
+                                    },
                             )
                           : _buildModalRequestsTab(dayRequests),
                     ),
@@ -348,6 +360,7 @@ void showAttendanceDayDetailModal(
     required TimesheetCell? boardCell,
     List<HrmDayRequest> dayRequests = const [],
     required VoidCallback onExplain,
+    ValueChanged<AbsenceSuggestion>? onCreateAbsence,
   }) {
     final canExplain = rawDay?.status == 'ABSENT' || rawDay?.status == 'ABNORMAL' || lateMinutes > 0 || earlyMinutes > 0;
     final effectiveRequests = dayRequests.isNotEmpty ? dayRequests : (rawDay?.requests ?? const <HrmDayRequest>[]);
@@ -679,6 +692,9 @@ void showAttendanceDayDetailModal(
               ],
             ),
           ),
+
+        // Vắng có phép / không phép của ngày và nút "Tạo đơn vắng mặt"
+        AbsenceDaySection(day: rawDay, onCreate: onCreateAbsence),
 
         // Section "Đơn từ áp dụng cho ngày này" (Matching Web DayRequestList)
         if (effectiveRequests.isNotEmpty) ...[

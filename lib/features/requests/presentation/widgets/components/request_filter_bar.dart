@@ -258,6 +258,7 @@ class RequestFilterBar extends StatelessWidget {
                           DropdownMenuItem(value: 'nghỉ phép', child: Text('requests.type.leave'.tr())),
                           DropdownMenuItem(value: 'làm thêm', child: Text('requests.type.ot'.tr())),
                           DropdownMenuItem(value: 'công tác', child: Text('requests.type.trip'.tr())),
+                          DropdownMenuItem(value: 'vắng mặt', child: Text('hrm_absence.kind'.tr())),
                           DropdownMenuItem(value: 'đổi ca', child: Text('requests.type.shift_change'.tr())),
                           DropdownMenuItem(value: 'giải trình', child: Text('requests.type.explanation'.tr())),
                           DropdownMenuItem(value: 'tạm ứng', child: Text('requests.type.advance'.tr())),

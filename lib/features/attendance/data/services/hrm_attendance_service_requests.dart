@@ -739,6 +739,7 @@ extension HrmAttendanceServiceRequests on HrmAttendanceService {
       {'ep': '/hrm/v1/business-trip-requests', 'kind': 'business_trip', 'prefix': 'TRIP-'},
       {'ep': '/hrm/v1/shift-change-requests', 'kind': 'shift_change', 'prefix': 'SHIFT-'},
       {'ep': '/hrm/v1/attendance-corrections', 'kind': 'correction', 'prefix': 'CORR-'},
+      {'ep': '/hrm/v1/absence-requests', 'kind': 'absence', 'prefix': 'ABS-'},
       {'ep': '/hrm/v1/salary-advance-requests', 'kind': 'advance', 'prefix': 'ADV-'},
       {'ep': '/hrm/v1/profile-corrections', 'kind': 'profile_correction', 'prefix': 'PRO-'},
       {'ep': '/hrm/v1/custom-requests', 'kind': 'custom', 'prefix': 'REQ-'},

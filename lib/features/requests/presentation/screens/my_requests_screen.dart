@@ -17,6 +17,7 @@ import '../widgets/components/request_filter_bar.dart';
 import '../widgets/dialogs/request_detail_dialog.dart';
 import '../widgets/dialogs/request_form_dialog.dart';
 import '../../../hrm/requests/presentation/widgets/hrm_custom_request_sheet.dart';
+import '../../../hrm/absence/presentation/absence_request_sheet.dart';
 
 class MyRequestsScreen extends StatefulWidget {
   final int initialSubTab; // 0: Tạo đơn mới (Catalog), 1: Tất cả, 2: Chờ duyệt, 3: Đã duyệt, 4: Từ chối
@@ -76,7 +77,11 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
     _loadAllRequestsData();
     if (widget.initialRequestType != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _openCorrectionFormDialog(initialType: widget.initialRequestType);
+        if (widget.initialRequestType == 'absence') {
+          _openAbsenceSheet();
+        } else {
+          _openCorrectionFormDialog(initialType: widget.initialRequestType);
+        }
       });
     }
   }
@@ -90,6 +95,14 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   void _openCorrectionFormDialog({String? initialType, AttendanceCorrection? draftItem}) {
     _showCorrectionDialog(null, initialType: initialType, draftItem: draftItem);
   }
+  /// Đơn vắng mặt có biểu mẫu riêng (ngày, từ giờ, đến giờ, lý do); gửi xong nạp lại danh sách.
+  Future<void> _openAbsenceSheet({AbsenceProxyTarget? proxy}) async {
+    final created = await showAbsenceRequestSheet(context, proxy: proxy);
+    if (created == null || !mounted) return;
+    AppToast.success(context, 'hrm_absence.created'.tr());
+    _loadAllRequestsData();
+  }
+
   Future<List<AttendanceCorrection>> _loadLocalDrafts() async {
     try {
       final sp = await SharedPreferences.getInstance();
@@ -505,6 +518,15 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
               buttonText: 'my_requests.start_request'.tr(),
               onTap: () => _showCorrectionDialog(null, initialType: 'Đơn giải trình chấm công'),
             ),
+            const SizedBox(height: 10),
+            _buildCatalogCard(
+              icon: Icons.person_off_outlined,
+              iconBgColor: const Color(0xFFFFF1F2),
+              iconColor: const Color(0xFFE11D48),
+              title: 'hrm_absence.catalog.title'.tr(),
+              buttonText: 'my_requests.start_request'.tr(),
+              onTap: _openAbsenceSheet,
+            ),
             ..._customRequestTypes.map((ct) {
               final isRemote = ct['isRemote'] == true ||
                   ct['is_remote'] == true ||
@@ -879,6 +901,9 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       allowProxyTab: item == null && draftItem == null && initialType == null && _canCreateBehalf,
       allowedProxyKinds: _proxyKinds,
       customRequestTypes: _customRequestTypes,
+      onOpenAbsence: ({proxy}) {
+        if (mounted) _openAbsenceSheet(proxy: proxy);
+      },
       onSelectCustomRequestType: (ct) {
         if (!mounted) return;
         showAppModalBottomSheet(

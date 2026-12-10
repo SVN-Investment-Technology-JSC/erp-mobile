@@ -34,6 +34,12 @@ class HrmMonthCloseBlocker {
 
   HrmMonthCloseBlocker({required this.code, required this.message, required this.count, this.items = const []});
 
+  /// Mã chặn khi còn ngày vắng cả ca chờ HR xác nhận (xác nhận ở web); lời máy chủ đã nêu số ngày.
+  static const String absentDaysUnconfirmed = 'ABSENT_DAYS_UNCONFIRMED';
+
+  /// Câu hiển thị: nguyên văn tiếng Việt của máy chủ; kèm số lượng trừ khi lời máy chủ đã nêu số.
+  String get displayText => code == absentDaysUnconfirmed || count <= 0 ? message : '$message ($count)';
+
   factory HrmMonthCloseBlocker.fromJson(Map<String, dynamic> json) {
     final rawItems = json['items'];
     final List<HrmMonthCloseItem> itemsList = [];

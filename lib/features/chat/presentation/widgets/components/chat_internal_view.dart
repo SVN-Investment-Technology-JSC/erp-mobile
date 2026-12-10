@@ -1,3 +1,4 @@
+import '../sheets/chat_settings_sheet.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -234,6 +235,17 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               ),
             ),
           ],
+          const SizedBox(width: 8),
+          Container(
+            height: 40,
+            decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(12)),
+            child: IconButton(
+              key: const Key('chatSettingsButton'),
+              icon: const Icon(Icons.settings_outlined, color: Color(0xFF0F172A), size: 20),
+              tooltip: 'Cài đặt chat',
+              onPressed: () => showChatSettingsSheet(context),
+            ),
+          ),
           const SizedBox(width: 8),
           Container(
             height: 40,

@@ -16,7 +16,11 @@ import '../widgets/dialogs/attendance_correction_dialog.dart';
 import '../widgets/components/attendance_history_views.dart';
 import '../../data/services/hrm_attendance_service.dart';
 import '../../../../core/location/device_location_service.dart';
+import '../../../../core/utils/app_toast.dart';
 import '../../../../core/utils/error_handler.dart';
+import '../../../hrm/absence/domain/absence_logic.dart';
+import '../../../hrm/absence/domain/absence_models.dart';
+import '../../../hrm/absence/presentation/absence_request_sheet.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/permissions/hrm_permissions.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
@@ -1309,7 +1313,21 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
       history: _history,
       timesheetBoard: _timesheetBoard,
       onOpenCorrectionDialog: (rec) => _showCorrectionDialog(rec),
+      onCreateAbsence: HrmCapabilities.instance.can('hrm.self.request') && !_isMonthClosedForDate(dateStr)
+          ? (suggestion) => _createAbsenceFor(dateStr, suggestion)
+          : null,
     );
+  }
+
+  /// Nút "Tạo đơn vắng mặt" ở ngày công: mở biểu mẫu điền sẵn ngày và khoảng giờ gợi ý, gửi xong nạp lại bảng công.
+  Future<void> _createAbsenceFor(String dateStr, AbsenceSuggestion suggestion) async {
+    final created = await showAbsenceRequestSheet(
+      context,
+      preset: AbsencePreset.fromSuggestion(dateStr, suggestion),
+    );
+    if (created == null || !mounted) return;
+    AppToast.success(context, 'hrm_absence.created'.tr());
+    _loadTimesheetBoard();
   }
   // ==========================================
   // WEB-MATCHED CREATE REQUEST MODAL

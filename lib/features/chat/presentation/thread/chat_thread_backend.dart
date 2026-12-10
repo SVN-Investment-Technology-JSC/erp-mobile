@@ -75,6 +75,13 @@ abstract class ChatThreadBackend {
     required String clientId,
   }) async => const ChatSendResult(errorMessage: 'Kênh này chưa hỗ trợ chia sẻ vị trí.');
 
+  /// Có nhãn dán (chat nội bộ).
+  bool get supportsStickers => false;
+
+  /// Gửi nhãn dán [sticker] (`noto-1f600`). Chỉ gọi khi [supportsStickers].
+  Future<ChatSendResult> sendSticker({required String sticker, String? replyToId, required String clientId}) async =>
+      const ChatSendResult(errorMessage: 'Kênh này chưa hỗ trợ nhãn dán.');
+
   /// Người để gợi ý `@`; null là dùng danh bạ toàn công ty của [ChatProvider].
   List<ChatPerson>? get mentionPeople => null;
 

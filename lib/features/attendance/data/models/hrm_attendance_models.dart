@@ -1,4 +1,6 @@
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../hrm/absence/domain/absence_logic.dart';
+import '../../../hrm/absence/domain/absence_models.dart';
 export 'hrm_attendance_month_close_models.dart';
 export 'hrm_attendance_timesheet_models.dart';
 
@@ -590,6 +592,8 @@ class AttendanceCorrection {
                     ? 'ADV-'
                     : kind == 'profile_correction'
                     ? 'PRO-'
+                    : kind == 'absence'
+                    ? 'ABS-'
                     : 'REQ-'));
       final shortId = id.length >= 8 ? id.substring(0, 8).toUpperCase() : id.toUpperCase();
       computedCode = '$prefix$shortId';
@@ -615,6 +619,8 @@ class AttendanceCorrection {
         computedTypeName = 'Đơn xin tạm ứng lương';
       } else if (kind == 'profile_correction') {
         computedTypeName = 'Điều chỉnh hồ sơ';
+      } else if (kind == 'absence') {
+        computedTypeName = 'hrm_absence.type_title'.tr();
       } else {
         computedTypeName = 'Đơn đề nghị';
       }
@@ -691,6 +697,9 @@ class AttendanceCorrection {
     } else if (kind == 'business_trip') {
       final days = json['daysCount'] ?? json['days_count'] ?? parsedDuration;
       durationText = days != null ? '${fmtDec(double.tryParse(days.toString()) ?? 1.0)} ngày' : null;
+    } else if (kind == 'absence') {
+      final absence = HrmAbsenceRequest.fromJson(json);
+      durationText = '${absenceRangeLength(absence.durationMinutes)} · ${absenceTreatmentBadge(absence.treatment)}';
     } else {
       durationText = parsedDuration != null ? '${fmtDec(parsedDuration)} ngày' : null;
     }
@@ -759,15 +768,19 @@ class AttendanceCorrection {
         json['department_name']?.toString() ??
         json['department']?.toString();
 
-    final rawFrom =
-        json['from_date']?.toString() ??
+    // Đơn vắng mặt: `fromAt`/`toAt` là mốc ISO (UTC), ngày hiển thị lấy theo `workDate` (ngày bắt đầu ca).
+    final absenceWorkDate = kind == 'absence' ? HrmAbsenceRequest.fromJson(json).workDate : '';
+    final rawFrom = absenceWorkDate.isNotEmpty
+        ? absenceWorkDate
+        : json['from_date']?.toString() ??
         json['fromDate']?.toString() ??
         json['fromAt']?.toString() ??
         json['from_at']?.toString() ??
         json['start_date']?.toString() ??
         cleanDate;
-    final rawTo =
-        json['to_date']?.toString() ??
+    final rawTo = absenceWorkDate.isNotEmpty
+        ? absenceWorkDate
+        : json['to_date']?.toString() ??
         json['toDate']?.toString() ??
         json['toAt']?.toString() ??
         json['to_at']?.toString() ??
@@ -819,7 +832,9 @@ class AttendanceCorrection {
       description: freeTextDesc,
       duration: parsedDuration,
       durationText: durationText,
-      effectiveDate: formatEffectiveDate(json, defaultDate: cleanDate),
+      effectiveDate: kind == 'absence'
+          ? absenceEffectiveText(json['fromAt']?.toString(), json['toAt']?.toString())
+          : formatEffectiveDate(json, defaultDate: cleanDate),
       approver: approverName,
       leaveTypeName: computedTypeName,
       status: (json['status']?.toString() ?? 'PENDING').toUpperCase(),

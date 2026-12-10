@@ -211,6 +211,7 @@ class HrmService {
       {'path': '/hrm/v1/ot-requests$q', 'type': HrmRequestType.overtime},
       {'path': '/hrm/v1/attendance-corrections$q', 'type': HrmRequestType.attendanceCorrection},
       {'path': '/hrm/v1/business-trip-requests$q', 'type': HrmRequestType.businessTrip},
+      {'path': '/hrm/v1/absence-requests$q', 'type': HrmRequestType.absence},
       if (!forApproval) {'path': '/hrm/v1/shift-change-requests$q', 'type': HrmRequestType.shiftChange},
       if (!forApproval) {'path': '/hrm/v1/salary-advance-requests$q', 'type': HrmRequestType.advance},
       {'path': '/hrm/v1/custom-requests$q', 'type': null},
@@ -373,6 +374,8 @@ class HrmService {
         return 'attendance-corrections';
       case HrmRequestType.businessTrip:
         return 'business-trip-requests';
+      case HrmRequestType.absence:
+        return 'absence-requests';
       case HrmRequestType.shiftChange:
         return 'shift-change-requests';
       case HrmRequestType.advance:
@@ -392,6 +395,8 @@ class HrmService {
         return 'correction';
       case HrmRequestType.businessTrip:
         return 'business_trip';
+      case HrmRequestType.absence:
+        return 'absence';
       case HrmRequestType.shiftChange:
         return 'shift_change';
       case HrmRequestType.advance:
@@ -781,6 +786,7 @@ class HrmService {
       '/hrm/v1/ot-requests/$id/approve',
       '/hrm/v1/attendance-corrections/$id/approve',
       '/hrm/v1/business-trip-requests/$id/approve',
+      '/hrm/v1/absence-requests/$id/approve',
       '/hrm/v1/custom-requests/$id/approve',
       '/hrm/v1/shift-change-requests/$id/approve',
       '/hrm/v1/salary-advance-requests/$id/approve',
@@ -823,6 +829,7 @@ class HrmService {
         '/hrm/v1/ot-requests/$id/reject',
         '/hrm/v1/attendance-corrections/$id/reject',
         '/hrm/v1/business-trip-requests/$id/reject',
+        '/hrm/v1/absence-requests/$id/reject',
         '/hrm/v1/custom-requests/$id/reject',
         '/hrm/v1/shift-change-requests/$id/reject',
         '/hrm/v1/salary-advance-requests/$id/reject',
@@ -972,33 +979,6 @@ class HrmService {
   Future<void> retryApplyPersonnelDecision(String id) async {
     await _dio.post('/hrm/v1/personnel-decisions/$id/retry-apply');
     await getPersonnelDecisions(forceRefresh: true);
-  }
-
-  // 6.7 Salary Grades & Steps (1:1 Web)
-  Future<List<HrmSalaryGrade>> getSalaryGrades() async {
-    try {
-      final res = await _dio.get('/hrm/v1/salary-grades');
-      if (res.statusCode == 200 && res.data != null) {
-        final list = (res.data['data'] ?? res.data) as List;
-        return list.map((e) => HrmSalaryGrade.fromJson(e as Map<String, dynamic>)).toList();
-      }
-    } catch (e) {
-      debugPrint('[HrmService] getSalaryGrades error: $e');
-    }
-    return const [];
-  }
-
-  Future<List<HrmSalaryGradeStep>> getSalaryGradeSteps(String gradeId) async {
-    try {
-      final res = await _dio.get('/hrm/v1/salary-grades/$gradeId/steps');
-      if (res.statusCode == 200 && res.data != null) {
-        final list = (res.data['data'] ?? res.data) as List;
-        return list.map((e) => HrmSalaryGradeStep.fromJson(e as Map<String, dynamic>)).toList();
-      }
-    } catch (e) {
-      debugPrint('[HrmService] getSalaryGradeSteps error: $e');
-    }
-    return [];
   }
 
   Future<Map<String, dynamic>?> getAppointmentContext(String employeeId) async {

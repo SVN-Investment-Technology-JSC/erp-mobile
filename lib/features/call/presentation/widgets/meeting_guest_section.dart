@@ -29,7 +29,6 @@ class MeetingGuestSection extends StatelessWidget {
             value: meeting.allowGuests,
             onChanged: onChanged,
             title: Text('meeting.guest.allow'.tr(), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-            subtitle: dense ? null : Text('meeting.guest.allow_hint'.tr(), style: const TextStyle(fontSize: 12.5)),
           ),
         if (hasLink) ...[
           Text('meeting.guest.link'.tr(), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
@@ -43,8 +42,6 @@ class MeetingGuestSection extends StatelessWidget {
             ),
             child: SelectableText(meeting.guestUrl, style: const TextStyle(color: Color(0xFF15803D), fontSize: 13)),
           ),
-          const SizedBox(height: 4),
-          Text('meeting.guest.link_hint'.tr(), style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,

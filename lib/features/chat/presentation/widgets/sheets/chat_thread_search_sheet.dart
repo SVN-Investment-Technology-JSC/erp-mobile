@@ -1,3 +1,4 @@
+import '../../../domain/chat_sticker_logic.dart' show chatStickerSafeText;
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -223,7 +224,7 @@ class _ChatThreadSearchSheetState extends State<_ChatThreadSearchSheet> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  msg.body.isNotEmpty ? msg.body : '[Tệp đính kèm]',
+                                  msg.body.isNotEmpty ? chatStickerSafeText(msg.body, sticker: msg.sticker) : '[Tệp đính kèm]',
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155), height: 1.35),

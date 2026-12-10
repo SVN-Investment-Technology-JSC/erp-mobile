@@ -11,6 +11,7 @@ import '../../../data/models/chat_location.dart';
 import '../../../data/models/chat_models.dart';
 import '../../../data/services/chat_service.dart';
 import '../../../data/services/live_location_service.dart';
+import '../../../../../core/lifecycle/polling_controller.dart';
 import '../../../domain/chat_location_logic.dart';
 
 /// Tiêu đề trình duyệt gửi kèm khi tải ô bản đồ (chính sách dùng OpenStreetMap cần nhận diện ứng dụng).
@@ -231,7 +232,7 @@ class ChatLocationCard extends StatefulWidget {
 }
 
 class _ChatLocationCardState extends State<ChatLocationCard> {
-  Timer? _tick;
+  PollingController? _tick;
   bool _stopping = false;
 
   DateTime get _now => (widget.now ?? DateTime.now)();
@@ -240,14 +241,18 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
   void initState() {
     super.initState();
     // Dòng "còn N phút" chạy tiếp mà không cần tải lại tin.
-    _tick = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted && widget.message.location?.liveUntil != null) setState(() {});
-    });
+    _tick = PollingController(
+      name: 'chat_location_card_tick',
+      interval: const Duration(seconds: 30),
+      onTick: () {
+        if (mounted && widget.message.location?.liveUntil != null) setState(() {});
+      },
+    )..start();
   }
 
   @override
   void dispose() {
-    _tick?.cancel();
+    _tick?.dispose();
     super.dispose();
   }
 
@@ -393,16 +398,20 @@ class _LocationTrailScreenState extends State<LocationTrailScreen> {
   List<ChatLocationPoint> _points = const [];
   bool _loading = true;
   String? _error;
-  Timer? _tick;
+  PollingController? _tick;
   VoidCallback? _offRealtime;
 
   @override
   void initState() {
     super.initState();
     unawaited(_load());
-    _tick = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(() {});
-    });
+    _tick = PollingController(
+      name: 'chat_location_trail_tick',
+      interval: const Duration(seconds: 30),
+      onTick: () {
+        if (mounted) setState(() {});
+      },
+    )..start();
     // Có điểm mới (người gửi đang chia sẻ): tải lại hành trình.
     if (widget.realtime) {
       _offRealtime = RealtimeService.instance.listen('core.chat.changed', (data) {
@@ -415,7 +424,7 @@ class _LocationTrailScreenState extends State<LocationTrailScreen> {
 
   @override
   void dispose() {
-    _tick?.cancel();
+    _tick?.dispose();
     _offRealtime?.call();
     super.dispose();
   }

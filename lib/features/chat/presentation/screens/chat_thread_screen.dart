@@ -1,6 +1,7 @@
 import '../widgets/chat_bubble_logic.dart';
 import '../../../notifications/domain/chat_push_logic.dart';
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/realtime/realtime_service.dart';
 import 'package:flutter/services.dart';
@@ -27,6 +28,8 @@ import '../thread/chat_composer_menu_logic.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import '../thread/chat_contact_card.dart';
 import '../widgets/components/chat_emoji_picker.dart';
+import '../widgets/components/chat_sticker_widgets.dart';
+import '../../domain/chat_sticker_logic.dart';
 import '../widgets/components/chat_pinned_messages_bar.dart';
 import '../widgets/sheets/group_info_sheet.dart';
 import '../thread/chat_thread_backend.dart';
@@ -101,6 +104,12 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   bool _unseenBelow = false;
   Timer? _stopTypingTimer;
   bool _showEmoji = false;
+
+  // Nhãn dán: gợi ý khi gõ đúng một emoji / từ khoá ngắn, gõ tắt (`:)`) đổi thành emoji.
+  ChatStickerCatalog? _stickerCatalog;
+  List<ChatSticker> _suggestions = const [];
+  TextEditingValue _prevComposer = TextEditingValue.empty;
+  bool _converting = false;
   bool _jumpedToInitial = false;
 
   // Nháp tin nhắn (lưu theo hội thoại, như Zalo)
@@ -129,6 +138,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
     _scrollController.addListener(_onScroll);
     _textController.addListener(_onComposerTextChanged);
+    if (_backend.supportsStickers) {
+      ChatStickerCatalog.load().then((c) {
+        if (mounted) setState(() => _stickerCatalog = c);
+      }, onError: (_) {});
+    }
     WidgetsBinding.instance.addObserver(this);
     unawaited(_restoreDraft());
     _subscribeRealtime();
@@ -326,7 +340,18 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   }
 
   void _onComposerTextChanged() {
+    if (!_converting) {
+      final converted = applyEmojiShortcut(_prevComposer, _textController.value);
+      if (converted != null) {
+        _converting = true;
+        _textController.value = converted; // gọi lại hàm này một lần (đã bỏ qua đổi gõ tắt), phần còn lại chạy ở đó
+        _converting = false;
+        return;
+      }
+    }
+    _prevComposer = _textController.value;
     _scheduleDraftSave();
+    _refreshStickerSuggestions();
     final text = _textController.text;
     if (text.trim().isNotEmpty) {
       _emitTyping(true);
@@ -343,6 +368,42 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     if (nextQuery != _mentionQuery && mounted) {
       setState(() => _mentionQuery = nextQuery);
     }
+  }
+
+  void _refreshStickerSuggestions() {
+    final catalog = _stickerCatalog;
+    final next = (catalog == null || _editingMessage != null || !_backend.supportsStickers)
+        ? const <ChatSticker>[]
+        : suggestStickers(catalog, _textController.text);
+    final same = next.length == _suggestions.length && [for (var i = 0; i < next.length; i++) next[i].id == _suggestions[i].id].every((e) => e);
+    if (!same && mounted) setState(() => _suggestions = next);
+  }
+
+  /// Gửi nhãn dán ngay (bấm trong bảng hoặc ở hàng gợi ý); [fromSuggestion] thì xoá chữ đã gõ. Tin trả lời đang soạn được giữ làm tin gốc.
+  Future<void> _sendSticker(String id, {bool fromSuggestion = false}) async {
+    if (_isSendingMessage || !_backend.supportsStickers || !isChatStickerId(id)) return;
+    final replyId = _replyTo?.id;
+    final clientId = 'mob-stk-${DateTime.now().microsecondsSinceEpoch}-${widget.conversation.id.hashCode.abs()}';
+    setState(() => _isSendingMessage = true);
+    final result = await _backend.sendSticker(sticker: id, replyToId: replyId, clientId: clientId);
+    if (!mounted) return;
+    setState(() => _isSendingMessage = false);
+    final sent = result.message;
+    if (sent == null) {
+      _snack(result.errorMessage ?? 'Không thể gửi nhãn dán, vui lòng thử lại.', error: true);
+      return;
+    }
+    if (fromSuggestion) _textController.clear();
+    setState(() {
+      if (replyId != null) {
+        _replyTo = null;
+        _pendingReplyId = null;
+      }
+      _suggestions = const [];
+      if (!_messages.any((m) => m.id == sent.id)) _messages.add(sent);
+    });
+    _scrollToBottom();
+    _backend.afterSent();
   }
 
   void _insertMention(ChatPerson person) {
@@ -786,7 +847,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   static const int chatEditWindowMinutes = 15;
 
   bool _canEditMessage(ChatMessage msg, bool isMe) {
-    if (!isMe || msg.isDeleted) return false;
+    if (!isMe || msg.isDeleted || msg.sticker != null) return false;
     try {
       final createdAt = DateTime.parse(msg.createdAt).toUtc();
       final now = DateTime.now().toUtc();
@@ -1478,7 +1539,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
 
     // Tin nhắn hệ thống (tạo nhóm, đổi tên, đổi/gỡ ảnh, thêm/xóa/rời nhóm) — khớp 1:1 Web `systemText`
-    if (msg.kind == 'system' || (msg.body.trim().isEmpty && msg.attachments.isEmpty && !msg.isDeleted)) {
+    if (msg.kind == 'system' || (msg.body.trim().isEmpty && msg.attachments.isEmpty && msg.sticker == null && !msg.isDeleted)) {
       String resolveMemberName(String uid) {
         if (uid.toLowerCase() == myUserId.toLowerCase()) return 'Bạn';
         final p = people.where((x) => x.id.toLowerCase() == uid.toLowerCase()).firstOrNull;
@@ -1610,7 +1671,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     Flexible(
                       child: GestureDetector(
                   onLongPress: openActions,
-                  child: Container(
+                  child: msg.sticker != null
+                      ? _buildStickerBody(msg, isMe: isMe, people: people)
+                      : Container(
                     constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.74),
                     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
                     decoration: BoxDecoration(
@@ -1720,6 +1783,26 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     );
   }
 
+  /// Tin nhãn dán: lớn, không bong bóng; trả lời (nếu có) ở trên, giờ ở dưới.
+  Widget _buildStickerBody(ChatMessage msg, {required bool isMe, required List<ChatPerson> people}) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: math.min(MediaQuery.sizeOf(context).width * 0.62, 180)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          if (msg.replyTo != null)
+            ChatQuotedReplyBox(reply: msg.replyTo!, isMe: false, people: people, onTap: () => _scrollToMessageById(msg.replyTo!.id)),
+          ChatStickerMessage(id: msg.sticker!),
+          Padding(
+            padding: const EdgeInsets.only(top: 2, left: 4, right: 4),
+            child: Text(chatFormatTime(msg.createdAt), style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10)),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Menu ba chấm của ô soạn tin: ảnh, tệp, danh thiếp (mục theo [composerMenuActions]).
   Future<void> _openComposerMenu() async {
     final actions = composerMenuActions(hasImageButton: _backend.hasImageButton, editing: _editingMessage != null, hasLocation: _backend.supportsLocation);
@@ -1762,7 +1845,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
               accent: const Color(0xFF2563EB),
               icon: Icons.reply_rounded,
               title: 'Trả lời ${chatSenderName(_replyTo!.senderId, people)}',
-              snippet: _replyTo!.body,
+              snippet: chatStickerSafeText(_replyTo!.body, sticker: _replyTo!.sticker),
               snippetColor: const Color(0xFF64748B),
               onClose: () {
                 setState(() {
@@ -1782,6 +1865,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
               snippetColor: const Color(0xFF78350F),
               onClose: _leaveEditMode,
             ),
+
+          if (!hasEdit && _suggestions.isNotEmpty) ChatStickerSuggestionBar(stickers: _suggestions, onPick: (id) => _sendSticker(id, fromSuggestion: true)),
 
           // Pending attachments preview
           ChatPendingAttachmentsBar(
@@ -1868,7 +1953,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           if (_showEmoji)
             Padding(
               padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
-              child: ChatEmojiPicker(onPick: _insertEmoji),
+              child: ChatEmojiPicker(onPick: _insertEmoji, onSticker: _backend.supportsStickers ? _sendSticker : null),
             ),
         ],
       ),

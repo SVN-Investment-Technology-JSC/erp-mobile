@@ -1,3 +1,4 @@
+import '../../../domain/chat_sticker_logic.dart' show chatStickerSafeText;
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/chat_models.dart';
@@ -63,7 +64,7 @@ class ChatPinnedMessagesBar extends StatelessWidget {
                     final pin = pins[i];
                     final sender = UserResolver.resolveName(pin.message.senderId);
                     final preview = pin.message.body.trim().isNotEmpty
-                        ? pin.message.body.trim()
+                        ? chatStickerSafeText(pin.message.body.trim(), sticker: pin.message.sticker)
                         : (pin.message.attachments.isNotEmpty
                               ? '[${pin.message.attachments.length} tệp đính kèm]'
                               : '[Tin nhắn]');
@@ -138,7 +139,7 @@ class ChatPinnedMessagesBar extends StatelessWidget {
     if (pins.isEmpty) return const SizedBox.shrink();
     final top = pins.first;
     final sender = UserResolver.resolveName(top.message.senderId);
-    final text = top.message.body.trim().isNotEmpty ? top.message.body.trim() : '[Tệp đính kèm]';
+    final text = top.message.body.trim().isNotEmpty ? chatStickerSafeText(top.message.body.trim(), sticker: top.message.sticker) : '[Tệp đính kèm]';
 
     return Material(
       color: const Color(0xFFEFF6FF),
