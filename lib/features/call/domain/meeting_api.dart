@@ -4,7 +4,10 @@ import 'meeting_logic.dart';
 /// thử nghiệm dùng bản giả.
 abstract class MeetingApi {
   /// Tạo cuộc họp. Ném [MeetingApiException] (câu tiếng Việt) khi lỗi.
-  Future<MeetingInfo> create({required String title, DateTime? scheduledAt, String? description});
+  Future<MeetingInfo> create({required String title, DateTime? scheduledAt, String? description, bool allowGuests = false});
+
+  /// Bật/tắt cho khách (người ngoài, không tài khoản) vào họp. Chỉ người tạo.
+  Future<MeetingInfo> setGuests(String id, bool allowGuests);
 
   /// "Cuộc họp của tôi". Ném [MeetingApiException] khi lỗi mạng.
   Future<List<MeetingInfo>> mine();

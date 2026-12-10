@@ -11,6 +11,7 @@ import '../../../../../core/lifecycle/polling_controller.dart';
 
 /// Khối "Trao đổi và ý kiến" của một đơn (web `RequestComments`): tải bình luận và tự làm mới 15 giây/lần, nhắc tên
 /// bằng @, gửi trao đổi; đơn đã duyệt/từ chối/hoàn tất VẪN trao đổi tiếp được, chỉ đơn huỷ/rút (server báo `closed`) thì chỉ xem.
+/// Người viết sửa lại được tin trao đổi của chính mình ở mọi trạng thái đơn (hiện nhãn "đã sửa").
 /// Dùng chung cho chi tiết đơn ở "Đơn từ cần xử lý" và "Đơn từ của tôi"; giao diện là [CommentThreadView].
 class HrmRequestCommentsSection extends StatefulWidget {
   final HrmService hrmService;
@@ -138,6 +139,27 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
     return true;
   }
 
+  Future<bool> _edit(String id, String body) async {
+    final c = _comments.where((x) => x.id == id).firstOrNull;
+    if (c == null || body.isEmpty) return false;
+    setState(() => _error = null);
+    final ok = await widget.hrmService.editRequestComment(
+      commentId: id,
+      kind: widget.kind,
+      requestId: widget.requestId,
+      body: body,
+      // Giữ người đã được nhắc mà tên còn trong nội dung; bỏ người đã xoá tên.
+      mentionUserIds: [for (final m in c.mentions) if (body.contains('@${m.name}')) m.userId],
+    );
+    if (!mounted) return ok;
+    if (!ok) {
+      setState(() => _error = 'hrm_requests.err_edit_comment'.tr());
+      return false;
+    }
+    await reload(quiet: true);
+    return true;
+  }
+
   Widget _decisionBadge(String decision) {
     final d = decision.toUpperCase();
     var label = 'hrm_requests.tab_processed'.tr();
@@ -181,6 +203,11 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
       hintText: 'hrm_requests.comment_hint'.tr(),
       searchMentions: _search,
       onSend: _send,
+      onEdit: _edit,
+      editTooltip: 'hrm_requests.comment_edit'.tr(),
+      editedLabel: 'hrm_requests.comment_edited'.tr(),
+      saveLabel: 'hrm_requests.comment_edit_save'.tr(),
+      cancelLabel: 'hrm_requests.comment_edit_cancel'.tr(),
       entries: [
         for (final c in _comments)
           CommentThreadEntry(
@@ -192,6 +219,9 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
             mine: c.mine,
             mentionTokens: [for (final m in c.mentions) if (m.name.isNotEmpty) '@${m.name}'],
             badge: c.decision == null ? null : _decisionBadge(c.decision!),
+            // Chỉ sửa tin trao đổi của mình (ý kiến kèm quyết định duyệt là dấu vết xử lý nên không sửa), mọi trạng thái đơn.
+            canEdit: c.mine && c.kind == 'COMMENT',
+            edited: c.editedAt != null,
             outlined: c.kind == 'DECISION' || (widget.highlightCommentId != null && c.id == widget.highlightCommentId),
           ),
       ],

@@ -422,4 +422,27 @@ void main() {
       expect(store.get(chatDraftScope('chat', 'conv', edit: true))?.editMessageId, 'm2');
     });
   });
+
+  testWidgets('nút "⋯" cạnh bong bóng mở cùng menu với nhấn giữ (Trả lời, Chuyển tiếp...)', (tester) async {
+    await _pump(tester, _FakeBackend(messages: _thread()));
+    await tester.tap(find.byKey(const Key('msgMore-m1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Trả lời'), findsWidgets);
+    expect(find.text('Chuyển tiếp'), findsWidgets);
+  });
+
+  test('gợi ý @ trong nhóm chỉ gồm thành viên nhóm; chat 1-1 chỉ người kia; kênh chung là mọi người', () {
+    final people = [
+      ChatPerson(id: 'u1', fullName: 'An', email: ''),
+      ChatPerson(id: 'u2', fullName: 'Bình', email: ''),
+      ChatPerson(id: 'u3', fullName: 'Ngoài nhóm', email: ''),
+    ];
+    final group = ChatConversation(id: 'g', kind: 'group', title: 'Nhóm', memberIds: const ['U1'], createdAt: '');
+    expect(chatMentionCandidates(group, [ChatMember(userId: 'u2')], people).map((p) => p.id), ['u1', 'u2']);
+    final company = ChatConversation(id: 'c', kind: 'company', title: 'Chung', createdAt: '');
+    expect(chatMentionCandidates(company, const [], people), hasLength(3));
+    final empty = ChatConversation(id: 'g2', kind: 'group', title: 'Nhóm', createdAt: '');
+    expect(chatMentionCandidates(empty, const [], people), isEmpty);
+  });
 }
+

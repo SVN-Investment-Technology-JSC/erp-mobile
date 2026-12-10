@@ -124,9 +124,14 @@ class CoreChatThreadBackend extends ChatThreadBackend {
 
   @override
   void markRead(String lastMessageId) {
-    unawaited(_service.markRead(conversation.id, lastMessageId));
-    if (conversation.unreadCount > 0) _chat.decrementUnread(conversation.unreadCount);
+    // Bớt ngay số chưa đọc của lần mở đầu (giao diện phản hồi tức thì), một lần thôi: tin mới đến khi đang mở chat không trừ lặp.
+    if (!_readOnce && conversation.unreadCount > 0) _chat.decrementUnread(conversation.unreadCount);
+    _readOnce = true;
+    // Máy chủ ghi "đã đọc" xong thì tải lại số chưa đọc và danh sách: dấu chưa đọc ở dòng hội thoại tắt ngay, không đợi lần làm mới sau.
+    unawaited(_service.markRead(conversation.id, lastMessageId).then((_) => _chat.refreshAfterRead()));
   }
+
+  bool _readOnce = false;
 
   @override
   void afterSent() => unawaited(_chat.loadConversations(silent: true));

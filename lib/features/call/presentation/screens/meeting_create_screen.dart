@@ -7,6 +7,7 @@ import '../../data/meeting_api_client.dart';
 import '../../domain/meeting_api.dart';
 import '../../domain/meeting_logic.dart';
 import '../call_service.dart';
+import '../widgets/meeting_guest_section.dart';
 import '../widgets/meeting_share.dart';
 
 /// "Tạo cuộc họp": tên (bắt buộc), giờ dự kiến và mô tả (tuỳ chọn). Tạo xong hiện link với Sao chép / Chia sẻ / Vào họp ngay.
@@ -25,6 +26,7 @@ class _MeetingCreateScreenState extends State<MeetingCreateScreen> {
   final _description = TextEditingController();
   late final MeetingApi _api = widget.api ?? MeetingApiClient();
   DateTime? _scheduledAt;
+  bool _allowGuests = false;
   bool _saving = false;
   String? _error;
   MeetingInfo? _created;
@@ -64,7 +66,7 @@ class _MeetingCreateScreenState extends State<MeetingCreateScreen> {
       _error = null;
     });
     try {
-      final info = await _api.create(title: _title.text, scheduledAt: _scheduledAt, description: _description.text);
+      final info = await _api.create(title: _title.text, scheduledAt: _scheduledAt, description: _description.text, allowGuests: _allowGuests);
       if (mounted) setState(() => _created = info);
     } on MeetingApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -137,6 +139,15 @@ class _MeetingCreateScreenState extends State<MeetingCreateScreen> {
           decoration: InputDecoration(labelText: 'meeting.create.description'.tr(), border: const OutlineInputBorder()),
         ),
         Text('meeting.create.hint_any_time'.tr(), style: const TextStyle(color: Color(0xFF64748B), fontSize: 12.5)),
+        const SizedBox(height: 8),
+        SwitchListTile.adaptive(
+          key: const Key('meetingAllowGuests'),
+          contentPadding: EdgeInsets.zero,
+          value: _allowGuests,
+          onChanged: _saving ? null : (v) => setState(() => _allowGuests = v),
+          title: Text('meeting.guest.allow'.tr(), style: const TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: Text('meeting.guest.allow_hint'.tr(), style: const TextStyle(fontSize: 12.5)),
+        ),
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(_error!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 13)),
@@ -193,6 +204,10 @@ class _MeetingCreateScreenState extends State<MeetingCreateScreen> {
           icon: const Icon(Icons.copy_rounded),
           label: Text('meeting.copy_link'.tr()),
         ),
+        if (info.guestUrl.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          MeetingGuestSection(meeting: info),
+        ],
       ],
     );
   }

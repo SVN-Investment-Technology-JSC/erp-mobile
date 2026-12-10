@@ -32,6 +32,8 @@ Future<void> previewChatAttachment(
   ChatAttachmentUrlLoader? urlLoader,
   ChatAttachmentUrlLoader? downloadUrlLoader,
   ChatAttachmentPdfLoader? pdfLoader,
+  VoidCallback? onReply,
+  VoidCallback? onForward,
 }) async {
   final kind = chatAttachmentKind(attachment);
   if (kind == InAppFileKind.archive) {
@@ -55,6 +57,10 @@ Future<void> previewChatAttachment(
     url: url,
     contentType: attachment.contentType,
     officePdfLoader: loadPdf == null ? null : () => loadPdf(attachment),
+    actions: [
+      if (onReply != null) InAppFileAction(label: 'Trả lời', icon: Icons.reply_rounded, onSelected: onReply),
+      if (onForward != null) InAppFileAction(label: 'Chuyển tiếp', icon: Icons.forward_rounded, onSelected: onForward),
+    ],
   );
 }
 
@@ -267,6 +273,10 @@ class ChatAttachmentBubbleList extends StatelessWidget {
   final ChatAttachmentUrlLoader? downloadUrlLoader;
   final ChatAttachmentPdfLoader? pdfLoader;
 
+  /// Trả lời / chuyển tiếp TIN chứa ảnh, ngay từ màn xem ảnh toàn màn hình (như Zalo).
+  final VoidCallback? onReply;
+  final VoidCallback? onForward;
+
   const ChatAttachmentBubbleList({
     super.key,
     required this.attachments,
@@ -276,6 +286,8 @@ class ChatAttachmentBubbleList extends StatelessWidget {
     this.urlLoader,
     this.downloadUrlLoader,
     this.pdfLoader,
+    this.onReply,
+    this.onForward,
   });
 
   @override
@@ -296,6 +308,7 @@ class ChatAttachmentBubbleList extends StatelessWidget {
                 _ChatImageThumbnail(
                   attachment: images[i],
                   size: images.length == 1 ? 200 : 108,
+                  single: images.length == 1,
                   urlLoader: urlLoader,
                   onTap: () => showChatImageGallery(
                     context,
@@ -305,6 +318,8 @@ class ChatAttachmentBubbleList extends StatelessWidget {
                     onSetGroupAvatar: onSetGroupAvatar,
                     urlLoader: urlLoader,
                     downloadUrlLoader: downloadUrlLoader,
+                    onReply: onReply,
+                    onForward: onForward,
                   ),
                 ),
             ],
@@ -317,6 +332,8 @@ class ChatAttachmentBubbleList extends StatelessWidget {
             urlLoader: urlLoader,
             downloadUrlLoader: downloadUrlLoader,
             pdfLoader: pdfLoader,
+            onReply: onReply,
+            onForward: onForward,
           ),
         ),
       ],
@@ -333,6 +350,8 @@ Future<void> showChatImageGallery(
   ValueChanged<String>? onSetGroupAvatar,
   ChatAttachmentUrlLoader? urlLoader,
   ChatAttachmentUrlLoader? downloadUrlLoader,
+  VoidCallback? onReply,
+  VoidCallback? onForward,
 }) {
   if (attachments.isEmpty) return Future.value();
   return Navigator.of(context).push<void>(
@@ -345,6 +364,8 @@ Future<void> showChatImageGallery(
         onSetGroupAvatar: onSetGroupAvatar,
         urlLoader: urlLoader,
         downloadUrlLoader: downloadUrlLoader,
+        onReply: onReply,
+        onForward: onForward,
       ),
     ),
   );
@@ -357,6 +378,8 @@ class _ChatImageGalleryScreen extends StatefulWidget {
   final ValueChanged<String>? onSetGroupAvatar;
   final ChatAttachmentUrlLoader? urlLoader;
   final ChatAttachmentUrlLoader? downloadUrlLoader;
+  final VoidCallback? onReply;
+  final VoidCallback? onForward;
 
   const _ChatImageGalleryScreen({
     required this.attachments,
@@ -365,6 +388,8 @@ class _ChatImageGalleryScreen extends StatefulWidget {
     this.onSetGroupAvatar,
     this.urlLoader,
     this.downloadUrlLoader,
+    this.onReply,
+    this.onForward,
   });
 
   @override
@@ -458,6 +483,45 @@ class _ChatImageGalleryScreenState extends State<_ChatImageGalleryScreen> {
           ),
         ],
       ),
+      // Thanh thao tác ngay trong màn xem ảnh (như Zalo): trả lời, chuyển tiếp tin chứa ảnh, chia sẻ ảnh ra ứng dụng khác.
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          color: Colors.black.withValues(alpha: 0.7),
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              if (widget.onReply != null)
+                _GalleryAction(
+                  key: const Key('galleryReply'),
+                  icon: Icons.reply_rounded,
+                  label: 'Trả lời',
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    widget.onReply!();
+                  },
+                ),
+              if (widget.onForward != null)
+                _GalleryAction(
+                  key: const Key('galleryForward'),
+                  icon: Icons.forward_rounded,
+                  label: 'Chuyển tiếp',
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    widget.onForward!();
+                  },
+                ),
+              _GalleryAction(
+                key: const Key('galleryShare'),
+                icon: Icons.ios_share_rounded,
+                label: 'Chia sẻ',
+                onTap: _downloading ? null : _downloadCurrentImage,
+              ),
+            ],
+          ),
+        ),
+      ),
       body: PageView.builder(
         controller: _pageController,
         itemCount: widget.attachments.length,
@@ -485,13 +549,28 @@ class _ChatImageGalleryScreenState extends State<_ChatImageGalleryScreen> {
   }
 }
 
+/// Khung ảnh ĐƠN lớn nhất trong tin: ảnh hiện trọn theo tỉ lệ thật, không cắt (như Zalo). Nhiều ảnh vẫn xếp ô vuông vức.
+const double kChatSingleImageMaxWidth = 240;
+const double kChatSingleImageMaxHeight = 320;
+
+/// Tỉ lệ rộng/cao của ảnh đã tải, theo id tệp: cuộn lại không bị nhảy khung.
+final Map<String, double> _chatImageRatios = <String, double>{};
+
+/// Kích thước khung cho ảnh đơn theo tỉ lệ thật, vừa trong [maxWidth] x [maxHeight].
+Size chatSingleImageBox(double? ratio, {double maxWidth = kChatSingleImageMaxWidth, double maxHeight = kChatSingleImageMaxHeight}) {
+  final r = (ratio == null || !ratio.isFinite || ratio <= 0) ? 4 / 3 : ratio.clamp(0.2, 5.0);
+  final width = (maxHeight * r) < maxWidth ? maxHeight * r : maxWidth;
+  return Size(width, width / r);
+}
+
 class _ChatImageThumbnail extends StatefulWidget {
   final ChatAttachment attachment;
   final double size;
+  final bool single;
   final VoidCallback? onTap;
   final ChatAttachmentUrlLoader? urlLoader;
 
-  const _ChatImageThumbnail({required this.attachment, required this.size, this.onTap, this.urlLoader});
+  const _ChatImageThumbnail({required this.attachment, required this.size, this.single = false, this.onTap, this.urlLoader});
 
   @override
   State<_ChatImageThumbnail> createState() => _ChatImageThumbnailState();
@@ -500,6 +579,39 @@ class _ChatImageThumbnail extends StatefulWidget {
 class _ChatImageThumbnailState extends State<_ChatImageThumbnail> {
   String? _url;
   bool _loading = true;
+  late double? _ratio = _chatImageRatios[widget.attachment.id];
+  ImageStream? _stream;
+  ImageStreamListener? _listener;
+
+  /// Ảnh đơn: đo kích thước thật khi ảnh tải xong để vẽ khung đúng tỉ lệ (không cắt).
+  void _watchSize(ImageProvider provider) {
+    if (!widget.single || _ratio != null || _stream != null) return;
+    final stream = provider.resolve(const ImageConfiguration());
+    final listener = ImageStreamListener((info, _) {
+      final w = info.image.width, h = info.image.height;
+      if (w > 0 && h > 0) {
+        final ratio = w / h;
+        _chatImageRatios[widget.attachment.id] = ratio;
+        if (mounted) setState(() => _ratio = ratio);
+      }
+      _unwatch();
+    }, onError: (_, _) => _unwatch());
+    _stream = stream;
+    _listener = listener;
+    stream.addListener(listener);
+  }
+
+  void _unwatch() {
+    final listener = _listener;
+    if (listener != null) _stream?.removeListener(listener);
+    _listener = null;
+  }
+
+  @override
+  void dispose() {
+    _unwatch();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -519,25 +631,35 @@ class _ChatImageThumbnailState extends State<_ChatImageThumbnail> {
 
   @override
   Widget build(BuildContext context) {
+    final url = _url;
+    final provider = (url != null && url.isNotEmpty) ? ResizeImage.resizeIfNeeded(widget.single ? 720 : 480, null, NetworkImage(url)) : null;
+    if (provider != null) _watchSize(provider);
+    // Ảnh đơn: khung theo tỉ lệ thật, co theo bề rộng bong bóng; nhiều ảnh: ô cố định, cắt gọn như cũ.
+    final box = widget.single ? chatSingleImageBox(_ratio) : Size(widget.size, widget.size * 0.85);
     return GestureDetector(
       onTap: widget.onTap,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
-        child: Container(
-          width: widget.size,
-          height: widget.size * 0.85,
-          color: const Color(0xFFE2E8F0),
-          child: _loading
-              ? const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
-              : (_url != null && _url!.isNotEmpty)
-              ? Image.network(
-                  _url!,
-                  fit: BoxFit.cover,
-                  cacheWidth: 480,
-                  errorBuilder: (_, _, _) =>
-                      const Center(child: Icon(Icons.broken_image_outlined, color: Color(0xFF94A3B8))),
-                )
-              : const Center(child: Icon(Icons.image_not_supported_outlined, color: Color(0xFF94A3B8))),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: box.width),
+          child: AspectRatio(
+            aspectRatio: box.width / box.height,
+            child: Container(
+              key: widget.single ? const Key('chatSingleImage') : null,
+              width: box.width,
+              color: const Color(0xFFE2E8F0),
+              child: _loading
+                  ? const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
+                  : provider != null
+                  ? Image(
+                      image: provider,
+                      fit: widget.single ? BoxFit.contain : BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          const Center(child: Icon(Icons.broken_image_outlined, color: Color(0xFF94A3B8))),
+                    )
+                  : const Center(child: Icon(Icons.image_not_supported_outlined, color: Color(0xFF94A3B8))),
+            ),
+          ),
         ),
       ),
     );
@@ -550,6 +672,8 @@ class _ChatFileCard extends StatefulWidget {
   final ChatAttachmentUrlLoader? urlLoader;
   final ChatAttachmentUrlLoader? downloadUrlLoader;
   final ChatAttachmentPdfLoader? pdfLoader;
+  final VoidCallback? onReply;
+  final VoidCallback? onForward;
 
   const _ChatFileCard({
     required this.attachment,
@@ -557,6 +681,8 @@ class _ChatFileCard extends StatefulWidget {
     this.urlLoader,
     this.downloadUrlLoader,
     this.pdfLoader,
+    this.onReply,
+    this.onForward,
   });
 
   @override
@@ -576,6 +702,8 @@ class _ChatFileCardState extends State<_ChatFileCard> {
       urlLoader: widget.urlLoader,
       downloadUrlLoader: widget.downloadUrlLoader,
       pdfLoader: widget.pdfLoader,
+      onReply: widget.onReply,
+      onForward: widget.onForward,
     );
     if (mounted) setState(() => _opening = false);
   }
@@ -837,6 +965,34 @@ class _ChatSharedMediaSectionState extends State<ChatSharedMediaSection> {
               color: active ? AppColors.emerald : const Color(0xFF64748B),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Một nút trong thanh thao tác của màn xem ảnh.
+class _GalleryAction extends StatelessWidget {
+  const _GalleryAction({super.key, required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: onTap == null ? Colors.white38 : Colors.white, size: 22),
+            const SizedBox(height: 2),
+            Text(label, style: TextStyle(color: onTap == null ? Colors.white38 : Colors.white, fontSize: 12)),
+          ],
         ),
       ),
     );

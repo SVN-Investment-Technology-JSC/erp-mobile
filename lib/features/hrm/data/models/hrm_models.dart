@@ -1049,6 +1049,7 @@ class HrmRequestComment {
   final String body;
   final List<HrmCommentMention> mentions;
   final DateTime createdAt;
+  final DateTime? editedAt;
   final bool mine;
 
   const HrmRequestComment({
@@ -1062,6 +1063,7 @@ class HrmRequestComment {
     required this.body,
     this.mentions = const [],
     required this.createdAt,
+    this.editedAt,
     this.mine = false,
   });
 
@@ -1099,6 +1101,7 @@ class HrmRequestComment {
       body: json['body']?.toString() ?? '',
       mentions: parsedMentions,
       createdAt: parsedCreated,
+      editedAt: json['editedAt'] == null ? null : DateTime.tryParse(json['editedAt'].toString())?.toLocal(),
       mine: json['mine'] == true,
     );
   }

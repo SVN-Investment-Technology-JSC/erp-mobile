@@ -39,6 +39,15 @@ typedef ParsedZipEntry = ({String name, int sizeBytes, bool isDir});
 /// - Tệp nén `.rar .7z ...`: tải về / chia sẻ ngay; định dạng khác: mở `inAppBrowserView`
 ///
 /// Luôn tích hợp đủ 3 thao tác: **Xem trực tiếp**, **Tải về**, và **Xoá** (khi có quyền).
+/// Nút thao tác thêm ở thanh dưới của màn xem tệp (ví dụ chat: Trả lời, Chuyển tiếp tin chứa tệp). Bấm xong đóng màn xem.
+class InAppFileAction {
+  const InAppFileAction({required this.label, required this.icon, required this.onSelected});
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onSelected;
+}
+
 class InAppFileViewerScreen extends StatefulWidget {
   final String fileName;
   final String? url;
@@ -50,6 +59,9 @@ class InAppFileViewerScreen extends StatefulWidget {
   /// Có thì tệp Office đời cũ được xem dưới dạng PDF do máy chủ chuyển (không có thì giữ hành vi cũ: mở trình xem ngoài).
   final OfficePdfPreviewLoader? officePdfLoader;
 
+  /// Có thì hiện thanh nút có chữ ở dưới (các nút này + "Chia sẻ"), như Zalo.
+  final List<InAppFileAction> actions;
+
   const InAppFileViewerScreen({
     super.key,
     required this.fileName,
@@ -59,6 +71,7 @@ class InAppFileViewerScreen extends StatefulWidget {
     this.canDelete = false,
     this.onDelete,
     this.officePdfLoader,
+    this.actions = const [],
   });
 
   static const Set<String> _legacyOfficeExts = {'doc', 'xls', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'rtf'};
@@ -198,6 +211,7 @@ class InAppFileViewerScreen extends StatefulWidget {
     bool canDelete = false,
     Future<bool> Function()? onDelete,
     OfficePdfPreviewLoader? officePdfLoader,
+    List<InAppFileAction> actions = const [],
   }) async {
     final kind = detectKind(fileName: fileName, contentType: contentType);
     // Tệp nén (trừ .zip xem được danh sách bên trong) không xem được trong app: bấm là tải về / chia sẻ như web.
@@ -207,7 +221,8 @@ class InAppFileViewerScreen extends StatefulWidget {
     }
     final opensOutside =
         kind == InAppFileKind.other || (kind == InAppFileKind.officeLegacy && officePdfLoader == null);
-    if (opensOutside && (url ?? '').isNotEmpty && !canDelete) {
+    // Có nút thao tác (trả lời, chuyển tiếp...) thì vẫn mở màn xem của app để hiện các nút đó.
+    if (opensOutside && (url ?? '').isNotEmpty && !canDelete && actions.isEmpty) {
       final uri = Uri.tryParse(url!.trim());
       if (uri != null) {
         final opened = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
@@ -225,6 +240,7 @@ class InAppFileViewerScreen extends StatefulWidget {
           canDelete: canDelete,
           onDelete: onDelete,
           officePdfLoader: officePdfLoader,
+          actions: actions,
         ),
       ),
     );
@@ -787,6 +803,37 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
         ],
       ),
       body: _buildBody(),
+      bottomNavigationBar: widget.actions.isEmpty
+          ? null
+          : SafeArea(
+              top: false,
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (final action in widget.actions)
+                      _ViewerAction(
+                        icon: action.icon,
+                        label: action.label,
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          action.onSelected();
+                        },
+                      ),
+                    _ViewerAction(
+                      icon: Icons.ios_share_rounded,
+                      label: 'Chia sẻ',
+                      onTap: _downloading ? null : _handleDownload,
+                    ),
+                  ],
+                ),
+              ),
+            ),
     );
   }
 
@@ -1217,6 +1264,34 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ViewerAction extends StatelessWidget {
+  const _ViewerAction({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = onTap == null ? const Color(0xFF94A3B8) : const Color(0xFF0F172A);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 22, color: color),
+            const SizedBox(height: 2),
+            Text(label, style: TextStyle(fontSize: 12, color: color)),
+          ],
         ),
       ),
     );

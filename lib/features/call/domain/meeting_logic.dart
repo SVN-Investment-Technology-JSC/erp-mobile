@@ -88,6 +88,8 @@ class MeetingInfo {
     this.canManage,
     this.creatorName = '',
     this.lastUsedAt,
+    this.allowGuests = false,
+    this.guestUrl = '',
   });
 
   final String id;
@@ -105,6 +107,12 @@ class MeetingInfo {
   final bool? canManage;
   final String creatorName;
   final DateTime? lastUsedAt;
+
+  /// Khách (người ngoài, không tài khoản) được vào bằng [guestUrl] trên trình duyệt.
+  final bool allowGuests;
+
+  /// Link cho khách (`/meet/<mã>?org=<id công ty>`); máy chủ chỉ trả cho người tạo khi đang bật cho khách.
+  final String guestUrl;
 
   /// Link chia sẻ: ưu tiên link máy chủ trả (đúng tên miền), không có thì dựng từ mã.
   String get link => url.trim().isNotEmpty ? url.trim() : meetingLink(code);
@@ -133,6 +141,8 @@ class MeetingInfo {
       canManage: m['isOwner'] is bool ? m['isOwner'] as bool : (m['canManage'] is bool ? m['canManage'] as bool : null),
       lastUsedAt: _date(m['lastUsedAt']),
       creatorName: (m['createdByName'] ?? m['creatorName'])?.toString() ?? '',
+      allowGuests: m['allowGuests'] == true,
+      guestUrl: m['guestUrl']?.toString().trim() ?? '',
     );
   }
 
@@ -222,6 +232,29 @@ String meetingErrorText(String? code, {String? serverMessage}) {
 }
 
 /// Nội dung chia sẻ qua share sheet.
+/// Lời mời cho KHÁCH: link khách, nhắc là không cần tài khoản hay cài app.
+String meetingGuestShareText(MeetingInfo m) {
+  final b = StringBuffer('Mời bạn tham gia cuộc họp: ${m.title}');
+  final at = m.scheduledAt;
+  if (at != null) b.write('\nThời gian: ${formatMeetingTime(at)}');
+  b.write('\nMở link, nhập tên rồi vào họp ngay trên trình duyệt (không cần tài khoản hay cài ứng dụng):');
+  b.write('\n${m.guestUrl}');
+  return b.toString();
+}
+
+/// Link họp dành cho KHÁCH (`/meet/<mã>?org=<uuid>`, đường dẫn web hoặc link đầy đủ). Máy chưa đăng nhập bấm link này thì mở trình duyệt để
+/// vào như khách, không đòi đăng nhập app.
+bool isGuestMeetingLink(String? input) {
+  final raw = (input ?? '').trim();
+  if (raw.isEmpty) return false;
+  final uri = Uri.tryParse(raw.startsWith('/') ? 'https://$kMeetingWebHost$raw' : raw);
+  if (uri == null) return false;
+  if (uri.host.isNotEmpty && uri.host.toLowerCase() != kMeetingWebHost) return false;
+  final org = uri.queryParameters['org'] ?? '';
+  final uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', caseSensitive: false);
+  return parseMeetingCode(uri.path) != null && uuid.hasMatch(org);
+}
+
 String meetingShareText(MeetingInfo m) {
   final b = StringBuffer('Mời bạn tham gia cuộc họp: ${m.title}');
   final at = m.scheduledAt;

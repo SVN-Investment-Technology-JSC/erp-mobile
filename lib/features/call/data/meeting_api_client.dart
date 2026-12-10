@@ -51,12 +51,13 @@ class MeetingApiClient implements MeetingApi {
   }
 
   @override
-  Future<MeetingInfo> create({required String title, DateTime? scheduledAt, String? description}) async {
+  Future<MeetingInfo> create({required String title, DateTime? scheduledAt, String? description, bool allowGuests = false}) async {
     try {
       final res = await _dio.post(MeetingEndpoints.create, data: {
         'title': title.trim(),
         if (scheduledAt != null) 'scheduledAt': scheduledAt.toUtc().toIso8601String(),
         if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
+        if (allowGuests) 'allowGuests': true,
       });
       final info = MeetingInfo.tryParse(res.data);
       if (info != null && info.code.isNotEmpty) return info;
@@ -89,6 +90,18 @@ class MeetingApiClient implements MeetingApi {
       throw _fail(e);
     }
     throw MeetingApiException(meetingErrorText('not_found'), code: 'not_found');
+  }
+
+  @override
+  Future<MeetingInfo> setGuests(String id, bool allowGuests) async {
+    try {
+      final res = await _dio.patch(MeetingEndpoints.delete(id), data: {'allowGuests': allowGuests});
+      final info = MeetingInfo.tryParse(res.data);
+      if (info != null) return info;
+    } catch (e) {
+      throw _fail(e);
+    }
+    throw MeetingApiException(meetingErrorText('unavailable'), code: 'unavailable');
   }
 
   @override

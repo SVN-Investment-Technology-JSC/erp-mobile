@@ -51,7 +51,6 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
   final FocusNode _searchFocus = FocusNode();
 
   List<WorkspaceChatInboxItem> _items = [];
-  List<WorkspaceChatInboxProject> _projects = [];
   bool _loading = true;
   bool _loadingMore = false;
   int _generation = 0;
@@ -59,7 +58,6 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
   List<WorkChatProjectGroup> _groups = const [];
   String _query = '';
   String _filter = 'all'; // 'all' | 'unread' | 'mentions'
-  String? _selectedProjectId;
   bool _openedInitialDeepLink = false;
   VoidCallback? _offRealtime;
   Timer? _realtimeDebounce;
@@ -75,7 +73,6 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
   void initState() {
     super.initState();
     _loadInitial();
-    unawaited(_loadProjects());
     // Mục 5 & 6: nhận `workspace.chat.changed` (kể cả `change == 'prefs'`) -> làm mới hộp thư + tổng chưa đọc.
     _offRealtime = RealtimeService.instance.listen(
       'workspace.chat.changed',
@@ -92,13 +89,6 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
     _searchCtrl.dispose();
     _searchFocus.dispose();
     super.dispose();
-  }
-
-  Future<void> _loadProjects() async {
-    final res = await _api.loadInboxProjects();
-    if (mounted && res.data != null) {
-      setState(() => _projects = res.data!);
-    }
   }
 
   void _scheduleSilentRefresh() {
@@ -130,7 +120,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
     var groupsHasMore = true;
     var groupsOk = false;
     while (groupsHasMore && groupPage <= _maxPages) {
-      final res = await _api.loadInboxGroups(page: groupPage, limit: _groupPageSize, q: _query, filter: _filter, projectId: _selectedProjectId);
+      final res = await _api.loadInboxGroups(page: groupPage, limit: _groupPageSize, q: _query, filter: _filter);
       if (!mounted || generation != _generation) return;
       final page = res.data;
       if (page == null) break; // máy chủ cũ (404) hoặc lỗi mạng: dùng đường cũ bên dưới nếu chưa có gì
@@ -156,7 +146,6 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
           limit: _pageSize,
           q: _query,
           filter: _filter,
-          projectId: _selectedProjectId,
         );
         if (!mounted || generation != _generation) return;
         final page = res.data;
@@ -281,57 +270,6 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
     }
   }
 
-  Future<void> _openProjectPicker() async {
-    final picked = await showAppModalBottomSheet<String?>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-      builder: (ctx) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(ctx).height * 0.55,
-          child: Column(
-            children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 14, 16, 8),
-                child: Row(
-                  children: [Text('Lọc theo dự án', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))],
-                ),
-              ),
-              Expanded(
-                child: ListView(
-                  children: [
-                    ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.apps_rounded, size: 18),
-                      title: const Text('Tất cả dự án'),
-                      trailing: _selectedProjectId == null
-                          ? const Icon(Icons.check_rounded, color: Color(0xFF2563EB), size: 18)
-                          : null,
-                      onTap: () => Navigator.pop(ctx, ''),
-                    ),
-                    for (final p in _projects)
-                      ListTile(
-                        dense: true,
-                        leading: const Icon(Icons.folder_outlined, size: 18),
-                        title: Text(p.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        trailing: _selectedProjectId == p.id
-                            ? const Icon(Icons.check_rounded, color: Color(0xFF2563EB), size: 18)
-                            : null,
-                        onTap: () => Navigator.pop(ctx, p.id),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (!mounted || picked == null) return;
-    setState(() => _selectedProjectId = picked.isEmpty ? null : picked);
-    await _loadInitial();
-  }
-
   Future<void> _openChannel(WorkspaceChatInboxItem item) async {
     if (widget.openChannelOverride != null) return widget.openChannelOverride!(item);
     if (item.hasUnread) {
@@ -447,10 +385,6 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
 
   @override
   Widget build(BuildContext context) {
-    final selectedProject = _selectedProjectId == null
-        ? null
-        : _projects.where((p) => p.id == _selectedProjectId).firstOrNull;
-
     return RefreshIndicator(
       onRefresh: () => _loadInitial(),
       child: Column(
@@ -515,23 +449,6 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                           }
                         },
                       ),
-                    ),
-                  if (_projects.isNotEmpty)
-                    ActionChip(
-                      avatar: Icon(
-                        Icons.folder_outlined,
-                        size: 14,
-                        color: selectedProject != null ? const Color(0xFF2563EB) : const Color(0xFF475569),
-                      ),
-                      label: Text(
-                        selectedProject?.label ?? 'Dự án',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: selectedProject != null ? const Color(0xFF1D4ED8) : const Color(0xFF334155),
-                        ),
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: _openProjectPicker,
                     ),
                 ],
               ),

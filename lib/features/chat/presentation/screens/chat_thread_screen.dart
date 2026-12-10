@@ -1056,7 +1056,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   Widget build(BuildContext context) {
     final myUserId = context.select<AuthProvider, String>((a) => a.userId ?? '');
     final people = context.select<ChatProvider, List<ChatPerson>>((p) => p.people);
-    final mentionPeople = _backend.mentionPeople ?? people;
+    final mentionPeople = _backend.mentionPeople ?? chatMentionCandidates(_conv, _members, people);
     // Tô xanh tên đã chọn (kể cả khi khôi phục bản nháp: chỉ có mã người, tên lấy từ danh sách).
     final pickedNames = <String>{
       for (final p in [...mentionPeople, ...people])
@@ -1503,6 +1503,32 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       );
     }
 
+    void openActions() => showChatMessageActionSheet(
+        context,
+        msg: msg,
+        isMe: isMe,
+        myUserId: myUserId,
+        people: people,
+        canEdit: _canEditMessage(msg, isMe),
+        isPinned: _pins.any((p) => p.message.id == msg.id),
+        hasMessageReminder: _backend.hasMessageReminder,
+        tombstoneOnRecall: _backend.tombstoneOnRecall,
+        onReact: (r) => _toggleReaction(msg, r, myUserId),
+        onReply: () => _startReply(msg),
+        onCopy: () => _copyMessage(msg.body),
+        onTogglePin: () => _togglePinMessage(msg),
+        onForward: () => _backend.forward(context, msg),
+        onShareOut: (attachment) => downloadAndShareChatAttachment(
+          context,
+          attachment,
+          urlLoader: _backend.attachmentUrl,
+          downloadUrlLoader: _backend.attachmentDownloadUrl,
+        ),
+        onRemind: () => _backend.openReminders(context, message: msg),
+        onEdit: () => _startEdit(msg),
+        onRecall: () => _handleRecall(msg),
+      );
+
     return Padding(
       padding: EdgeInsets.only(top: showSenderHeader ? 8 : 2, bottom: 2),
       child: Row(
@@ -1545,32 +1571,15 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     ),
                   ),
 
-                GestureDetector(
-                  onLongPress: () => showChatMessageActionSheet(
-                    context,
-                    msg: msg,
-                    isMe: isMe,
-                    myUserId: myUserId,
-                    people: people,
-                    canEdit: _canEditMessage(msg, isMe),
-                    isPinned: _pins.any((p) => p.message.id == msg.id),
-                    hasMessageReminder: _backend.hasMessageReminder,
-                    tombstoneOnRecall: _backend.tombstoneOnRecall,
-                    onReact: (r) => _toggleReaction(msg, r, myUserId),
-                    onReply: () => _startReply(msg),
-                    onCopy: () => _copyMessage(msg.body),
-                    onTogglePin: () => _togglePinMessage(msg),
-                    onForward: () => _backend.forward(context, msg),
-                    onShareOut: (attachment) => downloadAndShareChatAttachment(
-                      context,
-                      attachment,
-                      urlLoader: _backend.attachmentUrl,
-                      downloadUrlLoader: _backend.attachmentDownloadUrl,
-                    ),
-                    onRemind: () => _backend.openReminders(context, message: msg),
-                    onEdit: () => _startEdit(msg),
-                    onRecall: () => _handleRecall(msg),
-                  ),
+                // Nút "⋯" cạnh bong bóng (như Zalo): bấm là ra cùng menu với nhấn giữ (trả lời, chuyển tiếp, chia sẻ...).
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    if (isMe) _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openActions),
+                    Flexible(
+                      child: GestureDetector(
+                  onLongPress: openActions,
                   child: Container(
                     constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.74),
                     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
@@ -1612,6 +1621,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                             urlLoader: _backend.attachmentUrl,
                             downloadUrlLoader: _backend.attachmentDownloadUrl,
                             pdfLoader: _backend.attachmentPdfPreview,
+                            onReply: () => _startReply(msg),
+                            onForward: () => _backend.forward(context, msg),
                           ),
                           if (msg.body.trim().isNotEmpty) const SizedBox(height: 6),
                         ],
@@ -1646,6 +1657,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                       ],
                     ),
                   ),
+                ),
+                    ),
+                    if (!isMe) _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openActions),
+                  ],
                 ),
 
                 // Reactions display capsule under the bubble
@@ -1819,4 +1834,40 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       ),
     ));
   }
+}
+
+/// Nút "⋯" nhỏ cạnh bong bóng tin: mở menu thao tác của tin (như nhấn giữ).
+class _MessageMoreButton extends StatelessWidget {
+  const _MessageMoreButton({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Thêm thao tác với tin nhắn',
+      child: InkResponse(
+        onTap: onTap,
+        radius: 18,
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          child: Icon(Icons.more_horiz, size: 18, color: Color(0xFF94A3B8)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Người có thể nhắc tên (@) trong một cuộc chat: nhóm chỉ gồm THÀNH VIÊN nhóm (không gợi ý người ngoài nhóm), chat 1-1 chỉ người kia,
+/// kênh chung công ty thì mọi người. Chưa tải được danh sách thành viên thì dùng danh sách mã thành viên của hội thoại.
+List<ChatPerson> chatMentionCandidates(ChatConversation conv, List<ChatMember> members, List<ChatPerson> people) {
+  if (conv.kind == 'company') return people;
+  final ids = <String>{
+    for (final m in members) m.userId.toLowerCase(),
+    for (final id in conv.memberIds) id.toLowerCase(),
+    if (conv.kind == 'direct' && (conv.peerUserId ?? '').isNotEmpty) conv.peerUserId!.toLowerCase(),
+  };
+  if (ids.isEmpty) return const [];
+  return [for (final p in people) if (ids.contains(p.id.toLowerCase())) p];
 }

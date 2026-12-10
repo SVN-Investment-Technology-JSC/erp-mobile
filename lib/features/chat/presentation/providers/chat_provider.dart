@@ -318,6 +318,22 @@ class ChatProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Sau khi đánh dấu đã đọc một hội thoại: lấy lại số chưa đọc và danh sách theo máy chủ (gộp các lần gọi dồn dập trong 400 ms).
+  Future<void> refreshAfterRead() {
+    _readRefresh?.cancel();
+    final done = Completer<void>();
+    _readRefresh = Timer(const Duration(milliseconds: 400), () async {
+      try {
+        await Future.wait([loadUnreadCount(), loadConversations(silent: true)]);
+      } finally {
+        if (!done.isCompleted) done.complete();
+      }
+    });
+    return done.future;
+  }
+
+  Timer? _readRefresh;
+
   void decrementUnread(int amount) {
     if (amount <= 0) return;
     _unreadTotal = (_unreadTotal - amount).clamp(0, 9999);
@@ -427,6 +443,7 @@ class ChatProvider extends ChangeNotifier {
   void dispose() {
     _polling?.dispose();
     _realtimeRefreshDebounce?.cancel();
+    _readRefresh?.cancel();
     _unsubChatChanged?.call();
     super.dispose();
   }
