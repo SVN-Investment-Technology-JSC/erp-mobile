@@ -18,6 +18,7 @@ import '../../../../shared/widgets/user_avatar.dart';
 import '../widgets/components/chat_attachment_widgets.dart';
 import '../widgets/components/chat_composer_extras.dart';
 import '../widgets/components/chat_contact_card_widgets.dart';
+import '../widgets/components/mention_text_controller.dart';
 import '../widgets/sheets/contact_picker_sheet.dart';
 import '../thread/chat_composer_menu_logic.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
@@ -67,7 +68,7 @@ class ChatThreadScreen extends StatefulWidget {
 
 class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBindingObserver {
   late final ChatThreadBackend _backend;
-  final TextEditingController _textController = TextEditingController();
+  final MentionTextEditingController _textController = MentionTextEditingController();
   final ScrollController _scrollController = ScrollController();
 
   List<ChatMessage> _messages = [];
@@ -350,6 +351,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     final insertLabel = person.id == kChatMentionAllId ? 'all' : person.fullName;
     final replaced = beforeCursor.replaceFirst(RegExp(r'@([^\s@]*)$'), '@$insertLabel ');
     _selectedMentionIds.add(person.id);
+    // Tô xanh ngay từ lần vẽ đầu (trước khi giá trị ô đổi).
+    if (person.id != kChatMentionAllId) _textController.addMention(person.fullName);
     _textController.value = TextEditingValue(
       text: replaced + afterCursor,
       selection: TextSelection.collapsed(offset: replaced.length),
@@ -1054,6 +1057,16 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     final myUserId = context.select<AuthProvider, String>((a) => a.userId ?? '');
     final people = context.select<ChatProvider, List<ChatPerson>>((p) => p.people);
     final mentionPeople = _backend.mentionPeople ?? people;
+    // Tô xanh tên đã chọn (kể cả khi khôi phục bản nháp: chỉ có mã người, tên lấy từ danh sách).
+    final pickedNames = <String>{
+      for (final p in [...mentionPeople, ...people])
+        if (_selectedMentionIds.contains(p.id) && p.id != kChatMentionAllId) p.fullName,
+    };
+    if (!_textController.hasMentions(pickedNames, allowAll: _supportsMentionAll)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _textController.setMentions(pickedNames, allowAll: _supportsMentionAll);
+      });
+    }
     context.select<ChatProvider, PresenceSnapshot?>((p) => p.presence);
     context.select<ChatProvider, Map<String, String>>((p) => p.aliasesSnapshot); // biệt danh đổi → vẽ lại tiêu đề
     final chatProvider = context.read<ChatProvider>();
