@@ -12,6 +12,8 @@ void main() {
     'lib/features/workspace/presentation/widgets/components/workspace_project_kanban_view.dart':
         'tự cuộn khi kéo thả thẻ (chỉ lúc đang kéo)',
     'lib/features/analysis/presentation/providers/analysis_provider.dart': 'thanh tiến trình trong lúc phân tích (ngắn)',
+    'lib/features/chat/data/services/live_location_service.dart':
+        'gửi vị trí 15 giây/lần chỉ trong lúc người dùng đang chia sẻ trực tiếp (có hạn 15/60/480 phút, tự dừng khi hết hạn)',
   };
 
   test('không còn Timer.periodic ngoài danh sách cho phép', () {
