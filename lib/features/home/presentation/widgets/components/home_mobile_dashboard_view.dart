@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/features/home/presentation/widgets/components/pending_request_heading.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../assistant/presentation/widgets/assistant_insight_widgets.dart';
@@ -954,27 +955,7 @@ class HomeMobileDashboardView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          empName,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
-                      ),
-                      if (req.department.isNotEmpty) ...[
-                        const SizedBox(width: 6),
-                        Text(
-                          '· ${req.department}',
-                          style: const TextStyle(fontSize: 11.5, color: AppColors.slate500),
-                        ),
-                      ],
-                    ],
-                  ),
+                  PendingRequestHeading(name: empName, department: req.department),
                   const SizedBox(height: 3),
                   Text(
                     reasonText,
