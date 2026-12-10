@@ -1,4 +1,7 @@
+import '../../domain/chat_sticker_logic.dart' show chatStickerSafeText;
 import 'chat_location.dart';
+
+String? _stickerOf(Object? raw) => raw is String && raw.trim().isNotEmpty ? raw.trim() : null;
 
 class ChatPerson {
   final String id;
@@ -58,6 +61,9 @@ class ChatMessagePreview {
   final bool isDeleted;
   final String createdAt;
 
+  /// Mã nhãn dán (`noto-1f600`) khi tin cuối là nhãn dán; xem trước hiện "Nhãn dán", không lộ mã.
+  final String? sticker;
+
   ChatMessagePreview({
     required this.id,
     required this.senderId,
@@ -69,6 +75,7 @@ class ChatMessagePreview {
     this.hasImage = false,
     this.isDeleted = false,
     required this.createdAt,
+    this.sticker,
   });
 
   factory ChatMessagePreview.fromJson(Map<String, dynamic> json) {
@@ -77,7 +84,8 @@ class ChatMessagePreview {
       id: json['id']?.toString() ?? '',
       senderId: json['senderId']?.toString() ?? '',
       kind: json['kind']?.toString() ?? 'text',
-      excerpt: json['excerpt']?.toString() ?? '',
+      excerpt: chatStickerSafeText(json['excerpt']?.toString() ?? '', sticker: _stickerOf(json['sticker'])),
+      sticker: _stickerOf(json['sticker']),
       systemEvent: sysRaw is Map ? Map<String, dynamic>.from(sysRaw) : null,
       call: json['call'] is Map ? Map<String, dynamic>.from(json['call'] as Map) : null,
       attachmentCount: json['attachmentCount'] is int ? json['attachmentCount'] as int : 0,
@@ -320,7 +328,7 @@ class ChatReplyPreview {
     return ChatReplyPreview(
       id: json['id']?.toString() ?? '',
       senderId: json['senderId']?.toString() ?? '',
-      excerpt: json['excerpt']?.toString() ?? '',
+      excerpt: chatStickerSafeText(json['excerpt']?.toString() ?? '', sticker: _stickerOf(json['sticker'])),
       isDeleted: json['isDeleted'] == true,
       hasAttachments: json['hasAttachments'] == true,
     );
@@ -342,6 +350,9 @@ class ChatMessage {
 
   /// Vị trí / hành trình chia sẻ kèm tin (tin vẫn là `kind: text`, `body` là chữ + link bản đồ cho bản cũ); null với tin thường.
   final ChatLocation? location;
+
+  /// Mã nhãn dán (`noto-<mã điểm>`) khi tin là nhãn dán (tin vẫn là `kind: text`, `body` là `[Nhãn dán]` cho bản cũ); null với tin thường.
+  final String? sticker;
   final ChatReplyPreview? replyTo;
   final List<ChatAttachment> attachments;
   final List<ChatReactionSummary> reactions;
@@ -360,6 +371,7 @@ class ChatMessage {
     this.systemEvent,
     this.call,
     this.location,
+    this.sticker,
     this.replyTo,
     this.attachments = const [],
     this.reactions = const [],
@@ -402,6 +414,7 @@ class ChatMessage {
       systemEvent: sysEvent,
       call: json['call'] is Map ? Map<String, dynamic>.from(json['call'] as Map) : null,
       location: ChatLocation.tryParse(json['location']),
+      sticker: _stickerOf(json['sticker']),
       replyTo: replyObj,
       attachments: attachList,
       reactions: reactList,

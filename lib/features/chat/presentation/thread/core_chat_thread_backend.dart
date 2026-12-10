@@ -78,6 +78,13 @@ class CoreChatThreadBackend extends ChatThreadBackend {
   }) => _service.sendLocation(conversation.id, lat: lat, lng: lng, accuracy: accuracy, label: label, liveMinutes: liveMinutes, clientId: clientId);
 
   @override
+  bool get supportsStickers => true;
+
+  @override
+  Future<ChatSendResult> sendSticker({required String sticker, String? replyToId, required String clientId}) =>
+      _service.sendSticker(conversation.id, sticker, replyToId: replyToId, clientId: clientId);
+
+  @override
   Future<ChatEditResult> edit(String messageId, String body, List<String> mentions) async {
     final updated = await _service.editMessage(messageId, body, mentions: mentions);
     return (message: updated, error: null);

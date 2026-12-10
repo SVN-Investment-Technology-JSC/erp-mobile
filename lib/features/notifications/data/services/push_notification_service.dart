@@ -1,3 +1,4 @@
+import '../../../chat/domain/chat_sticker_logic.dart' show chatStickerSafeText;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -522,7 +523,8 @@ class PushNotificationService {
       final android = message.notification?.android;
 
       final title = notification?.title ?? message.data['title']?.toString() ?? 'SVN ERP';
-      final body = notification?.body ?? message.data['body']?.toString() ?? '';
+      // Tin nhãn dán: máy chủ gửi chữ dự phòng `[Nhãn dán]`; hiện gọn "Nhãn dán", không bao giờ lộ mã.
+      final body = chatStickerSafeText(notification?.body ?? message.data['body']?.toString() ?? '');
 
       final payloadData = Map<String, dynamic>.from(message.data);
       if (notification != null) {

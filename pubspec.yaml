@@ -69,6 +69,7 @@ dependencies:
   ep_call_ring:
     path: packages/ep_call_ring
   flutter_contacts: ^2.1.0
+  lottie: ^3.3.0
 
 dev_dependencies:
   flutter_test:
@@ -98,6 +99,7 @@ flutter:
     - assets/translations/
     - assets/images/
     - assets/images/icons/
+    - assets/chat/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -1,3 +1,4 @@
+import '../../domain/chat_sticker_logic.dart' show chatStickerSafeText;
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 
@@ -576,7 +577,7 @@ void showChatMessageActionSheet(
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    msg.body,
+                    chatStickerSafeText(msg.body, sticker: msg.sticker),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 13, color: Color(0xFF1E293B)),
@@ -606,15 +607,17 @@ void showChatMessageActionSheet(
                     },
                   ),
                   const Divider(height: 1, indent: 48),
-                  _ActionMenuItem(
-                    icon: Icons.copy_rounded,
-                    title: 'Sao chép',
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      onCopy();
-                    },
-                  ),
-                  const Divider(height: 1, indent: 48),
+                  if (msg.sticker == null) ...[
+                    _ActionMenuItem(
+                      icon: Icons.copy_rounded,
+                      title: 'Sao chép',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onCopy();
+                      },
+                    ),
+                    const Divider(height: 1, indent: 48),
+                  ],
                   _ActionMenuItem(
                     icon: isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
                     title: isPinned ? 'Bỏ ghim tin' : 'Ghim tin',

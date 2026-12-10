@@ -246,6 +246,41 @@ class ChatService {
     }
   }
 
+  /// Gửi nhãn dán [sticker] (`noto-1f600`). `body` là chữ dự phòng cho bản cũ; máy chủ trả tin có `sticker`.
+  Future<ChatSendResult> sendSticker(
+    String conversationId,
+    String sticker, {
+    String? replyToId,
+    String? clientId,
+  }) async {
+    try {
+      final res = await _dio.post(
+        '/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/messages',
+        data: {
+          'body': '[Nhãn dán]',
+          'sticker': sticker,
+          'replyToId': ?replyToId,
+          if (clientId != null && clientId.isNotEmpty) 'clientId': clientId,
+        },
+      );
+      final raw = res.data['message'] ?? res.data;
+      if ((res.statusCode == 200 || res.statusCode == 201) && raw is Map<String, dynamic>) {
+        return ChatSendResult(message: ChatMessage.fromJson(raw));
+      }
+      return const ChatSendResult(errorMessage: 'Không thể gửi nhãn dán.');
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      final serverMsg = (e.response?.data is Map && e.response!.data['message'] != null) ? e.response!.data['message'].toString().trim() : '';
+      return ChatSendResult(
+        rateLimited: status == 429,
+        errorMessage: serverMsg.isNotEmpty ? serverMsg : 'Không thể gửi nhãn dán, vui lòng thử lại.',
+      );
+    } catch (e) {
+      debugPrint('[ChatService] sendSticker error: $e');
+      return const ChatSendResult(errorMessage: 'Không thể gửi nhãn dán, vui lòng thử lại.');
+    }
+  }
+
   /// Người chia sẻ báo vị trí mới. Trả `true` nếu còn chia sẻ, `false` nếu đã hết hạn/dừng, `null` khi lỗi mạng (thử lại sau);
   /// [LocationGone] khi tin không còn / không còn quyền (404, 403).
   Future<bool?> updateLiveLocation(String conversationId, String messageId, {required double lat, required double lng, double? accuracy}) async {

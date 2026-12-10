@@ -5,6 +5,10 @@ import 'package:power_quality_analysis/features/chat/data/services/chat_draft_lo
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
+import 'package:power_quality_analysis/features/chat/data/services/chat_sticker_store.dart';
+import 'package:power_quality_analysis/features/chat/domain/chat_emoji_logic.dart';
+import 'package:power_quality_analysis/features/chat/domain/chat_sticker_logic.dart';
+import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_sticker_widgets.dart';
 import 'package:power_quality_analysis/features/auth/presentation/providers/auth_provider.dart';
 import 'package:power_quality_analysis/features/chat/presentation/providers/chat_provider.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
@@ -28,11 +32,12 @@ class _FakeChat extends ChatProvider {
   Future<void> loadConversations({bool silent = false}) async {}
 }
 
-ChatMessage _m(String id, String sender, String body, String at, {List<ChatReactionSummary> reactions = const []}) => ChatMessage(
+ChatMessage _m(String id, String sender, String body, String at, {List<ChatReactionSummary> reactions = const [], String? sticker}) => ChatMessage(
       id: id,
       conversationId: 'conv',
       senderId: sender,
       body: body,
+      sticker: sticker,
       reactions: reactions,
       createdAt: at,
       updatedAt: at,
@@ -62,6 +67,17 @@ class _FakeBackend extends ChatThreadBackend {
   bool get hasImageButton => !work;
   @override
   bool get hasMessageReminder => !work;
+
+  @override
+  bool get supportsStickers => !work;
+
+  @override
+  Future<ChatSendResult> sendSticker({required String sticker, String? replyToId, required String clientId}) async {
+    calls.add('sticker:$sticker|reply=$replyToId');
+    final sent = _m('stk${_messages.length}', 'me', '[Nhãn dán]', '2026-12-02T10:00:00Z', sticker: sticker);
+    _messages = [..._messages, sent];
+    return ChatSendResult(message: sent);
+  }
 
   @override
   Future<ChatMessagePageData?> loadLatest() async =>
@@ -191,6 +207,12 @@ Future<void> _openMenu(WidgetTester tester, String text) async {
 }
 
 void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await ChatStickerCatalog.load();
+    await ChatEmojiCatalog.load();
+  });
+
   setUp(() {
     final store = ChatDraftStore.instance;
     store.bind(userId: 'reset', tenantId: 'reset');
@@ -346,6 +368,99 @@ void main() {
     expect(find.text('Hình ảnh'), findsOneWidget);
     expect(find.text('Tệp'), findsOneWidget);
     expect(find.text('Danh thiếp'), findsOneWidget);
+  });
+
+  group('nhãn dán', () {
+    setUp(() => ChatStickerStore.instance = ChatStickerStore(fetcher: (_) async => throw StateError('offline'), cacheDir: () async => null));
+
+    /// Bảng emoji / nhãn dán được nạp sẵn ở `setUpAll`; nhưng kết quả `then` của Future đã xong chạy ở hàng đợi thật nên cho nó chạy.
+    Future<void> settle(WidgetTester tester) async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+
+    List<ChatMessage> withSticker() {
+      final now = DateTime.now().toUtc();
+      return [
+        _m('m1', 'u2', 'Chào cả nhà', now.subtract(const Duration(hours: 3)).toIso8601String()),
+        _m('s1', 'me', '[Nhãn dán]', now.subtract(const Duration(minutes: 2)).toIso8601String(), sticker: 'noto-1f44d'),
+      ];
+    }
+
+    testWidgets('tin nhãn dán hiện không bong bóng, không lộ chữ dự phòng hay mã', (tester) async {
+      await _pump(tester, _FakeBackend(messages: withSticker()));
+      expect(find.byType(ChatStickerMessage), findsOneWidget);
+      expect(find.text('[Nhãn dán]'), findsNothing);
+      expect(find.textContaining('noto-'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('menu của nhãn dán: có trả lời, chuyển tiếp, ghim, thu hồi; không có sao chép, chỉnh sửa', (tester) async {
+      await _pump(tester, _FakeBackend(messages: withSticker()));
+      await tester.tap(find.byKey(const Key('msgMore-s1')));
+      await tester.pumpAndSettle();
+      for (final t in ['Trả lời', 'Chuyển tiếp', 'Ghim tin', 'Xóa / Thu hồi']) {
+        expect(find.text(t), findsOneWidget, reason: t);
+      }
+      expect(find.text('Sao chép'), findsNothing);
+      expect(find.text('Chỉnh sửa'), findsNothing);
+      expect(find.text('Nhãn dán'), findsOneWidget); // xem trước trong menu, không lộ mã
+    });
+
+    testWidgets('thả cảm xúc vào nhãn dán đi qua backend', (tester) async {
+      final backend = _FakeBackend(messages: withSticker());
+      await _pump(tester, backend);
+      await tester.tap(find.byKey(const Key('msgMore-s1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('😆'));
+      await tester.pumpAndSettle();
+      expect(backend.calls, contains('react:s1:haha'));
+    });
+
+    testWidgets('gõ tắt :) thành emoji; gõ một emoji hiện gợi ý, bấm là gửi nhãn dán và xoá chữ gõ', (tester) async {
+      final backend = _FakeBackend(messages: withSticker());
+      await _pump(tester, backend);
+      await settle(tester);
+      final field = find.byType(TextField);
+      await tester.enterText(field, ':');
+      await tester.enterText(field, ':)');
+      await tester.pump();
+      expect(tester.widget<TextField>(field).controller!.text, '\u{1F642}');
+
+      await tester.enterText(field, '\u{1F602}');
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(ChatStickerSuggestionBar), findsOneWidget);
+      await tester.tap(find.byKey(const Key('suggest-noto-1f602')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(backend.calls, contains('sticker:noto-1f602|reply=null'));
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      expect(find.byType(ChatStickerSuggestionBar), findsNothing);
+    });
+
+    testWidgets('mở bảng: tab Nhãn dán, bấm nhãn dán gửi ngay kèm tin đang trả lời', (tester) async {
+      final backend = _FakeBackend(messages: withSticker());
+      await _pump(tester, backend);
+      await settle(tester);
+      await tester.tap(find.byTooltip('Biểu tượng cảm xúc'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await settle(tester);
+      expect(find.byKey(const Key('pickerTab0')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('pack-tay')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const Key('sticker-noto-1f44d')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(backend.calls, contains('sticker:noto-1f44d|reply=null'));
+      expect(find.byType(ChatStickerMessage), findsNWidgets(2));
+    });
+
+    testWidgets('chat công việc: không có tab nhãn dán, không gợi ý', (tester) async {
+      final backend = _FakeBackend(work: true, messages: _thread());
+      await _pump(tester, backend);
+      await tester.tap(find.byTooltip('Biểu tượng cảm xúc'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('pickerTab0')), findsNothing);
+      expect(find.byKey(const Key('pickerTab1')), findsOneWidget);
+    });
   });
 
   group('nháp tin nhắn', () {
