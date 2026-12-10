@@ -3,6 +3,27 @@ import 'chat_location.dart';
 
 String? _stickerOf(Object? raw) => raw is String && raw.trim().isNotEmpty ? raw.trim() : null;
 
+/// Cài đặt chat của người dùng (`GET/PUT /chat/settings`). [hideReadReceipts]: bật thì máy chủ trả `members[].lastReadAt = null` của mình cho
+/// người khác (giữ `lastDeliveredAt`), nên họ chỉ thấy "Đã nhận"; app không tự suy luận, chỉ hiểu `lastReadAt` rỗng là chưa có mốc đọc.
+class ChatSettings {
+  const ChatSettings({this.hideReadReceipts = false});
+
+  final bool hideReadReceipts;
+
+  static ChatSettings? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final inner = raw['settings'] is Map ? raw['settings'] as Map : raw;
+    final v = inner['hideReadReceipts'];
+    return v is bool ? ChatSettings(hideReadReceipts: v) : null;
+  }
+
+  @override
+  bool operator ==(Object other) => other is ChatSettings && other.hideReadReceipts == hideReadReceipts;
+
+  @override
+  int get hashCode => hideReadReceipts.hashCode;
+}
+
 class ChatPerson {
   final String id;
   final String fullName;

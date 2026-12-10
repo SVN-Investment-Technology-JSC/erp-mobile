@@ -246,6 +246,30 @@ class ChatService {
     }
   }
 
+  /// Cài đặt chat của mình; null khi lỗi mạng hoặc máy chủ chưa có (giữ nguyên giá trị đang có).
+  Future<ChatSettings?> getSettings() async {
+    try {
+      final res = await _dio.get('/api/platform/v1/chat/settings');
+      if (res.statusCode == 200) return ChatSettings.tryParse(res.data);
+    } catch (e) {
+      debugPrint('[ChatService] getSettings error: $e');
+    }
+    return null;
+  }
+
+  /// Lưu cài đặt chat; trả cài đặt máy chủ đã lưu, null khi lỗi.
+  Future<ChatSettings?> updateSettings({required bool hideReadReceipts}) async {
+    try {
+      final res = await _dio.put('/api/platform/v1/chat/settings', data: {'hideReadReceipts': hideReadReceipts});
+      if (res.statusCode == 200 || res.statusCode == 201 || res.statusCode == 204) {
+        return ChatSettings.tryParse(res.data) ?? ChatSettings(hideReadReceipts: hideReadReceipts);
+      }
+    } catch (e) {
+      debugPrint('[ChatService] updateSettings error: $e');
+    }
+    return null;
+  }
+
   /// Gửi nhãn dán [sticker] (`noto-1f600`). `body` là chữ dự phòng cho bản cũ; máy chủ trả tin có `sticker`.
   Future<ChatSendResult> sendSticker(
     String conversationId,
