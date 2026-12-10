@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../components/profile_common_widgets.dart';
+import '../components/career_event_timeline_item.dart';
+import '../../../data/models/self_service_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 
 class ProfileWorkHistoryTabContent extends StatelessWidget {
@@ -60,6 +62,8 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
         });
       }
     }
+
+    final events = parseCareerEvents(eventsList);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -226,7 +230,7 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                       border: Border.all(color: const Color(0xFFE2E8F0)),
                     ),
                     child: Text(
-                      'profile.work.events_count'.tr(args: {'count': eventsList.length}),
+                      'profile.work.events_count'.tr(args: {'count': events.length}),
                       style: const TextStyle(fontSize: 10, color: Color(0xFF475569), fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -236,7 +240,7 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
               const Divider(color: Color(0xFFF1F5F9), height: 1),
               const SizedBox(height: 14),
 
-              if (eventsList.isEmpty)
+              if (events.isEmpty)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 20),
@@ -248,129 +252,13 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                 ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  itemCount: eventsList.length,
+                  itemCount: events.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (context, idx) {
-                    final ev = eventsList[idx];
-                    final isFirst = idx == 0;
-                    final title = ev['title']?.toString() ?? 'profile.work.contract_labor'.tr();
-                    final ref = ev['reference']?.toString() ?? ev['contractCode']?.toString() ?? '';
-                    final tag = ev['source'] == 'DECISION' ? 'profile.work.tag_decision'.tr() : 'profile.work.tag_contract'.tr();
-                    final effDate = formatDate(ev['effectiveDate'] ?? ev['effectiveFrom']);
-                    final toDate = ev['endDate'] != null && ev['endDate'].toString().isNotEmpty
-                        ? formatDate(ev['endDate'])
-                        : (ev['effectiveTo'] != null && ev['effectiveTo'].toString().isNotEmpty
-                            ? formatDate(ev['effectiveTo'])
-                            : 'profile.work.present'.tr());
-                    final dateRange = '$effDate - $toDate';
-                    final note = ev['note']?.toString();
-
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          margin: const EdgeInsets.only(top: 4),
-                          width: 12,
-                          height: 12,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: isFirst ? const Color(0xFF021E73) : const Color(0xFF94A3B8),
-                            border: Border.all(color: Colors.white, width: 2),
-                            boxShadow: [
-                              BoxShadow(
-                                color: (isFirst ? const Color(0xFF021E73) : const Color(0xFF94A3B8)).withValues(alpha: 0.35),
-                                spreadRadius: 2,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-
-                        Expanded(
-                          child: Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Padding(
-                                      padding: EdgeInsets.only(top: 2),
-                                      child: Icon(Icons.work_outline_rounded, size: 14, color: Color(0xFF021E73)),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Wrap(
-                                        spacing: 6,
-                                        runSpacing: 4,
-                                        crossAxisAlignment: WrapCrossAlignment.center,
-                                        children: [
-                                          Text(
-                                            title,
-                                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                                          ),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFF1F5F9),
-                                              borderRadius: BorderRadius.circular(4),
-                                              border: Border.all(color: const Color(0xFFCBD5E1)),
-                                            ),
-                                            child: Text(
-                                              tag,
-                                              style: const TextStyle(fontSize: 9.5, color: Color(0xFF475569), fontWeight: FontWeight.w600),
-                                            ),
-                                          ),
-                                          if (ref.isNotEmpty)
-                                            Text(
-                                              ref,
-                                              style: const TextStyle(fontSize: 10.5, fontFamily: 'monospace', color: Color(0xFF64748B)),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                Row(
-                                  children: [
-                                    const Icon(Icons.calendar_today_outlined, size: 11, color: Color(0xFF94A3B8)),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      dateRange,
-                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF1D4ED8)),
-                                    ),
-                                  ],
-                                ),
-                                if (note != null && note.isNotEmpty) ...[
-                                  const SizedBox(height: 8),
-                                  Container(
-                                    width: double.infinity,
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                                    ),
-                                    child: Text(
-                                      note,
-                                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+                  itemBuilder: (context, idx) => CareerEventTimelineItem(
+                    event: events[idx],
+                    isFirst: idx == 0,
+                    formatDate: formatDate,
+                  ),
                 ),
             ],
           ),
