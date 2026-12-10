@@ -9,8 +9,10 @@ import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../workspace/data/models/workspace_models.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../../attendance/data/services/linkable_projects.dart';
+import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/error_handler.dart';
 import 'proxy_request_dialog.dart';
+import '../../../../hrm/absence/presentation/absence_request_sheet.dart';
 import '../../../domain/request_group_logic.dart';
 
 part 'request_form_dialog_models.dart';
@@ -33,6 +35,9 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
   List<String> allowedProxyKinds = const ['leave', 'ot', 'business_trip', 'correction'],
   List<Map<String, dynamic>> customRequestTypes = const [],
   ValueChanged<Map<String, dynamic>>? onSelectCustomRequestType,
+
+  /// Mở biểu mẫu đơn vắng mặt riêng (từ ô "Loại đơn" hoặc luồng tạo đơn hộ).
+  void Function({AbsenceProxyTarget? proxy})? onOpenAbsence,
   int initialFormTab = 0,
   VoidCallback? onProxySuccess,
   required Future<void> Function(AttendanceCorrection draft) onSaveDraft,
@@ -426,6 +431,20 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                       allowedKinds: allowedProxyKinds,
                       onSuccess: () => onProxySuccess?.call(),
                       onContinue: (selection) {
+                        if (selection.kind == 'absence' && onOpenAbsence != null) {
+                          Navigator.pop(ctx);
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            onOpenAbsence(
+                              proxy: AbsenceProxyTarget(
+                                employeeId: selection.employeeId,
+                                employeeName: selection.employeeName,
+                                employeeCode: selection.employeeCode,
+                                onBehalfReason: selection.onBehalfReason,
+                              ),
+                            );
+                          });
+                          return;
+                        }
                         setModalState(() {
                           activeProxy = selection;
                           selectedCategoryKey = selection.kind;
@@ -559,6 +578,27 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                     ),
                                   );
                                 }),
+                                if (activeProxy == null && onOpenAbsence != null)
+                                  DropdownMenuItem<String>(
+                                    value: 'absence',
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.person_off_outlined, size: 17, color: Color(0xFF2563EB)),
+                                        const SizedBox(width: 8),
+                                        Flexible(
+                                          child: Text(
+                                            'hrm_absence.type_title'.tr(),
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: Color(0xFF1E293B),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 if (activeProxy == null && onSelectCustomRequestType != null)
                                   ...customRequestTypes.map((ct) {
                                     final ctKey = 'custom:${ct['id'] ?? ct['code'] ?? ''}';
@@ -589,6 +629,11 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                   }),
                               ],
                               onChanged: (newKey) {
+                                if (newKey == 'absence' && onOpenAbsence != null) {
+                                  Navigator.pop(ctx);
+                                  WidgetsBinding.instance.addPostFrameCallback((_) => onOpenAbsence());
+                                  return;
+                                }
                                 if (newKey != null && newKey.startsWith('custom:') && onSelectCustomRequestType != null) {
                                   final targetId = newKey.substring('custom:'.length);
                                   final matched = customRequestTypes.where((ct) => '${ct['id'] ?? ct['code'] ?? ''}' == targetId).firstOrNull;

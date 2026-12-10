@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_attendance_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../hrm/absence/domain/absence_logic.dart';
 import '../tabs/attendance_monthly_requests_tab.dart';
 
 part 'attendance_history_matrix.dart';

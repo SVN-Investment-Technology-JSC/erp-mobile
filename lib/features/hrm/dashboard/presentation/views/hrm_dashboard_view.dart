@@ -711,6 +711,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
       (key: 'ot', label: 'Tăng ca'),
       (key: 'business_trip', label: 'Công tác'),
       (key: 'correction', label: 'Giải trình công'),
+      (key: 'absence', label: 'Vắng mặt'),
       (key: 'custom', label: 'Đơn tuỳ chỉnh'),
     ];
 

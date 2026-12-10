@@ -649,6 +649,11 @@ extension _AttendanceHistoryMatrixExt on _AttendanceHistoryViewState {
     final abnormalCount = summary?.abnormalDays ?? abnormalDays;
     final tripCount = summary?.tripDays ?? 0;
     final unscheduledCount = summary?.unscheduledDays ?? 0;
+    final absenceChips = <(String, int, Color, Color, Color)>[
+      ('hrm_absence.day.paid'.tr(), summary?.absenceWithPayMinutes ?? 0, const Color(0xFFECFDF5), const Color(0xFFA7F3D0), const Color(0xFF047857)),
+      ('hrm_absence.day.unpaid'.tr(), summary?.absenceUnpaidMinutes ?? 0, const Color(0xFFFFF7ED), const Color(0xFFFED7AA), const Color(0xFFC2410C)),
+      ('hrm_absence.day.unauthorized'.tr(), summary?.absenceUnauthorizedMinutes ?? 0, const Color(0xFFFEF2F2), const Color(0xFFFECACA), const Color(0xFFB91C1C)),
+    ].where((c) => c.$2 > 0).toList();
     final rate = summary != null
         ? summary.completionRate.toStringAsFixed(1)
         : ((actualWorkDays / (standardDays > 0 ? standardDays : 1)) * 100).clamp(0, 100).toStringAsFixed(1);
@@ -750,12 +755,25 @@ extension _AttendanceHistoryMatrixExt on _AttendanceHistoryViewState {
         ),
 
         // Extras Chips (Matching Web extras: Bất thường, Công tác, Chưa có ca)
-        if (abnormalCount > 0 || tripCount > 0 || unscheduledCount > 0) ...[
+        if (abnormalCount > 0 || tripCount > 0 || unscheduledCount > 0 || absenceChips.isNotEmpty) ...[
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 6,
             children: [
+              for (final c in absenceChips)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: c.$3,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: c.$4),
+                  ),
+                  child: Text(
+                    '${c.$1} ${absenceRangeLength(c.$2)}',
+                    style: TextStyle(fontSize: 11, color: c.$5, fontWeight: FontWeight.bold),
+                  ),
+                ),
               if (abnormalCount > 0)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

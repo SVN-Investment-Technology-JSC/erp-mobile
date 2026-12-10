@@ -142,6 +142,10 @@ void showCorrectionDetailDialog({
     kindIcon = Icons.account_balance_wallet_outlined;
     kindBoxColor = const Color(0xFFEEF2FF);
     kindColor = const Color(0xFF4F46E5);
+  } else if (c.kind == 'absence') {
+    kindIcon = Icons.person_off_outlined;
+    kindBoxColor = const Color(0xFFFFF1F2);
+    kindColor = const Color(0xFFE11D48);
   }
 
   // Status Meta
@@ -637,6 +641,8 @@ void showCorrectionDetailDialog({
               child: Row(
                 children: [
                   if (c.status == 'PENDING') ...[
+                    // Đơn vắng mặt chưa có luồng sửa (huỷ rồi tạo lại).
+                    if (c.kind != 'absence') ...[
                     OutlinedButton(
                       onPressed: () {
                         final rootContext = context;
@@ -673,6 +679,7 @@ void showCorrectionDetailDialog({
                       ),
                     ),
                     const SizedBox(width: 8),
+                    ],
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () async {

@@ -211,6 +211,7 @@ class HrmService {
       {'path': '/hrm/v1/ot-requests$q', 'type': HrmRequestType.overtime},
       {'path': '/hrm/v1/attendance-corrections$q', 'type': HrmRequestType.attendanceCorrection},
       {'path': '/hrm/v1/business-trip-requests$q', 'type': HrmRequestType.businessTrip},
+      {'path': '/hrm/v1/absence-requests$q', 'type': HrmRequestType.absence},
       if (!forApproval) {'path': '/hrm/v1/shift-change-requests$q', 'type': HrmRequestType.shiftChange},
       if (!forApproval) {'path': '/hrm/v1/salary-advance-requests$q', 'type': HrmRequestType.advance},
       {'path': '/hrm/v1/custom-requests$q', 'type': null},
@@ -373,6 +374,8 @@ class HrmService {
         return 'attendance-corrections';
       case HrmRequestType.businessTrip:
         return 'business-trip-requests';
+      case HrmRequestType.absence:
+        return 'absence-requests';
       case HrmRequestType.shiftChange:
         return 'shift-change-requests';
       case HrmRequestType.advance:
@@ -392,6 +395,8 @@ class HrmService {
         return 'correction';
       case HrmRequestType.businessTrip:
         return 'business_trip';
+      case HrmRequestType.absence:
+        return 'absence';
       case HrmRequestType.shiftChange:
         return 'shift_change';
       case HrmRequestType.advance:
@@ -781,6 +786,7 @@ class HrmService {
       '/hrm/v1/ot-requests/$id/approve',
       '/hrm/v1/attendance-corrections/$id/approve',
       '/hrm/v1/business-trip-requests/$id/approve',
+      '/hrm/v1/absence-requests/$id/approve',
       '/hrm/v1/custom-requests/$id/approve',
       '/hrm/v1/shift-change-requests/$id/approve',
       '/hrm/v1/salary-advance-requests/$id/approve',
@@ -823,6 +829,7 @@ class HrmService {
         '/hrm/v1/ot-requests/$id/reject',
         '/hrm/v1/attendance-corrections/$id/reject',
         '/hrm/v1/business-trip-requests/$id/reject',
+        '/hrm/v1/absence-requests/$id/reject',
         '/hrm/v1/custom-requests/$id/reject',
         '/hrm/v1/shift-change-requests/$id/reject',
         '/hrm/v1/salary-advance-requests/$id/reject',

@@ -6,6 +6,8 @@ import 'package:power_quality_analysis/features/hrm/data/services/hrm_service.da
 import 'package:power_quality_analysis/core/utils/user_resolver.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
+import '../../../absence/domain/absence_logic.dart';
+import '../../../absence/domain/absence_models.dart';
 import 'hrm_request_comments_section.dart';
 import 'hrm_multi_approver_section.dart';
 import '../../data/approval_hidden_store.dart';
@@ -283,6 +285,8 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
 
   /// Nút "Chỉnh sửa đơn" của người duyệt (dùng cho cả lúc chờ duyệt lẫn lúc đã duyệt phần mình).
   Widget _buildReviseButton() {
+    // Đơn vắng mặt chưa có luồng sửa (từ chối hoặc huỷ rồi tạo lại).
+    if (_request.type == HrmRequestType.absence) return const SizedBox.shrink();
     return Align(
       alignment: Alignment.centerRight,
       child: TextButton.icon(
@@ -365,6 +369,10 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
     } else if (_request.type == HrmRequestType.advance) {
       quantityLabel = 'hrm_requests.qty_amount'.tr();
       quantityValue = widget.formatCurrency(_request.amount);
+    } else if (_request.type == HrmRequestType.absence) {
+      final absence = HrmAbsenceRequest.fromJson(_request.raw ?? const {});
+      quantityLabel = 'hrm_absence.detail.duration'.tr();
+      quantityValue = '${absenceRangeLength(absence.durationMinutes)} · ${absenceTreatmentBadge(absence.treatment)}';
     } else if (_request.type == HrmRequestType.attendanceCorrection) {
       quantityLabel = 'hrm_requests.qty_explain_type'.tr();
       quantityValue = _request.reason.isNotEmpty ? _request.reason : 'hrm_requests.forgot_checkin'.tr();

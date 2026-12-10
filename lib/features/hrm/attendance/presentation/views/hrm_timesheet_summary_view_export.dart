@@ -363,7 +363,8 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
-        child: Column(
+        child: SingleChildScrollView(
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -504,6 +505,19 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                 ],
               ),
             ],
+            AbsenceDaySection(
+              day: dayObj,
+              onCreate: _canCreateAbsenceForOthers && _timesheetPeriodState == 'OPEN'
+                  ? (suggestion) {
+                      Navigator.pop(ctx);
+                      _createAbsenceFor(
+                        emp,
+                        '$_timesheetMonthKey-${dayNumber.toString().padLeft(2, '0')}',
+                        suggestion,
+                      );
+                    }
+                  : null,
+            ),
             if (HrmCapabilities.instance.can('hrm.timesheet.adjust') &&
                 _timesheetPeriodState != 'LOCKED' &&
                 !isFuture) ...[
@@ -528,6 +542,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
             ],
             const SizedBox(height: 20),
           ],
+        ),
         ),
       ),
     );

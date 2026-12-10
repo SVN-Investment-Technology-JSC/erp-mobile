@@ -264,6 +264,10 @@ class RequestCorrectionCard extends StatelessWidget {
       kindIcon = Icons.account_balance_wallet_outlined;
       kindBoxColor = const Color(0xFFEEF2FF);
       kindColor = const Color(0xFF4F46E5);
+    } else if (c.kind == 'absence') {
+      kindIcon = Icons.person_off_outlined;
+      kindBoxColor = const Color(0xFFFFF1F2);
+      kindColor = const Color(0xFFE11D48);
     }
 
     final displayTitle = c.typeName ?? (c.leaveTypeName != null && c.leaveTypeName!.isNotEmpty ? c.leaveTypeName! : 'requests.type.leave'.tr());

@@ -116,6 +116,8 @@ part of 'attendance_day_modals.dart';
         return 'attendance.day.letter.shift_change'.tr();
       case 'CUSTOM':
         return 'attendance.day.letter.custom'.tr();
+      case 'ABSENCE':
+        return 'hrm_absence.day.letter'.tr();
       default:
         return 'attendance.day.letter.leave'.tr();
     }
@@ -135,12 +137,23 @@ part of 'attendance_day_modals.dart';
         return 'attendance.day.kind.shift_change'.tr();
       case 'CUSTOM':
         return 'attendance.day.kind.custom'.tr();
+      case 'ABSENCE':
+        return 'hrm_absence.type_title'.tr();
       default:
         return 'attendance.day.kind.default'.tr();
     }
   }
 
   String _getRequestSummary(HrmDayRequest req) {
+    if (req.kind == 'ABSENCE') {
+      return absenceDayLabel(
+        fromAt: req.fromAt,
+        toAt: req.toAt,
+        reasonName: req.reasonName,
+        label: req.label,
+        treatment: req.absenceTreatment,
+      );
+    }
     final kindLabel = _getRequestKindLabel(req.kind);
     final label = req.label ?? (req.kind == 'LEAVE' ? 'attendance.day.leave.annual_name'.tr() : '');
     final minutes = req.minutes;
@@ -194,7 +207,7 @@ part of 'attendance_day_modals.dart';
 
     final details = <MapEntry<String, String>>[];
     if (timeRange.isNotEmpty) details.add(MapEntry('attendance.day.detail.time'.tr(), timeRange));
-    if (req.label != null && req.label!.isNotEmpty) details.add(MapEntry(req.kind == 'LEAVE' ? 'attendance.day.detail.leave_type'.tr() : 'attendance.day.detail.content'.tr(), req.label!));
+    if (req.kind != 'ABSENCE' && req.label != null && req.label!.isNotEmpty) details.add(MapEntry(req.kind == 'LEAVE' ? 'attendance.day.detail.leave_type'.tr() : 'attendance.day.detail.content'.tr(), req.label!));
     if (req.description != null && req.description!.isNotEmpty && req.description != req.label) {
       details.add(MapEntry('common.note'.tr(), req.description!));
     }

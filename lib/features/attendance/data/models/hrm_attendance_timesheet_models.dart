@@ -1,3 +1,4 @@
+import '../../../hrm/absence/domain/absence_models.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import 'hrm_attendance_models.dart';
 
@@ -138,7 +139,7 @@ class HrmBoardCalendarDay {
 
 class HrmDayRequest {
   final String id;
-  final String kind; // 'LEAVE' | 'OT' | 'TRIP' | 'CORRECTION' | 'SHIFT_CHANGE' | 'CUSTOM'
+  final String kind; // 'LEAVE' | 'OT' | 'TRIP' | 'CORRECTION' | 'SHIFT_CHANGE' | 'CUSTOM' | 'ABSENCE'
   final String status; // 'APPROVED' | 'PENDING' | 'REJECTED'
   final String? code;
   final String? label;
@@ -151,6 +152,9 @@ class HrmDayRequest {
   final String? punchIn;
   final String? punchOut;
   final String? createdAt;
+
+  /// Đơn vắng mặt (`kind == 'ABSENCE'`): cách tính của lý do (tính công / có lương / không lương).
+  final AbsenceTreatment? absenceTreatment;
 
   HrmDayRequest({
     required this.id,
@@ -167,6 +171,7 @@ class HrmDayRequest {
     this.punchIn,
     this.punchOut,
     this.createdAt,
+    this.absenceTreatment,
   });
 
   factory HrmDayRequest.fromJson(Map<String, dynamic> json) {
@@ -185,6 +190,7 @@ class HrmDayRequest {
       punchIn: json['punchIn']?.toString() ?? json['punch_in']?.toString(),
       punchOut: json['punchOut']?.toString() ?? json['punch_out']?.toString(),
       createdAt: json['createdAt']?.toString() ?? json['created_at']?.toString(),
+      absenceTreatment: absenceTreatmentFromCode(json['absenceTreatment'] ?? json['absence_treatment']),
     );
   }
 }
@@ -227,6 +233,21 @@ class HrmBoardDay {
   final double workdayUnits;
   final int lateMinutes;
   final int earlyLeaveMinutes;
+
+  /// Vắng có phép theo đơn vắng mặt đã duyệt; null khi ngày không có đơn.
+  final HrmBoardAbsence? absence;
+
+  /// Khoảng trống giữa ca khi chấm nhiều lần ra / vào mà không có đơn (phút).
+  final int gapMinutes;
+
+  /// Ngày có ca, không chấm công, không đơn phủ: phút ca vắng không phép.
+  final int absentMinutes;
+
+  /// Phần ngày vắng không phép cả ca (1 = cả ca, 0,5 = nửa ca).
+  final double absentDays;
+
+  /// Khoảng giờ vắng chưa có đơn phủ: gợi ý nút "Tạo đơn vắng mặt".
+  final List<AbsenceSuggestion> absenceSuggestions;
   final int otMinutes;
   final List<String> anomalies;
   final String? tripId;
@@ -263,6 +284,11 @@ class HrmBoardDay {
     this.workdayUnits = 0.0,
     this.lateMinutes = 0,
     this.earlyLeaveMinutes = 0,
+    this.absence,
+    this.gapMinutes = 0,
+    this.absentMinutes = 0,
+    this.absentDays = 0,
+    this.absenceSuggestions = const [],
     this.otMinutes = 0,
     this.anomalies = const [],
     this.tripId,
@@ -275,6 +301,9 @@ class HrmBoardDay {
   });
 
   bool get isLateOrEarly => lateMinutes > 0 || earlyLeaveMinutes > 0;
+
+  /// Vắng KHÔNG phép của ngày = trễ + sớm + khoảng trống giữa ca + ca vắng không chấm công.
+  int get unauthorizedMinutes => lateMinutes + earlyLeaveMinutes + gapMinutes + absentMinutes;
   int get earlyMinutes => earlyLeaveMinutes;
   bool get isAbsent => status == 'ABSENT';
   bool get isOff => kind == 'OFF' || status == 'OFF';
@@ -319,6 +348,11 @@ class HrmBoardDay {
       workdayUnits: (json['workdayUnits'] ?? json['workday_units'] as num?)?.toDouble() ?? 0.0,
       lateMinutes: (json['lateMinutes'] ?? json['late_minutes'] as num?)?.toInt() ?? 0,
       earlyLeaveMinutes: (json['earlyLeaveMinutes'] ?? json['early_leave_minutes'] as num?)?.toInt() ?? 0,
+      absence: json['absence'] is Map ? HrmBoardAbsence.fromJson(Map<String, dynamic>.from(json['absence'] as Map)) : null,
+      gapMinutes: (json['gapMinutes'] as num?)?.toInt() ?? 0,
+      absentMinutes: (json['absentMinutes'] as num?)?.toInt() ?? 0,
+      absentDays: (json['absentDays'] as num?)?.toDouble() ?? 0,
+      absenceSuggestions: AbsenceSuggestion.parseList(json['absenceSuggestions']),
       otMinutes: (json['otMinutes'] ?? json['ot_minutes'] as num?)?.toInt() ?? 0,
       anomalies: anomaliesList,
       tripId: json['tripId']?.toString() ?? json['trip_id']?.toString(),
@@ -343,6 +377,16 @@ class HrmBoardTotals {
   final int otMinutes;
   final int lateDays;
   final int earlyLeaveDays;
+
+  /// Vắng có phép trong kỳ (phút): tính công / có lương / không lương / tổng.
+  final int absenceWorkMinutes;
+  final int absencePaidMinutes;
+  final int absenceUnpaidMinutes;
+  final int absenceAuthorizedMinutes;
+
+  /// Vắng không phép trong kỳ (phút) và số ngày vắng không phép cả ca.
+  final int absenceUnauthorizedMinutes;
+  final double absentUnauthorizedDays;
   final int abnormalDays;
   final int unscheduledDays;
   final int absentDays;
@@ -362,6 +406,12 @@ class HrmBoardTotals {
     this.otMinutes = 0,
     this.lateDays = 0,
     this.earlyLeaveDays = 0,
+    this.absenceWorkMinutes = 0,
+    this.absencePaidMinutes = 0,
+    this.absenceUnpaidMinutes = 0,
+    this.absenceAuthorizedMinutes = 0,
+    this.absenceUnauthorizedMinutes = 0,
+    this.absentUnauthorizedDays = 0,
     this.abnormalDays = 0,
     this.unscheduledDays = 0,
     this.absentDays = 0,
@@ -383,6 +433,12 @@ class HrmBoardTotals {
       otMinutes: (json['otMinutes'] ?? json['ot_minutes'] as num?)?.toInt() ?? 0,
       lateDays: (json['lateDays'] ?? json['late_days'] as num?)?.toInt() ?? 0,
       earlyLeaveDays: (json['earlyLeaveDays'] ?? json['early_leave_days'] as num?)?.toInt() ?? 0,
+      absenceWorkMinutes: (json['absenceWorkMinutes'] as num?)?.toInt() ?? 0,
+      absencePaidMinutes: (json['absencePaidMinutes'] as num?)?.toInt() ?? 0,
+      absenceUnpaidMinutes: (json['absenceUnpaidMinutes'] as num?)?.toInt() ?? 0,
+      absenceAuthorizedMinutes: (json['absenceAuthorizedMinutes'] as num?)?.toInt() ?? 0,
+      absenceUnauthorizedMinutes: (json['absenceUnauthorizedMinutes'] as num?)?.toInt() ?? 0,
+      absentUnauthorizedDays: (json['absentUnauthorizedDays'] as num?)?.toDouble() ?? 0,
       abnormalDays: (json['abnormalDays'] ?? json['abnormal_days'] as num?)?.toInt() ?? 0,
       unscheduledDays: (json['unscheduledDays'] ?? json['unscheduled_days'] as num?)?.toInt() ?? 0,
       absentDays: (json['absentDays'] ?? json['absent_days'] as num?)?.toInt() ?? 0,
@@ -606,6 +662,11 @@ class MonthlyTimesheetSummary {
   final int lateMinutes;
   final int earlyDays;
   final int earlyMinutes;
+
+  /// Vắng có lương / không lương / không phép trong tháng (phút), từ tổng của bảng công.
+  final int absenceWithPayMinutes;
+  final int absenceUnpaidMinutes;
+  final int absenceUnauthorizedMinutes;
   final double leaveDays;
   final int absentDays;
   final double otHours;
@@ -627,6 +688,9 @@ class MonthlyTimesheetSummary {
     this.lateMinutes = 0,
     this.earlyDays = 0,
     this.earlyMinutes = 0,
+    this.absenceWithPayMinutes = 0,
+    this.absenceUnpaidMinutes = 0,
+    this.absenceUnauthorizedMinutes = 0,
     this.leaveDays = 0.0,
     this.absentDays = 0,
     this.otHours = 0.0,
@@ -698,6 +762,9 @@ class MonthlyTimesheetRow {
         lateMinutes: emp.totals.lateMinutes,
         earlyDays: emp.totals.earlyLeaveDays,
         earlyMinutes: emp.totals.earlyLeaveMinutes,
+        absenceWithPayMinutes: emp.totals.absenceWorkMinutes + emp.totals.absencePaidMinutes,
+        absenceUnpaidMinutes: emp.totals.absenceUnpaidMinutes,
+        absenceUnauthorizedMinutes: emp.totals.absenceUnauthorizedMinutes,
         leaveDays: totalLeaves,
         absentDays: totalAbsent,
         otHours: otHours,

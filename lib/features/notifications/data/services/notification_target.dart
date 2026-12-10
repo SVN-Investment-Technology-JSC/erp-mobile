@@ -460,6 +460,7 @@ class NotificationTargetResolver {
         sourceType == 'leave' ||
         sourceType == 'overtime' ||
         sourceType == 'business_trip' ||
+        sourceType == 'absence' ||
         sourceType == 'trip' ||
         sourceType == 'attendance_correction' ||
         sourceType == 'shift_change' ||
@@ -714,7 +715,9 @@ class NotificationTargetResolver {
       final match = RegExp(r'của\s+(.*?)\s+đang chờ', caseSensitive: false).firstMatch(body);
       final empName = match?.group(1)?.trim();
       String? reqType;
-      if (category.contains('trip') || sourceType == 'business_trip' || sourceType == 'trip' || link.contains('trip')) {
+      if (category.contains('absence') || sourceType == 'absence' || link.contains('absence')) {
+        reqType = 'absence';
+      } else if (category.contains('trip') || sourceType == 'business_trip' || sourceType == 'trip' || link.contains('trip')) {
         reqType = 'businessTrip';
       } else if (category.contains('leave') || sourceType == 'leave' || link.contains('leave')) {
         reqType = 'leave';

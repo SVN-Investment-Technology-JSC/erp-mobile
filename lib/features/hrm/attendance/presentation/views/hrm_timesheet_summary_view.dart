@@ -8,6 +8,11 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 import '../../../data/models/hrm_models.dart';
+import '../../../data/services/hrm_service.dart';
+import '../../../absence/domain/absence_logic.dart';
+import '../../../absence/domain/absence_models.dart';
+import '../../../absence/presentation/absence_day_section.dart';
+import '../../../absence/presentation/absence_request_sheet.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import 'hrm_attendance_data_tab.dart';
@@ -49,6 +54,9 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
   bool _isCalculatingTimesheet = false;
   String _timesheetPeriodState = 'OPEN'; // 'OPEN' | 'REQUESTS_CLOSED' | 'LOCKED'
 
+  /// Người xem được tạo đơn vắng mặt hộ cho nhân viên (`/request-proxy/capabilities` có `absence`).
+  bool _canCreateAbsenceForOthers = false;
+
   @override
   void initState() {
     super.initState();
@@ -59,6 +67,32 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
     if (_enterpriseTimesheetBoard == null) {
       _refreshTimesheetBoard();
     }
+    _loadAbsenceProxyCapability();
+  }
+
+  Future<void> _loadAbsenceProxyCapability() async {
+    try {
+      final kinds = await HrmService().getRequestProxyCapabilities();
+      if (mounted && kinds.contains('absence')) setState(() => _canCreateAbsenceForOthers = true);
+    } catch (_) {
+      // Không biết quyền: không hiện nút tạo hộ.
+    }
+  }
+
+  /// Nút "Tạo đơn vắng mặt" ở ngày của nhân viên khác: đơn tạo hộ (cần lý do tạo hộ), gửi xong nạp lại bảng công.
+  Future<void> _createAbsenceFor(HrmBoardEmployee emp, String dateStr, AbsenceSuggestion suggestion) async {
+    final created = await showAbsenceRequestSheet(
+      context,
+      preset: AbsencePreset.fromSuggestion(dateStr, suggestion),
+      proxy: AbsenceProxyTarget(
+        employeeId: emp.employeeId,
+        employeeName: emp.employeeName,
+        employeeCode: emp.employeeCode,
+      ),
+    );
+    if (created == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('hrm_absence.created'.tr())));
+    _shiftTimesheetMonth(0);
   }
 
   @override

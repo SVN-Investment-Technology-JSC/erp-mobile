@@ -4,7 +4,7 @@ import '../../../../hrm/data/services/hrm_service.dart';
 /// Dữ liệu Bước 1 của luồng "Tạo đơn hộ nhân viên" (đồng bộ 1:1 với Web):
 /// Chọn Loại đơn -> Chọn Nhân viên (theo `/request-proxy/candidates?kind=`) -> Nhập Lý do tạo hộ -> Tiếp tục sang form chi tiết.
 class ProxyRequestSelection {
-  final String kind; // leave | ot | business_trip | correction
+  final String kind; // leave | ot | business_trip | correction | absence
   final String employeeId;
   final String employeeName;
   final String employeeCode;
@@ -57,6 +57,7 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
     'ot': 'Làm thêm giờ (OT)',
     'business_trip': 'Đi công tác',
     'correction': 'Giải trình công',
+    'absence': 'Vắng mặt',
   };
 
   @override

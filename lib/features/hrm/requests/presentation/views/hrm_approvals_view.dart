@@ -483,6 +483,8 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
             return r.type == HrmRequestType.businessTrip;
           case 'SHIFT_CHANGE':
             return r.type == HrmRequestType.shiftChange;
+          case 'ABSENCE':
+            return r.type == HrmRequestType.absence;
           case 'ADVANCE':
             return r.type == HrmRequestType.advance;
           default:
@@ -1208,6 +1210,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
       {'key': 'ATTENDANCE_CORRECTION', 'label': '${'hrm_requests.type_attendance_correction'.tr()} (${_requests.where((r) => r.type == HrmRequestType.attendanceCorrection).length})'},
       {'key': 'BUSINESS_TRIP', 'label': '${'hrm_requests.type_business_trip'.tr()} (${_requests.where((r) => r.type == HrmRequestType.businessTrip).length})'},
       {'key': 'SHIFT_CHANGE', 'label': '${'hrm_requests.type_shift_change'.tr()} (${_requests.where((r) => r.type == HrmRequestType.shiftChange).length})'},
+      {'key': 'ABSENCE', 'label': '${'hrm_absence.kind'.tr()} (${_requests.where((r) => r.type == HrmRequestType.absence).length})'},
       {'key': 'ADVANCE', 'label': '${'hrm_requests.type_advance'.tr()} (${_requests.where((r) => r.type == HrmRequestType.advance).length})'},
     ];
 
