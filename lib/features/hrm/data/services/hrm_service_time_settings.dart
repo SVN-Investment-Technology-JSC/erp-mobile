@@ -576,6 +576,31 @@ extension HrmServiceTimeSettings on HrmService {
     }
   }
 
+  /// Sửa ý kiến/trao đổi của CHÍNH MÌNH (`PATCH /request-comments/:id`; mọi trạng thái đơn, chỉ loại COMMENT).
+  Future<bool> editRequestComment({
+    required String commentId,
+    required String kind,
+    required String requestId,
+    required String body,
+    List<String>? mentionUserIds,
+  }) async {
+    try {
+      final response = await _dio.patch(
+        '/hrm/v1/request-comments/${Uri.encodeComponent(commentId)}',
+        data: {
+          'kind': kind,
+          'requestId': requestId,
+          'body': body,
+          if (mentionUserIds != null) 'mentionUserIds': mentionUserIds,
+        },
+      );
+      return response.statusCode == 200 || response.statusCode == 201;
+    } catch (e) {
+      debugPrint('[HrmService] editRequestComment ERROR: $e');
+      return false;
+    }
+  }
+
   // 16. Search Mention Candidates (Tìm danh sách @ nhắc tên)
   Future<List<HrmMentionCandidate>> searchMentionCandidates({
     String? kind,
