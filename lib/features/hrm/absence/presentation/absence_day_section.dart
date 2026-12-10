@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
+import '../../data/services/hrm_service.dart';
 import '../../../attendance/data/models/hrm_attendance_models.dart';
 import '../domain/absence_logic.dart';
 import '../domain/absence_models.dart';
@@ -73,15 +74,18 @@ class AbsenceSuggestionsBar extends StatelessWidget {
   }
 }
 
-/// Phần vắng mặt của một ngày công: vắng có phép (tính công / có lương / không lương), vắng không phép, các đơn vắng
-/// mặt của ngày và nút "Tạo đơn vắng mặt". Không có gì để hiện thì thu về rỗng.
+/// Phần vắng mặt của một ngày công: vắng có lương / không lương, vắng không phép (kèm nhãn vắng cả ca, vắng nửa ca),
+/// các đơn vắng mặt của ngày và nút "Tạo đơn vắng mặt". Không có gì để hiện thì thu về rỗng.
 class AbsenceDaySection extends StatelessWidget {
   final HrmBoardDay? day;
 
   /// Null: không cho tạo đơn từ đây (ví dụ người xem không có quyền); các số vẫn hiện.
   final ValueChanged<AbsenceSuggestion>? onCreate;
 
-  const AbsenceDaySection({super.key, required this.day, this.onCreate});
+  /// Đọc ngưỡng vắng nửa ca của công ty để ghi "quá N phút"; mặc định lấy từ cấu hình chấm công. Lỗi thì ghi "quá ngưỡng".
+  final Future<AbsenceHalfDayThresholds?> Function()? thresholdLoader;
+
+  const AbsenceDaySection({super.key, required this.day, this.onCreate, this.thresholdLoader});
 
   @override
   Widget build(BuildContext context) {
@@ -93,8 +97,11 @@ class AbsenceDaySection extends StatelessWidget {
     final suggestions = onCreate == null
         ? const <AbsenceSuggestion>[]
         : d.absenceSuggestions;
+    final fullDay = d.absentDays > 0 && d.absentMinutes > 0 && d.absence == null;
     if (authorized <= 0 &&
         unauthorized <= 0 &&
+        !fullDay &&
+        d.halfDayAbsent == null &&
         requests.isEmpty &&
         suggestions.isEmpty) {
       return const SizedBox.shrink();
@@ -105,7 +112,7 @@ class AbsenceDaySection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 10),
-        if (authorized > 0 || unauthorized > 0)
+        if (authorized > 0 || unauthorized > 0 || fullDay || d.halfDayAbsent != null)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
@@ -133,6 +140,9 @@ class AbsenceDaySection extends StatelessWidget {
                     value: absenceRangeLength(unauthorized),
                     alert: true,
                   ),
+                if (fullDay) _AbsenceNote(text: absenceFullDayLabel()),
+                if (d.halfDayAbsent != null)
+                  _HalfDayNotes(half: d.halfDayAbsent!, loader: thresholdLoader),
               ],
             ),
           ),
@@ -264,4 +274,55 @@ class _AbsenceRequestLine extends StatelessWidget {
       ),
     );
   }
+}
+
+class _AbsenceNote extends StatelessWidget {
+  final String text;
+
+  const _AbsenceNote({required this.text});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C))),
+      );
+}
+
+/// "Trễ quá N phút: tính vắng nửa ca"; N đọc từ cấu hình (chưa có thì ghi "quá ngưỡng").
+class _HalfDayNotes extends StatefulWidget {
+  final AbsenceHalfDay half;
+  final Future<AbsenceHalfDayThresholds?> Function()? loader;
+
+  const _HalfDayNotes({required this.half, this.loader});
+
+  @override
+  State<_HalfDayNotes> createState() => _HalfDayNotesState();
+}
+
+class _HalfDayNotesState extends State<_HalfDayNotes> {
+  AbsenceHalfDayThresholds? _thresholds;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final t = await (widget.loader ?? _defaultLoader)();
+      if (mounted && t != null) setState(() => _thresholds = t);
+    } catch (_) {
+      // Không đọc được cấu hình: giữ nhãn "quá ngưỡng".
+    }
+  }
+
+  static Future<AbsenceHalfDayThresholds?> _defaultLoader() async =>
+      AbsenceHalfDayThresholds.fromTimeSettings(await HrmService().getTimeSettings());
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [for (final n in absenceHalfDayNotes(widget.half, _thresholds)) _AbsenceNote(text: n)],
+      );
 }

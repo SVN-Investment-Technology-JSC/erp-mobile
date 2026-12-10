@@ -153,7 +153,8 @@ class HrmAbsenceRequest {
 }
 
 /// Vắng mặt có phép của một ngày công (`HrmBoardDay.absence`), phút làm việc trong ca. Giao diện chỉ hiện hai nhóm:
-/// có lương ([withPayMinutes] = tính công + có lương) và không lương ([unpaidMinutes]).
+/// có lương ([paidMinutes]) và không lương ([unpaidMinutes]). `workMinutes` của máy chủ luôn bằng `paidMinutes`
+/// (giữ tương thích) nên KHÔNG được cộng thêm.
 class HrmBoardAbsence {
   final int workMinutes;
   final int paidMinutes;
@@ -167,7 +168,7 @@ class HrmBoardAbsence {
     this.authorizedMinutes = 0,
   });
 
-  int get withPayMinutes => workMinutes + paidMinutes;
+  int get withPayMinutes => paidMinutes;
 
   factory HrmBoardAbsence.fromJson(Map<String, dynamic> json) {
     final work = _int(json['workMinutes']);
@@ -182,6 +183,22 @@ class HrmBoardAbsence {
       unpaidMinutes: unpaid,
       authorizedMinutes: total,
     );
+  }
+}
+
+/// `HrmBoardDay.halfDayAbsent`: ngày đi trễ / về sớm quá ngưỡng công ty đặt nên tính vắng nửa ca không phép;
+/// `extraMinutes` là phút vắng không phép cộng thêm.
+class AbsenceHalfDay {
+  final bool late;
+  final bool early;
+  final int extraMinutes;
+
+  const AbsenceHalfDay({this.late = false, this.early = false, this.extraMinutes = 0});
+
+  static AbsenceHalfDay? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final h = AbsenceHalfDay(late: _bool(raw['late']), early: _bool(raw['early']), extraMinutes: _int(raw['extraMinutes']));
+    return h.late || h.early || h.extraMinutes > 0 ? h : null;
   }
 }
 

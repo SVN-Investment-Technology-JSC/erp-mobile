@@ -277,7 +277,8 @@ void main() {
         'gapMinutes': 20,
         'absentMinutes': 5,
         'absentDays': 0.5,
-        'absence': {'workMinutes': 30, 'paidMinutes': 30, 'unpaidMinutes': 60, 'authorizedMinutes': 120},
+        'absence': {'workMinutes': 60, 'paidMinutes': 60, 'unpaidMinutes': 60, 'authorizedMinutes': 120},
+        'halfDayAbsent': {'late': true, 'early': false, 'extraMinutes': 40},
         'absenceSuggestions': [
           {'kind': 'LATE', 'from': '07:30', 'to': '07:45'},
           {'kind': 'ABSENT', 'from': '22:00', 'to': '06:00'},
@@ -297,10 +298,12 @@ void main() {
           },
         ],
       });
-      expect(day.unauthorizedMinutes, 50);
+      expect(day.unauthorizedMinutes, 90); // 15 + 10 + 20 + 5 + 40 vắng nửa ca
+      expect(day.halfDayAbsent!.late, isTrue);
+      expect(day.halfDayAbsent!.early, isFalse);
       expect(day.absentDays, 0.5);
       expect(day.absence!.authorizedMinutes, 120);
-      expect(day.absence!.withPayMinutes, 60);
+      expect(day.absence!.withPayMinutes, 60); // workMinutes = paidMinutes, không cộng đôi
       expect(day.absence!.unpaidMinutes, 60);
       expect(day.absenceSuggestions, const [
         AbsenceSuggestion(kind: AbsenceSuggestionKind.late, from: '07:30', to: '07:45'),
@@ -310,10 +313,16 @@ void main() {
       expect(day.requests.single.absenceTreatment, AbsenceTreatment.paid);
     });
 
+    test('halfDayAbsent không vượt thì bỏ qua', () {
+      expect(AbsenceHalfDay.tryParse({'late': false, 'early': false, 'extraMinutes': 0}), isNull);
+      expect(AbsenceHalfDay.tryParse('rác'), isNull);
+    });
+
     test('ngày không có đơn: mặc định rỗng', () {
       final day = HrmBoardDay.fromJson({'date': '2026-11-03', 'kind': 'WORK', 'status': 'PRESENT'});
       expect(day.absence, isNull);
       expect(day.absenceSuggestions, isEmpty);
+      expect(day.halfDayAbsent, isNull);
       expect(day.unauthorizedMinutes, 0);
     });
 
@@ -335,11 +344,11 @@ void main() {
     test('tóm tắt tháng gộp có lương', () {
       final emp = HrmBoardEmployee.fromJson({
         'employeeId': 'e',
-        'totals': {'absenceWorkMinutes': 60, 'absencePaidMinutes': 30, 'absenceUnpaidMinutes': 45, 'absenceUnauthorizedMinutes': 80},
+        'totals': {'absenceWorkMinutes': 30, 'absencePaidMinutes': 30, 'absenceUnpaidMinutes': 45, 'absenceUnauthorizedMinutes': 80},
         'days': <String, dynamic>{},
       });
       final row = MonthlyTimesheetRow.fromBoardEmployee(emp);
-      expect(row.summary.absenceWithPayMinutes, 90);
+      expect(row.summary.absenceWithPayMinutes, 30); // chỉ paidMinutes, workMinutes là bản sao
       expect(row.summary.absenceUnpaidMinutes, 45);
       expect(row.summary.absenceUnauthorizedMinutes, 80);
     });
@@ -365,6 +374,43 @@ void main() {
       expect(item.note, 'Đón con');
       expect(item.status, HrmRequestStatus.pending);
       expect(HrmRequestItem.fromJson({'id': 'z', 'kind': 'ABSENCE', 'status': 'APPROVED'}).type, HrmRequestType.absence);
+    });
+  });
+
+  group('vắng nửa ca và ngày vắng cả ca', () {
+    test('nhãn có N phút khi biết ngưỡng, "quá ngưỡng" khi chưa biết', () {
+      const half = AbsenceHalfDay(late: true, early: true, extraMinutes: 60);
+      expect(absenceHalfDayNotes(half, const AbsenceHalfDayThresholds(lateAfter: 30, earlyAfter: 45)), [
+        'Trễ quá 30 phút: tính vắng nửa ca',
+        'Về sớm quá 45 phút: tính vắng nửa ca',
+      ]);
+      expect(absenceHalfDayNotes(const AbsenceHalfDay(late: true, extraMinutes: 60)), ['Trễ quá ngưỡng: tính vắng nửa ca']);
+      expect(absenceHalfDayNotes(null), isEmpty);
+    });
+
+    test('đọc ngưỡng từ cấu hình chấm công', () {
+      final t = AbsenceHalfDayThresholds.fromTimeSettings({
+        'data': {
+          'lateEarly': {'allowedPerMonth': 3, 'lateAsHalfDayAfterMinutes': 30, 'earlyAsHalfDayAfterMinutes': null},
+        },
+      });
+      expect(t!.lateAfter, 30);
+      expect(t.earlyAfter, isNull);
+      expect(AbsenceHalfDayThresholds.fromTimeSettings({'lateEarly': {'lateAsHalfDayAfterMinutes': 15}})!.lateAfter, 15);
+      expect(AbsenceHalfDayThresholds.fromTimeSettings({'x': 1}), isNull);
+    });
+
+    test('nhãn ngày vắng cả ca', () => expect(absenceFullDayLabel(), 'Nghỉ không lương · không phép'));
+
+    test('blocker chốt công: lời máy chủ nguyên văn, không thêm số lần nữa', () {
+      final b = HrmMonthCloseBlocker.fromJson({
+        'code': 'ABSENT_DAYS_UNCONFIRMED',
+        'message': 'Không thể chốt công: còn 3 ngày vắng cả ca chờ xác nhận',
+        'count': 3,
+      });
+      expect(b.displayText, 'Không thể chốt công: còn 3 ngày vắng cả ca chờ xác nhận');
+      final other = HrmMonthCloseBlocker.fromJson({'code': 'X', 'message': 'Còn đơn chờ duyệt', 'count': 2});
+      expect(other.displayText, 'Còn đơn chờ duyệt (2)');
     });
   });
 }

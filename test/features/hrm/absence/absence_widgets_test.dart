@@ -316,7 +316,7 @@ void main() {
             'status': 'PRESENT',
             'lateMinutes': 10,
             'gapMinutes': 20,
-            'absence': {'workMinutes': 30, 'paidMinutes': 30, 'unpaidMinutes': 45, 'authorizedMinutes': 105},
+            'absence': {'workMinutes': 60, 'paidMinutes': 60, 'unpaidMinutes': 45, 'authorizedMinutes': 105},
             'requests': [
               {
                 'kind': 'ABSENCE',
@@ -342,7 +342,7 @@ void main() {
         ),
       );
       expect(find.text('Vắng có lương'), findsOneWidget);
-      expect(find.text('1 giờ'), findsOneWidget); // 30 + 30
+      expect(find.text('1 giờ'), findsOneWidget); // paidMinutes, không cộng thêm workMinutes
       expect(find.text('Vắng không lương'), findsOneWidget);
       expect(find.text('45 phút'), findsOneWidget);
       expect(find.text('Vắng không phép'), findsOneWidget);
@@ -351,6 +351,43 @@ void main() {
       expect(find.text('Vắng 09:00–10:00 · Việc cá nhân · chờ duyệt'), findsOneWidget);
       expect(find.textContaining('Tính công'), findsNothing);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('ngày vắng cả ca không đơn hiện "Nghỉ không lương · không phép"', (tester) async {
+      await pump(tester, AbsenceDaySection(day: day({'status': 'ABSENT', 'absentMinutes': 480, 'absentDays': 1})));
+      expect(find.text('Nghỉ không lương · không phép'), findsOneWidget);
+      expect(find.text('8 giờ'), findsOneWidget);
+    });
+
+    testWidgets('vắng nửa ca: ghi ngưỡng N phút từ cấu hình và cộng vào vắng không phép', (tester) async {
+      await pump(
+        tester,
+        AbsenceDaySection(
+          day: day({
+            'lateMinutes': 60,
+            'halfDayAbsent': {'late': true, 'early': false, 'extraMinutes': 60},
+          }),
+          thresholdLoader: () async => const AbsenceHalfDayThresholds(lateAfter: 30),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Trễ quá 30 phút: tính vắng nửa ca'), findsOneWidget);
+      expect(find.text('2 giờ'), findsOneWidget); // 60 trễ + 60 vắng nửa ca
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('vắng nửa ca: lỗi đọc cấu hình thì ghi "quá ngưỡng"', (tester) async {
+      await pump(
+        tester,
+        AbsenceDaySection(
+          day: day({
+            'halfDayAbsent': {'late': false, 'early': true, 'extraMinutes': 120},
+          }),
+          thresholdLoader: () async => throw Exception('mạng'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Về sớm quá ngưỡng: tính vắng nửa ca'), findsOneWidget);
     });
 
     testWidgets('ngày bình thường không hiện gì', (tester) async {

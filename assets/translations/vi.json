@@ -12321,5 +12321,10 @@
   "hrm_absence.month.unauthorized": "Vắng không phép",
   "hrm_absence.day.paid": "Vắng có lương",
   "hrm_absence.day.unpaid": "Vắng không lương",
-  "hrm_absence.detail.duration": "Thời lượng"
+  "hrm_absence.detail.duration": "Thời lượng",
+  "hrm_absence.half.late.n": "Trễ quá {n} phút: tính vắng nửa ca",
+  "hrm_absence.half.late.any": "Trễ quá ngưỡng: tính vắng nửa ca",
+  "hrm_absence.half.early.n": "Về sớm quá {n} phút: tính vắng nửa ca",
+  "hrm_absence.half.early.any": "Về sớm quá ngưỡng: tính vắng nửa ca",
+  "hrm_absence.day.full": "Nghỉ không lương · không phép"
 }

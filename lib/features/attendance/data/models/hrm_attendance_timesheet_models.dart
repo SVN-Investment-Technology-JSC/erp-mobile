@@ -246,6 +246,9 @@ class HrmBoardDay {
   /// Phần ngày vắng không phép cả ca (1 = cả ca, 0,5 = nửa ca).
   final double absentDays;
 
+  /// Trễ / sớm quá ngưỡng công ty đặt: tính vắng nửa ca không phép (null khi tắt hoặc chưa vượt).
+  final AbsenceHalfDay? halfDayAbsent;
+
   /// Khoảng giờ vắng chưa có đơn phủ: gợi ý nút "Tạo đơn vắng mặt".
   final List<AbsenceSuggestion> absenceSuggestions;
   final int otMinutes;
@@ -288,6 +291,7 @@ class HrmBoardDay {
     this.gapMinutes = 0,
     this.absentMinutes = 0,
     this.absentDays = 0,
+    this.halfDayAbsent,
     this.absenceSuggestions = const [],
     this.otMinutes = 0,
     this.anomalies = const [],
@@ -302,8 +306,8 @@ class HrmBoardDay {
 
   bool get isLateOrEarly => lateMinutes > 0 || earlyLeaveMinutes > 0;
 
-  /// Vắng KHÔNG phép của ngày = trễ + sớm + khoảng trống giữa ca + ca vắng không chấm công.
-  int get unauthorizedMinutes => lateMinutes + earlyLeaveMinutes + gapMinutes + absentMinutes;
+  /// Vắng KHÔNG phép của ngày = trễ + sớm + khoảng trống giữa ca + ca vắng không chấm công + phần vắng nửa ca.
+  int get unauthorizedMinutes => lateMinutes + earlyLeaveMinutes + gapMinutes + absentMinutes + (halfDayAbsent?.extraMinutes ?? 0);
   int get earlyMinutes => earlyLeaveMinutes;
   bool get isAbsent => status == 'ABSENT';
   bool get isOff => kind == 'OFF' || status == 'OFF';
@@ -352,6 +356,7 @@ class HrmBoardDay {
       gapMinutes: (json['gapMinutes'] as num?)?.toInt() ?? 0,
       absentMinutes: (json['absentMinutes'] as num?)?.toInt() ?? 0,
       absentDays: (json['absentDays'] as num?)?.toDouble() ?? 0,
+      halfDayAbsent: AbsenceHalfDay.tryParse(json['halfDayAbsent']),
       absenceSuggestions: AbsenceSuggestion.parseList(json['absenceSuggestions']),
       otMinutes: (json['otMinutes'] ?? json['ot_minutes'] as num?)?.toInt() ?? 0,
       anomalies: anomaliesList,
@@ -762,7 +767,7 @@ class MonthlyTimesheetRow {
         lateMinutes: emp.totals.lateMinutes,
         earlyDays: emp.totals.earlyLeaveDays,
         earlyMinutes: emp.totals.earlyLeaveMinutes,
-        absenceWithPayMinutes: emp.totals.absenceWorkMinutes + emp.totals.absencePaidMinutes,
+        absenceWithPayMinutes: emp.totals.absencePaidMinutes,
         absenceUnpaidMinutes: emp.totals.absenceUnpaidMinutes,
         absenceUnauthorizedMinutes: emp.totals.absenceUnauthorizedMinutes,
         leaveDays: totalLeaves,

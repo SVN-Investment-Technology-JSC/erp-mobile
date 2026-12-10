@@ -12321,5 +12321,10 @@
   "hrm_absence.month.unauthorized": "Unauthorized absence",
   "hrm_absence.day.paid": "Paid absence",
   "hrm_absence.day.unpaid": "Unpaid absence",
-  "hrm_absence.detail.duration": "Duration"
+  "hrm_absence.detail.duration": "Duration",
+  "hrm_absence.half.late.n": "Late over {n} min: counted as half-shift absence",
+  "hrm_absence.half.late.any": "Late over limit: counted as half-shift absence",
+  "hrm_absence.half.early.n": "Left early over {n} min: counted as half-shift absence",
+  "hrm_absence.half.early.any": "Left early over limit: counted as half-shift absence",
+  "hrm_absence.day.full": "Unpaid leave · unauthorized"
 }

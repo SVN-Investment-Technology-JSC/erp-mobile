@@ -275,3 +275,38 @@ String absenceEffectiveText(String? fromAt, String? toAt) {
       ? '$fromDate $from – $to'
       : '$fromDate $from – $toDate $to';
 }
+
+/// Ngưỡng "trễ / sớm quá N phút tính vắng nửa ca" của công ty (`time-settings.lateEarly`); null là tắt hoặc chưa biết.
+class AbsenceHalfDayThresholds {
+  final int? lateAfter;
+  final int? earlyAfter;
+
+  const AbsenceHalfDayThresholds({this.lateAfter, this.earlyAfter});
+
+  /// Đọc từ phản hồi `GET /time-settings` (có thể bọc trong `data`); thiếu thì null.
+  static AbsenceHalfDayThresholds? fromTimeSettings(Object? raw) {
+    var node = raw;
+    if (node is Map && node['lateEarly'] == null && node['data'] is Map) node = node['data'];
+    final lateEarly = node is Map ? node['lateEarly'] : null;
+    if (lateEarly is! Map) return null;
+    int? n(Object? v) => v is num ? v.toInt() : int.tryParse(v?.toString() ?? '');
+    return AbsenceHalfDayThresholds(
+      lateAfter: n(lateEarly['lateAsHalfDayAfterMinutes']),
+      earlyAfter: n(lateEarly['earlyAsHalfDayAfterMinutes']),
+    );
+  }
+}
+
+/// "Trễ quá 30 phút: tính vắng nửa ca" / "Về sớm quá 30 phút: tính vắng nửa ca"; chưa biết ngưỡng thì ghi "quá ngưỡng".
+List<String> absenceHalfDayNotes(AbsenceHalfDay? half, [AbsenceHalfDayThresholds? thresholds]) {
+  if (half == null) return const [];
+  String note(String key, int? n) =>
+      n == null ? 'hrm_absence.half.$key.any'.tr() : 'hrm_absence.half.$key.n'.tr(args: {'n': n});
+  return [
+    if (half.late) note('late', thresholds?.lateAfter),
+    if (half.early) note('early', thresholds?.earlyAfter),
+  ];
+}
+
+/// Nhãn ngày vắng cả ca không có đơn.
+String absenceFullDayLabel() => 'hrm_absence.day.full'.tr();
