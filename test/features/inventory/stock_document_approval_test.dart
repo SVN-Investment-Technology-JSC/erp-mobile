@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/inventory/domain/documents/stock_document_logic.dart';
+import 'package:power_quality_analysis/features/inventory/domain/documents/stock_document_models.dart';
 
 void main() {
   test('nhập mua, xuất dự án luôn phải duyệt, kể cả khi có chứng từ nguồn (như server, ISS-BE-006)', () {
@@ -13,5 +14,22 @@ void main() {
     for (final type in ['ISSUE_SALES', 'ISSUE_WARRANTY', 'RECEIPT_SALES_RETURN', 'TRANSFER']) {
       expect(requiresApproval(type), isFalse);
     }
+  });
+
+  test('đọc nhật ký xử lý phiếu kho: người lập tự duyệt được đánh dấu', () {
+    final doc = StockDoc.fromJson({
+      'id': 'd1',
+      'code': 'PN-2026-12-0001',
+      'docType': 'RECEIPT_OTHER',
+      'status': 'POSTED',
+      'lines': [],
+      'events': [
+        {'action': 'CREATED', 'actorId': 'u1', 'selfApproved': false, 'occurredAt': '2026-12-13T01:00:00Z'},
+        {'action': 'APPROVED', 'actorId': 'u1', 'selfApproved': true, 'occurredAt': '2026-12-13T01:05:00Z'},
+      ],
+    });
+    expect(doc.events.map((e) => e.action), ['CREATED', 'APPROVED']);
+    expect(doc.events.last.selfApproved, isTrue);
+    expect(StockDoc.fromJson({'id': 'd2', 'lines': []}).events, isEmpty);
   });
 }
