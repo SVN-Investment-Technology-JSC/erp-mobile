@@ -17,6 +17,7 @@ import '../widgets/voucher_detail/voucher_detail_header.dart';
 import '../widgets/voucher_detail/voucher_detail_misc_cards.dart';
 import '../widgets/voucher_detail/voucher_detail_parts.dart';
 import '../widgets/voucher_detail/voucher_detail_process_panels.dart';
+import '../widgets/voucher_detail/voucher_post_approval_dialogs.dart';
 
 const _k = 'finance.voucher_detail';
 
@@ -220,6 +221,32 @@ class _FinanceVoucherDetailScreenState extends State<FinanceVoucherDetailScreen>
     }
   }
 
+  /// Phiếu đã duyệt: liên kết/đổi dự án hạch toán (hộp thoại tự gọi API; xong thì thay phiếu đang xem).
+  Future<void> _linkProject() async {
+    final v = _voucher;
+    if (v == null) return;
+    final saved = await showLinkProjectDialog(context, v);
+    if (saved == null || !mounted) return;
+    setState(() {
+      _voucher = saved;
+      _changed = true;
+    });
+    AppToast.success(context, '$_k.post_approval.link_success'.tr());
+  }
+
+  /// Phiếu đã duyệt: người đã duyệt sửa nội dung, diễn giải.
+  Future<void> _editApproved() async {
+    final v = _voucher;
+    if (v == null) return;
+    final saved = await showEditApprovedDialog(context, v);
+    if (saved == null || !mounted) return;
+    setState(() {
+      _voucher = saved;
+      _changed = true;
+    });
+    AppToast.success(context, '$_k.post_approval.edit_success'.tr());
+  }
+
   /// Nhân bản (web `new?from=<id>`): phiếu mới điền sẵn như phiếu này nhưng là phiếu thường, không gắn hồ sơ Quy trình.
   Future<void> _duplicate() async {
     final v = _voucher;
@@ -315,6 +342,10 @@ class _FinanceVoucherDetailScreenState extends State<FinanceVoucherDetailScreen>
               icon: Icons.refresh_rounded,
               onPressed: () => _act(() => _repo.retryProcedure(v.id), '$_k.action.retry_success'),
             ),
+          FinanceVoucherAction.linkProject =>
+            VoucherDetailAction(label: t('link_project'), icon: Icons.link_rounded, onPressed: _linkProject),
+          FinanceVoucherAction.editApproved =>
+            VoucherDetailAction(label: t('edit_approved'), icon: Icons.edit_outlined, onPressed: _editApproved),
           FinanceVoucherAction.duplicate =>
             VoucherDetailAction(label: t('duplicate'), icon: Icons.content_copy_rounded, onPressed: _duplicate),
           FinanceVoucherAction.cancel => VoucherDetailAction(label: t('cancel'), icon: Icons.block_rounded, onPressed: _cancel),

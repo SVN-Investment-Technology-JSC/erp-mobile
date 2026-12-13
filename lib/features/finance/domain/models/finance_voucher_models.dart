@@ -206,6 +206,12 @@ class FinanceVoucherPermissions {
   final bool canReject;
   final bool canCancel;
   final bool canReverse;
+
+  /// Phiếu thu/chi đã duyệt: liên kết/đổi dự án hạch toán nội bộ (người có quyền Tài chính trên loại phiếu).
+  final bool canLinkProject;
+
+  /// Phiếu đã duyệt: sửa nội dung, diễn giải; chỉ người đã duyệt phiếu này.
+  final bool canEditApproved;
   final bool canDelete;
   final bool canRetryProcedure;
 
@@ -221,6 +227,8 @@ class FinanceVoucherPermissions {
     this.canReject = false,
     this.canCancel = false,
     this.canReverse = false,
+    this.canLinkProject = false,
+    this.canEditApproved = false,
     this.canDelete = false,
     this.canRetryProcedure = false,
     this.approveBlockedReason,
@@ -236,6 +244,8 @@ class FinanceVoucherPermissions {
       canReject: fBool(j['canReject']),
       canCancel: fBool(j['canCancel']),
       canReverse: fBool(j['canReverse']),
+      canLinkProject: fBool(j['canLinkProject']),
+      canEditApproved: fBool(j['canEditApproved']),
       canDelete: fBool(j['canDelete']),
       canRetryProcedure: fBool(j['canRetryProcedure']),
       approveBlockedReason: fStrOrNull(j['approveBlockedReason']),
