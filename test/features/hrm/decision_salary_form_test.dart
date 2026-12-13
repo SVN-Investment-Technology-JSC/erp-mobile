@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/features/hrm/data/models/hrm_personnel_decision_model.dart';
 import 'package:power_quality_analysis/features/hrm/decisions/presentation/widgets/dialog_parts/decision_salary_form.dart';
 
 Widget _form({bool alwaysChanged = false, double? current, required TextEditingController pct, required TextEditingController delta, required TextEditingController base}) {
@@ -33,6 +34,12 @@ void main() {
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     await AppI18n.instance.init();
+  });
+
+  test('quyết định Điều chỉnh lương hiện tên loại, không hiện mã SALARY_ADJUST', () {
+    final d = HrmPersonnelDecision.fromJson({'id': 'd-1', 'employeeId': 'e-1', 'decisionType': 'SALARY_ADJUST'});
+    expect(d.typeLabel, isNot('SALARY_ADJUST'));
+    expect(d.typeLabel, 'hrm_decisions.type_salary_adjust'.tr());
   });
 
   testWidgets('có mức hiện tại: hiện mức hiện tại và ô tăng %, tăng thêm; không còn ô ngạch bậc', (tester) async {

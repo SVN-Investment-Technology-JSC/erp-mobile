@@ -161,6 +161,8 @@ class HrmPersonnelDecision {
         return 'models.decision.removal'.tr();
       case 'CHANGE_MANAGER':
         return 'models.decision.manager_change'.tr();
+      case 'SALARY_ADJUST':
+        return 'hrm_decisions.type_salary_adjust'.tr();
       default:
         return decisionType;
     }
