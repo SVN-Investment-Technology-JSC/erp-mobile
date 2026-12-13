@@ -6198,7 +6198,7 @@
   "finance.voucher_list.scope_to_post": "Awaiting my posting",
   "finance.voucher_list.scope_awaiting_post": "Awaiting posting (all)",
   "finance.voucher_list.scope_procedure": "From procedure",
-  "finance.voucher_list.search_hint": "Search code, content, creator",
+  "finance.voucher_list.search_hint": "Search code, content, creator, amount",
   "finance.voucher_list.any_account": "All accounts",
   "finance.voucher_list.any_project": "All projects",
   "finance.voucher_list.any_reason": "All {reason}",

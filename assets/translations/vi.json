@@ -6198,7 +6198,7 @@
   "finance.voucher_list.scope_to_post": "Chờ tôi ghi sổ",
   "finance.voucher_list.scope_awaiting_post": "Chờ ghi sổ (tất cả)",
   "finance.voucher_list.scope_procedure": "Từ quy trình",
-  "finance.voucher_list.search_hint": "Tìm mã phiếu, nội dung, người tạo",
+  "finance.voucher_list.search_hint": "Tìm mã phiếu, nội dung, người tạo, số tiền",
   "finance.voucher_list.any_account": "Mọi tài khoản",
   "finance.voucher_list.any_project": "Mọi dự án",
   "finance.voucher_list.any_reason": "Mọi {reason}",
