@@ -42,6 +42,7 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
     'CONCURRENT': 'hrm_decisions.type_concurrent'.tr(),
     'DISMISS': 'hrm_decisions.type_dismiss'.tr(),
     'REVOKE': 'hrm_decisions.type_revoke'.tr(),
+    'SALARY_ADJUST': 'hrm_decisions.type_salary_adjust'.tr(),
   };
 
   Map<String, String> get _statusFilterLabels => {
