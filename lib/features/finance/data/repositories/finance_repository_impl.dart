@@ -158,6 +158,20 @@ class FinanceRepositoryImpl implements IFinanceRepository {
       _voucher(_ds.post('/vouchers/$id/reverse', _note(note)));
 
   @override
+  Future<FinanceVoucher> linkProject(String id, {required String projectId, String? note, required int revision}) =>
+      _voucher(_ds.post('/vouchers/$id/link-project', {'projectId': projectId, ..._note(note), 'revision': revision}));
+
+  @override
+  Future<FinanceVoucher> editApproved(String id,
+          {required String content, required List<({String id, String description})> lines, String? note, required int revision}) =>
+      _voucher(_ds.post('/vouchers/$id/edit-approved', {
+        'content': content,
+        'lines': [for (final l in lines) {'id': l.id, 'description': l.description}],
+        ..._note(note),
+        'revision': revision,
+      }));
+
+  @override
   Future<FinanceBulkApproveResult> bulkApprove(List<String> ids, {String? note}) async =>
       FinanceBulkApproveResult.fromJson(_map(await _ds.post('/vouchers/bulk-approve', {'ids': ids, ..._note(note)})));
 
