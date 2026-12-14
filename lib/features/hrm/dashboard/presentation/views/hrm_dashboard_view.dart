@@ -112,7 +112,8 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
 
   bool get _canPersonal => HrmCapabilities.instance.can('hrm.self.read');
   bool get _canSeePayslip => HrmCapabilities.instance.can('hrm.self.payslip');
-  bool get _canSeeApprovals => HrmCapabilities.instance.canAny(const [
+  /// Thẻ đơn từ là phần XEM: tính cả phạm vi xem theo nhánh (`hrm.request` ⇒ như `hrm.request.read`).
+  bool get _canSeeApprovals => HrmCapabilities.instance.anyView(const [
         'hrm.request.approve',
         'hrm.request.approve.all',
         'hrm.request.read',

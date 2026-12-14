@@ -23,6 +23,8 @@ import '../../../../user_management/presentation/screens/user_management_screen.
 import '../../../../assistant/presentation/screens/assistant_chat_screen.dart';
 import '../../screens/enterprise_applications_screen.dart';
 import '../../../../calendar/presentation/screens/calendar_screen.dart';
+import '../../../../report/presentation/report_scope.dart';
+import '../../../../report/presentation/screens/report_list_screen.dart';
 import '../../../../hrm/my_leave/presentation/screens/my_leave_screen.dart';
 import '../../../../correspondence/presentation/screens/correspondence_overview_screen.dart';
 import '../../../../correspondence/presentation/screens/correspondence_mine_screen.dart';
@@ -78,7 +80,14 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     // Ô CRM hiện theo quyền `GET /api/crm/v1/status` (web: menu chỉ hiện khi đã biết quyền).
     CrmScope.instance.status.addListener(_onCrmStatusChanged);
     if (_modCrm) CrmScope.instance.ensureStatus();
+    // Ô Báo cáo (ứng dụng lõi như Lịch biểu) chỉ hiện khi `/reports/capabilities` trả 200 (có quyền `report.access`).
+    ReportScope.instance.capabilities.addListener(_onReportCapsChanged);
+    ReportScope.instance.ensureCapabilities();
     _loadNasEnabled();
+  }
+
+  void _onReportCapsChanged() {
+    if (mounted) setState(() {});
   }
 
   /// Kho NAS bật cho công ty (web: `status.nasEnabled`). Chỉ hỏi khi người dùng có phân hệ Hồ sơ & Tài liệu.
@@ -117,6 +126,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
   void dispose() {
     FinanceScope.instance.capabilities.removeListener(_onFinanceCapsChanged);
     CrmScope.instance.status.removeListener(_onCrmStatusChanged);
+    ReportScope.instance.capabilities.removeListener(_onReportCapsChanged);
     _moduleSearchController.dispose();
     super.dispose();
   }
@@ -852,6 +862,15 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'bg': const Color(0xFFEFF6FF), // Blue 50
                   'iconColor': const Color(0xFF0284C7),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarScreen())),
+                },
+                {
+                  // Ứng dụng lõi Báo cáo tuỳ biến (web `/reports`): chỉ xem trên mobile.
+                  'title': 'Báo cáo',
+                  'visible': ReportScope.instance.capabilities.value != null,
+                  'icon': Icons.insert_chart_outlined_rounded,
+                  'bg': const Color(0xFFF5F3FF), // Violet 50
+                  'iconColor': const Color(0xFF7C3AED),
+                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportListScreen())),
                 },
                 {
                   'title': 'Lịch & Thông báo',
