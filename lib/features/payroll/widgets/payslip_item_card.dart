@@ -8,6 +8,7 @@ import '../../../core/services/pdf_export_service.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_status_badge.dart';
 import '../../hrm/presentation/widgets/dialogs/hrm_payslip_modals.dart';
+import '../../hrm/presentation/widgets/dialogs/payslip_feedback_sheet.dart';
 
 /// Card item displaying individual monthly payslip
 class PayslipItemCard extends StatelessWidget {
@@ -45,6 +46,8 @@ class PayslipItemCard extends StatelessWidget {
     // Phiếu điều chỉnh: tổng là số chênh lệch so với phiếu trước (có dấu).
     final isAdjustment = isAdjustmentPayslip(item);
     final totals = PayslipTotals.of(item);
+    // Trao đổi với nhân sự trên phiếu: "Chờ nhân sự trả lời" / "Nhân sự đã trả lời".
+    final feedbackStatus = payslipFeedbackStatusText(item);
     String money(dynamic value, num? signed) => isAdjustment
         ? '${signedMoney(signed ?? 0, (v) => Formatters.formatCurrency(v, showSymbol: false))} đ'
         : Formatters.formatCurrency(value);
@@ -89,6 +92,19 @@ class PayslipItemCard extends StatelessWidget {
                         'payroll_widgets.payslip.period'.tr(args: {'code': periodCode, 'from': Formatters.formatDate(fromDate), 'to': Formatters.formatDate(toDate)}),
                         style: AppTextStyles.caption.copyWith(color: AppColors.slate500),
                       ),
+                      if (feedbackStatus.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          feedbackStatus,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: item['feedback'] is Map && (item['feedback'] as Map)['status'] == 'OPEN'
+                                ? const Color(0xFFB45309)
+                                : const Color(0xFF047857),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ],
