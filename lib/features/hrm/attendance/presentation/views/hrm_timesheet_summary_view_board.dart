@@ -239,6 +239,27 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                 ),
               ],
             ),
+            // Ô lọc "Đơn vị" (người xem rộng hoặc có phạm vi xem theo nhánh): lọc phía máy theo phòng ban trong bảng công.
+            Builder(
+              builder: (_) {
+                final units = _timesheetUnitOptions;
+                if (!hrmShowsUnitFilter(units, _HrmTimesheetSummaryViewState._timesheetWideViewActions)) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: HrmUnitFilterButton(
+                      units: units,
+                      selected: _timesheetUnitFilter,
+                      onChanged: (v) => _rebuild(() {
+                        _timesheetUnitFilter = v;
+                        _timesheetCurrentPage = 1;
+                      }),
+                    ),
+                  ),
+                );
+              },
+            ),
             const SizedBox(height: 10),
 
             // 4. Action Buttons (phân quyền & trạng thái kỳ công 1:1 với Web)
