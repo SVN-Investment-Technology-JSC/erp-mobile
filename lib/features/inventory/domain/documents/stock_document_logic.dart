@@ -108,13 +108,13 @@ String qualityStatusLabel(String status) {
 // ---------------------------------------------------------------- Quy tắc theo loại
 
 const Set<String> _approvalRequired = {'RECEIPT_OTHER', 'ISSUE_OTHER', 'ADJUSTMENT'};
-const Set<String> _approvalWithoutSource = {'RECEIPT_PURCHASE', 'ISSUE_PROJECT'};
+/// Nhập mua, xuất dự án cũng phải duyệt kể cả khi có chứng từ nguồn (như server, ISS-BE-006): nguồn chỉ để tham chiếu.
+const Set<String> _approvalWithSource = {'RECEIPT_PURCHASE', 'ISSUE_PROJECT'};
 const Set<String> _serialsRequired = {'ISSUE_SALES', 'ISSUE_WARRANTY', 'RECEIPT_SALES_RETURN'};
 
-bool requiresApproval(String docType, [String? sourceId]) {
-  if (_approvalRequired.contains(docType)) return true;
-  return _approvalWithoutSource.contains(docType) && (sourceId?.trim() ?? '').isEmpty;
-}
+/// [sourceId] giữ cho chỗ gọi cũ; không còn ảnh hưởng tới kết quả.
+bool requiresApproval(String docType, [String? sourceId]) =>
+    _approvalRequired.contains(docType) || _approvalWithSource.contains(docType);
 
 bool requiresSerials(String docType) => _serialsRequired.contains(docType);
 

@@ -203,6 +203,21 @@ class InventoryDocumentDetailSheet extends StatefulWidget {
 
 class _InventoryDocumentDetailSheetState extends State<InventoryDocumentDetailSheet> {
   late StockDoc _doc = widget.document;
+  late List<StockDocEvent> _events = widget.document.events;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadEvents();
+  }
+
+  /// Danh sách không kèm nhật ký: tải chứng từ đầy đủ để có nhật ký; lỗi thì dùng các mốc lần gần nhất.
+  Future<void> _loadEvents() async {
+    try {
+      final full = await StockDocumentApi.instance.load(_doc.id);
+      if (mounted) setState(() => _events = full.events);
+    } catch (_) {}
+  }
 
   void _changed(StockDoc doc, String message) {
     showDocSnack(context, message);
@@ -211,8 +226,36 @@ class _InventoryDocumentDetailSheetState extends State<InventoryDocumentDetailSh
       Navigator.of(context).pop();
     } else {
       setState(() => _doc = doc);
+      _loadEvents();
     }
   }
+
+  Widget _eventRow(StockDocEvent e) => Container(
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(border: Border.all(color: kDocBorder), borderRadius: BorderRadius.circular(8)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text('inventory.documents.event.${e.action.toLowerCase()}'.tr(),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppColors.slate900)),
+            Text(formatDateTimeText(e.occurredAt), style: const TextStyle(fontSize: 11.5, color: AppColors.slate500)),
+            if (e.selfApproved)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(999)),
+                child: Text(
+                    (e.action == 'REVERSED' ? 'inventory.documents.event.self_reversed' : 'inventory.documents.event.self_approved').tr(),
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF92400E))),
+              ),
+          ]),
+          if ((e.actorId ?? '').isNotEmpty)
+            UserNameText(e.actorId,
+                prefix: 'inventory.documents.history.actor'.tr(),
+                style: const TextStyle(fontSize: 11, color: AppColors.slate500)),
+          if ((e.note ?? '').isNotEmpty)
+            Text(e.note!, style: const TextStyle(fontSize: 11.5, color: AppColors.slate700)),
+        ]),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -263,6 +306,9 @@ class _InventoryDocumentDetailSheetState extends State<InventoryDocumentDetailSh
           Text('inventory.documents.detail.history'.tr(),
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.slate900)),
           const SizedBox(height: 8),
+          if (_events.isNotEmpty)
+            ..._events.map(_eventRow)
+          else
           DocInfoGrid([
             ...[
               _audit('inventory.documents.history.created'.tr(), doc.createdBy, doc.createdAt),

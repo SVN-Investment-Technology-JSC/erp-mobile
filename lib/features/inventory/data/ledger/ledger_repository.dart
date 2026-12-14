@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/network/api_client_helper.dart';
 import '../../domain/ledger/ledger_models.dart';
+import '../../domain/ledger/purchase_receipt_models.dart';
 import '../../domain/ledger/movement_models.dart';
 import '../inventory_api_client.dart';
 
@@ -76,6 +77,19 @@ class LedgerRepository {
   Future<List<ProcedureRequisition>> loadRequisitions() async {
     final res = await _api.get('/requisitions');
     return asMapList(res, 'items').map(ProcedureRequisition.fromListItem).toList();
+  }
+
+  /// Web `loadPurchaseReceipts`: `GET /purchase-receipts` (hồ sơ mua của Quy trình còn phải nhập); lỗi ném ra để màn báo.
+  Future<List<PurchaseReceiptOrder>> loadPurchaseReceipts() async {
+    final res = await _api.get('/purchase-receipts');
+    return asMapList(res, 'items').map(PurchaseReceiptOrder.fromJson).toList();
+  }
+
+  /// Web `receivePurchase`: một phiếu nhập mua ghi sổ ngay; trả mã phiếu và cờ gọi lại (đã nhập trước đó).
+  Future<({String documentCode, bool replayed})> receivePurchase(String orderCode, Map<String, dynamic> body) async {
+    final res = await _api.post('/purchase-receipts/${Uri.encodeComponent(orderCode)}/receive', body);
+    final document = res is Map ? res['document'] : null;
+    return (documentCode: document is Map ? (document['code']?.toString() ?? '') : '', replayed: res is Map && res['replayed'] == true);
   }
 
   /// Web `fulfilRequisition`.
