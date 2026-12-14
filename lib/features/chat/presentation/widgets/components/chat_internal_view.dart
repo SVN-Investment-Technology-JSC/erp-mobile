@@ -14,6 +14,7 @@ import '../../../../../core/utils/user_resolver.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../assistant/presentation/screens/assistant_chat_screen.dart';
 import '../../thread/chat_names.dart';
+import '../../thread/chat_conversation_order.dart';
 import '../../thread/chat_search_rank.dart';
 import '../sheets/chat_add_to_group_sheet.dart';
 import 'chat_search_clear_button.dart';
@@ -152,25 +153,21 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       (c) => c.kind == 'company',
       orElse: () => ChatConversation(id: 'company', kind: 'company', title: 'Tất cả nội bộ', createdAt: ''),
     );
-    final recentConversations = filteredConversations
-        .where(
-          (c) =>
-              c.kind != 'company' &&
-              (c.kind == 'group' ||
-                  c.isPinned ||
-                  c.markedUnread ||
-                  _draftOf(c) != null ||
-                  c.lastMessage != null ||
-                  (c.lastMessageAt != null && c.lastMessageAt!.isNotEmpty) ||
-                  c.unreadCount > 0),
-        )
-        .toList();
-    // Server đã sắp xếp cuộc ghim lên đầu, giữ ổn định thứ tự ghim theo `pinnedAt`.
-    recentConversations.sort((a, b) {
-      if (a.isPinned && !b.isPinned) return -1;
-      if (!a.isPinned && b.isPinned) return 1;
-      return 0;
-    });
+    final recentConversations = sortConversationsByLatest(
+      filteredConversations.where(
+        (c) =>
+            c.kind != 'company' &&
+            (c.kind == 'group' ||
+                c.isPinned ||
+                c.markedUnread ||
+                _draftOf(c) != null ||
+                c.lastMessage != null ||
+                (c.lastMessageAt != null && c.lastMessageAt!.isNotEmpty) ||
+                c.unreadCount > 0),
+      ),
+      // Đang tìm: giữ thứ tự xếp hạng khớp tên; không tìm: cuộc có tin mới nhất lên trước.
+      byTime: q.isEmpty,
+    );
 
     // Thanh tìm kiếm (và nút tạo nhóm) GHIM ở trên: lướt danh sách xuống vẫn tìm được ngay, như tab Nội bộ / Công việc phía trên.
     final searchBar = Padding(

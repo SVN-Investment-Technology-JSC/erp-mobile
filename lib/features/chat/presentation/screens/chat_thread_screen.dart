@@ -1769,6 +1769,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                   msg: msg,
                   isMe: isMe,
                   myUserId: myUserId,
+                  people: people,
                   onToggle: (r) => _toggleReaction(msg, r, myUserId),
                 ),
 

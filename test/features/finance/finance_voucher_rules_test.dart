@@ -13,6 +13,7 @@ import 'package:power_quality_analysis/features/finance/presentation/widgets/acc
 import 'package:power_quality_analysis/features/finance/presentation/widgets/common/finance_page_guard.dart';
 import 'package:power_quality_analysis/features/finance/presentation/widgets/settings/finance_settings_panels.dart';
 import 'package:power_quality_analysis/features/finance/presentation/widgets/voucher_detail/voucher_detail_parts.dart';
+import 'package:power_quality_analysis/features/finance/presentation/widgets/voucher_detail/voucher_post_approval_dialogs.dart';
 import 'package:power_quality_analysis/features/finance/presentation/widgets/voucher_list/voucher_list_filters.dart';
 
 Map<String, dynamic> voucherJson({
@@ -152,6 +153,19 @@ void main() {
       ]);
     });
 
+    test('phiếu đã duyệt: Liên kết dự án, Chỉnh sửa đứng trước Nhân bản/Huỷ như web', () {
+      final v = voucher(status: 'APPROVED', permissions: {'canLinkProject': true, 'canEditApproved': true, 'canCancel': true});
+      expect(financeVoucherActions(v, canDuplicate: true), [
+        FinanceVoucherAction.linkProject,
+        FinanceVoucherAction.editApproved,
+        FinanceVoucherAction.duplicate,
+        FinanceVoucherAction.cancel,
+      ]);
+      final onlyLink = voucher(status: 'APPROVED', permissions: {'canLinkProject': true});
+      expect(financeVoucherActions(onlyLink, canDuplicate: false), [FinanceVoucherAction.linkProject]);
+      expect(financeVoucherActions(voucher(status: 'APPROVED'), canDuplicate: false), isEmpty);
+    });
+
     test('không được lập loại phiếu thì không có Nhân bản', () {
       final v = voucher(permissions: {'canApprove': true, 'canReject': true});
       expect(financeVoucherActions(v, canDuplicate: false), [FinanceVoucherAction.approve, FinanceVoucherAction.reject]);
@@ -270,6 +284,14 @@ void main() {
         'finance.voucher_detail.action.cancel_reversed',
         'finance.voucher_detail.action.cancel_message',
         'finance.voucher_detail.action.duplicate',
+        'finance.voucher_detail.action.link_project',
+        'finance.voucher_detail.action.edit_approved',
+        for (final n in [
+          'link_title', 'link_current', 'link_none', 'link_project', 'link_choose', 'link_search', 'link_empty',
+          'link_load_error', 'note', 'link_ok', 'link_success', 'edit_title', 'edit_hint', 'edit_content',
+          'edit_line', 'edit_note', 'edit_save', 'edit_success',
+        ])
+          'finance.voucher_detail.post_approval.$n',
         'finance.voucher_detail.missing_title',
         'finance.voucher_detail.missing_fill',
         'finance.voucher_detail.approve_blocked',
@@ -370,6 +392,58 @@ void main() {
             requireAllocation: false),
         {'allowSelfApproval': true, 'requireAllocation': false},
       );
+    });
+  });
+
+  group('Phiếu đã duyệt: liên kết dự án, chỉnh sửa', () {
+    test('đọc cờ canLinkProject, canEditApproved; thiếu thì false', () {
+      final v = voucher(status: 'APPROVED', permissions: {'canLinkProject': true, 'canEditApproved': true});
+      expect(v.permissions.canLinkProject, isTrue);
+      expect(v.permissions.canEditApproved, isTrue);
+      final old = voucher(status: 'APPROVED');
+      expect(old.permissions.canLinkProject, isFalse);
+      expect(old.permissions.canEditApproved, isFalse);
+    });
+
+    test('dự án chọn được: bỏ dự án hiện tại và dự án đã huỷ, sắp mã theo số tự nhiên', () {
+      const projects = [
+        FinanceWorkspaceProject(id: 'a', code: 'DA10', name: 'Mười', status: 'active'),
+        FinanceWorkspaceProject(id: 'b', code: 'DA2', name: 'Hai', status: 'planning'),
+        FinanceWorkspaceProject(id: 'c', code: 'DA3', name: 'Ba', status: 'cancelled'),
+        FinanceWorkspaceProject(id: 'd', code: 'DA1', name: 'Một (hiện tại)', status: 'active'),
+      ];
+      expect(financeLinkableProjects(projects, 'd').map((p) => p.id), ['b', 'a']);
+    });
+
+    test('chỉ cho Lưu khi nội dung hoặc một dòng diễn giải thật sự đổi', () {
+      final v = FinanceVoucher.fromJson({
+        ...voucherJson(status: 'APPROVED'),
+        'lines': [
+          {'id': 'l-1', 'description': 'Dòng 1', 'quantity': 1, 'unitAmount': 1500000, 'total': 1500000},
+        ],
+      });
+      expect(financeApprovedEditChanged(v, 'Chi tạm ứng', {'l-1': 'Dòng 1'}), isFalse);
+      expect(financeApprovedEditChanged(v, '  Chi tạm ứng  ', {'l-1': ' Dòng 1 '}), isFalse);
+      expect(financeApprovedEditChanged(v, 'Chi tạm ứng đợt 2', {'l-1': 'Dòng 1'}), isTrue);
+      expect(financeApprovedEditChanged(v, 'Chi tạm ứng', {'l-1': 'Dòng 1 sửa'}), isTrue);
+    });
+
+    test('repository gọi đúng đường dẫn và gửi revision', () async {
+      final ds = _FakeDataSource(voucherJson(status: 'APPROVED'));
+      final repo = FinanceRepositoryImpl(remoteDataSource: ds);
+      await repo.linkProject('v-1', projectId: 'p-1', note: '  đổi dự án ', revision: 4);
+      expect(ds.calls.last.$2, '/vouchers/v-1/link-project');
+      expect(ds.calls.last.$3, {'projectId': 'p-1', 'note': 'đổi dự án', 'revision': 4});
+      await repo.editApproved('v-1',
+          content: 'Nội dung mới', lines: [(id: 'l-1', description: 'Diễn giải mới')], revision: 5);
+      expect(ds.calls.last.$2, '/vouchers/v-1/edit-approved');
+      expect(ds.calls.last.$3, {
+        'content': 'Nội dung mới',
+        'lines': [
+          {'id': 'l-1', 'description': 'Diễn giải mới'},
+        ],
+        'revision': 5,
+      });
     });
   });
 
