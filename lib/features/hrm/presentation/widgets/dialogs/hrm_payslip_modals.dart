@@ -5,6 +5,7 @@ import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../../../core/services/pdf_export_service.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/payslip_view.dart';
+import 'payslip_feedback_sheet.dart';
 
 /// Reusable Modals for Payslip Breakdown and Employee Profile Corrections
 class HrmPayslipModals {
@@ -248,38 +249,63 @@ class HrmPayslipModals {
                 color: Colors.white,
                 border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
               ),
-              child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        PdfExportService.exportPayslipPdf(
-                          payslip: item,
-                          employeeName: profile?['fullName']?.toString() ?? '—',
-                          employeeCode: profile?['code']?.toString() ?? '—',
-                          department: profile?['department']?.toString() ?? '—',
-                          position: profile?['position']?.toString() ?? '—',
-                        );
-                      },
-                      icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
-                      label: Text('hrm_modals.payslip.in_xuat_pdf_phieu_luong'.tr()),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0F172A),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  // Trao đổi với nhân sự ngay trên phiếu (còn hạn gửi hoặc đã có trao đổi).
+                  if (payslipFeedbackAvailable(item)) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => showPayslipFeedbackSheet(ctx, item),
+                        icon: const Icon(Icons.chat_bubble_outline, size: 16, color: Color(0xFF2563EB)),
+                        label: Text(
+                          ['payslip_feedback.button'.tr(), payslipFeedbackStatusText(item)].where((t) => t.isNotEmpty).join(' · '),
+                          style: const TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.bold),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          side: const BorderSide(color: Color(0xFFBFDBFE)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  OutlinedButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                    child: Text('common.close'.tr(), style: TextStyle(color: Color(0xFF334155), fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                  ],
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            PdfExportService.exportPayslipPdf(
+                              payslip: item,
+                              employeeName: profile?['fullName']?.toString() ?? '—',
+                              employeeCode: profile?['code']?.toString() ?? '—',
+                              department: profile?['department']?.toString() ?? '—',
+                              position: profile?['position']?.toString() ?? '—',
+                            );
+                          },
+                          icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
+                          label: Text('hrm_modals.payslip.in_xuat_pdf_phieu_luong'.tr()),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0F172A),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      OutlinedButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        child: Text('common.close'.tr(), style: TextStyle(color: Color(0xFF334155), fontWeight: FontWeight.bold)),
+                      ),
+                    ],
                   ),
                 ],
               ),
