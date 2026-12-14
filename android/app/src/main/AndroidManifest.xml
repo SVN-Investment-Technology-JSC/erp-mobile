@@ -2,6 +2,8 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- Permissions required for network API calls and GPS/Wi-Fi attendance -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Lưu ảnh chat vào thư viện (gal): Android 9 trở xuống mới cần quyền ghi; từ Android 10 lưu qua MediaStore không cần quyền. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
