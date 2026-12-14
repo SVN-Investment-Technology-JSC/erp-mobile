@@ -12326,5 +12326,12 @@
   "hrm_absence.half.late.any": "Late over limit: counted as half-shift absence",
   "hrm_absence.half.early.n": "Left early over {n} min: counted as half-shift absence",
   "hrm_absence.half.early.any": "Left early over limit: counted as half-shift absence",
-  "hrm_absence.day.full": "Unpaid leave · unauthorized"
+  "hrm_absence.day.full": "Unpaid leave · unauthorized",
+  "app_update.downloaded": "New version downloaded — Restart to update",
+  "app_update.restart": "Restart",
+  "app_update.ios_title": "Update available ({version})",
+  "app_update.ios_body": "A new version of the app is available on the App Store.",
+  "app_update.whats_new": "What's new",
+  "app_update.update": "Update",
+  "app_update.later": "Later"
 }

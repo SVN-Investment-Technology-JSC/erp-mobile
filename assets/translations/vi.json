@@ -12326,5 +12326,12 @@
   "hrm_absence.half.late.any": "Trễ quá ngưỡng: tính vắng nửa ca",
   "hrm_absence.half.early.n": "Về sớm quá {n} phút: tính vắng nửa ca",
   "hrm_absence.half.early.any": "Về sớm quá ngưỡng: tính vắng nửa ca",
-  "hrm_absence.day.full": "Nghỉ không lương · không phép"
+  "hrm_absence.day.full": "Nghỉ không lương · không phép",
+  "app_update.downloaded": "Đã tải bản mới — Khởi động lại để cập nhật",
+  "app_update.restart": "Khởi động lại",
+  "app_update.ios_title": "Có bản cập nhật mới ({version})",
+  "app_update.ios_body": "Phiên bản mới của ứng dụng đã có trên App Store.",
+  "app_update.whats_new": "Có gì mới",
+  "app_update.update": "Cập nhật",
+  "app_update.later": "Để sau"
 }
