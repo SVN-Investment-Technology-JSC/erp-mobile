@@ -1,4 +1,9 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:gal/gal.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../data/models/chat_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
@@ -90,6 +95,84 @@ Future<void> downloadAndShareChatAttachment(
     fileName: attachment.fileName,
     url: url,
   );
+}
+
+/// Tên tệp ảnh có đuôi ảnh hợp lệ (Android 10+ đòi đuôi ảnh đã biết khi lưu vào thư viện); thiếu đuôi thì thêm theo tên gốc hoặc `.jpg`.
+String chatImageSaveName(String fileName) {
+  final clean = fileName.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
+  final base = clean.isEmpty ? 'anh_${DateTime.now().millisecondsSinceEpoch}' : clean;
+  return RegExp(r'\.(jpe?g|png|gif|webp|heic|heif|bmp)$', caseSensitive: false).hasMatch(base) ? base : '$base.jpg';
+}
+
+/// Lý do (tiếng Việt) khi lưu ảnh vào thư viện thất bại.
+String chatImageSaveError(GalException error) {
+  switch (error.type) {
+    case GalExceptionType.permissionDenied:
+      return 'Chưa có quyền lưu ảnh. Hãy cấp quyền Ảnh cho ứng dụng trong Cài đặt của điện thoại.';
+    case GalExceptionType.notEnoughSpace:
+      return 'Điện thoại không đủ dung lượng để lưu ảnh.';
+    case GalExceptionType.notSupportedFormat:
+      return 'Định dạng ảnh này điện thoại không lưu được. Dùng Chia sẻ để lưu bằng ứng dụng khác.';
+    default:
+      return 'Không lưu được ảnh vào thư viện.';
+  }
+}
+
+/// Lưu ảnh đính kèm THẲNG vào thư viện ảnh của điện thoại (album "SVN ERP"), không qua bảng chia sẻ. Trả `true` khi đã lưu.
+Future<bool> saveChatImageToGallery(
+  BuildContext context,
+  ChatAttachment attachment, {
+  String? prefetchedUrl,
+  ChatAttachmentUrlLoader? urlLoader,
+  ChatAttachmentUrlLoader? downloadUrlLoader,
+  Future<void> Function(String path, {String? album})? putImage,
+  Future<Uint8List?> Function(String url)? fetchBytes,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  void say(String text, {bool error = false}) => messenger.showSnackBar(
+    SnackBar(content: Text(text), behavior: SnackBarBehavior.floating, backgroundColor: error ? const Color(0xFFB91C1C) : null),
+  );
+  try {
+    final url = downloadUrlLoader != null
+        ? await downloadUrlLoader(attachment)
+        : (urlLoader != null)
+        ? ((prefetchedUrl != null && prefetchedUrl.isNotEmpty) ? prefetchedUrl : await urlLoader(attachment))
+        : await _defaultDownloadAttachmentUrl(attachment);
+    if (url == null || url.isEmpty) {
+      say('Không lấy được đường dẫn ảnh', error: true);
+      return false;
+    }
+    final bytes = await (fetchBytes ?? InAppFileViewerScreen.fetchFileBytes)(url);
+    if (bytes == null || bytes.isEmpty) {
+      say('Không tải được ảnh', error: true);
+      return false;
+    }
+    Directory dir;
+    try {
+      dir = await getTemporaryDirectory();
+    } catch (_) {
+      dir = Directory.systemTemp;
+    }
+    final file = File('${dir.path}/${chatImageSaveName(attachment.fileName)}');
+    await file.writeAsBytes(bytes, flush: true);
+    try {
+      await (putImage ?? Gal.putImage)(file.path, album: 'SVN ERP');
+    } finally {
+      try {
+        await file.delete();
+      } catch (_) {}
+    }
+    say('Đã lưu ảnh vào thư viện');
+    return true;
+  } on GalException catch (error) {
+    debugPrint('[chat] lưu ảnh vào thư viện lỗi: ${error.type}');
+    say(chatImageSaveError(error), error: true);
+    return false;
+  } catch (error) {
+    debugPrint('[chat] lưu ảnh vào thư viện lỗi: $error');
+    say('Không lưu được ảnh vào thư viện', error: true);
+    return false;
+  }
 }
 
 /// Biểu tượng theo loại tệp (video, âm thanh, PDF, bảng tính, văn bản, tệp nén...).
@@ -425,11 +508,27 @@ class _ChatImageGalleryScreenState extends State<_ChatImageGalleryScreen> {
     }
   }
 
-  Future<void> _downloadCurrentImage() async {
+  /// Nút Chia sẻ: tải ảnh rồi mở bảng chia sẻ của điện thoại.
+  Future<void> _shareCurrentImage() async {
     if (_downloading) return;
     final att = widget.attachments[_currentIndex];
     setState(() => _downloading = true);
     await downloadAndShareChatAttachment(
+      context,
+      att,
+      prefetchedUrl: _urls[att.id],
+      urlLoader: widget.urlLoader,
+      downloadUrlLoader: widget.downloadUrlLoader,
+    );
+    if (mounted) setState(() => _downloading = false);
+  }
+
+  /// Nút Tải xuống (mũi tên xuống ở góc trên và ở thanh dưới): lưu ảnh thẳng vào thư viện ảnh của điện thoại.
+  Future<void> _saveCurrentImage() async {
+    if (_downloading) return;
+    final att = widget.attachments[_currentIndex];
+    setState(() => _downloading = true);
+    await saveChatImageToGallery(
       context,
       att,
       prefetchedUrl: _urls[att.id],
@@ -471,8 +570,9 @@ class _ChatImageGalleryScreenState extends State<_ChatImageGalleryScreen> {
               label: const Text('Đặt ảnh nhóm', style: TextStyle(fontSize: 12.5)),
             ),
           IconButton(
+            key: const Key('galleryDownloadTop'),
             tooltip: 'Tải ảnh xuống điện thoại',
-            onPressed: _downloading ? null : _downloadCurrentImage,
+            onPressed: _downloading ? null : _saveCurrentImage,
             icon: _downloading
                 ? const SizedBox(
                     width: 18,
@@ -513,10 +613,16 @@ class _ChatImageGalleryScreenState extends State<_ChatImageGalleryScreen> {
                   },
                 ),
               _GalleryAction(
+                key: const Key('galleryDownload'),
+                icon: Icons.download_rounded,
+                label: 'Tải xuống',
+                onTap: _downloading ? null : _saveCurrentImage,
+              ),
+              _GalleryAction(
                 key: const Key('galleryShare'),
                 icon: Icons.ios_share_rounded,
                 label: 'Chia sẻ',
-                onTap: _downloading ? null : _downloadCurrentImage,
+                onTap: _downloading ? null : _shareCurrentImage,
               ),
             ],
           ),
