@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:url_launcher/url_launcher.dart';
 import '../../../call/domain/meeting_logic.dart';
 import '../../../call/presentation/call_service.dart';
@@ -311,12 +312,16 @@ class ChatReactionsDisplay extends StatelessWidget {
     required this.isMe,
     required this.myUserId,
     required this.onToggle,
+    this.people = const [],
   });
 
   final ChatMessage msg;
   final bool isMe;
   final String myUserId;
   final void Function(String reaction) onToggle;
+
+  /// Danh bạ để đổi mã người dùng thành tên khi nhấn giữ một cảm xúc (thiếu thì tra `UserResolver`).
+  final List<ChatPerson> people;
 
   @override
   Widget build(BuildContext context) {
@@ -334,6 +339,12 @@ class ChatReactionsDisplay extends StatelessWidget {
           final hasMyReaction = r.userIds.contains(myUserId);
           return GestureDetector(
             onTap: () => onToggle(r.reaction),
+            // Nhấn giữ: xem ai đã thả cảm xúc này (và các cảm xúc khác của tin).
+            onLongPress: () {
+              HapticFeedback.selectionClick();
+              showChatReactorsSheet(context, msg: msg, people: people, myUserId: myUserId, initial: r.reaction);
+            },
+            behavior: HitTestBehavior.opaque,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
@@ -370,6 +381,87 @@ class ChatReactionsDisplay extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Thứ tự các nhóm cảm xúc trong bảng "ai đã thả": nhóm `initial` (cảm xúc vừa nhấn giữ) lên đầu, còn lại giữ thứ tự của tin.
+List<ChatReactionSummary> chatReactorGroups(ChatMessage msg, String initial) {
+  final active = msg.reactions.where((r) => r.userIds.isNotEmpty).toList();
+  final first = active.where((r) => r.reaction == initial).toList();
+  return [...first, ...active.where((r) => r.reaction != initial)];
+}
+
+/// Tên hiển thị của người thả: "Bạn" cho chính mình, còn lại theo danh bạ / `UserResolver`.
+String chatReactorName(String userId, String myUserId, List<ChatPerson> people) {
+  if (userId.toLowerCase() == myUserId.toLowerCase()) return 'Bạn';
+  return chatSenderName(userId, people);
+}
+
+/// Bảng hiện ai đã thả cảm xúc nào cho tin nhắn (nhấn giữ vào biểu tượng cảm xúc dưới tin).
+Future<void> showChatReactorsSheet(
+  BuildContext context, {
+  required ChatMessage msg,
+  required List<ChatPerson> people,
+  required String myUserId,
+  required String initial,
+}) {
+  final groups = chatReactorGroups(msg, initial);
+  if (groups.isEmpty) return Future.value();
+  return showAppModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+    constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.7),
+    builder: (ctx) => SafeArea(
+      top: false,
+      child: ListView(
+        key: const Key('chatReactorsSheet'),
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [
+          for (final group in groups) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 10, bottom: 4),
+              child: Row(
+                children: [
+                  Text(chatReactionEmoji(group.reaction), style: const TextStyle(fontSize: 20)),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${group.userIds.length} người',
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+                  ),
+                ],
+              ),
+            ),
+            for (final userId in group.userIds)
+              Builder(builder: (_) {
+                final name = chatReactorName(userId, myUserId, people);
+                return Padding(
+                  key: Key('reactor-${group.reaction}-$userId'),
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(
+                    children: [
+                      UserAvatar(userId: userId, name: name, size: 34),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 14.5, color: Color(0xFF0F172A)),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+          ],
+        ],
+      ),
+    ),
+  );
 }
 
 class ChatMessageBody extends StatelessWidget {

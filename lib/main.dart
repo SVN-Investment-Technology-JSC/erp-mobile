@@ -24,6 +24,7 @@ import 'features/call/presentation/widgets/call_overlay_host.dart';
 import 'features/chat/presentation/widgets/chat_bubble_overlay.dart';
 import 'features/call/presentation/widgets/call_message_card.dart';
 import 'features/dev_tools/data/dev_watch_bridge.dart';
+import 'core/app_update/app_update_service.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKey;
 
@@ -124,7 +125,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         if (authProvider.isLoggedIn) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             DeepLinkService.instance.flushPendingIfLoggedIn(isLoggedIn: true);
+            // Báo bản mới từ CH Play / App Store sau khi đã vào màn chính (chạy nền, không chặn UI).
+            AppUpdateService.instance.start();
           });
+        } else {
+          AppUpdateService.instance.stop();
         }
 
         return MaterialApp(

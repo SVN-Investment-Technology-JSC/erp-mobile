@@ -121,6 +121,9 @@ class StockDoc {
   final String? updatedAt;
   final List<StockDocLine> lines;
 
+  /// Nhật ký xử lý đầy đủ (chỉ có khi tải một chứng từ `GET /stock-documents/:id`), cũ trước mới sau.
+  final List<StockDocEvent> events;
+
   const StockDoc({
     required this.id,
     required this.code,
@@ -149,6 +152,7 @@ class StockDoc {
     this.cancelledAt,
     this.updatedAt,
     this.lines = const [],
+    this.events = const [],
   });
 
   double get totalQuantity => lines.fold(0, (s, l) => s + l.quantity);
@@ -182,6 +186,29 @@ class StockDoc {
         cancelledAt: _str(j['cancelledAt']),
         updatedAt: _str(j['updatedAt']),
         lines: _maps(j['lines']).map(StockDocLine.fromJson).toList(),
+        events: _maps(j['events']).map(StockDocEvent.fromJson).toList(),
+      );
+}
+
+/// Một dòng nhật ký xử lý chứng từ kho (web `StockDocumentEvent`, chỉ ghi thêm).
+class StockDocEvent {
+  /// CREATED | UPDATED | SUBMITTED | APPROVED | REJECTED | POSTED | CANCELLED | REVERSED.
+  final String action;
+  final String? actorId;
+
+  /// Người duyệt (hoặc người đảo) cũng là người lập chứng từ.
+  final bool selfApproved;
+  final String? note;
+  final String occurredAt;
+
+  const StockDocEvent({required this.action, this.actorId, this.selfApproved = false, this.note, required this.occurredAt});
+
+  factory StockDocEvent.fromJson(Map<String, dynamic> j) => StockDocEvent(
+        action: j['action']?.toString() ?? '',
+        actorId: _str(j['actorId']),
+        selfApproved: j['selfApproved'] == true,
+        note: _str(j['note']),
+        occurredAt: j['occurredAt']?.toString() ?? '',
       );
 }
 

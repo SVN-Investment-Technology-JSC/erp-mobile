@@ -45,7 +45,7 @@ class WorkChatProjectGroup {
     final channels = <WorkspaceChatInboxItem>[if (g.general != null) g.general!, ...g.items];
     if (channels.isEmpty) return null;
     final latest = channels.where((c) => c.workItemId == g.lastChannelId && (g.lastChannelKind.isEmpty || c.kind == g.lastChannelKind)).firstOrNull ??
-        channels.reduce((a, b) => b.lastMessageAt.compareTo(a.lastMessageAt) > 0 ? b : a);
+        channels.reduce((a, b) => _timeKey(b).compareTo(_timeKey(a)) > 0 ? b : a);
     return WorkChatProjectGroup(
       projectId: g.projectId,
       projectCode: g.projectCode,
@@ -65,7 +65,8 @@ class WorkChatProjectGroup {
   String get title => projectName.isNotEmpty ? projectName : (projectCode.isNotEmpty ? projectCode : 'Dự án');
 }
 
-String _timeKey(WorkspaceChatInboxItem item) => item.lastMessageAt;
+/// Mốc tin cuối đã phân tích (so sánh theo thời điểm thật, không so chuỗi vì múi giờ/độ chính xác có thể khác nhau); không đọc được → xuống cuối.
+DateTime _timeKey(WorkspaceChatInboxItem item) => DateTime.tryParse(item.lastMessageAt.trim())?.toUtc() ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
 
 int _byLatest(WorkspaceChatInboxItem a, WorkspaceChatInboxItem b) => _timeKey(b).compareTo(_timeKey(a));
 

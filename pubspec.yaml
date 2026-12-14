@@ -70,7 +70,8 @@ dependencies:
     path: packages/ep_call_ring
   flutter_contacts: ^2.1.0
   lottie: ^3.3.0
-  gal: ^3.0.1
+  in_app_update: ^4.2.5
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:
