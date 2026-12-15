@@ -13,6 +13,15 @@ class DecisionBasicInfoForm extends StatelessWidget {
   final TextEditingController reasonCtrl;
   final Map<String, String> typeLabels;
 
+  /// Nhãn ô ngày (chấm dứt HĐLĐ: "Nghỉ việc từ ngày").
+  final String? effectiveDateLabel;
+
+  /// Đang sửa quyết định chuẩn 1Office: không đổi loại (như web).
+  final bool typeLocked;
+
+  /// Dòng giải thích "chỉ ghi vào lịch sử" của các loại cũ; loại mới có ô "Cách lưu" riêng.
+  final bool showInfoBanner;
+
   const DecisionBasicInfoForm({
     super.key,
     required this.decisionType,
@@ -24,6 +33,9 @@ class DecisionBasicInfoForm extends StatelessWidget {
     required this.onModeChanged,
     required this.reasonCtrl,
     required this.typeLabels,
+    this.effectiveDateLabel,
+    this.typeLocked = false,
+    this.showInfoBanner = true,
   });
 
   @override
@@ -68,9 +80,11 @@ class DecisionBasicInfoForm extends StatelessWidget {
                         ),
                       );
                     }).toList(),
-                    onChanged: (val) {
-                      if (val != null) onDecisionTypeChanged(val);
-                    },
+                    onChanged: typeLocked
+                        ? null
+                        : (val) {
+                            if (val != null) onDecisionTypeChanged(val);
+                          },
                   ),
                 ],
               ),
@@ -83,7 +97,7 @@ class DecisionBasicInfoForm extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  buildDecisionFieldLabel('hrm_decisions.field_effective_date'.tr()),
+                  buildDecisionFieldLabel(effectiveDateLabel ?? 'hrm_decisions.field_effective_date'.tr()),
                   InkWell(
                     onTap: () async {
                       final picked = await showDatePicker(
@@ -205,7 +219,7 @@ class DecisionBasicInfoForm extends StatelessWidget {
         const SizedBox(height: 14),
 
         // Info Banner (Matching Web 1:1)
-        Container(
+        if (showInfoBanner) Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: const Color(0xFFF8FAFC),
