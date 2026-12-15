@@ -12,6 +12,7 @@ import '../common/crm_state_views.dart';
 import '../common/crm_ui.dart';
 import '../crm_nav.dart';
 import '../crm_routes.dart';
+import '../customers/sheets/crm_quick_customer_sheet.dart';
 import '../utils/crm_scope.dart';
 import 'crm_quote_editor_parts.dart';
 import 'crm_quote_extra_fields.dart';
@@ -543,21 +544,37 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
               CrmField(
                 label: 'crm.quotes.new.customer'.tr(),
                 required: _opportunityId.isEmpty,
-                child: CrmSelectField(
-                  value: _opportunityId.isNotEmpty ? (opp?.customerId ?? '') : _customerId,
-                  options: _customers
-                      .map((c) => CrmSelectOption(value: c.id, label: c.name, description: c.code))
-                      .toList(),
-                  selectedLabel: _opportunityId.isNotEmpty ? opp?.customerName : null,
-                  placeholder: _opportunityId.isNotEmpty
-                      ? (opp?.customerName ?? 'crm.quotes.new.by_opportunity'.tr())
-                      : 'crm.quotes.new.pick_customer'.tr(),
-                  enabled: _opportunityId.isEmpty,
-                  clearable: true,
-                  onChanged: (s) {
-                    _change(() => _customerId = s.value ?? '');
-                    _syncCustomer();
-                  },
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: CrmSelectField(
+                        value: _opportunityId.isNotEmpty ? (opp?.customerId ?? '') : _customerId,
+                        options: _customers
+                            .map((c) => CrmSelectOption(value: c.id, label: c.name, description: c.code))
+                            .toList(),
+                        selectedLabel: _opportunityId.isNotEmpty ? opp?.customerName : null,
+                        placeholder: _opportunityId.isNotEmpty
+                            ? (opp?.customerName ?? 'crm.quotes.new.by_opportunity'.tr())
+                            : 'crm.quotes.new.pick_customer'.tr(),
+                        enabled: _opportunityId.isEmpty,
+                        clearable: true,
+                        onChanged: (s) {
+                          _change(() => _customerId = s.value ?? '');
+                          _syncCustomer();
+                        },
+                      ),
+                    ),
+                    if (_opportunityId.isEmpty)
+                      CrmQuickAddCustomerButton(
+                        onCreated: (c) {
+                          final info = CrmQuoteCustomerInfo(id: c.id, code: c.code, name: c.name, taxCode: c.taxCode);
+                          setState(() => _customers = _merge([info], _customers, (x) => x.id));
+                          _change(() => _customerId = c.id);
+                          _syncCustomer();
+                        },
+                      ),
+                  ],
                 ),
               ),
               CrmField(
