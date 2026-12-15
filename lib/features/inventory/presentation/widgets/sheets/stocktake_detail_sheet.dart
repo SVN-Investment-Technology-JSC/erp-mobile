@@ -610,8 +610,10 @@ class _StocktakeDetailSheetState extends State<StocktakeDetailSheet> {
             'inventory.stocktake.kpi_diff_value'.tr(args: {'n': s.differenceItems}),
             s.differenceItems > 0 ? StocktakeUi.red600 : StocktakeUi.green700,
           ),
-          kpi('inventory.stocktake.kpi_variance'.tr(), StocktakeUi.currency(variance),
-              variance == 0 ? StocktakeUi.green700 : (variance > 0 ? StocktakeUi.blue600 : StocktakeUi.red600)),
+          // Chênh lệch theo giá trị là giá vốn: chỉ người có `inventory.cost.read` thấy (server cũng không trả số này cho người khác).
+          if (_scope.capabilities.value.canReadCost)
+            kpi('inventory.stocktake.kpi_variance'.tr(), StocktakeUi.currency(variance),
+                variance == 0 ? StocktakeUi.green700 : (variance > 0 ? StocktakeUi.blue600 : StocktakeUi.red600)),
         ]),
       ]),
     );

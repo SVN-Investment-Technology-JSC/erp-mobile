@@ -289,7 +289,8 @@ class _InventoryDocumentDetailSheetState extends State<InventoryDocumentDetailSh
                 'inventory.documents.field.reverses'.tr(),
                 doc.reversesDocumentId!.length > 8 ? doc.reversesDocumentId!.substring(0, 8) : doc.reversesDocumentId!,
               ),
-            if (posted) DocInfoCell('inventory.documents.field.total_cost'.tr(), formatQty(doc.totalCost)),
+            if (posted && InventoryScope.instance.capabilities.value.canReadCost)
+              DocInfoCell('inventory.documents.field.total_cost'.tr(), formatQty(doc.totalCost)),
           ]),
           if ((doc.note ?? '').isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -374,11 +375,14 @@ class _InventoryDocumentDetailSheetState extends State<InventoryDocumentDetailSh
         const SizedBox(height: 8),
         DocInfoGrid([
           DocInfoCell('inventory.documents.field.quantity'.tr(), '${formatQty(line.quantity)} ${line.unit ?? ''}'.trim()),
-          DocInfoCell('inventory.documents.field.unit_cost'.tr(), line.unitCost != 0 ? formatQty(line.unitCost) : '—'),
-          DocInfoCell(
-            'inventory.documents.field.cost_amount'.tr(),
-            posted && line.costAmount != null ? formatQty(line.costAmount) : 'inventory.documents.detail.after_post'.tr(),
-          ),
+          // Giá vốn chỉ hiện với người có `inventory.cost.read` (server cũng không trả số này cho người khác).
+          if (InventoryScope.instance.capabilities.value.canReadCost) ...[
+            DocInfoCell('inventory.documents.field.unit_cost'.tr(), line.unitCost != 0 ? formatQty(line.unitCost) : '—'),
+            DocInfoCell(
+              'inventory.documents.field.cost_amount'.tr(),
+              posted && line.costAmount != null ? formatQty(line.costAmount) : 'inventory.documents.detail.after_post'.tr(),
+            ),
+          ],
           DocInfoCell(
             'inventory.documents.field.lot_expiry'.tr(),
             (line.lotNo ?? '').isNotEmpty ? line.lotNo! : '—',

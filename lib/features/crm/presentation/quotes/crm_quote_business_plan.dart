@@ -190,9 +190,11 @@ class _CrmQuoteBusinessPlanPanelState extends State<CrmQuoteBusinessPlanPanel> {
     final detail = widget.detail;
     final scope = CrmScope.instance;
     final caps = scope.capabilities;
-    final write = caps.isTenantAdmin || caps.canWriteQuote;
     final isCurrent = _versionNo == detail.currentVersion;
     final plan = _plan;
+    // Lập, sửa PAKD cần xem được giá vốn: không xem được thì danh sách chi phí rỗng, lưu lại sẽ xoá mất dữ liệu (server cũng chặn).
+    // Cờ lấy từ server: có PAKD thì theo `plan.costVisible`, chưa có thì theo quyền `crm.quote.cost.read` server trả.
+    final write = (caps.isTenantAdmin || caps.canWriteQuote) && (plan?.costVisible ?? caps.canViewQuoteCost);
     const muted = TextStyle(fontSize: 12.5, color: CrmColors.muted);
 
     if (plan == null) {
@@ -234,9 +236,9 @@ class _CrmQuoteBusinessPlanPanelState extends State<CrmQuoteBusinessPlanPanel> {
       caps,
       scope.currentUserId,
     ).where((a) => !viaProcedure || (a != 'approve' && a != 'reject')).toList();
-    final editing = actions.contains('save');
-    final dirty = crmPlanDirty(plan, _drafts, _note);
     final costVisible = plan.costVisible;
+    final editing = actions.contains('save') && costVisible;
+    final dirty = crmPlanDirty(plan, _drafts, _note);
     final shown = plan.figures;
     final deviation = plan.deviation;
     final lines = editing ? _drafts : crmDraftsFromPlan(plan);

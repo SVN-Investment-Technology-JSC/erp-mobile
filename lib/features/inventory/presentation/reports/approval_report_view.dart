@@ -38,7 +38,20 @@ class _ApprovalReportViewState extends State<ApprovalReportView> {
   @override
   void initState() {
     super.initState();
+    InventoryScope.instance.capabilities.addListener(_onCapabilities);
     _load();
+  }
+
+  /// Giá vốn, giá trị tồn chỉ hiện với người có `inventory.cost.read` (server cũng không trả các số này cho người khác).
+  bool get _showCost => InventoryScope.instance.capabilities.value.canReadCost;
+  void _onCapabilities() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    InventoryScope.instance.capabilities.removeListener(_onCapabilities);
+    super.dispose();
   }
 
   Future<StockApprovalReport> _fetch(int limit, int offset) => _repo.loadApprovalReport(
@@ -199,7 +212,7 @@ class _ApprovalReportViewState extends State<ApprovalReportView> {
         (_t('col.posted_short'), _actor(r.postedBy, r.postedAt)),
         (_t('col.qty_increase'), ReportFormat.number(r.quantityIn)),
         (_t('col.qty_decrease'), ReportFormat.number(r.quantityOut)),
-        (_t('col.value'), ReportFormat.number(r.value)),
+        if (_showCost) (_t('col.value'), ReportFormat.number(r.value)),
       ],
       extra: [
         if (r.rejectReason != null)
