@@ -62,7 +62,7 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
 
   /// Chữ ký người lập: tự điền từ chữ ký đã lưu của người đăng nhập. Null (chưa tải xong, tải lỗi mà chưa sửa) thì không
   /// gửi, server tự điền theo người phụ trách.
-  CrmSignatureState? _signature;
+  String? _signature;
   bool _signatureLoading = true;
   CrmSellerState? _seller;
   String _priceListId = '';
@@ -89,7 +89,7 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
     _repo
         .getMySignature()
         .then((mine) {
-          if (mounted) setState(() => _signature ??= CrmSignatureState.of(mine));
+          if (mounted) setState(() => _signature ??= mine ?? '');
         })
         .catchError((Object _) {})
         .whenComplete(() {
@@ -519,7 +519,7 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
           errors: _sellerErrors,
         ),
         CrmQuoteSignatureSection(
-          value: _signature ?? const CrmSignatureState(),
+          value: _signature ?? '',
           editable: true,
           loading: _signatureLoading && _signature == null,
           onChanged: (next) => _change(() => _signature = next),

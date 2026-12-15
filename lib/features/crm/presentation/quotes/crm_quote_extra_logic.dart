@@ -128,107 +128,36 @@ String crmExtraRowsKey(List<CrmExtraRow> rows) => rows
 
 // --- Chữ ký báo giá ------------------------------------------------------------------------------------------------
 
-/// Contracts `QUOTE_SIGNATURE_LIMITS`.
-const Map<String, int> kCrmSignatureLimits = {'name': 100, 'title': 100, 'phone': 30, 'email': 120};
-const int kCrmSignatureLinesMax = 5;
-const int kCrmSignatureLineMax = 200;
+/// Contracts `QUOTE_SIGNATURE_LIMITS`: một ô nhiều dòng, tối đa 1000 ký tự và 10 dòng.
+const int kCrmSignatureMax = 1000;
+const int kCrmSignatureRows = 10;
 
-/// Mục "Chữ ký báo giá" đang nhập (web `SignatureState`): [lines] là ô nhiều dòng, mỗi dòng một dòng in.
-class CrmSignatureState {
-  final String name;
-  final String title;
-  final String phone;
-  final String email;
-  final String lines;
-
-  const CrmSignatureState({this.name = '', this.title = '', this.phone = '', this.email = '', this.lines = ''});
-
-  factory CrmSignatureState.of(CrmQuoteSignature? s) => s == null
-      ? const CrmSignatureState()
-      : CrmSignatureState(name: s.name, title: s.title, phone: s.phone, email: s.email, lines: s.lines.join('\n'));
-
-  CrmSignatureState copyWith({String? name, String? title, String? phone, String? email, String? lines}) =>
-      CrmSignatureState(
-        name: name ?? this.name,
-        title: title ?? this.title,
-        phone: phone ?? this.phone,
-        email: email ?? this.email,
-        lines: lines ?? this.lines,
-      );
-
-  String text(String field) => switch (field) {
-    'name' => name,
-    'title' => title,
-    'phone' => phone,
-    'email' => email,
-    _ => lines,
-  };
-
-  CrmSignatureState withField(String field, String value) => switch (field) {
-    'name' => copyWith(name: value),
-    'title' => copyWith(title: value),
-    'phone' => copyWith(phone: value),
-    'email' => copyWith(email: value),
-    _ => copyWith(lines: value),
-  };
-
-  List<String> get lineList => lines.split(RegExp(r'\r?\n')).map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
-
-  bool get isEmpty =>
-      name.trim().isEmpty && title.trim().isEmpty && phone.trim().isEmpty && email.trim().isEmpty && lineList.isEmpty;
-
-  /// Giống nhau sau khi bỏ khoảng trắng hai đầu và dòng trống (web `sameSignature`).
-  bool same(CrmSignatureState o) =>
-      name.trim() == o.name.trim() &&
-      title.trim() == o.title.trim() &&
-      phone.trim() == o.phone.trim() &&
-      email.trim() == o.email.trim() &&
-      lineList.join('\n') == o.lineList.join('\n');
-
-  /// Một dòng tóm tắt khi thu gọn (web `signatureSummary`).
-  String get summary {
-    final parts = [name.trim(), title.trim(), phone.trim()].where((p) => p.isNotEmpty).toList();
-    return parts.isEmpty ? 'crm.quotes.signature.none'.tr() : parts.join(' · ');
+/// Chữ ký gửi server: bỏ khoảng trắng hai đầu, rỗng là null; quá dài thì trả lỗi tiếng Việt.
+({String? signature, String? error}) crmBuildSignature(String text) {
+  final value = text.trim();
+  if (value.length > kCrmSignatureMax) {
+    return (signature: null, error: 'crm.quotes.signature.error.too_long'.tr(args: {'max': kCrmSignatureMax}));
   }
+  if (value.split(RegExp(r'\r?\n')).length > kCrmSignatureRows) {
+    return (signature: null, error: 'crm.quotes.signature.error.lines'.tr(args: {'max': kCrmSignatureRows}));
+  }
+  return (signature: value.isEmpty ? null : value, error: null);
 }
 
-/// Web `buildSignature`: chữ ký gửi server (null là chữ ký trống); lỗi nhập trả câu tiếng Việt.
-({Map<String, dynamic>? signature, String? error}) crmBuildSignature(CrmSignatureState state) {
-  for (final entry in kCrmSignatureLimits.entries) {
-    if (state.text(entry.key).trim().length > entry.value) {
-      return (
-        signature: null,
-        error: 'crm.quotes.signature.error.too_long'.tr(
-          args: {'label': 'crm.quotes.signature.field.${entry.key}'.tr(), 'max': entry.value},
-        ),
-      );
-    }
+/// Giống nhau sau khi bỏ khoảng trắng hai đầu.
+bool crmSameSignature(String a, String b) => a.trim() == b.trim();
+
+/// Một dòng tóm tắt khi thu gọn: dòng đầu có chữ.
+String crmSignatureSummary(String text) {
+  for (final line in text.split(RegExp(r'\r?\n'))) {
+    if (line.trim().isNotEmpty) return line.trim();
   }
-  final lines = state.lineList;
-  if (lines.length > kCrmSignatureLinesMax) {
-    return (signature: null, error: 'crm.quotes.signature.error.lines'.tr(args: {'max': kCrmSignatureLinesMax}));
-  }
-  if (lines.any((l) => l.length > kCrmSignatureLineMax)) {
-    return (signature: null, error: 'crm.quotes.signature.error.line_long'.tr(args: {'max': kCrmSignatureLineMax}));
-  }
-  if (state.isEmpty) return (signature: null, error: null);
-  return (
-    signature: {
-      'name': state.name.trim(),
-      'title': state.title.trim(),
-      'phone': state.phone.trim(),
-      'email': state.email.trim(),
-      'lines': lines,
-    },
-    error: null,
-  );
+  return 'crm.quotes.signature.none'.tr();
 }
 
-/// Chữ ký dựng sẵn cho xem trước báo giá chưa lưu (web `previewSignature`).
-CrmQuoteSignature? crmPreviewSignature(CrmSignatureState? state) {
-  if (state == null) return null;
-  final built = crmBuildSignature(state);
-  final s = built.signature;
-  if (built.error != null || s == null) return null;
-  return CrmQuoteSignature.fromJson(s);
+/// Chữ ký cho xem trước báo giá chưa lưu.
+String? crmPreviewSignature(String? text) {
+  if (text == null) return null;
+  final built = crmBuildSignature(text);
+  return built.error != null ? null : built.signature;
 }

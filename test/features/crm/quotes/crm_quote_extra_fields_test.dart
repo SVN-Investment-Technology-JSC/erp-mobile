@@ -39,13 +39,7 @@ const _form = {
     {'id': 'd1d1d1d1d1', 'label': 'Ngày giao', 'type': 'DATE', 'value': '2026-12-31'},
     {'id': 'e1e1e1e1e1', 'label': 'Để trống', 'type': 'TEXT', 'value': ''},
   ],
-  'signature': {
-    'name': 'Nguyễn Văn An',
-    'title': 'Trưởng phòng',
-    'phone': '0912 345 678',
-    'email': 'an@congty.vn',
-    'lines': ['Zalo 0912'],
-  },
+  'signature': 'Nguyễn Văn An\nTrưởng phòng\nĐiện thoại: 0912 345 678\nEmail: an@congty.vn\nZalo 0912\n',
 };
 
 const _defs = [CrmCustomFieldDefinition(id: 'd1', name: 'Điều khoản thanh toán', fieldType: 'TEXT')];
@@ -56,10 +50,17 @@ void main() {
       final form = _detail(_form).version.form;
       expect(form.extraFields.map((f) => f.label), ['Bảo hành', 'Số lượng dự kiến', 'Ngày giao', 'Để trống']);
       expect(form.extraFields[1].value, 1500.5);
-      expect(form.signature?.name, 'Nguyễn Văn An');
-      expect(form.signature?.lines, ['Zalo 0912']);
+      expect(form.signature, 'Nguyễn Văn An\nTrưởng phòng\nĐiện thoại: 0912 345 678\nEmail: an@congty.vn\nZalo 0912');
       expect(_detail({'signature': null}).version.form.signature, isNull);
+      expect(_detail({'signature': '  \n '}).version.form.signature, isNull);
       expect(_detail({'signature': {'name': ' ', 'lines': []}}).version.form.signature, isNull);
+      // Dữ liệu cũ dạng object: ghép thành nhiều dòng.
+      expect(
+        _detail({
+          'signature': {'name': 'An', 'title': 'TP', 'phone': '09', 'email': 'a@b.vn', 'lines': ['Zalo', ' ']},
+        }).version.form.signature,
+        'An\nTP\nĐiện thoại: 09\nEmail: a@b.vn\nZalo',
+      );
       expect(_detail(const {}).version.form.extraFields, isEmpty);
     });
   });
@@ -122,32 +123,28 @@ void main() {
   });
 
   group('chữ ký', () {
-    test('dựng chữ ký: trống là null, bỏ dòng trống, cắt khoảng trắng', () {
-      expect(crmBuildSignature(const CrmSignatureState()).signature, isNull);
-      expect(crmBuildSignature(const CrmSignatureState()).error, isNull);
-      final built = crmBuildSignature(const CrmSignatureState(name: ' An ', lines: 'Zalo\n\n  Văn phòng HN  '));
-      expect(built.signature, {
-        'name': 'An',
-        'title': '',
-        'phone': '',
-        'email': '',
-        'lines': ['Zalo', 'Văn phòng HN'],
-      });
+    test('một ô nhiều dòng: cắt khoảng trắng, trống là null, giới hạn 1000 ký tự và 10 dòng', () {
+      expect(crmBuildSignature('').signature, isNull);
+      expect(crmBuildSignature('  \n ').error, isNull);
+      expect(crmBuildSignature('  An\nTP  ').signature, 'An\nTP');
+      expect(crmBuildSignature('x' * 1000).error, isNull);
+      expect(crmBuildSignature('x' * 1001).error, isNotNull);
+      expect(crmBuildSignature(List.filled(10, 'a').join('\n')).error, isNull);
+      expect(crmBuildSignature(List.filled(11, 'a').join('\n')).error, isNotNull);
     });
 
-    test('lỗi: quá 5 dòng, dòng quá dài, họ tên quá dài', () {
-      expect(crmBuildSignature(const CrmSignatureState(lines: '1\n2\n3\n4\n5\n6')).error, isNotNull);
-      expect(crmBuildSignature(CrmSignatureState(lines: 'x' * 201)).error, isNotNull);
-      expect(crmBuildSignature(CrmSignatureState(name: 'x' * 101)).error, isNotNull);
-      expect(crmBuildSignature(CrmSignatureState(phone: '1' * 31)).error, isNotNull);
+    test('so sánh bỏ khoảng trắng, tóm tắt là dòng đầu có chữ', () {
+      expect(crmSameSignature('An\n', ' An'), isTrue);
+      expect(crmSameSignature('An', 'Bình'), isFalse);
+      expect(crmSignatureSummary('\n  Nguyễn Văn An \nTP'), 'Nguyễn Văn An');
     });
 
-    test('so sánh bỏ khoảng trắng, tóm tắt', () {
-      const a = CrmSignatureState(name: 'An', lines: 'Zalo\n');
-      const b = CrmSignatureState(name: ' An ', lines: '\nZalo');
-      expect(a.same(b), isTrue);
-      expect(a.same(const CrmSignatureState(name: 'Bình')), isFalse);
-      expect(const CrmSignatureState(name: 'An', title: 'TP', phone: '09').summary, 'An · TP · 09');
+    test('đoán họ tên, điện thoại, email cho mẫu in cũ', () {
+      final c = crmSignatureContacts('Nguyễn Văn An\nTrưởng phòng\nĐT: 0912 345 678\nEmail: an@congty.vn');
+      expect(c.name, 'Nguyễn Văn An');
+      expect(c.phone, '0912 345 678');
+      expect(c.email, 'an@congty.vn');
+      expect(crmSignatureContacts('0912345678\nan@x.vn').name, '');
     });
   });
 
@@ -156,12 +153,12 @@ void main() {
       final detail = _detail(_form);
       final saved = CrmQuoteDetailsState.of(detail.version);
       expect(saved.extra, hasLength(4));
-      expect(saved.signature.name, 'Nguyễn Văn An');
+      expect(saved.signature, startsWith('Nguyễn Văn An\n'));
       expect(saved.same(CrmQuoteDetailsState.of(detail.version)), isTrue);
 
       final renamed = saved.copyWith(extra: [saved.extra[0].copyWith(label: 'Bảo hành (tháng)'), ...saved.extra.skip(1)]);
       expect(renamed.same(saved), isFalse);
-      final signed = saved.copyWith(signature: saved.signature.copyWith(title: 'Giám đốc'));
+      final signed = saved.copyWith(signature: 'Nguyễn Văn An\nGiám đốc');
       expect(signed.same(saved), isFalse);
       // Thêm một dòng trống không tính là thay đổi (như hàng trống cuối Excel).
       expect(saved.copyWith(extra: [...saved.extra, CrmExtraRow()]).same(saved), isTrue);
@@ -171,10 +168,11 @@ void main() {
       final extra = built.patch['extraFields'] as List;
       expect(extra.map((e) => (e as Map)['id']), ['a1b2c3d4e5', 'f6a7b8c9d0', 'd1d1d1d1d1', 'e1e1e1e1e1']);
       expect((extra[1] as Map)['value'], 1500.5);
-      expect((built.patch['signature'] as Map)['title'], 'Giám đốc');
+      expect(built.patch['signature'], 'Nguyễn Văn An\nGiám đốc');
+      expect(saved.copyWith(signature: '${saved.signature}\n ').same(saved), isTrue);
 
       final cleared = crmBuildQuoteDetailsPatch(
-        saved.copyWith(extra: const [], signature: const CrmSignatureState()),
+        saved.copyWith(extra: const [], signature: '  '),
         const [],
         (discount: 'LINE', tax: 'LINE'),
       );
@@ -188,7 +186,8 @@ void main() {
     test('biến chữ ký và trường thêm nhanh (chỉ dòng có giá trị)', () {
       final data = crmBuildQuoteLayoutData(detail: _detail(_form));
       expect(data.values['owner.name'], 'Nguyễn Văn An');
-      expect(data.values['owner.title'], 'Trưởng phòng');
+      expect(data.values['owner.phone'], '0912 345 678');
+      expect(data.values['owner.email'], 'an@congty.vn');
       expect(
         data.values['owner.contact'],
         'Nguyễn Văn An\nTrưởng phòng\nĐiện thoại: 0912 345 678\nEmail: an@congty.vn\nZalo 0912',
@@ -201,34 +200,39 @@ void main() {
       expect(data.contactBlock, isTrue);
       expect(crmIsLayoutVariable('extra.12.value'), isTrue);
       expect(crmIsLayoutVariable('extra.0.value'), isFalse);
-      expect(crmBindQuoteText('{{owner.title}} - {{extra.1.value}}', data.values), 'Trưởng phòng - 12 tháng');
+      expect(crmBindQuoteText('{{owner.phone}} - {{extra.1.value}}', data.values), '0912 345 678 - 12 tháng');
     });
 
-    test('khối tự thêm: Thông tin bổ sung sau khối tổng, Người liên hệ trước khối chữ ký', () {
+    test('khối tự thêm: trường thêm nhanh ngay sau điều khoản, Người liên hệ trước khối chữ ký, cùng lề (terms không số)', () {
       final data = crmBuildQuoteLayoutData(detail: _detail(_form));
       final layout = data.layoutFor(crmDefaultQuoteLayout());
       final ids = layout.blocks.map((b) => b.id).toList();
-      expect(ids.indexOf('extra-title'), ids.indexOf('totals') + 1);
-      expect(ids.indexOf('extra-grid'), ids.indexOf('extra-title') + 1);
-      expect(ids.indexOf('contact-grid'), ids.indexOf('signature') - 1);
-      expect(layout.blocks.firstWhere((b) => b.id == 'extra-grid').items, hasLength(3));
+      expect(ids.indexOf('extra-terms'), ids.indexOf('terms') + 1);
+      expect(ids.indexOf('contact-terms'), ids.indexOf('signature') - 1);
+      final extra = layout.blocks.firstWhere((b) => b.id == 'extra-terms');
+      expect(extra.type, 'terms');
+      expect(extra.numbered, isFalse);
+      expect(extra.items, hasLength(3));
+      final contact = layout.blocks.firstWhere((b) => b.id == 'contact-terms');
+      expect(contact.numbered, isFalse);
+      expect(crmBindQuoteText(contact.items.single.value, data.values), startsWith('Nguyễn Văn An\nTrưởng phòng'));
     });
 
-    test('không có trường, chữ ký chỉ có tên: giữ nguyên bố cục; mẫu đã dùng owner.title thì không thêm khối liên hệ', () {
+    test('không có trường, không chữ ký: giữ nguyên bố cục; mẫu đã in owner.contact thì không thêm khối liên hệ', () {
       final base = crmDefaultQuoteLayout();
-      final plain = crmBuildQuoteLayoutData(detail: _detail({'signature': {'name': 'An'}}));
+      final plain = crmBuildQuoteLayoutData(detail: _detail(const {}));
       expect(plain.extraFieldCount, 0);
       expect(plain.contactBlock, isFalse);
       expect(identical(plain.layoutFor(base), base), isTrue);
 
       const custom = CrmQuoteLayout(
         blocks: [
-          CrmLayoutBlock(id: 'x', type: 'text', runs: [CrmLayoutTextRun('{{owner.title}}')]),
+          CrmLayoutBlock(id: 'x', type: 'text', runs: [CrmLayoutTextRun('{{owner.contact}}')]),
         ],
       );
       expect(crmWithQuoteContactBlock(custom, true).blocks, hasLength(1));
-      expect(crmWithQuoteContactBlock(const CrmQuoteLayout(), true).blocks.single.id, 'contact-grid');
-      expect(crmWithQuoteExtraFieldsBlock(const CrmQuoteLayout(), 2).blocks.map((b) => b.id), ['extra-title', 'extra-grid']);
+      expect(crmWithQuoteContactBlock(const CrmQuoteLayout(), true).blocks.single.id, 'contact-terms');
+      expect(crmWithQuoteExtraFieldsBlock(const CrmQuoteLayout(), 2).blocks.single.id, 'extra-terms');
     });
   });
 }

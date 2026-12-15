@@ -341,7 +341,7 @@ const Set<String> _kVariableKeys = {
   'company.representativeTitle', 'quote.code', 'quote.name', 'quote.date', 'quote.validUntil', 'quote.priceDate',
   'quote.versionNo', 'quote.typeName', 'quote.templateName', 'quote.note', 'quote.status', 'customer.code',
   'customer.name', 'customer.taxCode', 'customer.address', 'customer.phone', 'customer.email', 'opportunity.code',
-  'opportunity.name', 'owner.name', 'owner.email', 'owner.phone', 'owner.title', 'owner.contact', 'totals.subtotal', 'totals.discount', 'totals.fees',
+  'opportunity.name', 'owner.name', 'owner.email', 'owner.phone', 'owner.contact', 'totals.subtotal', 'totals.discount', 'totals.fees',
   'totals.vat', 'totals.grandTotal', 'totals.amountInWords', 'today',
 };
 
@@ -498,9 +498,6 @@ Map<String, String> crmCompanyVariableValues(CrmQuoteSeller? seller) => {
 
 // --- Khối tự thêm khi in (contracts `withQuoteAutoBlocks`) ------------------------------------------------------------
 
-/// Tiêu đề khối trường thêm nhanh trên bản in (dữ liệu in, giữ tiếng Việt như contracts `QUOTE_EXTRA_BLOCK_TITLE`).
-const String kCrmQuoteExtraBlockTitle = 'Thông tin bổ sung';
-
 CrmQuoteLayout _withBlocks(CrmQuoteLayout layout, List<CrmLayoutBlock> blocks) => CrmQuoteLayout(
       paper: layout.paper,
       orientation: layout.orientation,
@@ -510,37 +507,28 @@ CrmQuoteLayout _withBlocks(CrmQuoteLayout layout, List<CrmLayoutBlock> blocks) =
       blocks: blocks,
     );
 
-/// Contracts `withQuoteExtraFieldsBlock`: có trường thêm nhanh ([count] > 0) thì thêm khối "Thông tin bổ sung" ngay sau khối
-/// tổng cộng (không có thì sau bảng hàng, không có nữa thì cuối bố cục). Không sửa bố cục đã lưu.
+/// Contracts `withQuoteExtraFieldsBlock`: có trường thêm nhanh ([count] > 0) thì thêm danh sách không đánh số, mỗi trường một
+/// dòng "Nhãn: giá trị" (cùng lề trái với mục điều khoản) ngay sau khối điều khoản (không có thì sau khối tổng, rồi sau bảng
+/// hàng, không có nữa thì cuối bố cục). Không sửa bố cục đã lưu.
 CrmQuoteLayout crmWithQuoteExtraFieldsBlock(CrmQuoteLayout layout, int count) {
   if (count <= 0) return layout;
-  final added = [
-    const CrmLayoutBlock(
-      id: 'extra-title',
-      type: 'text',
-      marginTopMm: 4,
-      align: 'left',
-      runs: [CrmLayoutTextRun(kCrmQuoteExtraBlockTitle, bold: true)],
-    ),
-    CrmLayoutBlock(
-      id: 'extra-grid',
-      type: 'fieldGrid',
-      marginTopMm: 1,
-      columns: 1,
-      labelWidthPct: 30,
-      items: [
-        for (var i = 1; i <= count; i++)
-          CrmLayoutLabelValue('{{${crmLayoutExtraVariable(i, 'label')}}}', '{{${crmLayoutExtraVariable(i, 'value')}}}'),
-      ],
-    ),
-  ];
-  var at = layout.blocks.lastIndexWhere((b) => b.type == 'totals');
-  if (at < 0) at = layout.blocks.lastIndexWhere((b) => b.type == 'lineTable');
-  final insertAt = at < 0 ? layout.blocks.length : at + 1;
-  return _withBlocks(layout, [...layout.blocks.sublist(0, insertAt), ...added, ...layout.blocks.sublist(insertAt)]);
+  final block = CrmLayoutBlock(
+    id: 'extra-terms',
+    type: 'terms',
+    numbered: false,
+    marginTopMm: 1,
+    items: [
+      for (var i = 1; i <= count; i++)
+        CrmLayoutLabelValue('{{${crmLayoutExtraVariable(i, 'label')}}}', '{{${crmLayoutExtraVariable(i, 'value')}}}'),
+    ],
+  );
+  int lastOf(String type) => layout.blocks.lastIndexWhere((b) => b.type == type);
+  final at = [lastOf('terms'), lastOf('totals'), lastOf('lineTable')].firstWhere((i) => i >= 0, orElse: () => layout.blocks.length - 1);
+  final insertAt = at + 1;
+  return _withBlocks(layout, [...layout.blocks.sublist(0, insertAt), block, ...layout.blocks.sublist(insertAt)]);
 }
 
-const List<String> _kContactVariables = ['{{owner.contact}}', '{{owner.title}}', '{{owner.email}}'];
+const List<String> _kContactVariables = ['{{owner.contact}}'];
 
 bool _blockUses(CrmLayoutBlock b, String variable) =>
     [
@@ -558,17 +546,16 @@ bool _blockUses(CrmLayoutBlock b, String variable) =>
       b.right?.subtitle,
     ].any((t) => t != null && t.contains(variable));
 
-/// Contracts `withQuoteContactBlock`: chữ ký có chức danh, email hoặc dòng liên hệ mà mẫu chưa dùng biến nào để in chúng
-/// thì thêm khối "Người liên hệ" (`{{owner.contact}}`) ngay trước khối chữ ký (không có thì cuối bố cục).
+/// Contracts `withQuoteContactBlock`: có chữ ký mà mẫu chưa in `{{owner.contact}}` thì thêm mục "Người liên hệ:" (nhãn đậm,
+/// chữ ký nhiều dòng ngay dưới, cùng lề trái với các mục phía trên) ngay trước khối chữ ký (không có thì cuối bố cục).
 CrmQuoteLayout crmWithQuoteContactBlock(CrmQuoteLayout layout, bool contact) {
   if (!contact) return layout;
   if (layout.blocks.any((b) => _kContactVariables.any((v) => _blockUses(b, v)))) return layout;
   const block = CrmLayoutBlock(
-    id: 'contact-grid',
-    type: 'fieldGrid',
-    marginTopMm: 4,
-    columns: 1,
-    labelWidthPct: 30,
+    id: 'contact-terms',
+    type: 'terms',
+    numbered: false,
+    marginTopMm: 1,
     items: [CrmLayoutLabelValue('Người liên hệ', '{{owner.contact}}')],
   );
   final signatureAt = layout.blocks.indexWhere((b) => b.type == 'signature');

@@ -389,7 +389,7 @@ class CrmQuoteDetailsState {
   final List<CrmExtraRow> extra;
 
   /// Chữ ký người lập (nhập ở mục "Chữ ký báo giá", lưu chung bằng nút Lưu).
-  final CrmSignatureState signature;
+  final String signature;
 
   const CrmQuoteDetailsState({
     this.priceDate = '',
@@ -402,7 +402,7 @@ class CrmQuoteDetailsState {
     this.note = '',
     this.custom = const {},
     this.extra = const [],
-    this.signature = const CrmSignatureState(),
+    this.signature = '',
   });
 
   CrmQuoteDetailsState copyWith({
@@ -416,7 +416,7 @@ class CrmQuoteDetailsState {
     String? note,
     Map<String, String>? custom,
     List<CrmExtraRow>? extra,
-    CrmSignatureState? signature,
+    String? signature,
   }) => CrmQuoteDetailsState(
     priceDate: priceDate ?? this.priceDate,
     shipping: shipping ?? this.shipping,
@@ -445,7 +445,7 @@ class CrmQuoteDetailsState {
       note: version.note ?? '',
       custom: crmCustomFieldTexts(form.customFields),
       extra: crmExtraRowsOf(form.extraFields),
-      signature: CrmSignatureState.of(form.signature),
+      signature: form.signature ?? '',
     );
   }
 
@@ -473,7 +473,7 @@ class CrmQuoteDetailsState {
   }
 
   /// Web `sameQuoteDetails`.
-  bool same(CrmQuoteDetailsState other) => _normal() == other._normal() && signature.same(other.signature);
+  bool same(CrmQuoteDetailsState other) => _normal() == other._normal() && crmSameSignature(signature, other.signature);
 }
 
 /// Web `buildQuoteDetailsPatch`.

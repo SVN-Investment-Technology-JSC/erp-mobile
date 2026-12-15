@@ -387,11 +387,11 @@ String crmExtraFieldText(CrmQuoteExtraField field) {
   return value.toString();
 }
 
-/// Mục "Chữ ký báo giá" (web `QuoteSignatureSection`): thu gọn mặc định (một dòng tóm tắt), bấm tiêu đề để mở. Sửa ở đây chỉ
-/// đổi báo giá này; "Lưu làm chữ ký của tôi" để các báo giá sau tự điền. Không sửa được ([editable] false): chỉ xem.
+/// Mục "Chữ ký báo giá" (web `QuoteSignatureSection`): một ô nhiều dòng; thu gọn mặc định (tóm tắt là dòng đầu), bấm tiêu đề
+/// để mở. Sửa ở đây chỉ đổi báo giá này; "Lưu làm chữ ký của tôi" để các báo giá sau tự điền. [editable] false: chỉ xem.
 class CrmQuoteSignatureSection extends StatefulWidget {
-  final CrmSignatureState value;
-  final ValueChanged<CrmSignatureState> onChanged;
+  final String value;
+  final ValueChanged<String> onChanged;
   final bool editable;
 
   /// Đang tải chữ ký đã lưu của người dùng (màn lập mới).
@@ -421,7 +421,7 @@ class _CrmQuoteSignatureSectionState extends State<CrmQuoteSignatureSection> {
     }
     setState(() => _saving = true);
     try {
-      await CrmQuotesRepository.instance.saveMySignature(built.signature ?? const <String, dynamic>{});
+      await CrmQuotesRepository.instance.saveMySignature(built.signature);
       if (!mounted) return;
       showCrmSnack(context, (built.signature == null ? 'crm.quotes.signature.cleared' : 'crm.quotes.signature.saved').tr());
     } catch (e) {
@@ -429,17 +429,6 @@ class _CrmQuoteSignatureSectionState extends State<CrmQuoteSignatureSection> {
     }
     if (mounted) setState(() => _saving = false);
   }
-
-  Widget _input(String field, {int maxLines = 1}) => CrmField(
-    label: 'crm.quotes.signature.field.$field'.tr(),
-    padding: const EdgeInsets.only(bottom: 10),
-    child: CrmQuoteInput(
-      value: widget.value.text(field),
-      maxLength: kCrmSignatureLimits[field],
-      maxLines: maxLines,
-      onChanged: (t) => widget.onChanged(widget.value.withField(field, t)),
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -466,7 +455,7 @@ class _CrmQuoteSignatureSectionState extends State<CrmQuoteSignatureSection> {
                 if (!_open)
                   Expanded(
                     child: Text(
-                      widget.loading ? 'crm.quotes.signature.loading'.tr() : value.summary,
+                      widget.loading ? 'crm.quotes.signature.loading'.tr() : crmSignatureSummary(value),
                       textAlign: TextAlign.right,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -478,32 +467,21 @@ class _CrmQuoteSignatureSectionState extends State<CrmQuoteSignatureSection> {
           ),
           if (_open && !widget.editable) ...[
             const SizedBox(height: 10),
-            if (value.isEmpty)
-              Text('crm.quotes.signature.empty'.tr(), style: const TextStyle(fontSize: 12.5, color: CrmColors.muted))
-            else
-              for (final f in const ['name', 'title', 'phone', 'email', 'lines'])
-                if (value.text(f).trim().isNotEmpty)
-                  CrmInfoRow(label: 'crm.quotes.signature.field.$f'.tr(), value: value.text(f).trim()),
+            Text(
+              value.trim().isEmpty ? 'crm.quotes.signature.empty'.tr() : value.trim(),
+              style: TextStyle(fontSize: 13.5, color: value.trim().isEmpty ? CrmColors.muted : CrmColors.text, height: 1.4),
+            ),
           ],
           if (_open && widget.editable) ...[
             const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: _input('name')),
-                const SizedBox(width: 8),
-                Expanded(child: _input('title')),
-              ],
+            CrmQuoteInput(
+              value: value,
+              maxLength: kCrmSignatureMax,
+              maxLines: kCrmSignatureRows,
+              hint: 'crm.quotes.signature.hint'.tr(),
+              onChanged: widget.onChanged,
             ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: _input('phone')),
-                const SizedBox(width: 8),
-                Expanded(child: _input('email')),
-              ],
-            ),
-            _input('lines', maxLines: kCrmSignatureLinesMax),
+            const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(

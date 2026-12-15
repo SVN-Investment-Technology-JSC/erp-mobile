@@ -310,39 +310,51 @@ class CrmQuoteExtraField {
   }
 }
 
-/// Chữ ký người lập báo giá (contracts `QuoteSignature`).
-class CrmQuoteSignature {
-  final String name;
-  final String title;
-  final String phone;
-  final String email;
-  final List<String> lines;
-
-  const CrmQuoteSignature({this.name = '', this.title = '', this.phone = '', this.email = '', this.lines = const []});
-
-  factory CrmQuoteSignature.fromJson(Map<String, dynamic> json) => CrmQuoteSignature(
-        name: CrmJson.str(json['name']),
-        title: CrmJson.str(json['title']),
-        phone: CrmJson.str(json['phone']),
-        email: CrmJson.str(json['email']),
-        lines: CrmJson.strings(json['lines']),
-      );
-
-  /// Null khi không phải object hoặc trống (contracts `isQuoteSignatureEmpty`).
-  static CrmQuoteSignature? parse(Object? raw) {
-    if (raw is! Map) return null;
-    final value = CrmQuoteSignature.fromJson(CrmJson.map(raw));
-    return value.isEmpty ? null : value;
+/// Chữ ký người lập báo giá: văn bản thuần nhiều dòng (contracts `QuoteSignature = string`). Dữ liệu cũ dạng object
+/// `{name, title, phone, email, lines}` thì ghép thành nhiều dòng. Rỗng hoặc sai kiểu là null.
+String? crmSignatureText(Object? raw) {
+  String? text;
+  if (raw is String) {
+    text = raw;
+  } else if (raw is Map) {
+    final m = CrmJson.map(raw);
+    String field(String key) => CrmJson.str(m[key]).trim();
+    final phone = field('phone');
+    final email = field('email');
+    text = [
+      field('name'),
+      field('title'),
+      if (phone.isNotEmpty) 'Điện thoại: $phone',
+      if (email.isNotEmpty) 'Email: $email',
+      ...CrmJson.strings(m['lines']).map((l) => l.trim()),
+    ].where((l) => l.isNotEmpty).join('\n');
   }
+  final trimmed = text?.trim() ?? '';
+  return trimmed.isEmpty ? null : trimmed;
+}
 
-  bool get isEmpty =>
-      name.trim().isEmpty &&
-      title.trim().isEmpty &&
-      phone.trim().isEmpty &&
-      email.trim().isEmpty &&
-      !lines.any((l) => l.trim().isNotEmpty);
+final RegExp _signaturePhoneLine =
+    RegExp(r'(điện thoại|dien thoai|\bsđt\b|\bđt\b|\bsdt\b|\btel\b|\bhotline\b)', caseSensitive: false);
+final RegExp _signaturePhoneNumber = RegExp(r'\+?\d[\d .()-]{7,}\d');
+final RegExp _signatureEmail = RegExp(r'[^\s:;,<>()]+@[^\s:;,<>()]+\.[^\s:;,<>()]+');
 
-  Map<String, dynamic> toJson() => {'name': name, 'title': title, 'phone': phone, 'email': email, 'lines': lines};
+/// Contracts `quoteSignatureContacts`: phỏng đoán họ tên (dòng đầu), điện thoại, email trong chữ ký để nối vào mẫu in cũ
+/// dùng `owner.name`, `owner.phone`, `owner.email`; không tìm được thì chuỗi rỗng.
+({String name, String phone, String email}) crmSignatureContacts(String? text) {
+  final lines = (text ?? '').split(RegExp(r'\r?\n')).map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+  final first = lines.isEmpty ? '' : lines.first;
+  final name = first.isNotEmpty &&
+          !first.contains('@') &&
+          !_signaturePhoneLine.hasMatch(first) &&
+          !_signaturePhoneNumber.hasMatch(first)
+      ? first
+      : '';
+  final phoneLine =
+      lines.firstWhere((l) => _signaturePhoneLine.hasMatch(l) || _signaturePhoneNumber.hasMatch(l), orElse: () => '');
+  final phone = (_signaturePhoneNumber.firstMatch(phoneLine)?.group(0) ?? '').trim();
+  final emailLine = lines.firstWhere((l) => l.contains('@'), orElse: () => '');
+  final email = _signatureEmail.firstMatch(emailLine)?.group(0) ?? '';
+  return (name: name, phone: phone, email: email);
 }
 
 class CrmQuoteForm {
@@ -370,8 +382,8 @@ class CrmQuoteForm {
   /// Trường thêm nhanh (đã xếp thứ tự).
   final List<CrmQuoteExtraField> extraFields;
 
-  /// Chữ ký người lập chụp vào báo giá; null là không có.
-  final CrmQuoteSignature? signature;
+  /// Chữ ký người lập chụp vào báo giá (văn bản nhiều dòng); null là không có.
+  final String? signature;
 
   const CrmQuoteForm({
     this.quoteName,
@@ -418,7 +430,7 @@ class CrmQuoteForm {
       organizationName: CrmJson.strOrNull(json['organizationName']),
       seller: seller is Map ? CrmQuoteSeller.fromJson(CrmJson.map(seller)) : null,
       extraFields: CrmJson.list(json['extraFields'], CrmQuoteExtraField.fromJson),
-      signature: CrmQuoteSignature.parse(json['signature']),
+      signature: crmSignatureText(json['signature']),
     );
   }
 
@@ -436,7 +448,7 @@ class CrmQuoteForm {
     bool clearSeller = false,
     bool clearDate = false,
     List<CrmQuoteExtraField>? extraFields,
-    CrmQuoteSignature? signature,
+    String? signature,
     bool clearSignature = false,
   }) =>
       CrmQuoteForm(

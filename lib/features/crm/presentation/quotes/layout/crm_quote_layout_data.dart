@@ -132,7 +132,6 @@ CrmQuoteLayoutData crmBuildQuoteLayoutData({
     'owner.name': owner?.displayName ?? '',
     'owner.email': '',
     'owner.phone': '',
-    'owner.title': '',
     'owner.contact': '',
     'totals.subtotal': crmFormatQuoteMoney(totals.netAmount + orderDiscount),
     'totals.discount': crmFormatQuoteMoney(totals.discountAmount),
@@ -150,24 +149,15 @@ CrmQuoteLayoutData crmBuildQuoteLayoutData({
     values['$kCrmLayoutCustomPrefix$id'] = _customText(def, value);
   });
 
-  // Chữ ký đã chụp vào báo giá thay cho thông tin người phụ trách (mẫu cũ dùng owner.name, owner.phone tự nối vào).
-  final signature = form.signature;
-  if (signature != null && !signature.isEmpty) {
-    final name = signature.name.trim().isNotEmpty ? signature.name.trim() : values['owner.name']!;
-    final phone = signature.phone.trim().isNotEmpty ? signature.phone.trim() : values['owner.phone']!;
-    final email = signature.email.trim().isNotEmpty ? signature.email.trim() : values['owner.email']!;
-    final title = signature.title.trim();
-    values['owner.name'] = name;
-    values['owner.phone'] = phone;
-    values['owner.email'] = email;
-    values['owner.title'] = title;
-    values['owner.contact'] = [
-      name,
-      title,
-      if (phone.isNotEmpty) 'Điện thoại: $phone',
-      if (email.isNotEmpty) 'Email: $email',
-      ...signature.lines.map((l) => l.trim()),
-    ].where((l) => l.isNotEmpty).join('\n');
+  // Chữ ký đã chụp vào báo giá: in nguyên văn ở biến owner.contact (khối "Người liên hệ").
+  final signature = form.signature?.trim() ?? '';
+  values['owner.contact'] = signature;
+  if (signature.isNotEmpty) {
+    // Mẫu cũ dùng owner.name, owner.phone, owner.email: lấy từ chữ ký nếu đoán được, không thì giữ người phụ trách.
+    final contacts = crmSignatureContacts(signature);
+    if (contacts.name.isNotEmpty) values['owner.name'] = contacts.name;
+    if (contacts.phone.isNotEmpty) values['owner.phone'] = contacts.phone;
+    if (contacts.email.isNotEmpty) values['owner.email'] = contacts.email;
   }
 
   // Trường thêm nhanh: chỉ in dòng có giá trị, theo thứ tự đã lưu.
@@ -219,11 +209,7 @@ CrmQuoteLayoutData crmBuildQuoteLayoutData({
     amountInWords: crmAmountInWordsVi(totals.totalAmount),
     companyLogo: (version.sellerLogo ?? '').isEmpty ? null : version.sellerLogo,
     extraFieldCount: extras.length,
-    contactBlock:
-        signature != null &&
-        (signature.title.trim().isNotEmpty ||
-            signature.email.trim().isNotEmpty ||
-            signature.lines.any((l) => l.trim().isNotEmpty)),
+    contactBlock: signature.isNotEmpty,
   );
 }
 

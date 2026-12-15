@@ -22,7 +22,7 @@ void main() {
       CrmExtraRow(id: 'b2', label: 'Số lượng dự kiến', type: 'NUMBER'),
       CrmExtraRow(id: 'c3', label: 'Ngày giao', type: 'DATE', value: '2026-12-31'),
     ];
-    var signature = const CrmSignatureState(name: 'Nguyễn Văn An', title: 'Trưởng phòng', phone: '0912');
+    var signature = 'Nguyễn Văn An\nTrưởng phòng\nĐT: 0912';
 
     await tester.pumpWidget(
       MaterialApp(
@@ -49,14 +49,21 @@ void main() {
       ),
     );
 
-    // Chữ ký thu gọn: một dòng tóm tắt.
-    expect(find.text('Nguyễn Văn An · Trưởng phòng · 0912'), findsOneWidget);
+    // Chữ ký thu gọn: tóm tắt là dòng đầu.
+    expect(find.text('Nguyễn Văn An'), findsOneWidget);
     expect(find.text('Lưu làm chữ ký của tôi'), findsNothing);
     await tester.tap(find.text('Chữ ký báo giá'));
     await tester.pump();
     expect(find.text('Lưu làm chữ ký của tôi'), findsOneWidget);
+    // Mở ra: một ô nhiều dòng, sửa là đổi cả chữ ký.
+    final box = find.byWidgetPredicate((w) => w is TextField && w.maxLines == kCrmSignatureRows);
+    expect(box, findsOneWidget);
+    await tester.enterText(box, 'Trần Bình\nGiám đốc');
+    await tester.pump();
+    expect(signature, 'Trần Bình\nGiám đốc');
     await tester.tap(find.text('Chữ ký báo giá'));
     await tester.pump();
+    expect(find.text('Trần Bình'), findsOneWidget);
 
     // Gõ số: định dạng ngay khi gõ.
     final number = find.byWidgetPredicate((w) => w is TextField && w.maxLength == 30);
