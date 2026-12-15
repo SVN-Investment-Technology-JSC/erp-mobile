@@ -695,15 +695,13 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                 const SizedBox(height: 8),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Lịch riêng tư', style: TextStyle(fontSize: 13.5)),
-                  subtitle: const Text('Chỉ người tạo nhìn thấy nội dung', style: TextStyle(fontSize: 11.5)),
+                  title: _switchTitle('Lịch riêng tư', 'Chỉ người tạo nhìn thấy nội dung'),
                   value: _isPrivate,
                   onChanged: (v) => setState(() => _isPrivate = v),
                 ),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Lịch ẩn danh', style: TextStyle(fontSize: 13.5)),
-                  subtitle: const Text('Người không tham gia chỉ thấy "Bận"', style: TextStyle(fontSize: 11.5)),
+                  title: _switchTitle('Lịch ẩn danh', 'Người không tham gia chỉ thấy "Bận"'),
                   value: _isAnonymous,
                   onChanged: (v) => setState(() => _isAnonymous = v),
                 ),
@@ -712,6 +710,20 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _switchTitle(String label, String hint) {
+    return Row(
+      children: [
+        Flexible(child: Text(label, style: const TextStyle(fontSize: 13.5))),
+        const SizedBox(width: 4),
+        Tooltip(
+          message: hint,
+          triggerMode: TooltipTriggerMode.tap,
+          child: const Icon(Icons.help_outline_rounded, size: 16, color: Color(0xFF94A3B8)),
+        ),
+      ],
     );
   }
 

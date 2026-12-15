@@ -527,7 +527,6 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
             children: [
               CrmField(
                 label: 'crm.quotes.field.opportunity'.tr(),
-                hint: 'crm.quotes.new.opportunity_hint'.tr(),
                 child: CrmSelectField(
                   value: _opportunityId,
                   options: _opportunities
@@ -590,7 +589,6 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
               if (_draftNote)
                 CrmField(
                   label: 'crm.quotes.field.note'.tr(),
-                  hint: 'crm.quotes.field.note_hint'.tr(),
                   child: CrmQuoteInput(
                     value: _note,
                     maxLength: 4000,

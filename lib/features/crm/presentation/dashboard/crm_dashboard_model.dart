@@ -82,7 +82,6 @@ List<CrmDashboardCard> crmDashboardCards(CrmSalesDashboard dashboard, CrmCapabil
       value: formatCrmVndCompact(k.revenue.value),
       title: formatCrmMoney(k.revenue.value),
       delta: crmFormatDelta(k.revenue.changePercent),
-      hint: 'crm.dashboard.card.revenue_hint'.tr(),
       view: salesView,
     ),
     CrmDashboardCard(
@@ -100,7 +99,6 @@ List<CrmDashboardCard> crmDashboardCards(CrmSalesDashboard dashboard, CrmCapabil
       label: 'crm.dashboard.card.new_orders'.tr(),
       value: formatCrmCount(k.newOrders.value),
       delta: crmFormatDelta(k.newOrders.changePercent),
-      hint: 'crm.dashboard.card.new_orders_hint'.tr(),
       view: CrmView.orders,
     ),
     CrmDashboardCard(

@@ -56,10 +56,10 @@ void main() {
     );
     await tester.pump();
 
-    // Không còn chọn kiểu; ô "Lưu dùng lại" có nhãn chữ, chú thích chỉ cho tài khoản của bạn.
+    // Không còn chọn kiểu; ô "Lưu dùng lại" có nhãn chữ, không còn chú thích.
     expect(find.text('Văn bản'), findsNothing);
     expect(find.text('Lưu dùng lại'), findsNWidgets(3));
-    expect(find.text('Lưu dùng lại chỉ áp cho tài khoản của bạn.'), findsOneWidget);
+    expect(find.text('Lưu dùng lại chỉ áp cho tài khoản của bạn.'), findsNothing);
     final boxes = find.byType(Checkbox);
     expect(tester.widget<Checkbox>(boxes.at(0)).value, isTrue);
     expect(tester.widget<Checkbox>(boxes.at(1)).value, isFalse);

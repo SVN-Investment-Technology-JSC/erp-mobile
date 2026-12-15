@@ -210,8 +210,6 @@ class _CrmQuoteExtraFieldsEditorState extends State<CrmQuoteExtraFieldsEditor> {
                 full ? 'crm.quotes.extra.full'.tr(args: {'max': kCrmExtraFieldsMax}) : 'crm.quotes.extra.add'.tr(),
               ),
             ),
-            if (saved != null && rows.isNotEmpty)
-              Text('crm.quotes.extra.saved.only_mine'.tr(), style: const TextStyle(fontSize: 12, color: CrmColors.muted)),
           ],
         ),
       ],

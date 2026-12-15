@@ -790,7 +790,7 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
                     hint: _priceListsLoaded && crmPriceListOptions(_priceLists, priceDate, chosenPriceList).isEmpty
                         ? 'crm.quotes.price_list.none'.tr()
                         : (v.priceListId ?? '').isNotEmpty
-                        ? 'crm.quotes.price_list.change_hint'.tr()
+                        ? null
                         : 'crm.quotes.price_list.pick_first'.tr(),
                     child: CrmPriceListSelect(
                       lists: _priceLists,
@@ -965,11 +965,6 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
             emptyText: (editable ? 'crm.quotes.lines.empty_editable' : 'crm.quotes.lines.empty').tr(),
             discount: (
               enabled: shownDiscountMode == 'ORDER',
-              hint:
-                  (shownDiscountMode == 'ORDER'
-                          ? 'crm.quotes.lines.discount_hint_order'
-                          : 'crm.quotes.lines.discount_hint_line')
-                      .tr(),
               onOpen: _openOrderDiscount,
             ),
             onAdd: (search) => _openPicker(search),

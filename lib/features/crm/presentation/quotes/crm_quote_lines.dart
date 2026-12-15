@@ -23,7 +23,7 @@ class CrmQuoteLinesSection extends StatelessWidget {
   final bool costHidden;
 
   /// Nút "Sửa % chiết khấu": null khi không có.
-  final ({bool enabled, String hint, VoidCallback onOpen})? discount;
+  final ({bool enabled, VoidCallback onOpen})? discount;
   final ValueChanged<String> onAdd;
   final ValueChanged<CrmQuoteLine> onInsert;
   final ValueChanged<CrmQuoteLine> onEdit;
@@ -204,11 +204,6 @@ class CrmQuoteLinesSection extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(addBlockedText!, style: const TextStyle(fontSize: 12.5, color: CrmColors.warning)),
-            ),
-          if (discount != null && editable && !discount!.enabled)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(discount!.hint, style: const TextStyle(fontSize: 12.5, color: CrmColors.muted)),
             ),
           if (lockedText != null)
             Container(
@@ -558,7 +553,7 @@ class _LineSheetState extends State<_LineSheet> {
           ? 'crm.quotes.free.sheet_title'.tr(args: {'no': l.lineNo})
           : 'crm.quotes.lines.sheet_title'.tr(args: {'no': l.lineNo, 'code': l.materialCode}),
       subtitle: _free
-          ? 'crm.quotes.free.subtitle'.tr()
+          ? null
           : ro
           ? '${l.materialName} ${'crm.quotes.lines.view_only'.tr()}'
           : l.materialName,

@@ -4,7 +4,6 @@ import '../../domain/crm_capabilities.dart';
 import '../crm_nav.dart';
 import '../utils/crm_scope.dart';
 import 'crm_state_views.dart';
-import 'crm_ui.dart';
 
 /// Tải trạng thái CRM rồi mới dựng [builder] (web `CrmScreen`):
 /// - đang tải → vòng quay; chưa có quyền `crm.*` (403) → khung "Chưa được cấp quyền";
@@ -70,7 +69,7 @@ class _CrmPageGuardState extends State<CrmPageGuard> {
     if (!status.tablesReady) {
       return CrmNoticeView(
         title: 'crm.common.provisioning'.tr(),
-        message: [if (view != null) view.summary, 'crm.common.provisioning_page'.tr()].join('\n'),
+        message: 'crm.common.provisioning_page'.tr(),
         onRetry: _retry,
       );
     }
@@ -84,30 +83,5 @@ class _CrmPageGuardState extends State<CrmPageGuard> {
       });
     }
     return widget.builder(context, status);
-  }
-}
-
-/// Màn tạm "đang phát triển" của một trang CRM chưa dựng (giai đoạn 2 thay bằng màn thật).
-/// Ô Trang chủ của trang chưa sẵn sàng bị ẩn (`CrmRoutes.isReady`).
-class CrmPlaceholderScreen extends StatelessWidget {
-  final CrmView view;
-
-  /// Tiêu đề phụ (vd. mã đối tượng đang mở).
-  final String? subtitle;
-  const CrmPlaceholderScreen({super.key, required this.view, this.subtitle});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: CrmColors.bg,
-      appBar: crmAppBar(context, view.label, subtitle: subtitle),
-      body: CrmPageGuard(
-        view: view,
-        builder: (context, _) => CrmStateView(
-          emptyIcon: Icons.construction_rounded,
-          emptyText: '${view.summary}\n\n${'crm.common.in_development'.tr()}',
-        ),
-      ),
-    );
   }
 }

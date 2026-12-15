@@ -196,7 +196,6 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
     bool digits = false,
     bool money = false,
     int lines = 1,
-    String? hint,
     String? placeholder,
     String? error,
     TextInputType? keyboard,
@@ -205,7 +204,6 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
     return CrmField(
       label: labelKey.tr(),
       required: required,
-      hint: hint,
       error: error,
       child: TextField(
         controller: ctrl,
@@ -241,7 +239,6 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
       title: c != null
           ? 'crm.customers.form.edit_title'.tr(args: {'code': c.code})
           : 'crm.customers.form.create_title'.tr(),
-      subtitle: c != null ? null : 'crm.customers.form.create_subtitle'.tr(),
       submitLabel: duplicate && _confirmDuplicate ? 'crm.customers.form.save_anyway'.tr() : null,
       submitting: _submitting,
       error: _error,
@@ -251,7 +248,7 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
           'crm.customers.form.code',
           _code,
           maxLength: 50,
-          hint: c != null ? null : 'crm.customers.form.code_hint'.tr(),
+          placeholder: c != null ? null : 'crm.customers.form.code_hint'.tr(),
         ),
         _input('crm.customers.form.name', _name, maxLength: 300, required: true),
         _input(
@@ -268,7 +265,6 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
             message: [
               'crm.customers.form.duplicate_title'.tr(),
               for (final m in _matches) '• ${m.code} - ${m.name}',
-              'crm.customers.form.duplicate_hint'.tr(),
             ].join('\n'),
           ),
         ValueListenableBuilder(
@@ -330,7 +326,7 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
         ),
         CrmField(
           label: 'crm.customers.form.owner'.tr(),
-          hint: c != null ? null : 'crm.customers.form.owner_hint'.tr(),
+          help: c != null ? null : 'crm.customers.form.owner_hint'.tr(),
           child: CrmPersonSelectField(
             value: _ownerUserId,
             placeholder: 'crm.customers.form.owner_placeholder'.tr(),

@@ -400,7 +400,7 @@ class _SettingsTabState extends State<_SettingsTab> with AutomaticKeepAliveClien
             children: [
               CrmField(
                 label: 'crm.receivables.field.recognition'.tr(),
-                hint: 'crm.receivables.field.recognition_hint'.tr(),
+                help: 'crm.receivables.field.recognition_hint'.tr(),
                 child: TextFormField(
                   enabled: false,
                   initialValue: 'crm.receivables.recognition_on_delivery'.tr(),
@@ -409,7 +409,7 @@ class _SettingsTabState extends State<_SettingsTab> with AutomaticKeepAliveClien
               ),
               CrmField(
                 label: 'crm.receivables.field.credit_mode'.tr(),
-                hint: 'crm.receivables.field.credit_mode_hint'.tr(),
+                help: 'crm.receivables.field.credit_mode_hint'.tr(),
                 child: CrmSelectField(
                   value: _mode,
                   options: crmOptionsOf(kCrmCreditLimitModes, crmCreditLimitModeLabel),
@@ -420,7 +420,7 @@ class _SettingsTabState extends State<_SettingsTab> with AutomaticKeepAliveClien
                 valueListenable: scope.people,
                 builder: (context, people, _) => CrmField(
                   label: 'crm.receivables.field.alert_users'.tr(),
-                  hint: 'crm.receivables.field.alert_users_hint'.tr(),
+                  help: 'crm.receivables.field.alert_users_hint'.tr(),
                   child: CrmSelectField(
                     value: null,
                     options: crmPeopleOptions(people).where((o) => !_userIds.contains(o.value)).toList(),

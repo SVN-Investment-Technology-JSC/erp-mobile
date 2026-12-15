@@ -40,7 +40,7 @@ class _FleetHistoryViewState extends State<FleetHistoryView> {
     final h = _history;
     if (_error != null) return Text(_error!, style: muted);
     if (h == null) return const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)));
-    if (!h.available) return const Text('Lịch sử điều chỉnh chưa khả dụng (hệ thống chưa cập nhật cơ sở dữ liệu).', style: muted);
+    if (!h.available) return const Text('Lịch sử điều chỉnh chưa khả dụng.', style: muted);
     if (h.entries.isEmpty) return const Text('Chưa có điều chỉnh nào.', style: muted);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

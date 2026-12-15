@@ -193,7 +193,6 @@ class _TenderFormSheetState extends State<_TenderFormSheet> {
         ),
         CrmField(
           label: 'crm.opportunities.tender.field.scenario'.tr(),
-          hint: 'crm.opportunities.tender.scenario_hint'.tr(),
           child: TextField(
             controller: _scenario,
             minLines: 4,
@@ -370,7 +369,6 @@ class _ResultSheetState extends State<_ResultSheet> {
   Widget build(BuildContext context) {
     return CrmFormSheet(
       title: 'crm.opportunities.tender.result_title'.tr(),
-      subtitle: 'crm.opportunities.tender.result_subtitle'.tr(),
       submitLabel: 'crm.opportunities.tender.result_submit'.tr(),
       danger: !_won,
       submitting: _submitting,

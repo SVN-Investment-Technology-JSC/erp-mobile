@@ -227,7 +227,7 @@ class _CrmQuoteGeneralFieldsState extends State<CrmQuoteGeneralFields> {
       children: [
         CrmField(
           label: 'crm.quotes.field.code'.tr(),
-          hint: (widget.generateCode ? 'crm.quotes.field.code_hint_new' : 'crm.quotes.field.code_hint_draft').tr(),
+          help: (widget.generateCode ? 'crm.quotes.field.code_hint_new' : 'crm.quotes.field.code_hint_draft').tr(),
           child: Row(
             children: [
               Expanded(
@@ -545,11 +545,6 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
                         'crm.quotes.details.title'.tr(),
                         style: const TextStyle(fontWeight: FontWeight.w700, color: CrmColors.primary),
                       ),
-                      if (!open)
-                        Text(
-                          'crm.quotes.details.summary'.tr(),
-                          style: const TextStyle(fontSize: 12, color: CrmColors.muted),
-                        ),
                     ],
                   ),
                 ),
@@ -596,7 +591,7 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
         ),
         CrmField(
           label: 'crm.quotes.details.shipping_cost'.tr(),
-          hint: 'crm.quotes.details.shipping_cost_hint'.tr(),
+          help: 'crm.quotes.details.shipping_cost_hint'.tr(),
           child: CrmQuoteInput(
             value: value.shippingCost,
             number: true,
@@ -646,7 +641,6 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
           saved: saved,
           onChanged: (rows) => set(value.copyWith(extra: rows)),
         ),
-        Text('crm.quotes.details.save_hint'.tr(), style: const TextStyle(fontSize: 12, color: CrmColors.muted)),
       ],
     );
   }

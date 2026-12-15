@@ -359,7 +359,6 @@ class _ColumnsSheetState extends State<_ColumnsSheet> {
     final full = _columns.length >= kCrmLineColumnsMax;
     return CrmFormSheet(
       title: 'crm.quotes.columns.title'.tr(),
-      subtitle: 'crm.quotes.columns.subtitle'.tr(),
       submitLabel: 'crm.common.close'.tr(),
       hideCancel: true,
       submitting: _busy,
@@ -414,7 +413,6 @@ class _ColumnsSheetState extends State<_ColumnsSheet> {
             ],
           ),
         ),
-        Text('crm.quotes.extra.saved.only_mine'.tr(), style: const TextStyle(fontSize: 12, color: CrmColors.muted)),
       ],
     );
   }
@@ -637,7 +635,6 @@ class _FreeLineSheetState extends State<_FreeLineSheet> {
     final known = crmMatchSavedItem(widget.saved.items, _text.name);
     return CrmFormSheet(
       title: 'crm.quotes.free.title'.tr(),
-      subtitle: 'crm.quotes.free.subtitle'.tr(),
       submitLabel: 'crm.quotes.free.add'.tr(),
       submitting: _saving,
       error: _error,

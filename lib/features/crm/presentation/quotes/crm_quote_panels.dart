@@ -127,12 +127,9 @@ class CrmQuoteAwaitingNotice extends StatelessWidget {
               spacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text('crm.quotes.awaiting.plan_hint'.tr(), style: const TextStyle(fontSize: 13)),
                 OutlinedButton(onPressed: onOpenPlan, child: Text('crm.quotes.awaiting.open_plan'.tr())),
               ],
             )
-          else
-            Text('crm.quotes.awaiting.quote_hint'.tr(), style: const TextStyle(fontSize: 13)),
         ],
       ),
     );
