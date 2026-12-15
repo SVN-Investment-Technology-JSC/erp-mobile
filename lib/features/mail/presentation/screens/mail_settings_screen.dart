@@ -23,6 +23,34 @@ class MailSettingsScreen extends StatefulWidget {
 class _MailSettingsScreenState extends State<MailSettingsScreen> {
   MailApi get _api => widget.api ?? MailScope.instance.api;
   late MailStatus _status = widget.status;
+  bool _notifyAll = true;
+  final Map<String, String> _modes = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNotify();
+  }
+
+  Future<void> _loadNotify() async {
+    try {
+      final on = await _api.notificationsEnabled();
+      final modes = <String, String>{};
+      for (final a in _status.accounts) {
+        modes[a.id] = await _api.notifyMode(a.id);
+      }
+      if (mounted) {
+        setState(() {
+          _notifyAll = on;
+          _modes
+            ..clear()
+            ..addAll(modes);
+        });
+      }
+    } catch (_) {
+      // Chưa tải được thì giữ mặc định (bật, mọi thư); người dùng vẫn đổi được.
+    }
+  }
 
   Future<void> _refresh() async {
     final status = await _api.status();
@@ -78,17 +106,43 @@ class _MailSettingsScreenState extends State<MailSettingsScreen> {
       appBar: AppBar(title: Text('mail.settings'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
       body: ListView(
         children: [
+          SwitchListTile(
+            key: const Key('mail-notify-all'),
+            title: Text('mail.settings.notify_all'.tr()),
+            value: _notifyAll,
+            onChanged: (v) async {
+              setState(() => _notifyAll = v);
+              try {
+                await _api.setNotificationsEnabled(v);
+              } catch (_) {
+                if (mounted) setState(() => _notifyAll = !v);
+              }
+            },
+          ),
           for (final a in _status.accounts) ...[
             ListTile(title: Text(a.email, style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text(a.authFailed ? 'mail.auth_failed_short'.tr() : (a.isDefault ? 'mail.settings.default'.tr() : '')), leading: CircleAvatar(radius: 8, backgroundColor: Color(int.tryParse('FF${a.color.replaceFirst('#', '')}', radix: 16) ?? 0xFF2563EB))),
             SwitchListTile(
               dense: true,
               title: Text('mail.settings.notify'.tr()),
-              value: a.notify,
-              onChanged: (v) async {
-                await _api.saveProfile(a.id, {'notify': v});
-                await _refresh();
-              },
+              value: a.notify && _notifyAll,
+              onChanged: !_notifyAll
+                  ? null
+                  : (v) async {
+                      await _api.saveProfile(a.id, {'notify': v});
+                      await _refresh();
+                    },
             ),
+            if (a.notify && _notifyAll)
+              SwitchListTile(
+                key: Key('mail-notify-important-${a.id}'),
+                dense: true,
+                title: Text('mail.settings.notify_important'.tr()),
+                value: _modes[a.id] == 'important',
+                onChanged: (v) async {
+                  setState(() => _modes[a.id] = v ? 'important' : 'all');
+                  await _api.setNotifyMode(a.id, v ? 'important' : 'all');
+                },
+              ),
             ListTile(dense: true, title: Text('mail.settings.signatures'.tr()), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MailSignaturesScreen(account: a, api: widget.api)))),
             ListTile(dense: true, title: Text('mail.settings.rules'.tr()), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MailRulesScreen(account: a, api: widget.api)))),
             ListTile(dense: true, title: Text('mail.settings.vacation'.tr()), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MailVacationScreen(account: a, api: widget.api)))),

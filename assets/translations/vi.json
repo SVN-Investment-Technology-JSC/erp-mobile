@@ -1773,6 +1773,8 @@
   "mail.settings.make_default": "Đặt làm mặc định",
   "mail.settings.max_accounts": "Tối đa {n} hộp thư",
   "mail.settings.notify": "Báo thư mới",
+  "mail.settings.notify_all": "Thông báo thư mới",
+  "mail.settings.notify_important": "Chỉ báo thư quan trọng (gắn cờ hoặc độ quan trọng cao)",
   "mail.settings.rules": "Luật tự động",
   "mail.settings.signature": "Chữ ký",
   "mail.settings.signature_hint": "Chữ ký tự thêm vào cuối thư",

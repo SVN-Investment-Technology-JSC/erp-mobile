@@ -5,6 +5,8 @@ import 'package:dio/dio.dart';
 
 import '../../../core/network/api_client_helper.dart';
 import '../../auth/presentation/providers/auth_provider.dart';
+import '../../notifications/data/models/notification_models.dart';
+import '../../notifications/data/services/notification_service.dart';
 import '../domain/mail_models.dart';
 
 /// Lỗi máy chủ Mail: `message` là câu tiếng Việt của máy chủ, `code` để rẽ nhánh (MAIL_AUTH_FAILED, MAIL_NO_ACCOUNT...).
@@ -32,6 +34,12 @@ abstract class MailApi {
   Future<MailAccount> connect({String? id, required String email, String? password, String? displayName});
   Future<void> saveProfile(String id, Map<String, Object?> patch);
   Future<void> disconnect(String id);
+  /// Công tắc tổng "Thông báo thư mới": dùng chung với cài đặt thông báo của ERP (phân hệ mail, lưu phía máy chủ theo người dùng).
+  Future<bool> notificationsEnabled();
+  Future<void> setNotificationsEnabled(bool enabled);
+  /// Chế độ báo thư của một hộp thư: `all` hoặc `important`.
+  Future<String> notifyMode(String account);
+  Future<void> setNotifyMode(String account, String mode);
   Future<List<MailFolder>> folders(String account);
   Future<({int total, int unseen, int uidNext})> poll(String account, String folder);
   Future<MailListResult> list({required String account, required String folder, String filter = 'all', String q = '', String scope = 'all', String? since, String? before, bool preview = false, int page = 1});
@@ -124,6 +132,28 @@ class DioMailApi implements MailApi {
 
   @override
   Future<void> saveProfile(String id, Map<String, Object?> patch) => _send('PUT', '/accounts/${Uri.encodeComponent(id)}', data: patch);
+
+  @override
+  Future<bool> notificationsEnabled() async {
+    final prefs = await NotificationService().getPreferences();
+    final own = prefs.where((p) => p.module == NotificationModule.mail && p.category == 'mail').followedBy(prefs.where((p) => p.module == NotificationModule.mail && p.category == '*')).firstOrNull;
+    return own?.feedEnabled ?? true;
+  }
+
+  @override
+  Future<void> setNotificationsEnabled(bool enabled) async {
+    final ok = await NotificationService().setPreferences([
+      NotificationPreference(module: NotificationModule.mail, category: '*', priority: NotificationPriority.informational, feedEnabled: enabled, toastEnabled: enabled),
+      NotificationPreference(module: NotificationModule.mail, category: 'mail', priority: NotificationPriority.informational, feedEnabled: enabled, toastEnabled: enabled),
+    ]);
+    if (!ok) throw const MailApiException('Không lưu được.', code: 'NETWORK');
+  }
+
+  @override
+  Future<String> notifyMode(String account) async => _map(await _send('GET', '/accounts/${Uri.encodeComponent(account)}/notify'))['mode'] == 'important' ? 'important' : 'all';
+
+  @override
+  Future<void> setNotifyMode(String account, String mode) => _send('PUT', '/accounts/${Uri.encodeComponent(account)}/notify', data: {'mode': mode});
 
   @override
   Future<void> disconnect(String id) => _send('DELETE', '/accounts/${Uri.encodeComponent(id)}');

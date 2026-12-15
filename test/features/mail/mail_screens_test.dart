@@ -8,6 +8,7 @@ import 'package:power_quality_analysis/features/mail/domain/mail_models.dart';
 import 'package:power_quality_analysis/features/mail/presentation/mail_scope.dart';
 import 'package:power_quality_analysis/features/mail/presentation/screens/mail_compose_screen.dart';
 import 'package:power_quality_analysis/features/mail/presentation/screens/mail_screen.dart';
+import 'package:power_quality_analysis/features/mail/presentation/screens/mail_settings_screen.dart';
 
 MailAccount _account(String id, String email, {bool isDefault = false, String status = 'ok', String signature = ''}) =>
     MailAccount(id: id, email: email, displayName: email.split('@').first, isDefault: isDefault, status: status, signature: signature, color: id == 'a1' ? '#2563eb' : '#7c3aed');
@@ -93,6 +94,27 @@ class _FakeMailApi implements MailApi {
   @override
   Future<void> deleteFolder(String account, String path) async {}
 
+  bool notifyOn = true;
+  final Map<String, String> notifyModes = {};
+
+  @override
+  Future<bool> notificationsEnabled() async => notifyOn;
+
+  @override
+  Future<void> setNotificationsEnabled(bool enabled) async {
+    notifyOn = enabled;
+    calls.add('notifyAll:$enabled');
+  }
+
+  @override
+  Future<String> notifyMode(String account) async => notifyModes[account] ?? 'all';
+
+  @override
+  Future<void> setNotifyMode(String account, String mode) async {
+    notifyModes[account] = mode;
+    calls.add('notifyMode:$account:$mode');
+  }
+
   @override
   Future<void> pin(String account, String folder, List<int> uids, bool on) async => calls.add('pin:$account:$uids:$on');
 
@@ -173,6 +195,20 @@ void main() {
     }
     expect(find.text('Báo giá tháng 12'), findsOneWidget);
     expect(api.calls, contains('connect:an@congty.vn'));
+  });
+
+  testWidgets('cài đặt Mail: công tắc tổng thông báo thư mới và chế độ chỉ thư quan trọng gọi đúng API, tắt tổng thì khoá từng hộp', (tester) async {
+    final api = _FakeMailApi(MailStatus(accounts: [_account('a1', 'an@congty.vn', isDefault: true)]));
+    await _pump(tester, MailSettingsScreen(status: api.status0, api: api), api: api);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('mail-notify-all')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('mail-notify-important-a1')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(api.calls, contains('notifyMode:a1:important'));
+    await tester.tap(find.byKey(const Key('mail-notify-all')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(api.calls, contains('notifyAll:false'));
+    expect(find.byKey(const Key('mail-notify-important-a1')), findsNothing);
   });
 
   testWidgets('hộp thư đến: nhóm theo ngày, chưa đọc đậm, mở thư hiện nội dung và chặn ảnh', (tester) async {

@@ -1773,6 +1773,8 @@
   "mail.settings.make_default": "Make default",
   "mail.settings.max_accounts": "At most {n} mailboxes",
   "mail.settings.notify": "New mail notifications",
+  "mail.settings.notify_all": "New mail notifications",
+  "mail.settings.notify_important": "Only important mail (flagged or high importance)",
   "mail.settings.rules": "Rules",
   "mail.settings.signature": "Signature",
   "mail.settings.signature_hint": "Signature added at the end of messages",
