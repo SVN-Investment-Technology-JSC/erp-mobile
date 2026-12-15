@@ -34,7 +34,7 @@ class _MailSettingsScreenState extends State<MailSettingsScreen> {
       context,
       MaterialPageRoute(
         builder: (ctx) => Scaffold(
-          appBar: AppBar(title: Text(existing == null ? 'mail.settings.add'.tr() : 'mail.settings.change_password'.tr())),
+          appBar: AppBar(title: Text(existing == null ? 'mail.connect.title'.tr() : 'mail.settings.change_password'.tr())),
           body: MailConnectView(status: _status, existing: existing, onDone: (_) => Navigator.pop(ctx)),
         ),
       ),

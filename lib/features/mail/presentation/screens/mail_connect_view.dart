@@ -5,7 +5,7 @@ import '../../data/mail_api.dart';
 import '../../domain/mail_models.dart';
 import '../mail_scope.dart';
 
-/// Nối hộp thư: chỉ email và mật khẩu hộp thư (máy chủ do công ty cấu hình sẵn), "Kiểm tra và lưu" thử đăng nhập đúng một lần.
+/// Đăng nhập mail doanh nghiệp: chỉ email và mật khẩu (máy chủ do công ty cấu hình sẵn), "Đăng nhập" thử đúng một lần.
 /// `existing` có thì đổi mật khẩu của hộp thư đó.
 class MailConnectView extends StatefulWidget {
   final MailStatus status;
@@ -21,7 +21,8 @@ class MailConnectView extends StatefulWidget {
 class _MailConnectViewState extends State<MailConnectView> {
   late final TextEditingController _email = TextEditingController(text: widget.existing?.email ?? (widget.status.accounts.isEmpty ? widget.status.suggestedEmail : ''));
   final TextEditingController _password = TextEditingController();
-  late final TextEditingController _name = TextEditingController(text: widget.existing?.displayName ?? (widget.status.accounts.isEmpty ? widget.status.suggestedName : ''));
+  // Tên hiển thị không hỏi ở màn đăng nhập: lấy gợi ý từ hồ sơ, đổi sau ở Cài đặt.
+  late final String _name = widget.existing?.displayName ?? (widget.status.accounts.isEmpty ? widget.status.suggestedName : '');
   bool _busy = false;
   bool _obscure = true;
   String _error = '';
@@ -30,7 +31,6 @@ class _MailConnectViewState extends State<MailConnectView> {
   void dispose() {
     _email.dispose();
     _password.dispose();
-    _name.dispose();
     super.dispose();
   }
 
@@ -44,7 +44,7 @@ class _MailConnectViewState extends State<MailConnectView> {
         id: widget.existing?.id,
         email: _email.text.trim(),
         password: _password.text,
-        displayName: _name.text.trim(),
+        displayName: _name.trim(),
       );
       _password.clear();
       if (mounted) widget.onDone(account);
@@ -63,8 +63,6 @@ class _MailConnectViewState extends State<MailConnectView> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        if (widget.existing == null) Text('mail.connect.intro'.tr(), style: const TextStyle(fontSize: 14, color: Color(0xFF475569))),
-        const SizedBox(height: 14),
         TextField(
           controller: _email,
           enabled: widget.existing == null,
@@ -86,7 +84,6 @@ class _MailConnectViewState extends State<MailConnectView> {
           ),
         ),
         const SizedBox(height: 12),
-        TextField(controller: _name, decoration: InputDecoration(labelText: 'mail.connect.display_name'.tr(), border: const OutlineInputBorder())),
         if (_error.isNotEmpty) ...[
           const SizedBox(height: 12),
           Container(
@@ -100,8 +97,6 @@ class _MailConnectViewState extends State<MailConnectView> {
           onPressed: _busy ? null : _submit,
           child: _busy ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Text('mail.connect.submit'.tr()),
         ),
-        const SizedBox(height: 10),
-        Text('mail.connect.secure_note'.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
       ],
     );
   }

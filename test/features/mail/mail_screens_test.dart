@@ -156,6 +156,9 @@ void main() {
     api.connectError = const MailApiException('Máy chủ mail (IMAP) từ chối tên đăng nhập hoặc mật khẩu.', code: 'MAIL_AUTH_FAILED', status: 422);
     await _pump(tester, MailScreen(api: api), api: api);
     expect(find.widgetWithText(TextField, 'an@congty.vn'), findsOneWidget);
+    expect(find.text('Đăng nhập mail doanh nghiệp'), findsOneWidget);
+    expect(find.byType(TextField), findsNWidgets(2));
+    expect(find.widgetWithText(FilledButton, 'Đăng nhập'), findsOneWidget);
     await tester.enterText(find.byType(TextField).at(1), 'sai');
     await tester.ensureVisible(find.byType(FilledButton));
     await tester.tap(find.byType(FilledButton));
