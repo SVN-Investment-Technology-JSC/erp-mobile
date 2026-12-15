@@ -1295,6 +1295,8 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                   // TAB 2: TRAO ĐỔI (CHAT / COMMENTS)
                   // ==========================================
                   ProcedureInstanceCommentsTab(
+                    // Người chỉ xem nhờ phạm vi nhánh (`procedure.instance`) không gửi trao đổi.
+                    canComment: auth == null || auth.canComment,
                     dio: widget.service.dio,
                     instanceId: currentItem.id,
                     comments: comments,
@@ -1321,7 +1323,9 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                     dio: widget.service.dio,
                     instanceId: currentItem.id,
                     attachments: _attachments,
-                    canUpload: !currentItem.isOneOfficeHistory && (currentItem.isRunning || auth?.canSupplement == true),
+                    // Đang chạy: người trong hồ sơ (canComment) mới tải lên; người chỉ xem theo nhánh thì không.
+                    canUpload: !currentItem.isOneOfficeHistory &&
+                        ((currentItem.isRunning && (auth == null || auth.canComment)) || auth?.canSupplement == true),
                     isUploading: _isUploadingFile,
                     onUploadTap: () => _pickAndUploadFile(supplement: !currentItem.isRunning),
                     onAttachmentDeleted: () {

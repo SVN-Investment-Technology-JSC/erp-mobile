@@ -26,6 +26,8 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
         return 'Bạn chưa giao công việc khác nào.';
       case 'following':
         return 'Bạn không theo dõi công việc khác nào.';
+      case 'branch':
+        return 'Chưa có việc nào của nhân sự trong nhánh bạn được xem.';
       default:
         return 'Chưa ai giao công việc khác cho bạn.';
     }
@@ -93,6 +95,11 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
               Expanded(
                 child: _buildScopeItem('following', 'Tôi theo dõi'),
               ),
+              // Phạm vi xem theo nhánh (`workspace.task`): việc của người trong nhánh, chỉ xem.
+              if (controller.taskBranchAvailable) ...[
+                const SizedBox(width: 4),
+                Expanded(child: _buildScopeItem('branch', 'Trong nhánh')),
+              ],
             ],
           ),
         ),

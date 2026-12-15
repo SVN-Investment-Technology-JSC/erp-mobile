@@ -24,7 +24,7 @@ const Map<String, Map<String, List<String>>> hrmHubTabs = {
   },
   '/employees': {
     'employees': ['hrm.employee.read'],
-    'decisions': ['hrm.appointment.read'],
+    'decisions': ['hrm.appointment.read', 'hrm.appointment.read.unit'],
   },
   '/leave': {
     'balances': ['hrm.leave.read'],
@@ -94,6 +94,9 @@ const Map<String, List<String>> hrmBranchViewActions = {
   'hrm.request': ['hrm.request.read'],
   'hrm.attendance': ['hrm.timesheet.read'],
   'hrm.employee': ['hrm.employee.read'],
+  // Tab Quyết định nhân sự (máy chủ lọc đúng nhánh, che lương/thưởng/phạt). Hợp đồng (`hrm.contract`) nằm trong hồ sơ
+  // nhân viên, không mở thêm màn; khoá lạ (`procedure.instance`, `workspace.task`...) bị bỏ qua.
+  'hrm.decision': ['hrm.appointment.read.unit'],
 };
 
 /// Quyền dùng để hiện màn hình (web `viewActionsOf`): quyền thật cộng quyền xem suy từ phạm vi nhánh.
@@ -149,7 +152,8 @@ class HrmCapabilities extends ChangeNotifier {
   bool get loading => _loading;
   Set<String> get actions => _actions;
 
-  /// Phạm vi xem theo nhánh (`data.dataScopes`): `hrm.request`, `hrm.attendance`, `hrm.employee`.
+  /// Phạm vi xem theo nhánh (`data.dataScopes`): `hrm.employee`, `hrm.contract`, `hrm.decision`, `hrm.request`,
+  /// `hrm.attendance`… Giữ dạng tập hợp nên thứ tự máy chủ trả về không quan trọng.
   Set<String> get dataScopes => _dataScopes;
   bool get hasDataScopes => _dataScopes.isNotEmpty;
 

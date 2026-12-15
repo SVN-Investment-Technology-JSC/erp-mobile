@@ -16,6 +16,10 @@ class ProcedureInstanceCommentsTab extends StatefulWidget {
   final Future<void> Function(String text) onSendComment;
   final ValueChanged<ProcedureInstance> onInstanceUpdated;
 
+  /// Máy chủ cho gửi trao đổi (`authorization.canComment`); false: người chỉ xem (vd. phạm vi xem theo nhánh) hoặc
+  /// hồ sơ đã huỷ — ẩn ô nhập.
+  final bool canComment;
+
   const ProcedureInstanceCommentsTab({
     super.key,
     required this.dio,
@@ -24,6 +28,7 @@ class ProcedureInstanceCommentsTab extends StatefulWidget {
     required this.chatController,
     required this.onSendComment,
     required this.onInstanceUpdated,
+    this.canComment = true,
   });
 
   @override
@@ -224,6 +229,21 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
                   },
                 ),
         ),
+        if (!widget.canComment)
+          Container(
+            key: const Key('procedureCommentsReadOnly'),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF8FAFC),
+              border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+            ),
+            child: const Text(
+              'Bạn chỉ xem hồ sơ này, không gửi trao đổi.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            ),
+          )
+        else
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: const BoxDecoration(

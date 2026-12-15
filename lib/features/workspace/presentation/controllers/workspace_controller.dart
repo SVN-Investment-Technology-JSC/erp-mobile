@@ -197,6 +197,10 @@ class WorkspaceController extends ChangeNotifier {
   String _taskScope = 'assigned_to_me';
   String get taskScope => _taskScope;
 
+  /// Máy chủ báo người xem có phạm vi xem Công việc ngoài dự án theo nhánh: hiện ngăn "Trong nhánh" (chỉ xem).
+  bool _taskBranchAvailable = false;
+  bool get taskBranchAvailable => _taskBranchAvailable;
+
   String _taskStatusFilter = 'open'; // Mặc định Web là 'Đang mở'
   String get taskStatusFilter => _taskStatusFilter;
 
@@ -364,8 +368,15 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> _fetchStandaloneTasks() async {
     try {
-      final sTasks = await _repository.getStandaloneTasks(scope: _taskScope);
+      final res = await _repository.getStandaloneTaskList(scope: _taskScope);
       if (_disposed) return;
+      final sTasks = res.items;
+      _taskBranchAvailable = res.branchAvailable;
+      // Mất phạm vi nhánh khi đang đứng ở ngăn "Trong nhánh": về "Giao cho tôi".
+      if (!_taskBranchAvailable && _taskScope == 'branch') {
+        _taskScope = 'assigned_to_me';
+        return _fetchStandaloneTasks();
+      }
       _tasks = sTasks;
       _cachedTasks = List.unmodifiable(sTasks);
       _cachedAt = DateTime.now();
