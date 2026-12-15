@@ -3,6 +3,7 @@ import '../../../../../core/utils/app_toast.dart';
 import '../../../data/models/social_models.dart';
 import '../../../data/services/social_service.dart';
 import '../../screens/social_group_screen.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class SocialGroupsView extends StatefulWidget {
   final Function(String groupId, String groupName) onGroupSelected;
@@ -103,7 +104,7 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
           child: Column(
             children: [
               Container(
-                height: 36,
+                height: scaledExtent(context, 36),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(18),

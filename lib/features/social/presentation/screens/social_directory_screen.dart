@@ -11,6 +11,7 @@ import '../../data/models/social_models.dart';
 import '../../data/services/social_service.dart';
 import '../widgets/components/social_common_widgets.dart';
 import '../widgets/components/social_user_avatar.dart';
+import '../../../../core/theme/text_scale.dart';
 
 const _kMuted = Color(0xFF64748B);
 const _kText = Color(0xFF0F172A);
@@ -254,7 +255,7 @@ class _SocialDirectoryScreenState extends State<SocialDirectoryScreen> {
 
   Widget _unitChips(int total, List<MapEntry<String, int>> counts) {
     return SizedBox(
-      height: 38,
+      height: scaledExtent(context, 38),
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [

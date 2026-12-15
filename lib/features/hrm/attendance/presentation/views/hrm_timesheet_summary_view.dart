@@ -11,6 +11,7 @@ import '../../../data/models/hrm_models.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import 'hrm_attendance_data_tab.dart';
+import '../../../../../core/theme/text_scale.dart';
 part 'hrm_timesheet_summary_view_board.dart';
 part 'hrm_timesheet_summary_view_modals.dart';
 part 'hrm_timesheet_summary_view_export.dart';

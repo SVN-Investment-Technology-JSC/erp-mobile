@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/core/theme/app_theme.dart';
 import 'package:power_quality_analysis/core/theme/personalization.dart';
+import 'package:power_quality_analysis/core/theme/text_scale.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -164,6 +165,29 @@ void main() {
       final ctx2 = tester.element(find.byKey(const Key('t')));
       expect(MediaQuery.textScalerOf(ctx2).scale(10), closeTo(10, 1e-9));
       expect(tester.getSize(find.byKey(const Key('t'))).height, lessThan(box.height));
+    });
+  });
+
+  group('Bố cục theo cỡ chữ', () {
+    Future<(double, double, double)> measure(WidgetTester tester, double scale) async {
+      late (double, double, double) r;
+      await tester.pumpWidget(MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+        child: Builder(builder: (context) {
+          r = (textScaleOf(context), scaledExtent(context, 40), scaledAspectRatio(context, 2.0));
+          return const SizedBox();
+        }),
+      ));
+      return r;
+    }
+
+    testWidgets('giữ nguyên ở cỡ thường và nhỏ, nở theo cỡ chữ khi chữ to', (tester) async {
+      expect(await measure(tester, 1.0), (1.0, 40.0, 2.0));
+      expect(await measure(tester, 0.9), (1.0, 40.0, 2.0));
+      final big = await measure(tester, 1.6);
+      expect(big.$1, closeTo(1.6, 1e-9));
+      expect(big.$2, closeTo(64, 1e-9));
+      expect(big.$3, closeTo(1.25, 1e-9));
     });
   });
 }

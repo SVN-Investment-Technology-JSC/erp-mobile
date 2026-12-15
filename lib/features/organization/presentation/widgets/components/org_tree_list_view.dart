@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../auth/data/models/platform_models.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class OrgHierarchyTreeListView extends StatelessWidget {
   final OrganizationSnapshot snapshot;
@@ -190,7 +191,7 @@ class OrgHierarchyTreeListView extends StatelessWidget {
             children: [
               // Search field matching Web
               Container(
-                height: 38,
+                height: scaledExtent(context, 38),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(8),

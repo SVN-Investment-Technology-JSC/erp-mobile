@@ -155,7 +155,7 @@ class _Card extends StatelessWidget {
                 child: Text(title,
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: PersonalizationScreen._muted)),
               ),
-              if (trailing != null) Flexible(child: trailing!),
+              ?trailing,
             ],
           ),
           const SizedBox(height: 8),

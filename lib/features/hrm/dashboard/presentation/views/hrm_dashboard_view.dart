@@ -17,6 +17,7 @@ import '../../../data/models/hrm_models.dart';
 import '../../../requests/data/hrm_approval_progress_service.dart';
 import '../widgets/hrm_dashboard_personal_cards.dart';
 import '../../../../../core/lifecycle/polling_controller.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Bàn làm việc HRM đồng bộ 1:1 với Web `dashboard-screen.tsx` + `my-dashboard.tsx`
 /// (theo đúng phân quyền `dashboardPlan`, bỏ khối "Thao tác nhanh" theo yêu cầu).
@@ -801,11 +802,11 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: kinds.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   mainAxisSpacing: 8,
                   crossAxisSpacing: 8,
-                  childAspectRatio: 2.8,
+                  childAspectRatio: scaledAspectRatio(context, 2.8),
                 ),
                 itemBuilder: (context, idx) {
                   final k = kinds[idx];

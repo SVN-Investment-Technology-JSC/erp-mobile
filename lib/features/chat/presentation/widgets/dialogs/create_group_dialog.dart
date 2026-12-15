@@ -6,6 +6,7 @@ import '../../../data/models/chat_models.dart';
 import '../../../data/services/chat_service.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class CreateGroupDialog extends StatefulWidget {
   final List<ChatPerson> people;
@@ -111,7 +112,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
             const SizedBox(height: 12),
             if (_orgUnits.isNotEmpty) ...[
               SizedBox(
-                height: 32,
+                height: scaledExtent(context, 32),
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   children: [
@@ -177,7 +178,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
             ),
             const SizedBox(height: 8),
             Container(
-              height: 38,
+              height: scaledExtent(context, 38),
               decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
               child: TextField(
                 controller: _searchController,

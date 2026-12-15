@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Một lựa chọn trong [showFinanceSelectSheet] (web `SearchableSelect` option).
 class FinanceSelectOption {
@@ -159,7 +160,7 @@ class FinancePickerField extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       onTap: onTap,
       child: Container(
-        height: 40,
+        height: scaledExtent(context, 40),
         padding: const EdgeInsets.only(left: 10, right: 4),
         decoration: BoxDecoration(
           color: Colors.white,

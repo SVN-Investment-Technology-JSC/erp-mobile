@@ -207,7 +207,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                 // Search field
                 Expanded(
                   child: SizedBox(
-                    height: 38,
+                    height: scaledExtent(context, 38),
                     child: TextField(
                       onChanged: (v) => _rebuild(() {
                         _timesheetSearchQuery = v;
@@ -418,7 +418,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                           children: [
                             // Left Header
                             Container(
-                              height: 48,
+                              height: scaledExtent(context, 48),
                               padding: const EdgeInsets.symmetric(horizontal: 8),
                               decoration: const BoxDecoration(
                                 color: Color(0xFFF8FAFC),
@@ -482,7 +482,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                               final isEven = idx % 2 == 0;
 
                               return Container(
-                                height: 52,
+                                height: scaledExtent(context, 52),
                                 padding: const EdgeInsets.symmetric(horizontal: 8),
                                 decoration: BoxDecoration(
                                   color: isEven ? Colors.white : const Color(0xFFF8FAFC),
@@ -558,7 +558,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                             children: [
                               // Days Header Row
                               Container(
-                                height: 48,
+                                height: scaledExtent(context, 48),
                                 decoration: const BoxDecoration(
                                   color: Color(0xFFF8FAFC),
                                   border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
@@ -582,7 +582,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
 
                                       return Container(
                                         width: 36,
-                                        height: 48,
+                                        height: scaledExtent(context, 48),
                                         alignment: Alignment.center,
                                         decoration: BoxDecoration(
                                           color: isToday
@@ -663,7 +663,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                 final isEven = idx % 2 == 0;
 
                                 return Container(
-                                  height: 52,
+                                  height: scaledExtent(context, 52),
                                   decoration: BoxDecoration(
                                     color: isEven ? Colors.white : const Color(0xFFF8FAFC),
                                     border: const Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 0.8)),
@@ -693,7 +693,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                           onTap: () => _showDayDetailModal(emp, d, dayObj, isFuture: isFuture),
                                           child: Container(
                                             width: 36,
-                                            height: 52,
+                                            height: scaledExtent(context, 52),
                                             decoration: BoxDecoration(
                                               color: isToday
                                                   ? const Color(0xFFFEF9C3).withValues(alpha: 0.6)
@@ -772,7 +772,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
 
                   // Pagination Row at Bottom of Table (Responsive, completely prevents RenderFlex overflow)
                   Container(
-                    height: 44,
+                    height: scaledExtent(context, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: const BoxDecoration(
                       color: Color(0xFFF8FAFC),
@@ -973,7 +973,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
   Widget _buildSummaryDataCell(String value, double width, Color color, {bool isBold = false}) {
     return Container(
       width: width,
-      height: 52,
+      height: scaledExtent(context, 52),
       alignment: Alignment.center,
       child: Text(
         value,

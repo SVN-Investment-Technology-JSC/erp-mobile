@@ -11,6 +11,7 @@ import '../../domain/calendar_models.dart';
 import '../widgets/calendar_event_detail_sheet.dart';
 import '../widgets/calendar_event_form_sheet.dart';
 import '../widgets/calendar_fleet_tab.dart';
+import '../../../../core/theme/text_scale.dart';
 
 class CalendarScreen extends StatefulWidget {
   final String? initialEventId;
@@ -684,7 +685,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                     borderRadius: BorderRadius.circular(8),
                     onTap: () => setState(() => _selectedDate = cellDate),
                     child: Container(
-                      height: 36,
+                      height: scaledExtent(context, 36),
                       margin: const EdgeInsets.all(1.5),
                       decoration: BoxDecoration(
                         color: isSelected

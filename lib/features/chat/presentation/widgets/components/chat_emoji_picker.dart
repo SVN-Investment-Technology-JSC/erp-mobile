@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Một nhóm biểu tượng cảm xúc của khung soạn tin (web `emoji-palette.ts`). Biểu tượng là NỘI DUNG người dùng chèn vào tin
 /// nên được khai bằng mã điểm Unicode, không viết thẳng ký tự trong mã.
@@ -145,7 +146,7 @@ class _ChatEmojiPickerState extends State<ChatEmojiPicker> {
       child: Column(
         children: [
           SizedBox(
-            height: 42,
+            height: scaledExtent(context, 42),
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 6),

@@ -7,6 +7,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import '../../domain/assets/inventory_asset_models.dart';
 import 'inventory_asset_ui.dart';
+import '../../../../core/theme/text_scale.dart';
 
 /// Ghi nhận sự cố thiết bị (web `IncidentRecordDialog`). Trả bản ghi nhật ký (chỉ giữ trong phiên như web).
 class InventoryIncidentRecordSheet extends StatefulWidget {
@@ -107,7 +108,7 @@ class _InventoryIncidentRecordSheetState extends State<InventoryIncidentRecordSh
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 8,
               crossAxisSpacing: 8,
-              childAspectRatio: 4,
+              childAspectRatio: scaledAspectRatio(context, 4),
               children: levels.map((l) {
                 final sel = _severity == l.$1;
                 return InkWell(

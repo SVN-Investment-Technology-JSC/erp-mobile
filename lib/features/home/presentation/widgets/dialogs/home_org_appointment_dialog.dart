@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../auth/data/models/platform_models.dart';
 import '../../../../auth/data/services/platform_service.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Bottom Sheet: Tạo hoặc chỉnh sửa phân công / bổ nhiệm người dùng vào đơn vị tổ chức
 void showOrgAppointmentDialog({
@@ -191,7 +192,7 @@ void showOrgAppointmentDialog({
                             },
                             borderRadius: BorderRadius.circular(8),
                             child: Container(
-                              height: 42,
+                              height: scaledExtent(context, 42),
                               padding: const EdgeInsets.symmetric(horizontal: 12),
                               decoration: BoxDecoration(
                                 color: Colors.white,
@@ -239,7 +240,7 @@ void showOrgAppointmentDialog({
                             },
                             borderRadius: BorderRadius.circular(8),
                             child: Container(
-                              height: 42,
+                              height: scaledExtent(context, 42),
                               padding: const EdgeInsets.symmetric(horizontal: 12),
                               decoration: BoxDecoration(
                                 color: Colors.white,

@@ -1049,6 +1049,10 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     );
   }
 
+  /// Chiều cao nhãn 2 dòng (cỡ 12, giãn dòng 1.25) theo cỡ chữ đang dùng; 32 ở cỡ thường.
+  static double _gridLabelHeight(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(12) * 1.25 * 2 + 2;
+
   Widget _buildMenuSection({
     required String title,
     required List<Map<String, dynamic>> items,
@@ -1127,11 +1131,12 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: filteredItems.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
                 mainAxisSpacing: 18,
                 crossAxisSpacing: 10,
-                childAspectRatio: 0.92,
+                // Ô = đệm 4 + biểu tượng 54 + cách 8 + nhãn 2 dòng (nở theo cỡ chữ) + dư.
+                mainAxisExtent: 4 + 54 + 8 + _gridLabelHeight(context) + 4,
               ),
               itemBuilder: (context, index) {
                 final item = filteredItems[index];
@@ -1182,7 +1187,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                       ),
                       const SizedBox(height: 8),
                       SizedBox(
-                        height: 32,
+                        height: _gridLabelHeight(context),
                         child: Text(
                           label,
                           textAlign: TextAlign.center,

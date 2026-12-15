@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
 import 'task_detail_format.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Một mắt của đường dẫn: dự án hoặc một cấp cha "CODE · tiêu đề".
 class TaskDetailCrumb {
@@ -198,7 +199,7 @@ class TaskDetailTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 48,
+      height: scaledExtent(context, 48),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       color: const Color(0xFF1D4ED8),
       child: Row(

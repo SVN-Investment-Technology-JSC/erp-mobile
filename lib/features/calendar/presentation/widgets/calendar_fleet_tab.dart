@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../data/calendar_service.dart';
 import '../../domain/calendar_models.dart';
+import '../../../../core/theme/text_scale.dart';
 
 /// Tab "Điều xe" trong Lịch biểu (`/api/platform/v1/calendar/fleet...` — Mục 2).
 class CalendarFleetTab extends StatefulWidget {
@@ -291,7 +292,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
         ),
         if (_vehicles.isNotEmpty)
           SizedBox(
-            height: 40,
+            height: scaledExtent(context, 40),
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),

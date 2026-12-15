@@ -14,6 +14,7 @@ import '../../../../../core/theme/colors.dart';
 import '../sheets/inventory_asset_detail_sheet.dart';
 import '../dialogs/inventory_movement_dialog.dart';
 import '../sheets/movement_detail_sheet.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Tab "Lịch sử xuất nhập" của trang Kho hàng — web transaction-hub.tsx (hideSubTabs):
 /// yêu cầu cấp vật tư từ Quy trình + Sổ cái giao dịch kho (lọc, phân trang, chi tiết).
@@ -364,7 +365,7 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
         Row(children: [
           Expanded(
             child: Container(
-              height: 38,
+              height: scaledExtent(context, 38),
               decoration: BoxDecoration(
                 color: AppColors.slate50,
                 borderRadius: BorderRadius.circular(10),

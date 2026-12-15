@@ -6,6 +6,7 @@ import '../../../../workspace/presentation/widgets/searchable_dropdown_field.dar
 import '../../../data/models/procedure_models.dart';
 import '../../../../../core/services/module_business_service.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class ProcedureAttributeSlot {
   final String key;
@@ -818,7 +819,7 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
             },
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        height: 40,
+        height: scaledExtent(context, 40),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: Colors.white,

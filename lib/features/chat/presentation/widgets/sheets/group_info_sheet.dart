@@ -16,6 +16,7 @@ import '../../../../../shared/widgets/user_avatar.dart';
 import '../components/chat_attachment_widgets.dart';
 import 'chat_reminders_sheet.dart';
 import '../../screens/chat_shared_media_screen.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Màn hình Thông tin hội thoại phong cách Messenger (toàn màn hình, card nhóm gọn gàng).
 /// Hỗ trợ cả Nhóm chat, Chat 1-1 và Kênh công ty.
@@ -915,7 +916,7 @@ class _AddMembersDialogState extends State<_AddMembersDialog> {
             ),
             const SizedBox(height: 8),
             Container(
-              height: 38,
+              height: scaledExtent(context, 38),
               decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
               child: TextField(
                 controller: _searchController,

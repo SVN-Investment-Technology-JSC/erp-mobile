@@ -357,7 +357,7 @@ Widget _buildDateCapsule({
     ),
     borderRadius: BorderRadius.circular(10),
     child: Container(
-      height: 42,
+      height: scaledExtent(context, 42),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
@@ -402,7 +402,7 @@ Widget _buildTimeCapsule({
     ),
     borderRadius: BorderRadius.circular(10),
     child: Container(
-      height: 42,
+      height: scaledExtent(context, 42),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
@@ -450,7 +450,7 @@ Widget _buildDateTimeCapsule({
     ),
     borderRadius: BorderRadius.circular(10),
     child: Container(
-      height: 42,
+      height: scaledExtent(context, 42),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),

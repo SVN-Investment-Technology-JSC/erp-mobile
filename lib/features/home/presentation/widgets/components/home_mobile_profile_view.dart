@@ -8,6 +8,7 @@ import '../../../../account/presentation/screens/account_screen.dart';
 import '../../../../account/presentation/screens/personalization_screen.dart';
 import '../../../../auth/presentation/screens/login_screen.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class HomeMobileProfileView extends StatelessWidget {
   final String userName;
@@ -198,7 +199,7 @@ class HomeMobileProfileView extends StatelessWidget {
           // Logout Button
           SizedBox(
             width: double.infinity,
-            height: 48,
+            height: scaledExtent(context, 48),
             child: ElevatedButton.icon(
               onPressed: () async {
                 await authProvider.logout();

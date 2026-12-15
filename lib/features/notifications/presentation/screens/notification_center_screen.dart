@@ -6,6 +6,7 @@ import '../providers/notification_provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/services/notification_router.dart';
 import '../../../call/presentation/widgets/call_push_guide.dart';
+import '../../../../core/theme/text_scale.dart';
 
 class NotificationCenterScreen extends StatefulWidget {
   const NotificationCenterScreen({super.key});
@@ -480,7 +481,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                       borderRadius: BorderRadius.circular(10),
                       onTap: () => _openGroupPicker(notiProvider.groups, allNotifications, notiProvider.preferences),
                       child: Container(
-                        height: 36,
+                        height: scaledExtent(context, 36),
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: BoxDecoration(
                           color: _selectedGroupKey != null ? const Color(0xFFEFF6FF) : Colors.white,

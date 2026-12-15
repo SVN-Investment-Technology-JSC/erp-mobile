@@ -21,6 +21,7 @@ import 'chat_conversation_actions.dart';
 import '../../screens/chat_thread_screen.dart';
 import '../dialogs/create_group_dialog.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class ChatInternalView extends StatefulWidget {
   const ChatInternalView({super.key});
@@ -196,7 +197,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                     children: [
                       Expanded(
                         child: Container(
-                          height: 40,
+                          height: scaledExtent(context, 40),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF1F5F9),
                             borderRadius: BorderRadius.circular(12),
@@ -225,7 +226,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                       if (chatProvider.unreadTotal > 0) ...[
                         const SizedBox(width: 6),
                         Container(
-                          height: 40,
+                          height: scaledExtent(context, 40),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF1F5F9),
                             borderRadius: BorderRadius.circular(12),

@@ -9,6 +9,7 @@ import '../../../data/services/maintenance_occurrence_api.dart';
 import '../../../../../core/services/module_business_service.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Giá trị điền sẵn của form "Tạo sự cố" (web `IncidentFormValues`); chỉ ô khác null mới được điền.
 /// Mã thiết bị, quy trình, người phụ trách không có trong danh mục đang hiện thì bỏ qua, để người dùng tự chọn.
@@ -431,7 +432,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                           ),
                           const SizedBox(height: 6),
                           Container(
-                            height: 42,
+                            height: scaledExtent(context, 42),
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
                               color: Colors.white,

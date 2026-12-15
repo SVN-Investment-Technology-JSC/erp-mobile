@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/maintenance_models.dart';
 import '../../../../../core/theme/colors.dart';
 import '../dialogs/maintenance_incident_dialog.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class MaintenanceOccurrencesTabView extends StatefulWidget {
   final List<MaintenanceIncident> incidents;
@@ -286,7 +287,7 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
     required ValueChanged<String?> onChanged,
   }) {
     return Container(
-      height: 38,
+      height: scaledExtent(context, 38),
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: Colors.white,

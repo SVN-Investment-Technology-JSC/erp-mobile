@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/hrm_attendance_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../tabs/attendance_monthly_requests_tab.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 part 'attendance_history_matrix.dart';
 
@@ -243,7 +244,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                     Expanded(
                       flex: 11,
                       child: Container(
-                        height: 38,
+                        height: scaledExtent(context, 38),
                         padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF1F5F9),
@@ -365,7 +366,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                     Expanded(
                       flex: 10,
                       child: Container(
-                        height: 38,
+                        height: scaledExtent(context, 38),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
                           color: Colors.white,

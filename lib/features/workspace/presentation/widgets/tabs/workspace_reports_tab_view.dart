@@ -19,6 +19,7 @@ import '../reports/workspace_report_kpi_section.dart';
 import '../reports/workspace_report_performance_section.dart';
 import '../reports/workspace_report_projects_progress_section.dart';
 import '../reports/workspace_report_workload_overdue_section.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Tab Báo cáo Workspace đồng bộ 1:1 với Web React `reports-view.tsx`
 /// Phân rã theo chuẩn Senior Flutter Developer Architecture: Orchestrator < 300 lines
@@ -311,7 +312,7 @@ class _WorkspaceReportsTabViewState extends State<WorkspaceReportsTabView> {
       children: [
         Container(
           color: Colors.white,
-          height: 48,
+          height: scaledExtent(context, 48),
           child: ListView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
