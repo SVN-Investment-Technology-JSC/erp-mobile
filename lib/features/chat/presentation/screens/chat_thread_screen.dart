@@ -1208,6 +1208,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       }
     }
 
+    final headerOpensTarget = !_backend.hasInfoScreen && _backend.onHeaderTap != null;
+
     // Tìm tin nhắn cuối cùng của chính mình để hiển thị trạng thái "Đã xem" / "Đã gửi"
     ChatMessage? lastOwnMsg;
     for (int i = _messages.length - 1; i >= 0; i--) {
@@ -1255,7 +1257,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           ..._backend.headerActions(context),
         ],
         title: InkWell(
-          onTap: _backend.hasInfoScreen ? () => _openGroupInfo(myUserId) : null,
+          key: const Key('chatThreadHeader'),
+          onTap: _backend.hasInfoScreen
+              ? () => _openGroupInfo(myUserId)
+              : (_backend.onHeaderTap == null ? null : () => _backend.onHeaderTap!(context)),
           borderRadius: BorderRadius.circular(10),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
@@ -1285,13 +1290,18 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: isSubtitleOnline ? const Color(0xFF10B981) : const Color(0xFF64748B),
-                            fontWeight: isSubtitleOnline ? FontWeight.w600 : FontWeight.w500,
+                            color: isSubtitleOnline
+                                ? const Color(0xFF10B981)
+                                : (headerOpensTarget ? const Color(0xFF1D4ED8) : const Color(0xFF64748B)),
+                            fontWeight: isSubtitleOnline || headerOpensTarget ? FontWeight.w600 : FontWeight.w500,
                           ),
                         ),
                     ],
                   ),
                 ),
+                // Chat công việc: bấm tiêu đề để nhảy sang dự án; mũi tên báo là bấm được.
+                if (headerOpensTarget)
+                  const Icon(Icons.chevron_right_rounded, key: Key('chatThreadHeaderChevron'), size: 20, color: Color(0xFF64748B)),
               ],
             ),
           ),

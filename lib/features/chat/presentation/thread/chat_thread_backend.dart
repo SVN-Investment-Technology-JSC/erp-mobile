@@ -164,6 +164,10 @@ abstract class ChatThreadBackend {
   /// Mở (hoặc tạo) chat 1-1 với [userId] khi bấm avatar / tên người gửi (web `onOpenDirect`).
   Future<ChatConversation?> openDirect(String userId) => ChatService().createDirectChat(userId);
 
+  /// Việc làm khi bấm vào tiêu đề khung chat (chat công việc: nhảy sang dự án); null là tiêu đề không bấm được.
+  /// Khung chat vẽ thêm mũi tên `›` bên phải tiêu đề để người dùng biết bấm được.
+  Future<void> Function(BuildContext context)? get onHeaderTap => null;
+
   /// Nút phụ trên thanh tiêu đề (vd. "Chi tiết công việc").
   List<Widget> headerActions(BuildContext context) => const [];
 

@@ -45,9 +45,17 @@ ChatMessage _m(String id, String sender, String body, String at, {List<ChatReact
 
 /// Nguồn dữ liệu giả ghi lại mọi lời gọi để kiểm tra khung chat dùng chung hoạt động đúng với cả hai loại backend.
 class _FakeBackend extends ChatThreadBackend {
-  _FakeBackend({this.work = false, List<ChatMessage>? messages}) : _messages = messages ?? [];
+  _FakeBackend({this.work = false, List<ChatMessage>? messages, this.headerTarget = false}) : _messages = messages ?? [];
 
   final bool work;
+
+  /// Có đích khi bấm tiêu đề (chat công việc nhảy sang dự án).
+  final bool headerTarget;
+
+  @override
+  Future<void> Function(BuildContext context)? get onHeaderTap =>
+      headerTarget ? (context) async => calls.add('header-tap') : null;
+
   List<ChatMessage> _messages;
   List<ChatMember> members = [];
   List<ChatPinnedMessage> pins = [];
@@ -228,6 +236,27 @@ void main() {
     expect(backend.calls, contains('read:m2'));
     // Tin cuối của mình chưa ai đọc: "Đã gửi"
     expect(find.text('Đã gửi'), findsOneWidget);
+  });
+
+  testWidgets('work chat header: tapping title/subtitle opens the target, chevron shows it is tappable', (tester) async {
+    final backend = _FakeBackend(work: true, messages: _thread(), headerTarget: true);
+    await _pump(tester, backend);
+    expect(find.byKey(const Key('chatThreadHeaderChevron')), findsOneWidget);
+    await tester.tap(find.text('Dự án A'));
+    await tester.pump();
+    expect(backend.calls.where((c) => c == 'header-tap'), hasLength(1));
+    await tester.tap(find.byKey(const Key('chatThreadHeaderChevron')));
+    await tester.pump();
+    expect(backend.calls.where((c) => c == 'header-tap'), hasLength(2));
+  });
+
+  testWidgets('header without a target shows no chevron and is not tappable', (tester) async {
+    final backend = _FakeBackend(work: true, messages: _thread());
+    await _pump(tester, backend);
+    expect(find.byKey(const Key('chatThreadHeaderChevron')), findsNothing);
+    await tester.tap(find.text('Dự án A'));
+    await tester.pump();
+    expect(backend.calls, isNot(contains('header-tap')));
   });
 
   testWidgets('work chat menu: delete (not recall), no per-message reminder, has forward/pin/copy/reply', (tester) async {
