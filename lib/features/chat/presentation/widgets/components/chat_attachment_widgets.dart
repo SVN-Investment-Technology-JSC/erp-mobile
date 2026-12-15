@@ -97,6 +97,59 @@ Future<void> downloadAndShareChatAttachment(
   );
 }
 
+/// Lưu VỀ MÁY các tệp của một tin (menu giữ-lâu tin: "Tải xuống" / "Tải xuống tất cả"), lần lượt từng tệp, đúng đường của nút Tải xuống ở màn xem
+/// tệp ([InAppFileViewerScreen.saveToDevice]): ảnh, video vào thư viện; tệp khác qua hộp "Lưu vào...". Tệp lỗi không chặn tệp sau. Trả số tệp đã lưu.
+Future<int> downloadChatAttachmentsToDevice(
+  BuildContext context,
+  List<ChatAttachment> attachments, {
+  ChatAttachmentUrlLoader? urlLoader,
+  ChatAttachmentUrlLoader? downloadUrlLoader,
+  Future<bool> Function(BuildContext context, {required String fileName, required String url, required InAppFileKind kind})? save,
+}) async {
+  if (attachments.isEmpty) return 0;
+  final messenger = ScaffoldMessenger.of(context);
+  void say(String text, {bool error = false}) {
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(content: Text(text), behavior: SnackBarBehavior.floating, backgroundColor: error ? const Color(0xFFB91C1C) : null),
+    );
+  }
+
+  say(attachments.length == 1 ? 'Đang tải xuống…' : 'Đang tải xuống ${attachments.length} tệp…');
+  var saved = 0;
+  for (final attachment in attachments) {
+    if (!context.mounted) break;
+    String? url;
+    try {
+      url = downloadUrlLoader != null
+          ? await downloadUrlLoader(attachment)
+          : (urlLoader != null)
+          ? await urlLoader(attachment)
+          : await _defaultDownloadAttachmentUrl(attachment);
+    } catch (error) {
+      debugPrint('[chat] xin đường dẫn tải lỗi: $error');
+    }
+    if (!context.mounted) break;
+    if (url == null || url.isEmpty) {
+      say('Không tải được "${attachment.fileName}". Hãy kiểm tra mạng rồi thử lại.', error: true);
+      continue;
+    }
+    final kind = chatAttachmentKind(attachment);
+    if (!context.mounted) break;
+    final bool ok;
+    if (save != null) {
+      ok = await save(context, fileName: attachment.fileName, url: url, kind: kind);
+    } else {
+      ok = await InAppFileViewerScreen.saveToDevice(context, fileName: attachment.fileName, url: url, kind: kind);
+    }
+    if (ok) saved += 1;
+  }
+  if (attachments.length > 1 && context.mounted) {
+    say(saved == attachments.length ? 'Đã lưu ${attachments.length} tệp' : 'Đã lưu $saved/${attachments.length} tệp', error: saved == 0);
+  }
+  return saved;
+}
+
 /// Tên tệp ảnh có đuôi ảnh hợp lệ (Android 10+ đòi đuôi ảnh đã biết khi lưu vào thư viện); thiếu đuôi thì thêm theo tên gốc hoặc `.jpg`.
 String chatImageSaveName(String fileName) {
   final clean = fileName.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();

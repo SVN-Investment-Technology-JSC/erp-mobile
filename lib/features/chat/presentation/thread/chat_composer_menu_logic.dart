@@ -28,6 +28,13 @@ List<ChatShareRoute> chatShareRoutes(ChatMessage message) {
 /// Có hiện mục "Chia sẻ" trong menu tin nhắn không: chỉ với tin có tệp (tin chữ vẫn dùng "Chuyển tiếp" sẵn có).
 bool showShareAction(ChatMessage message) => message.attachments.isNotEmpty && chatShareRoutes(message).isNotEmpty;
 
+/// Nhãn mục "Tải xuống" trong menu giữ-lâu của tin có tệp: "Tải xuống" (một tệp) hoặc "Tải xuống tất cả (N tệp)"; `null` khi tin không có tệp,
+/// đã thu hồi hoặc là tin hệ thống (không hiện mục).
+String? chatDownloadActionLabel(ChatMessage message) {
+  if (message.isDeleted || message.kind == 'system' || message.attachments.isEmpty) return null;
+  return message.attachments.length == 1 ? 'Tải xuống' : 'Tải xuống tất cả (${message.attachments.length} tệp)';
+}
+
 /// Tên hiển thị của một tệp trong danh sách chia sẻ: cắt tên quá dài ở giữa, giữ đuôi tệp.
 String shareFileLabel(String fileName, {int max = 34}) {
   final name = fileName.trim().isEmpty ? 'Tệp đính kèm' : fileName.trim();

@@ -566,7 +566,10 @@ void showChatMessageActionSheet(
   required VoidCallback onRemind,
   required VoidCallback onEdit,
   required VoidCallback onRecall,
+  /// Tải các tệp của tin về máy; vắng thì không hiện mục "Tải xuống".
+  void Function(List<ChatAttachment> attachments)? onDownload,
 }) {
+  final downloadLabel = onDownload == null ? null : chatDownloadActionLabel(msg);
   String? myCurrentReaction;
   for (final r in msg.reactions) {
     if (r.userIds.contains(myUserId)) {
@@ -730,6 +733,17 @@ void showChatMessageActionSheet(
                       onForward();
                     },
                   ),
+                  if (downloadLabel != null) ...[
+                    const Divider(height: 1, indent: 48),
+                    _ActionMenuItem(
+                      icon: Icons.download_rounded,
+                      title: downloadLabel,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onDownload?.call(msg.attachments);
+                      },
+                    ),
+                  ],
                   if (showShareAction(msg)) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
