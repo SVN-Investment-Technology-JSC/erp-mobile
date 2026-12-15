@@ -31,6 +31,10 @@ enum NotificationTargetKind {
   /// Tài liệu công ty (`/modules/shared#library/<folderId>`): link = liên kết, id = thư mục (nếu có).
   sharedLibrary,
 
+  /// Liên kết Kho NAS (`/modules/shared/nas?share=<thư mục chia sẻ>&path=<đường dẫn>`, dán trong chat/công việc): link = liên kết.
+  /// Màn Kho NAS hỏi máy chủ (kiểm quyền) rồi vào đúng thư mục chia sẻ, thư mục, tệp.
+  sharedNas,
+
   /// Lịch biểu (`/calendar?event=<id>&at=`): id = eventId, at.
   calendarEvent,
 
@@ -353,6 +357,13 @@ class NotificationTargetResolver {
     // Mạng nội bộ.
     if (webLink.contains('/modules/social') || module == 'social' || rawDeepLink.contains('/modules/social')) {
       return _social(webLink.contains('/modules/social') ? webLink : rawDeepLink);
+    }
+
+    // Liên kết Kho NAS xét TRƯỚC Tài liệu công ty (cùng tiền tố `/modules/shared`).
+    for (final candidate in [webLink, rawDeepLink]) {
+      if (RegExp(r'^/modules/shared/nas/?(?:[?#]|$)').hasMatch(candidate)) {
+        return NotificationTarget(NotificationTargetKind.sharedNas, link: candidate);
+      }
     }
 
     // Tài liệu công ty (`/modules/shared#library/<folderId>`, đường mở của Trợ lý).

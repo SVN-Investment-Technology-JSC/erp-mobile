@@ -31,7 +31,9 @@ import '../../../requests/presentation/screens/my_requests_screen.dart';
 import '../../presentation/screens/notification_center_screen.dart';
 import '../../../procedure/presentation/screens/procedure_screen.dart';
 import '../../../home/presentation/screens/enterprise_applications_screen.dart';
+import '../../../shared_docs/data/nas_link_service.dart';
 import '../../../shared_docs/presentation/shared_documents_screen.dart';
+import '../../../shared_docs/presentation/shared_nas_screen.dart';
 import '../../../shared_docs/domain/shared_models.dart';
 import '../../../social/presentation/widgets/components/social_feed_view.dart';
 import '../../../social/presentation/screens/social_post_screen.dart';
@@ -195,6 +197,9 @@ class NotificationRouter {
         push(SocialPendingScreen(initialTab: target.view, reportId: target.reportId));
       case NotificationTargetKind.socialFeed:
         push(socialFeed(const SocialFeedView()));
+      case NotificationTargetKind.sharedNas:
+        final nas = NasLinkService.instance.parse(target.link ?? '');
+        push(nas == null ? const SharedNasScreen() : SharedNasScreen(initialLink: nas));
       case NotificationTargetKind.sharedLibrary:
         push(SharedDocumentsScreen(initialFolderId: sharedFolderIdOfLink(target.link ?? '')));
       case NotificationTargetKind.calendarEvent:
