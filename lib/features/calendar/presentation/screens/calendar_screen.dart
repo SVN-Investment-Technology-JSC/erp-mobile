@@ -56,6 +56,8 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
   bool _loading = true;
   bool _loadingRooms = false;
   bool _showWholeMonthList = false;
+  // Ngày có cả lịch đã duyệt lẫn đơn chờ duyệt: 0 = Đã duyệt, 1 = Chờ duyệt (hai phân đoạn, không xếp dọc dài).
+  int _dayTab = 0;
   String? _error;
 
   bool get _opensDispatch => (widget.initialDispatchId ?? '').isNotEmpty;
@@ -612,27 +614,38 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                 ),
               );
             }
-            final pendingRows = dayPending.isEmpty ? 0 : 1 + dayPending.length;
-            return RefreshIndicator(
-              onRefresh: _loadItems,
-              child: ListView.separated(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 84),
-                itemCount: list.length + pendingRows,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (_, i) {
-                  if (i < list.length) return _buildAgendaCard(list[i]);
-                  final p = i - list.length;
-                  // Mục riêng "Chờ duyệt (n)" dưới danh sách đã duyệt của ngày.
-                  if (p == 0) {
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text('Chờ duyệt (${dayPending.length})', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFB45309))),
-                    );
-                  }
-                  return _buildPendingCard(dayPending[p - 1], closeSheet: false);
-                },
-              ),
+            final both = list.isNotEmpty && dayPending.isNotEmpty;
+            final showPendingOnly = dayPending.isNotEmpty && (list.isEmpty || (both && _dayTab == 1));
+            final rows = showPendingOnly ? dayPending.length : list.length;
+            return Column(
+              children: [
+                if (both)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+                    child: SegmentedButton<int>(
+                      showSelectedIcon: false,
+                      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                      segments: [
+                        ButtonSegment(value: 0, label: Text('Đã duyệt (${list.length})', style: const TextStyle(fontSize: 12.5))),
+                        ButtonSegment(value: 1, label: Text('Chờ duyệt (${dayPending.length})', style: const TextStyle(fontSize: 12.5))),
+                      ],
+                      selected: {_dayTab},
+                      onSelectionChanged: (v) => setState(() => _dayTab = v.first),
+                    ),
+                  ),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: _loadItems,
+                    child: ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 84),
+                      itemCount: rows,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (_, i) => showPendingOnly ? _buildPendingAgendaCard(dayPending[i]) : _buildAgendaCard(list[i]),
+                    ),
+                  ),
+                ),
+              ],
             );
           }),
         ),
@@ -847,7 +860,10 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                 return Expanded(
                   child: InkWell(
                     borderRadius: BorderRadius.circular(8),
-                    onTap: () => setState(() => _selectedDate = cellDate),
+                    onTap: () => setState(() {
+                      _selectedDate = cellDate;
+                      _dayTab = 0;
+                    }),
                     child: Container(
                       height: 36,
                       margin: const EdgeInsets.all(1.5),
@@ -907,6 +923,56 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
             );
           }),
         ],
+      ),
+    );
+  }
+
+  /// Đơn chờ duyệt cùng định dạng với thẻ lịch đã duyệt (vạch màu, nhãn loại, giờ, tiêu đề); thêm "Chờ (người duyệt)" màu cam.
+  Widget _buildPendingAgendaCard(CalendarPendingItem item) {
+    final range = pendingRangeLabel(item);
+    final waiting = pendingApproverLabel(item.approverNames);
+    final name = (item.subjectName ?? '').trim();
+    final title = _isViewingMultiplePeople && name.isNotEmpty ? '$name: ${item.title}' : item.title;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => _openPendingItem(item, closeSheet: false),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: item.color.withValues(alpha: 0.07),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: item.color.withValues(alpha: 0.55)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(width: 4, height: 44, decoration: BoxDecoration(color: item.color, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(color: item.color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
+                        child: Text(calendarSourceLabel(item.kind), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: item.color)),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(range.isEmpty ? 'Cả ngày' : range, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+                  const SizedBox(height: 3),
+                  Text(waiting.isEmpty ? 'Chờ duyệt' : waiting, style: const TextStyle(fontSize: 12, color: Color(0xFFB45309))),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+          ],
+        ),
       ),
     );
   }
