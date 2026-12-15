@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/common/crm_directory_models.dart';
+import '../customers/sheets/crm_quick_customer_sheet.dart';
 import '../utils/crm_scope.dart';
 import 'crm_select.dart';
 
@@ -68,7 +69,8 @@ Future<CrmCustomerSummary?> showCrmCustomerPicker(
 }
 
 /// Ô chọn khách hàng trong biểu mẫu (tìm trên server). [selectedLabel] là tên khách đang chọn (để hiện khi chưa
-/// tìm). [onChanged] nhận null khi bỏ chọn.
+/// tìm). [onChanged] nhận null khi bỏ chọn. [quickAdd]: hiện nút "+" thêm nhanh khách bên cạnh (chỉ khi có quyền
+/// thêm khách và ô đang [enabled]); khách vừa tạo được chọn luôn qua [onChanged].
 class CrmCustomerSelectField extends StatelessWidget {
   final String? value;
   final String? selectedLabel;
@@ -76,6 +78,7 @@ class CrmCustomerSelectField extends StatelessWidget {
   final String? placeholder;
   final bool clearable;
   final bool enabled;
+  final bool quickAdd;
 
   const CrmCustomerSelectField({
     super.key,
@@ -85,10 +88,23 @@ class CrmCustomerSelectField extends StatelessWidget {
     this.placeholder,
     this.clearable = false,
     this.enabled = true,
+    this.quickAdd = true,
   });
 
   @override
   Widget build(BuildContext context) {
+    final field = _select();
+    if (!quickAdd || !enabled) return field;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: field),
+        CrmQuickAddCustomerButton(onCreated: onChanged),
+      ],
+    );
+  }
+
+  Widget _select() {
     final seen = <String, CrmCustomerSummary>{};
     return CrmSelectField(
       value: value,
