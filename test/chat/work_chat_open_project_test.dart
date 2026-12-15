@@ -138,17 +138,6 @@ void main() {
       expect(b.onHeaderTap, isNotNull);
       await b.onHeaderTap!(FakeBuildContext.instance);
       expect(opened, ['p-9/wi-1']);
-void main() {
-  group('trao đổi công việc: bấm tiêu đề để mở dự án', () {
-    test('công việc thuộc dự án: bấm được, mở đúng id dự án (không phải id công việc)', () async {
-      final opened = <String>[];
-      final b = _backend(
-        const WorkChatChannel(entityType: 'work_item', entityId: 'wi-1', projectId: 'p-9', title: 'Làm móng'),
-        opener: (_, id) async => opened.add(id),
-      );
-      expect(b.onHeaderTap, isNotNull);
-      await b.onHeaderTap!(FakeBuildContext.instance);
-      expect(opened, ['p-9']);
     });
 
     test('kênh Trao đổi chung của dự án: mở dự án bằng id dự án', () async {
@@ -159,10 +148,6 @@ void main() {
       );
       await b.onHeaderTap!(FakeBuildContext.instance);
       expect(opened, ['p-3/null']);
-        opener: (_, id) async => opened.add(id),
-      );
-      await b.onHeaderTap!(FakeBuildContext.instance);
-      expect(opened, ['p-3']);
     });
 
     test('công việc lẻ không thuộc dự án: tiêu đề không bấm được', () {

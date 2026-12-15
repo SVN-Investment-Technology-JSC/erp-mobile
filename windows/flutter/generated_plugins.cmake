@@ -6,6 +6,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   connectivity_plus
   firebase_core
   flutter_webrtc
+  gal
   geolocator_windows
   livekit_client
   printing
