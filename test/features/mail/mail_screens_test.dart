@@ -245,7 +245,6 @@ void main() {
     expect(find.text('Đang gửi thư...'), findsWidgets);
     expect(api.sent, isEmpty);
     await tester.pump(const Duration(seconds: 7));
-    await tester.pump(const Duration(milliseconds: 500));
     expect(api.sent, hasLength(1));
     final payload = api.sent.single;
     expect(payload['accountId'], 'a1');

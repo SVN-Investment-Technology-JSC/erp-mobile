@@ -140,23 +140,36 @@ class _MailComposeScreenState extends State<MailComposeScreen> {
     var undone = false;
     _dirty = false;
     Navigator.pop(context, true);
+    Timer? timer;
+    timer = Timer(const Duration(seconds: 6), () async {
+      if (undone) return;
+      try {
+        await api.send(payload, files);
+        messenger.showSnackBar(SnackBar(content: Text(sentText)));
+      } on MailApiException catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    });
     messenger.hideCurrentSnackBar();
-    messenger
-        .showSnackBar(SnackBar(duration: const Duration(seconds: 6), content: Text('mail.sending'.tr()), action: SnackBarAction(label: 'mail.undo'.tr(), onPressed: () => undone = true)))
-        .closed
-        .then((_) async {
-          try {
-            if (undone) {
+    messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 6),
+        content: Text('mail.sending'.tr()),
+        action: SnackBarAction(
+          label: 'mail.undo'.tr(),
+          onPressed: () async {
+            undone = true;
+            timer?.cancel();
+            try {
               await api.saveDraft(payload, files);
               messenger.showSnackBar(SnackBar(content: Text(undoneText)));
-            } else {
-              await api.send(payload, files);
-              messenger.showSnackBar(SnackBar(content: Text(sentText)));
+            } on MailApiException catch (e) {
+              messenger.showSnackBar(SnackBar(content: Text(e.message)));
             }
-          } on MailApiException catch (e) {
-            messenger.showSnackBar(SnackBar(content: Text(e.message)));
-          }
-        });
+          },
+        ),
+      ),
+    );
   }
 
   Future<bool> _confirmLeave() async {

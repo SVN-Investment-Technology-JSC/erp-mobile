@@ -423,18 +423,19 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
                   ],
                 ),
                 const SizedBox(height: 12),
-                Row(
+                Wrap(
+                  spacing: 8,
                   children: [
-                    Expanded(child: OutlinedButton(onPressed: () async { final d = await showDatePicker(context: ctx, initialDate: DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime.now().add(const Duration(days: 1))); if (d != null) setSheet(() => since = _ymd(d)); }, child: Text(since == null ? 'mail.since'.tr() : '${'mail.since'.tr()}: $since'))),
-                    const SizedBox(width: 8),
-                    Expanded(child: OutlinedButton(onPressed: () async { final d = await showDatePicker(context: ctx, initialDate: DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime.now().add(const Duration(days: 1))); if (d != null) setSheet(() => before = _ymd(d)); }, child: Text(before == null ? 'mail.before'.tr() : '${'mail.before'.tr()}: $before'))),
+                    OutlinedButton(onPressed: () async { final d = await showDatePicker(context: ctx, initialDate: DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime.now().add(const Duration(days: 1))); if (d != null) setSheet(() => since = _ymd(d)); }, child: Text(since == null ? 'mail.since'.tr() : '${'mail.since'.tr()}: $since', overflow: TextOverflow.ellipsis, maxLines: 1)),
+                    OutlinedButton(onPressed: () async { final d = await showDatePicker(context: ctx, initialDate: DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime.now().add(const Duration(days: 1))); if (d != null) setSheet(() => before = _ymd(d)); }, child: Text(before == null ? 'mail.before'.tr() : '${'mail.before'.tr()}: $before', overflow: TextOverflow.ellipsis, maxLines: 1)),
                   ],
                 ),
                 const SizedBox(height: 8),
-                Row(
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     TextButton(onPressed: () => setSheet(() { scope = 'all'; since = null; before = null; }), child: Text('mail.clear'.tr())),
-                    const Spacer(),
                     FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('mail.apply'.tr())),
                   ],
                 ),
