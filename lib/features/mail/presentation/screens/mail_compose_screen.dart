@@ -130,19 +130,33 @@ class _MailComposeScreenState extends State<MailComposeScreen> {
         ..showSnackBar(SnackBar(content: Text(problem)));
       return;
     }
-    setState(() => _sending = true);
-    try {
-      await _api.send(_payload(), _files);
-      _dirty = false;
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('mail.sent'.tr())));
-      Navigator.pop(context, true);
-    } on MailApiException catch (e) {
-      if (mounted) {
-        setState(() => _sending = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
-      }
-    }
+    // Hoàn tác gửi: đóng màn soạn, giữ thư 6 giây ở thanh thông báo; hết giờ mà không bấm Hoàn tác thì mới gửi thật (bấm Hoàn tác = chuyển vào Thư nháp).
+    final api = _api;
+    final payload = _payload();
+    final files = [..._files];
+    final messenger = ScaffoldMessenger.of(context);
+    final sentText = 'mail.sent'.tr();
+    final undoneText = 'mail.undo_done'.tr();
+    var undone = false;
+    _dirty = false;
+    Navigator.pop(context, true);
+    messenger.hideCurrentSnackBar();
+    messenger
+        .showSnackBar(SnackBar(duration: const Duration(seconds: 6), content: Text('mail.sending'.tr()), action: SnackBarAction(label: 'mail.undo'.tr(), onPressed: () => undone = true)))
+        .closed
+        .then((_) async {
+          try {
+            if (undone) {
+              await api.saveDraft(payload, files);
+              messenger.showSnackBar(SnackBar(content: Text(undoneText)));
+            } else {
+              await api.send(payload, files);
+              messenger.showSnackBar(SnackBar(content: Text(sentText)));
+            }
+          } on MailApiException catch (e) {
+            messenger.showSnackBar(SnackBar(content: Text(e.message)));
+          }
+        });
   }
 
   Future<bool> _confirmLeave() async {

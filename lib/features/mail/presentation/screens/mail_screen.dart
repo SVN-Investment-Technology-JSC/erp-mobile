@@ -18,7 +18,12 @@ import 'mail_settings_screen.dart';
 class MailScreen extends StatefulWidget {
   final MailApi? api;
 
-  const MailScreen({super.key, this.api});
+  /// Mở thẳng đúng thư (từ thông báo thư mới `/mail?account=&folder=&uid=`).
+  final String? initialAccountId;
+  final String? initialFolder;
+  final int? initialUid;
+
+  const MailScreen({super.key, this.api, this.initialAccountId, this.initialFolder, this.initialUid});
 
   @override
   State<MailScreen> createState() => _MailScreenState();
@@ -58,7 +63,7 @@ class _MailScreenState extends State<MailScreen> {
     if (status == null) return _shell(const Center(child: CircularProgressIndicator()));
     if (status.notReady != null) return _shell(Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(status.notReadyMessage, textAlign: TextAlign.center, key: const Key('mail-not-ready')))));
     if (status.accounts.isEmpty) return _shell(MailConnectView(status: status, onDone: (_) => _load()), title: 'mail.connect.title'.tr());
-    return MailInboxView(status: status, api: widget.api, onStatusChanged: _load);
+    return MailInboxView(status: status, api: widget.api, onStatusChanged: _load, initialAccountId: widget.initialAccountId, initialFolder: widget.initialFolder, initialUid: widget.initialUid);
   }
 
   Widget _shell(Widget body, {String? title}) => Scaffold(
@@ -72,8 +77,11 @@ class MailInboxView extends StatefulWidget {
   final MailStatus status;
   final MailApi? api;
   final Future<void> Function() onStatusChanged;
+  final String? initialAccountId;
+  final String? initialFolder;
+  final int? initialUid;
 
-  const MailInboxView({super.key, required this.status, this.api, required this.onStatusChanged});
+  const MailInboxView({super.key, required this.status, this.api, required this.onStatusChanged, this.initialAccountId, this.initialFolder, this.initialUid});
 
   @override
   State<MailInboxView> createState() => _MailInboxViewState();
@@ -81,8 +89,11 @@ class MailInboxView extends StatefulWidget {
 
 class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserver {
   MailApi get _api => widget.api ?? MailScope.instance.api;
-  late String _accountId = widget.status.defaultAccount!.id;
-  String _folder = 'INBOX';
+  late String _accountId = widget.status.accounts.any((a) => a.id == widget.initialAccountId) ? widget.initialAccountId! : widget.status.defaultAccount!.id;
+  late String _folder = widget.initialFolder ?? 'INBOX';
+  String _scope = 'all';
+  String? _since;
+  String? _before;
   bool _unified = false;
   String _filter = 'all';
   String _query = '';
@@ -109,6 +120,12 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
     WidgetsBinding.instance.addObserver(this);
     _reload();
     _loadFolders(_accountId);
+    final uid = widget.initialUid;
+    if (uid != null && uid > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _open(MailListItem(accountId: _accountId, uid: uid, folder: _folder));
+      });
+    }
     // Thăm dò khi đang mở app (không có đường đẩy riêng cho mobile ngoài thông báo chung): mỗi 60 giây.
     _poll = Timer.periodic(const Duration(seconds: 60), (_) => _pollOnce());
   }
@@ -168,12 +185,12 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
       if (_unified) {
         final parts = await Future.wait([
           for (final a in _accounts)
-            _api.list(account: a.id, folder: 'INBOX', filter: _filter, q: _query).then<MailListResult?>((r) => r).catchError((_) => null),
+            _api.list(account: a.id, folder: 'INBOX', filter: _filter, q: _query, scope: _scope, since: _since, before: _before).then<MailListResult?>((r) => r).catchError((_) => null),
         ]);
         items = [for (final p in parts) ...?p?.items]..sort((a, b) => (b.date ?? DateTime(1970)).compareTo(a.date ?? DateTime(1970)));
         total = items.length;
       } else {
-        final r = await _api.list(account: _accountId, folder: _folder, filter: _filter, q: _query);
+        final r = await _api.list(account: _accountId, folder: _folder, filter: _filter, q: _query, scope: _scope, since: _since, before: _before);
         items = r.items;
         total = r.total;
       }
@@ -204,7 +221,7 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
 
   Future<void> _more() async {
     try {
-      final r = await _api.list(account: _accountId, folder: _folder, filter: _filter, q: _query, page: _page + 1);
+      final r = await _api.list(account: _accountId, folder: _folder, filter: _filter, q: _query, scope: _scope, since: _since, before: _before, page: _page + 1);
       if (mounted) {
         setState(() {
           _items = [..._items, ...r.items];
@@ -299,6 +316,144 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
     }
   }
 
+  static const _categories = [(1, 'Quan trọng', Color(0xFFDC2626)), (2, 'Công việc', Color(0xFFEA580C)), (3, 'Cá nhân', Color(0xFF16A34A)), (4, 'Cần làm', Color(0xFF2563EB)), (5, 'Để sau', Color(0xFF7C3AED)), (6, 'Khách hàng', Color(0xFF0891B2))];
+
+  Future<void> _pickCategory(List<MailListItem> list) async {
+    final chosen = await showModalBottomSheet<int>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Wrap(
+          children: [
+            for (final c in _categories)
+              ListTile(leading: Icon(Icons.label, color: c.$3), title: Text(c.$2), onTap: () => Navigator.pop(ctx, c.$1)),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null) return;
+    final on = !list.every((i) => i.categories.contains(chosen));
+    try {
+      for (final i in list) {
+        await _api.category(i.accountId.isEmpty ? _accountId : i.accountId, i.folder, [i.uid], chosen, on);
+      }
+      final keys = list.map((e) => e.key).toSet();
+      if (mounted) {
+        setState(() {
+          _items = [
+            for (final i in _items)
+              if (!keys.contains(i.key)) i else i.copyWith(categories: on ? ({...i.categories, chosen}.toList()..sort()) : [for (final c in i.categories) if (c != chosen) c]),
+          ];
+        });
+      }
+    } on MailApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  Future<void> _pin(List<MailListItem> list) async {
+    final on = !list.every((i) => i.pinned);
+    try {
+      for (final i in list) {
+        await _api.pin(i.accountId.isEmpty ? _accountId : i.accountId, i.folder, [i.uid], on);
+      }
+      final keys = list.map((e) => e.key).toSet();
+      if (mounted) {
+        setState(() {
+          final next = [for (final i in _items) keys.contains(i.key) ? i.copyWith(pinned: on) : i];
+          _items = [...next.where((i) => i.pinned), ...next.where((i) => !i.pinned)];
+        });
+      }
+    } on MailApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  /// Tạo, đổi tên hoặc xoá thư mục tuỳ chỉnh của một hộp thư.
+  Future<void> _folderAction(String accountId, String action, {MailFolder? folder}) async {
+    final controller = TextEditingController(text: action == 'rename' ? folder?.name ?? '' : '');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(action == 'create' ? 'mail.folder.new'.tr() : action == 'rename' ? 'mail.folder.rename'.tr() : 'mail.folder.delete'.tr()),
+        content: action == 'delete' ? Text('mail.folder.delete_body'.tr(args: {'name': folder?.name ?? ''})) : TextField(controller: controller, autofocus: true, decoration: InputDecoration(labelText: 'mail.folder.name'.tr())),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('mail.cancel'.tr())), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('mail.save'.tr()))],
+      ),
+    );
+    final name = controller.text.trim();
+    if (ok != true || (action != 'delete' && name.isEmpty)) return;
+    try {
+      if (action == 'create') {
+        await _api.createFolder(accountId, name);
+      } else if (action == 'rename' && folder != null) {
+        final delimiter = folder.delimiter.isEmpty ? '/' : folder.delimiter;
+        final parent = folder.path.contains(delimiter) ? folder.path.substring(0, folder.path.lastIndexOf(delimiter) + delimiter.length) : '';
+        await _api.renameFolder(accountId, folder.path, '$parent$name');
+      } else if (action == 'delete' && folder != null) {
+        await _api.deleteFolder(accountId, folder.path);
+        if (_accountId == accountId && _folder == folder.path) _select(accountId, 'INBOX');
+      }
+      await _loadFolders(accountId);
+    } on MailApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  /// Bộ lọc tìm kiếm nâng cao: tìm theo người gửi/người nhận/chủ đề/nội dung và theo khoảng ngày.
+  Future<void> _filterSheet() async {
+    var scope = _scope;
+    var since = _since;
+    var before = _before;
+    final applied = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + MediaQuery.of(ctx).viewInsets.bottom),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('mail.search_in'.tr(), style: const TextStyle(fontWeight: FontWeight.w700)),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final s in const [('all', 'mail.scope.all'), ('from', 'mail.scope.from'), ('to', 'mail.scope.to'), ('subject', 'mail.scope.subject'), ('body', 'mail.scope.body')])
+                      ChoiceChip(label: Text(s.$2.tr()), selected: scope == s.$1, onSelected: (_) => setSheet(() => scope = s.$1)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(child: OutlinedButton(onPressed: () async { final d = await showDatePicker(context: ctx, initialDate: DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime.now().add(const Duration(days: 1))); if (d != null) setSheet(() => since = _ymd(d)); }, child: Text(since == null ? 'mail.since'.tr() : '${'mail.since'.tr()}: $since'))),
+                    const SizedBox(width: 8),
+                    Expanded(child: OutlinedButton(onPressed: () async { final d = await showDatePicker(context: ctx, initialDate: DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime.now().add(const Duration(days: 1))); if (d != null) setSheet(() => before = _ymd(d)); }, child: Text(before == null ? 'mail.before'.tr() : '${'mail.before'.tr()}: $before'))),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    TextButton(onPressed: () => setSheet(() { scope = 'all'; since = null; before = null; }), child: Text('mail.clear'.tr())),
+                    const Spacer(),
+                    FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('mail.apply'.tr())),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (applied == true) {
+      _scope = scope;
+      _since = since;
+      _before = before;
+      _reload();
+    }
+  }
+
+  static String _ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
   Future<void> _compose() async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => MailComposeScreen(accounts: _accounts, initialAccountId: _accountId, status: widget.status, api: widget.api)));
     if (mounted) _loadFolders(_accountId);
@@ -324,6 +479,8 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
                 IconButton(tooltip: 'mail.archive'.tr(), icon: const Icon(Icons.archive_outlined), onPressed: () => _remove(picked, role: 'archive')),
                 IconButton(tooltip: picked.every((i) => i.seen) ? 'mail.mark_unread'.tr() : 'mail.mark_read'.tr(), icon: Icon(picked.every((i) => i.seen) ? Icons.mark_email_unread_outlined : Icons.mark_email_read_outlined), onPressed: () => _flag(picked, picked.every((i) => i.seen) ? 'unseen' : 'seen')),
                 IconButton(tooltip: 'mail.flag'.tr(), icon: const Icon(Icons.flag_outlined), onPressed: () => _flag(picked, picked.every((i) => i.flagged) ? 'unflag' : 'flag')),
+                IconButton(tooltip: 'mail.pin'.tr(), icon: const Icon(Icons.push_pin_outlined), onPressed: () => _pin(picked)),
+                IconButton(tooltip: 'mail.category'.tr(), icon: const Icon(Icons.label_outline), onPressed: () => _pickCategory(picked)),
               ],
             )
           : AppBar(
@@ -353,7 +510,7 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
                   _reload();
                 });
               },
-              decoration: InputDecoration(isDense: true, prefixIcon: const Icon(Icons.search, size: 20), hintText: 'mail.search'.tr(), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(8))),
+              decoration: InputDecoration(isDense: true, prefixIcon: const Icon(Icons.search, size: 20), suffixIcon: IconButton(tooltip: 'mail.search_options'.tr(), icon: Icon(Icons.tune, size: 20, color: (_scope != 'all' || _since != null || _before != null) ? const Color(0xFF2563EB) : null), onPressed: _filterSheet), hintText: 'mail.search'.tr(), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(8))),
             ),
           ),
           SizedBox(
@@ -431,6 +588,8 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
                     Row(
                       children: [
                         Expanded(child: Text(item.subject.isEmpty ? 'mail.no_subject'.tr() : item.subject, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: item.seen ? const Color(0xFF475569) : const Color(0xFF1E3A8A), fontWeight: item.seen ? FontWeight.w400 : FontWeight.w600))),
+                        for (final id in item.categories) Padding(padding: const EdgeInsets.only(right: 3), child: Icon(Icons.label, size: 13, color: _categories.firstWhere((c) => c.$1 == id, orElse: () => _categories.first).$3)),
+                        if (item.pinned) const Icon(Icons.push_pin, size: 13, color: Color(0xFFD97706)),
                         if (item.hasAttachments) const Icon(Icons.attach_file, size: 14, color: Color(0xFF64748B)),
                         if (item.flagged) const Icon(Icons.flag, size: 14, color: Color(0xFFDC2626)),
                       ],
@@ -495,7 +654,9 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
                       trailing: f.unseen > 0 && !{'drafts', 'sent', 'trash'}.contains(f.role) ? Text('${f.unseen}', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8))) : null,
                       selected: !_unified && _accountId == a.id && _folder == f.path,
                       onTap: () => _select(a.id, f.path),
+                      onLongPress: f.role == 'other' ? () => showModalBottomSheet<void>(context: context, builder: (ctx) => SafeArea(child: Wrap(children: [ListTile(leading: const Icon(Icons.edit_outlined), title: Text('mail.folder.rename'.tr()), onTap: () { Navigator.pop(ctx); _folderAction(a.id, 'rename', folder: f); }), ListTile(leading: const Icon(Icons.delete_outline), title: Text('mail.folder.delete'.tr()), onTap: () { Navigator.pop(ctx); _folderAction(a.id, 'delete', folder: f); })]))) : null,
                     ),
+                  if (_folders[a.id] != null) ListTile(dense: true, contentPadding: const EdgeInsets.only(left: 36, right: 16), leading: const Icon(Icons.create_new_folder_outlined, size: 18), title: Text('mail.folder.new'.tr()), onTap: () => _folderAction(a.id, 'create')),
                 ],
               ),
           ],

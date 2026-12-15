@@ -377,7 +377,10 @@ class NotificationTargetResolver {
 
     // Mail (core): thư mới trong hộp thư của người dùng.
     if (type == 'core.mail.received' || module == 'mail' || sourceType == 'mail_message' || webLink.startsWith('/mail') || rawDeepLink.startsWith('/mail')) {
-      return const NotificationTarget(NotificationTargetKind.mail);
+      final link = webLink.startsWith('/mail') ? webLink : (rawDeepLink.startsWith('/mail') ? rawDeepLink : '');
+      final query = _query(link);
+      final uid = int.tryParse(query['uid'] ?? data['uid']?.toString() ?? '');
+      return NotificationTarget(NotificationTargetKind.mail, id: _nonEmpty(query['account']) ?? _nonEmpty(data['accountId']?.toString()), view: _nonEmpty(query['folder']), at: uid?.toString());
     }
 
     // Lịch biểu (`/calendar?event=<id>&at=`), điều xe (`/calendar?dispatch=<id>&at=`).

@@ -149,6 +149,8 @@ class MailListItem {
   final bool answered;
   final bool hasAttachments;
   final List<int> categories;
+  final bool pinned;
+  final String preview;
 
   const MailListItem({
     this.accountId = '',
@@ -162,11 +164,13 @@ class MailListItem {
     this.answered = false,
     this.hasAttachments = false,
     this.categories = const [],
+    this.pinned = false,
+    this.preview = '',
   });
 
   String get key => '$accountId\u0001$folder\u0001$uid';
 
-  MailListItem copyWith({bool? seen, bool? flagged}) => MailListItem(
+  MailListItem copyWith({bool? seen, bool? flagged, bool? pinned, List<int>? categories}) => MailListItem(
     accountId: accountId,
     uid: uid,
     folder: folder,
@@ -177,7 +181,9 @@ class MailListItem {
     flagged: flagged ?? this.flagged,
     answered: answered,
     hasAttachments: hasAttachments,
-    categories: categories,
+    categories: categories ?? this.categories,
+    pinned: pinned ?? this.pinned,
+    preview: preview,
   );
 
   factory MailListItem.fromJson(Map<String, dynamic> j, String accountId) => MailListItem(
@@ -196,6 +202,8 @@ class MailListItem {
         for (final c in j['categories'] as List)
           if (c is num) c.toInt(),
     ],
+    pinned: j['pinned'] == true,
+    preview: (j['preview'] ?? '').toString(),
   );
 }
 
@@ -289,5 +297,61 @@ class MailMessage {
         for (final a in j['attachments'] as List)
           if (a is Map) MailAttachment.fromJson(Map<String, dynamic>.from(a)),
     ],
+  );
+}
+
+/// Chữ ký nhiều mẫu của một hộp thư.
+class MailSignatureItem {
+  final String id;
+  final String name;
+  final String html;
+  final bool defaultNew;
+  final bool defaultReply;
+
+  const MailSignatureItem({required this.id, required this.name, this.html = '', this.defaultNew = false, this.defaultReply = false});
+
+  factory MailSignatureItem.fromJson(Map<String, dynamic> j) => MailSignatureItem(
+    id: (j['id'] ?? '').toString(),
+    name: (j['name'] ?? '').toString(),
+    html: (j['html'] ?? '').toString(),
+    defaultNew: j['defaultNew'] == true,
+    defaultReply: j['defaultReply'] == true,
+  );
+}
+
+/// Luật tự động (phía ERP) của một hộp thư.
+class MailRuleItem {
+  final String id;
+  final String name;
+  final bool enabled;
+  final Map<String, dynamic> conditions;
+  final Map<String, dynamic> actions;
+
+  const MailRuleItem({required this.id, required this.name, this.enabled = true, this.conditions = const {}, this.actions = const {}});
+
+  factory MailRuleItem.fromJson(Map<String, dynamic> j) => MailRuleItem(
+    id: (j['id'] ?? '').toString(),
+    name: (j['name'] ?? '').toString(),
+    enabled: j['enabled'] != false,
+    conditions: j['conditions'] is Map ? Map<String, dynamic>.from(j['conditions'] as Map) : const {},
+    actions: j['actions'] is Map ? Map<String, dynamic>.from(j['actions'] as Map) : const {},
+  );
+}
+
+class MailVacationItem {
+  final bool enabled;
+  final String subject;
+  final String body;
+  final String? from;
+  final String? until;
+
+  const MailVacationItem({this.enabled = false, this.subject = '', this.body = '', this.from, this.until});
+
+  factory MailVacationItem.fromJson(Map<String, dynamic> j) => MailVacationItem(
+    enabled: j['enabled'] == true,
+    subject: (j['subject'] ?? '').toString(),
+    body: (j['body'] ?? '').toString(),
+    from: j['from']?.toString(),
+    until: j['until']?.toString(),
   );
 }

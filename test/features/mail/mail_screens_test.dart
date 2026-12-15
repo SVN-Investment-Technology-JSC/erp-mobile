@@ -49,8 +49,8 @@ class _FakeMailApi implements MailApi {
   Future<({int total, int unseen, int uidNext})> poll(String account, String folder) async => (total: 3, unseen: 1, uidNext: 4);
 
   @override
-  Future<MailListResult> list({required String account, required String folder, String filter = 'all', String q = '', String scope = 'all', int page = 1}) async {
-    calls.add('list:$account:$folder:$filter:$q');
+  Future<MailListResult> list({required String account, required String folder, String filter = 'all', String q = '', String scope = 'all', String? since, String? before, bool preview = false, int page = 1}) async {
+    calls.add('list:$account:$folder:$filter:$q${scope == 'all' ? '' : ':$scope'}${since == null ? '' : ':since=$since'}');
     final items = [
       MailListItem(accountId: account, uid: 3, folder: folder, subject: 'Báo giá tháng 12', from: const MailAddress(name: 'Trần Bình', address: 'binh@kh.vn'), date: DateTime.now(), seen: false, hasAttachments: true),
       MailListItem(accountId: account, uid: 2, folder: folder, subject: 'Họp giao ban', from: const MailAddress(address: 'sep@congty.vn'), date: DateTime.now().subtract(const Duration(days: 1))),
@@ -82,7 +82,46 @@ class _FakeMailApi implements MailApi {
   Future<void> move(String account, String folder, List<int> uids, {String? target}) async => calls.add('move:$account:$uids:${target ?? 'trash'}');
 
   @override
-  Future<void> category(String account, String folder, List<int> uids, int category, bool on) async {}
+  Future<void> category(String account, String folder, List<int> uids, int category, bool on) async => calls.add('category:$account:$uids:$category:$on');
+
+  @override
+  Future<void> createFolder(String account, String path) async => calls.add('createFolder:$account:$path');
+
+  @override
+  Future<void> renameFolder(String account, String path, String newPath) async {}
+
+  @override
+  Future<void> deleteFolder(String account, String path) async {}
+
+  @override
+  Future<void> pin(String account, String folder, List<int> uids, bool on) async => calls.add('pin:$account:$uids:$on');
+
+  @override
+  Future<List<MailSignatureItem>> signatures(String account) async => const [MailSignatureItem(id: 's1', name: 'Chính thức', defaultNew: true)];
+
+  @override
+  Future<void> saveSignature(String account, Map<String, Object?> input) async {}
+
+  @override
+  Future<void> deleteSignature(String id) async {}
+
+  @override
+  Future<List<MailRuleItem>> rules(String account) async => const [];
+
+  @override
+  Future<void> saveRule(String account, Map<String, Object?> input) async => calls.add('saveRule:${input['name']}');
+
+  @override
+  Future<void> deleteRule(String id) async {}
+
+  @override
+  Future<({int checked, int matched})> runRules(String account, String folder) async => (checked: 5, matched: 2);
+
+  @override
+  Future<MailVacationItem> vacation(String account) async => const MailVacationItem();
+
+  @override
+  Future<void> saveVacation(String account, Map<String, Object?> input) async => calls.add('saveVacation:${input['enabled']}');
 
   @override
   Future<void> send(Map<String, Object?> payload, List<MailUpload> files) async => sent.add(payload);
@@ -183,7 +222,12 @@ void main() {
   testWidgets('soạn thư: thiếu người nhận / sai địa chỉ không gửi; gửi từ hộp thư đã chọn kèm chữ ký', (tester) async {
     final api = _FakeMailApi(const MailStatus());
     final accounts = [_account('a1', 'an@congty.vn', isDefault: true, signature: '<p>Trân trọng, An</p>'), _account('a2', 'kd@congty.vn')];
-    await _pump(tester, MailComposeScreen(accounts: accounts, initialAccountId: 'a1', status: MailStatus(accounts: accounts), api: api));
+    await _pump(
+      tester,
+      Builder(builder: (context) => Scaffold(body: Center(child: ElevatedButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MailComposeScreen(accounts: accounts, initialAccountId: 'a1', status: MailStatus(accounts: accounts), api: api))), child: const Text('mo'))))),
+    );
+    await tester.tap(find.text('mo'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Gửi'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Nhập ít nhất một người nhận.'), findsOneWidget);
@@ -197,11 +241,59 @@ void main() {
     await tester.enterText(find.byType(TextField).at(2), 'Dòng 1\nDòng 2');
     await tester.tap(find.byTooltip('Gửi'));
     await tester.pump(const Duration(milliseconds: 300));
+    // Hoàn tác gửi: chưa gửi ngay, hết 6 giây mới gửi thật.
+    expect(find.text('Đang gửi thư...'), findsWidgets);
+    expect(api.sent, isEmpty);
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pump(const Duration(milliseconds: 500));
     expect(api.sent, hasLength(1));
     final payload = api.sent.single;
     expect(payload['accountId'], 'a1');
     expect(payload['to'], ['khach@x.vn']);
     expect(payload['subject'], 'Báo giá');
     expect(payload['html'], allOf(contains('<p>Dòng 1</p><p>Dòng 2</p>'), contains('Trân trọng, An')));
+  });
+
+  testWidgets('chọn nhiều: ghim và gắn danh mục gọi đúng API theo hộp thư', (tester) async {
+    final api = _FakeMailApi(MailStatus(accounts: [_account('a1', 'an@congty.vn', isDefault: true)]));
+    await _pump(tester, MailScreen(api: api), api: api);
+    await tester.longPress(find.text('Báo giá tháng 12'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Ghim'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('pin:a1:[3]:true'));
+    await tester.tap(find.byTooltip('Danh mục'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Công việc'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('category:a1:[3]:2:true'));
+  });
+
+  testWidgets('bộ lọc tìm kiếm: theo người gửi và từ ngày được gửi lên máy chủ', (tester) async {
+    final api = _FakeMailApi(MailStatus(accounts: [_account('a1', 'an@congty.vn', isDefault: true)]));
+    await _pump(tester, MailScreen(api: api), api: api);
+    await tester.tap(find.byTooltip('Bộ lọc tìm kiếm'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Người gửi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Áp dụng'));
+    await tester.pumpAndSettle();
+    expect(api.calls.any((c) => c.startsWith('list:a1:INBOX:all::from')), isTrue);
+  });
+
+  testWidgets('tạo thư mục mới từ ngăn kéo; mở thẳng đúng thư từ thông báo', (tester) async {
+    final api = _FakeMailApi(MailStatus(accounts: [_account('a1', 'an@congty.vn', isDefault: true)]));
+    await _pump(tester, MailScreen(api: api, initialAccountId: 'a1', initialFolder: 'INBOX', initialUid: 3), api: api);
+    expect(api.calls, contains('read:a1:3:false'));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Thư mục mới'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Khách hàng');
+    await tester.tap(find.text('Lưu'));
+    await tester.pumpAndSettle();
+    expect(api.calls, contains('createFolder:a1:Khách hàng'));
   });
 }

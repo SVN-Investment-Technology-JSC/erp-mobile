@@ -34,11 +34,24 @@ abstract class MailApi {
   Future<void> disconnect(String id);
   Future<List<MailFolder>> folders(String account);
   Future<({int total, int unseen, int uidNext})> poll(String account, String folder);
-  Future<MailListResult> list({required String account, required String folder, String filter = 'all', String q = '', String scope = 'all', int page = 1});
+  Future<MailListResult> list({required String account, required String folder, String filter = 'all', String q = '', String scope = 'all', String? since, String? before, bool preview = false, int page = 1});
   Future<MailMessage> read(String account, String folder, int uid, {bool images = false, bool peek = false});
   Future<void> flag(String account, String folder, List<int> uids, String action);
   Future<void> move(String account, String folder, List<int> uids, {String? target});
   Future<void> category(String account, String folder, List<int> uids, int category, bool on);
+  Future<void> createFolder(String account, String path);
+  Future<void> renameFolder(String account, String path, String newPath);
+  Future<void> deleteFolder(String account, String path);
+  Future<void> pin(String account, String folder, List<int> uids, bool on);
+  Future<List<MailSignatureItem>> signatures(String account);
+  Future<void> saveSignature(String account, Map<String, Object?> input);
+  Future<void> deleteSignature(String id);
+  Future<List<MailRuleItem>> rules(String account);
+  Future<void> saveRule(String account, Map<String, Object?> input);
+  Future<void> deleteRule(String id);
+  Future<({int checked, int matched})> runRules(String account, String folder);
+  Future<MailVacationItem> vacation(String account);
+  Future<void> saveVacation(String account, Map<String, Object?> input);
   Future<void> send(Map<String, Object?> payload, List<MailUpload> files);
   Future<void> saveDraft(Map<String, Object?> payload, List<MailUpload> files);
   Future<Uint8List> attachment(String account, String folder, int uid, String part);
@@ -132,8 +145,8 @@ class DioMailApi implements MailApi {
   }
 
   @override
-  Future<MailListResult> list({required String account, required String folder, String filter = 'all', String q = '', String scope = 'all', int page = 1}) async =>
-      MailListResult.fromJson(_map(await _send('GET', '/messages', query: {'account': account, 'folder': folder, 'filter': filter, 'q': q, 'scope': scope, 'page': page, 'pageSize': 30})));
+  Future<MailListResult> list({required String account, required String folder, String filter = 'all', String q = '', String scope = 'all', String? since, String? before, bool preview = false, int page = 1}) async =>
+      MailListResult.fromJson(_map(await _send('GET', '/messages', query: {'account': account, 'folder': folder, 'filter': filter, 'q': q, 'scope': scope, 'since': since, 'before': before, 'preview': preview ? 1 : null, 'page': page, 'pageSize': 30})));
 
   @override
   Future<MailMessage> read(String account, String folder, int uid, {bool images = false, bool peek = false}) async =>
@@ -155,6 +168,62 @@ class DioMailApi implements MailApi {
   });
 
   static String _encode(Map<String, Object?> payload) => jsonEncode(payload);
+
+  @override
+  Future<void> createFolder(String account, String path) => _send('POST', '/folders', data: {'accountId': account, 'path': path});
+
+  @override
+  Future<void> renameFolder(String account, String path, String newPath) => _send('PUT', '/folders', data: {'accountId': account, 'path': path, 'newPath': newPath});
+
+  @override
+  Future<void> deleteFolder(String account, String path) => _send('DELETE', '/folders', query: {'account': account, 'path': path});
+
+  @override
+  Future<void> pin(String account, String folder, List<int> uids, bool on) => flag(account, folder, uids, on ? 'pin' : 'unpin');
+
+  @override
+  Future<List<MailSignatureItem>> signatures(String account) async {
+    final body = _map(await _send('GET', '/signatures', query: {'account': account}));
+    return [
+      if (body['signatures'] is List)
+        for (final s in body['signatures'] as List)
+          if (s is Map) MailSignatureItem.fromJson(Map<String, dynamic>.from(s)),
+    ];
+  }
+
+  @override
+  Future<void> saveSignature(String account, Map<String, Object?> input) => _send('PUT', '/accounts/${Uri.encodeComponent(account)}/signatures', data: input);
+
+  @override
+  Future<void> deleteSignature(String id) => _send('DELETE', '/signatures/${Uri.encodeComponent(id)}');
+
+  @override
+  Future<List<MailRuleItem>> rules(String account) async {
+    final body = _map(await _send('GET', '/accounts/${Uri.encodeComponent(account)}/rules'));
+    return [
+      if (body['rules'] is List)
+        for (final r in body['rules'] as List)
+          if (r is Map) MailRuleItem.fromJson(Map<String, dynamic>.from(r)),
+    ];
+  }
+
+  @override
+  Future<void> saveRule(String account, Map<String, Object?> input) => _send('PUT', '/accounts/${Uri.encodeComponent(account)}/rules', data: input);
+
+  @override
+  Future<void> deleteRule(String id) => _send('DELETE', '/rules/${Uri.encodeComponent(id)}');
+
+  @override
+  Future<({int checked, int matched})> runRules(String account, String folder) async {
+    final b = _map(await _send('POST', '/accounts/${Uri.encodeComponent(account)}/rules/run', data: {'folder': folder}));
+    return (checked: (b['checked'] as num?)?.toInt() ?? 0, matched: (b['matched'] as num?)?.toInt() ?? 0);
+  }
+
+  @override
+  Future<MailVacationItem> vacation(String account) async => MailVacationItem.fromJson(_map(await _send('GET', '/accounts/${Uri.encodeComponent(account)}/vacation')));
+
+  @override
+  Future<void> saveVacation(String account, Map<String, Object?> input) => _send('PUT', '/accounts/${Uri.encodeComponent(account)}/vacation', data: input);
 
   @override
   Future<void> send(Map<String, Object?> payload, List<MailUpload> files) => _send('POST', '/send', data: _form(payload, files));

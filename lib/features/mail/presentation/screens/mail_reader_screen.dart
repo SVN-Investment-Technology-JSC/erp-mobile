@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/text_scale.dart';
+import '../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../data/mail_api.dart';
 import '../../domain/mail_logic.dart';
 import '../../domain/mail_models.dart';
@@ -62,6 +63,23 @@ class _MailReaderScreenState extends State<MailReaderScreen> {
     final uri = Uri.tryParse(url);
     if (uri == null || !{'http', 'https', 'mailto', 'tel'}.contains(uri.scheme)) return;
     await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  /// Xem trước tệp ngay trong app (ảnh, PDF, Word, Excel...) bằng trình xem tệp sẵn có; loại khác thì chia sẻ.
+  Future<void> _preview(MailAttachment file) async {
+    final m = _message;
+    if (m == null || _downloading) return;
+    if (!RegExp(r'\.(pdf|png|jpe?g|gif|webp|txt|csv|docx?|xlsx?)$', caseSensitive: false).hasMatch(file.filename)) return _download(file);
+    setState(() => _downloading = true);
+    try {
+      final bytes = await _api.attachment(widget.account.id, m.folder, m.uid, file.part);
+      if (!mounted) return;
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => InAppFileViewerScreen(fileName: file.filename, initialBytes: bytes, contentType: file.contentType)));
+    } on MailApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _downloading = false);
+    }
   }
 
   Future<void> _download(MailAttachment file) async {
@@ -135,7 +153,8 @@ class _MailReaderScreenState extends State<MailReaderScreen> {
                         ActionChip(
                           avatar: const Icon(Icons.attach_file, size: 16),
                           label: Text('${f.filename} · ${sizeLabel(f.size)}', overflow: TextOverflow.ellipsis),
-                          onPressed: () => _download(f),
+                          onPressed: () => _preview(f),
+                          tooltip: 'mail.preview_hint'.tr(),
                         ),
                     ],
                   ),

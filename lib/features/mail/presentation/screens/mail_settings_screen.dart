@@ -6,6 +6,7 @@ import '../../domain/mail_logic.dart';
 import '../../domain/mail_models.dart';
 import '../mail_scope.dart';
 import 'mail_connect_view.dart';
+import 'mail_settings_extras.dart';
 
 /// Cài đặt Mail cá nhân: từng hộp thư (tên hiển thị, chữ ký, mặc định, thông báo, đổi mật khẩu, ngắt kết nối) và thêm hộp thư.
 /// Cấu hình máy chủ chung của công ty chỉ có trên web.
@@ -51,7 +52,6 @@ class _MailSettingsScreenState extends State<MailSettingsScreen> {
         actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text('mail.cancel'.tr())), FilledButton(onPressed: () => Navigator.pop(ctx, controller.text), child: Text('mail.save'.tr()))],
       ),
     );
-    controller.dispose();
     if (saved == null) return;
     await _api.saveProfile(a.id, {'signature': textToHtml(saved.trim())});
     await _refresh();
@@ -89,6 +89,9 @@ class _MailSettingsScreenState extends State<MailSettingsScreen> {
                 await _refresh();
               },
             ),
+            ListTile(dense: true, title: Text('mail.settings.signatures'.tr()), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MailSignaturesScreen(account: a, api: widget.api)))),
+            ListTile(dense: true, title: Text('mail.settings.rules'.tr()), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MailRulesScreen(account: a, api: widget.api)))),
+            ListTile(dense: true, title: Text('mail.settings.vacation'.tr()), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MailVacationScreen(account: a, api: widget.api)))),
             ListTile(dense: true, title: Text('mail.settings.signature'.tr()), subtitle: Text(htmlToText(a.signature).isEmpty ? '—' : htmlToText(a.signature), maxLines: 2, overflow: TextOverflow.ellipsis), trailing: const Icon(Icons.edit_outlined, size: 18), onTap: () => _editSignature(a)),
             if (!a.isDefault)
               ListTile(

@@ -214,7 +214,7 @@ class NotificationRouter {
       case NotificationTargetKind.sharedLibrary:
         push(SharedDocumentsScreen(initialFolderId: sharedFolderIdOfLink(target.link ?? '')));
       case NotificationTargetKind.mail:
-        push(const MailScreen());
+        push(MailScreen(initialAccountId: target.id, initialFolder: target.view, initialUid: int.tryParse(target.at ?? '')));
       case NotificationTargetKind.calendarEvent:
         push(CalendarScreen(initialEventId: target.id, initialAt: target.at));
       case NotificationTargetKind.calendarDispatch:
