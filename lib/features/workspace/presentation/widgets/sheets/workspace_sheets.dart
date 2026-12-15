@@ -17,6 +17,7 @@ void showWorkspaceProjectDetailSheet(
   bool openChat = false,
   String? initialMessageId,
   String? initialCalendarEventId,
+  String? initialTaskId,
 }) {
   showAppModalBottomSheet(
     context: context,
@@ -29,6 +30,7 @@ void showWorkspaceProjectDetailSheet(
       openChat: openChat,
       initialMessageId: initialMessageId,
       initialCalendarEventId: initialCalendarEventId,
+      initialTaskId: initialTaskId,
     ),
   );
 }

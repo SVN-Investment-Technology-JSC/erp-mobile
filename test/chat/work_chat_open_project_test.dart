@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/chat/presentation/thread/work_chat_thread_backend.dart';
 import 'package:power_quality_analysis/features/workspace/data/models/workspace_models.dart';
 import 'package:power_quality_analysis/features/workspace/data/services/workspace_service.dart';
+import 'package:power_quality_analysis/features/workspace/presentation/widgets/sheets/workspace_sheet_registry.dart';
 
 class _Service extends WorkspaceService {
   _Service({this.throwError = false});
@@ -37,27 +38,116 @@ Future<BuildContext> _pumpHost(WidgetTester tester) async {
   return ctx;
 }
 
+/// Một lớp giả lập sheet đã đăng ký (sheet dự án hoặc chi tiết công việc) trong sổ.
+class _Registered extends StatefulWidget {
+  const _Registered({required this.label, this.projectId, this.taskId, this.onFocus});
+  final String label;
+  final String? projectId;
+  final String? taskId;
+  final void Function(String? taskId)? onFocus;
+
+  @override
+  State<_Registered> createState() => _RegisteredState();
+}
+
+class _RegisteredState extends State<_Registered> {
+  VoidCallback? _off;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context)!;
+    _off ??= widget.projectId != null
+        ? WorkspaceSheetRegistry.registerProject(widget.projectId!, route, (t) => widget.onFocus?.call(t))
+        : WorkspaceSheetRegistry.registerTask(() => widget.taskId!, route);
+  }
+
+  @override
+  void dispose() {
+    _off?.call();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(body: Text(widget.label));
+}
+
+Future<BuildContext> _push(WidgetTester tester, NavigatorState nav, Widget page) async {
+  late BuildContext ctx;
+  nav.push(MaterialPageRoute<void>(builder: (c) {
+    ctx = c;
+    return page;
+  }));
+  await tester.pumpAndSettle();
+  return ctx;
+}
+
 void main() {
+  group('mở từ chính sheet dự án: không chồng sheet mới', () {
+    testWidgets('sheet dự án đang mở bên dưới: đóng khung trao đổi, quay về sheet đó và mở công việc', (tester) async {
+      final ctx = await _pumpHost(tester);
+      final nav = Navigator.of(ctx);
+      final focused = <String?>[];
+      await _push(tester, nav, _Registered(label: 'Dự án', projectId: 'p-9', onFocus: focused.add));
+      final chatCtx = await _push(tester, nav, const Scaffold(body: Text('Trao đổi')));
+      final service = _Service();
+      await openWorkChatProjectDetail(chatCtx, projectId: 'p-9', workspace: service, taskId: 'wi-1');
+      await tester.pumpAndSettle();
+      expect(find.text('Trao đổi'), findsNothing);
+      expect(find.text('Dự án'), findsOneWidget);
+      expect(focused, ['wi-1']);
+      expect(service.asked, isEmpty, reason: 'không tải lại dự án, không mở sheet mới');
+    });
+
+    testWidgets('chi tiết công việc đó đang mở phía trên sheet dự án: chỉ quay lại chi tiết công việc', (tester) async {
+      final ctx = await _pumpHost(tester);
+      final nav = Navigator.of(ctx);
+      final focused = <String?>[];
+      await _push(tester, nav, _Registered(label: 'Dự án', projectId: 'p-9', onFocus: focused.add));
+      await _push(tester, nav, const _Registered(label: 'Chi tiết WI-1', taskId: 'wi-1'));
+      final chatCtx = await _push(tester, nav, const Scaffold(body: Text('Trao đổi')));
+      await openWorkChatProjectDetail(chatCtx, projectId: 'p-9', workspace: _Service(), taskId: 'wi-1');
+      await tester.pumpAndSettle();
+      expect(find.text('Chi tiết WI-1'), findsOneWidget);
+      expect(find.text('Trao đổi'), findsNothing);
+      expect(focused, isEmpty);
+    });
+
+    testWidgets('sheet đang mở là dự án khác: không quay về, mở dự án được hỏi như thường', (tester) async {
+      final ctx = await _pumpHost(tester);
+      final nav = Navigator.of(ctx);
+      await _push(tester, nav, const _Registered(label: 'Dự án khác', projectId: 'p-1'));
+      final chatCtx = await _push(tester, nav, const Scaffold(body: Text('Trao đổi')));
+      final service = _Service();
+      await openWorkChatProjectDetail(chatCtx, projectId: 'p-9', workspace: service, taskId: 'wi-1');
+      await tester.pump();
+      expect(service.asked, ['p-9']);
+      expect(find.text('Trao đổi'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    });
+  });
+
   group('trao đổi công việc: bấm tiêu đề để mở dự án', () {
-    test('công việc thuộc dự án: bấm được, mở đúng id dự án (không phải id công việc)', () async {
+    test('công việc thuộc dự án: bấm được, mở đúng dự án và mở luôn công việc đó', () async {
       final opened = <String>[];
       final b = _backend(
         const WorkChatChannel(entityType: 'work_item', entityId: 'wi-1', projectId: 'p-9', title: 'Làm móng'),
-        opener: (_, id) async => opened.add(id),
+        opener: (_, id, taskId) async => opened.add('$id/$taskId'),
       );
       expect(b.onHeaderTap, isNotNull);
       await b.onHeaderTap!(FakeBuildContext.instance);
-      expect(opened, ['p-9']);
+      expect(opened, ['p-9/wi-1']);
     });
 
     test('kênh Trao đổi chung của dự án: mở dự án bằng id dự án', () async {
       final opened = <String>[];
       final b = _backend(
         const WorkChatChannel(entityType: 'project', entityId: 'p-3', projectId: 'p-3', title: 'Trao đổi chung'),
-        opener: (_, id) async => opened.add(id),
+        opener: (_, id, taskId) async => opened.add('$id/$taskId'),
       );
       await b.onHeaderTap!(FakeBuildContext.instance);
-      expect(opened, ['p-3']);
+      expect(opened, ['p-3/null']);
     });
 
     test('công việc lẻ không thuộc dự án: tiêu đề không bấm được', () {

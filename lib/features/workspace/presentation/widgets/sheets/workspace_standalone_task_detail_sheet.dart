@@ -22,6 +22,7 @@ import '../task_detail/workspace_progress_panel.dart';
 import '../task_detail/workspace_standalone_documents_panel.dart';
 import '../components/workspace_task_actions_menu.dart';
 import 'workspace_task_chat_sheet.dart';
+import 'workspace_sheet_registry.dart';
 
 /// Hộp chi tiết công việc (bottom sheet), điều phối các khối con trong `task_detail/`.
 /// Việc dự án: web `projects-view.tsx` (WorkItemDialog + NodeHeader + ChildItems + Checklist + TabOverview,
@@ -83,6 +84,24 @@ class _TaskDetailContentState extends State<_TaskDetailContent>
 
   @override
   void openTaskChat() => showWorkspaceTaskChatSheet(context, task: _task, service: widget.service);
+
+  VoidCallback? _unregister;
+
+  /// Đăng ký sheet này để bấm tiêu đề khung trao đổi của chính công việc quay lại đây, không chồng sheet mới.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (_unregister == null && route != null) {
+      _unregister = WorkspaceSheetRegistry.registerTask(() => _task.id, route);
+    }
+  }
+
+  @override
+  void dispose() {
+    _unregister?.call();
+    super.dispose();
+  }
 
   @override
   void initState() {
