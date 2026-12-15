@@ -478,6 +478,10 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
             canDispatch: (_scope?.canDispatch ?? false) || auth.canDispatchFleet,
             focusDispatchId: widget.initialDispatchId,
             onChanged: _loadItems,
+            onMonthChanged: (month) {
+              setState(() => _focusedMonth = month);
+              _loadItems();
+            },
           ),
         ],
       ),

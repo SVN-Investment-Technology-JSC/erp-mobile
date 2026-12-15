@@ -360,7 +360,9 @@ class NotificationTargetResolver {
 
     // Lịch biểu (`/calendar?event=<id>&at=`), điều xe (`/calendar?dispatch=<id>&at=`).
     final isFleetDispatched = type == 'core.calendar-fleet.dispatched' ||
+        type == 'core.calendar-fleet.trip-notified' ||
         sourceType == 'calendar_fleet_dispatch' ||
+        sourceType == 'calendar_fleet_trip' ||
         sourceType == 'fleet_dispatch';
     // Lịch của Workspace (`workspace.calendar-event.*`, category 'calendar', link `/modules/workspace…#…/calendar/<id>`)
     // thuộc Workspace, không phải Lịch biểu lõi.

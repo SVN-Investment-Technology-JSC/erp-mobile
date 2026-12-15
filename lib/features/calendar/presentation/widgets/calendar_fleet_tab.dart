@@ -2,6 +2,7 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../data/calendar_service.dart';
+import '../../domain/calendar_fleet_day.dart';
 import '../../domain/calendar_models.dart';
 
 /// Tab "Điều xe" trong Lịch biểu (`/api/platform/v1/calendar/fleet...` — Mục 2).
@@ -10,6 +11,9 @@ class CalendarFleetTab extends StatefulWidget {
   final DateTime focusedMonth;
   final bool canDispatch;
   final VoidCallback? onChanged;
+
+  /// Người dùng đổi tháng ngay trong tab (chuyển tháng cho cả màn Lịch).
+  final ValueChanged<DateTime>? onMonthChanged;
 
   /// Lịch điều xe cần mở ngay sau lần tải đầu (liên kết thông báo `?dispatch=<id>`).
   final String? focusDispatchId;
@@ -20,6 +24,7 @@ class CalendarFleetTab extends StatefulWidget {
     required this.focusedMonth,
     required this.canDispatch,
     this.onChanged,
+    this.onMonthChanged,
     this.focusDispatchId,
   });
 
@@ -32,6 +37,9 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
   List<CalendarFleetDriver> _drivers = const [];
   List<CalendarFleetDispatch> _dispatches = const [];
   String? _selectedVehicleId;
+
+  /// Ngày đang xem danh sách (bấm ô trên lưới tháng); null là xem cả tháng.
+  DateTime? _selectedDay;
   bool _loading = true;
   String? _error;
 
@@ -65,7 +73,10 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
       );
       return;
     }
-    setState(() => _highlightId = found!.id);
+    setState(() {
+      _highlightId = found!.id;
+      _selectedDay = DateTime(found.startAt.year, found.startAt.month, found.startAt.day);
+    });
     _showDispatchDetail(found);
   }
 
@@ -121,6 +132,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
               line('Thời gian', '${dFmt.format(d.startAt)} → ${dFmt.format(d.endAt)}'),
               line('Tài xế', d.driverName ?? ''),
               line('Nơi đến', d.destination),
+              line('Dự án', d.projects.join('\n')),
               line('Mục đích', d.purpose),
               line('Người đi cùng', d.passengers),
               line('Người dùng xe', d.requesterName ?? ''),
@@ -162,6 +174,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.focusedMonth.year != widget.focusedMonth.year ||
         oldWidget.focusedMonth.month != widget.focusedMonth.month) {
+      _selectedDay = null;
       _load();
     }
   }
@@ -266,35 +279,299 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
     return '${dFmt.format(start)} ${tFmt.format(start)} → ${dFmt.format(end)} ${tFmt.format(end)}';
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+  void _changeMonth(int delta) {
+    final next = DateTime(widget.focusedMonth.year, widget.focusedMonth.month + delta, 1);
+    widget.onMonthChanged?.call(next);
+  }
+
+  Color _vehicleColor(CalendarFleetDispatch d) => parseCalendarColor(d.vehicleColor, source: 'DISPATCH');
+
+  /// Thanh tháng: mũi tên trước/sau và số chuyến của tháng (mặc định mở tab này là xem nguyên tháng).
+  Widget _monthHeader() {
+    final active = _dispatches.where((d) => !d.isCancelled).length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 6, 12, 0),
+      child: Row(
+        children: [
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: 'Tháng trước',
+            icon: const Icon(Icons.chevron_left_rounded),
+            onPressed: widget.onMonthChanged == null ? null : () => _changeMonth(-1),
+          ),
+          Expanded(
+            child: Text(
+              'Tháng ${widget.focusedMonth.month}/${widget.focusedMonth.year} · $active chuyến',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+            ),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: 'Tháng sau',
+            icon: const Icon(Icons.chevron_right_rounded),
+            onPressed: widget.onMonthChanged == null ? null : () => _changeMonth(1),
+          ),
+          if (widget.canDispatch)
+            FilledButton.icon(
+              onPressed: _vehicles.isEmpty ? null : () => _openDispatchForm(),
+              icon: const Icon(Icons.directions_car_filled_outlined, size: 16),
+              label: const Text('Xếp lịch xe', style: TextStyle(fontSize: 12.5)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Lưới tháng gọn: số ngày, tối đa ba chấm màu xe và số chuyến; bấm ngày để xem danh sách chuyến của ngày đó.
+  Widget _monthGrid() {
+    final month = widget.focusedMonth;
+    final first = DateTime(month.year, month.month, 1);
+    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+    final leading = first.weekday - 1;
+    final rows = ((leading + daysInMonth) / 7).ceil();
+    final today = DateTime.now();
+    final todayDay = DateTime(today.year, today.month, today.day);
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+      child: Column(
+        children: [
+          Row(
+            children: const ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+                .map((l) => Expanded(
+                      child: Center(
+                        child: Text(l, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
+                      ),
+                    ))
+                .toList(),
+          ),
+          const SizedBox(height: 2),
+          for (var r = 0; r < rows; r++)
+            Row(
+              children: [
+                for (var c = 0; c < 7; c++)
+                  Expanded(
+                    child: () {
+                      final n = r * 7 + c - leading + 1;
+                      if (n < 1 || n > daysInMonth) return const SizedBox(height: 46);
+                      final day = DateTime(month.year, month.month, n);
+                      final dots = fleetDayDots(_dispatches, day);
+                      final selected = _selectedDay == day;
+                      final isToday = day == todayDay;
+                      return Semantics(
+                        button: true,
+                        label: 'Ngày $n/${month.month}, ${dots.count} chuyến',
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => setState(() => _selectedDay = selected ? null : day),
+                          child: Container(
+                            height: 46,
+                            margin: const EdgeInsets.all(1.5),
+                            decoration: BoxDecoration(
+                              color: selected ? const Color(0xFFE0F2FE) : null,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: selected ? const Color(0xFF0284C7) : Colors.transparent, width: 1.5),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  width: 24,
+                                  height: 24,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: isToday ? const Color(0xFF2563EB) : null,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Text(
+                                    '$n',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: isToday ? Colors.white : const Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                SizedBox(
+                                  height: 8,
+                                  child: dots.count == 0
+                                      ? null
+                                      : Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            for (final color in dots.colors)
+                                              Container(
+                                                width: 6,
+                                                height: 6,
+                                                margin: const EdgeInsets.symmetric(horizontal: 1),
+                                                decoration: BoxDecoration(
+                                                  color: parseCalendarColor(color, source: 'DISPATCH'),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                              ),
+                                            if (dots.count > dots.colors.length)
+                                              Text('+', style: TextStyle(fontSize: 8, color: Colors.grey.shade600)),
+                                          ],
+                                        ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }(),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Tiêu đề danh sách: "Thứ 4, 02/12 · 3 chuyến" khi chọn ngày, hoặc "Cả tháng" khi chưa chọn.
+  Widget _listHeader(int count) {
+    final day = _selectedDay;
+    final title = day == null ? 'Cả tháng · $count chuyến' : '${_weekdayName(day)}, ${DateFormat('dd/MM').format(day)} · $count chuyến';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 8, 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+          ),
+          if (day != null)
+            TextButton(
+              onPressed: () => setState(() => _selectedDay = null),
+              child: const Text('Xem cả tháng', style: TextStyle(fontSize: 12)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _weekdayName(DateTime d) => const ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'][d.weekday - 1];
+
+  Widget _labelled(String label, String value) => value.isEmpty
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(top: 3),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              SizedBox(width: 62, child: Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)))),
+              Expanded(child: Text(value, style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)))),
+            ],
+          ),
+        );
+
+  /// Thẻ một chuyến: xe, trạng thái, giờ đi - về, tài xế, nơi đến, dự án, mục đích, người dùng xe.
+  Widget _dispatchCard(CalendarFleetDispatch d, DateTime viewDay) {
+    final cancelled = d.isCancelled;
+    final highlighted = d.id == _highlightId;
+    final color = _vehicleColor(d);
+    final phase = fleetTripPhaseLabel(d, DateTime.now());
+    // Xem một ngày: giờ nhìn từ ngày đó. Xem cả tháng: ghi ngày đủ để phân biệt các chuyến.
+    final timeLabel = _selectedDay != null ? fleetTripTimeLabel(d, _selectedDay!) : _fmtRange(d.startAt, d.endAt);
+    return GestureDetector(
+      onTap: () => _showDispatchDetail(d),
+      child: Container(
+        decoration: BoxDecoration(
+          color: cancelled ? const Color(0xFFF8FAFC) : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: highlighted ? const Color(0xFF2563EB) : (cancelled ? const Color(0xFFE2E8F0) : const Color(0xFFBAE6FD)),
+            width: highlighted ? 2 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(width: 5, color: color),
               Expanded(
-                child: Text(
-                  'Tháng ${widget.focusedMonth.month}/${widget.focusedMonth.year} · ${_dispatches.length} lượt',
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              d.vehiclePlateNo.isNotEmpty ? '${d.vehiclePlateNo} · ${d.vehicleName}' : d.vehicleName,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: cancelled ? const Color(0xFF94A3B8) : const Color(0xFF0F172A),
+                                decoration: cancelled ? TextDecoration.lineThrough : null,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: cancelled ? const Color(0xFFFEE2E2) : const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              cancelled ? 'Đã huỷ' : phase,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: cancelled ? const Color(0xFFB91C1C) : const Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                          if (!cancelled && widget.canDispatch) ...[
+                            IconButton(
+                              icon: const Icon(Icons.edit_outlined, size: 18, color: Color(0xFF475569)),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => _openDispatchForm(editing: d),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.cancel_outlined, size: 18, color: Color(0xFFDC2626)),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => _confirmCancel(d),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(timeLabel, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0369A1))),
+                      _labelled('Tài xế', d.driverName ?? ''),
+                      _labelled('Đến', d.destination),
+                      _labelled('Dự án', d.projects.join('; ')),
+                      _labelled('Mục đích', d.purpose),
+                      _labelled('Người đặt', d.requesterName ?? ''),
+                    ],
+                  ),
                 ),
               ),
-              if (widget.canDispatch)
-                FilledButton.icon(
-                  onPressed: _vehicles.isEmpty ? null : () => _openDispatchForm(),
-                  icon: const Icon(Icons.directions_car_filled_outlined, size: 16),
-                  label: const Text('Xếp lịch xe', style: TextStyle(fontSize: 12.5)),
-                ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final day = _selectedDay;
+    final shown = (day == null ? _dispatches.where((d) => !d.isCancelled).toList() : fleetDispatchesOnDay(_dispatches, day))
+      ..sort((a, b) => a.startAt.compareTo(b.startAt));
+    return Column(
+      children: [
+        Container(color: Colors.white, child: _monthHeader()),
         if (_vehicles.isNotEmpty)
-          SizedBox(
-            height: 40,
+          Container(
+            color: Colors.white,
+            height: 44,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               children: [
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
@@ -325,130 +602,47 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
               ],
             ),
           ),
+        _monthGrid(),
+        const Divider(height: 1),
+        _listHeader(shown.length),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
             child: _loading
                 ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
                 : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFDC2626))),
-                              const SizedBox(height: 10),
-                              OutlinedButton(onPressed: _load, child: const Text('Thử lại')),
-                            ],
+                    ? ListView(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFDC2626))),
+                                const SizedBox(height: 10),
+                                OutlinedButton(onPressed: _load, child: const Text('Thử lại')),
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
                       )
-                    : _dispatches.isEmpty
+                    : shown.isEmpty
                         ? ListView(
-                            children: const [
-                              SizedBox(height: 80),
+                            children: [
+                              const SizedBox(height: 40),
                               Center(
                                 child: Text(
-                                  'Chưa có lịch điều xe nào trong tháng này.',
-                                  style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                                  day == null ? 'Chưa có lịch điều xe nào trong tháng này.' : 'Không có xe nào đi trong ngày này.',
+                                  style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
                                 ),
                               ),
                             ],
                           )
                         : ListView.separated(
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                            itemCount: _dispatches.length,
+                            itemCount: shown.length,
                             separatorBuilder: (_, _) => const SizedBox(height: 8),
-                            itemBuilder: (_, i) {
-                              final d = _dispatches[i];
-                              final cancelled = d.isCancelled;
-                              final highlighted = d.id == _highlightId;
-                              return GestureDetector(
-                                onTap: () => _showDispatchDetail(d),
-                                child: Container(
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: cancelled ? const Color(0xFFF8FAFC) : Colors.white,
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: highlighted
-                                        ? const Color(0xFF2563EB)
-                                        : (cancelled ? const Color(0xFFE2E8F0) : const Color(0xFFBAE6FD)),
-                                    width: highlighted ? 2 : 1,
-                                  ),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        const Icon(Icons.directions_car_rounded, size: 18, color: Color(0xFF0284C7)),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            d.vehiclePlateNo.isNotEmpty
-                                                ? '${d.vehicleName} · ${d.vehiclePlateNo}'
-                                                : d.vehicleName,
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w700,
-                                              color: cancelled ? const Color(0xFF94A3B8) : const Color(0xFF0F172A),
-                                              decoration: cancelled ? TextDecoration.lineThrough : null,
-                                            ),
-                                          ),
-                                        ),
-                                        if (cancelled)
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFFEE2E2),
-                                              borderRadius: BorderRadius.circular(10),
-                                            ),
-                                            child: const Text(
-                                              'Đã huỷ',
-                                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFB91C1C)),
-                                            ),
-                                          )
-                                        else if (widget.canDispatch) ...[
-                                          IconButton(
-                                            icon: const Icon(Icons.edit_outlined, size: 18, color: Color(0xFF475569)),
-                                            visualDensity: VisualDensity.compact,
-                                            onPressed: () => _openDispatchForm(editing: d),
-                                          ),
-                                          IconButton(
-                                            icon: const Icon(Icons.cancel_outlined, size: 18, color: Color(0xFFDC2626)),
-                                            visualDensity: VisualDensity.compact,
-                                            onPressed: () => _confirmCancel(d),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      _fmtRange(d.startAt, d.endAt),
-                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0369A1)),
-                                    ),
-                                    if ((d.driverName ?? '').isNotEmpty)
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 3),
-                                        child: Text('Tài xế: ${d.driverName}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155))),
-                                      ),
-                                    if (d.destination.isNotEmpty)
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 3),
-                                        child: Text('Nơi đến: ${d.destination}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155))),
-                                      ),
-                                    if (d.purpose.isNotEmpty)
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 3),
-                                        child: Text('Mục đích: ${d.purpose}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                                      ),
-                                  ],
-                                ),
-                                ),
-                              );
-                            },
+                            itemBuilder: (_, i) => _dispatchCard(shown[i], day ?? shown[i].startAt),
                           ),
           ),
         ),

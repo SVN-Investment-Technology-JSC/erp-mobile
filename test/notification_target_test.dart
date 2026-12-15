@@ -289,6 +289,19 @@ void main() {
       expect(t.id, 'd-1');
       expect(t.at, '2026-12-05T01:00:00.000Z');
     });
+    test('core.calendar-fleet.trip-notified (tài xế được điều, đổi, huỷ) → mở đúng chuyến; thiếu link dùng data.eventId', () {
+      final t = resolve(push(
+          module: 'calendar',
+          category: 'calendar-fleet',
+          sourceType: 'calendar_fleet_trip',
+          sourceId: 'd-9:driver:assigned:1',
+          deepLink: '/calendar?dispatch=d-9&at=2026-12-05T01%3A00%3A00.000Z'));
+      expect(t.kind, NotificationTargetKind.calendarDispatch);
+      expect(t.id, 'd-9');
+      final noLink = resolve({'module': 'calendar', 'sourceType': 'calendar_fleet_trip', 'deepLink': '/calendar', 'eventId': 'd-10'});
+      expect(noLink.kind, NotificationTargetKind.calendarDispatch);
+      expect(noLink.id, 'd-10');
+    });
     test('core.calendar-event.invited → đúng sự kiện và lần lặp', () {
       final t = resolve(push(
           module: 'calendar',

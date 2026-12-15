@@ -822,6 +822,12 @@ class CalendarFleetDispatch {
   final String note;
   final String status; // ACTIVE | CANCELLED
 
+  /// Màu của xe (#rrggbb) để tô chấm/thanh trên lưới tháng.
+  final String? vehicleColor;
+
+  /// Dự án của chuyến: "MÃ · Tên" (hoặc chỉ mã/tên khi thiếu một phần).
+  final List<String> projects;
+
   const CalendarFleetDispatch({
     required this.id,
     required this.vehicleId,
@@ -838,6 +844,8 @@ class CalendarFleetDispatch {
     this.requesterName,
     this.note = '',
     this.status = 'ACTIVE',
+    this.vehicleColor,
+    this.projects = const [],
   });
 
   bool get isCancelled => status.toUpperCase() == 'CANCELLED';
@@ -863,7 +871,22 @@ class CalendarFleetDispatch {
       requesterName: (json['requesterName'] ?? json['requester_name'])?.toString(),
       note: (json['note'] ?? '').toString(),
       status: (json['status'] ?? (json['cancelledAt'] != null ? 'CANCELLED' : 'ACTIVE')).toString().toUpperCase(),
+      vehicleColor: (json['vehicleColor'] ?? json['vehicle_color'] ?? vehicle?['color'])?.toString(),
+      projects: _parseDispatchProjects(json['projects']),
     );
+  }
+
+  static List<String> _parseDispatchProjects(Object? raw) {
+    if (raw is! List) return const [];
+    final out = <String>[];
+    for (final entry in raw) {
+      if (entry is! Map) continue;
+      final code = (entry['code'] ?? '').toString().trim();
+      final name = (entry['name'] ?? '').toString().trim();
+      final label = [code, name].where((v) => v.isNotEmpty).join(' · ');
+      if (label.isNotEmpty) out.add(label);
+    }
+    return out;
   }
 }
 
