@@ -59,6 +59,10 @@ class CrmQuoteLayoutData {
   /// Khoá cột in của mẫu bị tắt ở báo giá này (cột chuẩn tắt trong mục "Cột").
   final List<String> lineHiddenColumns;
 
+  /// Thứ tự cột của báo giá (`std:<khoá>` và id cột thêm nhanh), chỉ có khi khác mặc định: bản in dựng cột theo thứ tự này;
+  /// rỗng thì in theo thứ tự cột của mẫu, cột thêm nhanh ở cuối.
+  final List<String> lineColumnOrder;
+
   /// Số trường thêm nhanh có giá trị (biến `extra.N.label|value`); lớn hơn 0 thì bản in tự thêm khối "Thông tin bổ sung".
   final int extraFieldCount;
 
@@ -71,6 +75,7 @@ class CrmQuoteLayoutData {
     this.extraFieldCount = 0,
     this.lineExtraColumns = const [],
     this.lineHiddenColumns = const [],
+    this.lineColumnOrder = const [],
   });
 
   /// Bố cục cho xem trước, in, xuất file: gộp các khối tự thêm (contracts `withQuoteAutoBlocks`).
@@ -239,6 +244,11 @@ CrmQuoteLayoutData crmBuildQuoteLayoutData({
         ),
     ],
     lineHiddenColumns: hiddenPrint,
+    lineColumnOrder:
+        form.lineColumnOrder.isNotEmpty &&
+            !crmIsDefaultLineColumnOrder(form.lineColumnOrder, [for (final c in form.lineColumns) c.id])
+        ? form.lineColumnOrder
+        : const [],
   );
 }
 
@@ -258,7 +268,7 @@ List<CrmPrintLineColumn> crmVisibleLineColumns(CrmLayoutBlock block, [CrmQuoteLa
       ? 0.0
       : (extraColumns.length * _kExtraColumnPct).clamp(0, _kExtraColumnsMaxSharePct).toDouble();
   final total = visible.fold<double>(0, (s, c) => s + c.widthPct);
-  return [
+  final combined = [
     for (final c in visible)
       CrmPrintLineColumn(
         key: c.key,
@@ -275,6 +285,21 @@ List<CrmPrintLineColumn> crmVisibleLineColumns(CrmLayoutBlock block, [CrmQuoteLa
         widthPct: extraShare / extraColumns.length,
       ),
   ];
+  final order = data?.lineColumnOrder ?? const <String>[];
+  if (order.isEmpty) return combined;
+  // In theo thứ tự cột của báo giá: cột của mẫu đứng ở vị trí của cột chuẩn tương ứng (cùng vị trí giữ thứ tự của mẫu), cột
+  // thêm nhanh ở vị trí của chính nó; cột không có trong thứ tự xuống cuối (web `visibleLineColumns`).
+  int position(CrmPrintLineColumn c) {
+    final token = c.extraId ?? 'std:${kCrmLinePrintKeyStandard[c.key] ?? ''}';
+    final at = order.indexOf(token);
+    return at < 0 ? order.length : at;
+  }
+
+  final indexed = [
+    for (var i = 0; i < combined.length; i++) (column: combined[i], index: i, at: position(combined[i])),
+  ];
+  indexed.sort((a, b) => a.at != b.at ? a.at.compareTo(b.at) : a.index.compareTo(b.index));
+  return [for (final e in indexed) e.column];
 }
 
 /// Web `lineCellText`: cột của mẫu lấy ở `cells`, cột thêm nhanh lấy ở `extras` (thiếu là ô trống).

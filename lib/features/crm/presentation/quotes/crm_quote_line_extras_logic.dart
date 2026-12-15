@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/utils/money_input_formatter.dart';
 import '../../domain/quotes/crm_quote_models.dart';
@@ -123,6 +125,137 @@ bool crmIsSavedColumn(List<CrmQuoteSavedColumn>? saved, String label) {
   final at = current.indexWhere((c) => crmFoldExtraLabel(c.label) == key);
   if (at < 0) return (next: [...current, entry], error: null);
   return (next: [for (var i = 0; i < current.length; i++) i == at ? entry : current[i]], error: null);
+}
+
+// --- Danh sách cột duy nhất (web `columnRows`, `moveToken`, `moveBefore`, `buildSavedLayout`) -----------------------------
+
+/// Một hàng của mục "Cột". [token] là mã trong thứ tự (`std:<khoá>` hoặc id cột thêm nhanh).
+class CrmColumnRow {
+  final String token;
+  final bool isStd;
+
+  /// Khoá cột chuẩn hoặc id cột thêm nhanh.
+  final String id;
+  final String label;
+
+  /// Cột bắt buộc (STT, Mặt hàng, Số lượng): dời được, không tắt được.
+  final bool fixed;
+  final bool visible;
+  final CrmQuoteLineColumn? column;
+  const CrmColumnRow({
+    required this.token,
+    required this.isStd,
+    required this.id,
+    required this.label,
+    required this.fixed,
+    required this.visible,
+    this.column,
+  });
+}
+
+/// Nhãn cột chuẩn (kể cả cột bắt buộc).
+String crmAnyStandardLabel(String key) => switch (key) {
+  'lineNo' => 'crm.quotes.columns.standard.lineNo'.tr(),
+  'material' => 'crm.quotes.columns.standard.material'.tr(),
+  'quantity' => 'crm.quotes.columns.standard.quantity'.tr(),
+  _ => crmStandardColumnLabel(key),
+};
+
+/// Hàng hiển thị theo thứ tự; cột giá vốn, biên không có cho người không được xem giá vốn (vẫn giữ trong thứ tự).
+List<CrmColumnRow> crmColumnRows(
+  List<String> order,
+  List<CrmQuoteLineColumn> columns,
+  List<String> hidden, {
+  required bool costHidden,
+}) {
+  final byId = {for (final c in columns) c.id: c};
+  final std = {for (final c in kCrmLineAllStandardColumns) crmStandardToken(c.key): c};
+  final rows = <CrmColumnRow>[];
+  for (final token in order) {
+    final standard = std[token];
+    if (standard != null) {
+      if (standard.costOnly && costHidden) continue;
+      rows.add(
+        CrmColumnRow(
+          token: token,
+          isStd: true,
+          id: standard.key,
+          label: crmAnyStandardLabel(standard.key),
+          fixed: standard.fixed,
+          visible: standard.fixed || !hidden.contains(standard.key),
+        ),
+      );
+      continue;
+    }
+    final column = byId[token];
+    if (column != null) {
+      rows.add(
+        CrmColumnRow(
+          token: token,
+          isStd: false,
+          id: column.id,
+          label: column.label,
+          fixed: false,
+          visible: column.visible,
+          column: column,
+        ),
+      );
+    }
+  }
+  return rows;
+}
+
+/// Đặt [token] ngay trước [before], hoặc ngay sau [after]; không có cả hai (hoặc không thấy) thì xuống cuối.
+List<String> crmMoveBefore(List<String> order, String token, String? before, [String? after]) {
+  final rest = order.where((t) => t != token).toList();
+  if (before != null) {
+    final i = rest.indexOf(before);
+    if (i >= 0) return [...rest.sublist(0, i), token, ...rest.sublist(i)];
+  }
+  if (after != null) {
+    final i = rest.indexOf(after);
+    if (i >= 0) return [...rest.sublist(0, i + 1), token, ...rest.sublist(i + 1)];
+  }
+  return [...rest, token];
+}
+
+/// Dời [token] một bước lên (-1) hoặc xuống (+1) so với hàng đang hiện kề bên ([shown]).
+List<String> crmMoveToken(List<String> order, List<String> shown, String token, int delta) {
+  final at = shown.indexOf(token);
+  final to = at + delta;
+  if (at < 0 || to < 0 || to >= shown.length) return [...order];
+  return delta < 0 ? crmMoveBefore(order, token, shown[to]) : crmMoveBefore(order, token, null, shown[to]);
+}
+
+/// Mã cột thêm nhanh mới do client sinh (`[a-z0-9]{10}`).
+String crmNewColumnId() {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  final r = Random.secure();
+  return List.generate(10, (_) => chars[r.nextInt(chars.length)]).join();
+}
+
+/// Bố cục lưu làm mặc định: mọi cột chuẩn (thứ tự, ẩn hiện) và các cột thêm nhanh đã tick ([ticked] là tên đã gấp).
+List<CrmQuoteSavedLayoutItem> crmBuildSavedLayout(
+  List<String> order,
+  List<CrmQuoteLineColumn> columns,
+  List<String> hidden,
+  Set<String> ticked,
+) {
+  final byId = {for (final c in columns) c.id: c};
+  final std = {for (final c in kCrmLineAllStandardColumns) crmStandardToken(c.key): c};
+  final items = <CrmQuoteSavedLayoutItem>[];
+  for (final token in order) {
+    final standard = std[token];
+    if (standard != null) {
+      items.add(CrmQuoteSavedLayoutItem.std(standard.key, visible: standard.fixed || !hidden.contains(standard.key)));
+      continue;
+    }
+    final column = byId[token];
+    if (column != null && ticked.contains(crmFoldExtraLabel(column.label))) {
+      items.add(CrmQuoteSavedLayoutItem.col(column.label, type: column.type, visible: column.visible));
+    }
+  }
+  return items;
 }
 
 // --- Dòng tự do -----------------------------------------------------------------------------------------------------

@@ -38,6 +38,9 @@ class CrmQuoteLinesSection extends StatelessWidget {
   /// Khoá cột chuẩn đang tắt ở báo giá (thẻ dòng không hiện thông tin đó).
   final List<String> hidden;
 
+  /// Thứ tự cột của báo giá (`std:<khoá>` và id cột thêm nhanh); rỗng là mặc định.
+  final List<String> order;
+
   /// Nút "Dòng tự do" (null: không hiện).
   final VoidCallback? onFreeLine;
 
@@ -67,6 +70,7 @@ class CrmQuoteLinesSection extends StatelessWidget {
     this.footer,
     this.columns = const [],
     this.hidden = const [],
+    this.order = const [],
     this.onFreeLine,
     this.onColumns,
     this.onEditCells,
@@ -235,6 +239,7 @@ class CrmQuoteLinesSection extends StatelessWidget {
                 line: line,
                 costHidden: costHidden,
                 hidden: hidden,
+                order: order,
                 columns: columns,
                 onCells: editable && onEditCells != null && columns.isNotEmpty ? () => onEditCells!(line) : null,
                 onTap: () => editable ? onEdit(line) : onView(line),
@@ -251,6 +256,7 @@ class _LineCard extends StatelessWidget {
   final CrmQuoteLine line;
   final bool costHidden;
   final List<String> hidden;
+  final List<String> order;
   final List<CrmQuoteLineColumn> columns;
   final VoidCallback onTap;
   final VoidCallback onMenu;
@@ -261,11 +267,140 @@ class _LineCard extends StatelessWidget {
     required this.onTap,
     required this.onMenu,
     this.hidden = const [],
+    this.order = const [],
     this.columns = const [],
     this.onCells,
   });
 
   bool _show(String key) => !hidden.contains(key);
+
+  /// Một mục của thẻ theo mã thứ tự (`std:<khoá>` hoặc id cột thêm nhanh); cột tắt, ô trống, hoặc cột không có ở dòng tự do thì rỗng.
+  List<Widget> _field(
+    String token,
+    CrmQuoteLine l, {
+    required bool lowStock,
+    required String stock,
+    required bool free,
+    required bool showCost,
+    required bool showMargin,
+  }) {
+    const small = TextStyle(fontSize: 12, color: CrmColors.muted);
+    switch (token) {
+      case 'std:quantity':
+        return [Text('${'crm.quotes.lines.qty'.tr()}: ${formatCrmQuantity(l.quantity)} ${l.unit}', style: small)];
+      case 'std:stock':
+        if (!_show('stock') || free) return const [];
+        return [
+          Text(
+            '${'crm.quotes.lines.stock'.tr()}: $stock',
+            style: small.copyWith(color: lowStock ? CrmColors.danger : CrmColors.muted),
+          ),
+        ];
+      case 'std:listPrice':
+        return free || !_show('listPrice')
+            ? const []
+            : [Text('${'crm.quotes.lines.list_price'.tr()}: ${formatCrmMoney(l.listPrice)}', style: small)];
+      case 'std:priceSource':
+        return free || !_show('priceSource')
+            ? const []
+            : [
+                Text(
+                  '${crmPriceSourceLabel(l.priceSource)}${l.priceReferenceCode == null ? '' : ' ${l.priceReferenceCode}'}',
+                  style: small,
+                ),
+              ];
+      case 'std:policies':
+        return free || !_show('policies')
+            ? const []
+            : [
+                Text(
+                  '${'crm.quotes.lines.policies'.tr()}: ${l.appliedPolicies.isEmpty ? 'crm.quotes.none'.tr() : l.appliedPolicies.map((p) => '${p.code}: ${formatCrmPercent(p.percent)}').join(', ')}',
+                  style: small,
+                ),
+              ];
+      case 'std:discount':
+        return free || !_show('discount')
+            ? const []
+            : [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text('${'crm.quotes.lines.discount'.tr()}: ${formatCrmPercent(l.discountPercent)}', style: small),
+                    if (l.cappedAt != null)
+                      CrmStatusPill(label: 'crm.quotes.lines.capped'.tr(), tone: CrmTone.warning, dense: true),
+                    if (l.overridden)
+                      CrmStatusPill(label: 'crm.quotes.lines.overridden'.tr(), tone: CrmTone.warning, dense: true),
+                  ],
+                ),
+              ];
+      case 'std:unitPrice':
+        return _show('unitPrice')
+            ? [
+                Text(
+                  '${'crm.quotes.lines.unit_price'.tr()}: ${formatCrmMoney(l.unitPrice)}',
+                  style: const TextStyle(fontSize: 12.5, color: CrmColors.body),
+                ),
+              ]
+            : const [];
+      case 'std:lineAmount':
+        return _show('lineAmount')
+            ? [
+                Text(
+                  formatCrmMoney(l.lineAmount),
+                  style: const TextStyle(fontWeight: FontWeight.w800, color: CrmColors.text),
+                ),
+              ]
+            : const [];
+      case 'std:vat':
+        return !_show('vat')
+            ? const []
+            : [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text('VAT: ${formatCrmMoney(l.vatAmount)} (${formatCrmPercent(l.vatRate)})', style: small),
+                    if (l.overrideVatRate != null)
+                      CrmStatusPill(label: 'crm.quotes.lines.vat_manual'.tr(), tone: CrmTone.info, dense: true),
+                  ],
+                ),
+              ];
+      case 'std:cost':
+        return showCost
+            ? [
+                Text(
+                  '${'crm.quotes.lines.est_cost'.tr()}: ${free
+                      ? 'crm.quotes.free.no_cost'.tr()
+                      : l.estUnitCost == null && !l.isService
+                      ? 'crm.quotes.lines.no_cost'.tr()
+                      : formatCrmMoney(l.estCost)}',
+                  style: small,
+                ),
+              ]
+            : const [];
+      case 'std:margin':
+        return showMargin
+            ? [Text('${'crm.quotes.lines.margin'.tr()}: ${formatCrmPercent(l.margin)}', style: small)]
+            : const [];
+    }
+    if (token.startsWith('std:')) return const [];
+    for (final c in columns) {
+      if (c.id == token && c.visible) {
+        final text = crmLineCellDisplay(c, l.extraValues[c.id]);
+        if (text.isEmpty) return const [];
+        return [
+          InkWell(
+            onTap: onCells,
+            child: Text('${c.label}: $text', style: const TextStyle(fontSize: 12.5, color: CrmColors.body)),
+          ),
+        ];
+      }
+    }
+    return const [];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -276,7 +411,6 @@ class _LineCard extends StatelessWidget {
         : l.availableStock == null
         ? 'crm.quotes.lines.stock_unknown'.tr()
         : formatCrmQuantity(l.availableStock);
-    const small = TextStyle(fontSize: 12, color: CrmColors.muted);
     final free = l.isFree;
     final shownColumns = columns.where((c) => c.visible).toList();
     final cellTexts = [
@@ -342,103 +476,28 @@ class _LineCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              Text(
-                '${'crm.quotes.lines.qty'.tr()}: ${formatCrmQuantity(l.quantity)} ${l.unit}'
-                '${_show('stock') && !free ? ' · ${'crm.quotes.lines.stock'.tr()}: $stock' : ''}',
-                style: small.copyWith(color: lowStock && _show('stock') ? CrmColors.danger : CrmColors.muted),
-              ),
-              if (!free && (_show('listPrice') || _show('priceSource')))
-                Text(
-                  [
-                    if (_show('listPrice')) '${'crm.quotes.lines.list_price'.tr()}: ${formatCrmMoney(l.listPrice)}',
-                    if (_show('priceSource'))
-                      '${crmPriceSourceLabel(l.priceSource)}${l.priceReferenceCode == null ? '' : ' ${l.priceReferenceCode}'}',
-                  ].join(' · '),
-                  style: small,
+              // Thông tin dòng theo đúng thứ tự cột của báo giá (hộp "Cột"): cột chuẩn rồi cột thêm nhanh ở vị trí của nó.
+              for (final token in order.isEmpty ? crmDefaultLineColumnOrder([for (final c in columns) c.id]) : order)
+                ..._field(
+                  token,
+                  l,
+                  lowStock: lowStock,
+                  stock: stock,
+                  free: free,
+                  showCost: showCost,
+                  showMargin: showMargin,
                 ),
-              if (!free && _show('policies'))
-                Text(
-                  '${'crm.quotes.lines.policies'.tr()}: ${l.appliedPolicies.isEmpty ? 'crm.quotes.none'.tr() : l.appliedPolicies.map((p) => '${p.code}: ${formatCrmPercent(p.percent)}').join(', ')}',
-                  style: small,
-                ),
-              const SizedBox(height: 4),
-              if (!free && _show('discount'))
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text('${'crm.quotes.lines.discount'.tr()}: ${formatCrmPercent(l.discountPercent)}', style: small),
-                    if (l.cappedAt != null)
-                      CrmStatusPill(label: 'crm.quotes.lines.capped'.tr(), tone: CrmTone.warning, dense: true),
-                    if (l.overridden)
-                      CrmStatusPill(label: 'crm.quotes.lines.overridden'.tr(), tone: CrmTone.warning, dense: true),
-                  ],
-                ),
-              if (_show('vat'))
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text('VAT: ${formatCrmMoney(l.vatAmount)} (${formatCrmPercent(l.vatRate)})', style: small),
-                    if (l.overrideVatRate != null)
-                      CrmStatusPill(label: 'crm.quotes.lines.vat_manual'.tr(), tone: CrmTone.info, dense: true),
-                  ],
-                ),
-              if (showCost || showMargin)
-                Text(
-                  [
-                    if (showCost)
-                      '${'crm.quotes.lines.est_cost'.tr()}: ${free
-                          ? 'crm.quotes.free.no_cost'.tr()
-                          : l.estUnitCost == null && !l.isService
-                          ? 'crm.quotes.lines.no_cost'.tr()
-                          : formatCrmMoney(l.estCost)}',
-                    if (showMargin) '${'crm.quotes.lines.margin'.tr()}: ${formatCrmPercent(l.margin)}',
-                  ].join(' · '),
-                  style: small,
-                ),
-              if (cellTexts.isNotEmpty || onCells != null)
+              if (cellTexts.isEmpty && onCells != null)
                 InkWell(
                   onTap: onCells,
                   child: Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final t in cellTexts)
-                          Text(t, style: const TextStyle(fontSize: 12.5, color: CrmColors.body)),
-                        if (cellTexts.isEmpty && onCells != null)
-                          Text(
-                            'crm.quotes.columns.cells_empty'.tr(),
-                            style: const TextStyle(fontSize: 12, color: CrmColors.link),
-                          ),
-                      ],
+                    child: Text(
+                      'crm.quotes.columns.cells_empty'.tr(),
+                      style: const TextStyle(fontSize: 12, color: CrmColors.link),
                     ),
                   ),
                 ),
-              if (_show('unitPrice') || _show('lineAmount')) ...[
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _show('unitPrice')
-                          ? Text(
-                              '${'crm.quotes.lines.unit_price'.tr()}: ${formatCrmMoney(l.unitPrice)}',
-                              style: const TextStyle(fontSize: 12.5, color: CrmColors.body),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                    if (_show('lineAmount'))
-                      Text(
-                        formatCrmMoney(l.lineAmount),
-                        style: const TextStyle(fontWeight: FontWeight.w800, color: CrmColors.text),
-                      ),
-                    const SizedBox(width: 8),
-                  ],
-                ),
-              ],
             ],
           ),
         ),
