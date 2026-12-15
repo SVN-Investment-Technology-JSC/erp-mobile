@@ -285,6 +285,66 @@ class CrmQuoteFee {
 }
 
 /// Trường theo mẫu của phiên bản (contracts `QuoteFormData`).
+/// Trường thêm nhanh của báo giá (contracts `QuoteExtraField`): chỉ thuộc báo giá, không cần định nghĩa sẵn.
+class CrmQuoteExtraField {
+  final String id;
+  final String label;
+
+  /// `TEXT` | `NUMBER` | `DATE`.
+  final String type;
+
+  /// Văn bản, ngày `yyyy-mm-dd` là chuỗi; số là số; để trống là chuỗi rỗng.
+  final Object value;
+
+  const CrmQuoteExtraField({required this.id, required this.label, this.type = 'TEXT', this.value = ''});
+
+  factory CrmQuoteExtraField.fromJson(Map<String, dynamic> json) {
+    final raw = json['value'];
+    final type = CrmJson.str(json['type'], 'TEXT');
+    return CrmQuoteExtraField(
+      id: CrmJson.str(json['id']),
+      label: CrmJson.str(json['label']),
+      type: const {'TEXT', 'NUMBER', 'DATE'}.contains(type) ? type : 'TEXT',
+      value: raw is num ? raw : (raw == null ? '' : raw.toString()),
+    );
+  }
+}
+
+/// Chữ ký người lập báo giá (contracts `QuoteSignature`).
+class CrmQuoteSignature {
+  final String name;
+  final String title;
+  final String phone;
+  final String email;
+  final List<String> lines;
+
+  const CrmQuoteSignature({this.name = '', this.title = '', this.phone = '', this.email = '', this.lines = const []});
+
+  factory CrmQuoteSignature.fromJson(Map<String, dynamic> json) => CrmQuoteSignature(
+        name: CrmJson.str(json['name']),
+        title: CrmJson.str(json['title']),
+        phone: CrmJson.str(json['phone']),
+        email: CrmJson.str(json['email']),
+        lines: CrmJson.strings(json['lines']),
+      );
+
+  /// Null khi không phải object hoặc trống (contracts `isQuoteSignatureEmpty`).
+  static CrmQuoteSignature? parse(Object? raw) {
+    if (raw is! Map) return null;
+    final value = CrmQuoteSignature.fromJson(CrmJson.map(raw));
+    return value.isEmpty ? null : value;
+  }
+
+  bool get isEmpty =>
+      name.trim().isEmpty &&
+      title.trim().isEmpty &&
+      phone.trim().isEmpty &&
+      email.trim().isEmpty &&
+      !lines.any((l) => l.trim().isNotEmpty);
+
+  Map<String, dynamic> toJson() => {'name': name, 'title': title, 'phone': phone, 'email': email, 'lines': lines};
+}
+
 class CrmQuoteForm {
   final String? quoteName;
   final String? quoteDate;
@@ -307,6 +367,12 @@ class CrmQuoteForm {
   final String? organizationName;
   final CrmQuoteSeller? seller;
 
+  /// Trường thêm nhanh (đã xếp thứ tự).
+  final List<CrmQuoteExtraField> extraFields;
+
+  /// Chữ ký người lập chụp vào báo giá; null là không có.
+  final CrmQuoteSignature? signature;
+
   const CrmQuoteForm({
     this.quoteName,
     this.quoteDate,
@@ -324,6 +390,8 @@ class CrmQuoteForm {
     this.organizationId,
     this.organizationName,
     this.seller,
+    this.extraFields = const [],
+    this.signature,
   });
 
   factory CrmQuoteForm.fromJson(Map<String, dynamic> json) {
@@ -349,6 +417,8 @@ class CrmQuoteForm {
       organizationId: CrmJson.strOrNull(json['organizationId']),
       organizationName: CrmJson.strOrNull(json['organizationName']),
       seller: seller is Map ? CrmQuoteSeller.fromJson(CrmJson.map(seller)) : null,
+      extraFields: CrmJson.list(json['extraFields'], CrmQuoteExtraField.fromJson),
+      signature: CrmQuoteSignature.parse(json['signature']),
     );
   }
 
@@ -365,6 +435,9 @@ class CrmQuoteForm {
     CrmQuoteSeller? seller,
     bool clearSeller = false,
     bool clearDate = false,
+    List<CrmQuoteExtraField>? extraFields,
+    CrmQuoteSignature? signature,
+    bool clearSignature = false,
   }) =>
       CrmQuoteForm(
         quoteName: quoteName ?? this.quoteName,
@@ -383,6 +456,8 @@ class CrmQuoteForm {
         organizationId: clearOrganization ? null : (organizationId ?? this.organizationId),
         organizationName: clearOrganization ? null : (organizationName ?? this.organizationName),
         seller: clearSeller ? null : (seller ?? this.seller),
+        extraFields: extraFields ?? this.extraFields,
+        signature: clearSignature ? null : (signature ?? this.signature),
       );
 }
 

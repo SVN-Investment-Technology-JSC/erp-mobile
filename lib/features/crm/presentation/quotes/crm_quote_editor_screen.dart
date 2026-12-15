@@ -16,6 +16,7 @@ import '../documents/crm_documents_panel.dart';
 import '../utils/crm_scope.dart';
 import 'crm_quote_business_plan.dart';
 import 'crm_quote_editor_parts.dart';
+import 'crm_quote_extra_fields.dart';
 import 'crm_quote_form_parts.dart';
 import 'crm_quote_lines.dart';
 import 'crm_quote_logic.dart';
@@ -660,6 +661,11 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
             organizations: _organizations,
             organizationName: form.organizationName,
             errors: _sellerErrors,
+          ),
+          CrmQuoteSignatureSection(
+            value: _shownDetails.signature,
+            editable: editable,
+            onChanged: (next) => setState(() => _detailsDraft = _shownDetails.copyWith(signature: next)),
           ),
           CrmCard(
             title: 'crm.quotes.section.general'.tr(),

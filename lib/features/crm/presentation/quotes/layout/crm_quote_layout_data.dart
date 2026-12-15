@@ -32,13 +32,25 @@ class CrmQuoteLayoutData {
   final String amountInWords;
   final String? companyLogo;
 
+  /// Số trường thêm nhanh có giá trị (biến `extra.N.label|value`); lớn hơn 0 thì bản in tự thêm khối "Thông tin bổ sung".
+  final int extraFieldCount;
+
+  /// Chữ ký có chức danh, email hoặc dòng liên hệ: bản in tự thêm khối "Người liên hệ" nếu mẫu chưa dùng biến đó.
+  final bool contactBlock;
+
   const CrmQuoteLayoutData({
     this.values = const {},
     this.lines = const [],
     this.totals = const {},
     this.amountInWords = '',
     this.companyLogo,
+    this.extraFieldCount = 0,
+    this.contactBlock = false,
   });
+
+  /// Bố cục cho xem trước, in, xuất file: gộp các khối tự thêm (contracts `withQuoteAutoBlocks`).
+  CrmQuoteLayout layoutFor(CrmQuoteLayout layout) =>
+      crmWithQuoteAutoBlocks(layout, extraFieldCount: extraFieldCount, contactBlock: contactBlock);
 
   /// Web `emptyQuoteLayoutData`.
   static const CrmQuoteLayoutData empty = CrmQuoteLayoutData();
@@ -54,6 +66,17 @@ String _dateValue(String? value) {
   if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) return crmFormatQuoteDate(value);
   final parsed = DateTime.tryParse(value);
   return parsed == null ? crmFormatQuoteDate(value) : crmFormatLocalDate(parsed.toLocal());
+}
+
+/// Web `extraFieldText`.
+String _extraText(CrmQuoteExtraField field) {
+  final value = field.value;
+  if (value == '') return '';
+  if (field.type == 'NUMBER') return value is num ? crmFormatQuoteNumber(value) : value.toString();
+  if (field.type == 'DATE') {
+    return value is String ? (crmFormatQuoteDate(value).isEmpty ? value : crmFormatQuoteDate(value)) : '';
+  }
+  return value.toString();
 }
 
 String _customText(CrmCustomFieldDefinition def, Object? value) {
@@ -109,6 +132,8 @@ CrmQuoteLayoutData crmBuildQuoteLayoutData({
     'owner.name': owner?.displayName ?? '',
     'owner.email': '',
     'owner.phone': '',
+    'owner.title': '',
+    'owner.contact': '',
     'totals.subtotal': crmFormatQuoteMoney(totals.netAmount + orderDiscount),
     'totals.discount': crmFormatQuoteMoney(totals.discountAmount),
     'totals.fees': crmFormatQuoteMoney(form.feesAmount),
@@ -124,6 +149,33 @@ CrmQuoteLayoutData crmBuildQuoteLayoutData({
     if (def == null) return;
     values['$kCrmLayoutCustomPrefix$id'] = _customText(def, value);
   });
+
+  // Chữ ký đã chụp vào báo giá thay cho thông tin người phụ trách (mẫu cũ dùng owner.name, owner.phone tự nối vào).
+  final signature = form.signature;
+  if (signature != null && !signature.isEmpty) {
+    final name = signature.name.trim().isNotEmpty ? signature.name.trim() : values['owner.name']!;
+    final phone = signature.phone.trim().isNotEmpty ? signature.phone.trim() : values['owner.phone']!;
+    final email = signature.email.trim().isNotEmpty ? signature.email.trim() : values['owner.email']!;
+    final title = signature.title.trim();
+    values['owner.name'] = name;
+    values['owner.phone'] = phone;
+    values['owner.email'] = email;
+    values['owner.title'] = title;
+    values['owner.contact'] = [
+      name,
+      title,
+      if (phone.isNotEmpty) 'Điện thoại: $phone',
+      if (email.isNotEmpty) 'Email: $email',
+      ...signature.lines.map((l) => l.trim()),
+    ].where((l) => l.isNotEmpty).join('\n');
+  }
+
+  // Trường thêm nhanh: chỉ in dòng có giá trị, theo thứ tự đã lưu.
+  final extras = form.extraFields.where((f) => _extraText(f).isNotEmpty).toList();
+  for (var i = 0; i < extras.length; i++) {
+    values[crmLayoutExtraVariable(i + 1, 'label')] = extras[i].label;
+    values[crmLayoutExtraVariable(i + 1, 'value')] = _extraText(extras[i]);
+  }
 
   final lines = <CrmLayoutLineRow>[];
   for (var i = 0; i < version.lines.length; i++) {
@@ -166,6 +218,12 @@ CrmQuoteLayoutData crmBuildQuoteLayoutData({
     },
     amountInWords: crmAmountInWordsVi(totals.totalAmount),
     companyLogo: (version.sellerLogo ?? '').isEmpty ? null : version.sellerLogo,
+    extraFieldCount: extras.length,
+    contactBlock:
+        signature != null &&
+        (signature.title.trim().isNotEmpty ||
+            signature.email.trim().isNotEmpty ||
+            signature.lines.any((l) => l.trim().isNotEmpty)),
   );
 }
 

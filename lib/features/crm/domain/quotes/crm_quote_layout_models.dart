@@ -341,7 +341,7 @@ const Set<String> _kVariableKeys = {
   'company.representativeTitle', 'quote.code', 'quote.name', 'quote.date', 'quote.validUntil', 'quote.priceDate',
   'quote.versionNo', 'quote.typeName', 'quote.templateName', 'quote.note', 'quote.status', 'customer.code',
   'customer.name', 'customer.taxCode', 'customer.address', 'customer.phone', 'customer.email', 'opportunity.code',
-  'opportunity.name', 'owner.name', 'owner.email', 'owner.phone', 'totals.subtotal', 'totals.discount', 'totals.fees',
+  'opportunity.name', 'owner.name', 'owner.email', 'owner.phone', 'owner.title', 'owner.contact', 'totals.subtotal', 'totals.discount', 'totals.fees',
   'totals.vat', 'totals.grandTotal', 'totals.amountInWords', 'today',
 };
 
@@ -349,8 +349,15 @@ const String kCrmLayoutCustomPrefix = 'custom.';
 final RegExp _uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', caseSensitive: false);
 final RegExp _token = RegExp(r'(\{*)\{\{([A-Za-z0-9_.-]+)\}\}(\}*)');
 
+/// Biến của trường thêm nhanh: `extra.<thứ tự từ 1>.label|value` (contracts `QUOTE_LAYOUT_EXTRA_VARIABLE_PATTERN`).
+final RegExp _extraVariable = RegExp(r'^extra\.[1-9]\d{0,2}\.(label|value)$');
+
+/// Tên biến nhãn, giá trị của trường thêm nhanh thứ [position] (từ 1).
+String crmLayoutExtraVariable(int position, String part) => 'extra.$position.$part';
+
 bool crmIsLayoutVariable(String name) =>
     _kVariableKeys.contains(name) ||
+    _extraVariable.hasMatch(name) ||
     (name.startsWith(kCrmLayoutCustomPrefix) && _uuid.hasMatch(name.substring(kCrmLayoutCustomPrefix.length)));
 
 /// Thay biến bằng giá trị, trả chữ thuần (contracts `bindQuoteText`, chế độ `view`): biến hợp lệ không có giá trị thành
@@ -488,3 +495,87 @@ Map<String, String> crmCompanyVariableValues(CrmQuoteSeller? seller) => {
       'company.representative': seller?.representative ?? '',
       'company.representativeTitle': seller?.representativeTitle ?? '',
     };
+
+// --- Khối tự thêm khi in (contracts `withQuoteAutoBlocks`) ------------------------------------------------------------
+
+/// Tiêu đề khối trường thêm nhanh trên bản in (dữ liệu in, giữ tiếng Việt như contracts `QUOTE_EXTRA_BLOCK_TITLE`).
+const String kCrmQuoteExtraBlockTitle = 'Thông tin bổ sung';
+
+CrmQuoteLayout _withBlocks(CrmQuoteLayout layout, List<CrmLayoutBlock> blocks) => CrmQuoteLayout(
+      paper: layout.paper,
+      orientation: layout.orientation,
+      marginsMm: layout.marginsMm,
+      fontFamily: layout.fontFamily,
+      fontSizePt: layout.fontSizePt,
+      blocks: blocks,
+    );
+
+/// Contracts `withQuoteExtraFieldsBlock`: có trường thêm nhanh ([count] > 0) thì thêm khối "Thông tin bổ sung" ngay sau khối
+/// tổng cộng (không có thì sau bảng hàng, không có nữa thì cuối bố cục). Không sửa bố cục đã lưu.
+CrmQuoteLayout crmWithQuoteExtraFieldsBlock(CrmQuoteLayout layout, int count) {
+  if (count <= 0) return layout;
+  final added = [
+    const CrmLayoutBlock(
+      id: 'extra-title',
+      type: 'text',
+      marginTopMm: 4,
+      align: 'left',
+      runs: [CrmLayoutTextRun(kCrmQuoteExtraBlockTitle, bold: true)],
+    ),
+    CrmLayoutBlock(
+      id: 'extra-grid',
+      type: 'fieldGrid',
+      marginTopMm: 1,
+      columns: 1,
+      labelWidthPct: 30,
+      items: [
+        for (var i = 1; i <= count; i++)
+          CrmLayoutLabelValue('{{${crmLayoutExtraVariable(i, 'label')}}}', '{{${crmLayoutExtraVariable(i, 'value')}}}'),
+      ],
+    ),
+  ];
+  var at = layout.blocks.lastIndexWhere((b) => b.type == 'totals');
+  if (at < 0) at = layout.blocks.lastIndexWhere((b) => b.type == 'lineTable');
+  final insertAt = at < 0 ? layout.blocks.length : at + 1;
+  return _withBlocks(layout, [...layout.blocks.sublist(0, insertAt), ...added, ...layout.blocks.sublist(insertAt)]);
+}
+
+const List<String> _kContactVariables = ['{{owner.contact}}', '{{owner.title}}', '{{owner.email}}'];
+
+bool _blockUses(CrmLayoutBlock b, String variable) =>
+    [
+      b.text,
+      b.subtitle,
+      b.name,
+      ...b.lines,
+      ...b.runs.map((r) => r.text),
+      ...b.items.expand((i) => [i.label, i.value]),
+      b.left?.title,
+      b.left?.name,
+      b.left?.subtitle,
+      b.right?.title,
+      b.right?.name,
+      b.right?.subtitle,
+    ].any((t) => t != null && t.contains(variable));
+
+/// Contracts `withQuoteContactBlock`: chữ ký có chức danh, email hoặc dòng liên hệ mà mẫu chưa dùng biến nào để in chúng
+/// thì thêm khối "Người liên hệ" (`{{owner.contact}}`) ngay trước khối chữ ký (không có thì cuối bố cục).
+CrmQuoteLayout crmWithQuoteContactBlock(CrmQuoteLayout layout, bool contact) {
+  if (!contact) return layout;
+  if (layout.blocks.any((b) => _kContactVariables.any((v) => _blockUses(b, v)))) return layout;
+  const block = CrmLayoutBlock(
+    id: 'contact-grid',
+    type: 'fieldGrid',
+    marginTopMm: 4,
+    columns: 1,
+    labelWidthPct: 30,
+    items: [CrmLayoutLabelValue('Người liên hệ', '{{owner.contact}}')],
+  );
+  final signatureAt = layout.blocks.indexWhere((b) => b.type == 'signature');
+  final insertAt = signatureAt < 0 ? layout.blocks.length : signatureAt;
+  return _withBlocks(layout, [...layout.blocks.sublist(0, insertAt), block, ...layout.blocks.sublist(insertAt)]);
+}
+
+/// Contracts `withQuoteAutoBlocks`: bố cục cho xem trước, in, xuất file.
+CrmQuoteLayout crmWithQuoteAutoBlocks(CrmQuoteLayout layout, {int extraFieldCount = 0, bool contactBlock = false}) =>
+    crmWithQuoteContactBlock(crmWithQuoteExtraFieldsBlock(layout, extraFieldCount), contactBlock);

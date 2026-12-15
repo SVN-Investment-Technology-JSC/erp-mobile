@@ -8,6 +8,7 @@ import '../common/crm_format.dart';
 import '../common/crm_select.dart';
 import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
+import 'crm_quote_extra_fields.dart';
 import 'crm_quote_logic.dart';
 import '../../../../core/utils/money_input_formatter.dart';
 
@@ -59,6 +60,10 @@ class CrmQuoteInput extends StatefulWidget {
 
   /// Ô tiền: định dạng "1.500.000" ngay khi gõ (tối đa 2 chữ số lẻ sau dấu phẩy).
   final bool money;
+
+  /// Ô tiền: số chữ số lẻ tối đa, cho gõ số âm.
+  final int moneyDecimals;
+  final bool allowNegative;
   final TextAlign textAlign;
 
   const CrmQuoteInput({
@@ -71,6 +76,8 @@ class CrmQuoteInput extends StatefulWidget {
     this.enabled = true,
     this.number = false,
     this.money = false,
+    this.moneyDecimals = 2,
+    this.allowNegative = false,
     this.textAlign = TextAlign.start,
   });
 
@@ -101,8 +108,12 @@ class _CrmQuoteInputState extends State<CrmQuoteInput> {
     maxLines: widget.maxLines,
     minLines: widget.maxLines > 1 ? 2 : 1,
     textAlign: widget.textAlign,
-    keyboardType: widget.number || widget.money ? const TextInputType.numberWithOptions(decimal: true) : null,
-    inputFormatters: widget.money ? [MoneyInputFormatter(decimalDigits: 2)] : null,
+    keyboardType: widget.number || widget.money
+        ? TextInputType.numberWithOptions(decimal: true, signed: widget.allowNegative)
+        : null,
+    inputFormatters: widget.money
+        ? [MoneyInputFormatter(decimalDigits: widget.moneyDecimals, allowNegative: widget.allowNegative)]
+        : null,
     onChanged: widget.onChanged,
     style: const TextStyle(fontSize: 14),
     decoration: crmInputDecoration(
@@ -624,6 +635,12 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
           missing: missing,
           onChanged: (c) => set(value.copyWith(custom: c)),
         ),
+        CrmQuoteExtraFieldsEditor(
+          rows: value.extra,
+          definitions: fields,
+          custom: value.custom,
+          onChanged: (rows, custom) => set(value.copyWith(extra: rows, custom: custom)),
+        ),
         Text('crm.quotes.details.save_hint'.tr(), style: const TextStyle(fontSize: 12, color: CrmColors.muted)),
       ],
     );
@@ -661,6 +678,11 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
             value: v.form.customFields[f.id] == null
                 ? 'crm.quotes.custom.not_entered'.tr()
                 : '${v.form.customFields[f.id]}',
+          ),
+        for (final f in v.form.extraFields)
+          CrmInfoRow(
+            label: f.label,
+            value: crmExtraFieldText(f).isEmpty ? 'crm.quotes.custom.not_entered'.tr() : crmExtraFieldText(f),
           ),
       ],
     );

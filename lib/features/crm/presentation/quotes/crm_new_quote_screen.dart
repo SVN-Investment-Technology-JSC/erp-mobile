@@ -14,6 +14,8 @@ import '../crm_nav.dart';
 import '../crm_routes.dart';
 import '../utils/crm_scope.dart';
 import 'crm_quote_editor_parts.dart';
+import 'crm_quote_extra_fields.dart';
+import 'crm_quote_extra_logic.dart';
 import 'crm_quote_form_parts.dart';
 import 'crm_quote_lines.dart';
 import 'crm_quote_logic.dart';
@@ -56,6 +58,12 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
   CrmQuoteGeneral _general = CrmQuoteGeneral(quoteDate: crmTodayVn());
   String _note = '';
   Map<String, String> _custom = const {};
+  List<CrmExtraRow> _extra = const [];
+
+  /// Chữ ký người lập: tự điền từ chữ ký đã lưu của người đăng nhập. Null (chưa tải xong, tải lỗi mà chưa sửa) thì không
+  /// gửi, server tự điền theo người phụ trách.
+  CrmSignatureState? _signature;
+  bool _signatureLoading = true;
   CrmSellerState? _seller;
   String _priceListId = '';
   List<CrmPriceListSummary> _priceLists = const [];
@@ -78,6 +86,15 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
 
   void _onAllowed() {
     if (!_canWrite) return;
+    _repo
+        .getMySignature()
+        .then((mine) {
+          if (mounted) setState(() => _signature ??= CrmSignatureState.of(mine));
+        })
+        .catchError((Object _) {})
+        .whenComplete(() {
+          if (mounted) setState(() => _signatureLoading = false);
+        });
     _repo
         .listCustomers()
         .then((rows) {
@@ -240,6 +257,17 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
       setState(() => _error = built.error);
       return null;
     }
+    final extra = crmBuildExtraFields(_extra, _lookups.fields);
+    if (extra.error != null) {
+      setState(() => _error = extra.error);
+      return null;
+    }
+    final signatureState = _signature;
+    final signature = signatureState == null ? null : crmBuildSignature(signatureState);
+    if (signature?.error != null) {
+      setState(() => _error = signature!.error);
+      return null;
+    }
     final seller = _seller;
     final problems = seller?.errors() ?? const <String, String>{};
     if (problems.isNotEmpty) {
@@ -260,6 +288,8 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
       'templateId': _general.templateId.isEmpty ? null : _general.templateId,
       'quoteTypeId': _general.typeId.isEmpty ? null : _general.typeId,
       'customFields': built.values,
+      if (extra.fields.isNotEmpty) 'extraFields': extra.fields,
+      if (signature != null) 'signature': signature.signature,
       if (seller != null) ...seller.patch(),
       if (_priceListId.isNotEmpty) 'priceListId': _priceListId,
     };
@@ -427,6 +457,8 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
           discountMode: template?.discountMode ?? 'LINE',
           taxMode: template?.taxMode ?? 'LINE',
           customFields: custom,
+          extraFields: crmPreviewExtraFields(_extra),
+          signature: crmPreviewSignature(_signature),
         ),
       ),
     );
@@ -485,6 +517,12 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
           editable: true,
           organizations: _organizations,
           errors: _sellerErrors,
+        ),
+        CrmQuoteSignatureSection(
+          value: _signature ?? const CrmSignatureState(),
+          editable: true,
+          loading: _signatureLoading && _signature == null,
+          onChanged: (next) => _change(() => _signature = next),
         ),
         CrmCard(
           title: 'crm.quotes.section.general'.tr(),
@@ -571,6 +609,15 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
                   onChanged: (c) => _change(() => _custom = c),
                 ),
               ],
+              CrmQuoteExtraFieldsEditor(
+                rows: _extra,
+                definitions: _lookups.fields,
+                custom: _custom,
+                onChanged: (rows, custom) => _change(() {
+                  _extra = rows;
+                  if (custom != null) _custom = custom;
+                }),
+              ),
               if (_error != null) CrmBanner(message: _error!),
             ],
           ),

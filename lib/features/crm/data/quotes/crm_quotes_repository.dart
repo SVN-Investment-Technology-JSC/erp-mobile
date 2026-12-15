@@ -85,6 +85,17 @@ class CrmQuotesRepository {
   Future<List<CrmCustomFieldDefinition>> listCustomFields() async =>
       CrmJson.list(await _api.get('/custom-fields', query: {'entityType': 'quote'}), CrmCustomFieldDefinition.fromJson);
 
+  /// Tên trường thêm nhanh đã dùng ở các báo giá khác (gợi ý khi gõ tên).
+  Future<List<String>> listExtraFieldLabels() async => CrmJson.strings(await _api.get('/quotes/extra-field-labels'));
+
+  /// Chữ ký báo giá đã lưu của người đang đăng nhập; null là chưa đặt.
+  Future<CrmQuoteSignature?> getMySignature() async =>
+      CrmQuoteSignature.parse(CrmJson.map(await _api.get('/quote-signature/me'))['signature']);
+
+  /// Lưu chữ ký của tôi (thay toàn bộ; thân rỗng là xoá).
+  Future<CrmQuoteSignature?> saveMySignature(Map<String, dynamic> body) async =>
+      CrmQuoteSignature.parse(CrmJson.map(await _api.put('/quote-signature/me', body))['signature']);
+
   /// Bố cục của mẫu; null là mẫu dùng bố cục mặc định.
   Future<CrmQuoteLayout?> getTemplateLayout(String templateId) async {
     final layout = CrmJson.map(await _api.get('/quote-templates/${CrmApiClient.seg(templateId)}/layout'))['layout'];

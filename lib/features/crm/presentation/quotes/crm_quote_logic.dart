@@ -6,6 +6,7 @@ import '../../domain/quotes/crm_quote_models.dart';
 import '../../domain/quotes/crm_quote_support_models.dart';
 import '../common/crm_format.dart';
 import '../common/crm_ui.dart';
+import 'crm_quote_extra_logic.dart';
 import '../../../../core/utils/money_input_formatter.dart';
 
 /// Logic thuần của màn báo giá (web `quote.model.ts`, `quote-form-edit.model.ts`, `quote-seller.model.ts`,
@@ -102,6 +103,7 @@ bool crmCanEditQuotePromotions(String status, bool isCurrent, bool canWrite) =>
 const Set<String> _kFormErrorCodes = {
   'QUOTE_CODE_EXISTS', 'TEMPLATE_REQUIRED', 'ORDER_AMOUNT_CONFLICT', 'ORDER_DISCOUNT_NOT_ALLOWED', //
   'ORDER_TAX_NOT_ALLOWED', 'LINE_DISCOUNT_NOT_ALLOWED', 'CUSTOM_FIELD_REQUIRED', 'CUSTOM_FIELD_INVALID',
+  'EXTRA_FIELD_INVALID', 'EXTRA_FIELD_DUPLICATE', 'EXTRA_FIELD_DEFINED', 'EXTRA_FIELD_LIMIT', 'SIGNATURE_INVALID',
 };
 
 /// Web `quoteFormErrorMessage`: câu server; không có thì câu theo mã; không có nữa thì [fallbackKey].
@@ -383,6 +385,12 @@ class CrmQuoteDetailsState {
   final String note;
   final Map<String, String> custom;
 
+  /// Trường thêm nhanh (thứ tự dòng là thứ tự in).
+  final List<CrmExtraRow> extra;
+
+  /// Chữ ký người lập (nhập ở mục "Chữ ký báo giá", lưu chung bằng nút Lưu).
+  final CrmSignatureState signature;
+
   const CrmQuoteDetailsState({
     this.priceDate = '',
     this.shipping = '',
@@ -393,6 +401,8 @@ class CrmQuoteDetailsState {
     this.fees = const [],
     this.note = '',
     this.custom = const {},
+    this.extra = const [],
+    this.signature = const CrmSignatureState(),
   });
 
   CrmQuoteDetailsState copyWith({
@@ -405,6 +415,8 @@ class CrmQuoteDetailsState {
     List<CrmFeeRow>? fees,
     String? note,
     Map<String, String>? custom,
+    List<CrmExtraRow>? extra,
+    CrmSignatureState? signature,
   }) => CrmQuoteDetailsState(
     priceDate: priceDate ?? this.priceDate,
     shipping: shipping ?? this.shipping,
@@ -415,6 +427,8 @@ class CrmQuoteDetailsState {
     fees: fees ?? this.fees,
     note: note ?? this.note,
     custom: custom ?? this.custom,
+    extra: extra ?? this.extra,
+    signature: signature ?? this.signature,
   );
 
   /// Web `quoteDetailsOf`.
@@ -430,6 +444,8 @@ class CrmQuoteDetailsState {
       fees: form.fees.map((f) => CrmFeeRow(feeType: f.feeType, amount: crmMoneyText(f.amount))).toList(),
       note: version.note ?? '',
       custom: crmCustomFieldTexts(form.customFields),
+      extra: crmExtraRowsOf(form.extraFields),
+      signature: CrmSignatureState.of(form.signature),
     );
   }
 
@@ -452,11 +468,12 @@ class CrmQuoteDetailsState {
           .join(';'),
       note.trim(),
       customs.join(';'),
+      crmExtraRowsKey(extra),
     ].join('\u0001');
   }
 
   /// Web `sameQuoteDetails`.
-  bool same(CrmQuoteDetailsState other) => _normal() == other._normal();
+  bool same(CrmQuoteDetailsState other) => _normal() == other._normal() && signature.same(other.signature);
 }
 
 /// Web `buildQuoteDetailsPatch`.
@@ -473,6 +490,10 @@ class CrmQuoteDetailsState {
   if (tax?.error != null) return (patch: const {}, error: tax!.error);
   final custom = crmBuildCustomFields(fields, state.custom);
   if (custom.error != null) return (patch: const {}, error: custom.error);
+  final extra = crmBuildExtraFields(state.extra, fields);
+  if (extra.error != null) return (patch: const {}, error: extra.error);
+  final signature = crmBuildSignature(state.signature);
+  if (signature.error != null) return (patch: const {}, error: signature.error);
   final amount = state.shipping.trim().isNotEmpty ? (crmParseMoney(state.shipping) ?? double.nan) : 0.0;
   final cost = state.shippingCost.trim().isNotEmpty ? (crmParseMoney(state.shippingCost) ?? double.nan) : null;
   if (amount.isNaN || amount < 0) return (patch: const {}, error: 'crm.quotes.error.shipping_amount'.tr());
@@ -487,6 +508,8 @@ class CrmQuoteDetailsState {
       'fees': fees.fees,
       'note': state.note.trim().isEmpty ? null : state.note.trim(),
       'customFields': custom.values,
+      'extraFields': extra.fields,
+      'signature': signature.signature,
     },
     error: null,
   );
