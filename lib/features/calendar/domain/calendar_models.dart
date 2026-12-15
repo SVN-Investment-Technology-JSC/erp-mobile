@@ -33,10 +33,10 @@ class CalendarScope {
   final bool canBookRooms;
   final bool canDispatch;
 
-  /// Đăng ký xe được (`core.calendar.fleet.request`, đã gồm trong duyệt, điều xe, cấu hình). Máy chủ cũ không trả: false.
+  /// Đăng ký xe được (`core.calendar.fleet.request`, đã gồm trong cấu hình Lịch biểu). Máy chủ cũ không trả: false.
   final bool canRequestFleet;
 
-  /// Duyệt đăng ký xe được (`core.calendar.fleet.approve`, đã gồm trong điều xe, cấu hình).
+  /// Duyệt đăng ký xe được: tên trong "Người duyệt đăng ký xe" của Lịch biểu (hoặc quản trị tenant; chưa cấu hình thì dự phòng quyền cũ). Máy chủ tính sẵn.
   final bool canApproveFleet;
 
   /// Luồng đăng ký xe đang bật (và cơ sở dữ liệu có bảng đăng ký).

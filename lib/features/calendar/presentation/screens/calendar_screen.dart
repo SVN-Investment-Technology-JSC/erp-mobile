@@ -479,12 +479,13 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
           CalendarFleetTab(
             service: _service,
             focusedMonth: _focusedMonth,
-            canDispatch: (_scope?.canDispatch ?? false) || auth.canDispatchFleet,
+            // Điều chỉnh, duyệt, đăng ký xe do máy chủ tính theo cấu hình của Lịch biểu (Cài đặt, Duyệt xe, chỉ làm trên web), không theo vai trò: chỉ dùng cờ trong `scope`.
+            canDispatch: _scope != null ? _scope!.canDispatch : auth.canDispatchFleet,
             // Đăng ký xe: nút hiện theo quyền VÀ theo máy chủ báo luồng bật (máy chủ cũ chưa có tính năng thì không hiện gì).
             requestsAvailable: _scope?.fleetRequestsAvailable ?? false,
             requestsEnabled: (_scope?.fleetRequestsEnabled ?? false),
-            canRequest: (_scope?.canRequestFleet ?? false) || auth.canRequestFleet,
-            canApprove: (_scope?.canApproveFleet ?? false) || auth.canApproveFleetRequests,
+            canRequest: _scope?.canRequestFleet ?? false,
+            canApprove: _scope?.canApproveFleet ?? false,
             dayStart: _settings?.dayStart ?? '07:30',
             dayEnd: _settings?.dayEnd ?? '17:00',
             focusFleetRequestId: widget.initialFleetRequestId,
