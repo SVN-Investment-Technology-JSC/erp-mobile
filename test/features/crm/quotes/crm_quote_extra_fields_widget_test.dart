@@ -1,7 +1,8 @@
-// Dựng thử khối trường thêm nhanh và mục chữ ký trên màn hẹp (360px): không tràn, sửa tại chỗ, đổi thứ tự, đổi kiểu.
+// Dựng thử khối trường thêm nhanh trên màn hẹp (360px): không tràn, sửa tại chỗ, đổi thứ tự, đổi kiểu, ghim Lưu dùng lại.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/features/crm/domain/quotes/crm_quote_models.dart';
 import 'package:power_quality_analysis/features/crm/presentation/quotes/crm_quote_extra_fields.dart';
 import 'package:power_quality_analysis/features/crm/presentation/quotes/crm_quote_extra_logic.dart';
 
@@ -12,7 +13,7 @@ void main() {
     await AppI18n.instance.init();
   });
 
-  testWidgets('trường thêm nhanh: gõ số định dạng 1.500, đổi thứ tự, đổi kiểu, xoá; chữ ký thu gọn rồi mở', (tester) async {
+  testWidgets('trường thêm nhanh: ghim Lưu dùng lại, gõ số định dạng 1.500, đổi thứ tự, đổi kiểu, xoá', (tester) async {
     tester.view.physicalSize = const Size(360, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -22,7 +23,18 @@ void main() {
       CrmExtraRow(id: 'b2', label: 'Số lượng dự kiến', type: 'NUMBER'),
       CrmExtraRow(id: 'c3', label: 'Ngày giao', type: 'DATE', value: '2026-12-31'),
     ];
-    var signature = 'Nguyễn Văn An\nTrưởng phòng\nĐT: 0912';
+    List<Map<String, dynamic>>? sent;
+    final savedFields = CrmQuoteSavedFields(
+      fetch: () async => [const CrmQuoteExtraField(id: '', label: 'Bảo hành', value: '6 tháng')],
+      save: (fields) async {
+        sent = fields;
+        return [
+          for (final f in fields)
+            CrmQuoteExtraField(id: '', label: f['label'] as String, type: f['type'] as String, value: f['value'] as Object),
+        ];
+      },
+    );
+    addTearDown(savedFields.dispose);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -31,15 +43,11 @@ void main() {
             builder: (context, setState) => ListView(
               padding: const EdgeInsets.all(12),
               children: [
-                CrmQuoteSignatureSection(
-                  value: signature,
-                  editable: true,
-                  onChanged: (next) => setState(() => signature = next),
-                ),
                 CrmQuoteExtraFieldsEditor(
                   rows: rows,
                   definitions: const [],
                   custom: const {},
+                  saved: savedFields,
                   onChanged: (next, _) => setState(() => rows = next),
                 ),
               ],
@@ -49,21 +57,19 @@ void main() {
       ),
     );
 
-    // Chữ ký thu gọn: tóm tắt là dòng đầu.
-    expect(find.text('Nguyễn Văn An'), findsOneWidget);
-    expect(find.text('Lưu làm chữ ký của tôi'), findsNothing);
-    await tester.tap(find.text('Chữ ký báo giá'));
     await tester.pump();
-    expect(find.text('Lưu làm chữ ký của tôi'), findsOneWidget);
-    // Mở ra: một ô nhiều dòng, sửa là đổi cả chữ ký.
-    final box = find.byWidgetPredicate((w) => w is TextField && w.maxLines == kCrmSignatureRows);
-    expect(box, findsOneWidget);
-    await tester.enterText(box, 'Trần Bình\nGiám đốc');
-    await tester.pump();
-    expect(signature, 'Trần Bình\nGiám đốc');
-    await tester.tap(find.text('Chữ ký báo giá'));
-    await tester.pump();
-    expect(find.text('Trần Bình'), findsOneWidget);
+
+    // Ghim: "Bảo hành" đã lưu (ghim bật); "Số lượng dự kiến" chưa.
+    expect(find.byIcon(Icons.push_pin), findsOneWidget);
+    expect(find.byIcon(Icons.push_pin_outlined), findsNWidgets(2));
+    await tester.tap(find.byIcon(Icons.push_pin_outlined).first);
+    await tester.pumpAndSettle();
+    expect(sent!.map((f) => f['label']), ['Bảo hành', 'Số lượng dự kiến']);
+    expect(find.byIcon(Icons.push_pin), findsNWidgets(2));
+    // Bỏ ghim "Bảo hành": gỡ khỏi danh sách đã lưu.
+    await tester.tap(find.byIcon(Icons.push_pin).first);
+    await tester.pumpAndSettle();
+    expect(sent!.map((f) => f['label']), ['Số lượng dự kiến']);
 
     // Gõ số: định dạng ngay khi gõ.
     final number = find.byWidgetPredicate((w) => w is TextField && w.maxLength == 30);

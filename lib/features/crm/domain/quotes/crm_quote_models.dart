@@ -310,53 +310,6 @@ class CrmQuoteExtraField {
   }
 }
 
-/// Chữ ký người lập báo giá: văn bản thuần nhiều dòng (contracts `QuoteSignature = string`). Dữ liệu cũ dạng object
-/// `{name, title, phone, email, lines}` thì ghép thành nhiều dòng. Rỗng hoặc sai kiểu là null.
-String? crmSignatureText(Object? raw) {
-  String? text;
-  if (raw is String) {
-    text = raw;
-  } else if (raw is Map) {
-    final m = CrmJson.map(raw);
-    String field(String key) => CrmJson.str(m[key]).trim();
-    final phone = field('phone');
-    final email = field('email');
-    text = [
-      field('name'),
-      field('title'),
-      if (phone.isNotEmpty) 'Điện thoại: $phone',
-      if (email.isNotEmpty) 'Email: $email',
-      ...CrmJson.strings(m['lines']).map((l) => l.trim()),
-    ].where((l) => l.isNotEmpty).join('\n');
-  }
-  final trimmed = text?.trim() ?? '';
-  return trimmed.isEmpty ? null : trimmed;
-}
-
-final RegExp _signaturePhoneLine =
-    RegExp(r'(điện thoại|dien thoai|\bsđt\b|\bđt\b|\bsdt\b|\btel\b|\bhotline\b)', caseSensitive: false);
-final RegExp _signaturePhoneNumber = RegExp(r'\+?\d[\d .()-]{7,}\d');
-final RegExp _signatureEmail = RegExp(r'[^\s:;,<>()]+@[^\s:;,<>()]+\.[^\s:;,<>()]+');
-
-/// Contracts `quoteSignatureContacts`: phỏng đoán họ tên (dòng đầu), điện thoại, email trong chữ ký để nối vào mẫu in cũ
-/// dùng `owner.name`, `owner.phone`, `owner.email`; không tìm được thì chuỗi rỗng.
-({String name, String phone, String email}) crmSignatureContacts(String? text) {
-  final lines = (text ?? '').split(RegExp(r'\r?\n')).map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
-  final first = lines.isEmpty ? '' : lines.first;
-  final name = first.isNotEmpty &&
-          !first.contains('@') &&
-          !_signaturePhoneLine.hasMatch(first) &&
-          !_signaturePhoneNumber.hasMatch(first)
-      ? first
-      : '';
-  final phoneLine =
-      lines.firstWhere((l) => _signaturePhoneLine.hasMatch(l) || _signaturePhoneNumber.hasMatch(l), orElse: () => '');
-  final phone = (_signaturePhoneNumber.firstMatch(phoneLine)?.group(0) ?? '').trim();
-  final emailLine = lines.firstWhere((l) => l.contains('@'), orElse: () => '');
-  final email = _signatureEmail.firstMatch(emailLine)?.group(0) ?? '';
-  return (name: name, phone: phone, email: email);
-}
-
 class CrmQuoteForm {
   final String? quoteName;
   final String? quoteDate;
@@ -382,9 +335,6 @@ class CrmQuoteForm {
   /// Trường thêm nhanh (đã xếp thứ tự).
   final List<CrmQuoteExtraField> extraFields;
 
-  /// Chữ ký người lập chụp vào báo giá (văn bản nhiều dòng); null là không có.
-  final String? signature;
-
   const CrmQuoteForm({
     this.quoteName,
     this.quoteDate,
@@ -403,7 +353,6 @@ class CrmQuoteForm {
     this.organizationName,
     this.seller,
     this.extraFields = const [],
-    this.signature,
   });
 
   factory CrmQuoteForm.fromJson(Map<String, dynamic> json) {
@@ -430,7 +379,6 @@ class CrmQuoteForm {
       organizationName: CrmJson.strOrNull(json['organizationName']),
       seller: seller is Map ? CrmQuoteSeller.fromJson(CrmJson.map(seller)) : null,
       extraFields: CrmJson.list(json['extraFields'], CrmQuoteExtraField.fromJson),
-      signature: crmSignatureText(json['signature']),
     );
   }
 
@@ -448,8 +396,6 @@ class CrmQuoteForm {
     bool clearSeller = false,
     bool clearDate = false,
     List<CrmQuoteExtraField>? extraFields,
-    String? signature,
-    bool clearSignature = false,
   }) =>
       CrmQuoteForm(
         quoteName: quoteName ?? this.quoteName,
@@ -469,7 +415,6 @@ class CrmQuoteForm {
         organizationName: clearOrganization ? null : (organizationName ?? this.organizationName),
         seller: clearSeller ? null : (seller ?? this.seller),
         extraFields: extraFields ?? this.extraFields,
-        signature: clearSignature ? null : (signature ?? this.signature),
       );
 }
 

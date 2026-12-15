@@ -35,9 +35,6 @@ class CrmQuoteLayoutData {
   /// Số trường thêm nhanh có giá trị (biến `extra.N.label|value`); lớn hơn 0 thì bản in tự thêm khối "Thông tin bổ sung".
   final int extraFieldCount;
 
-  /// Chữ ký có chức danh, email hoặc dòng liên hệ: bản in tự thêm khối "Người liên hệ" nếu mẫu chưa dùng biến đó.
-  final bool contactBlock;
-
   const CrmQuoteLayoutData({
     this.values = const {},
     this.lines = const [],
@@ -45,12 +42,11 @@ class CrmQuoteLayoutData {
     this.amountInWords = '',
     this.companyLogo,
     this.extraFieldCount = 0,
-    this.contactBlock = false,
   });
 
   /// Bố cục cho xem trước, in, xuất file: gộp các khối tự thêm (contracts `withQuoteAutoBlocks`).
   CrmQuoteLayout layoutFor(CrmQuoteLayout layout) =>
-      crmWithQuoteAutoBlocks(layout, extraFieldCount: extraFieldCount, contactBlock: contactBlock);
+      crmWithQuoteAutoBlocks(layout, extraFieldCount: extraFieldCount);
 
   /// Web `emptyQuoteLayoutData`.
   static const CrmQuoteLayoutData empty = CrmQuoteLayoutData();
@@ -132,6 +128,8 @@ CrmQuoteLayoutData crmBuildQuoteLayoutData({
     'owner.name': owner?.displayName ?? '',
     'owner.email': '',
     'owner.phone': '',
+    // Biến chữ ký người lập đã bỏ: mẫu cũ còn dùng thì in rỗng.
+    'owner.title': '',
     'owner.contact': '',
     'totals.subtotal': crmFormatQuoteMoney(totals.netAmount + orderDiscount),
     'totals.discount': crmFormatQuoteMoney(totals.discountAmount),
@@ -148,17 +146,6 @@ CrmQuoteLayoutData crmBuildQuoteLayoutData({
     if (def == null) return;
     values['$kCrmLayoutCustomPrefix$id'] = _customText(def, value);
   });
-
-  // Chữ ký đã chụp vào báo giá: in nguyên văn ở biến owner.contact (khối "Người liên hệ").
-  final signature = form.signature?.trim() ?? '';
-  values['owner.contact'] = signature;
-  if (signature.isNotEmpty) {
-    // Mẫu cũ dùng owner.name, owner.phone, owner.email: lấy từ chữ ký nếu đoán được, không thì giữ người phụ trách.
-    final contacts = crmSignatureContacts(signature);
-    if (contacts.name.isNotEmpty) values['owner.name'] = contacts.name;
-    if (contacts.phone.isNotEmpty) values['owner.phone'] = contacts.phone;
-    if (contacts.email.isNotEmpty) values['owner.email'] = contacts.email;
-  }
 
   // Trường thêm nhanh: chỉ in dòng có giá trị, theo thứ tự đã lưu.
   final extras = form.extraFields.where((f) => _extraText(f).isNotEmpty).toList();
@@ -209,7 +196,6 @@ CrmQuoteLayoutData crmBuildQuoteLayoutData({
     amountInWords: crmAmountInWordsVi(totals.totalAmount),
     companyLogo: (version.sellerLogo ?? '').isEmpty ? null : version.sellerLogo,
     extraFieldCount: extras.length,
-    contactBlock: signature.isNotEmpty,
   );
 }
 

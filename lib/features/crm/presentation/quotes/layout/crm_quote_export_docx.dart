@@ -346,8 +346,9 @@ class _DocxWriter {
               return paragraph(
                 runs(b.numbered ? '${i + 1}. ' : '') + runs(label, bold: true) + runs(value),
                 before: _twip(0.6),
-                indentLeft: b.numbered ? _twip(6) : null,
-                hanging: b.numbered ? _twip(6) : 0,
+                // Có số hay không đều treo dòng 6mm (web `export-docx`): dòng đầu cùng lề trái với "1. ...", dòng sau thụt vào.
+                indentLeft: _twip(6),
+                hanging: _twip(6),
               );
             }(),
         ];

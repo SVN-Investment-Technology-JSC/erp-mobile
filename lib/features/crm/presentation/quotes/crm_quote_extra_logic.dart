@@ -4,8 +4,8 @@ import '../../domain/quotes/crm_quote_models.dart';
 import '../../domain/quotes/crm_quote_support_models.dart';
 import 'crm_quote_logic.dart';
 
-/// Logic thuần của trường thêm nhanh và chữ ký báo giá (web `quote-form-edit.model.ts` phần `ExtraRow`,
-/// `quote-signature.model.ts`).
+/// Logic thuần của trường thêm nhanh và "Lưu dùng lại" (web `quote-form-edit.model.ts` phần `ExtraRow`,
+/// `use-my-saved-fields.ts`).
 
 // --- Trường thêm nhanh ----------------------------------------------------------------------------------------------
 
@@ -126,38 +126,58 @@ String crmExtraRowsKey(List<CrmExtraRow> rows) => rows
     .map((r) => '${r.id}|${r.label.trim()}|${r.type}|${r.value.trim()}')
     .join(';');
 
-// --- Chữ ký báo giá ------------------------------------------------------------------------------------------------
+// --- Lưu dùng lại ---------------------------------------------------------------------------------------------------
 
-/// Contracts `QUOTE_SIGNATURE_LIMITS`: một ô nhiều dòng, tối đa 1000 ký tự và 10 dòng.
-const int kCrmSignatureMax = 1000;
-const int kCrmSignatureRows = 10;
+/// Contracts `QUOTE_SAVED_FIELDS_MAX`.
+const int kCrmSavedFieldsMax = 20;
 
-/// Chữ ký gửi server: bỏ khoảng trắng hai đầu, rỗng là null; quá dài thì trả lỗi tiếng Việt.
-({String? signature, String? error}) crmBuildSignature(String text) {
-  final value = text.trim();
-  if (value.length > kCrmSignatureMax) {
-    return (signature: null, error: 'crm.quotes.signature.error.too_long'.tr(args: {'max': kCrmSignatureMax}));
-  }
-  if (value.split(RegExp(r'\r?\n')).length > kCrmSignatureRows) {
-    return (signature: null, error: 'crm.quotes.signature.error.lines'.tr(args: {'max': kCrmSignatureRows}));
-  }
-  return (signature: value.isEmpty ? null : value, error: null);
+/// Hàng trường thêm nhanh dựng sẵn từ danh sách đã lưu (đúng thứ tự, dòng mới không có id) cho báo giá mới.
+List<CrmExtraRow> crmExtraRowsFromSaved(List<CrmQuoteExtraField> saved) => [
+  for (final f in saved)
+    CrmExtraRow(
+      label: f.label,
+      type: f.type,
+      value: f.value is num ? formatMoney(f.value as num, decimalDigits: kCrmExtraNumberDecimals) : f.value.toString(),
+    ),
+];
+
+/// Hàng đang được lưu dùng lại (trùng tên, không phân biệt hoa thường).
+bool crmIsSavedRow(List<CrmQuoteExtraField>? saved, CrmExtraRow row) {
+  final key = crmFoldExtraLabel(row.label);
+  return key.isNotEmpty && saved != null && saved.any((f) => crmFoldExtraLabel(f.label) == key);
 }
 
-/// Giống nhau sau khi bỏ khoảng trắng hai đầu.
-bool crmSameSignature(String a, String b) => a.trim() == b.trim();
-
-/// Một dòng tóm tắt khi thu gọn: dòng đầu có chữ.
-String crmSignatureSummary(String text) {
-  for (final line in text.split(RegExp(r'\r?\n'))) {
-    if (line.trim().isNotEmpty) return line.trim();
+/// Web `useMySavedFields.toggle`: danh sách gửi `PUT /quote-saved-fields/me` khi tick ([on]) hoặc bỏ tick một hàng. Tick: lưu
+/// tên, kiểu, giá trị hiện tại (thay mục cùng tên hoặc thêm cuối); bỏ tick: gỡ mục cùng tên. Lỗi nhập trả câu tiếng Việt.
+({List<Map<String, dynamic>> fields, String? error}) crmSavedFieldsAfterToggle(
+  List<CrmQuoteExtraField> current,
+  CrmExtraRow row,
+  bool on,
+) {
+  Map<String, dynamic> entry(CrmQuoteExtraField f) => {'label': f.label, 'type': f.type, 'value': f.value};
+  final key = crmFoldExtraLabel(row.label);
+  if (!on) {
+    return (fields: [for (final f in current) if (crmFoldExtraLabel(f.label) != key) entry(f)], error: null);
   }
-  return 'crm.quotes.signature.none'.tr();
-}
-
-/// Chữ ký cho xem trước báo giá chưa lưu.
-String? crmPreviewSignature(String? text) {
-  if (text == null) return null;
-  final built = crmBuildSignature(text);
-  return built.error != null ? null : built.signature;
+  final built = crmBuildExtraFields([CrmExtraRow(label: row.label, type: row.type, value: row.value)]);
+  if (built.error != null) return (fields: const [], error: built.error);
+  if (built.fields.isEmpty) return (fields: const [], error: 'crm.quotes.extra.saved.need_label'.tr());
+  final field = built.fields.first;
+  final next = <Map<String, dynamic>>[];
+  var replaced = false;
+  for (final f in current) {
+    if (crmFoldExtraLabel(f.label) == key) {
+      next.add(field);
+      replaced = true;
+    } else {
+      next.add(entry(f));
+    }
+  }
+  if (!replaced) {
+    if (current.length >= kCrmSavedFieldsMax) {
+      return (fields: const [], error: 'crm.quotes.extra.saved.max'.tr(args: {'max': kCrmSavedFieldsMax}));
+    }
+    next.add(field);
+  }
+  return (fields: next, error: null);
 }

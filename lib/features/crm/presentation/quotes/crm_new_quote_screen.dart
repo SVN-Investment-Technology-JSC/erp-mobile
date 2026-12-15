@@ -60,10 +60,12 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
   Map<String, String> _custom = const {};
   List<CrmExtraRow> _extra = const [];
 
-  /// Chữ ký người lập: tự điền từ chữ ký đã lưu của người đăng nhập. Null (chưa tải xong, tải lỗi mà chưa sửa) thì không
-  /// gửi, server tự điền theo người phụ trách.
-  String? _signature;
-  bool _signatureLoading = true;
+  /// Trường "Lưu dùng lại" của người lập: tải xong thì tự thêm sẵn vào [_extra] (nếu chưa nhập hàng nào).
+  final CrmQuoteSavedFields _savedFields = CrmQuoteSavedFields();
+
+  /// Đã biết danh sách đã lưu: khi lập luôn gửi `extraFields` (kể cả rỗng) để server không tự thêm lại hàng người dùng đã
+  /// xoá; tải lỗi thì không gửi, server tự thêm theo danh sách đã lưu.
+  bool _extraExplicit = false;
   CrmSellerState? _seller;
   String _priceListId = '';
   List<CrmPriceListSummary> _priceLists = const [];
@@ -86,15 +88,13 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
 
   void _onAllowed() {
     if (!_canWrite) return;
-    _repo
-        .getMySignature()
-        .then((mine) {
-          if (mounted) setState(() => _signature ??= mine ?? '');
-        })
-        .catchError((Object _) {})
-        .whenComplete(() {
-          if (mounted) setState(() => _signatureLoading = false);
-        });
+    _savedFields.load().then((fields) {
+      if (!mounted || fields == null || _extraExplicit) return;
+      setState(() {
+        _extraExplicit = true;
+        if (_extra.isEmpty) _extra = crmExtraRowsFromSaved(fields);
+      });
+    });
     _repo
         .listCustomers()
         .then((rows) {
@@ -201,6 +201,12 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
     }
   }
 
+  @override
+  void dispose() {
+    _savedFields.dispose();
+    super.dispose();
+  }
+
   bool get _canWrite {
     final caps = _scope.capabilities;
     return caps.isTenantAdmin || caps.canWriteQuote;
@@ -262,12 +268,6 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
       setState(() => _error = extra.error);
       return null;
     }
-    final signatureState = _signature;
-    final signature = signatureState == null ? null : crmBuildSignature(signatureState);
-    if (signature?.error != null) {
-      setState(() => _error = signature!.error);
-      return null;
-    }
     final seller = _seller;
     final problems = seller?.errors() ?? const <String, String>{};
     if (problems.isNotEmpty) {
@@ -288,8 +288,7 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
       'templateId': _general.templateId.isEmpty ? null : _general.templateId,
       'quoteTypeId': _general.typeId.isEmpty ? null : _general.typeId,
       'customFields': built.values,
-      if (extra.fields.isNotEmpty) 'extraFields': extra.fields,
-      if (signature != null) 'signature': signature.signature,
+      if (extra.fields.isNotEmpty || _extraExplicit) 'extraFields': extra.fields,
       if (seller != null) ...seller.patch(),
       if (_priceListId.isNotEmpty) 'priceListId': _priceListId,
     };
@@ -458,7 +457,6 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
           taxMode: template?.taxMode ?? 'LINE',
           customFields: custom,
           extraFields: crmPreviewExtraFields(_extra),
-          signature: crmPreviewSignature(_signature),
         ),
       ),
     );
@@ -517,12 +515,6 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
           editable: true,
           organizations: _organizations,
           errors: _sellerErrors,
-        ),
-        CrmQuoteSignatureSection(
-          value: _signature ?? '',
-          editable: true,
-          loading: _signatureLoading && _signature == null,
-          onChanged: (next) => _change(() => _signature = next),
         ),
         CrmCard(
           title: 'crm.quotes.section.general'.tr(),
@@ -613,6 +605,7 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
                 rows: _extra,
                 definitions: _lookups.fields,
                 custom: _custom,
+                saved: _savedFields,
                 onChanged: (rows, custom) => _change(() {
                   _extra = rows;
                   if (custom != null) _custom = custom;

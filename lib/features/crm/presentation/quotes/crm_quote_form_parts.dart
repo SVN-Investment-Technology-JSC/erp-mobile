@@ -507,6 +507,9 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
   final ({String discount, String tax}) modes;
   final CrmQuoteVersion version;
 
+  /// Trường "Lưu dùng lại" của người dùng (nút ghim trên từng hàng trường thêm nhanh); null thì không hiện.
+  final CrmQuoteSavedFields? saved;
+
   const CrmQuoteDetailsBlock({
     super.key,
     required this.open,
@@ -518,6 +521,7 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
     required this.missing,
     required this.modes,
     required this.version,
+    this.saved,
   });
 
   @override
@@ -639,6 +643,7 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
           rows: value.extra,
           definitions: fields,
           custom: value.custom,
+          saved: saved,
           onChanged: (rows, custom) => set(value.copyWith(extra: rows, custom: custom)),
         ),
         Text('crm.quotes.details.save_hint'.tr(), style: const TextStyle(fontSize: 12, color: CrmColors.muted)),

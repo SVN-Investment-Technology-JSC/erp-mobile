@@ -49,6 +49,12 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
   final GlobalKey _planKey = GlobalKey();
   final GlobalKey _detailsKey = GlobalKey();
 
+  @override
+  void dispose() {
+    _savedFields.dispose();
+    super.dispose();
+  }
+
   CrmQuoteDetail? _detail;
   int? _viewing;
   String? _error;
@@ -60,6 +66,7 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
   String? _generalError;
   CrmSellerState? _sellerDraft;
   Map<String, String> _sellerErrors = const {};
+  final CrmQuoteSavedFields _savedFields = CrmQuoteSavedFields();
   CrmQuoteDetailsState? _detailsDraft;
   List<String> _detailsMissing = const [];
   bool _detailsOpen = false;
@@ -662,11 +669,6 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
             organizationName: form.organizationName,
             errors: _sellerErrors,
           ),
-          CrmQuoteSignatureSection(
-            value: _shownDetails.signature,
-            editable: editable,
-            onChanged: (next) => setState(() => _detailsDraft = _shownDetails.copyWith(signature: next)),
-          ),
           CrmCard(
             title: 'crm.quotes.section.general'.tr(),
             child: Column(
@@ -772,6 +774,7 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
                     missing: _detailsMissing,
                     modes: modes,
                     version: v,
+                    saved: _savedFields,
                   ),
                 ),
                 const SizedBox(height: 8),

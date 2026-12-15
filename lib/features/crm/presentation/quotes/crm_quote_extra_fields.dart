@@ -12,6 +12,64 @@ import 'crm_quote_extra_logic.dart';
 import 'crm_quote_form_parts.dart';
 import 'crm_quote_logic.dart';
 
+/// Trường thêm nhanh "Lưu dùng lại" của người đăng nhập (web `useMySavedFields`). [fields] null khi chưa tải xong hoặc
+/// tải lỗi (không quyền, mạng...): khi đó khoá ô tick.
+class CrmQuoteSavedFields extends ChangeNotifier {
+  /// Đổi nguồn đọc, ghi (test); mặc định gọi `GET/PUT /quote-saved-fields/me`.
+  CrmQuoteSavedFields({
+    Future<List<CrmQuoteExtraField>> Function()? fetch,
+    Future<List<CrmQuoteExtraField>> Function(List<Map<String, dynamic>> fields)? save,
+  }) : _fetchFields = fetch ?? CrmQuotesRepository.instance.getMySavedFields,
+       _saveFields = save ?? CrmQuotesRepository.instance.saveMySavedFields;
+
+  final Future<List<CrmQuoteExtraField>> Function() _fetchFields;
+  final Future<List<CrmQuoteExtraField>> Function(List<Map<String, dynamic>> fields) _saveFields;
+  List<CrmQuoteExtraField>? _fields;
+  Future<List<CrmQuoteExtraField>?>? _load;
+  bool _saving = false;
+
+  List<CrmQuoteExtraField>? get fields => _fields;
+  bool get saving => _saving;
+
+  /// Tải một lần (gọi lại trả cùng kết quả); null khi lỗi (không quyền, mạng...): khi đó khoá ô tick.
+  Future<List<CrmQuoteExtraField>?> load() => _load ??= _fetch();
+
+  Future<List<CrmQuoteExtraField>?> _fetch() async {
+    try {
+      _fields = await _fetchFields();
+      notifyListeners();
+    } catch (_) {
+      _load = null; // lần mở sau thử lại
+    }
+    return _fields;
+  }
+
+  /// Tick ([on]) hoặc bỏ tick một hàng; báo kết quả bằng snack.
+  Future<void> toggle(BuildContext context, CrmExtraRow row, bool on) async {
+    final current = _fields;
+    if (current == null || _saving) return;
+    final next = crmSavedFieldsAfterToggle(current, row, on);
+    if (next.error != null) {
+      showCrmSnack(context, next.error!, error: true);
+      return;
+    }
+    _saving = true;
+    notifyListeners();
+    try {
+      _fields = await _saveFields(next.fields);
+      if (context.mounted) {
+        showCrmSnack(context, (on ? 'crm.quotes.extra.saved.done' : 'crm.quotes.extra.saved.removed').tr());
+      }
+    } catch (e) {
+      if (context.mounted) {
+        showCrmSnack(context, crmQuoteFormError(e, 'crm.quotes.extra.saved.error', crmErrorMessage), error: true);
+      }
+    }
+    _saving = false;
+    notifyListeners();
+  }
+}
+
 /// Trường thêm nhanh ngay trong báo giá (web `ExtraFieldsEditor`, kiểu thêm hàng Excel): bấm "Thêm trường" là có thêm
 /// một dòng Tên + Giá trị + Kiểu, sửa tại chỗ, đổi thứ tự, xoá. Gõ tên thì gợi ý tên đã dùng ở báo giá khác và tên trường
 /// cấu hình sẵn; gõ đúng tên trường cấu hình sẵn thì giá trị chuyển vào trường đó.
@@ -22,6 +80,9 @@ class CrmQuoteExtraFieldsEditor extends StatefulWidget {
   final List<CrmCustomFieldDefinition> definitions;
   final Map<String, String> custom;
 
+  /// Trường "Lưu dùng lại" của người dùng: có thì mỗi hàng có nút ghim; null thì không hiện.
+  final CrmQuoteSavedFields? saved;
+
   /// [custom] khác null khi giá trị được chuyển sang trường cấu hình sẵn.
   final void Function(List<CrmExtraRow> rows, Map<String, String>? custom) onChanged;
 
@@ -31,6 +92,7 @@ class CrmQuoteExtraFieldsEditor extends StatefulWidget {
     required this.definitions,
     required this.custom,
     required this.onChanged,
+    this.saved,
   });
 
   @override
@@ -108,9 +170,37 @@ class _CrmQuoteExtraFieldsEditorState extends State<CrmQuoteExtraFieldsEditor> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    widget.saved?.addListener(_onSaved);
+    widget.saved?.load();
+  }
+
+  @override
+  void didUpdateWidget(covariant CrmQuoteExtraFieldsEditor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.saved != widget.saved) {
+      oldWidget.saved?.removeListener(_onSaved);
+      widget.saved?.addListener(_onSaved);
+      widget.saved?.load();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.saved?.removeListener(_onSaved);
+    super.dispose();
+  }
+
+  void _onSaved() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
     final rows = _rows;
     final full = rows.length >= kCrmExtraFieldsMax;
+    final saved = widget.saved;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -128,6 +218,13 @@ class _CrmQuoteExtraFieldsEditorState extends State<CrmQuoteExtraFieldsEditor> {
             onChanged: (change) => _patch(rows[i].key, change),
             onMove: (delta) => _move(i, delta),
             onRemove: () => _emit(rows.where((r) => r.key != rows[i].key).toList()),
+            pin: saved == null
+                ? null
+                : (
+                    on: crmIsSavedRow(saved.fields, rows[i]),
+                    enabled: saved.fields != null && !saved.saving && rows[i].label.trim().isNotEmpty,
+                    toggle: (on) => saved.toggle(context, rows[i], on),
+                  ),
           ),
         Align(
           alignment: Alignment.centerLeft,
@@ -156,6 +253,9 @@ class _ExtraRowTile extends StatefulWidget {
   final ValueChanged<int> onMove;
   final VoidCallback onRemove;
 
+  /// Nút ghim "Lưu dùng lại"; null thì không hiện.
+  final ({bool on, bool enabled, ValueChanged<bool> toggle})? pin;
+
   const _ExtraRowTile({
     super.key,
     required this.row,
@@ -168,6 +268,7 @@ class _ExtraRowTile extends StatefulWidget {
     required this.onChanged,
     required this.onMove,
     required this.onRemove,
+    this.pin,
   });
 
   @override
@@ -328,6 +429,14 @@ class _ExtraRowTileState extends State<_ExtraRowTile> {
     ],
   );
 
+  Widget _pinButton(({bool on, bool enabled, ValueChanged<bool> toggle}) pin) => IconButton(
+    tooltip: (pin.on ? 'crm.quotes.extra.saved.untick' : 'crm.quotes.extra.saved.tick').tr(),
+    isSelected: pin.on,
+    onPressed: pin.enabled ? () => pin.toggle(!pin.on) : null,
+    icon: const Icon(Icons.push_pin_outlined, color: CrmColors.muted),
+    selectedIcon: const Icon(Icons.push_pin, color: CrmColors.primary),
+  );
+
   Widget _valueField() {
     final row = widget.row;
     void set(String v) => widget.onChanged((r) => r.copyWith(value: v));
@@ -343,7 +452,7 @@ class _ExtraRowTileState extends State<_ExtraRowTile> {
         hint: hint,
         onChanged: set,
       ),
-      _ => CrmQuoteInput(value: row.value, maxLength: kCrmExtraValueMax, maxLines: 3, hint: hint, onChanged: set),
+      _ => CrmQuoteInput(value: row.value, maxLength: kCrmExtraValueMax, maxLines: 5, hint: hint, onChanged: set),
     };
   }
 
@@ -368,7 +477,13 @@ class _ExtraRowTileState extends State<_ExtraRowTile> {
             ],
           ),
           const SizedBox(height: 6),
-          Padding(padding: const EdgeInsets.only(right: 8), child: _valueField()),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _valueField()),
+              if (widget.pin == null) const SizedBox(width: 8) else _pinButton(widget.pin!),
+            ],
+          ),
         ],
       ),
     );
@@ -385,114 +500,4 @@ String crmExtraFieldText(CrmQuoteExtraField field) {
     return day.isEmpty ? value : day;
   }
   return value.toString();
-}
-
-/// Mục "Chữ ký báo giá" (web `QuoteSignatureSection`): một ô nhiều dòng; thu gọn mặc định (tóm tắt là dòng đầu), bấm tiêu đề
-/// để mở. Sửa ở đây chỉ đổi báo giá này; "Lưu làm chữ ký của tôi" để các báo giá sau tự điền. [editable] false: chỉ xem.
-class CrmQuoteSignatureSection extends StatefulWidget {
-  final String value;
-  final ValueChanged<String> onChanged;
-  final bool editable;
-
-  /// Đang tải chữ ký đã lưu của người dùng (màn lập mới).
-  final bool loading;
-
-  const CrmQuoteSignatureSection({
-    super.key,
-    required this.value,
-    required this.onChanged,
-    required this.editable,
-    this.loading = false,
-  });
-
-  @override
-  State<CrmQuoteSignatureSection> createState() => _CrmQuoteSignatureSectionState();
-}
-
-class _CrmQuoteSignatureSectionState extends State<CrmQuoteSignatureSection> {
-  bool _open = false;
-  bool _saving = false;
-
-  Future<void> _saveMine() async {
-    final built = crmBuildSignature(widget.value);
-    if (built.error != null) {
-      showCrmSnack(context, built.error!, error: true);
-      return;
-    }
-    setState(() => _saving = true);
-    try {
-      await CrmQuotesRepository.instance.saveMySignature(built.signature);
-      if (!mounted) return;
-      showCrmSnack(context, (built.signature == null ? 'crm.quotes.signature.cleared' : 'crm.quotes.signature.saved').tr());
-    } catch (e) {
-      if (mounted) showCrmSnack(context, crmQuoteFormError(e, 'crm.quotes.signature.save_error', crmErrorMessage), error: true);
-    }
-    if (mounted) setState(() => _saving = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final value = widget.value;
-    return CrmCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            onTap: () => setState(() => _open = !_open),
-            child: Row(
-              children: [
-                Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: CrmColors.muted),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    'crm.quotes.signature.title'.tr(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (!_open)
-                  Expanded(
-                    child: Text(
-                      widget.loading ? 'crm.quotes.signature.loading'.tr() : crmSignatureSummary(value),
-                      textAlign: TextAlign.right,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12.5, color: CrmColors.muted),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (_open && !widget.editable) ...[
-            const SizedBox(height: 10),
-            Text(
-              value.trim().isEmpty ? 'crm.quotes.signature.empty'.tr() : value.trim(),
-              style: TextStyle(fontSize: 13.5, color: value.trim().isEmpty ? CrmColors.muted : CrmColors.text, height: 1.4),
-            ),
-          ],
-          if (_open && widget.editable) ...[
-            const SizedBox(height: 10),
-            CrmQuoteInput(
-              value: value,
-              maxLength: kCrmSignatureMax,
-              maxLines: kCrmSignatureRows,
-              hint: 'crm.quotes.signature.hint'.tr(),
-              onChanged: widget.onChanged,
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: _saving ? null : _saveMine,
-                icon: const Icon(Icons.bookmark_add_outlined, size: 18),
-                label: Text('crm.quotes.signature.save_mine'.tr()),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 }

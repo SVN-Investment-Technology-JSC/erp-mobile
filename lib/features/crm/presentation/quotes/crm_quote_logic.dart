@@ -103,7 +103,7 @@ bool crmCanEditQuotePromotions(String status, bool isCurrent, bool canWrite) =>
 const Set<String> _kFormErrorCodes = {
   'QUOTE_CODE_EXISTS', 'TEMPLATE_REQUIRED', 'ORDER_AMOUNT_CONFLICT', 'ORDER_DISCOUNT_NOT_ALLOWED', //
   'ORDER_TAX_NOT_ALLOWED', 'LINE_DISCOUNT_NOT_ALLOWED', 'CUSTOM_FIELD_REQUIRED', 'CUSTOM_FIELD_INVALID',
-  'EXTRA_FIELD_INVALID', 'EXTRA_FIELD_DUPLICATE', 'EXTRA_FIELD_DEFINED', 'EXTRA_FIELD_LIMIT', 'SIGNATURE_INVALID',
+  'EXTRA_FIELD_INVALID', 'EXTRA_FIELD_DUPLICATE', 'EXTRA_FIELD_DEFINED', 'EXTRA_FIELD_LIMIT', 'SAVED_FIELD_LIMIT', 'SAVED_FIELD_INVALID',
 };
 
 /// Web `quoteFormErrorMessage`: câu server; không có thì câu theo mã; không có nữa thì [fallbackKey].
@@ -388,9 +388,6 @@ class CrmQuoteDetailsState {
   /// Trường thêm nhanh (thứ tự dòng là thứ tự in).
   final List<CrmExtraRow> extra;
 
-  /// Chữ ký người lập (nhập ở mục "Chữ ký báo giá", lưu chung bằng nút Lưu).
-  final String signature;
-
   const CrmQuoteDetailsState({
     this.priceDate = '',
     this.shipping = '',
@@ -402,7 +399,6 @@ class CrmQuoteDetailsState {
     this.note = '',
     this.custom = const {},
     this.extra = const [],
-    this.signature = '',
   });
 
   CrmQuoteDetailsState copyWith({
@@ -416,7 +412,6 @@ class CrmQuoteDetailsState {
     String? note,
     Map<String, String>? custom,
     List<CrmExtraRow>? extra,
-    String? signature,
   }) => CrmQuoteDetailsState(
     priceDate: priceDate ?? this.priceDate,
     shipping: shipping ?? this.shipping,
@@ -428,7 +423,6 @@ class CrmQuoteDetailsState {
     note: note ?? this.note,
     custom: custom ?? this.custom,
     extra: extra ?? this.extra,
-    signature: signature ?? this.signature,
   );
 
   /// Web `quoteDetailsOf`.
@@ -445,7 +439,6 @@ class CrmQuoteDetailsState {
       note: version.note ?? '',
       custom: crmCustomFieldTexts(form.customFields),
       extra: crmExtraRowsOf(form.extraFields),
-      signature: form.signature ?? '',
     );
   }
 
@@ -473,7 +466,7 @@ class CrmQuoteDetailsState {
   }
 
   /// Web `sameQuoteDetails`.
-  bool same(CrmQuoteDetailsState other) => _normal() == other._normal() && crmSameSignature(signature, other.signature);
+  bool same(CrmQuoteDetailsState other) => _normal() == other._normal();
 }
 
 /// Web `buildQuoteDetailsPatch`.
@@ -492,8 +485,6 @@ class CrmQuoteDetailsState {
   if (custom.error != null) return (patch: const {}, error: custom.error);
   final extra = crmBuildExtraFields(state.extra, fields);
   if (extra.error != null) return (patch: const {}, error: extra.error);
-  final signature = crmBuildSignature(state.signature);
-  if (signature.error != null) return (patch: const {}, error: signature.error);
   final amount = state.shipping.trim().isNotEmpty ? (crmParseMoney(state.shipping) ?? double.nan) : 0.0;
   final cost = state.shippingCost.trim().isNotEmpty ? (crmParseMoney(state.shippingCost) ?? double.nan) : null;
   if (amount.isNaN || amount < 0) return (patch: const {}, error: 'crm.quotes.error.shipping_amount'.tr());
@@ -509,7 +500,6 @@ class CrmQuoteDetailsState {
       'note': state.note.trim().isEmpty ? null : state.note.trim(),
       'customFields': custom.values,
       'extraFields': extra.fields,
-      'signature': signature.signature,
     },
     error: null,
   );
