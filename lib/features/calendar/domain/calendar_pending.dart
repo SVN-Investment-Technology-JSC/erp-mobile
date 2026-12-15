@@ -10,6 +10,9 @@ class CalendarPendingItem {
   final String? subjectUserId;
   final String? subjectName;
   final String title;
+
+  /// Nơi đến của đơn công tác (như tiêu đề công tác đã duyệt); null với đơn nghỉ hoặc chưa khai.
+  final String? destination;
   final DateTime fromDate; // 0 giờ địa phương
   final DateTime toDate;
   final bool halfDay;
@@ -24,6 +27,7 @@ class CalendarPendingItem {
     this.subjectUserId,
     this.subjectName,
     required this.title,
+    this.destination,
     required this.fromDate,
     required this.toDate,
     this.halfDay = false,
@@ -54,6 +58,7 @@ class CalendarPendingItem {
       subjectName: json['subjectName']?.toString(),
       title: (json['title'] ?? (kind == 'TRIP' ? 'Công tác' : 'Nghỉ phép')).toString(),
       fromDate: from,
+      destination: (json['destination']?.toString().trim().isEmpty ?? true) ? null : json['destination'].toString().trim(),
       toDate: to.isBefore(from) ? from : to,
       halfDay: json['halfDay'] == true,
       approverNames: names,
@@ -67,30 +72,8 @@ class CalendarPendingItem {
       (selfUserId != null && selfUserId.isNotEmpty && subjectUserId == selfUserId) || (link?.contains('/modules/hrm/requests') == true);
 }
 
-class CalendarPendingGroup {
-  final DateTime date;
-  final List<CalendarPendingItem> items;
-  const CalendarPendingGroup(this.date, this.items);
-}
-
 String _two(int v) => v.toString().padLeft(2, '0');
 String _dm(DateTime d) => '${_two(d.day)}/${_two(d.month)}';
-
-/// Nhóm theo ngày bắt đầu, tăng dần.
-List<CalendarPendingGroup> groupPendingByStart(List<CalendarPendingItem> items) {
-  final byDay = <DateTime, List<CalendarPendingItem>>{};
-  for (final item in items) {
-    byDay.putIfAbsent(item.fromDate, () => []).add(item);
-  }
-  final days = byDay.keys.toList()..sort();
-  return [for (final d in days) CalendarPendingGroup(d, byDay[d]!)];
-}
-
-/// "T5 10/12" (T2..T7, CN).
-String pendingGroupLabel(DateTime d) {
-  const names = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-  return '${names[d.weekday - 1]} ${_dm(d)}';
-}
 
 /// "Nửa ngày", "10/12 - 12/12 (3 ngày)", hoặc rỗng cho đơn một ngày.
 String pendingRangeLabel(CalendarPendingItem item) {
@@ -102,6 +85,10 @@ String pendingRangeLabel(CalendarPendingItem item) {
       1;
   return '${_dm(item.fromDate)} - ${_dm(item.toDate)} ($days ngày)';
 }
+
+/// Dòng phụ: "Công tác · Bình Phước" khi có nơi đến, không thì tên loại.
+String pendingSubtitle(CalendarPendingItem item) =>
+    (item.destination ?? '').isEmpty ? item.title : '${item.title} · ${item.destination}';
 
 /// "Chờ A, B +2"; không biết người duyệt thì rỗng.
 String pendingApproverLabel(List<String> names) {
@@ -116,5 +103,3 @@ List<CalendarPendingItem> pendingOnDay(List<CalendarPendingItem> items, DateTime
   return items.where((i) => !i.fromDate.isAfter(d) && !i.toDate.isBefore(d)).toList();
 }
 
-/// Có hiện khối "Chờ duyệt" không: là quản lý (xem được người khác) hoặc đang có đơn chờ trong kỳ.
-bool pendingEligible({required int peopleCount, required int pendingCount}) => peopleCount > 1 || pendingCount > 0;
