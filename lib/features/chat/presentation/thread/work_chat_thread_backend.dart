@@ -67,6 +67,13 @@ Future<void> openWorkChatProjectDetail(
   if (projectId.isEmpty) return;
   final navigator = Navigator.maybeOf(context);
   if (navigator != null && WorkspaceSheetRegistry.returnTo(navigator, projectId: projectId, taskId: taskId)) return;
+/// Mở màn chi tiết dự án [projectId] từ khung chat công việc (thay được khi kiểm thử).
+typedef WorkChatProjectOpener = Future<void> Function(BuildContext context, String projectId);
+
+/// Tải chi tiết dự án rồi mở sheet dự án (cùng sheet với tab Dự án / hộp thư Công việc). Không tải được (không có quyền
+/// xem, dự án đã xoá, lỗi mạng) thì báo gọn bằng toast, không văng lỗi.
+Future<void> openWorkChatProjectDetail(BuildContext context, {required String projectId, required WorkspaceService workspace}) async {
+  if (projectId.isEmpty) return;
   ProjectItem? project;
   try {
     project = await workspace.getProjectDetail(projectId);
@@ -79,6 +86,7 @@ Future<void> openWorkChatProjectDetail(
     return;
   }
   showWorkspaceProjectDetailSheet(context, project: project, service: workspace, initialTaskId: taskId);
+  showWorkspaceProjectDetailSheet(context, project: project, service: workspace);
 }
 
 /// Nguồn dữ liệu chat công việc / dự án (`/api/workspace/v1/chat`), đồng bộ 1:1 với web `WorkThreadView`.
@@ -442,6 +450,17 @@ class WorkChatThreadBackend extends ChatThreadBackend {
     return opener != null
         ? opener(context, _c.projectId, taskId)
         : openWorkChatProjectDetail(context, projectId: _c.projectId, workspace: _workspace, taskId: taskId);
+  /// Bấm tiêu đề: nhảy sang chi tiết dự án của cuộc trao đổi (kênh chung của dự án và công việc đều có `projectId`);
+  /// công việc lẻ không thuộc dự án nào thì tiêu đề không bấm được.
+  @override
+  Future<void> Function(BuildContext context)? get onHeaderTap => _c.projectId.isEmpty ? null : openProject;
+
+  /// Mở chi tiết dự án của luồng đang xem.
+  Future<void> openProject(BuildContext context) {
+    final opener = _projectOpener;
+    return opener != null
+        ? opener(context, _c.projectId)
+        : openWorkChatProjectDetail(context, projectId: _c.projectId, workspace: _workspace);
   }
 
   /// Web: nút "Chi tiết" ở đầu khung chat của một công việc (kênh chung của dự án không có).
