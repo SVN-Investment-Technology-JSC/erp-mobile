@@ -72,6 +72,25 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
     return UserResolver.resolve(id);
   }
 
+  /// Các bước áp dụng theo loại quyết định (khóa trong appliedSteps, nhãn).
+  List<MapEntry<String, String>> _steps(HrmPersonnelDecision d) {
+    if (d.isMemberType) {
+      return d.payrollMode == 'PAYROLL' ? [MapEntry('payroll', 'hrm_decisions.step_payroll'.tr())] : [];
+    }
+    if (d.isTermination) {
+      return [
+        MapEntry('core', 'hrm_decisions.step_core'.tr()),
+        MapEntry('contract', 'hrm_decisions.step_contract'.tr()),
+        MapEntry('employee', 'hrm_decisions.step_employee'.tr()),
+      ];
+    }
+    return [
+      if (d.decisionType != 'SALARY_ADJUST') MapEntry('core', 'hrm_decisions.step_core'.tr()),
+      MapEntry('salary', 'hrm_decisions.step_salary'.tr()),
+      if (d.allowanceChanges.isNotEmpty) MapEntry('allowance', 'hrm_decisions.step_allowance'.tr()),
+    ];
+  }
+
   String _formatMoney(double? val) {
     if (val == null) return '----';
     return '${val.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')} đ';
@@ -196,14 +215,56 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                   // 1. NHÂN VIÊN & HIỆU LỰC
                   _buildSectionHeader('hrm_decisions.sec_employee'.tr()),
                   _buildCard([
-                    _buildDataRow('hrm_decisions.row_employee'.tr(), decision.employeeName ?? '----'),
-                    _buildDataRow('hrm_decisions.row_employee_code'.tr(), decision.employeeCode ?? '----'),
+                    _buildDataRow('hrm_decisions.row_employee'.tr(), decision.peopleText),
+                    if (!decision.isMemberType)
+                      _buildDataRow('hrm_decisions.row_employee_code'.tr(), decision.employeeCode ?? '----'),
                     _buildDataRow('hrm_decisions.row_type'.tr(), decision.typeLabel, valueColor: const Color(0xFF2563EB)),
+                    if (decision.formLabel != null) _buildDataRow('hrm_decisions.row_form'.tr(), decision.formLabel!),
+                    if (decision.payrollModeLabel != null)
+                      _buildDataRow('hrm_decisions.row_payment'.tr(), decision.payrollModeLabel!),
+                    if (decision.totalAmount != null)
+                      _buildDataRow('hrm_decisions.row_total'.tr(), _formatMoney(decision.totalAmount),
+                          valueColor: const Color(0xFF059669)),
                     _buildDataRow('hrm_decisions.row_effective_date'.tr(), _formatDate(decision.effectiveDate), isLast: true),
                   ]),
                   const SizedBox(height: 14),
 
+                  // Khen thưởng / kỷ luật: danh sách người và số tiền từng người.
+                  if (decision.isMemberType) ...[
+                    _buildSectionHeader('hrm_decisions.sec_members'.tr()),
+                    _buildCard([
+                      for (var i = 0; i < decision.members.length; i++)
+                        _buildDataRow(
+                          [
+                            decision.members[i].employeeName ?? '----',
+                            if ((decision.members[i].employeeCode ?? '').isNotEmpty) decision.members[i].employeeCode!,
+                          ].join(' · '),
+                          decision.members[i].amount != null ? _formatMoney(decision.members[i].amount) : '----',
+                          isLast: i == decision.members.length - 1,
+                        ),
+                    ]),
+                    const SizedBox(height: 14),
+                  ],
+
+                  // Chấm dứt HĐLĐ: hệ quả khi có hiệu lực.
+                  if (decision.isTermination) ...[
+                    _buildSectionHeader('hrm_decisions.sec_termination'.tr()),
+                    _buildCard([
+                      _buildDataRow('hrm_decisions.row_position'.tr(), decision.fromPositionName ?? '----'),
+                      _buildDataRow('hrm_decisions.row_unit'.tr(), decision.fromUnitName ?? '----'),
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(
+                          'hrm_decisions.termination_effect'.tr(),
+                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155), height: 1.4),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 14),
+                  ],
+
                   // 2. THAY ĐỔI VỊ TRÍ & ĐƠN VỊ
+                  if (!decision.isMemberType && !decision.isTermination) ...[
                   _buildSectionHeader('hrm_decisions.sec_position'.tr()),
                   _buildCard([
                     _buildComparisonRow(
@@ -225,7 +286,10 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                   ]),
                   const SizedBox(height: 14),
 
+                  ],
+
                   // 3. THAY ĐỔI LƯƠNG
+                  if (!decision.isMemberType && !decision.isTermination) ...[
                   _buildSectionHeader('hrm_decisions.sec_salary'.tr()),
                   _buildCard([
                     _buildDataRow('hrm_decisions.row_salary_changed'.tr(), decision.salaryChanged ? 'hrm_decisions.salary_adjusted'.tr() : 'hrm_decisions.salary_unchanged'.tr(),
@@ -239,6 +303,26 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                     ],
                   ]),
                   const SizedBox(height: 14),
+                  ],
+
+                  // Thay đổi phụ cấp kèm quyết định.
+                  if (decision.allowanceChanges.isNotEmpty) ...[
+                    _buildSectionHeader('hrm_decisions.sec_allowances'.tr()),
+                    _buildCard([
+                      for (var i = 0; i < decision.allowanceChanges.length; i++)
+                        _buildComparisonRow(
+                          label: decision.allowanceChanges[i].payItemName ?? '----',
+                          before: decision.allowanceChanges[i].fromAmount != null
+                              ? _formatMoney(decision.allowanceChanges[i].fromAmount)
+                              : 'hrm_decisions.allowance_none'.tr(),
+                          after: decision.allowanceChanges[i].toAmount != null
+                              ? _formatMoney(decision.allowanceChanges[i].toAmount)
+                              : 'hrm_decisions.allowance_removed'.tr(),
+                          isLast: i == decision.allowanceChanges.length - 1,
+                        ),
+                    ]),
+                    const SizedBox(height: 14),
+                  ],
 
                   // 4. LÝ DO & CĂN CỨ
                   _buildSectionHeader('hrm_decisions.sec_reason'.tr()),
@@ -260,8 +344,12 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                   // 5. TIẾN TRÌNH ÁP DỤNG
                   _buildSectionHeader('hrm_decisions.sec_progress'.tr()),
                   _buildCard([
-                    _buildStepRow('hrm_decisions.step_core'.tr(), decision.appliedSteps['core'] == true || decision.status == 'APPLIED'),
-                    _buildStepRow('hrm_decisions.step_salary'.tr(), decision.appliedSteps['salary'] == true || decision.status == 'APPLIED', isLast: true),
+                    for (var i = 0; i < _steps(decision).length; i++)
+                      _buildStepRow(
+                        _steps(decision)[i].value,
+                        decision.appliedSteps[_steps(decision)[i].key] == true || decision.status == 'APPLIED',
+                        isLast: i == _steps(decision).length - 1,
+                      ),
                   ]),
                   const SizedBox(height: 14),
 

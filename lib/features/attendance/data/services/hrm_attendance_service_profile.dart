@@ -91,6 +91,45 @@ extension HrmAttendanceServiceProfile on HrmAttendanceService {
     }
   }
 
+  /// Trao đổi với nhân sự trên phiếu lương của mình (`GET /hrm/v1/my-payslips/:id/feedback`): tin nhắn, hạn gửi, còn gửi
+  /// được không. Lỗi trả null.
+  Future<Map<String, dynamic>?> getMyPayslipFeedback(String payslipId) async {
+    try {
+      final res = await _dio.get(
+        '/hrm/v1/my-payslips/${Uri.encodeComponent(payslipId)}/feedback',
+        options: Options(validateStatus: (status) => status != null && status < 500),
+      );
+      if (res.statusCode == 200 && res.data is Map && res.data['data'] is Map<String, dynamic>) {
+        return res.data['data'] as Map<String, dynamic>;
+      }
+    } catch (e) {
+      debugPrint('[HrmAttendanceService] getMyPayslipFeedback error: $e');
+    }
+    return null;
+  }
+
+  /// Gửi trao đổi, khiếu nại trên phiếu lương (`POST /hrm/v1/my-payslips/:id/feedback`). Thành công trả trao đổi mới;
+  /// lỗi trả thông báo của máy chủ (quá hạn, nội dung trống...).
+  Future<({Map<String, dynamic>? thread, String? error})> sendMyPayslipFeedback(String payslipId, String message) async {
+    try {
+      final res = await _dio.post(
+        '/hrm/v1/my-payslips/${Uri.encodeComponent(payslipId)}/feedback',
+        data: {'message': message},
+        options: Options(validateStatus: (status) => status != null && status < 500),
+      );
+      final body = res.data;
+      if (res.statusCode != null && res.statusCode! >= 200 && res.statusCode! < 300 && body is Map && body['data'] is Map<String, dynamic>) {
+        return (thread: body['data'] as Map<String, dynamic>, error: null);
+      }
+      final raw = body is Map ? (body['message'] ?? body['error']) : null;
+      final errorText = raw is List ? raw.join('; ') : raw?.toString();
+      return (thread: null, error: errorText);
+    } catch (e) {
+      debugPrint('[HrmAttendanceService] sendMyPayslipFeedback error: $e');
+      return (thread: null, error: null);
+    }
+  }
+
   /// Mức lương của tôi (`GET /hrm/v1/my-salary`, quyền `hrm.self.salary`). Trả mã HTTP và thân phản hồi; lỗi mạng thì
   /// `statusCode` null.
   Future<({int? statusCode, Map<String, dynamic>? body, String? message})> getMySalaryRaw() async {

@@ -43,6 +43,10 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
     'DISMISS': 'hrm_decisions.type_dismiss'.tr(),
     'REVOKE': 'hrm_decisions.type_revoke'.tr(),
     'SALARY_ADJUST': 'hrm_decisions.type_salary_adjust'.tr(),
+    'REWARD': 'hrm_decisions.type_reward'.tr(),
+    'DISCIPLINE': 'hrm_decisions.type_discipline'.tr(),
+    'RECEPTION': 'hrm_decisions.type_reception'.tr(),
+    'TERMINATION': 'hrm_decisions.type_termination'.tr(),
   };
 
   Map<String, String> get _statusFilterLabels => {
@@ -111,6 +115,7 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
       list = list.where((d) =>
         d.decisionNo.toLowerCase().contains(q) ||
         (d.employeeName ?? '').toLowerCase().contains(q) ||
+        d.members.any((m) => (m.employeeName ?? '').toLowerCase().contains(q)) ||
         (d.employeeCode ?? '').toLowerCase().contains(q) ||
         d.reason.toLowerCase().contains(q)
       ).toList();

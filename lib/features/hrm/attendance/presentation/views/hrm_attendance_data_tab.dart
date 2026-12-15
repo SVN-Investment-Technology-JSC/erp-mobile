@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
+import '../../../widgets/hrm_unit_filter.dart';
 
 /// Sub-tab "Dữ liệu chấm công" đồng bộ Web (`/timekeeping?tab=data`):
 /// lọc theo tháng/từ khóa/trạng thái, xem lượt quẹt gốc (`getAttendanceEvents`).
@@ -26,6 +27,9 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
   List<HrmAttendanceDataRow> _rows = [];
   int _total = 0;
   String _statusFilter = 'ALL';
+
+  /// Đơn vị đang lọc phía máy (null: tất cả), theo `departmentName` của dòng chấm công.
+  String? _unitFilter;
 
   @override
   void initState() {
@@ -100,6 +104,10 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
 
   @override
   Widget build(BuildContext context) {
+    final units = hrmUnitOptions(_rows.map((r) => r.departmentName));
+    final showUnit = hrmShowsUnitFilter(units, const ['hrm.attendance.read', 'hrm.timesheet.read']);
+    final unit = showUnit && units.contains(_unitFilter) ? _unitFilter : null;
+    final rows = unit == null ? _rows : _rows.where((r) => hrmMatchesUnit(r.departmentName, unit)).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -152,9 +160,17 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
             ),
           ],
         ),
+        if (showUnit) ...[
+          const SizedBox(height: 8),
+          HrmUnitFilterButton(
+            units: units,
+            selected: unit,
+            onChanged: (v) => setState(() => _unitFilter = v),
+          ),
+        ],
         const SizedBox(height: 8),
         Text(
-          'Hiển thị ${_rows.length} / $_total bản ghi chấm công (Tháng ${widget.monthKey})',
+          'Hiển thị ${rows.length} / $_total bản ghi chấm công (Tháng ${widget.monthKey})',
           style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
         ),
         const SizedBox(height: 8),
@@ -163,7 +179,7 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
             padding: EdgeInsets.symmetric(vertical: 32),
             child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
           )
-        else if (_rows.isEmpty)
+        else if (rows.isEmpty)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(24),
@@ -180,10 +196,10 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: _rows.length,
+            itemCount: rows.length,
             separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (_, i) {
-              final r = _rows[i];
+              final r = rows[i];
               return InkWell(
                 onTap: () => _showRawEvents(r),
                 borderRadius: BorderRadius.circular(12),

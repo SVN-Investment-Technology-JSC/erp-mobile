@@ -127,7 +127,7 @@ class PersonnelDecisionCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            decision.employeeName ?? '----',
+                            decision.peopleText,
                             style: const TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.bold,

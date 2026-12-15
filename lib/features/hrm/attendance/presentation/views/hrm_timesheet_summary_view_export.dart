@@ -3,7 +3,7 @@ part of 'hrm_timesheet_summary_view.dart';
 extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
   Future<void> _exportTimesheetCsv() async {
     final chosen = _selectedTimesheetEmpIds.isNotEmpty
-        ? _effectiveTimesheetEmployees.where((e) => _selectedTimesheetEmpIds.contains(e.employeeId)).toList()
+        ? _allTimesheetEmployees.where((e) => _selectedTimesheetEmpIds.contains(e.employeeId)).toList()
         : _filteredTimesheetEmployees;
 
     if (chosen.isEmpty) {
