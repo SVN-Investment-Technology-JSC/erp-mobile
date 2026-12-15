@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../core/theme/colors.dart';
 import '../../../shared/widgets/in_app_file_viewer_screen.dart';
+import '../data/nas_link_service.dart';
 import '../data/shared_repository.dart';
 import '../domain/shared_models.dart';
+import '../domain/shared_nas_link.dart';
 import '../domain/shared_nas_logic.dart';
 import '../domain/shared_nas_models.dart';
 import 'shared_widgets.dart';
@@ -12,7 +15,9 @@ import 'shared_widgets.dart';
 /// Kho NAS (web `NasView`): thư mục chia sẻ của NAS công ty hiện trong ERP. Quyền do máy chủ trả theo cấu hình NAS
 /// (tài khoản NAS ghép với người dùng, nhóm, luật từng thư mục); app không tự suy quyền.
 class SharedNasScreen extends StatefulWidget {
-  const SharedNasScreen({super.key});
+  /// Mở từ một liên kết Kho NAS (dán trong chat, thông báo): vào đúng thư mục chia sẻ, thư mục, và bôi sáng/mở tệp. Máy chủ kiểm quyền người xem.
+  final NasLinkTarget? initialLink;
+  const SharedNasScreen({super.key, this.initialLink});
 
   @override
   State<SharedNasScreen> createState() => _SharedNasScreenState();
@@ -46,6 +51,13 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
 
   String? _progress;
   bool _busy = false;
+
+  /// Tệp được liên kết trỏ tới: bôi sáng, cuộn tới. `_linkNotice` là thông báo khi mở từ liên kết (không có quyền, không còn ở vị trí cũ, tệp).
+  String? _highlightPath;
+  _LinkNotice? _linkNotice;
+  bool _linkHandled = false;
+  bool _scrolledToHighlight = false;
+  final GlobalKey _highlightKey = GlobalKey();
 
   bool get _inSearch => nasIsSearchable(_term);
 
@@ -97,7 +109,12 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
         // Thư mục đang mở không còn trong danh sách được vào thì thoát ra danh sách.
         if (_share != null && !overview.shares.any((s) => s.name == _share!.name)) _leaveShare();
       });
-      if (_share != null) await _load();
+      if (!_linkHandled && widget.initialLink != null && overview.usable) {
+        _linkHandled = true;
+        await _openLink(widget.initialLink!, overview);
+      } else if (_share != null) {
+        await _load();
+      }
     } catch (e) {
       if (mounted) setState(() => _bootError = _msg(e, 'Không tải được Kho NAS.'));
     } finally {
@@ -221,6 +238,74 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
     }
   }
 
+  // ------------------------------------------------------------ liên kết
+
+  /// Mở một liên kết: hỏi máy chủ (kiểm quyền) rồi vào đúng thư mục chia sẻ, thư mục; tệp thì bôi sáng và mở xem trước (PDF, ảnh) hoặc hiện
+  /// thanh thông tin có nút Tải về. Không có quyền, không còn ở vị trí cũ: thông báo gọn, không lộ tên.
+  Future<void> _openLink(NasLinkTarget link, NasOverview overview) async {
+    NasLinkPreview? result;
+    String? failure;
+    try {
+      result = await SharedRepository.instance.nasLinkPreview(link.share, link.path);
+    } catch (e) {
+      failure = _msg(e, 'Không mở được liên kết Kho NAS.');
+    }
+    if (!mounted) return;
+    final outcome = nasLinkOutcome(result, overview, failure: failure);
+    switch (outcome.kind) {
+      case NasLinkOutcomeKind.open:
+        final target = outcome.share!;
+        final entry = outcome.entry;
+        setState(() {
+          _clearSearchState();
+          _share = target;
+          _path = outcome.folder;
+          _listing = null;
+          _highlightPath = entry?.path;
+          _scrolledToHighlight = false;
+        });
+        await _load();
+        if (!mounted || entry == null) return;
+        if (nasIsPreviewable(entry.name)) {
+          await _openEntry(entry);
+        } else {
+          final size = entry.sizeBytes == null ? '' : ' (${formatBytes(entry.sizeBytes!)})';
+          setState(() => _linkNotice = _LinkNotice('Tệp được liên kết: ${entry.name}$size · ${nasLinkTrail(result?.shareLabel ?? target.label, outcome.folder)}', entry: entry));
+        }
+      case NasLinkOutcomeKind.missing:
+        setState(() => _linkNotice = _LinkNotice(outcome.message, nearestShare: outcome.share, nearestFolder: outcome.folder, warn: true));
+      case NasLinkOutcomeKind.notice:
+        setState(() => _linkNotice = _LinkNotice(outcome.message, warn: true));
+    }
+  }
+
+  /// "Mở thư mục cha gần nhất" của liên kết không còn ở vị trí cũ.
+  void _openNearest(_LinkNotice n) {
+    final share = n.nearestShare;
+    if (share == null) return;
+    setState(() {
+      _linkNotice = null;
+      _highlightPath = null;
+      _clearSearchState();
+      _share = share;
+      _path = n.nearestFolder ?? '';
+      _listing = null;
+    });
+    _load();
+  }
+
+  /// Chép liên kết (đọc được, dán vào chat hay công việc): người nhận mở thì tới đúng mục nếu có quyền trong thư mục chia sẻ đó.
+  Future<void> _copyLink(String path) async {
+    final share = _share;
+    if (share == null) return;
+    try {
+      await Clipboard.setData(ClipboardData(text: NasLinkService.instance.link(NasLinkTarget(share.name, path))));
+      _toast('Đã sao chép liên kết');
+    } catch (_) {
+      _toast('Không sao chép được liên kết.', error: true);
+    }
+  }
+
   // ------------------------------------------------------------ điều hướng
 
   void _leaveShare() {
@@ -247,6 +332,8 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
 
   void _openShare(NasShare s) {
     setState(() {
+      _highlightPath = null;
+      _linkNotice = null;
       _clearSearchState();
       _share = s;
       _path = '';
@@ -257,6 +344,7 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
 
   void _goTo(String path) {
     setState(() {
+      _highlightPath = null;
       _clearSearchState();
       _path = path;
       _listing = null;
@@ -556,8 +644,10 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
               ],
             ),
           ),
+          IconButton(icon: const Icon(Icons.link, size: 20), tooltip: 'Sao chép liên kết thư mục này', onPressed: () => _copyLink(_path)),
         ]),
       ),
+      if (_linkNotice != null) _linkBar(_linkNotice!),
       if (_progress != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
@@ -605,6 +695,28 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
     ]);
   }
 
+  Widget _linkBar(_LinkNotice n) => Container(
+        margin: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+        padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+        decoration: BoxDecoration(
+          color: n.warn ? const Color(0xFFFFF8E6) : AppColors.slate100,
+          border: Border.all(color: n.warn ? const Color(0xFFF0C36D) : AppColors.slate200),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(n.text, style: const TextStyle(fontSize: 12.5)),
+              if (n.nearestShare != null)
+                TextButton(style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 30), alignment: Alignment.centerLeft), onPressed: () => _openNearest(n), child: const Text('Mở thư mục cha gần nhất'))
+              else if (n.entry != null && _canDownload)
+                TextButton(style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 30), alignment: Alignment.centerLeft), onPressed: () => _download(n.entry!), child: const Text('Tải về')),
+            ]),
+          ),
+          IconButton(icon: const Icon(Icons.close, size: 18), tooltip: 'Đóng thông báo', onPressed: () => setState(() => _linkNotice = null)),
+        ]),
+      );
+
   Widget _crumb(String text, VoidCallback? onTap) => Center(
         child: InkWell(
           onTap: onTap,
@@ -625,10 +737,21 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
       if (!e.isDir && e.sizeBytes != null) formatBytes(e.sizeBytes!),
       if (e.modifiedAt != null) formatSharedDateTime(e.modifiedAt),
     ].join(' · ');
+    final linked = _highlightPath != null && e.path == _highlightPath;
+    if (linked && !_scrolledToHighlight) {
+      // Cuộn tới tệp được liên kết trỏ tới: một lần sau khi danh sách hiện ra.
+      _scrolledToHighlight = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _highlightKey.currentContext;
+        if (ctx != null && mounted) Scrollable.ensureVisible(ctx, alignment: 0.3, duration: const Duration(milliseconds: 250));
+      });
+    }
     return Card(
+      key: linked ? _highlightKey : null,
       margin: const EdgeInsets.only(bottom: 6),
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: AppColors.slate200)),
+      color: linked ? const Color(0xFFFEF3C7) : null,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: linked ? const Color(0xFFF59E0B) : AppColors.slate200, width: linked ? 1.5 : 1)),
       child: ListTile(
         leading: e.isDir ? const SizedBox(width: 40, height: 40, child: Icon(Icons.folder_rounded, color: Color(0xFFF59E0B), size: 32)) : FileBadgeBox(label: nasTypeLabel(e)),
         title: Text(e.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
@@ -641,6 +764,8 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
             switch (a) {
               case 'open':
                 _openEntry(e);
+              case 'link':
+                _copyLink(e.path);
               case 'download':
                 _download(e);
               case 'rename':
@@ -651,6 +776,7 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
           },
           itemBuilder: (_) => [
             const PopupMenuItem(value: 'open', child: Text('Mở')),
+            const PopupMenuItem(value: 'link', child: Text('Sao chép liên kết')),
             if (canDownload) const PopupMenuItem(value: 'download', child: Text('Tải về')),
             if (canWrite) const PopupMenuItem(value: 'rename', child: Text('Đổi tên')),
             if (canDelete) const PopupMenuItem(value: 'delete', child: Text('Xoá', style: TextStyle(color: Color(0xFFDC2626)))),
@@ -660,6 +786,16 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
       ),
     );
   }
+}
+
+/// Thông báo trên đầu danh sách khi mở từ liên kết: tệp được trỏ tới (có nút Tải về), không có quyền, hoặc không còn ở vị trí cũ (có nút mở thư mục cha).
+class _LinkNotice {
+  final String text;
+  final bool warn;
+  final NasEntry? entry;
+  final NasShare? nearestShare;
+  final String? nearestFolder;
+  const _LinkNotice(this.text, {this.warn = false, this.entry, this.nearestShare, this.nearestFolder});
 }
 
 /// Hộp nhập tên thư mục mới / tên mới; trả về tên đã cắt khoảng trắng hoặc null khi huỷ.

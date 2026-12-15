@@ -4,6 +4,7 @@ import '../../../core/network/api_client_helper.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../auth/presentation/providers/auth_provider.dart';
 import '../domain/shared_models.dart';
+import '../domain/shared_nas_link.dart';
 import '../domain/shared_nas_models.dart';
 
 /// Lỗi gọi API Tài liệu công ty, kèm lời nhắn tiếng Việt của máy chủ.
@@ -209,6 +210,14 @@ class SharedRepository {
   String _nasShare(String share) => '/nas/shares/${_enc(share)}';
 
   Future<NasOverview> nasOverview() async => NasOverview.fromJson(_map(await _send('GET', '/nas', fallback: 'Không đọc được Kho NAS.')));
+
+  /// Hỏi nhanh một liên kết Kho NAS (máy chủ kiểm quyền người xem): luôn trả kết quả, `no_access` không kèm tên, loại.
+  Future<NasLinkPreview> nasLinkPreview(String share, String path) async => NasLinkPreview.fromJson(_map(await _send(
+        'GET',
+        '/nas/link-preview',
+        query: {'share': share, 'path': path},
+        fallback: 'Không mở được liên kết Kho NAS.',
+      )));
 
   Future<NasListing> nasEntries(String share, String path, {int offset = 0}) async => NasListing.fromJson(_map(await _send(
         'GET',

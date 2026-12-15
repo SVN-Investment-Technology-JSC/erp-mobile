@@ -1,3 +1,4 @@
+import 'shared_nas_link.dart';
 import 'shared_nas_models.dart';
 
 /// Tìm theo tên chỉ chạy từ chừng này ký tự (như web `SEARCH_MIN_LENGTH`).
@@ -98,4 +99,58 @@ List<String> nasUploadSummary({required int total, required int existing, requir
     if (existing > 0) '$existing tệp đã có cùng tên trong thư mục, bỏ qua.',
     if (failures.isNotEmpty) '${failures.length} tệp lỗi. ${failures.first}',
   ];
+}
+
+enum NasLinkOutcomeKind {
+  /// Vào thư mục chia sẻ [NasLinkOutcome.share], thư mục [NasLinkOutcome.folder]; có [NasLinkOutcome.entry] thì bôi sáng tệp đó.
+  open,
+
+  /// Không còn ở vị trí cũ: thông báo kèm nút mở thư mục cha gần nhất ([NasLinkOutcome.folder] của [NasLinkOutcome.share]).
+  missing,
+
+  /// Không có quyền, Kho NAS tắt, NAS hỏng, lỗi mạng...: chỉ thông báo, không lộ tên.
+  notice,
+}
+
+/// Kết quả hiểu một liên kết Kho NAS từ câu trả lời của máy chủ và danh sách thư mục chia sẻ người xem được vào (thuần, để thử được).
+class NasLinkOutcome {
+  final NasLinkOutcomeKind kind;
+  final NasShare? share;
+  final String folder;
+  final NasEntry? entry;
+  final String message;
+  const NasLinkOutcome(this.kind, {this.share, this.folder = '', this.entry, this.message = ''});
+}
+
+NasLinkOutcome nasLinkOutcome(NasLinkPreview? preview, NasOverview overview, {String? failure}) {
+  NasShare? shareOf(String? name) {
+    for (final s in overview.shares) {
+      if (s.name == name) return s;
+    }
+    return null;
+  }
+
+  if (preview != null && preview.ok) {
+    final share = shareOf(preview.share);
+    if (share != null) {
+      final path = preview.path;
+      final entry = preview.isDir || path == null || path.isEmpty
+          ? null
+          : NasEntry(name: preview.name ?? nasNameOf(path), path: path, isDir: false, sizeBytes: preview.sizeBytes);
+      return NasLinkOutcome(NasLinkOutcomeKind.open, share: share, folder: preview.folderPath ?? '', entry: entry);
+    }
+  }
+  if (preview != null && preview.status == 'missing') {
+    final share = shareOf(preview.share);
+    if (share != null) {
+      return NasLinkOutcome(
+        NasLinkOutcomeKind.missing,
+        share: share,
+        folder: preview.nearestFolder ?? '',
+        message: preview.message ?? 'Tệp hoặc thư mục này không còn ở vị trí cũ.',
+      );
+    }
+  }
+  // Máy chủ báo không có quyền (hoặc thư mục chia sẻ không còn trong danh sách được vào): một câu chung, không kèm tên.
+  return NasLinkOutcome(NasLinkOutcomeKind.notice, message: failure ?? preview?.message ?? 'Bạn không có quyền xem mục này.');
 }

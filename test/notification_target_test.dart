@@ -275,6 +275,16 @@ void main() {
       expect(t.kind, NotificationTargetKind.sharedLibrary);
       expect(t.link, '/modules/shared#library/folder-7');
     });
+
+    test('liên kết Kho NAS (dán trong chat) mở màn Kho NAS, không nhầm thành Tài liệu công ty', () {
+      const link = '/modules/shared/nas?share=SAVINA&path=01.%20H%E1%BB%A2P%20%C4%90%E1%BB%92NG/H%C4%90%2001.pdf';
+      final t = resolve({'webLink': link, 'deepLink': link});
+      expect(t.kind, NotificationTargetKind.sharedNas);
+      expect(t.link, link);
+      expect(resolve({'webLink': '/modules/shared/nas/?share=X'}).kind, NotificationTargetKind.sharedNas);
+      // Tiền tố giống nhưng không phải trang Kho NAS.
+      expect(resolve({'webLink': '/modules/shared/nasx?share=X'}).kind, NotificationTargetKind.sharedLibrary);
+    });
   });
 
   group('Lịch biểu', () {
