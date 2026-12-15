@@ -15,6 +15,8 @@ import '../../../workspace/data/services/workspace_service.dart';
 import '../../../workspace/presentation/widgets/sheets/workspace_standalone_task_detail_sheet.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../widgets/sheets/work_chat_reminders_sheet.dart';
+import '../../../../core/utils/app_toast.dart';
+import '../../../workspace/presentation/widgets/sheets/workspace_sheets.dart';
 import '../../../workspace/presentation/widgets/dialogs/workspace_upload_document_dialog.dart';
 import '../widgets/sheets/chat_forward_sheet.dart';
 import '../widgets/sheets/chat_thread_search_sheet.dart';
@@ -48,6 +50,27 @@ class WorkChatChannel {
   bool get isProject => entityType == 'project';
 }
 
+/// Mở màn chi tiết dự án [projectId] từ khung chat công việc (thay được khi kiểm thử).
+typedef WorkChatProjectOpener = Future<void> Function(BuildContext context, String projectId);
+
+/// Tải chi tiết dự án rồi mở sheet dự án (cùng sheet với tab Dự án / hộp thư Công việc). Không tải được (không có quyền
+/// xem, dự án đã xoá, lỗi mạng) thì báo gọn bằng toast, không văng lỗi.
+Future<void> openWorkChatProjectDetail(BuildContext context, {required String projectId, required WorkspaceService workspace}) async {
+  if (projectId.isEmpty) return;
+  ProjectItem? project;
+  try {
+    project = await workspace.getProjectDetail(projectId);
+  } catch (_) {
+    project = null;
+  }
+  if (!context.mounted) return;
+  if (project == null) {
+    AppToast.error(context, 'Không mở được dự án (không có quyền xem hoặc dự án đã bị xoá).');
+    return;
+  }
+  showWorkspaceProjectDetailSheet(context, project: project, service: workspace);
+}
+
 /// Nguồn dữ liệu chat công việc / dự án (`/api/workspace/v1/chat`), đồng bộ 1:1 với web `WorkThreadView`.
 /// Tệp đính kèm là TÀI LIỆU của dự án: tin chỉ giữ id, tên/loại tra từ kho tài liệu.
 class WorkChatThreadBackend extends ChatThreadBackend {
@@ -57,6 +80,7 @@ class WorkChatThreadBackend extends ChatThreadBackend {
   final WorkspaceChatInboxApi _inboxApi;
   final WorkspaceChatTimelineApi _docsApi;
   final WorkspaceDocumentsApi _documentsApi;
+  final WorkChatProjectOpener? _projectOpener;
 
   final Map<String, ChatAttachment> _documents = {};
   List<WorkspaceFolderItem> _folders = [];
@@ -71,7 +95,9 @@ class WorkChatThreadBackend extends ChatThreadBackend {
     WorkspaceChatInboxApi? inboxApi,
     WorkspaceChatTimelineApi? docsApi,
     WorkspaceDocumentsApi? documentsApi,
+    WorkChatProjectOpener? projectOpener,
   }) : _c = channel,
+       _projectOpener = projectOpener,
        _workspace = workspace,
        _api = api ?? WorkspaceChatThreadApi(),
        _inboxApi = inboxApi ?? WorkspaceChatInboxApi(),
@@ -393,6 +419,19 @@ class WorkChatThreadBackend extends ChatThreadBackend {
   @override
   Future<({String? url, String? error})> attachmentPdfPreview(ChatAttachment attachment) =>
       WorkAttachmentApi().ticket(attachment.id, mode: 'pdf');
+
+  /// Bấm tiêu đề: nhảy sang chi tiết dự án của cuộc trao đổi (kênh chung của dự án và công việc đều có `projectId`);
+  /// công việc lẻ không thuộc dự án nào thì tiêu đề không bấm được.
+  @override
+  Future<void> Function(BuildContext context)? get onHeaderTap => _c.projectId.isEmpty ? null : openProject;
+
+  /// Mở chi tiết dự án của luồng đang xem.
+  Future<void> openProject(BuildContext context) {
+    final opener = _projectOpener;
+    return opener != null
+        ? opener(context, _c.projectId)
+        : openWorkChatProjectDetail(context, projectId: _c.projectId, workspace: _workspace);
+  }
 
   /// Web: nút "Chi tiết" ở đầu khung chat của một công việc (kênh chung của dự án không có).
   @override
