@@ -138,6 +138,9 @@ class CrmQuoteLine {
   final double? margin;
   final double? availableStock;
 
+  /// Giá trị cột thêm nhanh của dòng theo id cột (chuỗi hoặc số); ô trống không có khoá.
+  final Map<String, Object> extraValues;
+
   const CrmQuoteLine({
     required this.id,
     required this.lineNo,
@@ -168,9 +171,13 @@ class CrmQuoteLine {
     this.estCost = 0,
     this.margin,
     this.availableStock,
+    this.extraValues = const {},
   });
 
   bool get isService => materialKind == 'SERVICE';
+
+  /// Dòng tự do: không có trong danh mục Kho (contracts `isQuoteFreeLine`).
+  bool get isFree => crmIsQuoteFreeMaterialId(materialId);
 
   factory CrmQuoteLine.fromJson(Map<String, dynamic> json) => CrmQuoteLine(
         id: CrmJson.str(json['id']),
@@ -202,7 +209,138 @@ class CrmQuoteLine {
         estCost: CrmJson.number(json['estCost']),
         margin: CrmJson.numOrNull(json['margin']),
         availableStock: CrmJson.numOrNull(json['availableStock']),
+        extraValues: _cellValues(json['extraValues']),
       );
+}
+
+Map<String, Object> _cellValues(Object? raw) {
+  final out = <String, Object>{};
+  CrmJson.map(raw).forEach((key, value) {
+    if (value is num || value is String) out[key] = value as Object;
+  });
+  return out;
+}
+
+// --- Cột thêm nhanh, cột chuẩn, dòng tự do (contracts `quote-line-extras.ts`) ------------------------------------------
+
+/// Contracts `QUOTE_LINE_COLUMN_TYPES`.
+const List<String> kCrmLineColumnTypes = ['TEXT', 'NUMBER', 'DATE', 'MONEY'];
+
+/// Contracts `QUOTE_LINE_COLUMNS_MAX`, `QUOTE_LINE_COLUMN_LABEL_MAX`, `QUOTE_LINE_COLUMN_VALUE_MAX`, `QUOTE_SAVED_COLUMNS_MAX`.
+const int kCrmLineColumnsMax = 10;
+const int kCrmLineColumnLabelMax = 100;
+const int kCrmLineColumnValueMax = 1000;
+const int kCrmSavedColumnsMax = 20;
+
+/// Contracts `QUOTE_LINE_RESERVED_COLUMN_LABELS`: tên cột chuẩn, cột thêm nhanh không được trùng.
+const List<String> kCrmLineReservedColumnLabels = [
+  'TT', '#', 'STT', 'Mã hàng', 'Mã', 'Mặt hàng', 'Tên hàng hoá, dịch vụ', 'Tên hàng', 'ĐVT', 'Đơn vị tính', 'Số lượng', //
+  'Tồn khả dụng', 'Đơn giá gốc', 'Đơn giá', 'Đơn giá sau CK', 'Nguồn giá', 'Chính sách đã áp', 'Chiết khấu',
+  'Chiết khấu (%)', 'Thành tiền', 'VAT', 'VAT (%)', 'Tiền VAT', 'Tổng cộng', 'Nhóm hàng', 'Giá vốn ước tính', 'Biên',
+];
+
+/// Contracts `QUOTE_LINE_STANDARD_COLUMNS`: cột chuẩn bật/tắt theo từng báo giá; `costOnly` chỉ người xem giá vốn.
+const List<({String key, bool costOnly})> kCrmLineStandardColumns = [
+  (key: 'stock', costOnly: false),
+  (key: 'listPrice', costOnly: false),
+  (key: 'priceSource', costOnly: false),
+  (key: 'policies', costOnly: false),
+  (key: 'discount', costOnly: false),
+  (key: 'unitPrice', costOnly: false),
+  (key: 'lineAmount', costOnly: false),
+  (key: 'vat', costOnly: false),
+  (key: 'cost', costOnly: true),
+  (key: 'margin', costOnly: true),
+];
+
+/// Contracts `QUOTE_LINE_HIDDEN_PRINT_KEYS`: cột chuẩn tắt thì cột in tương ứng của mẫu cũng không in.
+const Map<String, List<String>> kCrmLineHiddenPrintKeys = {
+  'listPrice': ['listPrice'],
+  'discount': ['discountPercent'],
+  'unitPrice': ['unitPrice'],
+  'lineAmount': ['lineAmount'],
+  'vat': ['vatRate', 'vatAmount'],
+};
+
+/// Contracts `normalizeHiddenLineColumns`: khoá hợp lệ, bỏ trùng, theo thứ tự khai báo.
+List<String> crmNormalizeHiddenLineColumns(Object? raw) {
+  if (raw is! List) return const [];
+  return [for (final c in kCrmLineStandardColumns) if (raw.contains(c.key)) c.key];
+}
+
+/// Contracts `looksNumeric`.
+bool crmLooksNumeric(String text) => RegExp(r'^[-+]?\d[\d.,\s]*%?$').hasMatch(text.trim());
+
+/// Contracts `lineColumnAlign`: số, tiền phải; ngày giữa; chữ trái, trừ khi mọi ô có chữ đều trông như số.
+String crmLineColumnAlign(String type, Iterable<String> texts) {
+  if (type == 'NUMBER' || type == 'MONEY') return 'right';
+  if (type == 'DATE') return 'center';
+  final filled = texts.map((t) => t.trim()).where((t) => t.isNotEmpty).toList();
+  return filled.isNotEmpty && filled.every(crmLooksNumeric) ? 'right' : 'left';
+}
+
+/// Contracts `QUOTE_FREE_LINE_ID_PREFIX`, `QUOTE_FREE_LINE_NAME_MAX`.
+const String kCrmFreeLineIdPrefix = '00000000-0000-4000-8000-';
+const int kCrmFreeLineNameMax = 300;
+const int kCrmSavedItemsMax = 200;
+
+bool crmIsQuoteFreeMaterialId(String? materialId) =>
+    materialId != null && materialId.toLowerCase().startsWith(kCrmFreeLineIdPrefix);
+
+/// Một cột thêm nhanh của bảng dòng hàng (contracts `QuoteLineColumn`).
+class CrmQuoteLineColumn {
+  final String id;
+  final String label;
+
+  /// `TEXT` | `NUMBER` | `DATE` | `MONEY` (cột mới luôn là văn bản; cột cũ giữ kiểu).
+  final String type;
+  final bool visible;
+
+  const CrmQuoteLineColumn({required this.id, required this.label, this.type = 'TEXT', this.visible = true});
+
+  factory CrmQuoteLineColumn.fromJson(Map<String, dynamic> json) {
+    final type = CrmJson.str(json['type'], 'TEXT');
+    return CrmQuoteLineColumn(
+      id: CrmJson.str(json['id']),
+      label: CrmJson.str(json['label']),
+      type: kCrmLineColumnTypes.contains(type) ? type : 'TEXT',
+      visible: CrmJson.boolean(json['visible'], true),
+    );
+  }
+
+  CrmQuoteLineColumn copyWith({String? label, bool? visible}) =>
+      CrmQuoteLineColumn(id: id, label: label ?? this.label, type: type, visible: visible ?? this.visible);
+
+  /// Dạng gửi lên (`SaveQuoteLineColumn`), giữ đúng kiểu đã đọc.
+  Map<String, dynamic> toSave() => {if (id.isNotEmpty) 'id': id, 'label': label, 'type': type, 'visible': visible};
+}
+
+/// Cột "Lưu dùng lại" của một người (contracts `QuoteSavedColumn`).
+class CrmQuoteSavedColumn {
+  final String label;
+  final String type;
+  const CrmQuoteSavedColumn({required this.label, this.type = 'TEXT'});
+  factory CrmQuoteSavedColumn.fromJson(Map<String, dynamic> json) {
+    final type = CrmJson.str(json['type'], 'TEXT');
+    return CrmQuoteSavedColumn(label: CrmJson.str(json['label']), type: kCrmLineColumnTypes.contains(type) ? type : 'TEXT');
+  }
+  Map<String, dynamic> toJson() => {'label': label, 'type': type};
+}
+
+/// Dòng tự do đã nhớ để gõ nhanh (contracts `QuoteSavedItem`).
+class CrmQuoteSavedItem {
+  final String name;
+  final String unit;
+  final double unitPrice;
+  final double? vatRate;
+  const CrmQuoteSavedItem({required this.name, required this.unit, this.unitPrice = 0, this.vatRate});
+  factory CrmQuoteSavedItem.fromJson(Map<String, dynamic> json) => CrmQuoteSavedItem(
+        name: CrmJson.str(json['name']),
+        unit: CrmJson.str(json['unit']),
+        unitPrice: CrmJson.number(json['unitPrice']),
+        vatRate: CrmJson.numOrNull(json['vatRate']),
+      );
+  Map<String, dynamic> toJson() => {'name': name, 'unit': unit, 'unitPrice': unitPrice, 'vatRate': vatRate};
 }
 
 class CrmQuoteShipping {
@@ -285,6 +423,31 @@ class CrmQuoteFee {
 }
 
 /// Trường theo mẫu của phiên bản (contracts `QuoteFormData`).
+/// Trường thêm nhanh của báo giá (contracts `QuoteExtraField`): chỉ thuộc báo giá, không cần định nghĩa sẵn.
+class CrmQuoteExtraField {
+  final String id;
+  final String label;
+
+  /// `TEXT` | `NUMBER` | `DATE`.
+  final String type;
+
+  /// Văn bản, ngày `yyyy-mm-dd` là chuỗi; số là số; để trống là chuỗi rỗng.
+  final Object value;
+
+  const CrmQuoteExtraField({required this.id, required this.label, this.type = 'TEXT', this.value = ''});
+
+  factory CrmQuoteExtraField.fromJson(Map<String, dynamic> json) {
+    final raw = json['value'];
+    final type = CrmJson.str(json['type'], 'TEXT');
+    return CrmQuoteExtraField(
+      id: CrmJson.str(json['id']),
+      label: CrmJson.str(json['label']),
+      type: const {'TEXT', 'NUMBER', 'DATE'}.contains(type) ? type : 'TEXT',
+      value: raw is num ? raw : (raw == null ? '' : raw.toString()),
+    );
+  }
+}
+
 class CrmQuoteForm {
   final String? quoteName;
   final String? quoteDate;
@@ -307,6 +470,15 @@ class CrmQuoteForm {
   final String? organizationName;
   final CrmQuoteSeller? seller;
 
+  /// Trường thêm nhanh (đã xếp thứ tự).
+  final List<CrmQuoteExtraField> extraFields;
+
+  /// Cột thêm nhanh của bảng dòng hàng (đã xếp thứ tự).
+  final List<CrmQuoteLineColumn> lineColumns;
+
+  /// Khoá cột chuẩn bị tắt ở báo giá này ([kCrmLineStandardColumns]).
+  final List<String> hiddenLineColumns;
+
   const CrmQuoteForm({
     this.quoteName,
     this.quoteDate,
@@ -324,6 +496,9 @@ class CrmQuoteForm {
     this.organizationId,
     this.organizationName,
     this.seller,
+    this.extraFields = const [],
+    this.lineColumns = const [],
+    this.hiddenLineColumns = const [],
   });
 
   factory CrmQuoteForm.fromJson(Map<String, dynamic> json) {
@@ -349,6 +524,9 @@ class CrmQuoteForm {
       organizationId: CrmJson.strOrNull(json['organizationId']),
       organizationName: CrmJson.strOrNull(json['organizationName']),
       seller: seller is Map ? CrmQuoteSeller.fromJson(CrmJson.map(seller)) : null,
+      extraFields: CrmJson.list(json['extraFields'], CrmQuoteExtraField.fromJson),
+      lineColumns: CrmJson.list(json['lineColumns'], CrmQuoteLineColumn.fromJson),
+      hiddenLineColumns: crmNormalizeHiddenLineColumns(json['hiddenLineColumns']),
     );
   }
 
@@ -365,6 +543,9 @@ class CrmQuoteForm {
     CrmQuoteSeller? seller,
     bool clearSeller = false,
     bool clearDate = false,
+    List<CrmQuoteExtraField>? extraFields,
+    List<CrmQuoteLineColumn>? lineColumns,
+    List<String>? hiddenLineColumns,
   }) =>
       CrmQuoteForm(
         quoteName: quoteName ?? this.quoteName,
@@ -383,6 +564,9 @@ class CrmQuoteForm {
         organizationId: clearOrganization ? null : (organizationId ?? this.organizationId),
         organizationName: clearOrganization ? null : (organizationName ?? this.organizationName),
         seller: clearSeller ? null : (seller ?? this.seller),
+        extraFields: extraFields ?? this.extraFields,
+        lineColumns: lineColumns ?? this.lineColumns,
+        hiddenLineColumns: hiddenLineColumns ?? this.hiddenLineColumns,
       );
 }
 
