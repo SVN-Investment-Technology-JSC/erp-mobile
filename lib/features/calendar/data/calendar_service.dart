@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import '../../auth/presentation/providers/auth_provider.dart';
 import '../../../core/network/api_client_helper.dart';
+import '../domain/calendar_fleet_request.dart';
 import '../domain/calendar_models.dart';
 import '../domain/calendar_pending.dart';
 
@@ -326,5 +327,129 @@ class CalendarService {
     } on DioException catch (e) {
       _rethrowApiError(e);
     }
+  }
+
+  // =========================================================================
+  // ĐĂNG KÝ XE VÀ DUYỆT (`/fleet/requests...`; web `CalendarFleetRequestService`)
+  // =========================================================================
+
+  /// `view`: `mine` (của tôi), `queue` (chờ duyệt, kèm đăng ký và chuyến trùng giờ; người duyệt), `all` (lịch sử; người duyệt).
+  Future<List<CalendarFleetRequest>> getFleetRequests(String view, {String? status}) async {
+    try {
+      final res = await _dio.get(
+        '$_base/fleet/requests',
+        queryParameters: {'view': view, if (status != null && status.isNotEmpty) 'status': status},
+      );
+      return _unwrapList(res.data, const ['requests', 'items', 'data'])
+          .whereType<Map>()
+          .map((e) => CalendarFleetRequest.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  Future<CalendarFleetRequest> getFleetRequest(String id) async {
+    try {
+      final res = await _dio.get('$_base/fleet/requests/${Uri.encodeComponent(id)}');
+      return CalendarFleetRequest.fromJson(_unwrapMap(res.data));
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  Future<CalendarFleetRequest> createFleetRequest(Map<String, dynamic> payload) async {
+    try {
+      final res = await _dio.post('$_base/fleet/requests', data: payload);
+      return CalendarFleetRequest.fromJson(_unwrapMap(res.data));
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  Future<CalendarFleetRequest> updateFleetRequest(String id, Map<String, dynamic> payload) async {
+    try {
+      final res = await _dio.put('$_base/fleet/requests/${Uri.encodeComponent(id)}', data: payload);
+      return CalendarFleetRequest.fromJson(_unwrapMap(res.data));
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  Future<CalendarFleetRequest> cancelFleetRequest(String id) async {
+    try {
+      final res = await _dio.post('$_base/fleet/requests/${Uri.encodeComponent(id)}/cancel');
+      return CalendarFleetRequest.fromJson(_unwrapMap(res.data));
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  /// Duyệt: chọn xe (bắt buộc), tài xế (tuỳ chọn); máy chủ tạo chuyến điều xe. Xe, tài xế bận thì ném [FleetConflictException].
+  Future<CalendarFleetRequest> approveFleetRequest(String id, {required String vehicleId, String? driverId}) async {
+    try {
+      final res = await _dio.post(
+        '$_base/fleet/requests/${Uri.encodeComponent(id)}/approve',
+        data: {'vehicleId': vehicleId, 'driverId': (driverId ?? '').isEmpty ? null : driverId},
+      );
+      return CalendarFleetRequest.fromJson(_unwrapMap(res.data));
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  /// Duyệt nhiều đăng ký một lượt (tất cả hoặc không); [payload] từ `buildFleetBatch`.
+  Future<List<CalendarFleetRequest>> approveFleetRequestsBatch(Map<String, dynamic> payload) async {
+    try {
+      final res = await _dio.post('$_base/fleet/requests/approve-batch', data: payload);
+      return _unwrapList(res.data, const ['requests', 'items', 'data'])
+          .whereType<Map>()
+          .map((e) => CalendarFleetRequest.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  Future<CalendarFleetRequest> rejectFleetRequest(String id, String reason) async {
+    try {
+      final res = await _dio.post('$_base/fleet/requests/${Uri.encodeComponent(id)}/reject', data: {'reason': reason});
+      return CalendarFleetRequest.fromJson(_unwrapMap(res.data));
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  /// Trả lại để người đăng ký chỉnh sửa rồi gửi lại.
+  Future<CalendarFleetRequest> returnFleetRequest(String id, String reason) async {
+    try {
+      final res = await _dio.post('$_base/fleet/requests/${Uri.encodeComponent(id)}/return', data: {'reason': reason});
+      return CalendarFleetRequest.fromJson(_unwrapMap(res.data));
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  /// Dự án Workspace đang thực hiện để gắn vào đăng ký xe (chỉ mã và tên). Lỗi hoặc chưa bật Workspace thì rỗng, không chặn việc đăng ký.
+  Future<List<Map<String, String>>> getActiveProjects() async {
+    final out = <Map<String, String>>[];
+    try {
+      var total = 0;
+      for (var page = 1; page <= 20; page++) {
+        final res = await _dio.get('/api/workspace/v1/projects', queryParameters: {'page': page, 'pageSize': 60});
+        final map = _unwrapMap(res.data);
+        final items = (map['items'] as List?) ?? const [];
+        total += items.length;
+        for (final e in items.whereType<Map>()) {
+          if ((e['status'] ?? '').toString() != 'active') continue;
+          out.add({'id': (e['id'] ?? '').toString(), 'code': (e['code'] ?? '').toString(), 'name': (e['name'] ?? '').toString()});
+        }
+        if (items.isEmpty || total >= ((map['total'] as num?)?.toInt() ?? 0)) break;
+      }
+    } catch (_) {
+      return const [];
+    }
+    out.sort((a, b) => (a['code'] ?? '').compareTo(b['code'] ?? ''));
+    return out;
   }
 }

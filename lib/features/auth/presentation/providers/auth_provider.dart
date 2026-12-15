@@ -85,6 +85,15 @@ class AuthProvider extends ChangeNotifier {
       canManageTenant ||
       hasTenantAction('core.calendar.fleet.dispatch') ||
       canManageCalendarSettings;
+  /// Duyệt đăng ký xe: quyền duyệt, hoặc quyền rộng hơn đã gồm nó (điều xe trực tiếp, cấu hình Lịch biểu).
+  bool get canApproveFleetRequests =>
+      canManageTenant ||
+      hasTenantAction('core.calendar.fleet.approve') ||
+      hasTenantAction('core.calendar.fleet.dispatch') ||
+      canManageCalendarSettings;
+
+  /// Đăng ký xe: quyền đăng ký, hoặc quyền rộng hơn đã gồm nó (duyệt, điều xe, cấu hình). Nút chỉ hiện khi máy chủ báo luồng đang bật.
+  bool get canRequestFleet => canApproveFleetRequests || hasTenantAction('core.calendar.fleet.request');
   bool get canManageCalendarEvents => hasTenantAction('core.calendar.event.manage');
   bool get canBookCalendarRooms => hasTenantAction('core.calendar.room.book');
   bool get canCreateCalendar => hasTenantAction('core.calendar.create');

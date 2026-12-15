@@ -32,6 +32,18 @@ class CalendarScope {
   final bool canManage;
   final bool canBookRooms;
   final bool canDispatch;
+
+  /// Đăng ký xe được (`core.calendar.fleet.request`, đã gồm trong duyệt, điều xe, cấu hình). Máy chủ cũ không trả: false.
+  final bool canRequestFleet;
+
+  /// Duyệt đăng ký xe được (`core.calendar.fleet.approve`, đã gồm trong điều xe, cấu hình).
+  final bool canApproveFleet;
+
+  /// Luồng đăng ký xe đang bật (và cơ sở dữ liệu có bảng đăng ký).
+  final bool fleetRequestsEnabled;
+
+  /// Cơ sở dữ liệu đã có bảng đăng ký xe: tắt luồng mà còn đăng ký chờ thì người duyệt vẫn xử lý được.
+  final bool fleetRequestsAvailable;
   final List<CalendarScopePerson> people;
 
   const CalendarScope({
@@ -40,6 +52,10 @@ class CalendarScope {
     required this.canManage,
     required this.canBookRooms,
     this.canDispatch = false,
+    this.canRequestFleet = false,
+    this.canApproveFleet = false,
+    this.fleetRequestsEnabled = false,
+    this.fleetRequestsAvailable = false,
     required this.people,
   });
 
@@ -51,6 +67,10 @@ class CalendarScope {
       canManage: json['canManage'] == true || json['can_manage'] == true,
       canBookRooms: json['canBookRooms'] == true || json['can_book_rooms'] == true,
       canDispatch: json['canDispatch'] == true || json['can_dispatch'] == true,
+      canRequestFleet: json['canRequestFleet'] == true,
+      canApproveFleet: json['canApproveFleet'] == true,
+      fleetRequestsEnabled: json['fleetRequestsEnabled'] == true,
+      fleetRequestsAvailable: json['fleetRequestsAvailable'] == true,
       people: rawPeople
           .whereType<Map>()
           .map((e) => CalendarScopePerson.fromJson(Map<String, dynamic>.from(e)))
@@ -566,17 +586,28 @@ class CalendarRoom {
   }
 }
 
+String _hhmm(Object? raw, String fallback) {
+  final text = (raw ?? '').toString().trim();
+  return RegExp(r'^([01]\d|2[0-3]):[0-5]\d$').hasMatch(text) ? text : fallback;
+}
+
 class CalendarSettings {
   final List<CalendarEventType> eventTypes;
   final List<CalendarRoom> rooms;
   final int defaultReminderMinutes;
   final bool everyoneCanBookRooms;
 
+  /// Giờ làm việc của Lịch biểu (HH:mm): mặc định giờ đi, về khi đăng ký xe "cả ngày".
+  final String dayStart;
+  final String dayEnd;
+
   const CalendarSettings({
     required this.eventTypes,
     required this.rooms,
     this.defaultReminderMinutes = 15,
     this.everyoneCanBookRooms = false,
+    this.dayStart = '07:30',
+    this.dayEnd = '17:00',
   });
 
   factory CalendarSettings.fromJson(Map<String, dynamic> json) {
@@ -616,6 +647,8 @@ class CalendarSettings {
       everyoneCanBookRooms: json['everyoneCanBookRooms'] == true ||
           json['everyone_can_book_rooms'] == true ||
           nested['everyoneCanBookRooms'] == true,
+      dayStart: _hhmm(json['dayStart'] ?? nested['dayStart'], '07:30'),
+      dayEnd: _hhmm(json['dayEnd'] ?? nested['dayEnd'], '17:00'),
     );
   }
 }

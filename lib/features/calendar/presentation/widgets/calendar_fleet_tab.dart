@@ -1,15 +1,35 @@
+import 'dart:async';
+
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../data/calendar_service.dart';
 import '../../domain/calendar_fleet_day.dart';
 import '../../domain/calendar_models.dart';
+import 'calendar_fleet_requests_view.dart';
 
 /// Tab "Điều xe" trong Lịch biểu (`/api/platform/v1/calendar/fleet...` — Mục 2).
 class CalendarFleetTab extends StatefulWidget {
   final CalendarService service;
   final DateTime focusedMonth;
   final bool canDispatch;
+
+  /// Đăng ký xe được và luồng đang bật: hiện nút "Đăng ký xe".
+  final bool canRequest;
+
+  /// Duyệt đăng ký xe được (và có bảng đăng ký): hiện "Chờ duyệt (n)".
+  final bool canApprove;
+
+  /// Người chỉ đăng ký (không duyệt) xem "Đăng ký của tôi": cần máy chủ có tính năng.
+  final bool requestsAvailable;
+
+  /// Luồng đăng ký xe đang bật.
+  final bool requestsEnabled;
+  final String dayStart;
+  final String dayEnd;
+
+  /// Mở ngay đăng ký xe này (liên kết thông báo `?fleetRequest=<id>`).
+  final String? focusFleetRequestId;
   final VoidCallback? onChanged;
 
   /// Người dùng đổi tháng ngay trong tab (chuyển tháng cho cả màn Lịch).
@@ -23,6 +43,13 @@ class CalendarFleetTab extends StatefulWidget {
     required this.service,
     required this.focusedMonth,
     required this.canDispatch,
+    this.canRequest = false,
+    this.canApprove = false,
+    this.requestsAvailable = false,
+    this.requestsEnabled = false,
+    this.dayStart = '07:30',
+    this.dayEnd = '17:00',
+    this.focusFleetRequestId,
     this.onChanged,
     this.onMonthChanged,
     this.focusDispatchId,
@@ -42,6 +69,8 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
   DateTime? _selectedDay;
   bool _loading = true;
   String? _error;
+  int _queueCount = 0;
+  bool _requestFocusHandled = false;
 
   /// Đã xử lý liên kết mở lịch điều xe chưa (chỉ một lần cho mỗi lần mở màn).
   bool _focusHandled = false;
@@ -52,7 +81,10 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
   @override
   void initState() {
     super.initState();
-    _load().then((_) => _openFocusedDispatch());
+    _load().then((_) {
+      _openFocusedDispatch();
+      _openFocusedRequest();
+    });
   }
 
   /// Web `calendar-screen.tsx`: tìm lịch điều xe trong tháng quanh `at`, mở hộp thoại của nó; không thấy thì báo một dòng.
@@ -78,6 +110,51 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
       _selectedDay = DateTime(found.startAt.year, found.startAt.month, found.startAt.day);
     });
     _showDispatchDetail(found);
+  }
+
+  /// Liên kết thông báo `?fleetRequest=<id>`: mở màn Đăng ký xe và đăng ký đó (một lần).
+  void _openFocusedRequest() {
+    final id = widget.focusFleetRequestId;
+    if (_requestFocusHandled || id == null || id.isEmpty || !mounted) return;
+    _requestFocusHandled = true;
+    _openRequests(focusId: id);
+  }
+
+  bool get _hasRequestUi => widget.requestsAvailable && (widget.canApprove || widget.canRequest);
+
+  Future<void> _loadQueueCount() async {
+    if (!widget.canApprove || !widget.requestsAvailable) return;
+    try {
+      final rows = await widget.service.getFleetRequests('queue');
+      if (mounted) setState(() => _queueCount = rows.length);
+    } catch (_) {
+      if (mounted) setState(() => _queueCount = 0);
+    }
+  }
+
+  Future<void> _openRequests({String? focusId}) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => FleetRequestsScreen(
+          service: widget.service,
+          vehicles: _vehicles,
+          drivers: _drivers,
+          canRequest: widget.canRequest,
+          canApprove: widget.canApprove && widget.requestsAvailable,
+          enabled: widget.requestsEnabled,
+          dayStart: widget.dayStart,
+          dayEnd: widget.dayEnd,
+          initialTab: widget.canApprove ? 'queue' : 'mine',
+          focusRequestId: focusId,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (changed == true) {
+      await _load();
+      widget.onChanged?.call();
+    }
+    unawaited(_loadQueueCount());
   }
 
   Future<void> _showDispatchDetail(CalendarFleetDispatch d) async {
@@ -205,6 +282,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
         _dispatches = list;
         _loading = false;
       });
+      unawaited(_loadQueueCount());
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -321,6 +399,58 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
         ],
       ),
     );
+  }
+
+  /// Hàng nút đăng ký xe: "Đăng ký xe" (khi luồng bật và có quyền) và "Chờ duyệt (n)" / "Đăng ký của tôi" (mở màn danh sách).
+  Widget _requestBar() {
+    final listLabel = widget.canApprove ? (_queueCount > 0 ? 'Chờ duyệt ($_queueCount)' : 'Chờ duyệt') : 'Đăng ký của tôi';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => _openRequests(),
+              icon: const Icon(Icons.assignment_outlined, size: 16),
+              label: Text(listLabel, style: const TextStyle(fontSize: 12.5)),
+            ),
+          ),
+          if (widget.canRequest && widget.requestsEnabled) ...[
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _openRequestForm,
+                icon: const Icon(Icons.add_rounded, size: 16),
+                label: const Text('Đăng ký xe', style: TextStyle(fontSize: 12.5)),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openRequestForm() async {
+    final sent = await showAppModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (_) => FleetRequestFormSheet(
+        service: widget.service,
+        vehicles: _vehicles.where((v) => v.active).toList(),
+        dayStart: widget.dayStart,
+        dayEnd: widget.dayEnd,
+        initialDate: _selectedDay ?? DateTime.now(),
+      ),
+    );
+    if (sent == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đã gửi đăng ký xe. Chờ người phụ trách duyệt.'), behavior: SnackBarBehavior.floating),
+      );
+      widget.onChanged?.call();
+      unawaited(_loadQueueCount());
+    }
   }
 
   /// Lưới tháng gọn: số ngày, tối đa ba chấm màu xe và số chuyến; bấm ngày để xem danh sách chuyến của ngày đó.
@@ -565,6 +695,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
     return Column(
       children: [
         Container(color: Colors.white, child: _monthHeader()),
+        if (_hasRequestUi) Container(color: Colors.white, child: _requestBar()),
         if (_vehicles.isNotEmpty)
           Container(
             color: Colors.white,

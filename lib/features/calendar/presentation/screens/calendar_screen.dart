@@ -24,12 +24,16 @@ class CalendarScreen extends StatefulWidget {
   /// của [initialAt] và mở chi tiết; không còn (đã huỷ/dời xa) thì báo một dòng. Xem `CalendarLink.parse`.
   final String? initialDispatchId;
 
+  /// Mở ngay đăng ký xe này (thông báo `/calendar?fleetRequest=<id>`): sang tab Điều xe và mở màn Đăng ký xe tại đăng ký đó.
+  final String? initialFleetRequestId;
+
   const CalendarScreen({
     super.key,
     this.initialEventId,
     this.initialAt,
     this.initialTabIndex = 0,
     this.initialDispatchId,
+    this.initialFleetRequestId,
   });
 
   @override
@@ -60,7 +64,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
   int _dayTab = 0;
   String? _error;
 
-  bool get _opensDispatch => (widget.initialDispatchId ?? '').isNotEmpty;
+  bool get _opensDispatch => (widget.initialDispatchId ?? '').isNotEmpty || (widget.initialFleetRequestId ?? '').isNotEmpty;
 
   @override
   void initState() {
@@ -476,6 +480,14 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
             service: _service,
             focusedMonth: _focusedMonth,
             canDispatch: (_scope?.canDispatch ?? false) || auth.canDispatchFleet,
+            // Đăng ký xe: nút hiện theo quyền VÀ theo máy chủ báo luồng bật (máy chủ cũ chưa có tính năng thì không hiện gì).
+            requestsAvailable: _scope?.fleetRequestsAvailable ?? false,
+            requestsEnabled: (_scope?.fleetRequestsEnabled ?? false),
+            canRequest: (_scope?.canRequestFleet ?? false) || auth.canRequestFleet,
+            canApprove: (_scope?.canApproveFleet ?? false) || auth.canApproveFleetRequests,
+            dayStart: _settings?.dayStart ?? '07:30',
+            dayEnd: _settings?.dayEnd ?? '17:00',
+            focusFleetRequestId: widget.initialFleetRequestId,
             focusDispatchId: widget.initialDispatchId,
             onChanged: _loadItems,
             onMonthChanged: (month) {

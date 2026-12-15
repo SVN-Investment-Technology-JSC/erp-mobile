@@ -37,6 +37,9 @@ enum NotificationTargetKind {
   /// Điều xe (`/calendar?dispatch=<id>&at=`, đội xe cũ): id = dispatchId (có thể null), at.
   calendarDispatch,
 
+  /// Đăng ký xe (`/calendar?fleetRequest=<id>`): id = requestId. Người duyệt vào hộp duyệt, người đăng ký xem chi tiết.
+  calendarFleetRequest,
+
   /// Tài chính: liên kết `/modules/finance/open/<linkId>` (id = linkId).
   financeOpenLink,
 
@@ -380,6 +383,13 @@ class NotificationTargetResolver {
       final at = _nonEmpty(query['at']) ?? _nonEmpty(data['at']?.toString());
       // `dispatch` xét TRƯỚC `event`: link điều xe thiếu `type` không được mở như lịch thường. Thông báo điều xe cũ chỉ có
       // `/calendar`: máy chủ gửi `data.eventId` là id lịch điều xe.
+      // Đăng ký xe (`core.calendar-fleet.request-notified`): xét trước điều xe, vì cùng loại "Điều xe" nhưng mở đăng ký, không mở chuyến.
+      final isFleetRequest = type == 'core.calendar-fleet.request-notified' || sourceType == 'calendar_fleet_request';
+      final fleetRequestId = _nonEmpty(query['fleetRequest']) ?? (isFleetRequest ? _nonEmpty(data['requestId']?.toString()) : null);
+      if (fleetRequestId != null) {
+        return NotificationTarget(NotificationTargetKind.calendarFleetRequest, id: fleetRequestId);
+      }
+      if (isFleetRequest) return const NotificationTarget(NotificationTargetKind.calendarFleetRequest);
       var dispatchId = _nonEmpty(query['dispatch']);
       if (dispatchId == null && isFleetDispatched) dispatchId = _nonEmpty(data['eventId']?.toString());
       if (dispatchId != null || isFleetDispatched) {
