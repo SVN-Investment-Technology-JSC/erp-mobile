@@ -57,7 +57,7 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
   String _opportunityId = '';
   CrmQuoteGeneral _general = CrmQuoteGeneral(quoteDate: crmTodayVn());
   String _note = '';
-  Map<String, String> _custom = const {};
+  final Map<String, String> _custom = const {};
   List<CrmExtraRow> _extra = const [];
 
   /// Trường "Lưu dùng lại" của người lập: tải xong thì tự thêm sẵn vào [_extra] (nếu chưa nhập hàng nào).
@@ -66,6 +66,9 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
   /// Đã biết danh sách đã lưu: khi lập luôn gửi `extraFields` (kể cả rỗng) để server không tự thêm lại hàng người dùng đã
   /// xoá; tải lỗi thì không gửi, server tự thêm theo danh sách đã lưu.
   bool _extraExplicit = false;
+
+  /// Trợ lý điền sẵn ghi chú: hiện ô Ghi chú để sửa (báo giá mới không còn ô này mặc định).
+  bool _draftNote = false;
   CrmSellerState? _seller;
   String _priceListId = '';
   List<CrmPriceListSummary> _priceLists = const [];
@@ -198,6 +201,7 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
         validUntil: isDate(until) ? until : '',
       );
       _note = text('note');
+      _draftNote = _note.isNotEmpty;
     }
   }
 
@@ -263,7 +267,7 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
       setState(() => _error = built.error);
       return null;
     }
-    final extra = crmBuildExtraFields(_extra, _lookups.fields);
+    final extra = crmBuildExtraFields(_extra);
     if (extra.error != null) {
       setState(() => _error = extra.error);
       return null;
@@ -582,34 +586,22 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
                   _nameError = null;
                 }),
               ),
-              CrmField(
-                label: 'crm.quotes.field.note'.tr(),
-                hint: 'crm.quotes.field.note_hint'.tr(),
-                child: CrmQuoteInput(
-                  value: _note,
-                  maxLength: 4000,
-                  maxLines: 3,
-                  onChanged: (t) => _change(() => _note = t),
+              // Không còn ô Ghi chú, trường cấu hình sẵn mặc định (web 8cd0bd9e); ghi chú Trợ lý điền sẵn thì vẫn hiện để sửa.
+              if (_draftNote)
+                CrmField(
+                  label: 'crm.quotes.field.note'.tr(),
+                  hint: 'crm.quotes.field.note_hint'.tr(),
+                  child: CrmQuoteInput(
+                    value: _note,
+                    maxLength: 4000,
+                    maxLines: 3,
+                    onChanged: (t) => _change(() => _note = t),
+                  ),
                 ),
-              ),
-              if (_lookups.fields.isNotEmpty) ...[
-                CrmSectionTitle('crm.quotes.custom.title'.tr()),
-                CrmQuoteCustomFieldsEditor(
-                  definitions: _lookups.fields,
-                  texts: _custom,
-                  missing: const [],
-                  onChanged: (c) => _change(() => _custom = c),
-                ),
-              ],
               CrmQuoteExtraFieldsEditor(
                 rows: _extra,
-                definitions: _lookups.fields,
-                custom: _custom,
                 saved: _savedFields,
-                onChanged: (rows, custom) => _change(() {
-                  _extra = rows;
-                  if (custom != null) _custom = custom;
-                }),
+                onChanged: (rows) => _change(() => _extra = rows),
               ),
               if (_error != null) CrmBanner(message: _error!),
             ],

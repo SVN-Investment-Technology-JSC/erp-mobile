@@ -18,6 +18,8 @@ import 'crm_quote_business_plan.dart';
 import 'crm_quote_editor_parts.dart';
 import 'crm_quote_extra_fields.dart';
 import 'crm_quote_form_parts.dart';
+import 'crm_quote_line_extras_logic.dart';
+import 'crm_quote_line_tools.dart';
 import 'crm_quote_lines.dart';
 import 'crm_quote_logic.dart';
 import 'crm_quote_material_picker.dart';
@@ -52,6 +54,8 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
   @override
   void dispose() {
     _savedFields.dispose();
+    _savedColumns.dispose();
+    _savedItems.dispose();
     super.dispose();
   }
 
@@ -67,6 +71,11 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
   CrmSellerState? _sellerDraft;
   Map<String, String> _sellerErrors = const {};
   final CrmQuoteSavedFields _savedFields = CrmQuoteSavedFields();
+  final CrmQuoteSavedColumns _savedColumns = CrmQuoteSavedColumns();
+  final CrmQuoteSavedItems _savedItems = CrmQuoteSavedItems();
+
+  /// Hàng đợi lưu nhanh (ô, cột, cột chuẩn): mỗi lần lưu dùng `revision` mới nhất.
+  Future<void> _quickQueue = Future.value();
   CrmQuoteDetailsState? _detailsDraft;
   List<String> _detailsMissing = const [];
   bool _detailsOpen = false;
@@ -247,7 +256,8 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
     final general = _shownGeneral;
     final details = _shownDetails;
     final invalid = crmGeneralInfoError(name: general.name, code: general.code, requireCode: true);
-    final absent = invalid != null ? <String>[] : crmMissingRequiredFields(_lookups.fields, details.custom);
+    // Trường cấu hình sẵn không còn ép bắt buộc (web 8cd0bd9e).
+    const absent = <String>[];
     final built = _detailsDirty ? crmBuildQuoteDetailsPatch(details, _lookups.fields, _modes) : null;
     final problem = invalid ?? (absent.isNotEmpty ? crmRequiredFieldsMessage(absent) : built?.error);
     setState(() {
@@ -396,6 +406,49 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
         }),
       ),
     );
+  }
+
+  /// Lưu ngay một phần sửa của phiên bản (`lineCells`, `lineColumns`, `hiddenLineColumns`), xếp hàng để luôn dùng
+  /// `revision` mới nhất (web `saveQuickEdit`). Trả báo giá mới, null khi lỗi (đã báo).
+  Future<CrmQuoteDetail?> _quickEdit(Map<String, dynamic> patch) {
+    final job = _quickQueue.then((_) async {
+      final current = _detail;
+      if (current == null) return null;
+      try {
+        final next = await _repo.updateVersion(current.id, current.version.versionNo, {
+          'revision': current.version.revision,
+          ...patch,
+        });
+        if (!mounted) return next;
+        _viewing = null;
+        _adopt(next);
+        return next;
+      } catch (e) {
+        if (mounted) showCrmSnack(context, crmQuoteFormError(e, 'crm.quotes.error.save', crmErrorMessage), error: true);
+        return null;
+      }
+    });
+    _quickQueue = job.then((_) {});
+    return job;
+  }
+
+  /// Thêm một dòng tự do; trả câu lỗi (null là đã thêm).
+  Future<String?> _addFreeLine(Map<String, dynamic> line) async {
+    final d = _detail;
+    if (d == null) return null;
+    setState(() => _busy = true);
+    try {
+      final next = await _repo.addLine(d.id, d.version.versionNo, {'revision': d.version.revision, ...line});
+      if (!mounted) return null;
+      _viewing = null;
+      _adopt(next);
+      setState(() => _busy = false);
+      showCrmSnack(context, 'crm.quotes.free.added'.tr());
+      return null;
+    } catch (e) {
+      if (mounted) setState(() => _busy = false);
+      return crmQuoteFormError(e, 'crm.quotes.free.add_error', crmErrorMessage);
+    }
   }
 
   Future<void> _convert() async {
@@ -926,6 +979,36 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
             onRemove: (line) async {
               await _run(() => _repo.removeLine(d.id, v.versionNo, line.id, v.revision), 'crm.quotes.lines.removed');
             },
+            columns: form.lineColumns,
+            hidden: form.hiddenLineColumns,
+            onFreeLine: editable
+                ? () => showCrmFreeLineSheet(
+                    context,
+                    taxByOrder: form.taxMode == 'ORDER',
+                    saved: _savedItems,
+                    add: _addFreeLine,
+                  )
+                : null,
+            onColumns: editable
+                ? () => showCrmQuoteColumnsSheet(
+                    context,
+                    detail: d,
+                    costHidden: v.costHidden,
+                    saved: _savedColumns,
+                    apply: _quickEdit,
+                  )
+                : null,
+            onEditCells: editable
+                ? (line) => showCrmQuoteCellsSheet(
+                    context,
+                    line: line,
+                    columns: form.lineColumns,
+                    save: (cells) async => await _quickEdit({
+                          'lineCells': {line.id: cells},
+                        }) !=
+                        null,
+                  )
+                : null,
             note: form.discountMode == 'ORDER' || form.taxMode == 'ORDER'
                 ? 'crm.quotes.lines.mode_note'.tr(
                     args: {
@@ -940,7 +1023,20 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
                     },
                   )
                 : null,
-            footer: CrmQuoteTotalsView(version: v),
+            footer: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CrmQuoteTotalsView(version: v),
+                if (!v.costHidden && crmFreeLineCount(v.lines) > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      'crm.quotes.free.no_cost_note'.tr(args: {'n': crmFreeLineCount(v.lines)}),
+                      style: const TextStyle(fontSize: 12, color: CrmColors.muted),
+                    ),
+                  ),
+              ],
+            ),
           ),
           CrmQuoteSection(
             key: ValueKey('plan-$_planOpenCount'),

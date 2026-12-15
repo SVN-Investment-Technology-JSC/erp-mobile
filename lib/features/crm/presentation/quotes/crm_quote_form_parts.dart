@@ -622,34 +622,40 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
           rows: value.fees,
           onChanged: (f) => set(value.copyWith(fees: f)),
         ),
-        CrmField(
-          label: 'crm.quotes.field.note'.tr(),
-          hint: 'crm.quotes.field.note_hint'.tr(),
-          child: CrmQuoteInput(
-            value: value.note,
-            maxLength: 4000,
-            maxLines: 4,
-            onChanged: (t) => set(value.copyWith(note: t)),
+        // Ghi chú và trường cấu hình sẵn không còn là ô mặc định: chỉ hiện (để xem, sửa, xoá) khi báo giá đã có giá trị cũ.
+        if (_legacyNote)
+          CrmField(
+            label: 'crm.quotes.field.note'.tr(),
+            hint: 'crm.quotes.field.legacy_hint'.tr(),
+            child: CrmQuoteInput(
+              value: value.note,
+              maxLength: 4000,
+              maxLines: 4,
+              onChanged: (t) => set(value.copyWith(note: t)),
+            ),
           ),
-        ),
-        CrmSectionTitle('crm.quotes.custom.title'.tr()),
-        CrmQuoteCustomFieldsEditor(
-          definitions: fields,
-          texts: value.custom,
-          missing: missing,
-          onChanged: (c) => set(value.copyWith(custom: c)),
-        ),
+        if (_legacyFields.isNotEmpty)
+          CrmQuoteCustomFieldsEditor(
+            definitions: _legacyFields,
+            texts: value.custom,
+            missing: missing,
+            onChanged: (c) => set(value.copyWith(custom: c)),
+          ),
         CrmQuoteExtraFieldsEditor(
           rows: value.extra,
-          definitions: fields,
-          custom: value.custom,
           saved: saved,
-          onChanged: (rows, custom) => set(value.copyWith(extra: rows, custom: custom)),
+          onChanged: (rows) => set(value.copyWith(extra: rows)),
         ),
         Text('crm.quotes.details.save_hint'.tr(), style: const TextStyle(fontSize: 12, color: CrmColors.muted)),
       ],
     );
   }
+
+  /// Báo giá đã có ghi chú cũ (web `legacyNote`).
+  bool get _legacyNote => (version.note ?? '').trim().isNotEmpty;
+
+  /// Trường cấu hình sẵn mà báo giá đã có giá trị (web `legacyCustomFields`).
+  List<CrmCustomFieldDefinition> get _legacyFields => crmLegacyCustomFields(fields, version.form.customFields);
 
   Widget _facts() {
     final v = version;
@@ -673,17 +679,8 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
                 : v.form.fees[i].feeType,
             value: formatCrmMoney(v.form.fees[i].amount),
           ),
-        CrmInfoRow(
-          label: 'crm.quotes.field.note'.tr(),
-          value: (v.note ?? '').isEmpty ? 'crm.quotes.details.no_note'.tr() : v.note,
-        ),
-        for (final f in crmActiveFields(fields))
-          CrmInfoRow(
-            label: f.name,
-            value: v.form.customFields[f.id] == null
-                ? 'crm.quotes.custom.not_entered'.tr()
-                : '${v.form.customFields[f.id]}',
-          ),
+        if (_legacyNote) CrmInfoRow(label: 'crm.quotes.field.note'.tr(), value: v.note),
+        for (final f in _legacyFields) CrmInfoRow(label: f.name, value: '${v.form.customFields[f.id]}'),
         for (final f in v.form.extraFields)
           CrmInfoRow(
             label: f.label,

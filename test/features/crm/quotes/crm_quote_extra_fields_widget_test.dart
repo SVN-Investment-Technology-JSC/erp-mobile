@@ -1,4 +1,4 @@
-// Dựng thử khối trường thêm nhanh trên màn hẹp (360px): không tràn, sửa tại chỗ, đổi thứ tự, đổi kiểu, ghim Lưu dùng lại.
+// Dựng thử khối trường thêm nhanh trên màn hẹp (360px): không tràn, sửa tại chỗ, đổi thứ tự, Lưu dùng lại.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
@@ -13,15 +13,15 @@ void main() {
     await AppI18n.instance.init();
   });
 
-  testWidgets('trường thêm nhanh: ghim Lưu dùng lại, gõ số định dạng 1.500, đổi thứ tự, đổi kiểu, xoá', (tester) async {
+  testWidgets('trường thêm nhanh: Lưu dùng lại có nhãn, giá trị nhiều dòng, đổi thứ tự, thêm, xoá', (tester) async {
     tester.view.physicalSize = const Size(360, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
     var rows = [
       CrmExtraRow(id: 'a1', label: 'Bảo hành', value: '12 tháng'),
-      CrmExtraRow(id: 'b2', label: 'Số lượng dự kiến', type: 'NUMBER'),
-      CrmExtraRow(id: 'c3', label: 'Ngày giao', type: 'DATE', value: '2026-12-31'),
+      CrmExtraRow(id: 'b2', label: 'Số lượng dự kiến', value: '1500'),
+      CrmExtraRow(id: 'c3', label: 'Ngày giao', value: '2026-12-31'),
     ];
     List<Map<String, dynamic>>? sent;
     final savedFields = CrmQuoteSavedFields(
@@ -45,10 +45,8 @@ void main() {
               children: [
                 CrmQuoteExtraFieldsEditor(
                   rows: rows,
-                  definitions: const [],
-                  custom: const {},
                   saved: savedFields,
-                  onChanged: (next, _) => setState(() => rows = next),
+                  onChanged: (next) => setState(() => rows = next),
                 ),
               ],
             ),
@@ -56,28 +54,33 @@ void main() {
         ),
       ),
     );
-
     await tester.pump();
 
-    // Ghim: "Bảo hành" đã lưu (ghim bật); "Số lượng dự kiến" chưa.
-    expect(find.byIcon(Icons.push_pin), findsOneWidget);
-    expect(find.byIcon(Icons.push_pin_outlined), findsNWidgets(2));
-    await tester.tap(find.byIcon(Icons.push_pin_outlined).first);
+    // Không còn chọn kiểu; ô "Lưu dùng lại" có nhãn chữ, chú thích chỉ cho tài khoản của bạn.
+    expect(find.text('Văn bản'), findsNothing);
+    expect(find.text('Lưu dùng lại'), findsNWidgets(3));
+    expect(find.text('Lưu dùng lại chỉ áp cho tài khoản của bạn.'), findsOneWidget);
+    final boxes = find.byType(Checkbox);
+    expect(tester.widget<Checkbox>(boxes.at(0)).value, isTrue);
+    expect(tester.widget<Checkbox>(boxes.at(1)).value, isFalse);
+
+    // Tick "Số lượng dự kiến": lưu tên + giá trị hiện tại.
+    await tester.tap(boxes.at(1));
     await tester.pumpAndSettle();
-    expect(sent!.map((f) => f['label']), ['Bảo hành', 'Số lượng dự kiến']);
-    expect(find.byIcon(Icons.push_pin), findsNWidgets(2));
-    // Bỏ ghim "Bảo hành": gỡ khỏi danh sách đã lưu.
-    await tester.tap(find.byIcon(Icons.push_pin).first);
+    expect(sent, [
+      {'label': 'Bảo hành', 'type': 'TEXT', 'value': '6 tháng'},
+      {'label': 'Số lượng dự kiến', 'type': 'TEXT', 'value': '1500'},
+    ]);
+    // Bỏ tick "Bảo hành": gỡ khỏi danh sách đã lưu.
+    await tester.tap(find.byType(Checkbox).at(0));
     await tester.pumpAndSettle();
     expect(sent!.map((f) => f['label']), ['Số lượng dự kiến']);
 
-    // Gõ số: định dạng ngay khi gõ.
-    final number = find.byWidgetPredicate((w) => w is TextField && w.maxLength == 30);
-    expect(number, findsOneWidget);
-    await tester.enterText(number, '1500000');
+    // Giá trị nhiều dòng.
+    final value = find.byWidgetPredicate((w) => w is TextField && w.maxLength == kCrmExtraValueMax).first;
+    await tester.enterText(value, 'Dòng 1\nDòng 2');
     await tester.pump();
-    expect(rows[1].value, '1.500.000');
-    expect(crmBuildExtraFields(rows).fields[1]['value'], 1500000);
+    expect(rows[0].value, 'Dòng 1\nDòng 2');
 
     // Đưa dòng đầu xuống.
     await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
@@ -86,20 +89,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(rows.map((r) => r.id), ['b2', 'a1', 'c3']);
 
-    // Đổi kiểu dòng "Bảo hành" sang Số: giá trị xoá.
-    await tester.tap(find.text('Văn bản'));
+    // Thêm hàng mới chưa có tên: ô "Lưu dùng lại" bị khoá, có lý do.
+    await tester.tap(find.text('Thêm trường'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Số').last);
-    await tester.pumpAndSettle();
-    expect(rows[1].type, 'NUMBER');
-    expect(rows[1].value, '');
+    expect(rows, hasLength(4));
+    expect(tester.widget<Checkbox>(find.byType(Checkbox).last).onChanged, isNull);
+    expect(find.text('Nhập tên trước khi lưu dùng lại'), findsOneWidget);
 
     // Xoá dòng cuối.
     await tester.tap(find.byIcon(Icons.more_vert_rounded).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('crm.quotes.remove'.tr()));
     await tester.pumpAndSettle();
-    expect(rows.map((r) => r.id), ['b2', 'a1']);
+    expect(rows.map((r) => r.id), ['b2', 'a1', 'c3']);
     expect(tester.takeException(), isNull);
   });
 }

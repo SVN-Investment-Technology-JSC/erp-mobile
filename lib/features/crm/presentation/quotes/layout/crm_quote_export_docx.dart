@@ -273,14 +273,14 @@ class _DocxWriter {
         }
         return rows.isEmpty ? const [] : [table(rows, widths)];
       case 'lineTable':
-        final columns = crmVisibleLineColumns(b);
+        final columns = crmVisibleLineColumns(b, data);
         if (columns.isEmpty) return const [];
         final widths = columns.map((c) => (contentTwips * c.widthPct / 100).round()).toList();
         final rows = <String>[
           row([
             for (var i = 0; i < columns.length; i++)
               cell(
-                paragraph(runs(bind(columns[i].label), bold: true), align: 'center'),
+                paragraph(runs(columns[i].extraId != null ? columns[i].label : bind(columns[i].label), bold: true), align: 'center'),
                 widths[i],
                 extra: '${shade('F1F5F9')}<w:vAlign w:val="center"/>',
               ),
@@ -299,7 +299,7 @@ class _DocxWriter {
               row([
                 for (var i = 0; i < columns.length; i++)
                   cell(
-                    paragraph(runs(r.line!.cells[columns[i].key] ?? ''), align: columns[i].align),
+                    paragraph(runs(crmLineCellText(r.line!, columns[i])), align: columns[i].align),
                     widths[i],
                     extra: fill,
                   ),
@@ -338,9 +338,8 @@ class _DocxWriter {
         ];
       case 'terms':
         return [
-          for (var i = 0; i < b.items.length; i++)
+          for (final (i, item) in crmPrintableTermItems(b.items, bind).indexed)
             () {
-              final item = b.items[i];
               final value = bind(item.value);
               final label = item.label.isEmpty ? '' : '${bind(item.label)}:${value.contains('\n') ? '\n' : ' '}';
               return paragraph(

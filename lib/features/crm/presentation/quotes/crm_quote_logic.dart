@@ -103,7 +103,9 @@ bool crmCanEditQuotePromotions(String status, bool isCurrent, bool canWrite) =>
 const Set<String> _kFormErrorCodes = {
   'QUOTE_CODE_EXISTS', 'TEMPLATE_REQUIRED', 'ORDER_AMOUNT_CONFLICT', 'ORDER_DISCOUNT_NOT_ALLOWED', //
   'ORDER_TAX_NOT_ALLOWED', 'LINE_DISCOUNT_NOT_ALLOWED', 'CUSTOM_FIELD_REQUIRED', 'CUSTOM_FIELD_INVALID',
-  'EXTRA_FIELD_INVALID', 'EXTRA_FIELD_DUPLICATE', 'EXTRA_FIELD_DEFINED', 'EXTRA_FIELD_LIMIT', 'SAVED_FIELD_LIMIT', 'SAVED_FIELD_INVALID',
+  'EXTRA_FIELD_INVALID', 'EXTRA_FIELD_DUPLICATE', 'EXTRA_FIELD_LIMIT', 'SAVED_FIELD_LIMIT', 'SAVED_FIELD_INVALID',
+  'LINE_COLUMN_LIMIT', 'LINE_COLUMN_DUPLICATE', 'LINE_COLUMN_RESERVED', 'LINE_COLUMN_INVALID', 'LINE_CELL_INVALID',
+  'REQUIRED', 'UNIT_REQUIRED', 'PRICE_REQUIRED', 'TOO_LONG',
 };
 
 /// Web `quoteFormErrorMessage`: câu server; không có thì câu theo mã; không có nữa thì [fallbackKey].
@@ -338,6 +340,10 @@ List<CrmCustomFieldDefinition> crmActiveFields(List<CrmCustomFieldDefinition> de
 Map<String, String> crmCustomFieldTexts(Map<String, Object> values) =>
     values.map((key, value) => MapEntry(key, value is num ? crmNumText(value) : value.toString()));
 
+/// Web `legacyCustomFields`: trường cấu hình sẵn mà báo giá đã có giá trị (chỉ những trường này còn hiện để xem, sửa, xoá).
+List<CrmCustomFieldDefinition> crmLegacyCustomFields(List<CrmCustomFieldDefinition> definitions, Map<String, Object> saved) =>
+    crmActiveFields(definitions).where((f) => (saved[f.id]?.toString() ?? '').trim().isNotEmpty).toList();
+
 /// Web `missingRequiredFields`.
 List<String> crmMissingRequiredFields(List<CrmCustomFieldDefinition> definitions, Map<String, String> texts) =>
     crmActiveFields(
@@ -483,7 +489,7 @@ class CrmQuoteDetailsState {
   if (tax?.error != null) return (patch: const {}, error: tax!.error);
   final custom = crmBuildCustomFields(fields, state.custom);
   if (custom.error != null) return (patch: const {}, error: custom.error);
-  final extra = crmBuildExtraFields(state.extra, fields);
+  final extra = crmBuildExtraFields(state.extra);
   if (extra.error != null) return (patch: const {}, error: extra.error);
   final amount = state.shipping.trim().isNotEmpty ? (crmParseMoney(state.shipping) ?? double.nan) : 0.0;
   final cost = state.shippingCost.trim().isNotEmpty ? (crmParseMoney(state.shippingCost) ?? double.nan) : null;

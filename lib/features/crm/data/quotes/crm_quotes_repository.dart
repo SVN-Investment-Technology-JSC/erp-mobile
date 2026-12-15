@@ -31,6 +31,10 @@ class CrmQuotesRepository {
   Future<CrmQuoteDetail> updateVersion(String id, int versionNo, Map<String, dynamic> body) async =>
       _detail(await _api.patch(_quote(id, versionNo), body));
 
+  /// Thêm một dòng (dòng tự do: `freeName`, `unit`, `quantity`, `overrideUnitPrice`, `overrideVatRate`).
+  Future<CrmQuoteDetail> addLine(String id, int versionNo, Map<String, dynamic> body) async =>
+      _detail(await _api.post('${_quote(id, versionNo)}/lines', body));
+
   Future<CrmQuoteDetail> addLines(String id, int versionNo, Map<String, dynamic> body) async =>
       _detail(await _api.post('${_quote(id, versionNo)}/lines/batch', body));
 
@@ -95,6 +99,24 @@ class CrmQuotesRepository {
   /// Thay TOÀN BỘ danh sách đã lưu (`[]` là xoá hết); trả danh sách server đã chuẩn hoá.
   Future<List<CrmQuoteExtraField>> saveMySavedFields(List<Map<String, dynamic>> fields) async => CrmJson.list(
       CrmJson.map(await _api.put('/quote-saved-fields/me', {'fields': fields}))['fields'], CrmQuoteExtraField.fromJson);
+
+  /// Cột "Lưu dùng lại" của chính người dùng (`GET /quote-saved-columns/me`).
+  Future<List<CrmQuoteSavedColumn>> getMySavedColumns() async =>
+      CrmJson.list(CrmJson.map(await _api.get('/quote-saved-columns/me'))['columns'], CrmQuoteSavedColumn.fromJson);
+
+  /// Thay toàn bộ cột dùng lại.
+  Future<List<CrmQuoteSavedColumn>> saveMySavedColumns(List<CrmQuoteSavedColumn> columns) async => CrmJson.list(
+      CrmJson.map(await _api.put('/quote-saved-columns/me', {'columns': [for (final c in columns) c.toJson()]}))['columns'],
+      CrmQuoteSavedColumn.fromJson);
+
+  /// Dòng tự do đã nhớ (`GET /quote-saved-items/me`).
+  Future<List<CrmQuoteSavedItem>> getMySavedItems() async =>
+      CrmJson.list(CrmJson.map(await _api.get('/quote-saved-items/me'))['items'], CrmQuoteSavedItem.fromJson);
+
+  /// Thay toàn bộ dòng đã nhớ.
+  Future<List<CrmQuoteSavedItem>> saveMySavedItems(List<CrmQuoteSavedItem> items) async => CrmJson.list(
+      CrmJson.map(await _api.put('/quote-saved-items/me', {'items': [for (final i in items) i.toJson()]}))['items'],
+      CrmQuoteSavedItem.fromJson);
 
   /// Bố cục của mẫu; null là mẫu dùng bố cục mặc định.
   Future<CrmQuoteLayout?> getTemplateLayout(String templateId) async {
