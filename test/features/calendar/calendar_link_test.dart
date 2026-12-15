@@ -12,6 +12,13 @@ void main() {
       expect(link.atLocal, DateTime.utc(2026, 12, 7, 1, 30).toLocal());
     });
 
+    test('đăng ký xe: chỉ mang mã đăng ký (fleetRequestLink)', () {
+      final link = CalendarLink.parse('/calendar?fleetRequest=r-7');
+      expect(link.fleetRequestId, 'r-7');
+      expect(link.isDispatch, isFalse);
+      expect(link.eventId, isNull);
+    });
+
     test('lịch thường: event + lần lặp', () {
       final link = CalendarLink.parse('https://erp.svndts.com/calendar?event=e-9&at=2026-12-10T02:00:00Z');
       expect(link.isDispatch, isFalse);

@@ -6,6 +6,7 @@ import '../../domain/models/correspondence_models.dart';
 import '../../domain/repositories/i_correspondence_repository.dart';
 import '../widgets/correspondence_letter_detail_bottom_sheet.dart';
 import '../widgets/dialogs/remind_letter_dialog.dart';
+import '../../../../core/theme/text_scale.dart';
 
 /// Screen "Theo dõi đôn đốc" (Tracking View) matching Savina ERP Web 1:1
 /// Hiển thị toàn bộ công văn có hạn xử lý, quá hạn và đôn đốc nhắc việc.
@@ -225,7 +226,7 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
 
                 // Search field
                 Container(
-                  height: 38,
+                  height: scaledExtent(context, 38),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(8),

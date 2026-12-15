@@ -4,6 +4,7 @@ import '../../../domain/models/finance_models.dart';
 import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
 import 'finance_select_sheet.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Kiểu báo cáo (web `ReportTab`): sổ thu chi hoặc phân tích.
 enum FinanceReportTab { ledger, analysis }
@@ -169,7 +170,7 @@ class _TabSwitch extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             onTap: () => onChanged(t),
             child: Container(
-              height: 36,
+              height: scaledExtent(context, 36),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: sel ? Colors.white : Colors.transparent,

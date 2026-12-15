@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import '../../domain/maintenance_occurrence.dart' show MaintText;
+import '../../../../core/theme/text_scale.dart';
 
 /// Màu và khung dùng chung của các màn Bảo trì (cùng bảng màu với màn chi tiết phiếu).
 const Color maintBlue = Color(0xFF2563EB);
@@ -142,7 +143,7 @@ class MaintDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        height: 40,
+        height: scaledExtent(context, 40),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: Colors.white,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../auth/data/models/platform_models.dart';
 import '../../../../auth/data/services/platform_service.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class AssignRoleModal extends StatefulWidget {
   final TenantUser user;
@@ -380,7 +381,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
 
                             // Search bar
                             Container(
-                              height: 38,
+                              height: scaledExtent(context, 38),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFF8FAFC),
                                 borderRadius: BorderRadius.circular(8),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/services/module_business_service.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
+import '../../utils/inventory_scope.dart';
 
 class InventoryMaterialCreateDialog extends StatefulWidget {
   final Future<void> Function()? onCreated;
@@ -29,6 +30,7 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
   final TextEditingController _minStockController = TextEditingController(text: '0');
   final TextEditingController _maxStockController = TextEditingController(text: '100');
   final TextEditingController _priceController = TextEditingController();
+  bool get _canWriteCost => InventoryScope.instance.capabilities.value.canWriteCost;
 
   String _selectedCategory = 'SPARE_PART';
   String _selectedUnit = 'Cái';
@@ -86,7 +88,8 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
     final minStock = double.tryParse(_minStockController.text.trim()) ?? 0.0;
     final maxStock = double.tryParse(_maxStockController.text.trim());
     final warrantyMonths = int.tryParse(_warrantyController.text.trim());
-    final price = tryParseMoney(_priceController.text);
+    // Giá nhập là giá vốn: chỉ người có `inventory.cost.write` đặt được (server cũng chặn).
+    final price = _canWriteCost ? tryParseMoney(_priceController.text) : null;
 
     final payload = <String, dynamic>{
       'code': code,
@@ -320,17 +323,19 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                       ),
                       const SizedBox(height: 14),
 
-                      // Row 5: Đơn giá
-                      _buildFieldLabel('Đơn giá (đ)'),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: _priceController,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [MoneyInputFormatter()],
-                        style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
-                        decoration: _inputDecoration('Chưa khai báo'),
-                      ),
-                      const SizedBox(height: 18),
+                      // Row 5: Đơn giá (giá nhập: chỉ người có quyền sửa giá nhập, giá vốn)
+                      if (_canWriteCost) ...[
+                        _buildFieldLabel('Đơn giá (đ)'),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: _priceController,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [MoneyInputFormatter()],
+                          style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                          decoration: _inputDecoration('Chưa khai báo'),
+                        ),
+                        const SizedBox(height: 18),
+                      ],
 
                       // Row 6: Phương thức quản lý định danh vật tư *
                       _buildFieldLabel('Phương thức quản lý định danh vật tư', isRequired: true),

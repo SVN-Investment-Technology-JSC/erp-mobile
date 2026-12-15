@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/models/correspondence_models.dart';
+import '../../../../core/theme/text_scale.dart';
 
 class CorrespondenceKpiCards extends StatelessWidget {
   final CorrespondenceOverview overview;
@@ -71,7 +72,7 @@ class CorrespondenceKpiCards extends StatelessWidget {
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 600;
         final crossAxisCount = isWide ? 3 : 2;
-        final childAspectRatio = isWide ? 2.5 : 2.15;
+        final childAspectRatio = scaledAspectRatio(context, isWide ? 2.5 : 2.15);
 
         return GridView.builder(
           shrinkWrap: true,

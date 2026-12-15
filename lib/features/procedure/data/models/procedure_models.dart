@@ -1,6 +1,8 @@
 import 'dart:math';
 import '../../../../core/i18n/app_i18n.dart';
+import 'procedure_linked_models.dart';
 import 'procedure_material_models.dart';
+export 'procedure_linked_models.dart';
 export 'procedure_material_models.dart';
 
 String generateProcedureUuidV4() {
@@ -374,6 +376,10 @@ class ProcedureInstance {
   final String? assetCode;
   /// Đơn vật tư đã mở từ hồ sơ này (nhánh rẽ mượn/xuất, mua sắm).
   final List<ProcedureMaterialOrder> materialOrders;
+  /// Hồ sơ cha đã mở hồ sơ này qua "Quy trình nối tiếp" (`sourceType = linked_procedure`).
+  final ProcedureLinkedRef? linkedFrom;
+  /// Các hồ sơ nối tiếp hồ sơ này đã mở.
+  final List<ProcedureLinkedRef> linkedChildren;
 
   ProcedureInstance({
     required this.id,
@@ -410,6 +416,8 @@ class ProcedureInstance {
     this.sourceId,
     this.assetCode,
     this.materialOrders = const [],
+    this.linkedFrom,
+    this.linkedChildren = const [],
   }) : category = category ?? 'models.procedure.default_category'.tr();
 
   factory ProcedureInstance.fromJson(Map<String, dynamic> json) {
@@ -537,12 +545,16 @@ class ProcedureInstance {
       sourceId: (json['sourceId']?.toString().trim().isNotEmpty ?? false) ? json['sourceId'].toString().trim() : null,
       assetCode: (json['assetCode']?.toString().trim().isNotEmpty ?? false) ? json['assetCode'].toString().trim() : null,
       materialOrders: ProcedureMaterialOrder.listFrom(json['materialOrders']),
+      linkedFrom: ProcedureLinkedRef.fromJson(json['linkedFrom']),
+      linkedChildren: ProcedureLinkedRef.listFrom(json['linkedChildren']),
     );
   }
 
   String get createdAt => startedAt.isNotEmpty ? startedAt : (completedAt ?? '');
 
   bool get isOneOfficeHistory => source?.toLowerCase() == 'oneoffice_history';
+  /// Mở bởi "Quy trình nối tiếp" khi một bước của hồ sơ cha xong.
+  bool get isLinkedProcedure => source == 'linked_procedure';
   bool get isHistoryOpen => isOneOfficeHistory && status == 'running';
 
   bool get isRunning => status == 'running';

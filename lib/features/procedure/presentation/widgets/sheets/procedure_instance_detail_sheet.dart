@@ -13,6 +13,7 @@ import '../dialogs/procedure_admin_dialogs.dart';
 import '../dialogs/procedure_modals.dart';
 import '../components/procedure_step_extras.dart';
 import '../components/procedure_linked_panel.dart';
+import '../components/procedure_linked_refs.dart';
 import '../components/procedure_wbs_section.dart';
 import '../components/procedure_material_status.dart';
 import '../../../../../core/lifecycle/polling_controller.dart';
@@ -77,6 +78,10 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
   }
 
   /// Mở hồ sơ liên quan (hồ sơ mẹ, nhánh rẽ, nối tiếp) trong một ngăn chi tiết mới.
+  /// Hồ sơ người xem đang thấy (bản nhớ tạm của workspace): dùng khi server chưa ghi quyền xem của liên kết nối tiếp.
+  Set<String>? _visibleInstanceIds() =>
+      ModuleBusinessService.cachedProcedureWorkspace?.instances.map((instance) => instance.id).toSet();
+
   Future<void> _openLinkedInstance(String instanceId) async {
     final instance = await widget.service.getProcedureInstance(instanceId);
     if (!mounted) return;
@@ -667,15 +672,29 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                           ],
                         ),
                       ),
-                      RichText(
-                        text: TextSpan(
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                          children: [
-                            TextSpan(text: 'procedure.detail.meta_source'.tr()),
-                            TextSpan(text: 'procedure.detail.meta_source_manual'.tr(), style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
-                          ],
+                      // Hồ sơ nối tiếp: "Nối tiếp từ HS-xxx" (bấm mở khi có quyền xem), như hàng Nguồn của web.
+                      if (currentItem.isLinkedProcedure && currentItem.linkedFrom != null)
+                        ProcedureLinkedFromMeta(
+                          parent: currentItem.linkedFrom!,
+                          visibleIds: _visibleInstanceIds(),
+                          onOpen: _openLinkedInstance,
+                        )
+                      else
+                        RichText(
+                          text: TextSpan(
+                            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            children: [
+                              TextSpan(text: 'procedure.detail.meta_source'.tr()),
+                              TextSpan(text: 'procedure.detail.meta_source_manual'.tr(), style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
+                            ],
+                          ),
                         ),
-                      ),
+                      if (currentItem.linkedChildren.isNotEmpty)
+                        ProcedureLinkedChildrenMeta(
+                          children: currentItem.linkedChildren,
+                          visibleIds: _visibleInstanceIds(),
+                          onOpen: _openLinkedInstance,
+                        ),
                       RichText(
                         text: TextSpan(
                           style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
@@ -1295,6 +1314,8 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                   // TAB 2: TRAO ĐỔI (CHAT / COMMENTS)
                   // ==========================================
                   ProcedureInstanceCommentsTab(
+                    // Người chỉ xem nhờ phạm vi nhánh (`procedure.instance`) không gửi trao đổi.
+                    canComment: auth == null || auth.canComment,
                     dio: widget.service.dio,
                     instanceId: currentItem.id,
                     comments: comments,
@@ -1321,7 +1342,9 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                     dio: widget.service.dio,
                     instanceId: currentItem.id,
                     attachments: _attachments,
-                    canUpload: !currentItem.isOneOfficeHistory && (currentItem.isRunning || auth?.canSupplement == true),
+                    // Đang chạy: người trong hồ sơ (canComment) mới tải lên; người chỉ xem theo nhánh thì không.
+                    canUpload: !currentItem.isOneOfficeHistory &&
+                        ((currentItem.isRunning && (auth == null || auth.canComment)) || auth?.canSupplement == true),
                     isUploading: _isUploadingFile,
                     onUploadTap: () => _pickAndUploadFile(supplement: !currentItem.isRunning),
                     onAttachmentDeleted: () {

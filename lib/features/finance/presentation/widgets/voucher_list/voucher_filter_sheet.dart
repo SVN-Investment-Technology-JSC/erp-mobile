@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Một lựa chọn trong ô lọc (web `SearchableSelect` option).
 typedef VoucherFilterOption = ({String id, String label});
@@ -86,7 +87,7 @@ class _VoucherFilterSheetState extends State<_VoucherFilterSheet> {
             ],
             const SizedBox(height: 4),
             SizedBox(
-              height: 44,
+              height: scaledExtent(context, 44),
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: FinanceColors.primary,
@@ -115,7 +116,7 @@ class _VoucherFilterSheetState extends State<_VoucherFilterSheet> {
         borderRadius: BorderRadius.circular(8),
         onTap: () => _pick(field),
         child: Container(
-          height: 44,
+          height: scaledExtent(context, 44),
           padding: const EdgeInsets.only(left: 12),
           child: Row(
             children: [

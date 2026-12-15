@@ -320,6 +320,8 @@ class NotificationRecord {
         return 'Thông báo và bài cần đọc';
       case 'calendar':
         return 'Lịch';
+      case 'calendar-fleet':
+        return 'Điều xe';
       case 'calendar-reminder':
         return 'Nhắc lịch';
       case 'chat-reminder':

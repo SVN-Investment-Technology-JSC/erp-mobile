@@ -206,7 +206,6 @@ class _CrmOpportunityFormSheetState extends State<CrmOpportunityFormSheet> {
         if (!_editing && activePipelines.length > 1)
           CrmField(
             label: 'crm.opportunities.field.pipeline'.tr(),
-            hint: 'crm.opportunities.form.pipeline_hint'.tr(),
             child: CrmSelectField(
               value: _pipelineId.isNotEmpty ? _pipelineId : CrmOpportunityRules.defaultPipeline(_pipelines)?.id,
               options: activePipelines.map((p) => CrmSelectOption(value: p.id, label: p.name)).toList(),
@@ -234,7 +233,7 @@ class _CrmOpportunityFormSheetState extends State<CrmOpportunityFormSheet> {
         CrmField(label: 'crm.opportunities.form.budget'.tr(), child: _money(_budget)),
         CrmField(
           label: 'crm.opportunities.field.owner'.tr(),
-          hint: _editing ? null : 'crm.opportunities.form.owner_hint'.tr(),
+          help: _editing ? null : 'crm.opportunities.form.owner_hint'.tr(),
           child: CrmPersonSelectField(
             value: _ownerUserId,
             clearable: true,
@@ -245,7 +244,7 @@ class _CrmOpportunityFormSheetState extends State<CrmOpportunityFormSheet> {
         if (skippable.isNotEmpty)
           CrmField(
             label: 'crm.opportunities.form.skip_stages'.tr(),
-            hint: 'crm.opportunities.form.skip_stages_hint'.tr(),
+            help: 'crm.opportunities.form.skip_stages_hint'.tr(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

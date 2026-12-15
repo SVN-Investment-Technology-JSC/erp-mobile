@@ -127,12 +127,9 @@ class CrmQuoteAwaitingNotice extends StatelessWidget {
               spacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text('crm.quotes.awaiting.plan_hint'.tr(), style: const TextStyle(fontSize: 13)),
                 OutlinedButton(onPressed: onOpenPlan, child: Text('crm.quotes.awaiting.open_plan'.tr())),
               ],
             )
-          else
-            Text('crm.quotes.awaiting.quote_hint'.tr(), style: const TextStyle(fontSize: 13)),
         ],
       ),
     );
@@ -149,6 +146,14 @@ class CrmQuoteApprovalNotice extends StatelessWidget {
     final version = detail.version;
     final link = detail.procedure;
     final check = detail.approvalCheck;
+    final flow = detail.approvalFlow;
+    // Có luồng duyệt Hoạt động: luồng quyết định ai duyệt (kể cả không vượt ngưỡng), báo rõ trước khi gửi.
+    if (version.status == CrmQuoteStatus.draft && flow != null) {
+      return CrmBanner(
+        kind: CrmBannerKind.info,
+        message: 'crm.quotes.approval.flow_notice'.tr(args: {'name': flow.name}),
+      );
+    }
     if (version.status == CrmQuoteStatus.draft && check != null) {
       if (check.isEmpty) {
         return Padding(
@@ -189,6 +194,149 @@ class CrmQuoteApprovalNotice extends StatelessWidget {
     return CrmBanner(
       kind: version.status == CrmQuoteStatus.pending ? CrmBannerKind.warning : CrmBannerKind.info,
       message: lines.join('\n'),
+    );
+  }
+}
+
+// --- Tiến trình duyệt theo luồng ---------------------------------------------------------------------------------------
+
+/// Thanh tiến trình duyệt theo luồng duyệt (Quy trình duyệt trong Kinh doanh), danh sách dọc gọn: Gửi duyệt → từng bước
+/// duyệt (đã duyệt, đang chờ ai, chưa tới) → kết quả. Chỉ hiện khi báo giá có hồ sơ Quy trình và luồng bật hiển thị sơ đồ;
+/// lỗi tải thì ẩn. Tải lại khi trạng thái phiên bản đổi.
+class CrmQuoteApprovalProgress extends StatefulWidget {
+  final CrmQuoteDetail detail;
+  const CrmQuoteApprovalProgress({super.key, required this.detail});
+
+  @override
+  State<CrmQuoteApprovalProgress> createState() => _CrmQuoteApprovalProgressState();
+}
+
+class _CrmQuoteApprovalProgressState extends State<CrmQuoteApprovalProgress> {
+  CrmApprovalProgress? _progress;
+  int _request = 0;
+
+  bool get _hasInstance => (widget.detail.procedure?.instanceId ?? '').isNotEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant CrmQuoteApprovalProgress old) {
+    super.didUpdateWidget(old);
+    final a = old.detail;
+    final b = widget.detail;
+    if (a.id != b.id || a.version.versionNo != b.version.versionNo || a.version.status != b.version.status || a.procedure?.instanceId != b.procedure?.instanceId) {
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    if (!_hasInstance) {
+      if (_progress != null) setState(() => _progress = null);
+      return;
+    }
+    final id = ++_request;
+    final result = await CrmQuotesRepository.instance.loadApprovalProgress(widget.detail.id, widget.detail.version.versionNo);
+    if (!mounted || id != _request) return;
+    setState(() => _progress = result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = _progress;
+    if (progress == null || progress.steps.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: CrmApprovalProgressView(progress: progress),
+    );
+  }
+}
+
+/// Phần vẽ của thanh tiến trình (tách riêng để kiểm thử không cần gọi mạng).
+class CrmApprovalProgressView extends StatelessWidget {
+  final CrmApprovalProgress progress;
+  const CrmApprovalProgressView({super.key, required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    final current = progress.current;
+    final resultLabel = progress.completed
+        ? 'crm.quotes.progress.approved'.tr()
+        : progress.failed
+            ? (progress.status == 'rejected' ? 'crm.quotes.progress.rejected'.tr() : 'crm.quotes.progress.cancelled'.tr())
+            : 'crm.quotes.progress.pending_result'.tr();
+    final rows = <_ProgressRow>[
+      _ProgressRow('crm.quotes.progress.submitted'.tr(), '', 'done'),
+      for (final step in progress.steps) _ProgressRow(step.name, step.assignee, step.state),
+      _ProgressRow(resultLabel, '', progress.completed ? 'done' : (progress.failed ? 'rejected' : 'waiting')),
+    ];
+    return Semantics(
+      container: true,
+      label: 'crm.quotes.progress.label'.tr(),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          border: Border.all(color: Theme.of(context).dividerColor),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(progress.flowName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+            if ((progress.branchLabel ?? '').isNotEmpty)
+              Text('crm.quotes.progress.condition'.tr(args: {'name': progress.branchLabel!}),
+                  style: const TextStyle(fontSize: 12.5, color: CrmColors.muted)),
+            if (progress.status == 'running' && current != null)
+              Text(
+                'crm.quotes.progress.waiting'.tr(args: {'who': current.assignee.isEmpty ? '…' : current.assignee, 'step': current.name}),
+                style: const TextStyle(fontSize: 12.5, color: CrmColors.muted),
+              ),
+            const SizedBox(height: 8),
+            for (final row in rows) row,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProgressRow extends StatelessWidget {
+  final String title;
+  final String sub;
+  final String state;
+  const _ProgressRow(this.title, this.sub, this.state);
+
+  @override
+  Widget build(BuildContext context) {
+    final (IconData icon, Color color) = switch (state) {
+      'done' => (Icons.check_circle, const Color(0xFF16A34A)),
+      'current' => (Icons.schedule, const Color(0xFF2563EB)),
+      'rejected' => (Icons.cancel, const Color(0xFFB91C1C)),
+      'skipped' => (Icons.remove_circle_outline, CrmColors.muted),
+      _ => (Icons.radio_button_unchecked, CrmColors.muted),
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(fontSize: 13.5, fontWeight: state == 'current' ? FontWeight.w700 : FontWeight.w500)),
+                if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 12, color: CrmColors.muted)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

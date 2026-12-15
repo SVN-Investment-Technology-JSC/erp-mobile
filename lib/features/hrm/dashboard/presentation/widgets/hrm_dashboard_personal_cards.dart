@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class HrmAnnualLeaveSummary {
   final double total;
@@ -570,11 +571,11 @@ class HrmDashboardMonthCalendarCard extends StatelessWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: leadingBlanks + daysInMonth,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
               mainAxisSpacing: 4,
               crossAxisSpacing: 4,
-              childAspectRatio: 1.15,
+              childAspectRatio: scaledAspectRatio(context, 1.15),
             ),
             itemBuilder: (context, idx) {
               if (idx < leadingBlanks) return const SizedBox.shrink();

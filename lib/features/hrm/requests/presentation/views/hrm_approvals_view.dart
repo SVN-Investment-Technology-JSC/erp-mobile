@@ -8,6 +8,7 @@ import '../../data/hrm_approval_progress_service.dart';
 import '../../domain/approval_progress_logic.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Quản lý Đơn từ & Phê duyệt (Approvals & Requests Management - 1:1 Web Pixel-Perfect)
 class HrmApprovalsView extends StatefulWidget {
@@ -753,7 +754,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
               Row(
                 children: [
                   Container(
-                    height: 34,
+                    height: scaledExtent(context, 34),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(9),

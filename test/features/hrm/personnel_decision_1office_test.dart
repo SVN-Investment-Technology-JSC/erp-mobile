@@ -10,7 +10,7 @@ void main() {
     await AppI18n.instance.init();
   });
 
-  test('khen thưởng nhiều người: tên gọn, hình thức, tổng tiền, cách thanh toán; chỉ sửa trên web, hủy được khi đã áp dụng', () {
+  test('khen thưởng nhiều người: tên gọn, hình thức, tổng tiền, cách thanh toán; đã áp dụng thì không sửa, hủy được khi đã áp dụng', () {
     final d = HrmPersonnelDecision.fromJson({
       'id': 'd-1',
       'employeeId': 'e-1',
@@ -32,7 +32,7 @@ void main() {
     expect(d.formLabel, isNot('CASH'));
     expect(d.changeSummary, contains('1.500.000 đ'));
     expect(d.unitName, 'Phòng Kỹ thuật');
-    expect(d.canEdit, isFalse);
+    expect(d.canEdit, isFalse); // đã áp dụng
     expect(d.canCancel, isTrue);
   });
 
@@ -49,7 +49,7 @@ void main() {
     expect(t.peopleText, 'An');
     expect(t.changeSummary, isNot(contains('MUTUAL')));
     expect(t.canApprove, isTrue);
-    expect(t.canEdit, isFalse);
+    expect(t.canEdit, isTrue); // nháp: sửa được trên mobile
 
     final a = HrmPersonnelDecision.fromJson({
       'id': 'd-3',

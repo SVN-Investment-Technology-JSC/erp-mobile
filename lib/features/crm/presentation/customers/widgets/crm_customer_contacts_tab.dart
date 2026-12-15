@@ -232,12 +232,6 @@ class _ContactSheetState extends State<_ContactSheet> {
           value: _isPrimary,
           onChanged: lockPrimary ? null : (v) => setState(() => _isPrimary = v ?? false),
           title: Text('crm.customers.contacts.primary'.tr(), style: const TextStyle(fontSize: 13.5)),
-          subtitle: _first
-              ? Text(
-                  'crm.customers.contacts.first_hint'.tr(),
-                  style: const TextStyle(fontSize: 12, color: CrmColors.muted),
-                )
-              : null,
         ),
       ],
     );

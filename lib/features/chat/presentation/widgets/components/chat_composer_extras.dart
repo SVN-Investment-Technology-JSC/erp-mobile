@@ -91,6 +91,15 @@ class ChatMentionSuggestionsBar extends StatelessWidget {
   }
 }
 
+/// Dung lượng tệp chờ gửi dạng ngắn: 35 KB, 1,2 MB.
+String chatPendingFileSize(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  final kb = bytes / 1024;
+  if (kb < 1024) return '${kb < 10 ? kb.toStringAsFixed(1).replaceAll('.', ',') : kb.round()} KB';
+  final mb = kb / 1024;
+  return '${mb.toStringAsFixed(1).replaceAll('.', ',')} MB';
+}
+
 /// Thanh xem trước các tệp/ảnh đã tải lên và đang chờ gửi cùng tin nhắn.
 class ChatPendingAttachmentsBar extends StatelessWidget {
   final List<ChatAttachment> attachments;
@@ -121,7 +130,8 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
             ...attachments.map(
               (att) => Container(
                 margin: const EdgeInsets.only(right: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.fromLTRB(6, 6, 2, 6),
+                constraints: const BoxConstraints(minWidth: 150, maxWidth: 240),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
@@ -130,25 +140,47 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      att.isImage ? Icons.image_outlined : Icons.attach_file_rounded,
-                      size: 16,
-                      color: const Color(0xFF2563EB),
-                    ),
-                    const SizedBox(width: 6),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 140),
-                      child: Text(
-                        att.fileName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(8)),
+                      child: Icon(
+                        att.isImage ? Icons.image_outlined : Icons.attach_file_rounded,
+                        size: 18,
+                        color: const Color(0xFF2563EB),
                       ),
                     ),
-                    const SizedBox(width: 4),
-                    GestureDetector(
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            att.fileName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                          ),
+                          if (att.sizeBytes > 0)
+                            Text(
+                              chatPendingFileSize(att.sizeBytes),
+                              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    // Vùng bấm đủ lớn (32x32) cho ngón tay, không đè lên tên tệp.
+                    InkResponse(
+                      key: ValueKey('pendingRemove-${att.id}'),
                       onTap: () => onRemove(att.id),
-                      child: const Icon(Icons.close_rounded, size: 16, color: Color(0xFF64748B)),
+                      radius: 18,
+                      child: const SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: Icon(Icons.close_rounded, size: 18, color: Color(0xFF64748B)),
+                      ),
                     ),
                   ],
                 ),

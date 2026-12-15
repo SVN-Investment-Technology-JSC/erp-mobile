@@ -6,7 +6,9 @@ import '../../../../core/utils/app_toast.dart';
 import '../../../workspace/data/datasources/workspace_links_api.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../chat/data/models/chat_group_models.dart' show chatInviteTokenFromLink;
 import '../../../chat/data/models/chat_models.dart';
+import '../../../chat/presentation/widgets/sheets/chat_join_dialog.dart';
 import '../../../hrm/data/models/hrm_models.dart';
 import '../models/notification_models.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
@@ -31,7 +33,9 @@ import '../../../requests/presentation/screens/my_requests_screen.dart';
 import '../../presentation/screens/notification_center_screen.dart';
 import '../../../procedure/presentation/screens/procedure_screen.dart';
 import '../../../home/presentation/screens/enterprise_applications_screen.dart';
+import '../../../shared_docs/data/nas_link_service.dart';
 import '../../../shared_docs/presentation/shared_documents_screen.dart';
+import '../../../shared_docs/presentation/shared_nas_screen.dart';
 import '../../../shared_docs/domain/shared_models.dart';
 import '../../../social/presentation/widgets/components/social_feed_view.dart';
 import '../../../social/presentation/screens/social_post_screen.dart';
@@ -162,6 +166,14 @@ class NotificationRouter {
       CallLaunchInbox.putMeeting(meetingCode);
       return;
     }
+    // Liên kết mời vào nhóm chat (`/dashboard#chat/join/<mã>`): hộp xem trước rồi tham gia.
+    for (final key in const ['deepLink', 'deep_link', 'link', 'url', 'webLink', 'web_link']) {
+      final token = chatInviteTokenFromLink(data[key]?.toString() ?? '');
+      if (token != null) {
+        await showChatJoinDialog(context, token);
+        return;
+      }
+    }
     final target = NotificationTargetResolver.resolve(data);
     debugPrint('[NotificationRouter] $target');
 
@@ -195,12 +207,17 @@ class NotificationRouter {
         push(SocialPendingScreen(initialTab: target.view, reportId: target.reportId));
       case NotificationTargetKind.socialFeed:
         push(socialFeed(const SocialFeedView()));
+      case NotificationTargetKind.sharedNas:
+        final nas = NasLinkService.instance.parse(target.link ?? '');
+        push(nas == null ? const SharedNasScreen() : SharedNasScreen(initialLink: nas));
       case NotificationTargetKind.sharedLibrary:
         push(SharedDocumentsScreen(initialFolderId: sharedFolderIdOfLink(target.link ?? '')));
       case NotificationTargetKind.calendarEvent:
         push(CalendarScreen(initialEventId: target.id, initialAt: target.at));
       case NotificationTargetKind.calendarDispatch:
         push(CalendarScreen(initialTabIndex: 2, initialDispatchId: target.id, initialAt: target.at));
+      case NotificationTargetKind.calendarFleetRequest:
+        push(CalendarScreen(initialTabIndex: 2, initialFleetRequestId: target.id));
       case NotificationTargetKind.financeOpenLink:
         await _openFinanceLink(context, target.id!);
       case NotificationTargetKind.financeVoucher:

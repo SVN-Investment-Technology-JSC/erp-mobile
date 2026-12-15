@@ -4,6 +4,7 @@ import '../providers/auth_provider.dart';
 import '../../../../core/theme/colors.dart';
 import 'login_screen.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../../core/theme/text_scale.dart';
 
 class TenantInputScreen extends StatefulWidget {
   const TenantInputScreen({super.key});
@@ -271,7 +272,7 @@ class _TenantInputScreenState extends State<TenantInputScreen> {
             const SizedBox(height: 32),
             SizedBox(
               width: double.infinity,
-              height: 48,
+              height: scaledExtent(context, 48),
               child: ElevatedButton(
                 onPressed: _handleSubmit,
                 style: ElevatedButton.styleFrom(

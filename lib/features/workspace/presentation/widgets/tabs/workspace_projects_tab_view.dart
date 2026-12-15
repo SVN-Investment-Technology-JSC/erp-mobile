@@ -5,6 +5,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../domain/project_involvement.dart';
 import '../../controllers/workspace_controller.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class WorkspaceProjectsTabView extends StatefulWidget {
   final WorkspaceController controller;
@@ -851,7 +852,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Container(
-                        height: 42,
+                        height: scaledExtent(context, 42),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF1F5F9),
                           borderRadius: BorderRadius.circular(10),

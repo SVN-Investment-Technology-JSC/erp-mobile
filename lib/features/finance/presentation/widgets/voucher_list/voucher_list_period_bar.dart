@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// "Kỳ xem" như web: Theo tháng (‹ tháng ›, Về tháng này) hoặc Tất cả (lọc Từ ngày / Đến ngày).
 /// [month] null = toàn bộ thời gian.
@@ -127,7 +128,7 @@ class _DateField extends StatelessWidget {
           if (picked != null) onChanged(picked);
         },
         child: SizedBox(
-          height: 40,
+          height: scaledExtent(context, 40),
           child: Row(
             children: [
               const SizedBox(width: 10),

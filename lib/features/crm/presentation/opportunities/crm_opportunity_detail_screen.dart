@@ -290,7 +290,7 @@ class _CrmOpportunityDetailScreenState extends State<CrmOpportunityDetailScreen>
           },
         ),
         if (_isTender(detail)) CrmTenderPanel(opportunity: detail, onChanged: _reloadAfterTender),
-        CrmEstimateSection(opportunity: detail, canEdit: canWrite && open, onSaved: onSaved),
+        CrmEstimateSection(opportunity: detail, canEdit: canWrite && open, costVisible: caps.canViewQuoteCost, onSaved: onSaved),
         CrmCompetitorSection(opportunity: detail, canEdit: canWrite && open, onSaved: onSaved),
         CrmOpportunityPromotionsSection(opportunityId: detail.id, canEdit: canWrite && open),
         CrmOpportunityQuotesSection(opportunity: detail, refresh: detail.version),

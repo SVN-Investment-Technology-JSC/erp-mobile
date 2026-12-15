@@ -57,9 +57,6 @@ String _vnMoney(double? value) {
   return '${value.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')} đ';
 }
 
-/// Loại quyết định web mới (chuẩn 1Office): mobile chỉ xem và duyệt, lập / sửa trên web.
-const kHrmDecisionWebOnlyTypes = {'REWARD', 'DISCIPLINE', 'RECEPTION', 'TERMINATION'};
-
 class HrmPersonnelDecision {
   final String id;
   final String decisionNo;
@@ -386,8 +383,8 @@ class HrmPersonnelDecision {
   }
 
   bool get isOpen => status == 'DRAFT' || status == 'APPROVED' || status == 'APPLY_PENDING';
-  /// Loại mới (khen thưởng, kỷ luật, tiếp nhận, chấm dứt HĐLĐ) chỉ sửa trên web.
-  bool get canEdit => (status == 'DRAFT' || status == 'RECORDED') && !kHrmDecisionWebOnlyTypes.contains(decisionType);
+  /// Sửa được khi còn nháp hoặc chỉ ghi nhận (mọi loại, kể cả khen thưởng, kỷ luật, tiếp nhận, chấm dứt HĐLĐ).
+  bool get canEdit => status == 'DRAFT' || status == 'RECORDED';
   bool get canApprove => status == 'DRAFT';
   final bool canReject = true;
   /// Khen thưởng / kỷ luật đã áp dụng hủy được (gỡ tiền khỏi kỳ lương chưa chốt; máy chủ kiểm quyền duyệt).

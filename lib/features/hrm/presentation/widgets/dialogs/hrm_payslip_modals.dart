@@ -6,6 +6,7 @@ import '../../../../../core/services/pdf_export_service.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/payslip_view.dart';
 import 'payslip_feedback_sheet.dart';
+import '../components/payslip_penalty_events.dart';
 
 /// Reusable Modals for Payslip Breakdown and Employee Profile Corrections
 class HrmPayslipModals {
@@ -590,6 +591,8 @@ class HrmPayslipModals {
                             style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), height: 1.3),
                           ),
                         ],
+                        // Khoản phạt theo bậc: từng lần bị trừ (máy chủ cũ không gửi thì không hiện gì).
+                        if (line.penaltyEvents.isNotEmpty) PayslipPenaltyEvents(events: line.penaltyEvents),
                       ],
                     ),
                   ),

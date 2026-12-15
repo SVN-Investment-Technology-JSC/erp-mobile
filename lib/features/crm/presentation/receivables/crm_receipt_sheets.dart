@@ -203,9 +203,7 @@ class _CrmReceiptCreateSheetState extends State<CrmReceiptCreateSheet> {
     final allocated = _allocations.values.fold<double>(0, (s, v) => s + v);
     return CrmFormSheet(
       title: 'crm.receivables.receipt_title'.tr(),
-      subtitle: 'crm.receivables.receipt_subtitle'.tr(
-        args: {'customer': '${ledger.customerCode} - ${ledger.customerName}'},
-      ),
+      subtitle: '${ledger.customerCode} - ${ledger.customerName}',
       submitLabel: 'crm.receivables.record'.tr(),
       submitting: _saving,
       error: _error,
@@ -232,7 +230,7 @@ class _CrmReceiptCreateSheetState extends State<CrmReceiptCreateSheet> {
         ),
         CrmField(
           label: 'crm.receivables.field.receipt_date'.tr(),
-          hint: 'crm.receivables.field.receipt_date_hint'.tr(),
+          help: 'crm.receivables.field.receipt_date_hint'.tr(),
           child: InkWell(
             onTap: _pickDate,
             child: InputDecorator(
@@ -663,7 +661,6 @@ class _CrmAdjustmentCreateSheetState extends State<CrmAdjustmentCreateSheet> {
     ];
     return CrmFormSheet(
       title: 'crm.receivables.adjustment_title'.tr(),
-      subtitle: 'crm.receivables.adjustment_subtitle'.tr(),
       submitLabel: 'crm.receivables.create_adjustment'.tr(),
       submitting: _saving,
       error: _error,
@@ -691,7 +688,7 @@ class _CrmAdjustmentCreateSheetState extends State<CrmAdjustmentCreateSheet> {
         if (_direction == 'DECREASE')
           CrmField(
             label: 'crm.receivables.field.entry'.tr(),
-            hint: 'crm.receivables.field.entry_hint'.tr(),
+            help: 'crm.receivables.field.entry_hint'.tr(),
             child: CrmSelectField(
               value: _entryId,
               options: openOptions,

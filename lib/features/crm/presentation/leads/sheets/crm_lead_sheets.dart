@@ -49,7 +49,6 @@ Widget _input(
   int maxLength, {
   bool required = false,
   int lines = 1,
-  String? hint,
   String? error,
   TextInputType? keyboard,
   bool digits = false,
@@ -59,7 +58,6 @@ Widget _input(
   return CrmField(
     label: labelKey.tr(),
     required: required,
-    hint: hint,
     error: error,
     child: TextField(
       controller: ctrl,
@@ -171,10 +169,10 @@ class _LeadFormSheetState extends State<_LeadFormSheet> {
         _input('crm.leads.form.tax_code', _taxCode, 14, error: _taxCodeError, onChanged: (_) => setState(() {})),
         _input('crm.leads.form.phone', _phone, 50, keyboard: TextInputType.phone),
         _input('crm.leads.form.email', _email, 200, keyboard: TextInputType.emailAddress),
-        _input('crm.leads.form.source', _source, 100, hint: 'crm.leads.form.source_hint'.tr()),
+        _input('crm.leads.form.source', _source, 100),
         CrmField(
           label: 'crm.leads.form.owner'.tr(),
-          hint: editing ? null : 'crm.leads.form.owner_hint'.tr(),
+          help: editing ? null : 'crm.leads.form.owner_hint'.tr(),
           child: CrmPersonSelectField(
             value: _ownerUserId,
             placeholder: 'crm.leads.form.owner_placeholder'.tr(),
@@ -267,7 +265,6 @@ class _ConvertLeadSheetState extends State<_ConvertLeadSheet> {
   Widget build(BuildContext context) {
     return CrmFormSheet(
       title: 'crm.leads.convert.title'.tr(),
-      subtitle: 'crm.leads.convert.subtitle'.tr(),
       submitLabel: 'crm.leads.convert.submit'.tr(),
       submitting: _submitting,
       error: _error,

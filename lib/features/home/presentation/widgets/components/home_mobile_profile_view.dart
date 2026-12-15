@@ -5,8 +5,10 @@ import '../../../../../core/theme/colors.dart';
 import '../../../../../shared/widgets/language_selector_tile.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../account/presentation/screens/account_screen.dart';
+import '../../../../account/presentation/screens/personalization_screen.dart';
 import '../../../../auth/presentation/screens/login_screen.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class HomeMobileProfileView extends StatelessWidget {
   final String userName;
@@ -171,6 +173,25 @@ class HomeMobileProfileView extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
+          // Cá nhân hoá: cỡ chữ, font chữ
+          Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            child: ListTile(
+              key: const Key('profile.personal'),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: AppColors.slate200),
+              ),
+              leading: const Icon(Icons.text_fields_rounded, color: Color(0xFF2563EB)),
+              title: Text('personal.title'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              subtitle: Text('account.personal_desc'.tr(), style: const TextStyle(fontSize: 12)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PersonalizationScreen())),
+            ),
+          ),
+          const SizedBox(height: 16),
+
           // Language selector
           const LanguageSelectorTile(),
           const SizedBox(height: 28),
@@ -178,7 +199,7 @@ class HomeMobileProfileView extends StatelessWidget {
           // Logout Button
           SizedBox(
             width: double.infinity,
-            height: 48,
+            height: scaledExtent(context, 48),
             child: ElevatedButton.icon(
               onPressed: () async {
                 await authProvider.logout();

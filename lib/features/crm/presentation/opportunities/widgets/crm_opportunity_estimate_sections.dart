@@ -17,8 +17,18 @@ String _orNotEntered(double? value) => value == null ? 'crm.opportunities.not_en
 class CrmEstimateSection extends StatelessWidget {
   final CrmOpportunityDetail opportunity;
   final bool canEdit;
+
+  /// Người xem được giá vốn (`crm.quote.cost.read`, cờ do server trả). Không có thì ẩn giá vốn dự kiến, lợi nhuận, đối chiếu giá vốn
+  /// và không gửi giá vốn khi lưu (server cũng không trả và giữ nguyên giá trị đang lưu).
+  final bool costVisible;
   final ValueChanged<CrmOpportunityDetail> onSaved;
-  const CrmEstimateSection({super.key, required this.opportunity, required this.canEdit, required this.onSaved});
+  const CrmEstimateSection({
+    super.key,
+    required this.opportunity,
+    required this.canEdit,
+    this.costVisible = true,
+    required this.onSaved,
+  });
 
   Future<void> _edit(BuildContext context) async {
     final saved = await showCrmSheet<CrmOpportunityDetail>(
@@ -30,6 +40,7 @@ class CrmEstimateSection extends StatelessWidget {
         secondLabel: 'crm.opportunities.estimate.cost_input'.tr(),
         firstInitial: opportunity.estimateTotalValue,
         secondInitial: opportunity.estimateCostValue,
+        showSecond: costVisible,
         firstIsText: false,
         firstInvalidKey: 'crm.opportunities.estimate.total_invalid',
         secondInvalidKey: 'crm.opportunities.estimate.cost_invalid',
@@ -64,8 +75,8 @@ class CrmEstimateSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           CrmInfoRow(label: 'crm.opportunities.estimate.total'.tr(), value: _orNotEntered(o.estimateTotalValue)),
-          CrmInfoRow(label: 'crm.opportunities.estimate.cost'.tr(), value: _orNotEntered(o.estimateCostValue)),
-          if (summary != null)
+          if (costVisible) CrmInfoRow(label: 'crm.opportunities.estimate.cost'.tr(), value: _orNotEntered(o.estimateCostValue)),
+          if (costVisible && summary != null)
             CrmInfoRow(
               label: 'crm.opportunities.estimate.profit'.tr(),
               value:
@@ -88,12 +99,12 @@ class CrmEstimateSection extends StatelessWidget {
             if (plan.costVisible && plan.totalCost != null)
               CrmInfoRow(label: 'crm.opportunities.estimate.plan_cost'.tr(), value: formatCrmMoney(plan.totalCost)),
           ],
-          const SizedBox(height: 6),
-          Text(message.tr(), style: crmOppMuted),
-          if (comparison.status == 'DIFFERENT' && deltas.isNotEmpty)
+          if (costVisible) ...[
+            const SizedBox(height: 6),
+            Text(message.tr(), style: crmOppMuted),
+          ],
+          if (costVisible && comparison.status == 'DIFFERENT' && deltas.isNotEmpty)
             CrmBanner(message: deltas.join(' '), margin: const EdgeInsets.only(top: 6)),
-          const SizedBox(height: 6),
-          Text('crm.opportunities.estimate.file_hint'.tr(), style: crmOppMuted),
           if (canEdit)
             Align(
               alignment: Alignment.centerLeft,
@@ -176,6 +187,9 @@ class _AmountPairSheet extends StatefulWidget {
   final double? firstInitial;
   final String? firstText;
   final double? secondInitial;
+
+  /// Ẩn ô thứ hai và không gửi nó (giá vốn dự kiến khi người sửa không được xem giá vốn).
+  final bool showSecond;
   final bool firstIsText;
   final String firstInvalidKey;
   final String secondInvalidKey;
@@ -190,6 +204,7 @@ class _AmountPairSheet extends StatefulWidget {
     this.firstInitial,
     this.firstText,
     this.secondInitial,
+    this.showSecond = true,
     required this.firstIsText,
     required this.firstInvalidKey,
     required this.secondInvalidKey,
@@ -232,7 +247,9 @@ class _AmountPairSheetState extends State<_AmountPairSheet> {
       if (parsed.invalid) return setState(() => _error = widget.firstInvalidKey.tr());
       firstValue = parsed.value;
     }
-    final second = CrmOpportunityRules.parseAmount(_second.text.replaceAll('.', ''));
+    final second = widget.showSecond
+        ? CrmOpportunityRules.parseAmount(_second.text.replaceAll('.', ''))
+        : const (value: null, invalid: false);
     if (second.invalid) return setState(() => _error = widget.secondInvalidKey.tr());
     setState(() {
       _submitting = true;
@@ -243,7 +260,7 @@ class _AmountPairSheetState extends State<_AmountPairSheet> {
         'name': widget.opportunity.name,
         'version': widget.opportunity.version,
         widget.fieldKeys.$1: firstValue,
-        widget.fieldKeys.$2: second.value,
+        if (widget.showSecond) widget.fieldKeys.$2: second.value,
       });
       if (!mounted) return;
       Navigator.of(context).pop(saved);
@@ -278,7 +295,7 @@ class _AmountPairSheetState extends State<_AmountPairSheet> {
               ? TextField(controller: _first, maxLength: _competitorNameMax, decoration: crmInputDecoration())
               : _amountField(_first),
         ),
-        CrmField(label: widget.secondLabel, child: _amountField(_second)),
+        if (widget.showSecond) CrmField(label: widget.secondLabel, child: _amountField(_second)),
       ],
     );
   }

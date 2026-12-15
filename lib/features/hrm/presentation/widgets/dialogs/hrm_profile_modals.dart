@@ -8,6 +8,7 @@ import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../../../core/services/pdf_export_service.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
+import '../../../../../core/permissions/hrm_permissions.dart';
 
 part 'hrm_profile_modals_forms.dart';
 part 'hrm_profile_modals_contract_upload.dart';
@@ -28,6 +29,9 @@ class HrmProfileModals {
     final List<Map<String, dynamic>> qualifications = [];
     final List<Map<String, dynamic>> dependents = [];
     final List<Map<String, dynamic>> contracts = [];
+    // Nút lập / ban hành / xoá hợp đồng theo quyền thật; người chỉ xem nhờ phạm vi nhánh (`hrm.contract`) chỉ xem
+    // danh sách (máy chủ đã che lương).
+    final canManageContracts = HrmCapabilities.instance.can('hrm.contract.manage');
     Map<String, dynamic>? reportingOverview;
     bool initialDataLoaded = false;
     String? feedbackMessage;
@@ -461,7 +465,7 @@ class HrmProfileModals {
                                     ],
                                   ),
                                 ),
-                                ElevatedButton(
+                                if (canManageContracts) ElevatedButton(
                                   onPressed: () {
                                     showCreateContractModal(
                                       context,
@@ -595,7 +599,7 @@ class HrmProfileModals {
                                               ),
                                             ),
                                             // Action Buttons
-                                            if (isDraft) ...[
+                                            if (isDraft && canManageContracts) ...[
                                               InkWell(
                                                 onTap: () async {
                                                   final confirm = await showDialog<bool>(

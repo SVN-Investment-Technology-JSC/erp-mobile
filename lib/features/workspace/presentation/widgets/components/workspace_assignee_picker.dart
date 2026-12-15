@@ -2,6 +2,7 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../../auth/data/services/platform_service.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 String _fold(String text) {
   return text
@@ -468,7 +469,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                         children: [
                           Expanded(
                             child: Container(
-                              height: 36,
+                              height: scaledExtent(context, 36),
                               padding: const EdgeInsets.symmetric(horizontal: 10),
                               decoration: BoxDecoration(
                                 color: Colors.white,
@@ -492,7 +493,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                           const SizedBox(width: 8),
                           Expanded(
                             child: Container(
-                              height: 36,
+                              height: scaledExtent(context, 36),
                               padding: const EdgeInsets.symmetric(horizontal: 10),
                               decoration: BoxDecoration(
                                 color: Colors.white,

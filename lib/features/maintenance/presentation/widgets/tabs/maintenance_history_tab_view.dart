@@ -9,6 +9,7 @@ import '../../../data/services/maintenance_occurrence_api.dart';
 import '../../../domain/maintenance_occurrence.dart';
 import '../../../domain/maintenance_plan.dart';
 import '../maintenance_ui.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Ngừng gõ chừng này thì gửi ô tìm lên máy chủ (Enter gửi ngay), như web `SEARCH_DEBOUNCE_MS`.
 const Duration maintenanceSearchDebounce = Duration(milliseconds: 400);
@@ -232,7 +233,7 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
                 onTap: _clear,
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
-                  height: 40,
+                  height: scaledExtent(context, 40),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFFECACA))),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -288,7 +289,7 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        height: 40,
+        height: scaledExtent(context, 40),
         padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
           color: Colors.white,

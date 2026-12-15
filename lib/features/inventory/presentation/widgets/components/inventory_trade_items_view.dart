@@ -10,6 +10,7 @@ import '../../utils/inventory_scope.dart';
 import '../../../../../core/theme/colors.dart';
 import '../dialogs/inventory_trade_item_create_dialog.dart';
 import '../../screens/inventory_trade_item_detail_screen.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Tab Hàng hóa của trang Kho hàng (web `TradeItemsPage`): danh mục mặt hàng (hàng hóa, dịch vụ) với
 /// phân loại, cách sử dụng và giá bán. Lọc phía máy như web; tồn và lịch sử ở màn chi tiết.
@@ -215,7 +216,7 @@ class _InventoryTradeItemsViewState extends State<InventoryTradeItemsView> {
           ],
           const SizedBox(width: 8),
           SizedBox(
-            height: 42,
+            height: scaledExtent(context, 42),
             child: OutlinedButton(
               onPressed: filtered.isEmpty ? null : () => _export(filtered),
               style: OutlinedButton.styleFrom(
@@ -233,7 +234,7 @@ class _InventoryTradeItemsViewState extends State<InventoryTradeItemsView> {
           if (canManage) ...[
             const SizedBox(width: 8),
             SizedBox(
-              height: 42,
+              height: scaledExtent(context, 42),
               child: ElevatedButton.icon(
                 onPressed: _create,
                 icon: const Icon(Icons.add, size: 18),

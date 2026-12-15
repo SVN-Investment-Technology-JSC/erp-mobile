@@ -31,11 +31,18 @@ enum NotificationTargetKind {
   /// Tài liệu công ty (`/modules/shared#library/<folderId>`): link = liên kết, id = thư mục (nếu có).
   sharedLibrary,
 
+  /// Liên kết Kho NAS (`/modules/shared/nas?share=<thư mục chia sẻ>&path=<đường dẫn>`, dán trong chat/công việc): link = liên kết.
+  /// Màn Kho NAS hỏi máy chủ (kiểm quyền) rồi vào đúng thư mục chia sẻ, thư mục, tệp.
+  sharedNas,
+
   /// Lịch biểu (`/calendar?event=<id>&at=`): id = eventId, at.
   calendarEvent,
 
   /// Điều xe (`/calendar?dispatch=<id>&at=`, đội xe cũ): id = dispatchId (có thể null), at.
   calendarDispatch,
+
+  /// Đăng ký xe (`/calendar?fleetRequest=<id>`): id = requestId. Người duyệt vào hộp duyệt, người đăng ký xem chi tiết.
+  calendarFleetRequest,
 
   /// Tài chính: liên kết `/modules/finance/open/<linkId>` (id = linkId).
   financeOpenLink,
@@ -242,7 +249,7 @@ class NotificationTargetResolver {
   /// Trích xuất conversationId của chat nội bộ lõi (loại trừ `#chat/work/...`).
   static String? extractCoreChatId(String link) {
     // `/workspace/chat/<kênh>?message=` là trao đổi dự án Workspace (nhắc tên), không phải chat nội bộ.
-    if (link.isEmpty || link.contains('#chat/work/') || link.contains('/workspace/chat/')) return null;
+    if (link.isEmpty || link.contains('#chat/work/') || link.contains('#chat/join/') || link.contains('/workspace/chat/')) return null;
     final match = RegExp(r'(?:#chat/|/chat/)([a-zA-Z0-9_-]+)').firstMatch(link);
     final id = match?.group(1);
     if (id == null || id.isEmpty || id.toLowerCase() == 'work') return null;
@@ -352,6 +359,13 @@ class NotificationTargetResolver {
       return _social(webLink.contains('/modules/social') ? webLink : rawDeepLink);
     }
 
+    // Liên kết Kho NAS xét TRƯỚC Tài liệu công ty (cùng tiền tố `/modules/shared`).
+    for (final candidate in [webLink, rawDeepLink]) {
+      if (RegExp(r'^/modules/shared/nas/?(?:[?#]|$)').hasMatch(candidate)) {
+        return NotificationTarget(NotificationTargetKind.sharedNas, link: candidate);
+      }
+    }
+
     // Tài liệu công ty (`/modules/shared#library/<folderId>`, đường mở của Trợ lý).
     if (webLink.contains('/modules/shared') || module == 'shared' || rawDeepLink.contains('/modules/shared')) {
       final link = webLink.contains('/modules/shared') ? webLink : rawDeepLink;
@@ -360,7 +374,9 @@ class NotificationTargetResolver {
 
     // Lịch biểu (`/calendar?event=<id>&at=`), điều xe (`/calendar?dispatch=<id>&at=`).
     final isFleetDispatched = type == 'core.calendar-fleet.dispatched' ||
+        type == 'core.calendar-fleet.trip-notified' ||
         sourceType == 'calendar_fleet_dispatch' ||
+        sourceType == 'calendar_fleet_trip' ||
         sourceType == 'fleet_dispatch';
     // Lịch của Workspace (`workspace.calendar-event.*`, category 'calendar', link `/modules/workspace…#…/calendar/<id>`)
     // thuộc Workspace, không phải Lịch biểu lõi.
@@ -378,6 +394,13 @@ class NotificationTargetResolver {
       final at = _nonEmpty(query['at']) ?? _nonEmpty(data['at']?.toString());
       // `dispatch` xét TRƯỚC `event`: link điều xe thiếu `type` không được mở như lịch thường. Thông báo điều xe cũ chỉ có
       // `/calendar`: máy chủ gửi `data.eventId` là id lịch điều xe.
+      // Đăng ký xe (`core.calendar-fleet.request-notified`): xét trước điều xe, vì cùng loại "Điều xe" nhưng mở đăng ký, không mở chuyến.
+      final isFleetRequest = type == 'core.calendar-fleet.request-notified' || sourceType == 'calendar_fleet_request';
+      final fleetRequestId = _nonEmpty(query['fleetRequest']) ?? (isFleetRequest ? _nonEmpty(data['requestId']?.toString()) : null);
+      if (fleetRequestId != null) {
+        return NotificationTarget(NotificationTargetKind.calendarFleetRequest, id: fleetRequestId);
+      }
+      if (isFleetRequest) return const NotificationTarget(NotificationTargetKind.calendarFleetRequest);
       var dispatchId = _nonEmpty(query['dispatch']);
       if (dispatchId == null && isFleetDispatched) dispatchId = _nonEmpty(data['eventId']?.toString());
       if (dispatchId != null || isFleetDispatched) {

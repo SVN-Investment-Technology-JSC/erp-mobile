@@ -8,6 +8,9 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:url_launcher/url_launcher.dart';
 import '../../../call/domain/meeting_logic.dart';
 import '../../../call/presentation/call_service.dart';
+import '../../../shared_docs/data/nas_link_service.dart';
+import '../../../shared_docs/domain/shared_nas_link.dart';
+import '../../../shared_docs/presentation/nas_link_card.dart';
 import '../../data/models/chat_models.dart';
 import 'chat_composer_menu_logic.dart';
 import '../../../../core/utils/user_resolver.dart';
@@ -464,6 +467,15 @@ Future<void> showChatReactorsSheet(
   );
 }
 
+/// Token của tin có phải liên kết Kho NAS không: trả đích và phần dấu câu dính cuối ("...pdf)." → ")."); không phải thì null.
+(NasLinkTarget, String)? _nasLinkOf(String token) {
+  if (!token.toLowerCase().startsWith('http')) return null;
+  final trailing = RegExp(r'[.,;:!?)\]}]+$').stringMatch(token) ?? '';
+  final url = trailing.isEmpty ? token : token.substring(0, token.length - trailing.length);
+  final target = NasLinkService.instance.parse(url);
+  return target == null ? null : (target, trailing);
+}
+
 class ChatMessageBody extends StatelessWidget {
   const ChatMessageBody({super.key, required this.text, required this.isMe, this.mentionNames = const []});
 
@@ -508,6 +520,10 @@ class ChatMessageBody extends StatelessWidget {
             ),
           ),
         );
+      } else if (_nasLinkOf(token) case (final nas, final trailing)?) {
+        // Liên kết Kho NAS của chính ERP: thẻ gọn (tên, loại, đường dẫn); bấm mở đúng tệp/thư mục trong app. Tin vẫn lưu nguyên URL.
+        spans.add(WidgetSpan(alignment: PlaceholderAlignment.middle, child: NasLinkCard(target: nas, isMe: isMe)));
+        if (trailing.isNotEmpty) spans.add(TextSpan(text: trailing, style: baseStyle));
       } else {
         final rawUrl = token.startsWith('http') ? token : 'https://$token';
         spans.add(
@@ -566,7 +582,10 @@ void showChatMessageActionSheet(
   required VoidCallback onRemind,
   required VoidCallback onEdit,
   required VoidCallback onRecall,
+  /// Tải các tệp của tin về máy; vắng thì không hiện mục "Tải xuống".
+  void Function(List<ChatAttachment> attachments)? onDownload,
 }) {
+  final downloadLabel = onDownload == null ? null : chatDownloadActionLabel(msg);
   String? myCurrentReaction;
   for (final r in msg.reactions) {
     if (r.userIds.contains(myUserId)) {
@@ -730,6 +749,17 @@ void showChatMessageActionSheet(
                       onForward();
                     },
                   ),
+                  if (downloadLabel != null) ...[
+                    const Divider(height: 1, indent: 48),
+                    _ActionMenuItem(
+                      icon: Icons.download_rounded,
+                      title: downloadLabel,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onDownload?.call(msg.attachments);
+                      },
+                    ),
+                  ],
                   if (showShareAction(msg)) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(

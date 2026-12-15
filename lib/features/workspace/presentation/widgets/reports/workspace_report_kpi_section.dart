@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/workspace_report_models.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Khối thẻ chỉ số KPI & Tóm tắt phạm vi
 /// Đồng bộ 1:1 với Web React `reports-view.tsx`
@@ -178,7 +179,7 @@ class WorkspaceReportKpiSection extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             crossAxisSpacing: 8,
             mainAxisSpacing: 8,
-            childAspectRatio: 1.75,
+            childAspectRatio: scaledAspectRatio(context, 1.75),
             children: [
               // 1. Việc tạo mới
               _buildKpiCard(

@@ -29,6 +29,36 @@ num? _num(dynamic v) {
 /// Tăng / giảm so với phiếu trước (chỉ có ở phiếu điều chỉnh).
 enum PayslipLineChange { increase, decrease }
 
+/// Một lần bị trừ của khoản phạt theo bậc (`lines[].penaltyEvents[]`): ngày, số phút muộn (chỉ đi muộn), lần thứ mấy
+/// trong kỳ, số tiền của lần đó.
+class PayslipPenaltyEvent {
+  /// `YYYY-MM-DD`.
+  final String date;
+  final num? minutes;
+  final int occurrence;
+  final num amount;
+
+  const PayslipPenaltyEvent({required this.date, this.minutes, required this.occurrence, required this.amount});
+
+  static PayslipPenaltyEvent? tryParse(dynamic raw) {
+    final json = _map(raw);
+    final date = _str(json?['date']);
+    if (json == null || date == null) return null;
+    return PayslipPenaltyEvent(
+      date: date,
+      minutes: _num(json['minutes']),
+      occurrence: (_num(json['occurrence']) ?? 0).toInt(),
+      amount: (_num(json['amount']) ?? 0).abs(),
+    );
+  }
+
+  /// "2026-11-03" → "03/11/2026".
+  String get dateLabel {
+    final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(date);
+    return m == null ? date : '${m[3]}/${m[2]}/${m[1]}';
+  }
+}
+
 /// Một khoản trên phiếu lương (`HrmPayslipLine`).
 class PayslipLine {
   final String name;
@@ -42,6 +72,9 @@ class PayslipLine {
   /// Số chênh lệch có dấu (phiếu điều chỉnh).
   final num? delta;
 
+  /// Từng lần bị trừ của khoản phạt theo bậc (chỉ phiếu thường, chỉ khoản có ít nhất một lần); máy chủ cũ: rỗng.
+  final List<PayslipPenaltyEvent> penaltyEvents;
+
   const PayslipLine({
     required this.name,
     this.type = '',
@@ -49,6 +82,7 @@ class PayslipLine {
     this.explanation,
     this.change,
     this.delta,
+    this.penaltyEvents = const [],
   });
 
   bool get isDeduction => type.toUpperCase().contains('DEDUCT');
@@ -75,6 +109,9 @@ class PayslipLine {
       explanation: _str(json['explanation']),
       change: change,
       delta: delta,
+      penaltyEvents: json['penaltyEvents'] is List
+          ? [for (final e in json['penaltyEvents'] as List) ?PayslipPenaltyEvent.tryParse(e)]
+          : const [],
     );
   }
 }

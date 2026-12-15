@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../shared/widgets/no_access_view.dart';
 import '../../../auth/data/models/platform_models.dart';
+import '../../../auth/domain/tenant_email.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/data/services/platform_service.dart';
 import '../../../../core/theme/colors.dart';
@@ -12,6 +13,7 @@ import '../../../role_permission/presentation/widgets/dialogs/assign_role_modal.
 import '../../../organization/presentation/screens/org_chart_workspace_screen.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import 'user_security_screen.dart';
+import '../../../../core/theme/text_scale.dart';
 
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
@@ -225,7 +227,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                             children: [
                               Expanded(
                                 child: Container(
-                                  height: 42,
+                                  height: scaledExtent(context, 42),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFF8FAFC),
                                     borderRadius: BorderRadius.circular(10),
@@ -264,7 +266,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                               // Status Dropdown
                               Expanded(
                                 child: Container(
-                                  height: 34,
+                                  height: scaledExtent(context, 34),
                                   padding: const EdgeInsets.symmetric(horizontal: 8),
                                   decoration: BoxDecoration(
                                     color: _statusFilter != 'ALL' ? const Color(0xFFEFF6FF) : const Color(0xFFF1F5F9),
@@ -339,7 +341,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                               // Role Dropdown
                               Expanded(
                                 child: Container(
-                                  height: 34,
+                                  height: scaledExtent(context, 34),
                                   padding: const EdgeInsets.symmetric(horizontal: 8),
                                   decoration: BoxDecoration(
                                     color: _roleFilter != 'ALL' ? const Color(0xFFFAF5FF) : const Color(0xFFF1F5F9),
@@ -985,7 +987,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                   const SizedBox(height: 24),
                   SizedBox(
                     width: double.infinity,
-                    height: 46,
+                    height: scaledExtent(context, 46),
                     child: ElevatedButton.icon(
                       onPressed: () {
                         Navigator.pop(ctx);
@@ -1103,7 +1105,21 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
 
 
+  /// Đuôi `@<slug>.<đuôi>` ghép khi chỉ gõ phần tên: slug của tenant đang đăng nhập, đuôi theo email của chính người
+  /// đang sửa hoặc đuôi dùng nhiều nhất trong công ty (.com, .vn, .com.vn...). `null` khi không xác định được tenant.
+  String? _tenantEmailDomain(TenantUser? editingUser) {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final slug = resolveTenantSlug(auth.tenantSlug, auth.email);
+    if (slug == null) return null;
+    final own = parseTenantEmail(editingUser?.email);
+    final suffix = own != null && own.slug == slug
+        ? own.suffix
+        : dominantTenantEmailSuffix(_users.map((u) => u.email), slug);
+    return '$slug.$suffix';
+  }
+
   void _showAddUserDialog({TenantUser? editingUser}) {
+    final emailDomain = _tenantEmailDomain(editingUser);
     final isEditing = editingUser != null;
     final nameCtrl = TextEditingController(text: isEditing ? editingUser.fullName : '');
     final emailCtrl = TextEditingController(text: isEditing ? editingUser.email : '');
@@ -1235,11 +1251,11 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                             ),
                           ),
                         ),
-                        if (!emailCtrl.text.contains('@'))
+                        if (!emailCtrl.text.contains('@') && emailDomain != null)
                           Padding(
                             padding: const EdgeInsets.only(right: 14),
                             child: Text(
-                              '@savina.com',
+                              '@$emailDomain',
                               style: TextStyle(fontSize: 13.5, color: Colors.blue.shade900, fontWeight: FontWeight.w500),
                             ),
                           ),
@@ -1361,8 +1377,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                 });
 
                                 String finalEmail = emailCtrl.text.trim();
-                                if (!finalEmail.contains('@')) {
-                                  finalEmail = '$finalEmail@savina.com';
+                                if (!finalEmail.contains('@') && emailDomain != null) {
+                                  finalEmail = '$finalEmail@$emailDomain';
                                 }
 
                                 if (isEditing) {

@@ -4,6 +4,7 @@ import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/permissions/hrm_permissions.dart';
 import 'package:power_quality_analysis/features/hrm/data/models/hrm_models.dart';
 import 'package:power_quality_analysis/features/hrm/data/services/hrm_service.dart';
+import '../../../../../core/theme/text_scale.dart';
 part 'hrm_payroll_sheets_views.dart';
 part 'hrm_payroll_standalone_views.dart';
 
@@ -265,7 +266,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                         Expanded(
                           flex: 5,
                           child: Container(
-                            height: 38,
+                            height: scaledExtent(context, 38),
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF8FAFC),
@@ -311,7 +312,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                         Expanded(
                           flex: 5,
                           child: Container(
-                            height: 38,
+                            height: scaledExtent(context, 38),
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF8FAFC),
@@ -361,7 +362,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                     const SizedBox(height: 8),
                     // Search box
                     SizedBox(
-                      height: 38,
+                      height: scaledExtent(context, 38),
                       child: TextField(
                         controller: _payrollSearchCtrl,
                         onChanged: (val) => setState(() => _payrollSearchQuery = val.trim()),

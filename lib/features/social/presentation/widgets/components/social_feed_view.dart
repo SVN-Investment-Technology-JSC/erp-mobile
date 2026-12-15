@@ -19,6 +19,7 @@ import '../../screens/social_birthdays_screen.dart';
 import '../../screens/social_directory_screen.dart';
 import '../../screens/social_group_screen.dart';
 import '../../screens/social_pending_screen.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class SocialFeedView extends StatefulWidget {
   /// Từ thông báo: mở sẵn bảng tin của nhóm này (web `/modules/social/groups/<id>`).
@@ -992,7 +993,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                               const SizedBox(height: 8),
                               // Search Input
                               Container(
-                                height: 38,
+                                height: scaledExtent(context, 38),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFF1F5F9),
                                   borderRadius: BorderRadius.circular(20),
@@ -1027,7 +1028,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
 
                         // Categories / Topics Horizontal Bar
                         SizedBox(
-                          height: 40,
+                          height: scaledExtent(context, 40),
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),

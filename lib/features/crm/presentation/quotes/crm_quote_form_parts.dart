@@ -8,6 +8,7 @@ import '../common/crm_format.dart';
 import '../common/crm_select.dart';
 import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
+import 'crm_quote_extra_fields.dart';
 import 'crm_quote_logic.dart';
 import '../../../../core/utils/money_input_formatter.dart';
 
@@ -59,6 +60,10 @@ class CrmQuoteInput extends StatefulWidget {
 
   /// Ô tiền: định dạng "1.500.000" ngay khi gõ (tối đa 2 chữ số lẻ sau dấu phẩy).
   final bool money;
+
+  /// Ô tiền: số chữ số lẻ tối đa, cho gõ số âm.
+  final int moneyDecimals;
+  final bool allowNegative;
   final TextAlign textAlign;
 
   const CrmQuoteInput({
@@ -71,6 +76,8 @@ class CrmQuoteInput extends StatefulWidget {
     this.enabled = true,
     this.number = false,
     this.money = false,
+    this.moneyDecimals = 2,
+    this.allowNegative = false,
     this.textAlign = TextAlign.start,
   });
 
@@ -101,8 +108,12 @@ class _CrmQuoteInputState extends State<CrmQuoteInput> {
     maxLines: widget.maxLines,
     minLines: widget.maxLines > 1 ? 2 : 1,
     textAlign: widget.textAlign,
-    keyboardType: widget.number || widget.money ? const TextInputType.numberWithOptions(decimal: true) : null,
-    inputFormatters: widget.money ? [MoneyInputFormatter(decimalDigits: 2)] : null,
+    keyboardType: widget.number || widget.money
+        ? TextInputType.numberWithOptions(decimal: true, signed: widget.allowNegative)
+        : null,
+    inputFormatters: widget.money
+        ? [MoneyInputFormatter(decimalDigits: widget.moneyDecimals, allowNegative: widget.allowNegative)]
+        : null,
     onChanged: widget.onChanged,
     style: const TextStyle(fontSize: 14),
     decoration: crmInputDecoration(
@@ -216,7 +227,7 @@ class _CrmQuoteGeneralFieldsState extends State<CrmQuoteGeneralFields> {
       children: [
         CrmField(
           label: 'crm.quotes.field.code'.tr(),
-          hint: (widget.generateCode ? 'crm.quotes.field.code_hint_new' : 'crm.quotes.field.code_hint_draft').tr(),
+          help: (widget.generateCode ? 'crm.quotes.field.code_hint_new' : 'crm.quotes.field.code_hint_draft').tr(),
           child: Row(
             children: [
               Expanded(
@@ -496,6 +507,9 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
   final ({String discount, String tax}) modes;
   final CrmQuoteVersion version;
 
+  /// Trường "Lưu dùng lại" của người dùng (nút ghim trên từng hàng trường thêm nhanh); null thì không hiện.
+  final CrmQuoteSavedFields? saved;
+
   const CrmQuoteDetailsBlock({
     super.key,
     required this.open,
@@ -507,6 +521,7 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
     required this.missing,
     required this.modes,
     required this.version,
+    this.saved,
   });
 
   @override
@@ -530,11 +545,6 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
                         'crm.quotes.details.title'.tr(),
                         style: const TextStyle(fontWeight: FontWeight.w700, color: CrmColors.primary),
                       ),
-                      if (!open)
-                        Text(
-                          'crm.quotes.details.summary'.tr(),
-                          style: const TextStyle(fontSize: 12, color: CrmColors.muted),
-                        ),
                     ],
                   ),
                 ),
@@ -581,7 +591,7 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
         ),
         CrmField(
           label: 'crm.quotes.details.shipping_cost'.tr(),
-          hint: 'crm.quotes.details.shipping_cost_hint'.tr(),
+          help: 'crm.quotes.details.shipping_cost_hint'.tr(),
           child: CrmQuoteInput(
             value: value.shippingCost,
             number: true,
@@ -607,27 +617,39 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
           rows: value.fees,
           onChanged: (f) => set(value.copyWith(fees: f)),
         ),
-        CrmField(
-          label: 'crm.quotes.field.note'.tr(),
-          hint: 'crm.quotes.field.note_hint'.tr(),
-          child: CrmQuoteInput(
-            value: value.note,
-            maxLength: 4000,
-            maxLines: 4,
-            onChanged: (t) => set(value.copyWith(note: t)),
+        // Ghi chú và trường cấu hình sẵn không còn là ô mặc định: chỉ hiện (để xem, sửa, xoá) khi báo giá đã có giá trị cũ.
+        if (_legacyNote)
+          CrmField(
+            label: 'crm.quotes.field.note'.tr(),
+            hint: 'crm.quotes.field.legacy_hint'.tr(),
+            child: CrmQuoteInput(
+              value: value.note,
+              maxLength: 4000,
+              maxLines: 4,
+              onChanged: (t) => set(value.copyWith(note: t)),
+            ),
           ),
+        if (_legacyFields.isNotEmpty)
+          CrmQuoteCustomFieldsEditor(
+            definitions: _legacyFields,
+            texts: value.custom,
+            missing: missing,
+            onChanged: (c) => set(value.copyWith(custom: c)),
+          ),
+        CrmQuoteExtraFieldsEditor(
+          rows: value.extra,
+          saved: saved,
+          onChanged: (rows) => set(value.copyWith(extra: rows)),
         ),
-        CrmSectionTitle('crm.quotes.custom.title'.tr()),
-        CrmQuoteCustomFieldsEditor(
-          definitions: fields,
-          texts: value.custom,
-          missing: missing,
-          onChanged: (c) => set(value.copyWith(custom: c)),
-        ),
-        Text('crm.quotes.details.save_hint'.tr(), style: const TextStyle(fontSize: 12, color: CrmColors.muted)),
       ],
     );
   }
+
+  /// Báo giá đã có ghi chú cũ (web `legacyNote`).
+  bool get _legacyNote => (version.note ?? '').trim().isNotEmpty;
+
+  /// Trường cấu hình sẵn mà báo giá đã có giá trị (web `legacyCustomFields`).
+  List<CrmCustomFieldDefinition> get _legacyFields => crmLegacyCustomFields(fields, version.form.customFields);
 
   Widget _facts() {
     final v = version;
@@ -651,16 +673,12 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
                 : v.form.fees[i].feeType,
             value: formatCrmMoney(v.form.fees[i].amount),
           ),
-        CrmInfoRow(
-          label: 'crm.quotes.field.note'.tr(),
-          value: (v.note ?? '').isEmpty ? 'crm.quotes.details.no_note'.tr() : v.note,
-        ),
-        for (final f in crmActiveFields(fields))
+        if (_legacyNote) CrmInfoRow(label: 'crm.quotes.field.note'.tr(), value: v.note),
+        for (final f in _legacyFields) CrmInfoRow(label: f.name, value: '${v.form.customFields[f.id]}'),
+        for (final f in v.form.extraFields)
           CrmInfoRow(
-            label: f.name,
-            value: v.form.customFields[f.id] == null
-                ? 'crm.quotes.custom.not_entered'.tr()
-                : '${v.form.customFields[f.id]}',
+            label: f.label,
+            value: crmExtraFieldText(f).isEmpty ? 'crm.quotes.custom.not_entered'.tr() : crmExtraFieldText(f),
           ),
       ],
     );

@@ -6,6 +6,10 @@ import 'package:intl/intl.dart';
 import '../../data/calendar_service.dart';
 import '../../domain/calendar_models.dart';
 
+/// Giờ mặc định khi tạo lịch mới không có giờ gợi ý (khớp `suggestStart` của web: 07:30 đến 17:00).
+const TimeOfDay calendarEventDefaultStart = TimeOfDay(hour: 7, minute: 30);
+const TimeOfDay calendarEventDefaultEnd = TimeOfDay(hour: 17, minute: 0);
+
 class CalendarEventFormSheet extends StatefulWidget {
   final CalendarService service;
   final CalendarSettings? settings;
@@ -90,8 +94,9 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
       final base = widget.initialDate ?? DateTime.now();
       _startDate = DateTime(base.year, base.month, base.day);
       _endDate = _startDate;
-      _startTime = const TimeOfDay(hour: 9, minute: 0);
-      _endTime = const TimeOfDay(hour: 10, minute: 0);
+      // Lịch mới luôn mặc định 07:30 đến 17:00 như web (không đổi theo giờ hiện tại hay ngày).
+      _startTime = calendarEventDefaultStart;
+      _endTime = calendarEventDefaultEnd;
       if (widget.settings != null && widget.settings!.eventTypes.isNotEmpty) {
         _eventTypeId = widget.settings!.eventTypes.first.id;
       }
@@ -695,15 +700,13 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                 const SizedBox(height: 8),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Lịch riêng tư', style: TextStyle(fontSize: 13.5)),
-                  subtitle: const Text('Chỉ người tạo nhìn thấy nội dung', style: TextStyle(fontSize: 11.5)),
+                  title: _switchTitle('Lịch riêng tư', 'Chỉ người tạo nhìn thấy nội dung'),
                   value: _isPrivate,
                   onChanged: (v) => setState(() => _isPrivate = v),
                 ),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Lịch ẩn danh', style: TextStyle(fontSize: 13.5)),
-                  subtitle: const Text('Người không tham gia chỉ thấy "Bận"', style: TextStyle(fontSize: 11.5)),
+                  title: _switchTitle('Lịch ẩn danh', 'Người không tham gia chỉ thấy "Bận"'),
                   value: _isAnonymous,
                   onChanged: (v) => setState(() => _isAnonymous = v),
                 ),
@@ -712,6 +715,20 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _switchTitle(String label, String hint) {
+    return Row(
+      children: [
+        Flexible(child: Text(label, style: const TextStyle(fontSize: 13.5))),
+        const SizedBox(width: 4),
+        Tooltip(
+          message: hint,
+          triggerMode: TooltipTriggerMode.tap,
+          child: const Icon(Icons.help_outline_rounded, size: 16, color: Color(0xFF94A3B8)),
+        ),
+      ],
     );
   }
 

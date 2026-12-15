@@ -10,6 +10,7 @@ import 'shared_forms.dart';
 import 'shared_nas_screen.dart';
 import 'shared_trash_screen.dart';
 import 'shared_widgets.dart';
+import '../../../core/theme/text_scale.dart';
 
 /// Tài liệu công ty (phân hệ Hệ dùng chung, web `LibraryView`): cây thư mục nhiều cấp, tìm theo tên/số hiệu/đối tác,
 /// lọc loại và hiệu lực, xem trước và tải tệp, tải lên, Thùng rác. Quyền theo máy chủ (`/status`) và theo từng thư mục.
@@ -328,7 +329,7 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
           ),
           if (!_flat)
             SizedBox(
-              height: 38,
+              height: scaledExtent(context, 38),
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 10),

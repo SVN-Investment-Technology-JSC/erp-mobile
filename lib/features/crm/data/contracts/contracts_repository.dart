@@ -1,6 +1,7 @@
 import '../../domain/common/crm_json.dart';
 import '../../domain/common/crm_page.dart';
 import '../../domain/contracts/crm_contract_models.dart';
+import '../../domain/quotes/crm_quote_models.dart';
 import '../crm_api_client.dart';
 
 /// Endpoint hợp đồng (web `crm-api.ts`: listContracts, getContract, createContract, updateContract,
@@ -55,6 +56,24 @@ class ContractsRepository {
           }),
         ),
       );
+
+  /// `POST /contracts/:id/submit-approval`: trình duyệt hợp đồng Nháp theo luồng duyệt Hoạt động.
+  Future<CrmContractDetail> submitApproval(String id) async =>
+      CrmContractDetail.fromJson(CrmJson.map(await _api.post('${_path(id)}/submit-approval')));
+
+  /// `POST /contracts/:id/withdraw-approval`: thu hồi lần trình đang chờ.
+  Future<CrmContractDetail> withdrawApproval(String id) async =>
+      CrmContractDetail.fromJson(CrmJson.map(await _api.post('${_path(id)}/withdraw-approval')));
+
+  /// `GET /contracts/:id/approval-progress`; null khi không có hồ sơ duyệt hoặc luồng ẩn sơ đồ (không chặn màn hợp đồng).
+  Future<CrmApprovalProgress?> loadApprovalProgress(String id) async {
+    try {
+      final progress = CrmJson.map(await _api.get('${_path(id)}/approval-progress'))['progress'];
+      return progress is Map ? CrmApprovalProgress.fromJson(CrmJson.map(progress)) : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// `POST /contracts/:id/payment-terms/:termId/trigger` `{ date }` (rỗng là hôm nay).
   Future<void> triggerPaymentTerm(String id, String termId, String? date) async {

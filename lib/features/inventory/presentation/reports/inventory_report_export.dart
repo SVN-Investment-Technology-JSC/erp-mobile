@@ -1,6 +1,7 @@
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/reports/inventory_report_models.dart';
 import '../utils/inventory_csv_exporter.dart';
+import '../utils/inventory_scope.dart';
 import 'inventory_report_labels.dart';
 
 /// Trang tính của báo cáo (web `ReportSheet` trong `inventory-reports.model.ts`).
@@ -14,9 +15,33 @@ class ReportSheet {
 
 String _t(String key, [Map<String, Object?>? args]) => 'inventory.reports.$key'.tr(args: args);
 
+/// Khoá nhãn cột của các cột giá vốn, giá trị trong báo cáo kho.
+const _costColumnKeys = ['col.avg_cost', 'col.stock_value', 'col.unit_cost', 'col.value', 'col.value_in', 'col.value_out'];
+
+/// Bản sao của trang tính đã bỏ các cột giá vốn, giá trị (theo nhãn cột).
+ReportSheet withoutCostColumns(ReportSheet sheet) {
+  final costHeaders = _costColumnKeys.map(_t).toSet();
+  final keep = <int>[
+    for (var i = 0; i < sheet.headers.length; i++)
+      if (!costHeaders.contains(sheet.headers[i])) i,
+  ];
+  if (keep.length == sheet.headers.length) return sheet;
+  List<T> pick<T>(List<T> row) => [for (final i in keep) if (i < row.length) row[i]];
+  return ReportSheet(
+    name: sheet.name,
+    intro: sheet.intro,
+    headers: pick(sheet.headers),
+    rows: sheet.rows.map(pick).toList(),
+  );
+}
+
 /// Ghi các trang tính thành một tệp CSV (web ghi .xlsx nhiều trang tính).
 /// Mỗi trang: dòng giới thiệu, dòng trống, tiêu đề cột, dữ liệu; nhiều trang thì có tên trang ở đầu và cách nhau một dòng trống.
 Future<void> shareReportSheets(String fileName, List<ReportSheet> sheets) {
+  // Không có quyền xem giá vốn: bỏ các cột giá vốn, giá trị khỏi tệp xuất (server không gửi số, tránh cột toàn số 0).
+  if (!InventoryScope.instance.capabilities.value.canReadCost) {
+    sheets = sheets.map(withoutCostColumns).toList();
+  }
   final rows = <List<Object?>>[];
   final multi = sheets.length > 1;
   for (var i = 0; i < sheets.length; i++) {

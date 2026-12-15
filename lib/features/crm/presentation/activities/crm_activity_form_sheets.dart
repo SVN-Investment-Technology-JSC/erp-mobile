@@ -192,7 +192,7 @@ class _ActivityFormSheetState extends State<_ActivityFormSheet> {
         ),
         CrmField(
           label: 'crm.activities.field.assignee'.tr(),
-          hint: editing ? null : 'crm.activities.form.assignee_default'.tr(),
+          help: editing ? null : 'crm.activities.form.assignee_default'.tr(),
           child: ValueListenableBuilder<List<CrmPerson>>(
             valueListenable: CrmScope.instance.people,
             builder: (context, people, _) => CrmSelectField(
