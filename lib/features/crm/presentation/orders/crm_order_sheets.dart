@@ -157,7 +157,8 @@ class _DeliverySheetState extends State<_DeliverySheet> {
         ),
         CrmField(
           label: 'crm.orders.delivery.warehouse'.tr(),
-          hint: _warehouseError ?? 'crm.orders.delivery.warehouse_hint'.tr(),
+          hint: _warehouseError,
+          help: 'crm.orders.delivery.warehouse_hint'.tr(),
           child: CrmSelectField(
             value: _warehouseCode,
             options: crmWarehouseOptions(_warehouses, _warehouseCode),
@@ -271,16 +272,12 @@ class _HeaderSheetState extends State<_HeaderSheet> {
       children: [
         CrmField(
           label: 'crm.orders.f.expected'.tr(),
-          hint: 'crm.orders.expected_hint'.tr(),
+          help: 'crm.orders.expected_hint'.tr(),
           child: CrmDateField(value: _expected, onChanged: (v) => setState(() => _expected = v)),
         ),
         CrmField(
           label: 'crm.orders.f.warehouse'.tr(),
-          hint: [
-            'crm.orders.header.warehouse_hint'.tr(),
-            if (warehouses.isNotEmpty)
-              'crm.orders.header.warehouses_with_stock'.tr(args: {'list': warehouses.join(', ')}),
-          ].join(' '),
+          hint: warehouses.isEmpty ? null : 'crm.orders.header.warehouses_with_stock'.tr(args: {'list': warehouses.join(', ')}),
           child: CrmWarehouseSelect(
             value: _warehouseCode,
             placeholder: 'crm.orders.warehouse_placeholder'.tr(),

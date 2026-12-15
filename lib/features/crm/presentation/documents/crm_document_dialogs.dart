@@ -430,7 +430,7 @@ class _UploadDocumentSheetState extends State<_UploadDocumentSheet> {
         ),
         CrmField(
           label: 'crm.documents.field_name'.tr(),
-          hint: 'crm.documents.field_name_hint'.tr(),
+          help: 'crm.documents.field_name_hint'.tr(),
           child: TextField(
             controller: _name,
             enabled: !busy,

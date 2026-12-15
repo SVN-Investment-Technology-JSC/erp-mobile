@@ -139,7 +139,7 @@ void main() {
     expect(find.byType(TabBar), findsNothing);
     expect(find.text('Lịch sử'), findsNothing);
     expect(only.calls, ['list:mine']);
-    expect(find.text('Luồng đăng ký xe đang tắt: không nhận đăng ký mới. Đăng ký đang chờ vẫn duyệt được.'), findsOneWidget);
+    expect(find.text('Đang tắt nhận đăng ký xe mới.'), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsNothing);
   });
 

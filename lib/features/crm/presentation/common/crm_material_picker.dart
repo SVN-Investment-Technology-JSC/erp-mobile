@@ -163,7 +163,6 @@ class _MaterialPickerSheetState extends State<_MaterialPickerSheet> {
     final selected = _selected;
     return CrmFormSheet(
       title: widget.title,
-      subtitle: 'crm.material.subtitle'.tr(),
       submitLabel: 'crm.material.submit'.tr(),
       submitting: _saving,
       error: _error ?? _catalog.error,
@@ -186,9 +185,8 @@ class _MaterialPickerSheetState extends State<_MaterialPickerSheet> {
         CrmField(
           label: 'crm.material.quantity'.tr(),
           required: !widget.quantityOptional,
-          hint: widget.quantityOptional
-              ? 'crm.material.quantity_optional_hint'.tr()
-              : (selected?.unit != null && selected!.unit!.isNotEmpty)
+          help: widget.quantityOptional ? 'crm.material.quantity_optional_hint'.tr() : null,
+          hint: (selected?.unit != null && selected!.unit!.isNotEmpty)
               ? 'crm.material.unit_hint'.tr(args: {'unit': selected.unit})
               : null,
           child: TextField(
@@ -220,7 +218,7 @@ class _MaterialPickerSheetState extends State<_MaterialPickerSheet> {
         if (widget.withOverridePrice) ...[
           CrmField(
             label: 'crm.material.override_price'.tr(),
-            hint: 'crm.material.override_price_hint'.tr(),
+            help: 'crm.material.override_price_hint'.tr(),
             child: TextField(
               controller: _overridePrice,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -230,7 +228,7 @@ class _MaterialPickerSheetState extends State<_MaterialPickerSheet> {
           ),
           CrmField(
             label: 'crm.material.vat'.tr(),
-            hint: 'crm.material.override_vat_hint'.tr(),
+            help: 'crm.material.override_vat_hint'.tr(),
             child: TextField(
               controller: _overrideVat,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),

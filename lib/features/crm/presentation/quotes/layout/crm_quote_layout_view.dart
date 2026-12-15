@@ -193,20 +193,19 @@ class _BlockView extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (var i = 0; i < block.items.length; i++)
+            for (final (i, item) in crmPrintableTermItems(block.items, ctx.bind).indexed)
               Padding(
                 padding: EdgeInsets.only(top: 0.6 * mm),
                 child: Text.rich(
                   TextSpan(
                     children: [
                       if (block.numbered) TextSpan(text: '${i + 1}. '),
-                      if (block.items[i].label.isNotEmpty)
+                      if (item.label.isNotEmpty)
                         TextSpan(
-                          text:
-                              '${ctx.bind(block.items[i].label)}:${ctx.bind(block.items[i].value).contains('\n') ? '\n' : ' '}',
+                          text: '${ctx.bind(item.label)}:${ctx.bind(item.value).contains('\n') ? '\n' : ' '}',
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
-                      TextSpan(text: ctx.bind(block.items[i].value)),
+                      TextSpan(text: ctx.bind(item.value)),
                     ],
                   ),
                 ),
@@ -311,7 +310,7 @@ class _BlockView extends StatelessWidget {
   }
 
   Widget _lineTable() {
-    final columns = crmVisibleLineColumns(block);
+    final columns = crmVisibleLineColumns(block, ctx.data);
     if (columns.isEmpty) return const SizedBox.shrink();
     final border = BorderSide(color: Colors.black, width: ctx.pt(0.75).clamp(0.5, 2));
     final pad = EdgeInsets.symmetric(horizontal: 1 * ctx.mm, vertical: 0.8 * ctx.mm);
@@ -328,7 +327,7 @@ class _BlockView extends StatelessWidget {
     final tableRows = <TableRow>[
       TableRow(
         decoration: const BoxDecoration(color: Color(0xFFF1F5F9)),
-        children: [for (final c in columns) cell(ctx.bind(c.label), 'center', bold: true)],
+        children: [for (final c in columns) cell(c.extraId != null ? c.label : ctx.bind(c.label), 'center', bold: true)],
       ),
     ];
     final extras = <Widget>[];
@@ -386,7 +385,7 @@ class _BlockView extends StatelessWidget {
         current.add(
           TableRow(
             decoration: block.zebra && row.stripe ? const BoxDecoration(color: Color(0xFFF8FAFC)) : null,
-            children: [for (final c in columns) cell(row.line!.cells[c.key] ?? '', c.align)],
+            children: [for (final c in columns) cell(crmLineCellText(row.line!, c), c.align)],
           ),
         );
       }

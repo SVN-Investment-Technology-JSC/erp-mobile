@@ -1143,7 +1143,6 @@ class _FleetDispatchFormSheetState extends State<_FleetDispatchFormSheet> {
                 maxLength: 500,
                 decoration: InputDecoration(
                   labelText: (_history?.reasonRequired ?? false) ? 'Lý do điều chỉnh *' : 'Lý do điều chỉnh (không bắt buộc)',
-                  helperText: (_history?.reasonRequired ?? false) ? 'Bắt buộc: chuyến này đã được duyệt từ đăng ký xe. Ghi vào lịch sử.' : 'Ghi vào lịch sử của chuyến.',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   isDense: true,
                 ),

@@ -450,19 +450,11 @@ class _FleetRequestFormSheetState extends State<FleetRequestFormSheet> {
               ],
               onChanged: (v) => setState(() => _draft.preferredVehicleId = v),
             ),
-            const Padding(
-              padding: EdgeInsets.only(top: 4, left: 2),
-              child: Text('Người duyệt chọn xe và tài xế.', style: TextStyle(fontSize: 11.5, color: _muted)),
-            ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _people.isEmpty ? null : () => _pickPeople(passengers: false),
               icon: const Icon(Icons.notifications_none_rounded, size: 18),
               label: Text(_draft.notifyUserIds.isEmpty ? 'Báo thêm cho người khác (không bắt buộc)' : 'Báo thêm cho người khác (${_draft.notifyUserIds.length})'),
-            ),
-            const Padding(
-              padding: EdgeInsets.only(top: 4, left: 2),
-              child: Text('Lãnh đạo đi cùng hoặc cần biết chuyến này: được báo khi gửi đăng ký và khi duyệt. Chỉ thông báo, không phải bước duyệt.', style: TextStyle(fontSize: 11.5, color: _muted)),
             ),
             _chips<String>(_draft.notifyUserIds, _personName, (id) => _draft.notifyUserIds.remove(id)),
             const SizedBox(height: 8),
@@ -751,11 +743,7 @@ class _FleetRequestReviewSheetState extends State<FleetRequestReviewSheet> {
                     fill: const Color(0xFFFFFBEB),
                     noteColor: const Color(0xFFB45309),
                   ),
-              ] else
-                const Padding(
-                  padding: EdgeInsets.only(top: 2, bottom: 6),
-                  child: Text('Không trùng giờ với đăng ký hay chuyến nào khác.', style: TextStyle(fontSize: 12, color: _muted)),
-                ),
+              ],
               const Divider(height: 20),
               if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_error!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12.5))),
               if (_mode == 'idle') ...[
@@ -779,7 +767,7 @@ class _FleetRequestReviewSheetState extends State<FleetRequestReviewSheet> {
                 ),
                 if (seatsShort != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(seatsShort, style: const TextStyle(fontSize: 12, color: Color(0xFFB45309)))),
                 if (_vehicleId.isNotEmpty && busyVehicles.contains(_vehicleId))
-                  const Padding(padding: EdgeInsets.only(top: 6), child: Text('Xe này đang có chuyến trùng giờ nên máy chủ sẽ từ chối. Chọn xe khác.', style: TextStyle(fontSize: 12, color: Color(0xFFB45309)))),
+                  const Padding(padding: EdgeInsets.only(top: 6), child: Text('Xe này trùng giờ, chọn xe khác.', style: TextStyle(fontSize: 12, color: Color(0xFFB45309)))),
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
@@ -816,7 +804,6 @@ class _FleetRequestReviewSheetState extends State<FleetRequestReviewSheet> {
                   maxLength: 1000,
                   decoration: InputDecoration(
                     labelText: _mode == 'reject' ? 'Lý do từ chối *' : 'Cần chỉnh sửa gì *',
-                    helperText: _mode == 'reject' ? 'Người đăng ký sẽ thấy lý do này.' : 'Đăng ký quay lại người đăng ký để sửa rồi gửi lại.',
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                 ),
@@ -1248,7 +1235,7 @@ class _FleetRequestsScreenState extends State<FleetRequestsScreen> with SingleTi
                       width: double.infinity,
                       color: const Color(0xFFFEF3C7),
                       padding: const EdgeInsets.all(10),
-                      child: const Text('Luồng đăng ký xe đang tắt: không nhận đăng ký mới. Đăng ký đang chờ vẫn duyệt được.', style: TextStyle(fontSize: 12.5, color: Color(0xFF92400E))),
+                      child: const Text('Đang tắt nhận đăng ký xe mới.', style: TextStyle(fontSize: 12.5, color: Color(0xFF92400E))),
                     ),
                   Expanded(
                     child: _tabs.length > 1

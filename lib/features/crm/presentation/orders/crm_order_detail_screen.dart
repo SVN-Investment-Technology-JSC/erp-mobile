@@ -669,14 +669,6 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
           if ((d.closeReason ?? '').isNotEmpty)
             CrmInfoRow(label: 'crm.orders.f.close_reason'.tr(), value: d.closeReason),
           if ((d.note ?? '').isNotEmpty) CrmInfoRow(label: 'crm.orders.f.note'.tr(), value: d.note),
-          if (d.status == 'DELIVERED')
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                'crm.orders.delivered_hint'.tr(),
-                style: const TextStyle(fontSize: 12.5, color: CrmColors.muted),
-              ),
-            ),
           const Divider(height: 20, color: CrmColors.divider),
           Text(
             'crm.orders.info_note.title'.tr(),
@@ -807,7 +799,7 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
               hint: _priceListsLoaded && priceOptions.isEmpty
                   ? 'crm.orders.price_list_none'.tr()
                   : d.priceListId != null
-                  ? 'crm.orders.price_list_hint'.tr()
+                  ? null
                   : 'crm.orders.price_list_pick_first'.tr(),
               child: CrmPriceListField(
                 options: priceOptions,

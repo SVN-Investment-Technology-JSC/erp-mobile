@@ -397,7 +397,7 @@ class _TriggerSheetState extends State<_TriggerSheet> {
       children: [
         CrmField(
           label: labels.dateLabel,
-          hint: 'crm.contracts.terms.trigger_hint'.tr(),
+          help: 'crm.contracts.terms.trigger_hint'.tr(),
           child: CrmDateField(value: _date, onChanged: (v) => setState(() => _date = v)),
         ),
       ],

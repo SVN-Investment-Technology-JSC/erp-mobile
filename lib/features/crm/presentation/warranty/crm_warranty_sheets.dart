@@ -82,7 +82,6 @@ class _CrmWarrantyIntakeSheetState extends State<CrmWarrantyIntakeSheet> {
   Widget build(BuildContext context) {
     return CrmFormSheet(
       title: 'crm.warranty.intake_title'.tr(),
-      subtitle: 'crm.warranty.intake_subtitle'.tr(),
       submitLabel: 'crm.warranty.intake_submit'.tr(),
       submitting: _saving,
       error: _error,
@@ -100,7 +99,6 @@ class _CrmWarrantyIntakeSheetState extends State<CrmWarrantyIntakeSheet> {
         ),
         CrmField(
           label: 'crm.warranty.field.assignee'.tr(),
-          hint: 'crm.warranty.field.assignee_hint'.tr(),
           child: CrmPersonSelectField(
             value: _assignee,
             placeholder: 'crm.warranty.field.assignee_placeholder'.tr(),
@@ -111,7 +109,7 @@ class _CrmWarrantyIntakeSheetState extends State<CrmWarrantyIntakeSheet> {
         CrmField(
           label: 'crm.warranty.field.serials'.tr(),
           required: true,
-          hint: 'crm.warranty.field.serials_hint'.tr(),
+          help: 'crm.warranty.field.serials_hint'.tr(),
           child: TextField(
             controller: _serials,
             minLines: 4,
@@ -234,7 +232,6 @@ class _CrmWarrantySettingsSheetState extends State<CrmWarrantySettingsSheet> {
   Widget build(BuildContext context) {
     return CrmFormSheet(
       title: 'crm.warranty.settings_title'.tr(),
-      subtitle: 'crm.warranty.settings_subtitle'.tr(),
       submitting: _saving,
       error: _error,
       onSubmit: _loaded ? _save : null,
@@ -245,7 +242,7 @@ class _CrmWarrantySettingsSheetState extends State<CrmWarrantySettingsSheet> {
           CrmField(
             label: 'crm.warranty.field.quarantine'.tr(),
             required: true,
-            hint: 'crm.warranty.field.quarantine_hint'.tr(),
+            help: 'crm.warranty.field.quarantine_hint'.tr(),
             child: _select(
               _quarantine,
               (v) => setState(() => _quarantine = v),
@@ -255,12 +252,12 @@ class _CrmWarrantySettingsSheetState extends State<CrmWarrantySettingsSheet> {
           CrmField(
             label: 'crm.warranty.field.defect'.tr(),
             required: true,
-            hint: 'crm.warranty.field.defect_hint'.tr(),
+            help: 'crm.warranty.field.defect_hint'.tr(),
             child: _select(_defect, (v) => setState(() => _defect = v), 'crm.warranty.field.defect_ph'.tr()),
           ),
           CrmField(
             label: 'crm.warranty.field.restock'.tr(),
-            hint: 'crm.warranty.field.restock_hint'.tr(),
+            help: 'crm.warranty.field.restock_hint'.tr(),
             child: _select(
               _restock,
               (v) => setState(() => _restock = v),
@@ -433,7 +430,7 @@ class _CrmWarrantyResolveSheetState extends State<CrmWarrantyResolveSheet> {
         ),
         CrmField(
           label: 'crm.warranty.field.remedy'.tr(),
-          hint: line.orderLineId != null ? 'crm.warranty.field.remedy_hint'.tr() : null,
+          help: line.orderLineId != null ? 'crm.warranty.field.remedy_hint'.tr() : null,
           child: CrmSelectField(
             value: _remedy,
             options: crmWarrantyOptions(remedies, crmWarrantyRemedyLabel),
@@ -444,7 +441,7 @@ class _CrmWarrantyResolveSheetState extends State<CrmWarrantyResolveSheet> {
           CrmField(
             label: 'crm.warranty.field.replacement_warehouse'.tr(),
             required: true,
-            hint: 'crm.warranty.field.replacement_warehouse_hint'.tr(),
+            help: 'crm.warranty.field.replacement_warehouse_hint'.tr(),
             child: CrmWarehouseSelect(
               value: _warehouse.text.trim().isEmpty ? null : _warehouse.text.trim(),
               placeholder: 'crm.warehouse.placeholder'.tr(),

@@ -105,7 +105,6 @@ class CrmPagerBar extends StatelessWidget {
           maxLength: 6,
           decoration: InputDecoration(
             hintText: '$page',
-            helperText: 'crm.common.jump_hint'.tr(args: {'pages': pageCount}),
           ),
           onSubmitted: (v) => Navigator.pop(ctx, int.tryParse(v.trim())),
         ),

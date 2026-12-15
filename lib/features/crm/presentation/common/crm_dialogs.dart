@@ -154,11 +154,12 @@ class CrmFormSheet extends StatelessWidget {
   }
 }
 
-/// Ô biểu mẫu có nhãn (web `Field`): nhãn + dấu `*` khi [required], ô nhập, dòng lỗi hoặc gợi ý.
+/// Ô biểu mẫu có nhãn (web `Field`): nhãn + dấu `*` khi [required], ô nhập, dòng lỗi; [hint] là dòng trạng thái/giới hạn hiện thường trực; [help] chỉ hiện khi bấm biểu tượng ?.
 class CrmField extends StatelessWidget {
   final String label;
   final bool required;
   final String? hint;
+  final String? help;
   final String? error;
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -169,6 +170,7 @@ class CrmField extends StatelessWidget {
     required this.child,
     this.required = false,
     this.hint,
+    this.help,
     this.error,
     this.padding = const EdgeInsets.only(bottom: 12),
   });
@@ -181,18 +183,33 @@ class CrmField extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text.rich(
-            TextSpan(
-              text: label,
-              children: [
-                if (required)
-                  const TextSpan(
-                    text: ' *',
-                    style: TextStyle(color: CrmColors.danger),
+          Row(
+            children: [
+              Flexible(
+                child: Text.rich(
+                  TextSpan(
+                    text: label,
+                    children: [
+                      if (required)
+                        const TextSpan(
+                          text: ' *',
+                          style: TextStyle(color: CrmColors.danger),
+                        ),
+                    ],
                   ),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: CrmColors.body),
+                ),
+              ),
+              if (help != null) ...[
+                const SizedBox(width: 4),
+                Tooltip(
+                  message: help!,
+                  triggerMode: TooltipTriggerMode.tap,
+                  showDuration: const Duration(seconds: 4),
+                  child: const Icon(Icons.help_outline_rounded, size: 15, color: CrmColors.faint),
+                ),
               ],
-            ),
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: CrmColors.body),
+            ],
           ),
           const SizedBox(height: 6),
           child,

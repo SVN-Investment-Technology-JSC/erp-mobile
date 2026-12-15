@@ -218,7 +218,6 @@ class _CrmDashboardScreenState extends State<CrmDashboardScreen> {
               'scope': 'crm.dashboard.scope.${d.scope}'.tr(),
               'from': formatCrmDay(d.previous.from),
               'to': formatCrmDay(d.previous.to),
-              'asOf': formatCrmDay(d.asOf),
             },
           ),
           style: const TextStyle(fontSize: 12, color: CrmColors.muted, height: 1.4),

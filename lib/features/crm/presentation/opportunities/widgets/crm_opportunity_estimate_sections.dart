@@ -92,8 +92,6 @@ class CrmEstimateSection extends StatelessWidget {
           Text(message.tr(), style: crmOppMuted),
           if (comparison.status == 'DIFFERENT' && deltas.isNotEmpty)
             CrmBanner(message: deltas.join(' '), margin: const EdgeInsets.only(top: 6)),
-          const SizedBox(height: 6),
-          Text('crm.opportunities.estimate.file_hint'.tr(), style: crmOppMuted),
           if (canEdit)
             Align(
               alignment: Alignment.centerLeft,
