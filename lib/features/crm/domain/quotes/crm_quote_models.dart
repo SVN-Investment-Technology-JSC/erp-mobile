@@ -627,6 +627,65 @@ class CrmQuoteConversion {
       );
 }
 
+/// Luồng duyệt Hoạt động của Báo giá (Quy trình duyệt trong Kinh doanh), có trong `QuoteDetail.approvalFlow`.
+class CrmQuoteApprovalFlowRef {
+  final String id;
+  final String name;
+  final bool showDiagram;
+  const CrmQuoteApprovalFlowRef({required this.id, required this.name, this.showDiagram = true});
+
+  factory CrmQuoteApprovalFlowRef.fromJson(Map<String, dynamic> json) => CrmQuoteApprovalFlowRef(
+        id: CrmJson.str(json['id']),
+        name: CrmJson.str(json['name']),
+        showDiagram: json['showDiagram'] != false,
+      );
+}
+
+/// Một bước của thanh tiến trình duyệt (contracts `ApprovalProgressStep`).
+class CrmApprovalProgressStep {
+  final String name;
+  final String assignee;
+
+  /// done | current | waiting | rejected | skipped.
+  final String state;
+  const CrmApprovalProgressStep({required this.name, this.assignee = '', required this.state});
+
+  factory CrmApprovalProgressStep.fromJson(Map<String, dynamic> json) => CrmApprovalProgressStep(
+        name: CrmJson.str(json['name']),
+        assignee: CrmJson.str(json['assignee']),
+        state: CrmJson.str(json['state']),
+      );
+}
+
+/// Tiến trình duyệt theo luồng duyệt (`GET /quotes/:id/approval-progress`).
+class CrmApprovalProgress {
+  final String flowName;
+
+  /// running | completed | rejected | cancelled | reversed.
+  final String status;
+  final String? branchLabel;
+  final List<CrmApprovalProgressStep> steps;
+  const CrmApprovalProgress({required this.flowName, required this.status, this.branchLabel, this.steps = const []});
+
+  factory CrmApprovalProgress.fromJson(Map<String, dynamic> json) => CrmApprovalProgress(
+        flowName: CrmJson.str(json['flowName']),
+        status: CrmJson.str(json['status']),
+        branchLabel: CrmJson.strOrNull(json['branchLabel']),
+        steps: CrmJson.list(json['steps'], CrmApprovalProgressStep.fromJson),
+      );
+
+  bool get completed => status == 'completed';
+  bool get failed => status == 'rejected' || status == 'cancelled' || status == 'reversed';
+
+  /// Bước đang chờ (nếu có).
+  CrmApprovalProgressStep? get current {
+    for (final step in steps) {
+      if (step.state == 'current') return step;
+    }
+    return null;
+  }
+}
+
 /// Chi tiết báo giá (contracts `QuoteDetail`).
 class CrmQuoteDetail {
   final CrmQuoteSummary summary;
@@ -647,6 +706,9 @@ class CrmQuoteDetail {
   final bool hasBusinessPlanField;
   final CrmQuoteApprovalTarget? awaitingMyApproval;
 
+  /// Có khi báo giá duyệt theo một luồng duyệt Hoạt động: luồng quyết định ai duyệt (kể cả không vượt ngưỡng).
+  final CrmQuoteApprovalFlowRef? approvalFlow;
+
   const CrmQuoteDetail({
     required this.summary,
     this.acceptedVersion,
@@ -661,6 +723,7 @@ class CrmQuoteDetail {
     this.businessPlan,
     this.hasBusinessPlanField = false,
     this.awaitingMyApproval,
+    this.approvalFlow,
   });
 
   String get id => summary.id;
@@ -681,6 +744,7 @@ class CrmQuoteDetail {
     final awaiting = json['awaitingMyApproval'];
     final procedure = json['procedure'];
     final conv = json['conversion'];
+    final flow = json['approvalFlow'];
     return CrmQuoteDetail(
       summary: CrmQuoteSummary.fromJson(json),
       acceptedVersion: CrmJson.intOrNull(json['acceptedVersion']),
@@ -695,6 +759,7 @@ class CrmQuoteDetail {
       businessPlan: plan is Map ? CrmBusinessPlan.fromJson(CrmJson.map(plan)) : null,
       hasBusinessPlanField: json.containsKey('businessPlan'),
       awaitingMyApproval: awaiting is Map ? CrmQuoteApprovalTarget.fromJson(CrmJson.map(awaiting)) : null,
+      approvalFlow: flow is Map ? CrmQuoteApprovalFlowRef.fromJson(CrmJson.map(flow)) : null,
     );
   }
 
@@ -729,6 +794,7 @@ class CrmQuoteDetail {
         businessPlan: businessPlan,
         hasBusinessPlanField: hasBusinessPlanField,
         awaitingMyApproval: awaitingMyApproval,
+        approvalFlow: approvalFlow,
       );
 }
 

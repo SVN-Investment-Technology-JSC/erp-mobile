@@ -46,6 +46,18 @@ class CrmQuotesRepository {
   Future<CrmQuoteDetail> action(String id, int versionNo, String action, {required int revision, String? reason}) async =>
       _detail(await _api.post('${_quote(id, versionNo)}/$action', {'revision': revision, 'reason': ?reason}));
 
+  /// Tiến trình duyệt theo luồng duyệt của một phiên bản; null khi báo giá không duyệt theo luồng, luồng ẩn sơ đồ, hoặc lỗi
+  /// (thanh tiến trình chỉ là phần hiển thị thêm, không chặn màn báo giá).
+  Future<CrmApprovalProgress?> loadApprovalProgress(String id, int versionNo) async {
+    try {
+      final raw = CrmJson.map(await _api.get('${_quote(id)}/approval-progress', query: {'versionNo': versionNo}));
+      final progress = raw['progress'];
+      return progress is Map ? CrmApprovalProgress.fromJson(CrmJson.map(progress)) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<CrmQuoteComparison> compare(String id, int from, int to) async =>
       CrmQuoteComparison.fromJson(CrmJson.map(await _api.get('${_quote(id)}/compare', query: {'from': from, 'to': to})));
 

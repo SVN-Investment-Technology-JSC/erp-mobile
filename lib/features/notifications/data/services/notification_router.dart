@@ -201,6 +201,8 @@ class NotificationRouter {
         push(CalendarScreen(initialEventId: target.id, initialAt: target.at));
       case NotificationTargetKind.calendarDispatch:
         push(CalendarScreen(initialTabIndex: 2, initialDispatchId: target.id, initialAt: target.at));
+      case NotificationTargetKind.calendarFleetRequest:
+        push(CalendarScreen(initialTabIndex: 2, initialFleetRequestId: target.id));
       case NotificationTargetKind.financeOpenLink:
         await _openFinanceLink(context, target.id!);
       case NotificationTargetKind.financeVoucher:

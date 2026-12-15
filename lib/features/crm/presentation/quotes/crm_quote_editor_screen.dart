@@ -770,6 +770,7 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
                 ),
                 const SizedBox(height: 8),
                 CrmQuoteApprovalNotice(detail: d),
+                CrmQuoteApprovalProgress(detail: d),
                 if (d.convertedAt != null &&
                     d.conversion != null &&
                     d.conversion!.contractId.isNotEmpty &&

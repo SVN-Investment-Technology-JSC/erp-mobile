@@ -289,6 +289,35 @@ void main() {
       expect(t.id, 'd-1');
       expect(t.at, '2026-12-05T01:00:00.000Z');
     });
+    test('core.calendar-fleet.trip-notified (tài xế được điều, đổi, huỷ) → mở đúng chuyến; thiếu link dùng data.eventId', () {
+      final t = resolve(push(
+          module: 'calendar',
+          category: 'calendar-fleet',
+          sourceType: 'calendar_fleet_trip',
+          sourceId: 'd-9:driver:assigned:1',
+          deepLink: '/calendar?dispatch=d-9&at=2026-12-05T01%3A00%3A00.000Z'));
+      expect(t.kind, NotificationTargetKind.calendarDispatch);
+      expect(t.id, 'd-9');
+      final noLink = resolve({'module': 'calendar', 'sourceType': 'calendar_fleet_trip', 'deepLink': '/calendar', 'eventId': 'd-10'});
+      expect(noLink.kind, NotificationTargetKind.calendarDispatch);
+      expect(noLink.id, 'd-10');
+    });
+    test('core.calendar-fleet.request-notified (đăng ký xe: mới, duyệt, từ chối, trả lại) → mở đúng đăng ký, không mở như chuyến hay lịch', () {
+      final t = resolve(push(
+          module: 'calendar',
+          category: 'calendar-fleet',
+          sourceType: 'calendar_fleet_request',
+          sourceId: 'r-1:submitted:1',
+          deepLink: '/calendar?fleetRequest=r-1'));
+      expect(t.kind, NotificationTargetKind.calendarFleetRequest);
+      expect(t.id, 'r-1');
+      final noLink = resolve({'module': 'calendar', 'sourceType': 'calendar_fleet_request', 'deepLink': '/calendar', 'requestId': 'r-2'});
+      expect(noLink.kind, NotificationTargetKind.calendarFleetRequest);
+      expect(noLink.id, 'r-2');
+      final typeOnly = resolve({'type': 'core.calendar-fleet.request-notified', 'webLink': '/calendar?fleetRequest=r-3'});
+      expect(typeOnly.kind, NotificationTargetKind.calendarFleetRequest);
+      expect(typeOnly.id, 'r-3');
+    });
     test('core.calendar-event.invited → đúng sự kiện và lần lặp', () {
       final t = resolve(push(
           module: 'calendar',
