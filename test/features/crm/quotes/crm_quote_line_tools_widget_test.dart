@@ -52,68 +52,106 @@ void main() {
     await AppI18n.instance.init();
   });
 
-  testWidgets('mục Cột: tắt cột có sẵn, thêm cột, Lưu dùng lại đều lưu ngay', (tester) async {
-    final patches = <Map<String, dynamic>>[];
-    var form = <String, dynamic>{
-      'lineColumns': [
-        {'id': 'c1', 'label': 'Xuất xứ', 'type': 'TEXT', 'visible': true},
-      ],
-      'hiddenLineColumns': <String>[],
-    };
-    List<CrmQuoteSavedColumn>? savedSent;
-    final saved = CrmQuoteSavedColumns(
-      fetch: () async => const [],
-      save: (columns) async => savedSent = columns,
-    );
-    addTearDown(saved.dispose);
-    await _open(
-      tester,
-      (context) => showCrmQuoteColumnsSheet(
-        context,
-        detail: _detail(form),
-        costHidden: true,
-        saved: saved,
-        apply: (patch) async {
-          patches.add(patch);
-          form = {...form, ...patch};
-          final cols = form['lineColumns'] as List;
-          form['lineColumns'] = [
-            for (var i = 0; i < cols.length; i++) {'id': 'c${i + 1}', ...(cols[i] as Map)},
-          ];
-          return _detail(form);
-        },
-      ),
-    );
-    expect(find.text('Giá vốn ước tính'), findsNothing);
-    await tester.tap(find.widgetWithText(SwitchListTile, 'VAT'));
-    await tester.pumpAndSettle();
-    expect(patches.last, {
-      'hiddenLineColumns': ['vat'],
-    });
+  testWidgets(
+    'mục Cột: một danh sách mọi cột; bật/tắt, ↑ ↓, thêm cột chèn sau cột chọn, Lưu dùng lại, lưu bố cục đều lưu ngay',
+    (tester) async {
+      final patches = <Map<String, dynamic>>[];
+      var form = <String, dynamic>{
+        'lineColumns': [
+          {'id': 'abcd123456', 'label': 'Xuất xứ', 'type': 'TEXT', 'visible': true},
+        ],
+        'hiddenLineColumns': <String>[],
+      };
+      List<CrmQuoteSavedLayoutItem>? layoutSent;
+      final saved = CrmQuoteSavedLayout(fetch: () async => const [], save: (items) async => layoutSent = items);
+      final legacy = CrmQuoteSavedColumns(fetch: () async => const [], save: (c) async => c);
+      addTearDown(saved.dispose);
+      addTearDown(legacy.dispose);
+      await _open(
+        tester,
+        (context) => showCrmQuoteColumnsSheet(
+          context,
+          detail: _detail(form),
+          costHidden: true,
+          saved: saved,
+          legacy: legacy,
+          apply: (patch) async {
+            patches.add(patch);
+            form = {...form, ...patch};
+            return _detail(form);
+          },
+        ),
+      );
+      // Một danh sách: cột bắt buộc và cột chuẩn cùng cột thêm nhanh; người không xem giá vốn không thấy hai cột giá vốn.
+      expect(find.text('STT'), findsOneWidget);
+      expect(find.text('Mặt hàng'), findsOneWidget);
+      expect(find.text('Xuất xứ'), findsOneWidget);
+      expect(find.text('Giá vốn ước tính'), findsNothing);
+      final stt = tester.widget<Checkbox>(find.byType(Checkbox).first);
+      expect(stt.onChanged, isNull); // cột bắt buộc không tắt được
 
-    await tester.enterText(find.byType(TextField).last, 'Bảo hành');
-    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Thêm'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Thêm'));
-    await tester.pumpAndSettle();
-    expect((patches.last['lineColumns'] as List).last, {'label': 'Bảo hành', 'type': 'TEXT', 'visible': true});
-    expect(find.text('Bảo hành'), findsOneWidget);
+      // Tắt VAT.
+      await tester.ensureVisible(find.text('VAT'));
+      await tester.pumpAndSettle();
+      final vatRow = find.ancestor(of: find.text('VAT'), matching: find.byType(Row)).first;
+      await tester.tap(find.descendant(of: vatRow, matching: find.byType(Checkbox)).first);
+      await tester.pumpAndSettle();
+      expect(patches.last, {
+        'hiddenLineColumns': ['vat'],
+      });
 
-    // Tên trùng cột có sẵn: báo lỗi, không gửi.
-    final count = patches.length;
-    await tester.enterText(find.byType(TextField).last, 'Thành tiền');
-    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Thêm'));
-    await tester.tap(find.widgetWithText(FilledButton, 'Thêm'));
-    await tester.pumpAndSettle();
-    expect(patches.length, count);
+      // ↑ trên cột thêm nhanh (đang ở cuối): đứng trước hàng hiện kề trên (VAT).
+      await tester.ensureVisible(find.text('Xuất xứ'));
+      final originRow = find.ancestor(of: find.text('Xuất xứ'), matching: find.byType(Row)).first;
+      await tester.tap(find.descendant(of: originRow, matching: find.byIcon(Icons.arrow_upward_rounded)));
+      await tester.pumpAndSettle();
+      final order = patches.last['lineColumnOrder'] as List;
+      expect(order.indexOf('abcd123456'), order.indexOf('std:vat') - 1);
 
-    await tester.ensureVisible(find.byType(Checkbox).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(Checkbox).first);
-    await tester.pumpAndSettle();
-    expect(savedSent?.map((c) => c.label), ['Xuất xứ']);
-    expect(tester.takeException(), isNull);
-  });
+      // Thêm cột sau "Mặt hàng".
+      await tester.ensureVisible(find.text('Mặt hàng'));
+      await tester.pumpAndSettle();
+      final materialCard = find.ancestor(of: find.text('Mặt hàng'), matching: find.byType(Column)).first;
+      await tester.tap(find.descendant(of: materialCard, matching: find.text('Thêm cột sau cột này')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Bảo hành');
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Thêm'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Thêm'));
+      await tester.pumpAndSettle();
+      final added = (patches.last['lineColumns'] as List).last as Map;
+      expect(added['label'], 'Bảo hành');
+      expect(added['id'], matches(RegExp(r'^[a-z0-9]{10}$')));
+      final ord = patches.last['lineColumnOrder'] as List;
+      expect(ord.take(3), ['std:lineNo', 'std:material', added['id']]);
+
+      // Tên trùng cột có sẵn: báo lỗi, không gửi.
+      final count = patches.length;
+      await tester.ensureVisible(find.text('Thêm cột'));
+      await tester.tap(find.text('Thêm cột'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Thành tiền');
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Thêm'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Thêm'));
+      await tester.pumpAndSettle();
+      expect(patches.length, count);
+
+      // Lưu làm mặc định của tôi: gửi bố cục hiện tại (cột chuẩn đủ thứ tự, VAT tắt, chưa tick cột thêm nhanh nào).
+      await tester.ensureVisible(find.text('Lưu làm mặc định của tôi'));
+      await tester.tap(find.text('Lưu làm mặc định của tôi'));
+      await tester.pumpAndSettle();
+      expect(layoutSent!.where((i) => !i.isStd), isEmpty);
+      expect(layoutSent!.first.key, 'lineNo');
+      expect(layoutSent!.firstWhere((i) => i.key == 'vat').visible, isFalse);
+
+      // Khôi phục mặc định: thứ tự null, hiện hết.
+      await tester.ensureVisible(find.text('Khôi phục mặc định'));
+      await tester.tap(find.text('Khôi phục mặc định'));
+      await tester.pumpAndSettle();
+      expect(patches.last['lineColumnOrder'], isNull);
+      expect(patches.last['hiddenLineColumns'], isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('dòng tự do: gõ tên đã nhớ tự điền ĐVT, đơn giá; thêm rồi nhớ', (tester) async {
     Map<String, dynamic>? added;

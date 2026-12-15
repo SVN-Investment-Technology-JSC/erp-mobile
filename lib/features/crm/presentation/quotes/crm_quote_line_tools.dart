@@ -109,26 +109,79 @@ class CrmQuoteSavedItems extends ChangeNotifier {
 
 // --- Mục "Cột" ------------------------------------------------------------------------------------------------------
 
-/// Mục "Cột" của bảng dòng hàng (web `QuoteLineColumnsPanel`): bật/tắt cột có sẵn theo báo giá; thêm, đổi tên, ẩn/hiện,
-/// đổi thứ tự, xoá cột thêm nhanh và "Lưu dùng lại" theo tài khoản. Mỗi thao tác lưu ngay qua [apply] (trả báo giá mới,
-/// null khi lỗi đã báo). Đóng khi bấm ra ngoài.
+/// Bố cục cột mặc định của người đăng nhập (`GET/PUT /quote-saved-layout/me`); [items] null khi chưa tải xong hoặc lỗi, rỗng
+/// là chưa lưu.
+class CrmQuoteSavedLayout extends ChangeNotifier {
+  CrmQuoteSavedLayout({
+    Future<List<CrmQuoteSavedLayoutItem>> Function()? fetch,
+    Future<List<CrmQuoteSavedLayoutItem>> Function(List<CrmQuoteSavedLayoutItem> items)? save,
+  }) : _fetch = fetch ?? CrmQuotesRepository.instance.getMySavedLayout,
+       _save = save ?? CrmQuotesRepository.instance.saveMySavedLayout;
+
+  final Future<List<CrmQuoteSavedLayoutItem>> Function() _fetch;
+  final Future<List<CrmQuoteSavedLayoutItem>> Function(List<CrmQuoteSavedLayoutItem> items) _save;
+  List<CrmQuoteSavedLayoutItem>? _items;
+  Future<void>? _load;
+  bool _saving = false;
+
+  List<CrmQuoteSavedLayoutItem>? get items => _items;
+  bool get saving => _saving;
+
+  Future<void> load() => _load ??= () async {
+    try {
+      _items = await _fetch();
+      notifyListeners();
+    } catch (_) {
+      _load = null;
+    }
+  }();
+
+  /// Lưu (hoặc bỏ, khi rỗng) bố cục; trả câu lỗi (null là xong).
+  Future<String?> save(List<CrmQuoteSavedLayoutItem> next) async {
+    if (_saving) return null;
+    _saving = true;
+    notifyListeners();
+    String? error;
+    try {
+      _items = await _save(next);
+    } catch (e) {
+      error = crmQuoteFormError(e, 'crm.quotes.columns.layout_error', crmErrorMessage);
+    }
+    _saving = false;
+    notifyListeners();
+    return error;
+  }
+}
+
+/// Mục "Cột" của bảng dòng hàng (web `QuoteLineColumnsPanel`): MỘT danh sách mọi cột (cột chuẩn và cột thêm nhanh) theo đúng
+/// thứ tự hiển thị ở thẻ dòng, xem trước, in; ↑ ↓ đổi vị trí, ô bật/tắt, thêm cột chèn sau cột chọn (mặc định cuối), đổi tên,
+/// xoá, "Lưu dùng lại", "Lưu làm mặc định của tôi", "Khôi phục mặc định". Mỗi thao tác lưu ngay qua [apply] (trả báo giá
+/// mới, null khi lỗi đã báo). Đóng khi bấm ra ngoài.
 Future<void> showCrmQuoteColumnsSheet(
   BuildContext context, {
   required CrmQuoteDetail detail,
   required bool costHidden,
-  required CrmQuoteSavedColumns saved,
+  required CrmQuoteSavedLayout saved,
+  required CrmQuoteSavedColumns legacy,
   required Future<CrmQuoteDetail?> Function(Map<String, dynamic> patch) apply,
 }) => showCrmSheet<void>(
   context,
-  builder: (_) => _ColumnsSheet(detail: detail, costHidden: costHidden, saved: saved, apply: apply),
+  builder: (_) => _ColumnsSheet(detail: detail, costHidden: costHidden, saved: saved, legacy: legacy, apply: apply),
 );
 
 class _ColumnsSheet extends StatefulWidget {
   final CrmQuoteDetail detail;
   final bool costHidden;
-  final CrmQuoteSavedColumns saved;
+  final CrmQuoteSavedLayout saved;
+  final CrmQuoteSavedColumns legacy;
   final Future<CrmQuoteDetail?> Function(Map<String, dynamic> patch) apply;
-  const _ColumnsSheet({required this.detail, required this.costHidden, required this.saved, required this.apply});
+  const _ColumnsSheet({
+    required this.detail,
+    required this.costHidden,
+    required this.saved,
+    required this.legacy,
+    required this.apply,
+  });
 
   @override
   State<_ColumnsSheet> createState() => _ColumnsSheetState();
@@ -137,26 +190,45 @@ class _ColumnsSheet extends StatefulWidget {
 class _ColumnsSheetState extends State<_ColumnsSheet> {
   late List<CrmQuoteLineColumn> _columns = widget.detail.version.form.lineColumns;
   late List<String> _hidden = widget.detail.version.form.hiddenLineColumns;
+  late List<String> _order = widget.detail.version.form.lineColumnOrder;
   final TextEditingController _newName = TextEditingController();
   String? _addError;
+  String? _after;
+  bool _adding = false;
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
     widget.saved.addListener(_refresh);
+    widget.legacy.addListener(_refresh);
     widget.saved.load();
+    widget.legacy.load();
   }
 
   @override
   void dispose() {
     widget.saved.removeListener(_refresh);
+    widget.legacy.removeListener(_refresh);
     _newName.dispose();
     super.dispose();
   }
 
   void _refresh() {
     if (mounted) setState(() {});
+  }
+
+  bool get _layoutLoaded => widget.saved.items != null && widget.legacy.columns != null;
+
+  /// Tên (đã gấp) các cột thêm nhanh đang tick: theo bố cục đã lưu, chưa có thì theo cột "Lưu dùng lại" kiểu cũ.
+  Set<String> get _ticked {
+    final layout = widget.saved.items ?? const <CrmQuoteSavedLayoutItem>[];
+    if (layout.isNotEmpty)
+      return {
+        for (final i in layout)
+          if (!i.isStd) crmFoldExtraLabel(i.label),
+      };
+    return {for (final c in widget.legacy.columns ?? const <CrmQuoteSavedColumn>[]) crmFoldExtraLabel(c.label)};
   }
 
   Future<bool> _run(Map<String, dynamic> patch) async {
@@ -168,12 +240,17 @@ class _ColumnsSheetState extends State<_ColumnsSheet> {
       if (next != null) {
         _columns = next.version.form.lineColumns;
         _hidden = next.version.form.hiddenLineColumns;
+        _order = next.version.form.lineColumnOrder;
       }
     });
     return next != null;
   }
 
-  Future<void> _setColumns(List<CrmQuoteLineColumn> next) => _run({'lineColumns': crmColumnsSave(next)});
+  Future<void> _saveLayout(Set<String> names, {List<CrmQuoteLineColumn>? columns, String? done}) async {
+    final problem = await widget.saved.save(crmBuildSavedLayout(_order, columns ?? _columns, _hidden, names));
+    if (!mounted) return;
+    if (problem != null || done != null) showCrmSnack(context, problem ?? done!, error: problem != null);
+  }
 
   Future<void> _add() async {
     final label = _newName.text.replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -182,10 +259,19 @@ class _ColumnsSheetState extends State<_ColumnsSheet> {
         : crmCheckColumnLabel(label, _columns);
     if (problem != null) return setState(() => _addError = problem);
     setState(() => _addError = null);
-    if (await _run({
-      'lineColumns': [...crmColumnsSave(_columns), {'label': label, 'type': 'TEXT', 'visible': true}],
-    })) {
+    final id = crmNewColumnId();
+    // Cột mới chèn ngay sau cột chọn (mặc định cuối bảng); dời đi chỗ khác bằng ↑ ↓.
+    final order = _after != null && _order.contains(_after) ? crmMoveBefore(_order, id, null, _after) : [..._order, id];
+    final ok = await _run({
+      'lineColumns': [
+        ...crmColumnsSave(_columns),
+        {'id': id, 'label': label, 'type': 'TEXT', 'visible': true},
+      ],
+      'lineColumnOrder': order,
+    });
+    if (ok) {
       _newName.clear();
+      if (mounted) setState(() => _adding = false);
     }
   }
 
@@ -220,7 +306,15 @@ class _ColumnsSheetState extends State<_ColumnsSheet> {
     );
     ctrl.dispose();
     if (label == null || label == column.label) return;
-    await _setColumns([for (final c in _columns) c.id == column.id ? c.copyWith(label: label) : c]);
+    final wasTicked = _ticked.contains(crmFoldExtraLabel(column.label));
+    final renamed = [for (final c in _columns) c.id == column.id ? c.copyWith(label: label) : c];
+    if (await _run({'lineColumns': crmColumnsSave(renamed)}) && wasTicked) {
+      // Cột đã tick thì bố cục đã lưu đổi tên theo.
+      final names = {..._ticked}
+        ..remove(crmFoldExtraLabel(column.label))
+        ..add(crmFoldExtraLabel(label));
+      await _saveLayout(names, columns: renamed);
+    }
   }
 
   Future<void> _remove(CrmQuoteLineColumn column) async {
@@ -231,122 +325,156 @@ class _ColumnsSheetState extends State<_ColumnsSheet> {
       confirmLabel: 'crm.quotes.remove'.tr(),
       danger: true,
     );
-    if (ok) await _setColumns(_columns.where((c) => c.id != column.id).toList());
+    if (ok) await _run({'lineColumns': crmColumnsSave(_columns.where((c) => c.id != column.id).toList())});
   }
 
-  Future<void> _move(int index, int delta) async {
-    final target = index + delta;
-    if (target < 0 || target >= _columns.length) return;
-    final next = [..._columns];
-    final item = next.removeAt(index);
-    next.insert(target, item);
-    await _setColumns(next);
+  Future<void> _setVisible(CrmColumnRow row, bool on) {
+    if (row.fixed) return Future.value();
+    final column = row.column;
+    if (column != null) {
+      return _run({
+        'lineColumns': crmColumnsSave([for (final c in _columns) c.id == column.id ? c.copyWith(visible: on) : c]),
+      });
+    }
+    return _run({
+      'hiddenLineColumns': on
+          ? _hidden.where((k) => k != row.id).toList()
+          : crmNormalizeHiddenLineColumns([..._hidden, row.id]),
+    });
   }
 
-  Future<void> _toggleSaved(CrmQuoteLineColumn column, bool on) async {
-    final problem = await widget.saved.toggle(column, on);
-    if (!mounted) return;
-    showCrmSnack(
-      context,
-      problem ?? (on ? 'crm.quotes.extra.saved.done' : 'crm.quotes.extra.saved.removed').tr(),
-      error: problem != null,
-    );
+  Future<void> _toggleTick(CrmQuoteLineColumn column, bool on) {
+    final names = {..._ticked};
+    on ? names.add(crmFoldExtraLabel(column.label)) : names.remove(crmFoldExtraLabel(column.label));
+    return _saveLayout(names);
   }
 
-  Widget _columnTile(int index) {
-    final c = _columns[index];
-    final savedList = widget.saved.columns;
-    final savedOn = crmIsSavedColumn(savedList, c.label);
-    final canSave = savedList != null && !widget.saved.saving && !_busy;
+  Future<void> _reset() async {
+    final ok = await _run({
+      'hiddenLineColumns': <String>[],
+      'lineColumnOrder': null,
+      'lineColumns': crmColumnsSave([for (final c in _columns) c.copyWith(visible: true)]),
+    });
+    if (ok && mounted) showCrmSnack(context, 'crm.quotes.columns.reset_done'.tr());
+  }
+
+  Widget _row(CrmColumnRow row, List<String> shown, int index) {
+    final column = row.column;
+    final ticked = column != null && _ticked.contains(crmFoldExtraLabel(column.label));
+    final canTick = _layoutLoaded && !widget.saved.saving && !_busy;
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(10, 4, 0, 4),
-      decoration: BoxDecoration(border: Border.all(color: CrmColors.border), borderRadius: BorderRadius.circular(10)),
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(4, 2, 0, 2),
+      decoration: BoxDecoration(
+        border: Border.all(color: _after == row.token && _adding ? CrmColors.link : CrmColors.border),
+        borderRadius: BorderRadius.circular(10),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
+              Checkbox(
+                value: row.visible,
+                visualDensity: VisualDensity.compact,
+                onChanged: row.fixed || _busy ? null : (v) => _setVisible(row, v ?? false),
+              ),
               Expanded(
                 child: InkWell(
-                  onTap: _busy ? null : () => _rename(c),
+                  onTap: column == null || _busy ? null : () => _rename(column),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text(
-                      c.label,
+                      row.label,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: c.visible ? CrmColors.text : CrmColors.faint,
-                        decoration: c.visible ? null : TextDecoration.lineThrough,
+                        color: row.visible ? CrmColors.text : CrmColors.faint,
+                        decoration: row.visible ? null : TextDecoration.lineThrough,
                       ),
                     ),
                   ),
                 ),
               ),
               IconButton(
-                tooltip: (c.visible ? 'crm.quotes.columns.hide' : 'crm.quotes.columns.show').tr(),
-                onPressed: _busy
+                tooltip: 'crm.quotes.extra.move_up'.tr(),
+                visualDensity: VisualDensity.compact,
+                onPressed: _busy || index == 0
                     ? null
-                    : () => _setColumns([for (final x in _columns) x.id == c.id ? x.copyWith(visible: !x.visible) : x]),
-                icon: Icon(
-                  c.visible ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                  color: CrmColors.muted,
-                ),
+                    : () => _run({'lineColumnOrder': crmMoveToken(_order, shown, row.token, -1)}),
+                icon: const Icon(Icons.arrow_upward_rounded, size: 20, color: CrmColors.muted),
               ),
-              PopupMenuButton<String>(
-                enabled: !_busy,
-                icon: const Icon(Icons.more_vert_rounded, color: CrmColors.muted),
-                onSelected: (a) => switch (a) {
-                  'rename' => _rename(c),
-                  'up' => _move(index, -1),
-                  'down' => _move(index, 1),
-                  _ => _remove(c),
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: 'rename', child: Text('crm.quotes.columns.rename'.tr())),
-                  PopupMenuItem(value: 'up', enabled: index > 0, child: Text('crm.quotes.extra.move_up'.tr())),
-                  PopupMenuItem(
-                    value: 'down',
-                    enabled: index < _columns.length - 1,
-                    child: Text('crm.quotes.extra.move_down'.tr()),
-                  ),
-                  PopupMenuItem(
-                    value: 'remove',
-                    child: Text('crm.quotes.remove'.tr(), style: const TextStyle(color: CrmColors.danger)),
-                  ),
-                ],
+              IconButton(
+                tooltip: 'crm.quotes.extra.move_down'.tr(),
+                visualDensity: VisualDensity.compact,
+                onPressed: _busy || index == shown.length - 1
+                    ? null
+                    : () => _run({'lineColumnOrder': crmMoveToken(_order, shown, row.token, 1)}),
+                icon: const Icon(Icons.arrow_downward_rounded, size: 20, color: CrmColors.muted),
               ),
+              if (column != null)
+                PopupMenuButton<String>(
+                  enabled: !_busy,
+                  icon: const Icon(Icons.more_vert_rounded, color: CrmColors.muted),
+                  onSelected: (a) => a == 'rename' ? _rename(column) : _remove(column),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'rename', child: Text('crm.quotes.columns.rename'.tr())),
+                    PopupMenuItem(
+                      value: 'remove',
+                      child: Text('crm.quotes.remove'.tr(), style: const TextStyle(color: CrmColors.danger)),
+                    ),
+                  ],
+                )
+              else
+                const SizedBox(width: 12),
             ],
           ),
-          InkWell(
-            onTap: canSave ? () => _toggleSaved(c, !savedOn) : null,
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 28,
-                  height: 28,
-                  child: Checkbox(
-                    value: savedOn,
-                    visualDensity: VisualDensity.compact,
-                    onChanged: canSave ? (v) => _toggleSaved(c, v ?? false) : null,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  'crm.quotes.extra.saved.label'.tr(),
-                  style: TextStyle(fontSize: 13, color: canSave ? CrmColors.body : CrmColors.faint),
-                ),
-                if (savedList == null) ...[
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      'crm.quotes.extra.saved.loading'.tr(),
-                      style: const TextStyle(fontSize: 11.5, color: CrmColors.faint),
+          if (column != null)
+            InkWell(
+              onTap: canTick ? () => _toggleTick(column, !ticked) : null,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 2),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: Checkbox(
+                        value: ticked,
+                        visualDensity: VisualDensity.compact,
+                        onChanged: canTick ? (v) => _toggleTick(column, v ?? false) : null,
+                      ),
                     ),
-                  ),
-                ],
-              ],
+                    const SizedBox(width: 4),
+                    Text(
+                      'crm.quotes.extra.saved.label'.tr(),
+                      style: TextStyle(fontSize: 13, color: canTick ? CrmColors.body : CrmColors.faint),
+                    ),
+                    if (!_layoutLoaded) ...[
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'crm.quotes.extra.saved.loading'.tr(),
+                          style: const TextStyle(fontSize: 11.5, color: CrmColors.faint),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: _adding
+                ? const SizedBox.shrink()
+                : TextButton(
+                    onPressed: _busy || _columns.length >= kCrmLineColumnsMax
+                        ? null
+                        : () => setState(() {
+                            _after = row.token;
+                            _adding = true;
+                          }),
+                    child: Text('crm.quotes.columns.insert_after'.tr(), style: const TextStyle(fontSize: 12)),
+                  ),
           ),
         ],
       ),
@@ -355,8 +483,14 @@ class _ColumnsSheetState extends State<_ColumnsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final keys = crmStandardColumnKeys(costHidden: widget.costHidden);
+    final rows = crmColumnRows(_order, _columns, _hidden, costHidden: widget.costHidden);
+    final shown = [for (final r in rows) r.token];
     final full = _columns.length >= kCrmLineColumnsMax;
+    final hasSaved = (widget.saved.items ?? const []).isNotEmpty;
+    CrmColumnRow? after;
+    for (final r in rows) {
+      if (r.token == _after) after = r;
+    }
     return CrmFormSheet(
       title: 'crm.quotes.columns.title'.tr(),
       submitLabel: 'crm.common.close'.tr(),
@@ -364,54 +498,80 @@ class _ColumnsSheetState extends State<_ColumnsSheet> {
       submitting: _busy,
       onSubmit: () => Navigator.pop(context),
       children: [
-        CrmSectionTitle('crm.quotes.columns.standard_title'.tr()),
-        Text('crm.quotes.columns.standard_hint'.tr(), style: const TextStyle(fontSize: 12, color: CrmColors.muted)),
-        for (final key in keys)
-          SwitchListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            title: Text(crmStandardColumnLabel(key), style: const TextStyle(fontSize: 14)),
-            value: !_hidden.contains(key),
-            onChanged: _busy
-                ? null
-                : (on) => _run({
-                    'hiddenLineColumns': on
-                        ? _hidden.where((k) => k != key).toList()
-                        : crmNormalizeHiddenLineColumns([..._hidden, key]),
+        for (var i = 0; i < rows.length; i++) _row(rows[i], shown, i),
+        if (_adding)
+          CrmField(
+            label: 'crm.quotes.columns.add_after'.tr(args: {'name': after?.label ?? 'crm.quotes.columns.end'.tr()}),
+            error: _addError,
+            hint: full ? 'crm.quotes.columns.full'.tr(args: {'max': kCrmLineColumnsMax}) : null,
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _newName,
+                    autofocus: true,
+                    enabled: !full && !_busy,
+                    maxLength: kCrmLineColumnLabelMax,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _add(),
+                    decoration: crmInputDecoration(hint: 'crm.quotes.columns.add_hint'.tr()).copyWith(counterText: ''),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(onPressed: full || _busy ? null : _add, child: Text('crm.quotes.columns.add'.tr())),
+                IconButton(
+                  onPressed: () => setState(() {
+                    _adding = false;
+                    _addError = null;
+                    _newName.clear();
                   }),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+          )
+        else
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: full || _busy
+                  ? null
+                  : () => setState(() {
+                      _after = null;
+                      _adding = true;
+                    }),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: Text('crm.quotes.columns.add_label'.tr()),
+            ),
           ),
         const SizedBox(height: 8),
-        CrmSectionTitle('crm.quotes.columns.extra_title'.tr()),
-        if (_columns.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text('crm.quotes.columns.empty'.tr(), style: const TextStyle(fontSize: 12.5, color: CrmColors.muted)),
-          ),
-        for (var i = 0; i < _columns.length; i++) _columnTile(i),
-        CrmField(
-          label: 'crm.quotes.columns.add_label'.tr(),
-          error: _addError,
-          hint: full ? 'crm.quotes.columns.full'.tr(args: {'max': kCrmLineColumnsMax}) : null,
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _newName,
-                  enabled: !full && !_busy,
-                  maxLength: kCrmLineColumnLabelMax,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _add(),
-                  decoration: crmInputDecoration(hint: 'crm.quotes.columns.add_hint'.tr()).copyWith(counterText: ''),
-                ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            OutlinedButton(onPressed: _busy ? null : _reset, child: Text('crm.quotes.columns.reset'.tr())),
+            OutlinedButton(
+              onPressed: !_layoutLoaded || _busy || widget.saved.saving
+                  ? null
+                  : () => _saveLayout(_ticked, done: 'crm.quotes.columns.layout_saved'.tr()),
+              child: Text('crm.quotes.columns.save_layout'.tr()),
+            ),
+            if (hasSaved)
+              TextButton(
+                onPressed: _busy || widget.saved.saving
+                    ? null
+                    : () async {
+                        final problem = await widget.saved.save(const []);
+                        if (!context.mounted) return;
+                        showCrmSnack(
+                          context,
+                          problem ?? 'crm.quotes.columns.layout_cleared'.tr(),
+                          error: problem != null,
+                        );
+                      },
+                child: Text('crm.quotes.columns.clear_layout'.tr()),
               ),
-              const SizedBox(width: 8),
-              FilledButton.icon(
-                onPressed: full || _busy ? null : _add,
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: Text('crm.quotes.columns.add'.tr()),
-              ),
-            ],
-          ),
+          ],
         ),
       ],
     );

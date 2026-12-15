@@ -121,6 +121,26 @@ class CrmQuotesRepository {
       CrmJson.map(await _api.put('/quote-saved-columns/me', {'columns': [for (final c in columns) c.toJson()]}))['columns'],
       CrmQuoteSavedColumn.fromJson);
 
+  /// Bố cục cột mặc định của chính người dùng (`GET /quote-saved-layout/me`); rỗng là chưa lưu.
+  Future<List<CrmQuoteSavedLayoutItem>> getMySavedLayout() async =>
+      _layoutItems(await _api.get('/quote-saved-layout/me'));
+
+  /// Thay toàn bộ bố cục đã lưu (`[]` là bỏ); trả bố cục server đã chuẩn hoá.
+  Future<List<CrmQuoteSavedLayoutItem>> saveMySavedLayout(List<CrmQuoteSavedLayoutItem> items) async => _layoutItems(
+    await _api.put('/quote-saved-layout/me', {
+      'items': [for (final i in items) i.toJson()],
+    }),
+  );
+
+  List<CrmQuoteSavedLayoutItem> _layoutItems(Object? json) {
+    final raw = CrmJson.map(json)['items'];
+    if (raw is! List) return const [];
+    return [
+      for (final e in raw)
+        if (e is Map<String, dynamic>) ?CrmQuoteSavedLayoutItem.fromJson(e),
+    ];
+  }
+
   /// Dòng tự do đã nhớ (`GET /quote-saved-items/me`).
   Future<List<CrmQuoteSavedItem>> getMySavedItems() async =>
       CrmJson.list(CrmJson.map(await _api.get('/quote-saved-items/me'))['items'], CrmQuoteSavedItem.fromJson);

@@ -253,6 +253,75 @@ const List<({String key, bool costOnly})> kCrmLineStandardColumns = [
   (key: 'margin', costOnly: true),
 ];
 
+/// Contracts `QUOTE_LINE_ALL_STANDARD_COLUMNS`: mọi cột chuẩn theo thứ tự mặc định (cột bắt buộc STT, Mặt hàng, Số lượng
+/// kéo/dời được nhưng không tắt được).
+const List<({String key, bool fixed, bool costOnly})> kCrmLineAllStandardColumns = [
+  (key: 'lineNo', fixed: true, costOnly: false),
+  (key: 'material', fixed: true, costOnly: false),
+  (key: 'quantity', fixed: true, costOnly: false),
+  (key: 'stock', fixed: false, costOnly: false),
+  (key: 'listPrice', fixed: false, costOnly: false),
+  (key: 'priceSource', fixed: false, costOnly: false),
+  (key: 'policies', fixed: false, costOnly: false),
+  (key: 'discount', fixed: false, costOnly: false),
+  (key: 'unitPrice', fixed: false, costOnly: false),
+  (key: 'lineAmount', fixed: false, costOnly: false),
+  (key: 'vat', fixed: false, costOnly: false),
+  (key: 'cost', fixed: false, costOnly: true),
+  (key: 'margin', fixed: false, costOnly: true),
+];
+
+/// Mã thứ tự của cột chuẩn (`std:<khoá>`); cột thêm nhanh dùng thẳng id.
+String crmStandardToken(String key) => 'std:$key';
+
+/// Contracts `defaultLineColumnOrder`.
+List<String> crmDefaultLineColumnOrder(List<String> extraIds) => [
+  for (final c in kCrmLineAllStandardColumns) crmStandardToken(c.key),
+  ...extraIds,
+];
+
+/// Contracts `resolveLineColumnOrder`: mã lạ, trùng bị bỏ; cột thiếu thêm vào cuối; rỗng hoặc hỏng là mặc định.
+List<String> crmResolveLineColumnOrder(Object? stored, List<String> extraIds) {
+  final valid = {...crmDefaultLineColumnOrder(extraIds)};
+  final result = <String>[];
+  if (stored is List) {
+    for (final t in stored) {
+      if (t is String && valid.contains(t) && !result.contains(t)) result.add(t);
+    }
+  }
+  for (final t in crmDefaultLineColumnOrder(extraIds)) {
+    if (!result.contains(t)) result.add(t);
+  }
+  return result;
+}
+
+/// Contracts `isDefaultLineColumnOrder`: in theo thứ tự cột của mẫu khi đúng mặc định.
+bool crmIsDefaultLineColumnOrder(List<String> order, List<String> extraIds) {
+  final base = crmDefaultLineColumnOrder(extraIds);
+  if (order.length != base.length) return false;
+  for (var i = 0; i < base.length; i++) {
+    if (order[i] != base[i]) return false;
+  }
+  return true;
+}
+
+/// Contracts `QUOTE_LINE_PRINT_KEY_STANDARD`: cột in của mẫu → cột chuẩn tương ứng (để in theo thứ tự cột của báo giá).
+const Map<String, String> kCrmLinePrintKeyStandard = {
+  'index': 'lineNo',
+  'materialCode': 'material',
+  'materialName': 'material',
+  'category': 'material',
+  'unit': 'quantity',
+  'quantity': 'quantity',
+  'listPrice': 'listPrice',
+  'discountPercent': 'discount',
+  'unitPrice': 'unitPrice',
+  'lineAmount': 'lineAmount',
+  'vatRate': 'vat',
+  'vatAmount': 'vat',
+  'lineTotal': 'vat',
+};
+
 /// Contracts `QUOTE_LINE_HIDDEN_PRINT_KEYS`: cột chuẩn tắt thì cột in tương ứng của mẫu cũng không in.
 const Map<String, List<String>> kCrmLineHiddenPrintKeys = {
   'listPrice': ['listPrice'],
@@ -286,6 +355,36 @@ const int kCrmSavedItemsMax = 200;
 
 bool crmIsQuoteFreeMaterialId(String? materialId) =>
     materialId != null && materialId.toLowerCase().startsWith(kCrmFreeLineIdPrefix);
+
+/// Mục của bố cục cột đã lưu (contracts `QuoteSavedLayoutItem`): cột chuẩn (`std`: [key]) hoặc cột thêm nhanh đã tick (`col`:
+/// [label], [type]); [visible] là hiện hay tắt.
+class CrmQuoteSavedLayoutItem {
+  final bool isStd;
+  final String key;
+  final String label;
+  final String type;
+  final bool visible;
+  const CrmQuoteSavedLayoutItem.std(this.key, {this.visible = true}) : isStd = true, label = '', type = 'TEXT';
+  const CrmQuoteSavedLayoutItem.col(this.label, {this.type = 'TEXT', this.visible = true}) : isStd = false, key = '';
+
+  static CrmQuoteSavedLayoutItem? fromJson(Map<String, dynamic> json) {
+    final visible = json['visible'] != false;
+    if (json['kind'] == 'std') return CrmQuoteSavedLayoutItem.std(CrmJson.str(json['key']), visible: visible);
+    if (json['kind'] == 'col') {
+      final type = CrmJson.str(json['type'], 'TEXT');
+      return CrmQuoteSavedLayoutItem.col(
+        CrmJson.str(json['label']),
+        type: kCrmLineColumnTypes.contains(type) ? type : 'TEXT',
+        visible: visible,
+      );
+    }
+    return null;
+  }
+
+  Map<String, dynamic> toJson() => isStd
+      ? {'kind': 'std', 'key': key, 'visible': visible}
+      : {'kind': 'col', 'label': label, 'type': type, 'visible': visible};
+}
 
 /// Một cột thêm nhanh của bảng dòng hàng (contracts `QuoteLineColumn`).
 class CrmQuoteLineColumn {
@@ -479,6 +578,9 @@ class CrmQuoteForm {
   /// Khoá cột chuẩn bị tắt ở báo giá này ([kCrmLineStandardColumns]).
   final List<String> hiddenLineColumns;
 
+  /// Thứ tự hiển thị của mọi cột (`std:<khoá>` và id cột thêm nhanh), đầy đủ (web `QuoteFormData.lineColumnOrder`).
+  final List<String> lineColumnOrder;
+
   const CrmQuoteForm({
     this.quoteName,
     this.quoteDate,
@@ -499,6 +601,7 @@ class CrmQuoteForm {
     this.extraFields = const [],
     this.lineColumns = const [],
     this.hiddenLineColumns = const [],
+    this.lineColumnOrder = const [],
   });
 
   factory CrmQuoteForm.fromJson(Map<String, dynamic> json) {
@@ -527,6 +630,9 @@ class CrmQuoteForm {
       extraFields: CrmJson.list(json['extraFields'], CrmQuoteExtraField.fromJson),
       lineColumns: CrmJson.list(json['lineColumns'], CrmQuoteLineColumn.fromJson),
       hiddenLineColumns: crmNormalizeHiddenLineColumns(json['hiddenLineColumns']),
+      lineColumnOrder: crmResolveLineColumnOrder(json['lineColumnOrder'], [
+        for (final c in CrmJson.list(json['lineColumns'], CrmQuoteLineColumn.fromJson)) c.id,
+      ]),
     );
   }
 
@@ -546,28 +652,29 @@ class CrmQuoteForm {
     List<CrmQuoteExtraField>? extraFields,
     List<CrmQuoteLineColumn>? lineColumns,
     List<String>? hiddenLineColumns,
-  }) =>
-      CrmQuoteForm(
-        quoteName: quoteName ?? this.quoteName,
-        quoteDate: clearDate ? null : (quoteDate ?? this.quoteDate),
-        templateId: templateId ?? this.templateId,
-        templateName: templateName ?? this.templateName,
-        quoteTypeId: quoteTypeId ?? this.quoteTypeId,
-        quoteTypeName: quoteTypeName ?? this.quoteTypeName,
-        discountMode: discountMode,
-        taxMode: taxMode,
-        orderDiscount: orderDiscount,
-        orderTax: orderTax,
-        fees: fees,
-        feesAmount: feesAmount,
-        customFields: customFields,
-        organizationId: clearOrganization ? null : (organizationId ?? this.organizationId),
-        organizationName: clearOrganization ? null : (organizationName ?? this.organizationName),
-        seller: clearSeller ? null : (seller ?? this.seller),
-        extraFields: extraFields ?? this.extraFields,
-        lineColumns: lineColumns ?? this.lineColumns,
-        hiddenLineColumns: hiddenLineColumns ?? this.hiddenLineColumns,
-      );
+    List<String>? lineColumnOrder,
+  }) => CrmQuoteForm(
+    quoteName: quoteName ?? this.quoteName,
+    quoteDate: clearDate ? null : (quoteDate ?? this.quoteDate),
+    templateId: templateId ?? this.templateId,
+    templateName: templateName ?? this.templateName,
+    quoteTypeId: quoteTypeId ?? this.quoteTypeId,
+    quoteTypeName: quoteTypeName ?? this.quoteTypeName,
+    discountMode: discountMode,
+    taxMode: taxMode,
+    orderDiscount: orderDiscount,
+    orderTax: orderTax,
+    fees: fees,
+    feesAmount: feesAmount,
+    customFields: customFields,
+    organizationId: clearOrganization ? null : (organizationId ?? this.organizationId),
+    organizationName: clearOrganization ? null : (organizationName ?? this.organizationName),
+    seller: clearSeller ? null : (seller ?? this.seller),
+    extraFields: extraFields ?? this.extraFields,
+    lineColumns: lineColumns ?? this.lineColumns,
+    hiddenLineColumns: hiddenLineColumns ?? this.hiddenLineColumns,
+    lineColumnOrder: lineColumnOrder ?? this.lineColumnOrder,
+  );
 }
 
 class CrmQuoteApprovalReason {

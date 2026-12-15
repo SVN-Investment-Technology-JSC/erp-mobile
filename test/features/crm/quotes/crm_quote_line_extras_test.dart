@@ -6,6 +6,7 @@ import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/features/crm/domain/quotes/crm_quote_layout_models.dart';
 import 'package:power_quality_analysis/features/crm/domain/quotes/crm_quote_models.dart';
 import 'package:power_quality_analysis/features/crm/presentation/quotes/crm_quote_line_extras_logic.dart';
+import 'package:power_quality_analysis/features/crm/presentation/quotes/crm_quote_extra_logic.dart';
 import 'package:power_quality_analysis/features/crm/presentation/quotes/crm_quote_lines.dart';
 import 'package:power_quality_analysis/features/crm/presentation/quotes/layout/crm_quote_layout_data.dart';
 
@@ -293,5 +294,105 @@ void main() {
       expect(freeTapped, isTrue);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group('thứ tự cột', () {
+    const std = [
+      'std:lineNo',
+      'std:material',
+      'std:quantity',
+      'std:stock',
+      'std:listPrice',
+      'std:priceSource',
+      'std:policies',
+      'std:discount',
+      'std:unitPrice',
+      'std:lineAmount',
+      'std:vat',
+      'std:cost',
+      'std:margin',
+    ];
+
+    test('chuẩn hoá: mặc định, mã lạ và trùng bỏ, cột thiếu thêm cuối; nhận biết mặc định', () {
+      expect(crmResolveLineColumnOrder(null, ['c1']), [...std, 'c1']);
+      final custom = crmResolveLineColumnOrder(['c1', 'std:vat', 'c1', 'x', 'std:khong-co'], ['c1']);
+      expect(custom.take(2), ['c1', 'std:vat']);
+      expect(custom, hasLength(14));
+      expect(crmIsDefaultLineColumnOrder([...std, 'c1'], ['c1']), isTrue);
+      expect(crmIsDefaultLineColumnOrder(custom, ['c1']), isFalse);
+    });
+
+    test('biểu mẫu đọc thứ tự từ server, báo giá cũ không có thì mặc định', () {
+      final old = CrmQuoteForm.fromJson({
+        'lineColumns': [
+          {'id': 'c1', 'label': 'A'},
+        ],
+      });
+      expect(old.lineColumnOrder, [...std, 'c1']);
+      final custom = CrmQuoteForm.fromJson({
+        'lineColumns': [
+          {'id': 'c1', 'label': 'A'},
+        ],
+        'lineColumnOrder': ['std:lineNo', 'c1', 'std:material'],
+      });
+      expect(custom.lineColumnOrder.take(3), ['std:lineNo', 'c1', 'std:material']);
+      expect(custom.lineColumnOrder, hasLength(14));
+    });
+
+    test('hàng, dời lên xuống, chèn sau, bố cục lưu', () {
+      final cols = [
+        const CrmQuoteLineColumn(id: 'c1', label: 'Xuất xứ'),
+        const CrmQuoteLineColumn(id: 'c2', label: 'Khác'),
+      ];
+      final order = [...std, 'c1', 'c2'];
+      final rows = crmColumnRows(order, cols, ['vat'], costHidden: true);
+      expect(rows.length, 13);
+      expect(rows.firstWhere((r) => r.id == 'vat').visible, isFalse);
+      expect(rows.firstWhere((r) => r.id == 'lineNo').fixed, isTrue);
+      final shown = [for (final r in rows) r.token];
+      // Giá vốn, biên không hiện nên c1 đi lên đứng trước VAT.
+      expect(crmMoveToken(order, shown, 'c1', -1).indexOf('c1'), order.indexOf('std:vat'));
+      expect(crmMoveToken(order, shown, 'std:lineNo', -1), order);
+      expect(crmMoveBefore(order, 'zz', null, 'std:material').indexOf('zz'), 2);
+      expect(crmMoveBefore(order, 'std:lineNo', null).last, 'std:lineNo');
+      expect(crmNewColumnId(), matches(RegExp(r'^[a-z0-9]{10}$')));
+      final layout = crmBuildSavedLayout(order, cols, ['vat'], {crmFoldExtraLabel('Xuất xứ')});
+      expect(layout.where((i) => !i.isStd).map((i) => i.label), ['Xuất xứ']);
+      expect(layout.firstWhere((i) => i.key == 'vat').visible, isFalse);
+      expect(layout.first.toJson(), {'kind': 'std', 'key': 'lineNo', 'visible': true});
+      final back = CrmQuoteSavedLayoutItem.fromJson({'kind': 'col', 'label': 'X', 'type': 'DATE', 'visible': false});
+      expect((back!.label, back.type, back.visible), ('X', 'DATE', false));
+      expect(CrmQuoteSavedLayoutItem.fromJson({'kind': 'x'}), isNull);
+    });
+
+    test(
+      'in theo thứ tự: mặc định giữ thứ tự mẫu; tuỳ chỉnh đặt cột thêm nhanh xen giữa, cột mẫu theo cột chuẩn tương ứng',
+      () {
+        final block = crmDefaultQuoteLayout().blocks.firstWhere((b) => b.type == 'lineTable');
+        final base = {
+          'lineColumns': [
+            {'id': 'c1', 'label': 'Xuất xứ', 'type': 'TEXT', 'visible': true},
+          ],
+        };
+        final plain = crmBuildQuoteLayoutData(
+          detail: _detail(
+            form: {
+              ...base,
+              'lineColumnOrder': [...std, 'c1'],
+            },
+            lines: [_line('l1', 1)],
+          ),
+        );
+        expect(plain.lineColumnOrder, isEmpty);
+        expect(crmVisibleLineColumns(block, plain).last.extraId, 'c1');
+        final order = ['std:lineNo', 'c1', 'std:material', ...std.skip(2)];
+        final data = crmBuildQuoteLayoutData(
+          detail: _detail(form: {...base, 'lineColumnOrder': order}, lines: [_line('l1', 1)]),
+        );
+        final keys = crmVisibleLineColumns(block, data).map((c) => c.extraId ?? c.key).toList();
+        expect(keys.take(3), ['index', 'c1', 'materialName']);
+        expect(crmVisibleLineColumns(block, data).fold<double>(0, (s, c) => s + c.widthPct), closeTo(100, 1e-9));
+      },
+    );
   });
 }

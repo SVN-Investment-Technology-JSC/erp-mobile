@@ -55,6 +55,7 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
   void dispose() {
     _savedFields.dispose();
     _savedColumns.dispose();
+    _savedLayout.dispose();
     _savedItems.dispose();
     super.dispose();
   }
@@ -72,6 +73,7 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
   Map<String, String> _sellerErrors = const {};
   final CrmQuoteSavedFields _savedFields = CrmQuoteSavedFields();
   final CrmQuoteSavedColumns _savedColumns = CrmQuoteSavedColumns();
+  final CrmQuoteSavedLayout _savedLayout = CrmQuoteSavedLayout();
   final CrmQuoteSavedItems _savedItems = CrmQuoteSavedItems();
 
   /// Hàng đợi lưu nhanh (ô, cột, cột chuẩn): mỗi lần lưu dùng `revision` mới nhất.
@@ -977,6 +979,7 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
             },
             columns: form.lineColumns,
             hidden: form.hiddenLineColumns,
+            order: form.lineColumnOrder,
             onFreeLine: editable
                 ? () => showCrmFreeLineSheet(
                     context,
@@ -990,7 +993,8 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
                     context,
                     detail: d,
                     costHidden: v.costHidden,
-                    saved: _savedColumns,
+                    saved: _savedLayout,
+                    legacy: _savedColumns,
                     apply: _quickEdit,
                   )
                 : null,
