@@ -156,6 +156,7 @@ class CalendarFleetRequest {
   final List<Map<String, String>> projects; // {id, code, name}
   final String? preferredVehicleId;
   final String? preferredVehicleName;
+  /// Cờ "cần báo lãnh đạo" của đăng ký cũ (nay bỏ): chỉ còn đọc, không còn tác dụng.
   final bool notifyBoss;
   final List<CalendarFleetPerson> notifyUsers;
   final String note;
@@ -324,7 +325,6 @@ class FleetRequestDraft {
   String priority;
   List<Map<String, String>> projects;
   String? preferredVehicleId;
-  bool notifyBoss;
   List<String> notifyUserIds;
   String note;
 
@@ -339,7 +339,6 @@ class FleetRequestDraft {
     this.priority = 'NORMAL',
     List<Map<String, String>>? projects,
     this.preferredVehicleId,
-    this.notifyBoss = false,
     List<String>? notifyUserIds,
     this.note = '',
   })  : passengerUserIds = passengerUserIds ?? [],
@@ -357,7 +356,6 @@ class FleetRequestDraft {
         priority: r.priority,
         projects: r.projects.map((p) => Map<String, String>.from(p)).toList(),
         preferredVehicleId: r.preferredVehicleId,
-        notifyBoss: r.notifyBoss,
         notifyUserIds: r.notifyUsers.map((p) => p.userId).toList(),
         note: r.note,
       );
@@ -384,7 +382,6 @@ class FleetRequestDraft {
         'priority': priority,
         'projects': projects,
         'preferredVehicleId': (preferredVehicleId ?? '').isEmpty ? null : preferredVehicleId,
-        'notifyBoss': notifyBoss,
         'notifyUserIds': notifyUserIds,
         'note': note.trim().isEmpty ? null : note.trim(),
       };

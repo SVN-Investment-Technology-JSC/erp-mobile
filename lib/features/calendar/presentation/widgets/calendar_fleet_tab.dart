@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../data/calendar_service.dart';
 import '../../domain/calendar_fleet_day.dart';
+import '../../domain/calendar_fleet_history.dart';
 import '../../domain/calendar_models.dart';
+import 'calendar_fleet_history_view.dart';
 import 'calendar_fleet_requests_view.dart';
 
 /// Tab "Điều xe" trong Lịch biểu (`/api/platform/v1/calendar/fleet...` — Mục 2).
@@ -184,7 +186,8 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
-          child: Column(
+          child: SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -214,6 +217,11 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
               line('Người đi cùng', d.passengers),
               line('Người dùng xe', d.requesterName ?? ''),
               line('Ghi chú', d.note),
+              const SizedBox(height: 2),
+              const Text('Lịch sử điều chỉnh', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+              const SizedBox(height: 6),
+              FleetHistoryView(service: widget.service, dispatchId: d.id),
+              const SizedBox(height: 6),
               if (widget.canDispatch && !d.isCancelled) ...[
                 const SizedBox(height: 6),
                 Row(
@@ -237,6 +245,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                 ),
               ],
             ],
+          ),
           ),
         ),
       ),
@@ -312,24 +321,62 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
   }
 
   Future<void> _confirmCancel(CalendarFleetDispatch item) async {
+    // Chuyến đã duyệt từ đăng ký xe phải nêu lý do huỷ (ghi vào lịch sử); hỏi trước máy chủ xem chuyến này có phải không.
+    final history = await widget.service.getFleetDispatchHistory(item.id).then<CalendarDispatchHistory?>((h) => h, onError: (_) => null);
+    if (!mounted) return;
+    final reasonRequired = history?.reasonRequired ?? false;
+    final showReason = history?.available ?? false;
+    final reasonCtrl = TextEditingController();
+    String? problem;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Huỷ lịch điều xe?'),
-        content: Text('Huỷ lịch xe ${item.vehicleName} (${item.vehiclePlateNo})? Lịch vẫn lưu để tra cứu nhưng không còn chiếm xe.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Đóng')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Huỷ lịch'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          title: const Text('Huỷ lịch điều xe?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Huỷ lịch xe ${item.vehicleName} (${item.vehiclePlateNo})? Lịch vẫn lưu để tra cứu nhưng không còn chiếm xe.'),
+              if (showReason) ...[
+                const SizedBox(height: 10),
+                TextField(
+                  controller: reasonCtrl,
+                  minLines: 2,
+                  maxLines: 4,
+                  maxLength: 500,
+                  decoration: InputDecoration(
+                    labelText: reasonRequired ? 'Lý do huỷ *' : 'Lý do huỷ (không bắt buộc)',
+                    errorText: problem,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+              ],
+            ],
           ),
-        ],
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Đóng')),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+              onPressed: () {
+                final error = showReason ? fleetAdjustReasonError(reasonCtrl.text, required: reasonRequired) : null;
+                if (error != null) {
+                  setDialog(() => problem = error);
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
+              child: const Text('Huỷ lịch'),
+            ),
+          ],
+        ),
       ),
     );
+    final reason = reasonCtrl.text.trim();
+    reasonCtrl.dispose();
     if (ok != true || !mounted) return;
     try {
-      await widget.service.cancelFleetDispatch(item.id);
+      await widget.service.cancelFleetDispatch(item.id, reason: reason);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Đã huỷ lịch điều xe.'), behavior: SnackBarBehavior.floating),
@@ -803,6 +850,8 @@ class _FleetDispatchFormSheetState extends State<_FleetDispatchFormSheet> {
   final TextEditingController _destCtrl = TextEditingController();
   final TextEditingController _purposeCtrl = TextEditingController();
   final TextEditingController _noteCtrl = TextEditingController();
+  final TextEditingController _reasonCtrl = TextEditingController();
+  CalendarDispatchHistory? _history;
   late String _vehicleId;
   String? _driverId;
   late List<({DateTime start, DateTime end})> _periods;
@@ -824,6 +873,12 @@ class _FleetDispatchFormSheetState extends State<_FleetDispatchFormSheet> {
         end: e?.endAt ?? DateTime(now.year, now.month, now.day, 17, 0),
       ),
     ];
+    // Sửa chuyến có ghi lịch sử: lấy lịch sử để biết có bắt buộc lý do không (chuyến đã duyệt từ đăng ký xe).
+    if (e != null) {
+      widget.service.getFleetDispatchHistory(e.id).then((h) {
+        if (mounted) setState(() => _history = h);
+      }).catchError((Object _) {});
+    }
   }
 
   @override
@@ -831,6 +886,7 @@ class _FleetDispatchFormSheetState extends State<_FleetDispatchFormSheet> {
     _destCtrl.dispose();
     _purposeCtrl.dispose();
     _noteCtrl.dispose();
+    _reasonCtrl.dispose();
     super.dispose();
   }
 
@@ -849,6 +905,14 @@ class _FleetDispatchFormSheetState extends State<_FleetDispatchFormSheet> {
 
   Future<void> _submit() async {
     if (_vehicleId.isEmpty) return;
+    final reasonOn = widget.editing != null && (_history?.available ?? false);
+    if (reasonOn) {
+      final problem = fleetAdjustReasonError(_reasonCtrl.text, required: _history?.reasonRequired ?? false);
+      if (problem != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(problem), backgroundColor: const Color(0xFFDC2626), behavior: SnackBarBehavior.floating));
+        return;
+      }
+    }
     setState(() => _saving = true);
     try {
       final base = <String, dynamic>{
@@ -859,8 +923,14 @@ class _FleetDispatchFormSheetState extends State<_FleetDispatchFormSheet> {
         if (_noteCtrl.text.trim().isNotEmpty) 'note': _noteCtrl.text.trim(),
       };
       if (widget.editing != null) {
-        await widget.service.updateFleetDispatch(widget.editing!.id, {
+        final e = widget.editing!;
+        await widget.service.updateFleetDispatch(e.id, {
           ...base,
+          // Máy chủ thay toàn bộ chuyến khi sửa: gửi lại người dùng xe, số người, dự án để không bị gỡ mất (và không ghi vào lịch sử như vừa đổi).
+          if ((e.requesterUserId ?? '').isNotEmpty) 'requesterUserId': e.requesterUserId,
+          if (e.passengersCount != null) 'passengers': e.passengersCount,
+          'projects': e.projectItems,
+          if (reasonOn && _reasonCtrl.text.trim().isNotEmpty) 'reason': _reasonCtrl.text.trim(),
           'startAt': _periods.first.start.toUtc().toIso8601String(),
           'endAt': _periods.first.end.toUtc().toIso8601String(),
         });
@@ -1064,6 +1134,21 @@ class _FleetDispatchFormSheetState extends State<_FleetDispatchFormSheet> {
                 isDense: true,
               ),
             ),
+            if (widget.editing != null && (_history?.available ?? false)) ...[
+              const SizedBox(height: 8),
+              TextField(
+                controller: _reasonCtrl,
+                minLines: 1,
+                maxLines: 3,
+                maxLength: 500,
+                decoration: InputDecoration(
+                  labelText: (_history?.reasonRequired ?? false) ? 'Lý do điều chỉnh *' : 'Lý do điều chỉnh (không bắt buộc)',
+                  helperText: (_history?.reasonRequired ?? false) ? 'Bắt buộc: chuyến này đã được duyệt từ đăng ký xe. Ghi vào lịch sử.' : 'Ghi vào lịch sử của chuyến.',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  isDense: true,
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,

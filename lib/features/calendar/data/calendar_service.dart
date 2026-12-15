@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import '../../auth/presentation/providers/auth_provider.dart';
 import '../../../core/network/api_client_helper.dart';
+import '../domain/calendar_fleet_history.dart';
 import '../domain/calendar_fleet_request.dart';
 import '../domain/calendar_models.dart';
 import '../domain/calendar_pending.dart';
@@ -321,9 +322,23 @@ class CalendarService {
     }
   }
 
-  Future<void> cancelFleetDispatch(String id) async {
+  /// Huỷ chuyến; chuyến đã duyệt từ đăng ký xe phải kèm [reason] (lịch sử điều chỉnh).
+  Future<void> cancelFleetDispatch(String id, {String? reason}) async {
     try {
-      await _dio.delete('$_base/fleet/dispatches/${Uri.encodeComponent(id)}');
+      await _dio.delete(
+        '$_base/fleet/dispatches/${Uri.encodeComponent(id)}',
+        data: {'reason': (reason ?? '').trim().isEmpty ? null : reason!.trim()},
+      );
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  /// Lịch sử điều chỉnh của một chuyến (mức đầy đủ hoặc cơ bản theo người xem; không có quyền xem thì ném lỗi tiếng Việt).
+  Future<CalendarDispatchHistory> getFleetDispatchHistory(String id) async {
+    try {
+      final res = await _dio.get('$_base/fleet/dispatches/${Uri.encodeComponent(id)}/history');
+      return CalendarDispatchHistory.fromJson(_unwrapMap(res.data));
     } on DioException catch (e) {
       _rethrowApiError(e);
     }

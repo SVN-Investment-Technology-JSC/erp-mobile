@@ -861,6 +861,9 @@ class CalendarFleetDispatch {
   /// Dự án của chuyến: "MÃ · Tên" (hoặc chỉ mã/tên khi thiếu một phần).
   final List<String> projects;
 
+  /// Dự án nguyên gốc `{id, code, name}`: gửi lại nguyên vẹn khi sửa chuyến (máy chủ thay toàn bộ, thiếu thì dự án bị gỡ khỏi chuyến).
+  final List<Map<String, String>> projectItems;
+
   const CalendarFleetDispatch({
     required this.id,
     required this.vehicleId,
@@ -879,7 +882,11 @@ class CalendarFleetDispatch {
     this.status = 'ACTIVE',
     this.vehicleColor,
     this.projects = const [],
+    this.projectItems = const [],
   });
+
+  /// Số người đi (số), null khi không ghi.
+  int? get passengersCount => int.tryParse(passengers.trim());
 
   bool get isCancelled => status.toUpperCase() == 'CANCELLED';
 
@@ -906,7 +913,17 @@ class CalendarFleetDispatch {
       status: (json['status'] ?? (json['cancelledAt'] != null ? 'CANCELLED' : 'ACTIVE')).toString().toUpperCase(),
       vehicleColor: (json['vehicleColor'] ?? json['vehicle_color'] ?? vehicle?['color'])?.toString(),
       projects: _parseDispatchProjects(json['projects']),
+      projectItems: _parseDispatchProjectItems(json['projects']),
     );
+  }
+
+  static List<Map<String, String>> _parseDispatchProjectItems(Object? raw) {
+    if (raw is! List) return const [];
+    return [
+      for (final entry in raw)
+        if (entry is Map && (entry['id'] ?? '').toString().isNotEmpty)
+          {'id': entry['id'].toString(), 'code': (entry['code'] ?? '').toString(), 'name': (entry['name'] ?? '').toString()},
+    ];
   }
 
   static List<String> _parseDispatchProjects(Object? raw) {

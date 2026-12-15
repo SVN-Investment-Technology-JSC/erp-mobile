@@ -117,7 +117,7 @@ void main() {
       expect(d.validate(), 'Giờ về phải sau giờ đi.');
     });
 
-    test('nội dung gửi: không có tài xế, giờ UTC, trường rỗng thành null, mức ưu tiên và cờ báo lãnh đạo', () {
+    test('nội dung gửi: không có tài xế, không còn cờ báo lãnh đạo, giờ UTC, trường rỗng thành null, mức ưu tiên', () {
       final d = FleetRequestDraft(
         start: DateTime.utc(2026, 12, 21, 1),
         end: DateTime.utc(2026, 12, 21, 10),
@@ -125,7 +125,6 @@ void main() {
         purpose: 'Giao hàng',
         passengers: '4',
         priority: 'HIGH',
-        notifyBoss: true,
         preferredVehicleId: '',
         projects: [
           {'id': 'p1', 'code': 'DA01', 'name': 'Dự án'}
@@ -136,7 +135,7 @@ void main() {
       expect(p['origin'], isNull);
       expect(p['passengers'], 4);
       expect(p['priority'], 'HIGH');
-      expect(p['notifyBoss'], true);
+      expect(p.containsKey('notifyBoss'), isFalse);
       expect(p['preferredVehicleId'], isNull);
       expect(p['startAt'], '2026-12-21T01:00:00.000Z');
       expect(p.containsKey('driverId'), isFalse);

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 
 import '../../data/calendar_service.dart';
+import 'calendar_fleet_history_view.dart';
 import '../../domain/calendar_fleet_request.dart';
 import '../../domain/calendar_models.dart';
 
@@ -453,18 +454,15 @@ class _FleetRequestFormSheetState extends State<FleetRequestFormSheet> {
               padding: EdgeInsets.only(top: 4, left: 2),
               child: Text('Người duyệt chọn xe và tài xế.', style: TextStyle(fontSize: 11.5, color: _muted)),
             ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              title: const Text('Cần báo lãnh đạo', style: TextStyle(fontSize: 13.5)),
-              subtitle: const Text('Lãnh đạo đi cùng hoặc cần biết chuyến đi. Chỉ thông báo, không phải bước duyệt.', style: TextStyle(fontSize: 11.5)),
-              value: _draft.notifyBoss,
-              onChanged: (v) => setState(() => _draft.notifyBoss = v),
-            ),
+            const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _people.isEmpty ? null : () => _pickPeople(passengers: false),
               icon: const Icon(Icons.notifications_none_rounded, size: 18),
-              label: Text(_draft.notifyUserIds.isEmpty ? 'Báo thêm cho (không bắt buộc)' : 'Báo thêm cho (${_draft.notifyUserIds.length})'),
+              label: Text(_draft.notifyUserIds.isEmpty ? 'Báo thêm cho người khác (không bắt buộc)' : 'Báo thêm cho người khác (${_draft.notifyUserIds.length})'),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 4, left: 2),
+              child: Text('Lãnh đạo đi cùng hoặc cần biết chuyến này: được báo khi gửi đăng ký và khi duyệt. Chỉ thông báo, không phải bước duyệt.', style: TextStyle(fontSize: 11.5, color: _muted)),
             ),
             _chips<String>(_draft.notifyUserIds, _personName, (id) => _draft.notifyUserIds.remove(id)),
             const SizedBox(height: 8),
@@ -491,10 +489,11 @@ class _FleetRequestFormSheetState extends State<FleetRequestFormSheet> {
 /// Chi tiết một đăng ký (người đăng ký xem): trạng thái, lý do, xe đã xếp; còn chờ hoặc được trả lại thì Sửa, Huỷ đăng ký.
 /// Đóng trả `'edit'`, `'cancel'` hoặc null.
 class FleetRequestDetailSheet extends StatelessWidget {
+  final CalendarService service;
   final CalendarFleetRequest request;
   final bool mine;
 
-  const FleetRequestDetailSheet({super.key, required this.request, required this.mine});
+  const FleetRequestDetailSheet({super.key, required this.service, required this.request, required this.mine});
 
   @override
   Widget build(BuildContext context) {
@@ -540,8 +539,14 @@ class FleetRequestDetailSheet extends StatelessWidget {
               _kv('Số người đi', r.passengers?.toString() ?? ''),
               _kv('Đi cùng', r.passengerUsers.map((p) => p.name).join(', ')),
               _kv('Xe mong muốn', r.preferredVehicleName ?? ''),
-              _kv('Báo lãnh đạo', [if (r.notifyBoss) 'Có', ...r.notifyUsers.map((p) => p.name)].join(', ')),
+              _kv('Báo thêm cho', r.notifyUsers.map((p) => p.name).join(', ')),
               _kv('Ghi chú', r.note),
+              if (r.status == 'APPROVED' && r.dispatchId != null) ...[
+                const SizedBox(height: 4),
+                const Text('Lịch sử điều chỉnh chuyến', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: _ink)),
+                const SizedBox(height: 6),
+                FleetHistoryView(service: service, dispatchId: r.dispatchId!),
+              ],
               if (mine && r.isEditable) ...[
                 const SizedBox(height: 6),
                 Row(
@@ -712,7 +717,7 @@ class _FleetRequestReviewSheetState extends State<FleetRequestReviewSheet> {
               _kv('Số người đi', r.passengers?.toString() ?? ''),
               _kv('Đi cùng', r.passengerUsers.map((p) => p.name).join(', ')),
               _kv('Xe mong muốn', r.preferredVehicleName ?? ''),
-              _kv('Báo lãnh đạo', [if (r.notifyBoss) 'Có (theo cấu hình)', ...r.notifyUsers.map((p) => p.name)].join(', ')),
+              _kv('Báo thêm cho', r.notifyUsers.map((p) => p.name).join(', ')),
               _kv('Ghi chú', r.note),
               if (r.conflictCount > 0) ...[
                 const SizedBox(height: 4),
@@ -994,7 +999,7 @@ class _FleetRequestsScreenState extends State<FleetRequestsScreen> with SingleTi
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-      builder: (_) => FleetRequestDetailSheet(request: r, mine: fromTab == 'mine' && widget.canRequest),
+      builder: (_) => FleetRequestDetailSheet(service: widget.service, request: r, mine: fromTab == 'mine' && widget.canRequest),
     );
     if (!mounted) return;
     if (action == 'edit') await _openForm(editing: r);
