@@ -110,5 +110,11 @@ String pendingApproverLabel(List<String> names) {
   return 'Chờ $shown${names.length > 2 ? ' +${names.length - 2}' : ''}';
 }
 
+/// Đơn chờ duyệt CÓ GIAO với ngày [day] (đơn nhiều ngày hiện ở mọi ngày nó phủ).
+List<CalendarPendingItem> pendingOnDay(List<CalendarPendingItem> items, DateTime day) {
+  final d = DateTime(day.year, day.month, day.day);
+  return items.where((i) => !i.fromDate.isAfter(d) && !i.toDate.isBefore(d)).toList();
+}
+
 /// Có hiện khối "Chờ duyệt" không: là quản lý (xem được người khác) hoặc đang có đơn chờ trong kỳ.
 bool pendingEligible({required int peopleCount, required int pendingCount}) => peopleCount > 1 || pendingCount > 0;

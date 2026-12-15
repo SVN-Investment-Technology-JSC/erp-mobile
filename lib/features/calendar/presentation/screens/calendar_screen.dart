@@ -587,36 +587,54 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
           ),
         ),
         Expanded(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : (_showWholeMonthList ? _monthItems : dayItems).isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _showWholeMonthList ? 'Không có lịch trong tháng này' : 'Không có lịch trong ngày này',
-                            style: const TextStyle(color: Color(0xFF64748B), fontSize: 13.5),
-                          ),
-                          if (!_showWholeMonthList && _monthItems.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            OutlinedButton(
-                              onPressed: () => setState(() => _showWholeMonthList = true),
-                              child: Text('Xem ${_monthItems.length} lịch trong tháng ${_focusedMonth.month}/${_focusedMonth.year}'),
-                            ),
-                          ],
-                        ],
-                      ),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: _loadItems,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 84),
-                        itemCount: (_showWholeMonthList ? _monthItems : dayItems).length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 8),
-                        itemBuilder: (_, i) => _buildAgendaCard((_showWholeMonthList ? _monthItems : dayItems)[i]),
-                      ),
+          child: Builder(builder: (context) {
+            final list = _showWholeMonthList ? _monthItems : dayItems;
+            // Đơn chờ duyệt của ngày đang chọn (xem cả tháng thì dùng khối "Chờ duyệt" phía trên).
+            final dayPending = _showWholeMonthList ? const <CalendarPendingItem>[] : pendingOnDay(_pending, _selectedDate);
+            if (_loading) return const Center(child: CircularProgressIndicator());
+            if (list.isEmpty && dayPending.isEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _showWholeMonthList ? 'Không có lịch trong tháng này' : 'Không có lịch trong ngày này',
+                      style: const TextStyle(color: Color(0xFF64748B), fontSize: 13.5),
                     ),
+                    if (!_showWholeMonthList && _monthItems.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                        onPressed: () => setState(() => _showWholeMonthList = true),
+                        child: Text('Xem ${_monthItems.length} lịch trong tháng ${_focusedMonth.month}/${_focusedMonth.year}'),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            }
+            final pendingRows = dayPending.isEmpty ? 0 : 1 + dayPending.length;
+            return RefreshIndicator(
+              onRefresh: _loadItems,
+              child: ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 84),
+                itemCount: list.length + pendingRows,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (_, i) {
+                  if (i < list.length) return _buildAgendaCard(list[i]);
+                  final p = i - list.length;
+                  // Mục riêng "Chờ duyệt (n)" dưới danh sách đã duyệt của ngày.
+                  if (p == 0) {
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('Chờ duyệt (${dayPending.length})', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFB45309))),
+                    );
+                  }
+                  return _buildPendingCard(dayPending[p - 1], closeSheet: false);
+                },
+              ),
+            );
+          }),
         ),
       ],
     );
@@ -650,9 +668,9 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
     );
   }
 
-  void _openPendingItem(CalendarPendingItem item) {
+  void _openPendingItem(CalendarPendingItem item, {bool closeSheet = true}) {
     final nav = Navigator.of(context);
-    nav.pop(); // đóng ngăn danh sách
+    if (closeSheet) nav.pop(); // đóng ngăn danh sách
     if (item.isOwn(_scope?.selfUserId)) {
       nav.push(MaterialPageRoute(builder: (_) => const MyRequestsScreen()));
     } else {
@@ -709,14 +727,14 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
     );
   }
 
-  Widget _buildPendingCard(CalendarPendingItem item) {
+  Widget _buildPendingCard(CalendarPendingItem item, {bool closeSheet = true}) {
     final range = pendingRangeLabel(item);
     final waiting = pendingApproverLabel(item.approverNames);
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
-        onTap: () => _openPendingItem(item),
+        onTap: () => _openPendingItem(item, closeSheet: closeSheet),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(
@@ -824,6 +842,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                     cellDate.day == _selectedDate.day;
                 final isToday = cellDate.year == today.year && cellDate.month == today.month && cellDate.day == today.day;
                 final dots = _items.where((it) => it.occursOnDate(cellDate)).take(3).toList();
+                final hasPending = pendingOnDay(_pending, cellDate).isNotEmpty;
 
                 return Expanded(
                   child: InkWell(
@@ -851,7 +870,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                                   : (isToday ? const Color(0xFF2563EB) : const Color(0xFF0F172A)),
                             ),
                           ),
-                          if (dots.isNotEmpty)
+                          if (dots.isNotEmpty || hasPending)
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: dots
@@ -864,7 +883,20 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                                           shape: BoxShape.circle,
                                         ),
                                       ))
-                                  .toList(),
+                                  .toList()
+                                ..addAll([
+                                  // Vòng rỗng màu hổ phách: ngày có đơn chờ duyệt.
+                                  if (hasPending)
+                                    Container(
+                                      width: 5,
+                                      height: 5,
+                                      margin: const EdgeInsets.symmetric(horizontal: 1),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: isSelected ? Colors.white : const Color(0xFFD97706), width: 1),
+                                      ),
+                                    ),
+                                ]),
                             ),
                         ],
                       ),

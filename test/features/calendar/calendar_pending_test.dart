@@ -17,6 +17,7 @@ Map<String, dynamic> row({String kind = 'LEAVE', String id = 'p1', String from =
     };
 
 void main() {
+  pendingOnDayTests();
   group('CalendarPendingItem.tryParse', () {
     test('đọc đủ trường; ngày giữ theo ngày địa phương', () {
       final item = CalendarPendingItem.tryParse(row(from: '2026-12-10', to: '2026-12-12', approvers: ['Hồ Thọ']))!;
@@ -70,6 +71,21 @@ void main() {
       expect(pendingEligible(peopleCount: 1, pendingCount: 0), isFalse);
       expect(pendingEligible(peopleCount: 1, pendingCount: 1), isTrue);
       expect(pendingEligible(peopleCount: 4, pendingCount: 0), isTrue);
+    });
+  });
+}
+
+void pendingOnDayTests() {
+  group('pendingOnDay', () {
+    test('đơn nhiều ngày hiện ở mọi ngày nó phủ, kể cả hai đầu; ngày khác thì không', () {
+      final items = [
+        CalendarPendingItem.tryParse(row(id: 'a', from: '2026-12-10', to: '2026-12-12'))!,
+        CalendarPendingItem.tryParse(row(id: 'b', from: '2026-12-12', to: '2026-12-12'))!,
+      ];
+      expect(pendingOnDay(items, DateTime(2026, 12, 9)), isEmpty);
+      expect(pendingOnDay(items, DateTime(2026, 12, 10)).map((i) => i.requestId), ['a']);
+      expect(pendingOnDay(items, DateTime(2026, 12, 12, 15)).map((i) => i.requestId), ['a', 'b']);
+      expect(pendingOnDay(items, DateTime(2026, 12, 13)), isEmpty);
     });
   });
 }
