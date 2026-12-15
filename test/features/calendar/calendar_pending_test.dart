@@ -40,18 +40,7 @@ void main() {
     });
   });
 
-  group('nhóm và nhãn', () {
-    test('nhóm theo ngày bắt đầu tăng dần, nhãn có thứ', () {
-      final items = [
-        CalendarPendingItem.tryParse(row(id: 'b', from: '2026-12-14', to: '2026-12-14'))!,
-        CalendarPendingItem.tryParse(row(id: 'a', from: '2026-12-10', to: '2026-12-10'))!,
-        CalendarPendingItem.tryParse(row(id: 'c', from: '2026-12-10', to: '2026-12-10'))!,
-      ];
-      final groups = groupPendingByStart(items);
-      expect(groups.map((g) => pendingGroupLabel(g.date)), ['T5 10/12', 'T2 14/12']);
-      expect(groups.first.items.map((i) => i.requestId), ['a', 'c']);
-    });
-
+  group('nhãn', () {
     test('khoảng ngày và người chờ duyệt', () {
       expect(pendingRangeLabel(CalendarPendingItem.tryParse(row(half: true))!), 'Nửa ngày');
       expect(pendingRangeLabel(CalendarPendingItem.tryParse(row(from: '2026-12-10', to: '2026-12-12'))!), '10/12 - 12/12 (3 ngày)');
@@ -67,11 +56,6 @@ void main() {
       expect(CalendarPendingItem.tryParse(row(link: '/modules/hrm/requests?request=p1'))!.isOwn('u-me'), isTrue);
     });
 
-    test('hiện khối khi là quản lý hoặc có đơn; nhân viên không có đơn thì ẩn', () {
-      expect(pendingEligible(peopleCount: 1, pendingCount: 0), isFalse);
-      expect(pendingEligible(peopleCount: 1, pendingCount: 1), isTrue);
-      expect(pendingEligible(peopleCount: 4, pendingCount: 0), isTrue);
-    });
   });
 }
 

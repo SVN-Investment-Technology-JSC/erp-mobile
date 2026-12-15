@@ -72,30 +72,8 @@ class CalendarPendingItem {
       (selfUserId != null && selfUserId.isNotEmpty && subjectUserId == selfUserId) || (link?.contains('/modules/hrm/requests') == true);
 }
 
-class CalendarPendingGroup {
-  final DateTime date;
-  final List<CalendarPendingItem> items;
-  const CalendarPendingGroup(this.date, this.items);
-}
-
 String _two(int v) => v.toString().padLeft(2, '0');
 String _dm(DateTime d) => '${_two(d.day)}/${_two(d.month)}';
-
-/// Nhóm theo ngày bắt đầu, tăng dần.
-List<CalendarPendingGroup> groupPendingByStart(List<CalendarPendingItem> items) {
-  final byDay = <DateTime, List<CalendarPendingItem>>{};
-  for (final item in items) {
-    byDay.putIfAbsent(item.fromDate, () => []).add(item);
-  }
-  final days = byDay.keys.toList()..sort();
-  return [for (final d in days) CalendarPendingGroup(d, byDay[d]!)];
-}
-
-/// "T5 10/12" (T2..T7, CN).
-String pendingGroupLabel(DateTime d) {
-  const names = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-  return '${names[d.weekday - 1]} ${_dm(d)}';
-}
 
 /// "Nửa ngày", "10/12 - 12/12 (3 ngày)", hoặc rỗng cho đơn một ngày.
 String pendingRangeLabel(CalendarPendingItem item) {
@@ -125,5 +103,3 @@ List<CalendarPendingItem> pendingOnDay(List<CalendarPendingItem> items, DateTime
   return items.where((i) => !i.fromDate.isAfter(d) && !i.toDate.isBefore(d)).toList();
 }
 
-/// Có hiện khối "Chờ duyệt" không: là quản lý (xem được người khác) hoặc đang có đơn chờ trong kỳ.
-bool pendingEligible({required int peopleCount, required int pendingCount}) => peopleCount > 1 || pendingCount > 0;
