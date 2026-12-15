@@ -480,7 +480,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
             service: _service,
             focusedMonth: _focusedMonth,
             // Điều chỉnh, duyệt, đăng ký xe do máy chủ tính theo cấu hình của Lịch biểu (Cài đặt, Duyệt xe, chỉ làm trên web), không theo vai trò: chỉ dùng cờ trong `scope`.
-            canDispatch: _scope != null ? _scope!.canDispatch : auth.canDispatchFleet,
+            canDispatch: _scope?.canDispatch ?? false,
             // Đăng ký xe: nút hiện theo quyền VÀ theo máy chủ báo luồng bật (máy chủ cũ chưa có tính năng thì không hiện gì).
             requestsAvailable: _scope?.fleetRequestsAvailable ?? false,
             requestsEnabled: (_scope?.fleetRequestsEnabled ?? false),
