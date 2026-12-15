@@ -12,6 +12,7 @@ import '../../../finance/presentation/utils/finance_scope.dart';
 import '../../../inventory/presentation/utils/inventory_scope.dart';
 import '../../../crm/presentation/utils/crm_scope.dart';
 import '../../../report/presentation/report_scope.dart';
+import '../../../mail/presentation/mail_scope.dart';
 import '../../../social/data/services/social_service.dart';
 import '../../../workspace/presentation/controllers/workspace_controller.dart';
 import '../../../../core/config/app_environment.dart';
@@ -319,6 +320,7 @@ class AuthProvider extends ChangeNotifier {
     InventoryScope.instance.reset();
     CrmScope.instance.reset();
     ReportScope.instance.reset();
+    MailScope.instance.reset();
     WorkspaceController.clearCache();
     SocialService().clearDirectoryCache();
     RealtimeService.instance.reset();
@@ -366,6 +368,7 @@ class AuthProvider extends ChangeNotifier {
     InventoryScope.instance.reset();
     CrmScope.instance.reset();
     ReportScope.instance.reset();
+    MailScope.instance.reset();
     WorkspaceController.clearCache();
     SocialService().clearDirectoryCache();
     RealtimeService.instance.reset();

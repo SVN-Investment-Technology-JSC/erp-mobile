@@ -35,6 +35,9 @@ enum NotificationTargetKind {
   /// Màn Kho NAS hỏi máy chủ (kiểm quyền) rồi vào đúng thư mục chia sẻ, thư mục, tệp.
   sharedNas,
 
+  /// Mail (`/mail?account=<hộp thư>&uid=<thư>`, `core.mail.received`): mở ứng dụng Mail.
+  mail,
+
   /// Lịch biểu (`/calendar?event=<id>&at=`): id = eventId, at.
   calendarEvent,
 
@@ -370,6 +373,11 @@ class NotificationTargetResolver {
     if (webLink.contains('/modules/shared') || module == 'shared' || rawDeepLink.contains('/modules/shared')) {
       final link = webLink.contains('/modules/shared') ? webLink : rawDeepLink;
       return NotificationTarget(NotificationTargetKind.sharedLibrary, link: link);
+    }
+
+    // Mail (core): thư mới trong hộp thư của người dùng.
+    if (type == 'core.mail.received' || module == 'mail' || sourceType == 'mail_message' || webLink.startsWith('/mail') || rawDeepLink.startsWith('/mail')) {
+      return const NotificationTarget(NotificationTargetKind.mail);
     }
 
     // Lịch biểu (`/calendar?event=<id>&at=`), điều xe (`/calendar?dispatch=<id>&at=`).

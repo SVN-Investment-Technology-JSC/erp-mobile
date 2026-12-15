@@ -44,6 +44,7 @@ import '../../../social/presentation/screens/social_pending_screen.dart';
 import '../../../profile_income/presentation/screens/profile_income_screen.dart';
 import '../../../workspace/presentation/screens/workspace_screen.dart';
 import '../../../calendar/presentation/screens/calendar_screen.dart';
+import '../../../mail/presentation/screens/mail_screen.dart';
 import '../../../crm/presentation/crm_nav.dart';
 import '../../../crm/presentation/crm_routes.dart';
 import '../../../correspondence/presentation/screens/correspondence_letter_detail_screen.dart';
@@ -212,6 +213,8 @@ class NotificationRouter {
         push(nas == null ? const SharedNasScreen() : SharedNasScreen(initialLink: nas));
       case NotificationTargetKind.sharedLibrary:
         push(SharedDocumentsScreen(initialFolderId: sharedFolderIdOfLink(target.link ?? '')));
+      case NotificationTargetKind.mail:
+        push(const MailScreen());
       case NotificationTargetKind.calendarEvent:
         push(CalendarScreen(initialEventId: target.id, initialAt: target.at));
       case NotificationTargetKind.calendarDispatch:

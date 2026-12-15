@@ -25,6 +25,8 @@ import '../../../../assistant/presentation/screens/assistant_chat_screen.dart';
 import '../../screens/enterprise_applications_screen.dart';
 import '../../../../calendar/presentation/screens/calendar_screen.dart';
 import '../../../../report/presentation/report_scope.dart';
+import '../../../../mail/presentation/mail_scope.dart';
+import '../../../../mail/presentation/screens/mail_screen.dart';
 import '../../../../report/presentation/screens/report_list_screen.dart';
 import '../../../../hrm/my_leave/presentation/screens/my_leave_screen.dart';
 import '../../../../correspondence/presentation/screens/correspondence_overview_screen.dart';
@@ -84,6 +86,9 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     // Ô Báo cáo (ứng dụng lõi như Lịch biểu) chỉ hiện khi `/reports/capabilities` trả 200 (có quyền `report.access`).
     ReportScope.instance.capabilities.addListener(_onReportCapsChanged);
     ReportScope.instance.ensureCapabilities();
+    // Ô Mail (ứng dụng lõi) chỉ hiện khi `/mail/status` trả 200 (có quyền `mail.use`).
+    MailScope.instance.status.addListener(_onReportCapsChanged);
+    MailScope.instance.ensureStatus();
     _loadNasEnabled();
   }
 
@@ -128,6 +133,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     FinanceScope.instance.capabilities.removeListener(_onFinanceCapsChanged);
     CrmScope.instance.status.removeListener(_onCrmStatusChanged);
     ReportScope.instance.capabilities.removeListener(_onReportCapsChanged);
+    MailScope.instance.status.removeListener(_onReportCapsChanged);
     _moduleSearchController.dispose();
     super.dispose();
   }
@@ -871,6 +877,15 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'bg': const Color(0xFFEFF6FF), // Blue 50
                   'iconColor': const Color(0xFF0284C7),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarScreen())),
+                },
+                {
+                  // Ứng dụng lõi Mail (web `/mail`): đọc, gửi thư công ty qua IMAP/SMTP; cấu hình máy chủ chỉ ở web.
+                  'title': 'Mail',
+                  'visible': MailScope.instance.status.value != null,
+                  'icon': Icons.mail_outline_rounded,
+                  'bg': const Color(0xFFEFF6FF),
+                  'iconColor': const Color(0xFF2563EB),
+                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MailScreen())),
                 },
                 {
                   // Ứng dụng lõi Báo cáo tuỳ biến (web `/reports`): chỉ xem trên mobile.
