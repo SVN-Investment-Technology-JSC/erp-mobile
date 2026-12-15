@@ -1615,6 +1615,12 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           urlLoader: _backend.attachmentUrl,
           downloadUrlLoader: _backend.attachmentDownloadUrl,
         ),
+        onDownload: (attachments) => downloadChatAttachmentsToDevice(
+          context,
+          attachments,
+          urlLoader: _backend.attachmentUrl,
+          downloadUrlLoader: _backend.attachmentDownloadUrl,
+        ),
         onRemind: () => _backend.openReminders(context, message: msg),
         onEdit: () => _startEdit(msg),
         onRecall: () => _handleRecall(msg),
