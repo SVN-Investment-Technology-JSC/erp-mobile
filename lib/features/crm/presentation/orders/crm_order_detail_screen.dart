@@ -7,6 +7,7 @@ import '../../domain/orders/crm_order_models.dart';
 import '../common/crm_dialogs.dart';
 import '../common/crm_format.dart';
 import '../common/crm_material_picker.dart';
+import '../common/crm_object_approval_card.dart';
 import '../common/crm_page_guard.dart';
 import '../common/crm_state_views.dart';
 import '../common/crm_ui.dart';
@@ -713,6 +714,15 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
           ),
           if (actions.isNotEmpty) ...[
             const SizedBox(height: 12),
+            CrmObjectApprovalCard(
+              approval: d.approval,
+              isContract: false,
+              canWrite: actions.contains(CrmOrderAction.edit),
+              busy: _busy,
+              loadProgress: () => _repo.loadApprovalProgress(d.id),
+              onSubmit: () => _run(() => _repo.submitApproval(d.id), success: 'crm.approval.done_submit'.tr()),
+              onWithdraw: () => _run(() => _repo.withdrawApproval(d.id), success: 'crm.approval.done_withdraw'.tr()),
+            ),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -723,7 +733,7 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
                     outlined: true,
                     onPressed: _busy ? null : () => _editHeader(d),
                   ),
-                if (actions.contains(CrmOrderAction.confirm))
+                if (actions.contains(CrmOrderAction.confirm) && !(d.approval?.blocksConfirm ?? false))
                   CrmButton(label: 'crm.orders.confirm'.tr(), onPressed: _busy ? null : () => _confirm(d)),
                 if (actions.contains(CrmOrderAction.plan))
                   CrmButton(

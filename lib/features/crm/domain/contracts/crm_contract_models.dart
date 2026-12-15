@@ -1,4 +1,5 @@
 import '../common/crm_json.dart';
+import '../common/crm_object_approval.dart';
 import '../crm_capabilities.dart';
 
 /// Hợp đồng bán hàng, giá khung và đợt thanh toán (contracts `contracts.ts`, web `fulfillment.model.ts`).
@@ -303,6 +304,9 @@ class CrmContractDetail extends CrmContractSummary {
   final List<CrmHistoryEntry> history;
   final String? quoteName;
 
+  /// Có khi hợp đồng có luồng duyệt Hoạt động hoặc đã từng trình duyệt.
+  final CrmObjectApproval? approval;
+
   const CrmContractDetail({
     required super.id,
     required super.code,
@@ -330,6 +334,7 @@ class CrmContractDetail extends CrmContractSummary {
     this.orders = const [],
     this.history = const [],
     this.quoteName,
+    this.approval,
   });
 
   /// Hợp đồng lập từ báo giá: dòng giữ theo báo giá đã chốt, không sửa dòng được.
@@ -368,6 +373,7 @@ class CrmContractDetail extends CrmContractSummary {
       orders: CrmJson.list(json['orders'], CrmContractOrderRef.fromJson),
       history: CrmJson.list(json['history'], CrmHistoryEntry.fromJson),
       quoteName: CrmJson.strOrNull(json['quoteName']),
+      approval: json['approval'] is Map ? CrmObjectApproval.fromJson(CrmJson.map(json['approval'])) : null,
     );
   }
 }

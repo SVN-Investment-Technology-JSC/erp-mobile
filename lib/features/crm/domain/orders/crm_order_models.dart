@@ -1,4 +1,5 @@
 import '../common/crm_json.dart';
+import '../common/crm_object_approval.dart';
 import '../contracts/crm_contract_models.dart';
 import '../crm_capabilities.dart';
 
@@ -437,6 +438,9 @@ class CrmOrderDetail {
   final CrmOrderReceivable? receivable;
   final CrmOrderCreditRequest? creditRequest;
 
+  /// Có khi đơn có luồng duyệt Hoạt động hoặc đã từng trình duyệt.
+  final CrmObjectApproval? approval;
+
   const CrmOrderDetail({
     required this.summary,
     this.warehouseCode,
@@ -462,6 +466,7 @@ class CrmOrderDetail {
     this.history = const [],
     this.receivable,
     this.creditRequest,
+    this.approval,
   });
 
   String get id => summary.id;
@@ -501,6 +506,7 @@ class CrmOrderDetail {
       history: CrmJson.list(json['history'], CrmHistoryEntry.fromJson),
       receivable: receivable is Map ? CrmOrderReceivable.fromJson(CrmJson.map(receivable)) : null,
       creditRequest: credit is Map ? CrmOrderCreditRequest.fromJson(CrmJson.map(credit)) : null,
+      approval: json['approval'] is Map ? CrmObjectApproval.fromJson(CrmJson.map(json['approval'])) : null,
     );
   }
 }
