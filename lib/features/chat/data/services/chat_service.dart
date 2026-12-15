@@ -101,7 +101,9 @@ class ChatService {
           );
         }
 
+        final convRaw = res.data['conversation'];
         return ChatMessagePageData(
+          conversation: convRaw is Map ? ChatConversation.fromJson(Map<String, dynamic>.from(convRaw)) : null,
           messages: messages,
           members: members,
           pins: pins,

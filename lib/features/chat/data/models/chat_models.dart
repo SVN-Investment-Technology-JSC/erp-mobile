@@ -1,4 +1,5 @@
 import '../../domain/chat_sticker_logic.dart' show chatStickerSafeText;
+import 'chat_group_models.dart';
 import 'chat_location.dart';
 
 String? _stickerOf(Object? raw) => raw is String && raw.trim().isNotEmpty ? raw.trim() : null;
@@ -145,6 +146,19 @@ String? formatChatSystemEvent(
       return '$actor đã đổi tên nhóm thành "$title"';
     case 'avatar.changed':
       return event['removed'] == true ? '$actor đã gỡ ảnh nhóm' : '$actor đã đổi ảnh nhóm';
+    case 'role.changed':
+      final uid = event['userId']?.toString() ?? '';
+      return event['role'] == 'deputy'
+          ? '$actor đã bổ nhiệm ${nameOf(uid)} làm phó nhóm'
+          : '$actor đã gỡ vai trò phó nhóm của ${nameOf(uid)}';
+    case 'owner.transferred':
+      return '$actor đã nhường quyền trưởng nhóm cho ${nameOf(event['userId']?.toString() ?? '')}';
+    case 'member.joined':
+      return event['viaLink'] == true ? '$actor đã tham gia nhóm bằng liên kết' : '$actor đã tham gia nhóm';
+    case 'note.created':
+      return '$actor đã tạo ghi chú "${event['title'] ?? ''}"';
+    case 'poll.created':
+      return '$actor đã tạo bình chọn "${event['question'] ?? ''}"';
     default:
       return null;
   }
@@ -212,6 +226,8 @@ class ChatConversation {
   final int memberCount;
   final String? myRole;
   final bool canManage;
+  /// Nhóm: thiết lập quản lý nhóm (máy chủ cũ không gửi → mặc định cho phép hết).
+  final ChatGroupSettings groupSettings;
   final int? avatarVersion;
   final bool muted;
   final String? mutedUntil;
@@ -225,6 +241,29 @@ class ChatConversation {
 
   bool get isPinned => (pinnedAt ?? '').isNotEmpty;
 
+  /// Bản sao đổi vài trường (thông tin hội thoại cập nhật tại chỗ).
+  ChatConversation copyWith({ChatGroupSettings? groupSettings}) => ChatConversation(
+    id: id,
+    kind: kind,
+    title: title,
+    peerUserId: peerUserId,
+    memberIds: memberIds,
+    memberCount: memberCount,
+    myRole: myRole,
+    canManage: canManage,
+    groupSettings: groupSettings ?? this.groupSettings,
+    avatarVersion: avatarVersion,
+    muted: muted,
+    mutedUntil: mutedUntil,
+    pinnedAt: pinnedAt,
+    markedUnread: markedUnread,
+    unreadCount: unreadCount,
+    unreadMentionCount: unreadMentionCount,
+    lastMessage: lastMessage,
+    lastMessageAt: lastMessageAt,
+    createdAt: createdAt,
+  );
+
   ChatConversation({
     required this.id,
     required this.kind,
@@ -234,6 +273,7 @@ class ChatConversation {
     this.memberCount = 0,
     this.myRole,
     this.canManage = false,
+    this.groupSettings = const ChatGroupSettings(),
     this.avatarVersion,
     this.muted = false,
     this.mutedUntil,
@@ -261,6 +301,7 @@ class ChatConversation {
           : (json['member_count'] is int ? json['member_count'] as int : membersList.length),
       myRole: json['myRole']?.toString() ?? json['my_role']?.toString(),
       canManage: json['canManage'] == true || json['can_manage'] == true,
+      groupSettings: ChatGroupSettings.fromJson(json['groupSettings']),
       avatarVersion: json['avatarVersion'] is int
           ? json['avatarVersion'] as int
           : (json['avatar_version'] is int ? json['avatar_version'] as int : null),
@@ -554,12 +595,15 @@ class ChatReminder {
 }
 
 class ChatMessagePageData {
+  /// Cuộc trò chuyện kèm trang tin (vai trò và thiết lập nhóm mới nhất); vắng ở máy chủ cũ.
+  final ChatConversation? conversation;
   final List<ChatMessage> messages;
   final List<ChatMember> members;
   final List<ChatPinnedMessage> pins;
   final bool hasMore;
 
   ChatMessagePageData({
+    this.conversation,
     required this.messages,
     required this.members,
     this.pins = const [],

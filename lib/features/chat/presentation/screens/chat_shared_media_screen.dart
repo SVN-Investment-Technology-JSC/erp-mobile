@@ -12,7 +12,10 @@ class ChatSharedMediaScreen extends StatefulWidget {
   final bool isGroup;
   final ValueChanged<String>? onSetGroupAvatar;
 
-  const ChatSharedMediaScreen({super.key, required this.conversationId, this.isGroup = false, this.onSetGroupAvatar});
+  /// Thẻ mở đầu: 0 Ảnh/Video, 1 File, 2 Link.
+  final int initialTab;
+
+  const ChatSharedMediaScreen({super.key, required this.conversationId, this.isGroup = false, this.onSetGroupAvatar, this.initialTab = 0});
 
   @override
   State<ChatSharedMediaScreen> createState() => _ChatSharedMediaScreenState();
@@ -37,7 +40,8 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    _loadKind('media');
+    _tabIndex = widget.initialTab.clamp(0, 2);
+    _loadKind(_kinds[_tabIndex]);
   }
 
   @override

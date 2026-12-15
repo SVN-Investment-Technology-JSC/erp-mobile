@@ -249,7 +249,7 @@ class NotificationTargetResolver {
   /// Trích xuất conversationId của chat nội bộ lõi (loại trừ `#chat/work/...`).
   static String? extractCoreChatId(String link) {
     // `/workspace/chat/<kênh>?message=` là trao đổi dự án Workspace (nhắc tên), không phải chat nội bộ.
-    if (link.isEmpty || link.contains('#chat/work/') || link.contains('/workspace/chat/')) return null;
+    if (link.isEmpty || link.contains('#chat/work/') || link.contains('#chat/join/') || link.contains('/workspace/chat/')) return null;
     final match = RegExp(r'(?:#chat/|/chat/)([a-zA-Z0-9_-]+)').firstMatch(link);
     final id = match?.group(1);
     if (id == null || id.isEmpty || id.toLowerCase() == 'work') return null;
