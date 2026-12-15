@@ -6,6 +6,7 @@ import '../../../../../core/realtime/realtime_service.dart';
 import '../../../data/datasources/workspace_chat_timeline_api.dart';
 import '../../../data/models/workspace_models.dart';
 import 'chat_timeline_model.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Số công việc mỗi trang (contract `CHAT_FEED_PAGE_SIZES`, mặc định là cỡ đầu tiên).
 const List<int> kChatFeedPageSizes = [10, 20, 50];
@@ -277,7 +278,7 @@ class _ChatFeedByWorkViewState extends State<ChatFeedByWorkView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: 36,
+            height: scaledExtent(context, 36),
             child: TextField(
               controller: _searchCtrl,
               maxLength: kChatFeedSearchMaxLength,

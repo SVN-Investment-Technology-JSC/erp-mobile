@@ -11,6 +11,7 @@ import '../domain/shared_nas_link.dart';
 import '../domain/shared_nas_logic.dart';
 import '../domain/shared_nas_models.dart';
 import 'shared_widgets.dart';
+import '../../../core/theme/text_scale.dart';
 
 /// Kho NAS (web `NasView`): thư mục chia sẻ của NAS công ty hiện trong ERP. Quyền do máy chủ trả theo cấu hình NAS
 /// (tài khoản NAS ghép với người dùng, nhóm, luật từng thư mục); app không tự suy quyền.
@@ -624,7 +625,7 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
         onChanged: _setSearchAll,
       ),
       SizedBox(
-        height: 38,
+        height: scaledExtent(context, 38),
         child: Row(children: [
           IconButton(
             icon: const Icon(Icons.arrow_upward, size: 20),

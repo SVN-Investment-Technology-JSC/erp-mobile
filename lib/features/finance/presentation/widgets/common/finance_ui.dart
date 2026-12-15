@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/finance_models.dart';
 import '../../utils/finance_format.dart';
 import '../../utils/finance_labels.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Bộ khối giao diện dùng chung của module Tài chính, để mọi màn cùng một kiểu (đồng bộ công văn/workspace):
 /// nền slate-50, thẻ trắng bo 12 viền slate-200, chữ slate-900/500, nút chính xanh #2563EB.
@@ -317,7 +318,7 @@ class FinanceMonthBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 40,
+      height: scaledExtent(context, 40),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),

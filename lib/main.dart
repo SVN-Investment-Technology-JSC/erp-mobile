@@ -5,6 +5,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'core/i18n/app_i18n.dart';
+import 'core/theme/app_theme.dart';
+import 'core/theme/personalization.dart';
 import 'core/permissions/hrm_permissions.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -31,6 +33,7 @@ final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKe
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppI18n.instance.init();
+  await PersonalizationController.instance.init();
 
   // 1. Initialize Firebase Core safely
   try {
@@ -66,6 +69,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
         ChangeNotifierProvider(create: (_) => ChatProvider()),
         ChangeNotifierProvider<AppI18n>.value(value: AppI18n.instance),
+        ChangeNotifierProvider<PersonalizationController>.value(value: PersonalizationController.instance),
         ChangeNotifierProvider<HrmCapabilities>.value(value: HrmCapabilities.instance),
       ],
       child: const MyApp(),
@@ -122,8 +126,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       builder: (context, child) {
         final authProvider = context.watch<AuthProvider>();
         final i18n = context.watch<AppI18n>();
+        final personal = context.watch<PersonalizationController>().settings;
         if (authProvider.isLoggedIn) {
+          // Cỡ chữ/font là của từng người dùng: nạp theo tài khoản đang đăng nhập (đã nạp rồi thì bỏ qua).
+          final uid = authProvider.userId;
           WidgetsBinding.instance.addPostFrameCallback((_) {
+            PersonalizationController.instance.bindUser(uid);
             DeepLinkService.instance.flushPendingIfLoggedIn(isLoggedIn: true);
             // Báo bản mới từ CH Play / App Store sau khi đã vào màn chính (chạy nền, không chặn UI).
             AppUpdateService.instance.start();
@@ -136,10 +144,13 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           navigatorKey: appNavigatorKey,
           // Lớp nổi toàn cục: bong bóng chat (kéo thả) nằm trên nội dung, dưới lớp cuộc gọi (hộp cuộc gọi đến
           // và thanh nổi khi thu nhỏ) để không che cuộc gọi.
-          builder: (context, child) => KeyboardDismisser(
-            child: CallOverlayHost(
-              navigatorKey: appNavigatorKey,
-              child: ChatBubbleOverlay(navigatorKey: appNavigatorKey, child: child ?? const SizedBox.shrink()),
+          builder: (context, child) => PersonalTextScale(
+            level: personal.sizeLevel,
+            child: KeyboardDismisser(
+              child: CallOverlayHost(
+                navigatorKey: appNavigatorKey,
+                child: ChatBubbleOverlay(navigatorKey: appNavigatorKey, child: child ?? const SizedBox.shrink()),
+              ),
             ),
           ),
           // Rebuild the whole tree when the language changes.
@@ -153,38 +164,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           ],
           title: 'SVN ERP',
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            useMaterial3: true,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF2563EB), // Professional Enterprise Blue
-              primary: const Color(0xFF2563EB),
-              secondary: const Color(0xFF10B981),
-              surface: Colors.white,
-              surfaceContainer: Colors.white,
-              surfaceContainerLow: Colors.white,
-              surfaceContainerHigh: Colors.white,
-              surfaceContainerHighest: Colors.white,
-              surfaceTint: Colors.transparent,
-            ),
-            fontFamily: 'Roboto', // Modern system font fallback
-            scaffoldBackgroundColor: const Color(0xFFF8FAFC),
-            popupMenuTheme: PopupMenuThemeData(
-              color: Colors.white,
-              surfaceTintColor: Colors.transparent,
-              elevation: 8,
-              shadowColor: Colors.black.withValues(alpha: 0.12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: Color(0xFFE2E8F0)),
-              ),
-              textStyle: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: Color(0xFF1E293B),
-                fontFamily: 'Roboto',
-              ),
-            ),
-          ),
+          theme: buildAppTheme(font: personal.font),
           onGenerateRoute: (settings) {
             final name = settings.name ?? '';
             if (name.isNotEmpty && name != '/') {

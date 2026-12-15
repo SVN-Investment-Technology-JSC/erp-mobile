@@ -4,6 +4,7 @@ import 'package:parchment/codecs.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/finance_scope.dart';
 import '../common/finance_ui.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 const String _markerPrefix = 'voucher-note-image://';
 
@@ -122,7 +123,7 @@ class _VoucherNoteEditorState extends State<VoucherNoteEditor> {
   }
 
   Widget _broken() => Container(
-        height: 56,
+        height: scaledExtent(context, 56),
         alignment: Alignment.center,
         decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(6)),
         child: Text('finance.voucher_detail.note_image_failed'.tr(),

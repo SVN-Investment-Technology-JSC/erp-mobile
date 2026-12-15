@@ -7,6 +7,7 @@ import '../correspondence_letter_card.dart';
 import '../correspondence_letter_detail_bottom_sheet.dart';
 import '../../../utils/correspondence_register_exporter.dart';
 import '../../utils/correspondence_error.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Tab hiển thị "Sổ công văn đến" hoặc "Sổ công văn đi" theo năm (matching LedgerView 1:1)
 class ReportLedgerTabView extends StatefulWidget {
@@ -209,7 +210,7 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
           children: [
             // Month Dropdown
             Container(
-              height: 38,
+              height: scaledExtent(context, 38),
               padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -247,7 +248,7 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
               onTap: () => _exportExcel(filtered),
               borderRadius: BorderRadius.circular(8),
               child: Container(
-                height: 38,
+                height: scaledExtent(context, 38),
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -277,7 +278,7 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
 
         // Search Input
         Container(
-          height: 38,
+          height: scaledExtent(context, 38),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(8),

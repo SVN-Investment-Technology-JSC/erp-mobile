@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../widgets/config_category_section.dart';
 import 'package:provider/provider.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// HRM Configuration Overview Screen (Trung tâm cấu hình HRM).
 /// Displays 6 categorized groups with 14 configuration items matching Web 1:1.
@@ -228,7 +229,7 @@ class _HrmConfigOverviewViewState extends State<HrmConfigOverviewView> {
               children: [
                 Expanded(
                   child: Container(
-                    height: 40,
+                    height: scaledExtent(context, 40),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(8),

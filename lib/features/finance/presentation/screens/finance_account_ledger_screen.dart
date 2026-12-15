@@ -7,6 +7,7 @@ import '../utils/finance_scope.dart';
 import '../widgets/accounts/finance_ledger_entry_tile.dart';
 import '../widgets/common/finance_page_guard.dart';
 import '../widgets/common/finance_ui.dart';
+import '../../../../core/theme/text_scale.dart';
 
 /// "Sổ tài khoản" (web `LedgerDrawer`): lọc từ/đến ngày, số dư đầu kỳ, bút toán kèm số dư sau, 20 dòng/trang.
 /// Cần quyền xem số dư (server `canSeeBalances`) — cùng điều kiện mở trang Tài khoản.
@@ -235,7 +236,7 @@ class _DateChip extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        height: 40,
+        height: scaledExtent(context, 40),
         padding: const EdgeInsets.only(left: 10),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),

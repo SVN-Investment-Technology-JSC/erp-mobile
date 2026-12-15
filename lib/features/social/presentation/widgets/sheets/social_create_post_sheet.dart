@@ -192,12 +192,14 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  _isResubmit ? 'Sửa và gửi lại' : (_isEdit ? 'Sửa bài viết' : 'Tạo bài viết mới'),
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
+                Expanded(
+                  child: Text(
+                    _isResubmit ? 'Sửa và gửi lại' : (_isEdit ? 'Sửa bài viết' : 'Tạo bài viết mới'),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF0F172A),
+                    ),
                   ),
                 ),
                 IconButton(

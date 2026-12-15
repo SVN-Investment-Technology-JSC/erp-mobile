@@ -17,6 +17,7 @@ import 'package:xml/xml.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../core/network/api_client_helper.dart';
 import 'in_app_media_player.dart';
+import '../../core/theme/text_scale.dart';
 
 /// `officeLegacy`: Word/Excel/PowerPoint đời cũ và OpenDocument (`.doc .xls .ppt .pptx .odt .ods .odp .rtf`), xem qua bản PDF
 /// máy chủ chuyển; `archive`: tệp nén không đọc được trong app (`.rar .7z .tar .gz`...) nên bấm là tải về.
@@ -1004,7 +1005,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                   if (_sheets.length > 1)
                     Expanded(
                       child: SizedBox(
-                        height: 34,
+                        height: scaledExtent(context, 34),
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           itemCount: _sheets.length,

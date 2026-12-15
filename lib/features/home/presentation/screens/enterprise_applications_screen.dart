@@ -2,6 +2,7 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../auth/data/models/platform_models.dart';
 import '../../../auth/data/services/platform_service.dart';
+import '../../../../core/theme/text_scale.dart';
 
 class ModuleAppMetadata {
   final String code;
@@ -523,7 +524,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                       if (!m.isActive)
                         SizedBox(
                           width: double.infinity,
-                          height: 44,
+                          height: scaledExtent(context, 44),
                           child: OutlinedButton.icon(
                             onPressed: () async {
                               final messenger = ScaffoldMessenger.of(context);
@@ -550,7 +551,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                       else
                         SizedBox(
                           width: double.infinity,
-                          height: 44,
+                          height: scaledExtent(context, 44),
                           child: OutlinedButton(
                             onPressed: () => Navigator.pop(ctx),
                             style: OutlinedButton.styleFrom(

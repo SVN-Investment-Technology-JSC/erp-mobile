@@ -7,6 +7,7 @@ import '../../../workspace/data/datasources/workspace_chat_inbox_api.dart';
 import '../providers/chat_provider.dart';
 import '../widgets/components/chat_internal_view.dart';
 import '../widgets/components/workspace_chat_inbox_view.dart';
+import '../../../../core/theme/text_scale.dart';
 
 class CommunicationHubScreen extends StatefulWidget {
   final int initialIndex;
@@ -112,7 +113,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Si
           preferredSize: const Size.fromHeight(50),
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            height: 42,
+            height: scaledExtent(context, 42),
             decoration: BoxDecoration(
               color: const Color(0xFFF1F5F9),
               borderRadius: BorderRadius.circular(10),

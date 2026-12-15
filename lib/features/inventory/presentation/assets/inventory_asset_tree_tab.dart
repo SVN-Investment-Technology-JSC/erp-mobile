@@ -3,6 +3,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import '../../domain/assets/inventory_asset_models.dart';
 import 'inventory_asset_ui.dart';
+import '../../../../core/theme/text_scale.dart';
 
 /// Cây cấu trúc thiết bị (web `AssetTree`): tìm kiếm, sổ/thu nhánh, kéo thả đổi cha (nhấn giữ để kéo),
 /// nút "+" lắp vật tư, "−" tháo dỡ / gỡ khỏi cây, mở bảng liệt kê, "+ Gốc".
@@ -148,7 +149,7 @@ class _InventoryAssetTreeTabState extends State<InventoryAssetTreeTab> with Auto
   }
 
   Widget _smallButton(String label, VoidCallback onTap, {bool primary = false}) => SizedBox(
-        height: 32,
+        height: scaledExtent(context, 32),
         child: primary
             ? ElevatedButton(
                 style: invPrimaryStyle().copyWith(padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10))),

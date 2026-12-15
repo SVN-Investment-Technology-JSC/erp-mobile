@@ -6,6 +6,7 @@ import '../../../../core/theme/colors.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../domain/documents/stock_document_logic.dart';
+import '../../../../core/theme/text_scale.dart';
 
 /// Thành phần giao diện dùng chung của tab "Xuất/nhập kho" (web `stock-document-parts.tsx`).
 
@@ -357,7 +358,7 @@ class DocDateField extends StatelessWidget {
       onTap: () => _pick(context),
       borderRadius: BorderRadius.circular(6),
       child: Container(
-        height: 38,
+        height: scaledExtent(context, 38),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: Colors.white,

@@ -535,6 +535,9 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
         ? 'workspace.docs.count_both'.tr(args: {'folders': folders, 'docs': docs})
         : 'workspace.docs.count_docs'.tr(args: {'count': docs});
     return Row(children: [
+      // Hai nút xuống dòng khi chữ to, không tràn ngang.
+      Expanded(
+        child: Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
       if (_canWrite) ...[
         OutlinedButton.icon(
           key: const ValueKey('docs-new-folder'),
@@ -549,7 +552,6 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
           ),
           onPressed: _createFolder,
         ),
-        const SizedBox(width: 8),
         ElevatedButton.icon(
           key: const ValueKey('docs-upload'),
           icon: const Icon(Icons.upload_file_outlined, size: 15),
@@ -564,7 +566,8 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
           onPressed: _upload,
         ),
       ],
-      const Spacer(),
+        ]),
+      ),
       if (!_loading && _error == null)
         Flexible(child: Text(summary, key: const ValueKey('docs-summary'), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)))),
       IconButton(
@@ -633,11 +636,9 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
       return _chip(active ? '$label ${dir == 'asc' ? '↑' : '↓'}' : label, active, () => _setSort(sort), key: ValueKey('sort-$sort'));
     }
 
-    return Row(children: [
+    return Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
       Text('workspace.docs.sort_by'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-      const SizedBox(width: 8),
       sortChip('updated', 'workspace.docs.sort_updated'.tr()),
-      const SizedBox(width: 6),
       sortChip('name', 'workspace.docs.sort_name'.tr()),
     ]);
   }

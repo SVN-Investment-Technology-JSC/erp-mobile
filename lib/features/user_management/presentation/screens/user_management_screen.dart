@@ -12,6 +12,7 @@ import '../../../role_permission/presentation/widgets/dialogs/assign_role_modal.
 import '../../../organization/presentation/screens/org_chart_workspace_screen.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import 'user_security_screen.dart';
+import '../../../../core/theme/text_scale.dart';
 
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
@@ -225,7 +226,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                             children: [
                               Expanded(
                                 child: Container(
-                                  height: 42,
+                                  height: scaledExtent(context, 42),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFF8FAFC),
                                     borderRadius: BorderRadius.circular(10),
@@ -264,7 +265,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                               // Status Dropdown
                               Expanded(
                                 child: Container(
-                                  height: 34,
+                                  height: scaledExtent(context, 34),
                                   padding: const EdgeInsets.symmetric(horizontal: 8),
                                   decoration: BoxDecoration(
                                     color: _statusFilter != 'ALL' ? const Color(0xFFEFF6FF) : const Color(0xFFF1F5F9),
@@ -339,7 +340,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                               // Role Dropdown
                               Expanded(
                                 child: Container(
-                                  height: 34,
+                                  height: scaledExtent(context, 34),
                                   padding: const EdgeInsets.symmetric(horizontal: 8),
                                   decoration: BoxDecoration(
                                     color: _roleFilter != 'ALL' ? const Color(0xFFFAF5FF) : const Color(0xFFF1F5F9),
@@ -985,7 +986,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                   const SizedBox(height: 24),
                   SizedBox(
                     width: double.infinity,
-                    height: 46,
+                    height: scaledExtent(context, 46),
                     child: ElevatedButton.icon(
                       onPressed: () {
                         Navigator.pop(ctx);

@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/assets/inventory_asset_models.dart';
 import '../../assets/inventory_asset_ui.dart';
 import '../../../../../core/theme/colors.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class _TimelineItem {
   final String id;
@@ -188,7 +189,7 @@ class AssetHistoryTabView extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
-          childAspectRatio: 1.35,
+          childAspectRatio: scaledAspectRatio(context, 1.35),
           children: [
             kpi('inventory.assets.kpi_hours'.tr(), 'inventory.assets.kpi_hours_hint'.tr(),
                 'inventory.assets.hours'.tr(args: {'n': invFormatQty(meterHours)}), const Color(0xFF2563EB)),

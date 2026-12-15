@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/models/correspondence_models.dart';
 import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
+import '../../../../core/theme/text_scale.dart';
 
 /// Filter Bar for Incoming Letters (Stages pills, Date capsule, Catalog filter, Search & Export)
 class CorrespondenceIncomingFilterBar extends StatefulWidget {
@@ -217,7 +218,7 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
               children: [
                 Expanded(
                   child: Container(
-                    height: 38,
+                    height: scaledExtent(context, 38),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(8),

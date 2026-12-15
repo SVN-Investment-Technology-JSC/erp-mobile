@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../../core/theme/text_scale.dart';
 
 class WorkspaceTabBar extends StatelessWidget {
   final int activeTab;
@@ -23,7 +24,7 @@ class WorkspaceTabBar extends StatelessWidget {
     ];
 
     return Container(
-      height: 46,
+      height: scaledExtent(context, 46),
       color: Colors.white,
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

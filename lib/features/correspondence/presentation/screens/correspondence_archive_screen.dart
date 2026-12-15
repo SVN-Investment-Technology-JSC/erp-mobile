@@ -8,6 +8,7 @@ import '../widgets/archive/archive_tree_view.dart';
 import '../widgets/archive/archive_dossier_sheet.dart';
 import '../widgets/correspondence_outgoing_dialog.dart';
 import '../widgets/correspondence_intake_dialog.dart';
+import '../../../../core/theme/text_scale.dart';
 
 /// Màn hình "Kho lưu trữ" (Correspondence Archive) đồng bộ 1:1 với Savina ERP Web
 class CorrespondenceArchiveScreen extends StatefulWidget {
@@ -189,7 +190,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
             children: [
               // 1. Search Box
               Container(
-                height: 40,
+                height: scaledExtent(context, 40),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),

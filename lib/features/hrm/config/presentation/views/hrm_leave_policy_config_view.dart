@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/services/hrm_service.dart';
 import '../../../../leave_balances/presentation/screens/leave_balances_screen.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Cấu hình Chính sách phép năm (Annual Leave Policy) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmLeavePolicyConfigView extends StatefulWidget {
@@ -566,7 +567,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
               _buildFormLabel('hrm_config.leave.calc.basis'.tr(), isRequired: true),
               const SizedBox(height: 6),
               Container(
-                height: 42,
+                height: scaledExtent(context, 42),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -604,7 +605,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
               _buildFormLabel('hrm_config.leave.calc.days_per_year'.tr(), isRequired: true),
               const SizedBox(height: 6),
               Container(
-                height: 42,
+                height: scaledExtent(context, 42),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
@@ -631,7 +632,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
               _buildFormLabel('hrm_config.leave.calc.start_after'.tr(), isRequired: true),
               const SizedBox(height: 6),
               Container(
-                height: 42,
+                height: scaledExtent(context, 42),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
@@ -753,7 +754,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                         _buildFormLabel('hrm_config.leave.seniority.cycle'.tr()),
                         const SizedBox(height: 6),
                         Container(
-                          height: 42,
+                          height: scaledExtent(context, 42),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(8),
@@ -782,7 +783,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                         _buildFormLabel('hrm_config.leave.seniority.extra'.tr()),
                         const SizedBox(height: 6),
                         Container(
-                          height: 42,
+                          height: scaledExtent(context, 42),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(8),
@@ -889,7 +890,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
               _buildFormLabel('hrm_config.leave.effect.apply_year'.tr()),
               const SizedBox(height: 6),
               Container(
-                height: 42,
+                height: scaledExtent(context, 42),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
                   color: Colors.white,

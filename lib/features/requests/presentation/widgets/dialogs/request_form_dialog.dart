@@ -14,6 +14,7 @@ import '../../../../../core/utils/error_handler.dart';
 import 'proxy_request_dialog.dart';
 import '../../../../hrm/absence/presentation/absence_request_sheet.dart';
 import '../../../domain/request_group_logic.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 part 'request_form_dialog_models.dart';
 part 'request_form_dialog_leave_overtime_forms.dart';

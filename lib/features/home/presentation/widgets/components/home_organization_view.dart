@@ -7,6 +7,7 @@ import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../organization/presentation/screens/org_chart_workspace_screen.dart';
 import '../dialogs/home_org_appointment_dialog.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class HomeOrganizationView extends StatefulWidget {
   final OrganizationSnapshot? snapshot;
@@ -214,7 +215,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                   children: [
                     Expanded(
                       child: Container(
-                        height: 40,
+                        height: scaledExtent(context, 40),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF8FAFC),
                           borderRadius: BorderRadius.circular(8),
@@ -568,7 +569,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                   children: [
                     Expanded(
                       child: Container(
-                        height: 42,
+                        height: scaledExtent(context, 42),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF8FAFC),
                           borderRadius: BorderRadius.circular(10),

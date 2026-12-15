@@ -12,6 +12,7 @@ import '../../domain/calendar_pending.dart';
 import '../widgets/calendar_event_detail_sheet.dart';
 import '../widgets/calendar_event_form_sheet.dart';
 import '../widgets/calendar_fleet_tab.dart';
+import '../../../../core/theme/text_scale.dart';
 
 class CalendarScreen extends StatefulWidget {
   final String? initialEventId;
@@ -751,7 +752,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                       _dayTab = 0;
                     }),
                     child: Container(
-                      height: 36,
+                      height: scaledExtent(context, 36),
                       margin: const EdgeInsets.all(1.5),
                       decoration: BoxDecoration(
                         color: isSelected

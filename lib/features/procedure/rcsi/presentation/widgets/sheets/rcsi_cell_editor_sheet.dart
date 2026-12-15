@@ -9,6 +9,7 @@ import '../../../domain/rcsi_definition_models.dart';
 import '../../rcsi_editor_hooks.dart';
 import '../components/rcsi_common.dart';
 import 'rcsi_option_picker_sheet.dart';
+import '../../../../../../core/theme/text_scale.dart';
 
 /// Hook `cellEditor` — sửa vai một ô (bước × cột), port `RolePopover` của `rcsi-board.tsx`.
 ///
@@ -217,7 +218,7 @@ class _RolePopoverSheetState extends State<_RolePopoverSheet> {
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 8,
       crossAxisSpacing: 8,
-      childAspectRatio: 1.9,
+      childAspectRatio: scaledAspectRatio(context, 1.9),
       children: [for (final role in rcsiRoleOrder) _roleButton(role)],
     );
   }

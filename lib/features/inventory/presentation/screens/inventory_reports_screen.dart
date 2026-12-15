@@ -7,6 +7,7 @@ import '../reports/movement_report_view.dart';
 import '../reports/stock_report_view.dart';
 import '../utils/inventory_scope.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/theme/text_scale.dart';
 
 enum _ReportView { warehouse, lot, serial, movements, approvals }
 
@@ -92,7 +93,7 @@ class _InventoryReportsScreenState extends State<InventoryReportsScreen> {
         children: [
           Container(
             color: Colors.white,
-            height: 52,
+            height: scaledExtent(context, 52),
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),

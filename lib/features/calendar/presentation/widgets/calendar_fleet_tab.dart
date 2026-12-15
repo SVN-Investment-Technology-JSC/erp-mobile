@@ -9,6 +9,7 @@ import '../../domain/calendar_fleet_history.dart';
 import '../../domain/calendar_models.dart';
 import 'calendar_fleet_history_view.dart';
 import 'calendar_fleet_requests_view.dart';
+import '../../../../core/theme/text_scale.dart';
 
 /// Tab "Điều xe" trong Lịch biểu (`/api/platform/v1/calendar/fleet...` — Mục 2).
 class CalendarFleetTab extends StatefulWidget {
@@ -746,7 +747,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
         if (_vehicles.isNotEmpty)
           Container(
             color: Colors.white,
-            height: 44,
+            height: scaledExtent(context, 44),
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),

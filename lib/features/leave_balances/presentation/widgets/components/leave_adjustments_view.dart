@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class LeaveAdjustmentCard extends StatelessWidget {
   final HrmLeaveTransactionItem tx;
@@ -324,7 +325,7 @@ class LeaveAdjustmentsView extends StatelessWidget {
                   // Year Filter Dropdown
                   Expanded(
                     child: Container(
-                      height: 38,
+                      height: scaledExtent(context, 38),
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       decoration: BoxDecoration(
                         color: Colors.white,
@@ -361,7 +362,7 @@ class LeaveAdjustmentsView extends StatelessWidget {
                   // Type Filter Dropdown
                   Expanded(
                     child: Container(
-                      height: 38,
+                      height: scaledExtent(context, 38),
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       decoration: BoxDecoration(
                         color: Colors.white,
