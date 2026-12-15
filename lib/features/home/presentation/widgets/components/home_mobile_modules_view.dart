@@ -11,6 +11,7 @@ import '../../../../attendance/presentation/screens/attendance_screen.dart';
 import '../../../../requests/presentation/screens/my_requests_screen.dart';
 import '../../../../profile_income/presentation/screens/profile_income_screen.dart';
 import '../../../../account/presentation/screens/account_screen.dart';
+import '../../../../account/presentation/screens/personalization_screen.dart';
 import '../../../../leave_balances/presentation/screens/leave_balances_screen.dart';
 import '../../../../maintenance/presentation/screens/maintenance_screen.dart';
 import '../../../../inventory/presentation/screens/inventory_overview_screen.dart';
@@ -825,6 +826,14 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'bg': const Color(0xFFEFF6FF), // Blue 50
                   'iconColor': const Color(0xFF2563EB),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedNasScreen())),
+                },
+                {
+                  // Cỡ chữ + font chữ của riêng mình (mọi tài khoản đều có), tìm được bằng "cá nhân".
+                  'title': 'personal.title'.tr(),
+                  'icon': Icons.text_fields_rounded,
+                  'bg': const Color(0xFFF5F3FF),
+                  'iconColor': const Color(0xFF7C3AED),
+                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PersonalizationScreen())),
                 },
                 {
                   'title': 'Tài khoản người dùng',
