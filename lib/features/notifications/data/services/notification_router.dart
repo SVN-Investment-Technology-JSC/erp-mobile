@@ -6,7 +6,9 @@ import '../../../../core/utils/app_toast.dart';
 import '../../../workspace/data/datasources/workspace_links_api.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../chat/data/models/chat_group_models.dart' show chatInviteTokenFromLink;
 import '../../../chat/data/models/chat_models.dart';
+import '../../../chat/presentation/widgets/sheets/chat_join_dialog.dart';
 import '../../../hrm/data/models/hrm_models.dart';
 import '../models/notification_models.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
@@ -163,6 +165,14 @@ class NotificationRouter {
     if (meetingCode != null) {
       CallLaunchInbox.putMeeting(meetingCode);
       return;
+    }
+    // Liên kết mời vào nhóm chat (`/dashboard#chat/join/<mã>`): hộp xem trước rồi tham gia.
+    for (final key in const ['deepLink', 'deep_link', 'link', 'url', 'webLink', 'web_link']) {
+      final token = chatInviteTokenFromLink(data[key]?.toString() ?? '');
+      if (token != null) {
+        await showChatJoinDialog(context, token);
+        return;
+      }
     }
     final target = NotificationTargetResolver.resolve(data);
     debugPrint('[NotificationRouter] $target');

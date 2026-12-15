@@ -32,6 +32,7 @@ import '../widgets/components/chat_sticker_widgets.dart';
 import '../../domain/chat_sticker_logic.dart';
 import '../widgets/components/chat_pinned_messages_bar.dart';
 import '../widgets/sheets/group_info_sheet.dart';
+import '../../domain/chat_group_logic.dart';
 import '../thread/chat_thread_backend.dart';
 import '../thread/chat_thread_parts.dart';
 import '../thread/core_chat_thread_backend.dart';
@@ -616,6 +617,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     setState(() {
       _messages = List<ChatMessage>.from(page.messages);
       _members = page.members;
+      // Nhóm: vai trò và thiết lập quản lý nhóm mới nhất (đổi quyền gửi tin, bổ nhiệm phó nhóm...).
+      if (page.conversation != null && page.conversation!.id == _conv.id && _conv.kind == 'group') _conv = page.conversation!;
       _pins = page.pins;
       _hasMore = page.hasMore;
       _isLoading = false;
@@ -1137,6 +1140,19 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           },
           onConversationUpdated: (updated) {
             if (mounted) setState(() => _conv = updated);
+          },
+          pins: _pins,
+          onJumpToMessage: (id) => unawaited(_scrollToMessageById(id)),
+          onUnpin: _unpinById,
+          onOpenDirect: _openDirectChat,
+          onOpenConversation: (created) {
+            if (!mounted) return;
+            Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => ChatThreadScreen(conversation: created, title: created.title ?? 'Nhóm mới')),
+            );
+          },
+          onHidden: () {
+            if (mounted) Navigator.of(context).pop();
           },
         ),
       ),
@@ -1842,7 +1858,23 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
   }
 
+  /// Nhóm đã tắt quyền gửi tin của thành viên: thành viên thường không soạn được tin (trưởng/phó nhóm vẫn gửi).
+  bool get _postLocked => _conv.kind == 'group' && !chatMayPost(_conv.myRole, _conv.groupSettings);
+
   Widget _buildComposer() {
+    if (_postLocked) {
+      return Container(
+        key: const Key('chatPostLocked'),
+        width: double.infinity,
+        padding: EdgeInsets.fromLTRB(16, 14, 16, 14 + MediaQuery.of(context).padding.bottom),
+        decoration: BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Colors.grey.shade200))),
+        child: const Text(
+          'Chỉ trưởng nhóm và phó nhóm được gửi tin',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 13.5, color: Color(0xFF64748B)),
+        ),
+      );
+    }
     final hasReply = _replyTo != null;
     final hasEdit = _editingMessage != null;
     final people = context.watch<ChatProvider>().people;
