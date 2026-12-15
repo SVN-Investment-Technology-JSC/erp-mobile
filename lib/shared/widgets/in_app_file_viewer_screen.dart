@@ -5,7 +5,9 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:dio/dio.dart';
 import 'package:excel/excel.dart' as xls;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
@@ -322,6 +324,76 @@ class InAppFileViewerScreen extends StatefulWidget {
       ),
     );
   }
+
+  /// Lưu tệp VỀ MÁY (khác Chia sẻ): ảnh và video vào thư viện ảnh (album "SVN ERP"); tệp khác (PDF, Word, Excel...) qua hộp "Lưu vào..."
+  /// của điện thoại để người dùng chọn thư mục (Tải xuống, Tệp, Drive...). Trả `true` khi đã lưu; người dùng đóng hộp thì `false`, không báo lỗi.
+  static Future<bool> saveToDevice(
+    BuildContext context, {
+    required String fileName,
+    String? url,
+    Uint8List? bytes,
+    InAppFileKind? kind,
+    Future<Uint8List?> Function(String url)? fetchBytes,
+    Future<void> Function(String path, {String? album})? putImage,
+    Future<void> Function(String path, {String? album})? putVideo,
+    Future<Uri?> Function({required String fileName, required Uint8List bytes})? saveFile,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final safeName = _sanitizeFileName(fileName);
+    final detected = kind ?? detectKind(fileName: safeName, contentType: '');
+    try {
+      final data = bytes ?? await (fetchBytes ?? fetchFileBytes)(url ?? '');
+      if (data == null || data.isEmpty) {
+        _showShortSnack(messenger, 'Không thể tải dữ liệu tệp.', isError: true);
+        return false;
+      }
+      // Thư viện ảnh của iOS/Android chỉ nhận ảnh và video phổ biến; WebM, MKV (vd. bản ghi họp cũ) đi qua hộp Lưu vào... như tệp thường.
+      final galleryVideo = detected == InAppFileKind.video && !RegExp(r'\.(webm|mkv)$', caseSensitive: false).hasMatch(safeName);
+      if (detected == InAppFileKind.image || galleryVideo) {
+        Directory dir;
+        try {
+          dir = await getTemporaryDirectory();
+        } catch (_) {
+          dir = Directory.systemTemp;
+        }
+        final fallbackExt = detected == InAppFileKind.image ? '.jpg' : '.mp4';
+        final hasExt = RegExp(r'\.[A-Za-z0-9]{2,5}$').hasMatch(safeName);
+        final file = File('${dir.path}/${hasExt ? safeName : '$safeName$fallbackExt'}');
+        await file.writeAsBytes(data, flush: true);
+        try {
+          final put = detected == InAppFileKind.image ? (putImage ?? Gal.putImage) : (putVideo ?? Gal.putVideo);
+          await put(file.path, album: 'SVN ERP');
+        } finally {
+          try {
+            await file.delete();
+          } catch (_) {}
+        }
+        _showShortSnack(messenger, detected == InAppFileKind.image ? 'Đã lưu ảnh vào thư viện' : 'Đã lưu video vào thư viện');
+        return true;
+      }
+      final saved = await (saveFile ?? _pickerSaveFile)(fileName: safeName, bytes: data);
+      if (saved == null) return false; // người dùng đóng hộp Lưu vào...
+      _showShortSnack(messenger, 'Đã lưu tệp: $safeName');
+      return true;
+    } on GalException catch (error) {
+      _showShortSnack(
+        messenger,
+        error.type == GalExceptionType.permissionDenied
+            ? 'Chưa có quyền lưu vào thư viện. Hãy cấp quyền Ảnh cho ứng dụng trong Cài đặt của điện thoại.'
+            : error.type == GalExceptionType.notEnoughSpace
+            ? 'Điện thoại không đủ dung lượng để lưu.'
+            : 'Không lưu được tệp. Dùng Chia sẻ để lưu bằng ứng dụng khác.',
+        isError: true,
+      );
+      return false;
+    } catch (_) {
+      _showShortSnack(messenger, 'Không lưu được tệp. Dùng Chia sẻ để lưu bằng ứng dụng khác.', isError: true);
+      return false;
+    }
+  }
+
+  static Future<Uri?> _pickerSaveFile({required String fileName, required Uint8List bytes}) =>
+      FilePicker.saveFile(fileName: fileName, bytes: bytes, dialogTitle: 'Lưu tệp vào');
 
   static String _sanitizeFileName(String raw) {
     final clean = raw.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
@@ -736,6 +808,21 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
     if (mounted) setState(() => _downloading = false);
   }
 
+  /// Nút Tải xuống: lưu tệp về máy (ảnh, video vào thư viện; tệp khác qua hộp Lưu vào...). Bản PDF xem trước của tệp Office là bản chuyển
+  /// đổi: luôn lấy tệp gốc từ địa chỉ.
+  Future<void> _handleSave() async {
+    if (_downloading) return;
+    setState(() => _downloading = true);
+    await InAppFileViewerScreen.saveToDevice(
+      context,
+      fileName: widget.fileName,
+      url: widget.url,
+      bytes: _showAsPdf ? null : _bytes,
+      kind: _kind,
+    );
+    if (mounted) setState(() => _downloading = false);
+  }
+
   Future<void> _handleDelete() async {
     if (_deleting || widget.onDelete == null) return;
     setState(() => _deleting = true);
@@ -786,8 +873,9 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
               icon: const Icon(Icons.open_in_new_rounded, color: Color(0xFF475569), size: 21),
             ),
           IconButton(
-            tooltip: 'Tải về / Chia sẻ',
-            onPressed: _downloading ? null : _handleDownload,
+            key: const Key('viewerDownloadTop'),
+            tooltip: 'Tải xuống máy',
+            onPressed: _downloading ? null : _handleSave,
             icon: _downloading
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.download_rounded, color: Color(0xFF2563EB)),
@@ -825,6 +913,12 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                           action.onSelected();
                         },
                       ),
+                    _ViewerAction(
+                      key: const Key('viewerDownload'),
+                      icon: Icons.download_rounded,
+                      label: 'Tải xuống',
+                      onTap: _downloading ? null : _handleSave,
+                    ),
                     _ViewerAction(
                       icon: Icons.ios_share_rounded,
                       label: 'Chia sẻ',
@@ -1256,9 +1350,14 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                       label: const Text('Mở lại trình xem'),
                     ),
                   FilledButton.icon(
-                    onPressed: _downloading ? null : _handleDownload,
+                    onPressed: _downloading ? null : _handleSave,
                     icon: const Icon(Icons.download_rounded, size: 17),
-                    label: const Text('Tải về'),
+                    label: const Text('Tải xuống'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _downloading ? null : _handleDownload,
+                    icon: const Icon(Icons.ios_share_rounded, size: 17),
+                    label: const Text('Chia sẻ'),
                   ),
                 ],
               ),
@@ -1271,7 +1370,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
 }
 
 class _ViewerAction extends StatelessWidget {
-  const _ViewerAction({required this.icon, required this.label, required this.onTap});
+  const _ViewerAction({super.key, required this.icon, required this.label, required this.onTap});
 
   final IconData icon;
   final String label;
