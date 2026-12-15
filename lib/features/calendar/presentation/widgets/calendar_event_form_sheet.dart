@@ -6,6 +6,10 @@ import 'package:intl/intl.dart';
 import '../../data/calendar_service.dart';
 import '../../domain/calendar_models.dart';
 
+/// Giờ mặc định khi tạo lịch mới không có giờ gợi ý (khớp `suggestStart` của web: 07:30 đến 17:00).
+const TimeOfDay calendarEventDefaultStart = TimeOfDay(hour: 7, minute: 30);
+const TimeOfDay calendarEventDefaultEnd = TimeOfDay(hour: 17, minute: 0);
+
 class CalendarEventFormSheet extends StatefulWidget {
   final CalendarService service;
   final CalendarSettings? settings;
@@ -90,8 +94,9 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
       final base = widget.initialDate ?? DateTime.now();
       _startDate = DateTime(base.year, base.month, base.day);
       _endDate = _startDate;
-      _startTime = const TimeOfDay(hour: 9, minute: 0);
-      _endTime = const TimeOfDay(hour: 10, minute: 0);
+      // Lịch mới luôn mặc định 07:30 đến 17:00 như web (không đổi theo giờ hiện tại hay ngày).
+      _startTime = calendarEventDefaultStart;
+      _endTime = calendarEventDefaultEnd;
       if (widget.settings != null && widget.settings!.eventTypes.isNotEmpty) {
         _eventTypeId = widget.settings!.eventTypes.first.id;
       }
