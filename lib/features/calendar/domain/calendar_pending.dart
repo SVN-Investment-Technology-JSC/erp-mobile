@@ -10,6 +10,9 @@ class CalendarPendingItem {
   final String? subjectUserId;
   final String? subjectName;
   final String title;
+
+  /// Nơi đến của đơn công tác (như tiêu đề công tác đã duyệt); null với đơn nghỉ hoặc chưa khai.
+  final String? destination;
   final DateTime fromDate; // 0 giờ địa phương
   final DateTime toDate;
   final bool halfDay;
@@ -24,6 +27,7 @@ class CalendarPendingItem {
     this.subjectUserId,
     this.subjectName,
     required this.title,
+    this.destination,
     required this.fromDate,
     required this.toDate,
     this.halfDay = false,
@@ -54,6 +58,7 @@ class CalendarPendingItem {
       subjectName: json['subjectName']?.toString(),
       title: (json['title'] ?? (kind == 'TRIP' ? 'Công tác' : 'Nghỉ phép')).toString(),
       fromDate: from,
+      destination: (json['destination']?.toString().trim().isEmpty ?? true) ? null : json['destination'].toString().trim(),
       toDate: to.isBefore(from) ? from : to,
       halfDay: json['halfDay'] == true,
       approverNames: names,
@@ -102,6 +107,10 @@ String pendingRangeLabel(CalendarPendingItem item) {
       1;
   return '${_dm(item.fromDate)} - ${_dm(item.toDate)} ($days ngày)';
 }
+
+/// Dòng phụ: "Công tác · Bình Phước" khi có nơi đến, không thì tên loại.
+String pendingSubtitle(CalendarPendingItem item) =>
+    (item.destination ?? '').isEmpty ? item.title : '${item.title} · ${item.destination}';
 
 /// "Chờ A, B +2"; không biết người duyệt thì rỗng.
 String pendingApproverLabel(List<String> names) {

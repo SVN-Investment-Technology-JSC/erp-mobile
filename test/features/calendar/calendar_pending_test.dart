@@ -76,6 +76,14 @@ void main() {
 }
 
 void pendingOnDayTests() {
+  test('dòng phụ: công tác có nơi đến thì "Công tác · Nơi đến", nghỉ phép giữ tên loại', () {
+    final trip = CalendarPendingItem.tryParse({...row(kind: 'TRIP'), 'destination': ' Bình Phước '})!;
+    expect(trip.destination, 'Bình Phước');
+    expect(pendingSubtitle(trip), 'Công tác · Bình Phước');
+    expect(pendingSubtitle(CalendarPendingItem.tryParse(row(kind: 'TRIP'))!), 'Công tác');
+    expect(pendingSubtitle(CalendarPendingItem.tryParse(row())!), 'Phép năm');
+  });
+
   group('pendingOnDay', () {
     test('đơn nhiều ngày hiện ở mọi ngày nó phủ, kể cả hai đầu; ngày khác thì không', () {
       final items = [

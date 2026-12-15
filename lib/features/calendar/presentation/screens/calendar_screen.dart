@@ -774,7 +774,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
               const SizedBox(height: 3),
               Row(
                 children: [
-                  Expanded(child: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)))),
+                  Expanded(child: Text(pendingSubtitle(item), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)))),
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
@@ -965,7 +965,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                   const SizedBox(height: 4),
                   Text(name.isEmpty ? 'Không rõ tên' : name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF18181B))),
                   const SizedBox(height: 2),
-                  Text(item.title, style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
+                  Text(pendingSubtitle(item), style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
                   const SizedBox(height: 3),
                   Text(waiting.isEmpty ? 'Chờ duyệt' : waiting, style: const TextStyle(fontSize: 11.5, color: Color(0xFFB45309))),
                 ],
