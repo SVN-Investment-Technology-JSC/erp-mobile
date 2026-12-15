@@ -8,6 +8,7 @@ import '../../../hrm/presentation/screens/hrm_hub_screen.dart';
 import '../../../requests/presentation/screens/my_requests_screen.dart';
 import '../../data/calendar_service.dart';
 import '../../domain/calendar_models.dart';
+import '../../domain/calendar_pending.dart';
 import '../widgets/calendar_event_detail_sheet.dart';
 import '../widgets/calendar_event_form_sheet.dart';
 import '../widgets/calendar_fleet_tab.dart';
@@ -45,6 +46,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
   CalendarScope? _scope;
   CalendarSettings? _settings;
   List<CalendarItem> _items = const [];
+  List<CalendarPendingItem> _pending = const [];
   List<CalendarRoom> _rooms = const [];
   List<CalendarRoomBooking> _roomBookings = const [];
 
@@ -133,15 +135,18 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
       final effectiveUserIds = _selectedUserIds.isNotEmpty
           ? _selectedUserIds.toList()
           : (_scope?.people.map((p) => p.userId).where((id) => id.isNotEmpty).take(200).toList() ?? const <String>[]);
-      final items = await _service.getItems(
-        from: from,
-        to: to,
-        userIds: effectiveUserIds.isNotEmpty ? effectiveUserIds : null,
-        sources: _selectedSources.length < 6 ? _selectedSources.toList() : null,
-      );
+      final userIdsParam = effectiveUserIds.isNotEmpty ? effectiveUserIds : null;
+      final sourcesParam = _selectedSources.length < 6 ? _selectedSources.toList() : null;
+      // Khối "Chờ duyệt" chỉ là thông tin phụ: lỗi (máy chủ cũ chưa có route) thì để trống, lịch vẫn dùng được.
+      final pendingFuture = _service
+          .getPending(from: from, to: to, userIds: userIdsParam, sources: sourcesParam)
+          .catchError((_) => const <CalendarPendingItem>[]);
+      final items = await _service.getItems(from: from, to: to, userIds: userIdsParam, sources: sourcesParam);
+      final pending = await pendingFuture;
       if (!mounted) return;
       setState(() {
         _items = items;
+        _pending = pending;
         _loading = false;
       });
     } catch (e) {
@@ -542,6 +547,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
             ),
           ),
         ),
+        if (pendingEligible(peopleCount: _scope?.people.length ?? 0, pendingCount: _pending.length)) _buildPendingBar(),
         // Compact Month Calendar Grid
         _buildCompactMonthGrid(),
         const Divider(height: 1),
@@ -613,6 +619,146 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                     ),
         ),
       ],
+    );
+  }
+
+  /// Dòng thu gọn "Chờ duyệt (N)" dưới bộ lọc; bấm mở danh sách đơn nghỉ/công tác chưa duyệt (chỉ xem).
+  Widget _buildPendingBar() {
+    return Material(
+      color: const Color(0xFFFFFBEB),
+      child: InkWell(
+        onTap: _openPendingSheet,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFFDE68A)))),
+          child: Row(
+            children: [
+              const Icon(Icons.pending_actions_rounded, size: 18, color: Color(0xFFB45309)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _pending.isEmpty ? 'Chờ duyệt: không có đơn' : 'Chờ duyệt (${_pending.length})',
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
+                ),
+              ),
+              const Icon(Icons.keyboard_arrow_up_rounded, size: 20, color: Color(0xFFB45309)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openPendingItem(CalendarPendingItem item) {
+    final nav = Navigator.of(context);
+    nav.pop(); // đóng ngăn danh sách
+    if (item.isOwn(_scope?.selfUserId)) {
+      nav.push(MaterialPageRoute(builder: (_) => const MyRequestsScreen()));
+    } else {
+      nav.push(MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'approvals')));
+    }
+  }
+
+  void _openPendingSheet() {
+    final groups = groupPendingByStart(_pending);
+    showAppModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.75),
+        decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 10),
+              Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                child: Text('Chờ duyệt (${_pending.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              ),
+              if (groups.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 16, 16, 28),
+                  child: Text('Không có đơn chờ duyệt', style: TextStyle(color: Color(0xFF64748B), fontSize: 13.5)),
+                )
+              else
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    children: [
+                      for (final g in groups) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8, bottom: 4),
+                          child: Text(pendingGroupLabel(g.date), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF64748B))),
+                        ),
+                        for (final item in g.items) _buildPendingCard(item),
+                      ],
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPendingCard(CalendarPendingItem item) {
+    final range = pendingRangeLabel(item);
+    final waiting = pendingApproverLabel(item.approverNames);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => _openPendingItem(item),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            color: item.color.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: item.color.withValues(alpha: 0.55)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      (item.subjectName ?? '').isEmpty ? 'Không rõ tên' : item.subjectName!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                    ),
+                  ),
+                  if (range.isNotEmpty) Text(range, style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Row(
+                children: [
+                  Expanded(child: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)))),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      waiting.isEmpty ? 'Chờ duyệt' : waiting,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11.5, color: Color(0xFFB45309)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

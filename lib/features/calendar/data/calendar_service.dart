@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import '../../auth/presentation/providers/auth_provider.dart';
 import '../../../core/network/api_client_helper.dart';
 import '../domain/calendar_models.dart';
+import '../domain/calendar_pending.dart';
 
 class CalendarService {
   late final Dio _dio;
@@ -106,6 +107,31 @@ class CalendarService {
       return list
           .whereType<Map>()
           .map((e) => CalendarItem.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    } on DioException catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  /// Đơn nghỉ/công tác chưa duyệt của những người đang xem (khối "Chờ duyệt"); cùng tham số với [getItems], chỉ đọc.
+  Future<List<CalendarPendingItem>> getPending({
+    required DateTime from,
+    required DateTime to,
+    List<String>? userIds,
+    List<String>? sources,
+  }) async {
+    try {
+      final params = <String, dynamic>{
+        'from': from.toUtc().toIso8601String(),
+        'to': to.toUtc().toIso8601String(),
+        if (userIds != null && userIds.isNotEmpty) 'userIds': userIds.take(200).join(','),
+        if (sources != null && sources.isNotEmpty) 'sources': sources.join(','),
+      };
+      final res = await _dio.get('$_base/pending', queryParameters: params);
+      return _unwrapList(res.data)
+          .whereType<Map>()
+          .map((e) => CalendarPendingItem.tryParse(Map<String, dynamic>.from(e)))
+          .whereType<CalendarPendingItem>()
           .toList();
     } on DioException catch (e) {
       _rethrowApiError(e);
