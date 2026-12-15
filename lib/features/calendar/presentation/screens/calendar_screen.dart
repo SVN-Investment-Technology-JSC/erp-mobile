@@ -932,7 +932,6 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
     final range = pendingRangeLabel(item);
     final waiting = pendingApproverLabel(item.approverNames);
     final name = (item.subjectName ?? '').trim();
-    final title = _isViewingMultiplePeople && name.isNotEmpty ? '$name: ${item.title}' : item.title;
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () => _openPendingItem(item, closeSheet: false),
@@ -964,9 +963,11 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+                  Text(name.isEmpty ? 'Không rõ tên' : name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF18181B))),
+                  const SizedBox(height: 2),
+                  Text(item.title, style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
                   const SizedBox(height: 3),
-                  Text(waiting.isEmpty ? 'Chờ duyệt' : waiting, style: const TextStyle(fontSize: 12, color: Color(0xFFB45309))),
+                  Text(waiting.isEmpty ? 'Chờ duyệt' : waiting, style: const TextStyle(fontSize: 11.5, color: Color(0xFFB45309))),
                 ],
               ),
             ),
@@ -1025,14 +1026,23 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    item.displayTitle(showOwnerPrefix: _isViewingMultiplePeople),
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: item.masked ? const Color(0xFF64748B) : const Color(0xFF0F172A),
+                  // Nghỉ phép/công tác: tên người là dòng chính, loại và nơi đến là dòng phụ nhỏ ("Công tác · Bình Phước").
+                  if (!item.masked && (item.source == 'LEAVE' || item.source == 'TRIP') && (item.ownerName ?? '').trim().isNotEmpty) ...[
+                    Text(item.ownerName!.trim(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF18181B))),
+                    const SizedBox(height: 2),
+                    Text(
+                      item.title.replaceFirstMapped(RegExp(r'^([^:]{1,40}):\s+'), (m) => '${m[1]} · '),
+                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
                     ),
-                  ),
+                  ] else
+                    Text(
+                      item.displayTitle(showOwnerPrefix: _isViewingMultiplePeople),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: item.masked ? const Color(0xFF64748B) : const Color(0xFF0F172A),
+                      ),
+                    ),
                   if (!item.masked && item.roomName != null && item.roomName!.isNotEmpty) ...[
                     const SizedBox(height: 3),
                     Row(
