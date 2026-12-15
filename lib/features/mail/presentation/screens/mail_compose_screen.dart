@@ -37,6 +37,8 @@ class _MailComposeScreenState extends State<MailComposeScreen> {
   bool _dirty = false;
   Map<String, Object?>? _draft;
   Timer? _timer;
+  Timer? _suggestTimer;
+  List<MailSuggestion> _suggestions = [];
 
   @override
   void initState() {
@@ -46,16 +48,47 @@ class _MailComposeScreenState extends State<MailComposeScreen> {
     for (final c in [_to, _cc, _bcc, _subject, _body]) {
       c.addListener(() => _dirty = true);
     }
+    _to.addListener(_onToChanged);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _suggestTimer?.cancel();
     for (final c in [_to, _cc, _bcc, _subject, _body]) {
       c.dispose();
     }
     super.dispose();
   }
+
+  /// Gợi ý người nhận cho địa chỉ đang gõ (sau dấu phẩy cuối): danh bạ cá nhân, nhóm, nhân sự, CRM, người đã liên hệ; mỗi gợi ý ghi nguồn.
+  void _onToChanged() {
+    _suggestTimer?.cancel();
+    final token = _to.text.split(RegExp(r'[,;]')).last.trim();
+    if (token.isEmpty || token.contains('@') && token.contains('.')) {
+      if (_suggestions.isNotEmpty) setState(() => _suggestions = []);
+      return;
+    }
+    _suggestTimer = Timer(const Duration(milliseconds: 250), () async {
+      try {
+        final list = await _api.suggest(token, account: _accountId);
+        if (mounted) setState(() => _suggestions = list.take(5).toList());
+      } catch (_) {
+        if (mounted) setState(() => _suggestions = []);
+      }
+    });
+  }
+
+  void _pickSuggestion(MailSuggestion s) {
+    final parts = _to.text.split(RegExp(r'[,;]')).map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    if (parts.isNotEmpty) parts.removeLast();
+    parts.add(s.address);
+    _to.text = '${parts.join(', ')}, ';
+    _to.selection = TextSelection.collapsed(offset: _to.text.length);
+    setState(() => _suggestions = []);
+  }
+
+  String _sourceLabel(String source) => 'mail.suggest.$source'.tr();
 
   MailAccount get _account => widget.accounts.firstWhere((a) => a.id == _accountId, orElse: () => widget.accounts.first);
 
@@ -232,6 +265,21 @@ class _MailComposeScreenState extends State<MailComposeScreen> {
                 ),
               ),
             _field('mail.to'.tr(), _to, suffix: _showCc ? null : TextButton(onPressed: () => setState(() => _showCc = true), child: const Text('Cc/Bcc'))),
+            if (_suggestions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final s in _suggestions)
+                      ActionChip(
+                        key: Key('suggest-${s.address}'),
+                        label: Text('${s.name.isEmpty ? s.address : s.name} · ${_sourceLabel(s.source)}', overflow: TextOverflow.ellipsis),
+                        onPressed: () => _pickSuggestion(s),
+                      ),
+                  ],
+                ),
+              ),
             if (_showCc) ...[_field('Cc', _cc), _field('Bcc', _bcc)],
             _field('mail.compose.subject'.tr(), _subject, type: TextInputType.text),
             const Divider(height: 1),

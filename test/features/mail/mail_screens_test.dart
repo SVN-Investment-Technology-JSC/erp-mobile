@@ -7,6 +7,7 @@ import 'package:power_quality_analysis/features/mail/data/mail_api.dart';
 import 'package:power_quality_analysis/features/mail/domain/mail_models.dart';
 import 'package:power_quality_analysis/features/mail/presentation/mail_scope.dart';
 import 'package:power_quality_analysis/features/mail/presentation/screens/mail_compose_screen.dart';
+import 'package:power_quality_analysis/features/mail/presentation/screens/mail_contacts_screen.dart';
 import 'package:power_quality_analysis/features/mail/presentation/screens/mail_screen.dart';
 import 'package:power_quality_analysis/features/mail/presentation/screens/mail_settings_screen.dart';
 
@@ -93,6 +94,29 @@ class _FakeMailApi implements MailApi {
 
   @override
   Future<void> deleteFolder(String account, String path) async {}
+
+  final List<MailContactItem> contactList = [const MailContactItem(id: 'c1', name: 'Trần Bình', emails: ['binh@khach.vn'], company: 'Khách A')];
+
+  @override
+  Future<List<MailContactItem>> contacts(String q) async {
+    calls.add('contacts:$q');
+    return contactList.where((c) => q.isEmpty || c.name.toLowerCase().contains(q.toLowerCase())).toList();
+  }
+
+  @override
+  Future<void> saveContact(Map<String, Object?> input) async {
+    calls.add('saveContact:${input['name']}:${input['emails']}');
+    contactList.add(MailContactItem(id: 'c9', name: '${input['name']}', emails: List<String>.from(input['emails'] as List)));
+  }
+
+  @override
+  Future<void> deleteContact(String id) async => calls.add('deleteContact:$id');
+
+  @override
+  Future<List<MailSuggestion>> suggest(String q, {String? account}) async {
+    calls.add('suggest:$q');
+    return const [MailSuggestion(name: 'Trần Bình', address: 'binh@khach.vn', source: 'contact'), MailSuggestion(name: 'Bình CRM', address: 'b@crm.vn', source: 'crm')];
+  }
 
   bool notifyOn = true;
   final Map<String, String> notifyModes = {};
@@ -211,6 +235,49 @@ void main() {
     expect(find.byKey(const Key('mail-notify-important-a1')), findsNothing);
   });
 
+  testWidgets('danh bạ: tìm kiếm, thêm liên hệ gọi API, bấm Soạn thư trả về địa chỉ', (tester) async {
+    final api = _FakeMailApi(MailStatus(accounts: [_account('a1', 'an@congty.vn', isDefault: true)]));
+    String? picked;
+    await _pump(
+      tester,
+      Builder(builder: (ctx) => TextButton(onPressed: () async => picked = await Navigator.push<String>(ctx, MaterialPageRoute(builder: (_) => MailContactsScreen(api: api))), child: const Text('mo'))),
+      api: api,
+    );
+    await tester.tap(find.text('mo'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.text('Trần Bình'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('contact-search')), 'xyz');
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(api.calls, contains('contacts:xyz'));
+    await tester.enterText(find.byKey(const Key('contact-search')), '');
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    await tester.tap(find.byKey(const Key('contact-add')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    await tester.enterText(find.byKey(const Key('contact-name')), 'Lê Hà');
+    await tester.enterText(find.byKey(const Key('contact-emails')), 'ha@x.vn');
+    await tester.tap(find.byKey(const Key('contact-save')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(api.calls, contains('saveContact:Lê Hà:[ha@x.vn]'));
+    await tester.tap(find.byTooltip('Soạn thư').first);
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(picked, 'binh@khach.vn');
+  });
+
+  testWidgets('soạn thư: gõ tên người nhận hiện gợi ý có nguồn, bấm gợi ý điền địa chỉ', (tester) async {
+    final api = _FakeMailApi(MailStatus(accounts: [_account('a1', 'an@congty.vn', isDefault: true)]));
+    await _pump(tester, MailComposeScreen(accounts: [_account('a1', 'an@congty.vn', isDefault: true)], initialAccountId: 'a1', status: api.status0, api: api), api: api);
+    await tester.enterText(find.byType(TextField).first, 'binh');
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(api.calls, contains('suggest:binh'));
+    expect(find.textContaining('Trần Bình · Danh bạ'), findsOneWidget);
+    expect(find.textContaining('Bình CRM · CRM'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('suggest-binh@khach.vn')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('binh@khach.vn'), findsWidgets);
+    expect(find.textContaining('Bình CRM · CRM'), findsNothing);
+  });
+
   testWidgets('hộp thư đến: nhóm theo ngày, chưa đọc đậm, mở thư hiện nội dung và chặn ảnh', (tester) async {
     final api = _FakeMailApi(MailStatus(accounts: [_account('a1', 'an@congty.vn', isDefault: true)]));
     await _pump(tester, MailScreen(api: api), api: api);
@@ -276,10 +343,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('Địa chỉ không hợp lệ'), findsOneWidget);
     await tester.enterText(find.byType(TextField).at(0), 'khach@x.vn');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byType(TextField).at(1));
+    await tester.pump();
     await tester.enterText(find.byType(TextField).at(1), 'Báo giá');
     await tester.enterText(find.byType(TextField).at(2), 'Dòng 1\nDòng 2');
     await tester.tap(find.byTooltip('Gửi'));
     await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 600));
     // Hoàn tác gửi: chưa gửi ngay, hết 6 giây mới gửi thật.
     expect(find.text('Đang gửi thư...'), findsWidgets);
     expect(api.sent, isEmpty);

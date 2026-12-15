@@ -34,6 +34,10 @@ abstract class MailApi {
   Future<MailAccount> connect({String? id, required String email, String? password, String? displayName});
   Future<void> saveProfile(String id, Map<String, Object?> patch);
   Future<void> disconnect(String id);
+  Future<List<MailContactItem>> contacts(String q);
+  Future<void> saveContact(Map<String, Object?> input);
+  Future<void> deleteContact(String id);
+  Future<List<MailSuggestion>> suggest(String q, {String? account});
   /// Công tắc tổng "Thông báo thư mới": dùng chung với cài đặt thông báo của ERP (phân hệ mail, lưu phía máy chủ theo người dùng).
   Future<bool> notificationsEnabled();
   Future<void> setNotificationsEnabled(bool enabled);
@@ -132,6 +136,32 @@ class DioMailApi implements MailApi {
 
   @override
   Future<void> saveProfile(String id, Map<String, Object?> patch) => _send('PUT', '/accounts/${Uri.encodeComponent(id)}', data: patch);
+
+  @override
+  Future<List<MailContactItem>> contacts(String q) async {
+    final body = _map(await _send('GET', '/contacts', query: {'q': q}));
+    return [
+      if (body['contacts'] is List)
+        for (final c in body['contacts'] as List)
+          if (c is Map) MailContactItem.fromJson(Map<String, dynamic>.from(c)),
+    ];
+  }
+
+  @override
+  Future<void> saveContact(Map<String, Object?> input) => _send('PUT', '/contacts', data: input);
+
+  @override
+  Future<void> deleteContact(String id) => _send('DELETE', '/contacts/${Uri.encodeComponent(id)}');
+
+  @override
+  Future<List<MailSuggestion>> suggest(String q, {String? account}) async {
+    final body = _map(await _send('GET', '/suggest', query: {'q': q, 'account': account}));
+    return [
+      if (body['suggestions'] is List)
+        for (final c in body['suggestions'] as List)
+          if (c is Map) MailSuggestion.fromJson(Map<String, dynamic>.from(c)),
+    ];
+  }
 
   @override
   Future<bool> notificationsEnabled() async {

@@ -355,3 +355,37 @@ class MailVacationItem {
     until: j['until']?.toString(),
   );
 }
+
+/// Thẻ liên hệ trong danh bạ cá nhân của Mail (riêng từng người dùng).
+class MailContactItem {
+  final String id;
+  final String name;
+  final List<String> emails;
+  final List<String> phones;
+  final String company;
+  final String title;
+  final String note;
+
+  const MailContactItem({required this.id, required this.name, this.emails = const [], this.phones = const [], this.company = '', this.title = '', this.note = ''});
+
+  factory MailContactItem.fromJson(Map<String, dynamic> j) => MailContactItem(
+    id: (j['id'] ?? '').toString(),
+    name: (j['name'] ?? '').toString(),
+    emails: [if (j['emails'] is List) for (final e in j['emails'] as List) e.toString()],
+    phones: [if (j['phones'] is List) for (final e in j['phones'] as List) e.toString()],
+    company: (j['company'] ?? '').toString(),
+    title: (j['title'] ?? '').toString(),
+    note: (j['note'] ?? '').toString(),
+  );
+}
+
+/// Gợi ý người nhận khi soạn thư; `source`: history | directory | group | contact | crm.
+class MailSuggestion {
+  final String name;
+  final String address;
+  final String source;
+
+  const MailSuggestion({required this.name, required this.address, required this.source});
+
+  factory MailSuggestion.fromJson(Map<String, dynamic> j) => MailSuggestion(name: (j['name'] ?? '').toString(), address: (j['address'] ?? '').toString(), source: (j['source'] ?? '').toString());
+}

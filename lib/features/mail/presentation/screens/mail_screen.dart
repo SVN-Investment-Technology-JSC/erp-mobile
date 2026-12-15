@@ -9,6 +9,7 @@ import '../../domain/mail_logic.dart';
 import '../../domain/mail_models.dart';
 import '../mail_scope.dart';
 import 'mail_compose_screen.dart';
+import 'mail_contacts_screen.dart';
 import 'mail_connect_view.dart';
 import 'mail_reader_screen.dart';
 import 'mail_settings_screen.dart';
@@ -455,6 +456,13 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
 
   static String _ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+  Future<void> _openContacts() async {
+    final address = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => MailContactsScreen(api: widget.api)));
+    if (address == null || !mounted) return;
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => MailComposeScreen(accounts: _accounts, initialAccountId: _accountId, seed: MailSeed(to: [address]), status: widget.status, api: widget.api)));
+    if (mounted) _loadFolders(_accountId);
+  }
+
   Future<void> _compose() async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => MailComposeScreen(accounts: _accounts, initialAccountId: _accountId, status: widget.status, api: widget.api)));
     if (mounted) _loadFolders(_accountId);
@@ -495,7 +503,10 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
               backgroundColor: Colors.white,
               foregroundColor: const Color(0xFF0F172A),
               elevation: 0.5,
-              actions: [IconButton(tooltip: 'mail.settings'.tr(), icon: const Icon(Icons.settings_outlined), onPressed: _openSettings)],
+              actions: [
+                IconButton(key: const Key('mail-contacts'), tooltip: 'mail.contacts'.tr(), icon: const Icon(Icons.people_alt_outlined), onPressed: _openContacts),
+                IconButton(tooltip: 'mail.settings'.tr(), icon: const Icon(Icons.settings_outlined), onPressed: _openSettings),
+              ],
             ),
       floatingActionButton: FloatingActionButton(onPressed: _compose, tooltip: 'mail.compose.new'.tr(), child: const Icon(Icons.edit_outlined)),
       body: Column(
