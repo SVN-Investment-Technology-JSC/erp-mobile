@@ -6,6 +6,8 @@ import 'package:power_quality_analysis/features/connect/presentation/auth/custom
 import 'package:power_quality_analysis/features/connect/presentation/auth/device_login_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/auth/invite_start_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/auth/login_choice_screen.dart';
+import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_customers_screen.dart';
+import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_detail_sheet.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_invite_sheet.dart';
 import 'package:power_quality_analysis/features/connect/presentation/shell/customer_shell.dart';
 
@@ -99,6 +101,35 @@ void main() {
         await settle(tester);
         expect(find.byKey(const Key('inviteQr')), findsOneWidget);
         await check(tester, 'InviteSheet $tag');
+      });
+    }
+  }
+
+  for (final w in _widths) {
+    for (final keyboard in [0.0, 300.0]) {
+      testWidgets('không tràn ở ${w.toInt()}px${keyboard > 0 ? ' + bàn phím' : ''}: danh bạ khách, tạo khách, chi tiết hộp thư với nút một chạm', (tester) async {
+        await setUpConnectEnv();
+        await setScreen(tester, width: w, height: 760, keyboard: keyboard);
+        final sv = ConnectServices.instance;
+        final staff = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage', 'connect.invite.manage'});
+        await tester.pumpWidget(wrapApp(auth: staff, home: ConnectCustomersScreen(directory: sv.directory, inbox: sv.inbox, chat: sv.staffChat, onOpenConversation: (_) async {}, tenantName: 'Công ty Demo Rất Dài Tên')));
+        await settle(tester);
+        await check(tester, 'Customers');
+        await tester.tap(find.byKey(const Key('addCustomer')));
+        await settle(tester);
+        await tester.enterText(find.byKey(const Key('newName')), 'Nguyễn Văn Khách Hàng Rất Dài Tên');
+        await check(tester, 'CreateSheet');
+        await tester.tap(find.byKey(const Key('newCreate')));
+        await settle(tester);
+        expect(find.byKey(const Key('newQr')), findsOneWidget);
+        await check(tester, 'CreatedQr');
+
+        for (final conv in ['conv-direct', 'conv-group']) {
+          final item = (await sv.inbox.listConversations()).firstWhere((i) => i.conversation.id == conv);
+          await tester.pumpWidget(wrapApp(auth: staff, home: Scaffold(body: ConnectInboxDetail(item: item, inbox: sv.inbox, canManage: true, directory: sv.directory))));
+          await settle(tester);
+          await check(tester, 'Detail $conv');
+        }
       });
     }
   }

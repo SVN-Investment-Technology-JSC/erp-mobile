@@ -9,6 +9,8 @@ import '../../../../account/presentation/screens/personalization_screen.dart';
 import '../../../../auth/presentation/screens/login_screen.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import '../../../../../core/theme/text_scale.dart';
+import '../../../../../core/app_update/app_update_service.dart';
+import '../../../../../core/app_update/app_update_widgets.dart';
 
 class HomeMobileProfileView extends StatelessWidget {
   final String userName;
@@ -165,7 +167,8 @@ class HomeMobileProfileView extends StatelessWidget {
               children: [
                 Text('home.profile.sec_app'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.slate400)),
                 const SizedBox(height: 12),
-                _buildProfileItem(Icons.info_outline, 'home.profile.version'.tr(), 'SVN ERP Mobile 1.0.0'),
+                // Phiên bản thật (PackageInfo) + trạng thái cập nhật + nút "Kiểm tra cập nhật".
+                AppUpdateVersionTile(controller: AppUpdateService.instance.controller),
                 const Divider(height: 1, color: AppColors.slate100),
                 _buildProfileItem(Icons.support_agent, 'home.profile.tech_support'.tr(), 'support@savina.vn'),
               ],

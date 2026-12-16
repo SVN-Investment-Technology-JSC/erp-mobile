@@ -3,31 +3,31 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:in_app_update/in_app_update.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../features/notifications/data/services/notification_router.dart';
-import '../i18n/app_i18n.dart';
+import '../config/app_environment.dart';
 import 'app_update_checker.dart';
 import 'app_update_logic.dart';
 
-/// Báo bản mới từ CH Play / App Store. Gọi [start] khi đã vào màn chính, [stop] khi rời (đăng xuất).
-/// Kiểm ngay khi start và mỗi lần app quay lại từ nền (tối đa 1 lần / 6 giờ). Không chạy ở debug/web.
+/// Báo / bắt buộc cập nhật. [start] gọi một lần khi app chạy (KHÔNG cần đăng nhập — màn đăng nhập cũng được báo).
+/// Tự kiểm khi mở app và mỗi lần quay lại từ nền (chống gọi dồn 5 phút, lỗi thì không tính). Không tự kiểm ở debug trừ khi
+/// build với `--dart-define=APP_UPDATE_DEBUG=true`. Giao diện: `AppUpdateHost` (banner + màn chặn), `AppUpdateVersionTile`.
 class AppUpdateService with WidgetsBindingObserver {
   AppUpdateService._();
 
   static final AppUpdateService instance = AppUpdateService._();
 
-  static const iosBundleId = 'com.savina.enterprise.platform';
-
-  AppUpdateChecker? _checker;
-  bool _active = false;
+  static const bundleId = 'com.savina.enterprise.platform';
+  static const playStoreUrl = 'https://play.google.com/store/apps/details?id=$bundleId';
+  static const appStoreUrl = 'https://apps.apple.com/vn/app/svn-erp/id6833822060';
+  static const _debugFlag = bool.fromEnvironment('APP_UPDATE_DEBUG');
 
   static AppUpdatePlatform get _platform {
-    if (kIsWeb || kDebugMode) return AppUpdatePlatform.unsupported;
+    if (kIsWeb) return AppUpdatePlatform.unsupported;
     return switch (defaultTargetPlatform) {
       TargetPlatform.android => AppUpdatePlatform.android,
       TargetPlatform.iOS => AppUpdatePlatform.ios,
@@ -35,40 +35,49 @@ class AppUpdateService with WidgetsBindingObserver {
     };
   }
 
-  void start() {
+  late final AppUpdateController controller = _build();
+  bool _started = false;
+
+  AppUpdateController _build() {
     final platform = _platform;
-    if (platform == AppUpdatePlatform.unsupported || _active) return;
-    _active = true;
-    _checker ??= AppUpdateChecker(
+    return AppUpdateController(
       platform: platform,
       store: _PrefsAppUpdateStore(),
-      ui: _NavigatorAppUpdateUi(),
-      currentVersion: () async => (await PackageInfo.fromPlatform()).version,
+      config: _HttpReleaseConfigGateway(),
+      launcher: _UrlStoreLauncher(),
+      currentBuild: () async {
+        final info = await PackageInfo.fromPlatform();
+        return AppBuild(info.version, int.tryParse(info.buildNumber));
+      },
       play: platform == AppUpdatePlatform.android ? _InAppUpdatePlayGateway() : null,
-      ios: platform == AppUpdatePlatform.ios ? _ItunesStoreGateway(bundleId: iosBundleId) : null,
+      ios: platform == AppUpdatePlatform.ios ? _ItunesStoreGateway() : null,
+      autoEnabled: !kDebugMode || _debugFlag,
+      fallbackStoreUrl: platform == AppUpdatePlatform.ios ? appStoreUrl : playStoreUrl,
     );
-    WidgetsBinding.instance.addObserver(this);
-    unawaited(_checker!.checkIfDue());
   }
 
-  void stop() {
-    if (!_active) return;
-    _active = false;
-    WidgetsBinding.instance.removeObserver(this);
+  void start() {
+    if (_started) return;
+    _started = true;
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(controller.loadCurrent());
+    unawaited(controller.checkIfDue());
   }
+
+  /// Gói đẩy `app.update`. Trả true nếu đã xử lý (không đi luồng thông báo thường).
+  Future<bool> handlePush(Map<String, dynamic> data, {required bool tapped}) =>
+      controller.handlePush(data, tapped: tapped);
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _active) {
-      unawaited(_checker?.checkIfDue());
-    }
+    if (state == AppLifecycleState.resumed) unawaited(controller.checkIfDue());
   }
 }
 
 class _PrefsAppUpdateStore implements AppUpdateStore {
-  static const _kLastCheck = 'app_update.last_check_ms';
-  static const _kSnoozeVersion = 'app_update.ios_snooze_version';
-  static const _kSnoozeAt = 'app_update.ios_snooze_at_ms';
+  static const _kLastCheck = 'app_update.last_ok_ms';
+  static const _kSnoozeKey = 'app_update.snooze_key';
+  static const _kSnoozeAt = 'app_update.snooze_at_ms';
 
   DateTime? _ms(int? v) => v == null ? null : DateTime.fromMillisecondsSinceEpoch(v);
 
@@ -80,16 +89,32 @@ class _PrefsAppUpdateStore implements AppUpdateStore {
       (await SharedPreferences.getInstance()).setInt(_kLastCheck, at.millisecondsSinceEpoch);
 
   @override
-  Future<({String? version, DateTime? at})> readIosSnooze() async {
+  Future<({String? key, DateTime? at})> readSnooze() async {
     final p = await SharedPreferences.getInstance();
-    return (version: p.getString(_kSnoozeVersion), at: _ms(p.getInt(_kSnoozeAt)));
+    return (key: p.getString(_kSnoozeKey), at: _ms(p.getInt(_kSnoozeAt)));
   }
 
   @override
-  Future<void> writeIosSnooze(String version, DateTime at) async {
+  Future<void> writeSnooze(String key, DateTime at) async {
     final p = await SharedPreferences.getInstance();
-    await p.setString(_kSnoozeVersion, version);
+    await p.setString(_kSnoozeKey, key);
     await p.setInt(_kSnoozeAt, at.millisecondsSinceEpoch);
+  }
+}
+
+/// `GET {API}/api/platform/v1/public/mobile-app-version` — công khai, không cần đăng nhập.
+class _HttpReleaseConfigGateway implements ReleaseConfigGateway {
+  final Dio _dio = Dio(BaseOptions(
+    connectTimeout: const Duration(seconds: 6),
+    receiveTimeout: const Duration(seconds: 6),
+    responseType: ResponseType.json,
+  ));
+
+  @override
+  Future<AppReleaseChannel?> fetch(String platform) async {
+    final res = await _dio.get<Object?>('${AppEnvironment.apiBaseUrl}/api/platform/v1/public/mobile-app-version');
+    final data = res.data is String ? jsonDecode(res.data! as String) : res.data;
+    return parseReleaseChannel(data, platform);
   }
 }
 
@@ -114,7 +139,7 @@ class _InAppUpdatePlayGateway implements PlayUpdateGateway {
 
   @override
   Future<PlayUpdateState> check() async {
-    // Lỗi khi app không cài từ Play (APK) hoặc máy không có Play: AppUpdateChecker bắt và bỏ qua.
+    // Ném lỗi khi app không cài từ Play (APK, "Install Error(-10)") hoặc máy không có Play: bộ điều khiển bắt và dùng cấu hình.
     final info = await InAppUpdate.checkForUpdate();
     return PlayUpdateState(
       availability: _availability(info.updateAvailability),
@@ -123,16 +148,22 @@ class _InAppUpdatePlayGateway implements PlayUpdateGateway {
       flexibleAllowed: info.flexibleUpdateAllowed,
       stalenessDays: info.clientVersionStalenessDays,
       priority: info.updatePriority,
+      availableVersionCode: info.availableVersionCode,
     );
   }
 
   @override
-  Future<bool> startFlexible() async => await InAppUpdate.startFlexibleUpdate() == AppUpdateResult.success;
+  Future<FlexibleResult> startFlexible() async => switch (await InAppUpdate.startFlexibleUpdate()) {
+        AppUpdateResult.success => FlexibleResult.downloaded,
+        AppUpdateResult.userDeniedUpdate => FlexibleResult.denied,
+        AppUpdateResult.inAppUpdateFailed => FlexibleResult.failed,
+      };
 
   @override
-  Future<void> performImmediate() async {
+  Future<bool> performImmediate() async {
     final r = await InAppUpdate.performImmediateUpdate();
     debugPrint('[AppUpdate] Cập nhật immediate: ${r.name}');
+    return r == AppUpdateResult.success;
   }
 
   @override
@@ -140,14 +171,10 @@ class _InAppUpdatePlayGateway implements PlayUpdateGateway {
 }
 
 class _ItunesStoreGateway implements IosStoreGateway {
-  _ItunesStoreGateway({required this.bundleId});
-
-  final String bundleId;
-
   final Dio _dio = Dio(BaseOptions(
     connectTimeout: const Duration(seconds: 5),
     receiveTimeout: const Duration(seconds: 5),
-    // iTunes trả về text/javascript nên tự giải mã JSON.
+    // iTunes trả text/javascript nên tự giải mã JSON.
     responseType: ResponseType.plain,
   ));
 
@@ -155,12 +182,7 @@ class _ItunesStoreGateway implements IosStoreGateway {
   Future<IosStoreRelease?> lookup() async {
     final res = await _dio.get<String>(
       'https://itunes.apple.com/lookup',
-      queryParameters: {
-        'bundleId': bundleId,
-        'country': 'vn',
-        // Tránh bản cache cũ của CDN.
-        't': DateTime.now().millisecondsSinceEpoch,
-      },
+      queryParameters: {'bundleId': AppUpdateService.bundleId, 'country': 'vn', 't': DateTime.now().millisecondsSinceEpoch},
     );
     final body = res.data;
     if (body == null || body.isEmpty) return null;
@@ -168,66 +190,20 @@ class _ItunesStoreGateway implements IosStoreGateway {
   }
 }
 
-class _NavigatorAppUpdateUi implements AppUpdateUi {
-  BuildContext? get _ctx => NotificationRouter.navigatorKey.currentContext;
-
+class _UrlStoreLauncher implements StoreLauncher {
   @override
-  void showRestartToUpdate(Future<void> Function() onRestart) {
-    final ctx = _ctx;
-    final messenger = ctx == null ? null : ScaffoldMessenger.maybeOf(ctx);
-    if (messenger == null) return;
-    messenger.showSnackBar(SnackBar(
-      content: Text('app_update.downloaded'.tr()),
-      // Giữ đến khi người dùng bấm (theo hướng dẫn của Google cho cập nhật flexible).
-      duration: const Duration(days: 1),
-      showCloseIcon: true,
-      behavior: SnackBarBehavior.floating,
-      action: SnackBarAction(
-        label: 'app_update.restart'.tr(),
-        onPressed: () => unawaited(onRestart().catchError((Object e) {
-          debugPrint('[AppUpdate] completeFlexibleUpdate lỗi: $e');
-        })),
-      ),
-    ));
-  }
-
-  @override
-  Future<bool> askIosUpdate(IosStoreRelease release) async {
-    final ctx = _ctx;
-    if (ctx == null || !ctx.mounted) return false;
-    final notes = truncateReleaseNotes(release.releaseNotes);
-    final result = await showDialog<bool>(
-      context: ctx,
-      builder: (dialogCtx) => AlertDialog(
-        title: Text('app_update.ios_title'.tr(args: {'version': release.version})),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('app_update.ios_body'.tr()),
-              if (notes.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text('app_update.whats_new'.tr(), style: const TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 4),
-                Text(notes),
-              ],
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(dialogCtx).pop(false), child: Text('app_update.later'.tr())),
-          FilledButton(onPressed: () => Navigator.of(dialogCtx).pop(true), child: Text('app_update.update'.tr())),
-        ],
-      ),
-    );
-    return result == true;
-  }
-
-  @override
-  Future<void> openStore(String url) async {
+  Future<bool> open(String url) async {
+    // Android: mở thẳng app CH Play nếu có, không thì trình duyệt.
+    if (defaultTargetPlatform == TargetPlatform.android && url.contains('play.google.com/store/apps/details')) {
+      final id = Uri.tryParse(url)?.queryParameters['id'];
+      if (id != null && id.isNotEmpty) {
+        try {
+          if (await launchUrl(Uri.parse('market://details?id=$id'), mode: LaunchMode.externalApplication)) return true;
+        } catch (_) {}
+      }
+    }
     final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (uri == null) return false;
+    return launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 }

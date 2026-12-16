@@ -156,6 +156,8 @@ class MockConnectBackend {
         phone: '0901234567',
         joinedAt: t0.subtract(const Duration(days: 20)),
         groupTitles: const ['Nhóm dự án ABC'],
+        ownerName: staffAn.displayName,
+        canShare: true,
       ),
     );
     t.inbox[g1.id] = ConnectInboxItem(conversation: t.conversations[g1.id]!, status: ConnectInboxStatus.pending);

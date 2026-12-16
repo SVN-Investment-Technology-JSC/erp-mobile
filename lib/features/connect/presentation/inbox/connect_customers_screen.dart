@@ -122,7 +122,6 @@ class _ConnectCustomersScreenState extends State<ConnectCustomersScreen> {
         ],
       ),
     );
-    ctl.dispose();
     if (title == null || title.isEmpty) return;
     try {
       final id = await widget.directory.createGroup(title: title, customerIds: _picked.toList());

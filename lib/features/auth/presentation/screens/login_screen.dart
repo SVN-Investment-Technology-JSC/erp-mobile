@@ -8,6 +8,7 @@ import '../../../home/presentation/screens/home_screen.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/config/app_environment.dart';
 import '../../../connect/presentation/auth/customer_entry_screen.dart';
+import '../../../../core/app_update/app_update_service.dart';
 
 class LoginScreen extends StatefulWidget {
   final String initialPortal; // retained for backwards compatibility
@@ -229,9 +230,17 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
               ),
               const SizedBox(height: 6),
-              Text(
-                '© 2026 SVN Technology · Phiên bản 1.0.0',
-                style: TextStyle(color: AppColors.slate600, fontSize: 11),
+              // Phiên bản thật (PackageInfo), không ghi cứng.
+              ListenableBuilder(
+                listenable: AppUpdateService.instance.controller,
+                builder: (context, _) {
+                  final current = AppUpdateService.instance.controller.current;
+                  return Text(
+                    current == null ? '© 2026 SVN Technology' : '© 2026 SVN Technology · ${current.label}',
+                    key: const Key('login.app_version'),
+                    style: TextStyle(color: AppColors.slate600, fontSize: 11),
+                  );
+                },
               ),
             ],
           ),

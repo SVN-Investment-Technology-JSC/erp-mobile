@@ -12,6 +12,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../firebase_options.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/network/api_client_helper.dart';
+import '../../../../core/app_update/app_update_logic.dart';
+import '../../../../core/app_update/app_update_service.dart';
 import '../../../call/data/call_push_background.dart';
 import '../../../connect/data/connect_push_registrar.dart';
 import '../../../call/domain/call_launch_inbox.dart';
@@ -327,6 +329,7 @@ class PushNotificationService {
     try {
       final deviceId = await _getDeviceId();
       final platform = Platform.isIOS ? 'ios' : 'android';
+      final appBuild = await AppUpdateService.instance.controller.loadCurrent();
 
       debugPrint('[PushNotificationService] Registering device token to server (Platform: $platform, Device: $deviceId)...');
       final response = await _dio.post(
@@ -338,6 +341,9 @@ class PushNotificationService {
           // Máy chủ gửi cuộc gọi đến qua APNs VoIP cho máy có token này; cài từ Xcode (hồ sơ development) thì token thuộc APNs sandbox.
           if (CallVoipIos.token != null) 'voipToken': CallVoipIos.token,
           if (CallVoipIos.token != null) 'apnsSandbox': CallVoipIos.apnsSandbox,
+          // Máy chủ chỉ đẩy "có bản mới" cho máy còn bản cũ hơn.
+          if (appBuild != null && appBuild.isValid) 'appVersion': appBuild.version,
+          if (appBuild?.build != null) 'appBuild': appBuild!.build,
         },
       );
 
@@ -475,6 +481,11 @@ class PushNotificationService {
           debugPrint('[PushNotificationService] Call missed foreground error: $e');
         }
         if (suppress) return;
+      }
+      // "Đã có SVN ERP x.y.z" khi app đang mở: hiện ngay thẻ cập nhật trong app (không thêm thông báo cục bộ).
+      if (AppUpdatePush.isUpdatePush(Map<String, dynamic>.from(message.data))) {
+        unawaited(AppUpdateService.instance.handlePush(Map<String, dynamic>.from(message.data), tapped: false));
+        return;
       }
       // Đã đọc cuộc này ở máy khác: gỡ thông báo cùng thẻ trên máy này, không hiện gì.
       if (isChatReadCancel(Map<String, dynamic>.from(message.data))) {

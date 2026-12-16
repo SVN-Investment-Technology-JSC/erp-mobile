@@ -61,7 +61,6 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
         ],
       ),
     );
-    ctl.dispose();
     if (v != null && v.isNotEmpty) await _run(() => widget.repository.renameGroup(widget.conversationId, v));
   }
 

@@ -79,13 +79,19 @@ class ConnectReachRow extends StatelessWidget {
         if (warn)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFD97706)),
-                const SizedBox(width: 6),
-                Expanded(child: Text('connect.reach.warn'.tr(), key: const Key('reachWarn'), style: const TextStyle(fontSize: 12.5, color: Color(0xFFB45309)))),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFD97706))),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text('connect.reach.warn'.tr(), key: const Key('reachWarn'), style: const TextStyle(fontSize: 12.5, color: Color(0xFFB45309)))),
+                  ],
+                ),
                 if (onResend != null)
-                  TextButton(key: const Key('resendLink'), style: TextButton.styleFrom(minimumSize: const Size(48, 40)), onPressed: onResend, child: Text('connect.reach.resend'.tr())),
+                  TextButton(key: const Key('resendLink'), style: TextButton.styleFrom(minimumSize: const Size(48, 44), padding: const EdgeInsets.symmetric(horizontal: 4)), onPressed: onResend, child: Text('connect.reach.resend'.tr())),
               ],
             ),
           ),

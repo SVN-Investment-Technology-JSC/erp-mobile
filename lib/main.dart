@@ -24,7 +24,10 @@ import 'features/call/presentation/widgets/call_overlay_host.dart';
 import 'features/chat/presentation/widgets/chat_bubble_overlay.dart';
 import 'features/call/presentation/widgets/call_message_card.dart';
 import 'features/dev_tools/data/dev_watch_bridge.dart';
+import 'core/app_update/app_update_logic.dart';
 import 'core/app_update/app_update_service.dart';
+import 'core/app_update/app_update_widgets.dart';
+import 'features/call/domain/call_controller.dart';
 import 'app_root.dart';
 import 'features/connect/domain/connect_links.dart';
 
@@ -50,6 +53,11 @@ Future<void> main() async {
       debugPrint('[Main] Push notification tapped: $data');
       // Thông báo cuộc gọi đến (iOS alert thường / Android) mở màn nhận cuộc gọi, không đi vào router thông báo chung.
       if (CallService.instance.handleNotificationTap(data)) return;
+      // Thông báo "Đã có SVN ERP x.y.z": vào luồng cập nhật (Android in-app/CH Play, iOS App Store), không cần đăng nhập.
+      if (AppUpdatePush.isUpdatePush(data)) {
+        unawaited(AppUpdateService.instance.handlePush(data, tapped: true));
+        return;
+      }
       NotificationRouter.handleAppNotificationTap(data);
     },
   ));
@@ -60,6 +68,8 @@ Future<void> main() async {
   installCallChatHooks();
   // Cầu nối Apple Watch cục bộ (chỉ hoạt động ở bản Debug).
   DevWatchBridge.instance.init();
+  // Báo / bắt buộc cập nhật: kiểm ngay khi mở app và mỗi lần quay lại từ nền, cả khi chưa đăng nhập.
+  AppUpdateService.instance.start();
 
   runApp(
     MultiProvider(
@@ -86,6 +96,7 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   bool _hadCustomerSession = false;
+  final _CallBusyNotifier _callBusy = _CallBusyNotifier();
 
   @override
   void initState() {
@@ -104,6 +115,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _callBusy.dispose();
     super.dispose();
   }
 
@@ -136,11 +148,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             PersonalizationController.instance.bindUser(uid);
             DeepLinkService.instance.flushPendingIfLoggedIn(isLoggedIn: true);
-            // Báo bản mới từ CH Play / App Store sau khi đã vào màn chính (chạy nền, không chặn UI).
-            AppUpdateService.instance.start();
           });
-        } else {
-          AppUpdateService.instance.stop();
         }
         // Phiên khách kết thúc (đăng xuất / hết hạn): bỏ mọi màn đang chồng lên (hội thoại...) để về màn gốc.
         if (_hadCustomerSession && !authProvider.isCustomerSession) {
@@ -155,9 +163,14 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           builder: (context, child) => PersonalTextScale(
             level: personal.sizeLevel,
             child: KeyboardDismisser(
-              child: CallOverlayHost(
-                navigatorKey: appNavigatorKey,
-                child: ChatBubbleOverlay(navigatorKey: appNavigatorKey, child: child ?? const SizedBox.shrink()),
+              // Báo cập nhật: thẻ "Có bản mới" / màn chặn "Cần cập nhật" (chờ hết cuộc gọi mới chặn).
+              child: AppUpdateHost(
+                controller: AppUpdateService.instance.controller,
+                callBusy: _callBusy,
+                child: CallOverlayHost(
+                  navigatorKey: appNavigatorKey,
+                  child: ChatBubbleOverlay(navigatorKey: appNavigatorKey, child: child ?? const SizedBox.shrink()),
+                ),
               ),
             ),
           ),
@@ -186,5 +199,34 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         );
       },
     );
+  }
+}
+
+/// Đang có cuộc gọi / họp (đổ chuông, đang nối, đang nói) — màn chặn "Cần cập nhật" chờ cuộc gọi kết thúc mới hiện.
+class _CallBusyNotifier extends ValueNotifier<bool> {
+  _CallBusyNotifier() : super(false) {
+    CallService.instance.controller.addListener(_rebind);
+    _rebind();
+  }
+
+  CallController? _bound;
+
+  void _rebind() {
+    final next = CallService.instance.controller.value;
+    if (!identical(next, _bound)) {
+      _bound?.removeListener(_sync);
+      _bound = next;
+      _bound?.addListener(_sync);
+    }
+    _sync();
+  }
+
+  void _sync() => value = _bound?.busy ?? false;
+
+  @override
+  void dispose() {
+    CallService.instance.controller.removeListener(_rebind);
+    _bound?.removeListener(_sync);
+    super.dispose();
   }
 }
