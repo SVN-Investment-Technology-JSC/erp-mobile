@@ -5,6 +5,7 @@ import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
 import 'connect_inbox_view.dart' show connectStatusLabel;
+import 'connect_staff_widgets.dart';
 
 /// Bảng thông tin hội thoại khách cho NHÂN VIÊN: thông tin khách, trạng thái, người phụ trách, nhãn, ghi chú nội bộ.
 /// Ghi chú nội bộ CHỈ có ở màn này (không bao giờ nằm trong DTO tin nhắn của khách).
@@ -14,6 +15,8 @@ Future<void> showConnectInboxDetailSheet(
   required ConnectInboxRepository inbox,
   required bool canManage,
   VoidCallback? onChanged,
+  ConnectCustomerDirectoryRepository? directory,
+  Future<void> Function(String conversationId)? onOpenConversation,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -21,12 +24,14 @@ Future<void> showConnectInboxDetailSheet(
     useSafeArea: true,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-    builder: (ctx) => ConnectInboxDetail(item: item, inbox: inbox, canManage: canManage, onChanged: onChanged),
+    builder: (ctx) => ConnectInboxDetail(item: item, inbox: inbox, canManage: canManage, onChanged: onChanged, directory: directory, onOpenConversation: onOpenConversation),
   );
 }
 
 class ConnectInboxDetail extends StatefulWidget {
-  const ConnectInboxDetail({super.key, required this.item, required this.inbox, required this.canManage, this.onChanged});
+  const ConnectInboxDetail({super.key, required this.item, required this.inbox, required this.canManage, this.onChanged, this.directory, this.onOpenConversation});
+  final ConnectCustomerDirectoryRepository? directory;
+  final Future<void> Function(String conversationId)? onOpenConversation;
   final ConnectInboxItem item;
   final ConnectInboxRepository inbox;
   final bool canManage;
@@ -88,6 +93,65 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     }
   }
 
+  /// Nút một chạm CHỈ nhân viên: giao trao đổi, mời đồng nghiệp, chuyển phụ trách, nhắn riêng từ nhóm. Ẩn khi thiếu quyền / backend chưa hỗ trợ.
+  List<Widget> _actions(ConnectCustomerInfo? customer) {
+    final dir = widget.directory;
+    if (dir == null) return const [];
+    final caps = dir.caps;
+    final canShare = caps.share && (customer?.canShare ?? false);
+    final buttons = <Widget>[
+      if (canShare) _chipButton('actShare', Icons.share_outlined, 'connect.customers.share'.tr(), () => _pickAndRun(multi: true, title: 'connect.customers.share'.tr(), run: (ids) => dir.share(customer!.id, userIds: ids))),
+      if (caps.share && widget.canManage) _chipButton('actInvite', Icons.group_add_outlined, 'connect.customers.invite'.tr(), () => _pickAndRun(multi: true, title: 'connect.customers.invite'.tr(), run: (ids) => dir.inviteColleagues(_id, userIds: ids))),
+      if (caps.transfer && (customer?.canShare ?? false)) _chipButton('actTransfer', Icons.swap_horiz_rounded, 'connect.customers.transfer'.tr(), () => _pickAndRun(multi: false, title: 'connect.customers.transfer'.tr(), run: (ids) => dir.transferOwner(customer!.id, ids.first))),
+    ];
+    final privateDm = <Widget>[
+      if (caps.message && _item.conversation.isGroup)
+        for (final p in _item.conversation.participants.where((p) => !p.isStaff))
+          _chipButton('dm_${p.id}', Icons.chat_bubble_outline_rounded, 'connect.customers.dm'.tr(args: {'name': p.displayName}), () async {
+            try {
+              final id = await dir.messagePrivately(p.id);
+              if (!mounted) return;
+              Navigator.of(context).pop();
+              await widget.onOpenConversation?.call(id);
+            } catch (_) {
+              if (mounted) setState(() => _error = 'connect.inbox.error'.tr());
+            }
+          }),
+    ];
+    if (buttons.isEmpty && privateDm.isEmpty) return const [];
+    return [const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 8, children: [...buttons, ...privateDm])];
+  }
+
+  Widget _chipButton(String key, IconData icon, String label, VoidCallback onTap) => OutlinedButton.icon(
+    key: Key(key),
+    style: OutlinedButton.styleFrom(minimumSize: const Size(48, 44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+    icon: Icon(icon, size: 18),
+    label: Text(label),
+    onPressed: onTap,
+  );
+
+  Future<void> _pickAndRun({required bool multi, required String title, required Future<void> Function(List<String> ids) run}) async {
+    final ids = await pickColleagues(context, widget.inbox, multiple: multi, title: title);
+    if (ids == null || ids.isEmpty) return;
+    try {
+      await run(ids);
+      widget.onChanged?.call();
+      if (mounted) setState(() => _error = null);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'connect.inbox.error'.tr());
+    }
+  }
+
+  Future<void> _resend() async {
+    final customer = _item.customer;
+    if (customer == null) return;
+    try {
+      await widget.directory!.resendLink(customer.id);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'connect.inbox.error'.tr());
+    }
+  }
+
   Future<void> _addNote() async {
     final text = _noteCtl.text.trim();
     if (text.isEmpty || _busy) return;
@@ -121,6 +185,13 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
             if (customer.groupTitles.isNotEmpty) _kv('connect.inbox.customer.groups'.tr(), customer.groupTitles.join(', ')),
           ] else
             _kv('connect.inbox.members'.tr(), _item.conversation.participants.map((p) => p.displayName).join(', ')),
+          if (customer != null) ...[
+            const SizedBox(height: 6),
+            ConnectOwnerLabel(ownerName: _item.assigneeName ?? customer.ownerName, level: customer.shareLevel),
+            const SizedBox(height: 8),
+            ConnectReachRow(reach: customer.reach, pending: customer.pending, onResend: (widget.directory?.caps.create ?? false) ? _resend : null),
+          ],
+          ..._actions(customer),
           const Divider(height: 24),
           Text('connect.inbox.status.title'.tr(), style: _label),
           const SizedBox(height: 8),
@@ -186,11 +257,9 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
               const Icon(Icons.lock_outline_rounded, size: 16, color: ConnectStyle.muted),
               const SizedBox(width: 6),
               Expanded(child: Text('connect.inbox.notes'.tr(), style: _label)),
+              const ConnectHelpButton('connect.inbox.notes_hint'),
             ],
           ),
-          const SizedBox(height: 2),
-          Text('connect.inbox.notes_hint'.tr(), style: const TextStyle(fontSize: 12, color: ConnectStyle.muted)),
-          const SizedBox(height: 8),
           for (final n in _notes)
             Container(
               margin: const EdgeInsets.only(bottom: 8),

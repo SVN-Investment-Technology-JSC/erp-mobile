@@ -149,13 +149,10 @@ class _CustomerAccountTabState extends State<CustomerAccountTab> {
         ]),
         if (_verificationAvailable && profile != null)
           _card([
-            Text('connect.account.phone'.tr(), style: _label),
-            const SizedBox(height: 4),
+            Row(children: [Expanded(child: Text('connect.account.phone'.tr(), style: _label)), const ConnectHelpButton('connect.account.phone_hint')]),
             if (profile.verified)
               Text(profile.verifiedPhones.join(', '), key: const Key('verifiedPhone'), style: const TextStyle(color: ConnectStyle.ink))
             else ...[
-              Text('connect.account.phone_hint'.tr(), style: const TextStyle(fontSize: 13, color: ConnectStyle.muted, height: 1.4)),
-              const SizedBox(height: 8),
               OutlinedButton(
                 key: const Key('verifyPhoneButton'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(ConnectStyle.touch), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),

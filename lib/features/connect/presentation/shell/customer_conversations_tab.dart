@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/connect_models.dart';
 import '../connect_style.dart';
+import 'connect_notify_prompt.dart';
 import 'customer_conversations_controller.dart';
 
 /// Tab "Trò chuyện" của khách: hội thoại 1-1 và nhóm.
@@ -75,6 +76,7 @@ class _CustomerConversationsTabState extends State<CustomerConversationsTab> {
     final list = c.visible;
     return Column(
       children: [
+        const ConnectNotifyBanner(),
         Container(
           color: Colors.white,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),

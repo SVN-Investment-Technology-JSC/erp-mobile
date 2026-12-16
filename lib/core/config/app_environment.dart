@@ -15,6 +15,10 @@ class AppEnvironment {
   /// Cổng khách hàng SVN Connect (subdomain riêng, cookie tách hẳn khỏi ERP). Chủ dự án chốt 16/12/2026.
   static const String connectPortalProductionUrl = 'https://connect.svndts.com';
   static const String _connectUrlRaw = String.fromEnvironment('CONNECT_BASE_URL', defaultValue: '');
+  /// Liên kết cửa hàng ứng dụng đưa vào tin mời khách (đổi bằng `--dart-define=APP_STORE_URL=...`, `PLAY_STORE_URL=...`).
+  static const String appStoreUrl = String.fromEnvironment('APP_STORE_URL', defaultValue: 'https://apps.apple.com/vn/app/svn-erp/id6833822060');
+  static const String playStoreUrl = String.fromEnvironment('PLAY_STORE_URL', defaultValue: 'https://play.google.com/store/apps/details?id=com.savina.enterprise.platform');
+
   static const String _connectEnabledRaw = String.fromEnvironment('CONNECT_ENABLED', defaultValue: '');
   static const String _connectMockRaw = String.fromEnvironment('CONNECT_USE_MOCK', defaultValue: '');
 

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/config/app_environment.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/connect_services.dart';
 import '../../domain/connect_models.dart';
@@ -12,26 +13,27 @@ import '../connect_style.dart';
 /// Chia sẻ link mời (thay được khi test; mặc định bảng chia sẻ của hệ thống: Zalo, Messenger, SMS cá nhân...).
 typedef ConnectShareFn = Future<void> Function(String text, String subject);
 
-Future<void> _defaultShare(String text, String subject) => SharePlus.instance.share(ShareParams(text: text, subject: subject));
+Future<void> defaultConnectShare(String text, String subject) => SharePlus.instance.share(ShareParams(text: text, subject: subject));
 
 /// Hộp "Mời khách" của NHÂN VIÊN (tab Khách hàng, quyền `connect.invite.manage`): nhập tên + số điện thoại (tuỳ chọn) -> QR to để khách quét tại chỗ,
 /// Sao chép link, Chia sẻ (bảng chia sẻ của điện thoại), "Gửi qua Zalo tự động" (khoá khi OA chưa cấu hình / thiếu số), và QR/link CHUNG của
 /// doanh nghiệp (khi tenant bật). KHÔNG có gửi email.
-Future<void> showConnectInviteSheet(BuildContext context, {ConnectInviteRepository? repository, ConnectShareFn? share}) {
+Future<void> showConnectInviteSheet(BuildContext context, {ConnectInviteRepository? repository, ConnectShareFn? share, String tenantName = ''}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-    builder: (_) => ConnectInviteSheet(repository: repository ?? (ConnectServices.instance..ensureReady()).invite, share: share ?? _defaultShare),
+    builder: (_) => ConnectInviteSheet(repository: repository ?? (ConnectServices.instance..ensureReady()).invite, share: share ?? defaultConnectShare, tenantName: tenantName),
   );
 }
 
 class ConnectInviteSheet extends StatefulWidget {
-  const ConnectInviteSheet({super.key, required this.repository, required this.share});
+  const ConnectInviteSheet({super.key, required this.repository, required this.share, this.tenantName = ''});
   final ConnectInviteRepository repository;
   final ConnectShareFn share;
+  final String tenantName;
 
   @override
   State<ConnectInviteSheet> createState() => _ConnectInviteSheetState();
@@ -94,7 +96,15 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
     if (mounted) _say('connect.invite.sheet.copied'.tr());
   }
 
-  Future<void> _share() => widget.share(_link, 'connect.invite.sheet.share_subject'.tr());
+  /// Tin chia sẻ soạn sẵn: tên doanh nghiệp + link + cách mở (trình duyệt hoặc app, kèm liên kết cửa hàng).
+  String get shareText => 'connect.invite.sheet.share_text'.tr(args: {
+    'tenant': widget.tenantName.isEmpty ? 'connect.invite.sheet.us'.tr() : widget.tenantName,
+    'link': _link,
+    'ios': AppEnvironment.appStoreUrl,
+    'android': AppEnvironment.playStoreUrl,
+  });
+
+  Future<void> _share() => widget.share(shareText, 'connect.invite.sheet.share_subject'.tr());
 
   Future<void> _zalo() async {
     final inv = _invite;
@@ -157,7 +167,9 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
               ),
             ),
             const SizedBox(height: 8),
-            Text(_link, key: const Key('inviteLink'), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: ConnectStyle.muted)),
+            Text('connect.invite.sheet.qr_caption'.tr(), key: const Key('inviteQrCaption'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: ConnectStyle.ink, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 4),
+            SelectableText(_link, key: const Key('inviteLink'), textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 12.5, color: ConnectStyle.muted)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -182,10 +194,7 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
           ],
           if (org != null && org.enabled && (org.link ?? '').isNotEmpty) ...[
             const Divider(height: 28),
-            Text('connect.invite.sheet.org_title'.tr(), style: const TextStyle(fontWeight: FontWeight.w800, color: ConnectStyle.ink)),
-            const SizedBox(height: 2),
-            Text('connect.invite.sheet.org_hint'.tr(), style: const TextStyle(fontSize: 12.5, color: ConnectStyle.muted)),
-            const SizedBox(height: 8),
+            Row(children: [Expanded(child: Text('connect.invite.sheet.org_title'.tr(), style: const TextStyle(fontWeight: FontWeight.w800, color: ConnectStyle.ink))), const ConnectHelpButton('connect.invite.sheet.org_hint')]),
             OutlinedButton(key: const Key('inviteOrg'), style: _btn, onPressed: () => setState(() { _showOrg = true; _message = null; }), child: Text('connect.invite.sheet.org_show'.tr())),
           ],
         ],

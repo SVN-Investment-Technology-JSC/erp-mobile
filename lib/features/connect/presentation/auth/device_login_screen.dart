@@ -115,6 +115,7 @@ class _DeviceLoginScreenState extends State<DeviceLoginScreen> {
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: Text('connect.device.title'.tr(), style: const TextStyle(color: ConnectStyle.ink, fontSize: 16, fontWeight: FontWeight.w700)),
+        actions: const [ConnectHelpButton('connect.device.hint')],
       ),
       body: SafeArea(
         child: Center(
@@ -126,8 +127,6 @@ class _DeviceLoginScreenState extends State<DeviceLoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text('connect.device.heading'.tr(), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: ConnectStyle.ink)),
-                  const SizedBox(height: 6),
-                  Text('connect.device.hint'.tr(), style: const TextStyle(fontSize: 14, color: ConnectStyle.muted, height: 1.4)),
                   const SizedBox(height: 20),
                   if (_error)
                     Column(children: [

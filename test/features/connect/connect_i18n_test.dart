@@ -8,7 +8,7 @@ void main() {
     final vi = json.decode(File('assets/translations/vi.json').readAsStringSync()) as Map<String, dynamic>;
     final en = json.decode(File('assets/translations/en.json').readAsStringSync()) as Map<String, dynamic>;
     final used = <String>{};
-    final re = RegExp(r"'(connect\.(?:account|chat|choice|common|entry|inbox|login|notifications|shell|invite|device|workspaces|group|remind|forward)\.[a-z_.A-Z0-9]*)'");
+    final re = RegExp(r"'(connect\.(?:account|chat|choice|common|entry|inbox|login|notifications|shell|invite|device|workspaces|group|remind|forward|customers|notify|owner|pick|reach|scan|share)\.[a-z_.A-Z0-9]*)'");
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
       for (final m in re.allMatches(f.readAsStringSync())) {
         used.add(m.group(1)!);
@@ -21,6 +21,8 @@ void main() {
     final missingEn = used.where((k) => !en.containsKey(k)).toList()..sort();
     expect(missingVi, isEmpty, reason: 'thiếu bản dịch vi');
     expect(missingEn, isEmpty, reason: 'thiếu bản dịch en');
+    final unused = vi.keys.where((k) => k.startsWith('connect.') && !used.contains(k)).toList()..sort();
+    expect(unused, isEmpty, reason: 'khoá dịch không dùng (đã dọn)');
     // Không có kênh email trong chữ hiển thị cho khách/nhân viên của kênh Connect.
     for (final e in vi.entries.where((e) => e.key.startsWith('connect.'))) {
       expect(e.value.toString().toLowerCase(), isNot(contains('email')), reason: e.key);

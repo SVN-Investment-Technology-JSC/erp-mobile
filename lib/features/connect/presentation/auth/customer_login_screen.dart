@@ -126,6 +126,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
           },
         ),
         title: Text('connect.login.title'.tr(), style: const TextStyle(color: ConnectStyle.ink, fontSize: 16, fontWeight: FontWeight.w700)),
+        actions: const [ConnectHelpButton('connect.login.phone.hint')],
       ),
       body: SafeArea(
         child: Center(
@@ -187,8 +188,6 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text('connect.login.phone.heading'.tr(), style: _h1),
-      const SizedBox(height: 6),
-      Text('connect.login.phone.hint'.tr(), style: _sub),
       const SizedBox(height: 18),
       TextField(
         key: const Key('phoneField'),

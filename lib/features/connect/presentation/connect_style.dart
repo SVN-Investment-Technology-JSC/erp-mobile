@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/i18n/app_i18n.dart';
+
 /// Màu và kích thước dùng chung của giao diện kênh khách (gọn, tối thiểu, vùng chạm >= 44).
 class ConnectStyle {
   ConnectStyle._();
@@ -94,6 +96,32 @@ class ConnectCountBadge extends StatelessWidget {
       child: Text(
         count > 99 ? '99+' : '$count',
         style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700, height: 1.1),
+      ),
+    );
+  }
+}
+
+/// Nút "?" mở gợi ý NGẮN (thay cho đoạn mô tả dài trên màn hình). [textKey] là khoá i18n của gợi ý.
+class ConnectHelpButton extends StatelessWidget {
+  const ConnectHelpButton(this.textKey, {super.key});
+  final String textKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      key: const Key('helpButton'),
+      tooltip: '?',
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      icon: const Icon(Icons.help_outline_rounded, size: 22, color: ConnectStyle.muted),
+      onPressed: () => showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        backgroundColor: Colors.white,
+        showDragHandle: true,
+        builder: (_) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          child: Text(textKey.tr(), key: const Key('helpText'), style: const TextStyle(fontSize: 15, height: 1.45, color: ConnectStyle.ink)),
+        ),
       ),
     );
   }

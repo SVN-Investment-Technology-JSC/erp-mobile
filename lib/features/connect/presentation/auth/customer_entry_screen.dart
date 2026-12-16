@@ -73,15 +73,14 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
                 children: [
                   Text('connect.entry.heading'.tr(), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: ConnectStyle.ink)),
                   const SizedBox(height: 6),
-                  Text('connect.entry.hint'.tr(), style: const TextStyle(fontSize: 14, color: ConnectStyle.muted, height: 1.4)),
+                  Text('connect.entry.reopen'.tr(), key: const Key('entryReopen'), style: const TextStyle(fontSize: 13.5, color: ConnectStyle.muted)),
                   const SizedBox(height: 20),
-                  _Tile(key: const Key('entryScan'), icon: Icons.qr_code_scanner_rounded, title: 'connect.entry.scan'.tr(), subtitle: 'connect.entry.scan_sub'.tr(), onTap: _scanInvite),
+                  _Tile(key: const Key('entryScan'), icon: Icons.qr_code_scanner_rounded, title: 'connect.entry.scan'.tr(), onTap: _scanInvite),
                   const SizedBox(height: 10),
                   _Tile(
                     key: const Key('entryDevice'),
                     icon: Icons.devices_rounded,
                     title: 'connect.entry.device'.tr(),
-                    subtitle: 'connect.entry.device_sub'.tr(),
                     onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const DeviceLoginScreen())),
                   ),
                   if (_phoneLogin) ...[
@@ -90,7 +89,6 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
                       key: const Key('entryPhone'),
                       icon: Icons.phone_iphone_rounded,
                       title: 'connect.entry.phone'.tr(),
-                      subtitle: 'connect.entry.phone_sub'.tr(),
                       onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const CustomerLoginScreen())),
                     ),
                   ],
@@ -109,10 +107,9 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({super.key, required this.icon, required this.title, required this.subtitle, required this.onTap});
+  const _Tile({super.key, required this.icon, required this.title, required this.onTap});
   final IconData icon;
   final String title;
-  final String subtitle;
   final VoidCallback onTap;
 
   @override
@@ -141,8 +138,6 @@ class _Tile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ConnectStyle.ink)),
-                    const SizedBox(height: 2),
-                    Text(subtitle, style: const TextStyle(fontSize: 12.5, color: ConnectStyle.muted)),
                   ],
                 ),
               ),

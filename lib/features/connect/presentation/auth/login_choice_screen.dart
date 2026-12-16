@@ -70,14 +70,11 @@ class _LoginChoiceScreenState extends State<LoginChoiceScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text('connect.choice.title'.tr(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: ConnectStyle.ink)),
-                  const SizedBox(height: 6),
-                  Text('connect.choice.subtitle'.tr(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: ConnectStyle.muted)),
                   const SizedBox(height: 28),
                   _ChoiceCard(
                     key: const Key('choiceStaff'),
                     icon: Icons.badge_outlined,
                     title: 'connect.choice.staff'.tr(),
-                    subtitle: 'connect.choice.staff_hint'.tr(),
                     onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const LoginScreen())),
                   ),
                   const SizedBox(height: 12),
@@ -85,7 +82,6 @@ class _LoginChoiceScreenState extends State<LoginChoiceScreen> {
                     key: const Key('choiceCustomer'),
                     icon: Icons.forum_outlined,
                     title: 'connect.choice.customer'.tr(),
-                    subtitle: 'connect.choice.customer_hint'.tr(),
                     onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const CustomerEntryScreen())),
                   ),
                 ],
@@ -99,10 +95,9 @@ class _LoginChoiceScreenState extends State<LoginChoiceScreen> {
 }
 
 class _ChoiceCard extends StatelessWidget {
-  const _ChoiceCard({super.key, required this.icon, required this.title, required this.subtitle, required this.onTap});
+  const _ChoiceCard({super.key, required this.icon, required this.title, required this.onTap});
   final IconData icon;
   final String title;
-  final String subtitle;
   final VoidCallback onTap;
 
   @override
@@ -131,8 +126,6 @@ class _ChoiceCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ConnectStyle.ink)),
-                    const SizedBox(height: 2),
-                    Text(subtitle, style: const TextStyle(fontSize: 12.5, color: ConnectStyle.muted)),
                   ],
                 ),
               ),

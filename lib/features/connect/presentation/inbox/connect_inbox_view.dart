@@ -15,7 +15,9 @@ import '../../domain/connect_repositories.dart';
 import '../chat/connect_chat_thread_backend.dart';
 import '../connect_style.dart';
 import '../shell/customer_conversations_tab.dart';
+import 'connect_customers_screen.dart';
 import 'connect_inbox_detail_sheet.dart';
+import 'connect_staff_widgets.dart';
 import 'connect_invite_sheet.dart';
 
 String connectStatusLabel(ConnectInboxStatus s) => switch (s) {
@@ -120,6 +122,14 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
     _load();
   }
 
+  /// Mở hội thoại theo mã (từ danh bạ khách): tải lại danh sách rồi mở.
+  Future<void> _openById(String id) async {
+    await _load(silent: true);
+    for (final i in _items) {
+      if (i.conversation.id == id) return _open(i);
+    }
+  }
+
   Future<void> _open(ConnectInboxItem item) async {
     final auth = context.read<AuthProvider>();
     final selfId = auth.userId ?? '';
@@ -146,7 +156,7 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
                 tooltip: 'connect.inbox.detail'.tr(),
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 icon: const Icon(Icons.info_outline_rounded, size: 22, color: Color(0xFF475569)),
-                onPressed: () => showConnectInboxDetailSheet(ctx, item: item, inbox: _inbox, canManage: ConnectInboxAccess.canManage(auth), onChanged: () => _load(silent: true)),
+                onPressed: () => showConnectInboxDetailSheet(ctx, item: item, inbox: _inbox, canManage: ConnectInboxAccess.canManage(auth), onChanged: () => _load(silent: true), directory: ConnectServices.instance.directory, onOpenConversation: _openById),
               ),
             ),
           ],
@@ -165,12 +175,25 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
             color: Colors.white,
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             alignment: Alignment.centerRight,
-            child: FilledButton.icon(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                OutlinedButton.icon(
+                  key: const Key('inboxCustomers'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(48, 44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                  icon: const Icon(Icons.contacts_outlined, size: 20),
+                  label: Text('connect.customers.title'.tr()),
+                  onPressed: () => showConnectCustomers(context, onOpenConversation: _openById, tenantName: context.read<AuthProvider>().tenantSlug ?? ''),
+                ),
+                FilledButton.icon(
               key: const Key('inboxInvite'),
               style: FilledButton.styleFrom(backgroundColor: ConnectStyle.brand, minimumSize: const Size(48, 44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
               icon: const Icon(Icons.qr_code_2_rounded, size: 20),
               label: Text('connect.inbox.invite'.tr()),
-              onPressed: () => showConnectInviteSheet(context),
+              onPressed: () => showConnectInviteSheet(context, tenantName: context.read<AuthProvider>().tenantSlug ?? ''),
+            ),
+              ],
             ),
           ),
         _FilterBar(
@@ -219,8 +242,7 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 _Pill(text: connectStatusLabel(item.status), color: connectStatusColor(item.status)),
-                if ((item.assigneeName ?? '').isNotEmpty)
-                  Text(item.assigneeName!, style: const TextStyle(fontSize: 12, color: ConnectStyle.muted)),
+                ConnectOwnerLabel(ownerName: item.assigneeName, level: item.customer?.shareLevel ?? ConnectShareLevel.private),
                 for (final l in item.labels) _Pill(text: l, color: ConnectStyle.brandDark, outlined: true),
               ],
             ),

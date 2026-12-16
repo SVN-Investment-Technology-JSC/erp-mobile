@@ -1,0 +1,138 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/i18n/app_i18n.dart';
+import '../../domain/connect_models.dart';
+import '../../domain/connect_repositories.dart';
+import '../connect_style.dart';
+
+/// Các widget CHỈ dành cho NHÂN VIÊN: người phụ trách, mức chia sẻ, khả năng liên lạc của khách. Không dùng ở bất kỳ màn nào của khách.
+
+IconData shareLevelIcon(ConnectShareLevel l) => switch (l) {
+  ConnectShareLevel.private => Icons.lock_outline_rounded,
+  ConnectShareLevel.unit => Icons.groups_2_outlined,
+  ConnectShareLevel.company => Icons.apartment_rounded,
+};
+
+String shareLevelLabel(ConnectShareLevel l) => switch (l) {
+  ConnectShareLevel.private => 'connect.share.private'.tr(),
+  ConnectShareLevel.unit => 'connect.share.unit'.tr(),
+  ConnectShareLevel.company => 'connect.share.company'.tr(),
+};
+
+/// "Phụ trách: <tên>" + biểu tượng Riêng tư / Phòng ban / Toàn công ty.
+class ConnectOwnerLabel extends StatelessWidget {
+  const ConnectOwnerLabel({super.key, this.ownerName, required this.level});
+  final String? ownerName;
+  final ConnectShareLevel level;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Tooltip(message: shareLevelLabel(level), child: Icon(shareLevelIcon(level), key: Key('shareIcon_${level.name}'), size: 14, color: ConnectStyle.muted)),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            (ownerName ?? '').isEmpty ? 'connect.owner.none'.tr() : 'connect.owner.label'.tr(args: {'name': ownerName}),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, color: ConnectStyle.muted),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Khả năng liên lạc: kênh còn báo được tin mới cho khách + lần hoạt động gần nhất; cảnh báo khi không kênh nào.
+class ConnectReachRow extends StatelessWidget {
+  const ConnectReachRow({super.key, required this.reach, this.pending = false, this.onResend});
+  final ConnectReach reach;
+  final bool pending;
+
+  /// Có thì hiện "Gửi lại link" khi khách có thể không thấy tin.
+  final VoidCallback? onResend;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget chip(IconData icon, String label, bool on) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: on ? const Color(0xFFCCFBF1) : const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 13, color: on ? ConnectStyle.brandDark : ConnectStyle.muted),
+        const SizedBox(width: 4),
+        Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: on ? ConnectStyle.brandDark : ConnectStyle.muted)),
+      ]),
+    );
+    final warn = !reach.canNotify;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(spacing: 6, runSpacing: 4, children: [
+          if (pending) chip(Icons.hourglass_empty_rounded, 'connect.reach.pending'.tr(), false),
+          chip(Icons.smartphone_rounded, 'connect.reach.app'.tr(), reach.app),
+          chip(Icons.notifications_none_rounded, 'connect.reach.browser'.tr(), reach.browser),
+          chip(Icons.chat_rounded, 'connect.reach.zalo'.tr(), reach.zalo),
+          if (reach.lastSeenAt != null) Text(connectShortTime(reach.lastSeenAt), key: const Key('reachLastSeen'), style: const TextStyle(fontSize: 11.5, color: ConnectStyle.muted)),
+        ]),
+        if (warn)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(
+              children: [
+                const Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFD97706)),
+                const SizedBox(width: 6),
+                Expanded(child: Text('connect.reach.warn'.tr(), key: const Key('reachWarn'), style: const TextStyle(fontSize: 12.5, color: Color(0xFFB45309)))),
+                if (onResend != null)
+                  TextButton(key: const Key('resendLink'), style: TextButton.styleFrom(minimumSize: const Size(48, 40)), onPressed: onResend, child: Text('connect.reach.resend'.tr())),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Chọn đồng nghiệp (một hoặc nhiều) từ danh sách có thể phân công. Trả mã đã chọn; null nếu huỷ.
+Future<List<String>?> pickColleagues(BuildContext context, ConnectInboxRepository inbox, {bool multiple = true, String? title}) async {
+  List<ConnectStaffMember> staff;
+  try {
+    staff = await inbox.listAssignableStaff();
+  } catch (_) {
+    staff = const [];
+  }
+  if (!context.mounted) return null;
+  final picked = <String>{};
+  return showModalBottomSheet<List<String>>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.white,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setS) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(padding: const EdgeInsets.all(16), child: Align(alignment: Alignment.centerLeft, child: Text(title ?? 'connect.pick.title'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ConnectStyle.ink)))),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                if (staff.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text('connect.pick.empty'.tr(), textAlign: TextAlign.center, style: const TextStyle(color: ConnectStyle.muted))),
+                for (final m in staff)
+                  multiple
+                      ? CheckboxListTile(key: Key('pick_${m.id}'), value: picked.contains(m.id), title: Text(m.name), onChanged: (v) => setS(() => v == true ? picked.add(m.id) : picked.remove(m.id)))
+                      : ListTile(key: Key('pick_${m.id}'), minTileHeight: 52, title: Text(m.name), onTap: () => Navigator.pop(ctx, [m.id])),
+              ],
+            ),
+          ),
+          if (multiple)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: FilledButton(key: const Key('pickOk'), style: ConnectStyle.primaryButton(), onPressed: picked.isEmpty ? null : () => Navigator.pop(ctx, picked.toList()), child: Text('connect.common.continue'.tr())),
+            ),
+        ],
+      ),
+    ),
+  );
+}

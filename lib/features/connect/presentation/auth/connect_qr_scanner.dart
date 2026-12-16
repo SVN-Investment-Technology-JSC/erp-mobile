@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/connect_links.dart';
@@ -67,10 +68,99 @@ class _PasteDialogState extends State<_PasteDialog> {
   }
 }
 
-/// Điểm cấp bộ quét (thay được khi test).
+/// Quét QR bằng camera TRONG app (mời khách, ghép thiết bị). Camera chỉ được xin quyền lúc màn quét mở; từ chối/không có camera thì còn nút "Dán link".
+class CameraConnectQrScanner implements ConnectQrScanner {
+  const CameraConnectQrScanner();
+
+  @override
+  Future<String?> scan(BuildContext context, {required String title, required String hint}) {
+    return Navigator.of(context).push<String>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => ConnectScanPage(title: title, hint: hint)));
+  }
+}
+
+class ConnectScanPage extends StatefulWidget {
+  const ConnectScanPage({super.key, required this.title, required this.hint});
+  final String title;
+  final String hint;
+
+  @override
+  State<ConnectScanPage> createState() => _ConnectScanPageState();
+}
+
+class _ConnectScanPageState extends State<ConnectScanPage> {
+  final MobileScannerController _controller = MobileScannerController(formats: const [BarcodeFormat.qrCode], autoStart: true);
+  bool _done = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _finish(String? value) {
+    if (_done) return;
+    _done = true;
+    Navigator.of(context).pop(value);
+  }
+
+  Future<void> _paste() async {
+    final v = await const PasteConnectQrScanner().scan(context, title: widget.title, hint: widget.hint);
+    if (v != null && v.isNotEmpty) _finish(v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: Text(widget.title),
+        leading: IconButton(constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: const Icon(Icons.close_rounded), onPressed: () => _finish(null)),
+      ),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          MobileScanner(
+            controller: _controller,
+            onDetect: (capture) {
+              for (final b in capture.barcodes) {
+                final v = b.rawValue;
+                if (v != null && v.isNotEmpty) {
+                  _finish(v);
+                  return;
+                }
+              }
+            },
+            errorBuilder: (context, error) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text('connect.scan.no_camera'.tr(), key: const Key('scanNoCamera'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 16 + MediaQuery.of(context).padding.bottom,
+            child: FilledButton.icon(
+              key: const Key('scanPaste'),
+              style: FilledButton.styleFrom(backgroundColor: Colors.white24, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(ConnectStyle.touch)),
+              icon: const Icon(Icons.link_rounded),
+              label: Text('connect.scan.paste'.tr()),
+              onPressed: _paste,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Điểm cấp bộ quét (thay được khi test). Mặc định quét bằng camera.
 class ConnectScanners {
   ConnectScanners._();
-  static ConnectQrScanner scanner = const PasteConnectQrScanner();
+  static ConnectQrScanner scanner = const CameraConnectQrScanner();
 }
 
 /// Chuẩn hoá nội dung quét/dán thành [ConnectLink]: nhận link đầy đủ, hoặc cặp `mã-dn/mã-mời` gõ tay.

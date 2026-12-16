@@ -158,7 +158,7 @@ void main() {
       await tester.tap(find.byKey(const Key('inviteCreate')));
       await settle(tester);
       expect(find.byKey(const Key('inviteQr')), findsOneWidget);
-      final link = tester.widget<Text>(find.byKey(const Key('inviteLink'))).data!;
+      final link = tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data!;
       expect(link, startsWith('https://connect.svndts.com/demo/moi/'));
 
       await tester.tap(find.byKey(const Key('inviteCopy')));
@@ -166,7 +166,9 @@ void main() {
       expect(copied, link);
       await tester.tap(find.byKey(const Key('inviteShare')));
       await settle(tester);
-      expect(shared, [link]);
+      expect(shared.single, allOf(contains(link), contains('apps.apple.com/vn/app/svn-erp/id6833822060'), contains('play.google.com/store/apps/details?id=com.savina.enterprise.platform'), contains('Mời trao đổi với')));
+      expect(find.byKey(const Key('inviteQrCaption')), findsOneWidget);
+      expect(find.text('Khách quét bằng camera điện thoại hoặc Zalo'), findsOneWidget);
       await tester.tap(find.byKey(const Key('inviteZalo')));
       await settle(tester);
       expect(backend.zaloSent.length, 1);
@@ -203,7 +205,7 @@ void main() {
       await tester.tap(find.byKey(const Key('inviteOrg')));
       await settle(tester);
       expect(find.byKey(const Key('inviteQr')), findsOneWidget);
-      expect(tester.widget<Text>(find.byKey(const Key('inviteLink'))).data, endsWith('/demo/chung/ORG1'));
+      expect(tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data, endsWith('/demo/chung/ORG1'));
       expect(find.byKey(const Key('inviteZalo')), findsNothing, reason: 'link chung không gắn cá nhân');
     });
   });
