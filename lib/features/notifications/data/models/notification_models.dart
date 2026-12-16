@@ -335,6 +335,9 @@ class NotificationRecord {
         return 'Điều xe';
       case 'calendar-reminder':
         return 'Nhắc lịch';
+      case 'meeting':
+      case 'core.chat.meeting.invited':
+        return 'Mời họp trực tuyến';
       case 'chat-reminder':
       case 'core.chat.reminder.due':
       case 'core_chat_reminder':

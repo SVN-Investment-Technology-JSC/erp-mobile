@@ -72,6 +72,45 @@ String? meetingCodeFromWebPath(String? webPath) {
 /// Trạng thái hiển thị một cuộc họp trong danh sách.
 enum MeetingStatus { revoked, expired, now, upcoming, open }
 
+/// Vai của người xem với cuộc họp (máy chủ `role`): chủ phòng (người tạo), người được mời, hay chỉ biết link.
+enum MeetingRole { owner, invited, link }
+
+MeetingRole? _roleOf(Object? raw) => switch (raw?.toString().trim().toLowerCase()) {
+  'owner' => MeetingRole.owner,
+  'invited' => MeetingRole.invited,
+  'link' || 'guest-link' => MeetingRole.link,
+  _ => null,
+};
+
+/// Số người được mời tối đa của một cuộc họp (không tính người tạo; máy chủ `MEETING_PARTICIPANTS_MAX`).
+const int kMeetingParticipantsMax = 200;
+
+/// Người được mời vào cuộc họp (máy chủ `MeetingParticipantView`).
+class MeetingParticipant {
+  const MeetingParticipant({required this.userId, required this.name, this.positionName, this.unitName});
+
+  final String userId;
+  final String name;
+  final String? positionName;
+  final String? unitName;
+
+  /// Chức danh · phòng ban (bỏ phần trống); rỗng nếu không có cả hai.
+  String get detail => [positionName, unitName].map((e) => (e ?? '').trim()).where((e) => e.isNotEmpty).join(' · ');
+
+  static String? _opt(Object? v) {
+    final t = v?.toString().trim() ?? '';
+    return t.isEmpty ? null : t;
+  }
+
+  static MeetingParticipant? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final id = (raw['userId'] ?? raw['id'])?.toString().trim() ?? '';
+    if (id.isEmpty) return null;
+    final name = (raw['name'] ?? raw['fullName'] ?? raw['displayName'])?.toString().trim() ?? '';
+    return MeetingParticipant(userId: id, name: name.isEmpty ? id : name, positionName: _opt(raw['positionName']), unitName: _opt(raw['unitName']));
+  }
+}
+
 /// Cuộc họp (`POST /meetings`, `GET /meetings/mine`, `GET /meetings/by-code/:code`).
 class MeetingInfo {
   const MeetingInfo({
@@ -90,6 +129,8 @@ class MeetingInfo {
     this.lastUsedAt,
     this.allowGuests = false,
     this.guestUrl = '',
+    this.role,
+    this.participants = const [],
   });
 
   final String id;
@@ -99,6 +140,7 @@ class MeetingInfo {
   final String url;
   final String description;
   final DateTime? scheduledAt;
+
   final DateTime? createdAt;
   final DateTime? revokedAt;
   final DateTime? expiresAt;
@@ -114,10 +156,19 @@ class MeetingInfo {
   /// Link cho khách (`/meet/<mã>?org=<id công ty>`); máy chủ chỉ trả cho người tạo khi đang bật cho khách.
   final String guestUrl;
 
+  /// Vai của người xem (máy chủ `role`); máy chủ cũ không gửi thì suy từ `isOwner`/`canManage`, thiếu cả hai thì `null`.
+  final MeetingRole? role;
+
+  /// Người được mời (không gồm người tạo).
+  final List<MeetingParticipant> participants;
+
   /// Link chia sẻ: ưu tiên link máy chủ trả (đúng tên miền), không có thì dựng từ mã.
   String get link => url.trim().isNotEmpty ? url.trim() : meetingLink(code);
 
-  bool isMine(String me) => canManage ?? createdBy.toLowerCase() == me.toLowerCase();
+  bool isMine(String me) => canManage ?? (role != null ? role == MeetingRole.owner : createdBy.toLowerCase() == me.toLowerCase());
+
+  /// Vai để hiển thị: [role] của máy chủ, không có thì chủ phòng nếu [isMine], còn lại là người được mời.
+  MeetingRole roleFor(String me) => role ?? (isMine(me) ? MeetingRole.owner : MeetingRole.invited);
 
   static DateTime? _date(Object? v) => v is String && v.isNotEmpty ? DateTime.tryParse(v)?.toLocal() : null;
 
@@ -127,6 +178,8 @@ class MeetingInfo {
     final code = (m['code'] ?? m['meetingCode'])?.toString().trim() ?? '';
     final id = m['id']?.toString().trim() ?? '';
     if (code.isEmpty && id.isEmpty) return null;
+    final owner = m['isOwner'] is bool ? m['isOwner'] as bool : (m['canManage'] is bool ? m['canManage'] as bool : null);
+    final rawParticipants = m['participants'];
     return MeetingInfo(
       id: id.isEmpty ? code : id,
       code: code,
@@ -138,11 +191,13 @@ class MeetingInfo {
       createdAt: _date(m['createdAt']),
       revokedAt: _date(m['revokedAt']),
       expiresAt: _date(m['expiresAt']),
-      canManage: m['isOwner'] is bool ? m['isOwner'] as bool : (m['canManage'] is bool ? m['canManage'] as bool : null),
+      canManage: owner,
       lastUsedAt: _date(m['lastUsedAt']),
       creatorName: (m['createdByName'] ?? m['creatorName'])?.toString() ?? '',
       allowGuests: m['allowGuests'] == true,
       guestUrl: m['guestUrl']?.toString().trim() ?? '',
+      role: _roleOf(m['role']) ?? (owner == null ? null : (owner ? MeetingRole.owner : MeetingRole.invited)),
+      participants: rawParticipants is List ? rawParticipants.map(MeetingParticipant.tryParse).whereType<MeetingParticipant>().toList() : const [],
     );
   }
 

@@ -170,13 +170,21 @@ class NotificationRouter {
   }
 
   static Future<void> navigateFromPayload(BuildContext context, Map<String, dynamic> data) async {
+    // Tự động đánh dấu đã đọc nếu có notificationId (kể cả thông báo mời họp / tin khách, đi nhánh riêng bên dưới).
+    final notificationId = data['notificationId'] ?? data['notification_id'];
+    if (notificationId != null && notificationId.toString().isNotEmpty) {
+      try {
+        Provider.of<NotificationProvider>(context, listen: false).markAsRead(notificationId.toString());
+      } catch (_) {}
+    }
     // Tin khách nhắn (push `connect.inbox.*`) gửi cho nhân viên: mở tab "Khách hàng" đúng hội thoại.
     final inboxConversation = ConnectLink.staffInboxConversationId(data);
     if (inboxConversation != null) {
       openConnectInboxConversation(context, inboxConversation);
       return;
     }
-    // Link họp: vào màn xem trước mic/camera (nếu chưa có bộ điều khiển cuộc gọi thì giữ tới khi có).
+    // Link họp (kể cả thông báo "mời bạn họp trực tuyến", deepLink `/meet/<mã>`): vào màn xem trước mic/camera
+    // (nếu chưa có bộ điều khiển cuộc gọi thì giữ tới khi có).
     final meetingCode = meetingCodeOf(data);
     if (meetingCode != null) {
       CallLaunchInbox.putMeeting(meetingCode);
@@ -192,14 +200,6 @@ class NotificationRouter {
     }
     final target = NotificationTargetResolver.resolve(data);
     debugPrint('[NotificationRouter] $target');
-
-    // Tự động đánh dấu đã đọc nếu có notificationId
-    final notificationId = data['notificationId'] ?? data['notification_id'];
-    if (notificationId != null && notificationId.toString().isNotEmpty) {
-      try {
-        Provider.of<NotificationProvider>(context, listen: false).markAsRead(notificationId.toString());
-      } catch (_) {}
-    }
 
     final nav = Navigator.of(context);
     void push(Widget screen) => nav.push(MaterialPageRoute(builder: (_) => screen));
