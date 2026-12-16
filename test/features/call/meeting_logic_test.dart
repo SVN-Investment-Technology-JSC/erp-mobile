@@ -202,8 +202,8 @@ void main() {
     expect(CallState.tryParse({'callId': 'c2', 'meetingId': ' '})!.meetingId, isNull);
   });
 
-  group('người tham gia, giờ kết thúc, vai', () {
-    test('đọc endAt, role, participants của máy chủ', () {
+  group('người tham gia, vai (không có giờ kết thúc)', () {
+    test('đọc role, participants của máy chủ; endAt cũ của máy chủ bị bỏ qua', () {
       final m = MeetingInfo.tryParse({
         'id': 'm1',
         'code': 'abc123XYZ9',
@@ -220,7 +220,6 @@ void main() {
           {'name': 'thiếu id'},
         ],
       })!;
-      expect(m.endAt, DateTime.utc(2030, 1, 2, 3, 30).toLocal());
       expect(m.role, MeetingRole.invited);
       expect(m.isMine('u1'), isFalse);
       expect(m.roleFor('u1'), MeetingRole.invited);
@@ -234,33 +233,18 @@ void main() {
       expect(MeetingInfo.tryParse({'id': 'a', 'code': 'abc123XYZ9', 'canManage': false})!.role, MeetingRole.invited);
       final legacy = MeetingInfo.tryParse({'id': 'a', 'code': 'abc123XYZ9', 'createdBy': 'me'})!;
       expect(legacy.role, isNull);
-      expect(legacy.endAt, isNull);
       expect(legacy.participants, isEmpty);
       expect(legacy.roleFor('me'), MeetingRole.owner);
       expect(legacy.roleFor('other'), MeetingRole.invited);
     });
 
-    test('giờ kết thúc mặc định +60 phút, giữ giờ đã chọn; kiểm tra khoảng giờ', () {
+    test('chỉ giờ bắt đầu: "đang diễn ra" tính từ giờ bắt đầu (3 giờ), lời mời chỉ ghi giờ bắt đầu', () {
       final start = DateTime(2030, 1, 2, 9);
-      expect(meetingEndAfterStartPicked(start, null), DateTime(2030, 1, 2, 10));
-      expect(meetingEndAfterStartPicked(start, DateTime(2030, 1, 2, 11)), DateTime(2030, 1, 2, 11));
-      expect(validateMeetingRange(null, null), isNull);
-      expect(validateMeetingRange(start, null), isNull);
-      expect(validateMeetingRange(null, start), isNotNull);
-      expect(validateMeetingRange(start, start), 'Giờ kết thúc phải sau giờ bắt đầu.');
-      expect(validateMeetingRange(start, DateTime(2030, 1, 2, 8)), 'Giờ kết thúc phải sau giờ bắt đầu.');
-      expect(validateMeetingRange(start, DateTime(2030, 1, 2, 9, 1)), isNull);
-    });
-
-    test('hiển thị khoảng giờ cùng ngày / khác ngày; trạng thái "đang diễn ra" tới giờ kết thúc', () {
-      final start = DateTime(2030, 1, 2, 9);
-      expect(formatMeetingRange(start, null), '09:00 02/01/2030');
-      expect(formatMeetingRange(start, DateTime(2030, 1, 2, 10, 30)), '09:00 – 10:30 02/01/2030');
-      expect(formatMeetingRange(start, DateTime(2030, 1, 3, 8)), '09:00 02/01/2030 – 08:00 03/01/2030');
-      final long = MeetingInfo(id: 'x', code: 'abc123XYZ9', title: 't', createdBy: 'u', scheduledAt: start, endAt: DateTime(2030, 1, 2, 17));
-      expect(long.statusAt(DateTime(2030, 1, 2, 16)), MeetingStatus.now);
-      expect(long.statusAt(DateTime(2030, 1, 2, 17, 1)), MeetingStatus.open);
-      expect(meetingShareText(long), contains('09:00 – 17:00 02/01/2030'));
+      final m = MeetingInfo(id: 'x', code: 'abc123XYZ9', title: 't', createdBy: 'u', scheduledAt: start);
+      expect(m.statusAt(DateTime(2030, 1, 2, 11)), MeetingStatus.now);
+      expect(m.statusAt(DateTime(2030, 1, 2, 12, 1)), MeetingStatus.open);
+      expect(meetingShareText(m), contains('Thời gian: 09:00 02/01/2030'));
+      expect(meetingShareText(m), isNot(contains('–')));
     });
   });
 }

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/features/call/domain/call_launch_inbox.dart';
 import 'package:power_quality_analysis/features/call/domain/meeting_api.dart';
+import 'package:power_quality_analysis/features/call/domain/meeting_chat_share.dart';
 import 'package:power_quality_analysis/features/call/domain/meeting_logic.dart';
 import 'package:power_quality_analysis/features/call/presentation/screens/meeting_hub_screen.dart';
 import 'package:power_quality_analysis/features/notifications/data/models/notification_models.dart';
@@ -19,7 +20,6 @@ class _Api implements MeetingApi {
   final guestCalls = <String>[];
   bool? lastAllowGuests;
   DateTime? lastScheduledAt;
-  DateTime? lastEndAt;
   List<String>? lastParticipants;
   String? failWith;
 
@@ -27,7 +27,6 @@ class _Api implements MeetingApi {
   Future<MeetingInfo> create({
     required String title,
     DateTime? scheduledAt,
-    DateTime? endAt,
     String? description,
     bool allowGuests = false,
     List<String> participantUserIds = const [],
@@ -36,7 +35,6 @@ class _Api implements MeetingApi {
     created.add(title);
     lastAllowGuests = allowGuests;
     lastScheduledAt = scheduledAt;
-    lastEndAt = endAt;
     lastParticipants = participantUserIds;
     final n = created.length;
     return MeetingInfo(
@@ -45,7 +43,6 @@ class _Api implements MeetingApi {
       title: title.trim(),
       createdBy: 'me',
       scheduledAt: scheduledAt,
-      endAt: endAt,
       allowGuests: allowGuests,
       guestUrl: allowGuests ? 'https://erp.svndts.com/meet/newcode$n?org=$_org' : '',
       role: MeetingRole.owner,
@@ -101,7 +98,6 @@ final _owned = MeetingInfo(
   createdBy: 'me',
   url: 'https://erp.svndts.com/meet/ownroom123',
   scheduledAt: DateTime(2030, 1, 2, 9),
-  endAt: DateTime(2030, 1, 2, 10, 30),
   role: MeetingRole.owner,
   allowGuests: true,
   guestUrl: 'https://erp.svndts.com/meet/ownroom123?org=$_org',
@@ -123,6 +119,32 @@ final _invited = MeetingInfo(
   guestUrl: 'https://erp.svndts.com/meet/invroom456?org=$_org',
   participants: const [MeetingParticipant(userId: 'me', name: 'Chính Tôi')],
 );
+
+/// Chat giả cho "Chia sẻ vào chat": hai nhóm + chat 1-1 với Kế toán; [fail] chọn nơi gửi lỗi.
+class _Chat implements MeetingChatGateway {
+  final sent = <(String, String)>[];
+  final directs = <String>[];
+  bool Function(String id) fail = (_) => false;
+
+  @override
+  Future<List<MeetingChatConversation>> conversations() async => const [
+    MeetingChatConversation(id: 'g-hc', kind: 'group', title: 'Nhóm Hành chính', memberCount: 12),
+    MeetingChatConversation(id: 'g-kt', kind: 'group', title: 'Nhóm Kỹ thuật', memberCount: 8),
+    MeetingChatConversation(id: 'd-u1', kind: 'direct', peerUserId: 'u1', memberCount: 2),
+  ];
+
+  @override
+  Future<String> openDirect(String userId) async {
+    directs.add(userId);
+    return 'd-$userId';
+  }
+
+  @override
+  Future<void> send(String conversationId, String body) async {
+    if (fail(conversationId)) throw const MeetingShareException('Bạn không còn trong nhóm này.');
+    sent.add((conversationId, body));
+  }
+}
 
 MeetingInfo _m(String id, String title, {String by = 'me', DateTime? at}) =>
     MeetingInfo(id: id, code: 'code${id}abcdef', title: title, createdBy: by, scheduledAt: at);
@@ -157,6 +179,10 @@ void main() {
   });
 
   Future<void> openMenu(WidgetTester tester, String id) async {
+    // Màn thấp: thẻ phòng chưa được dựng (ListView dựng lười) thì cuộn tới.
+    if (find.byKey(Key('meetingMenu-$id')).evaluate().isEmpty) {
+      await tester.scrollUntilVisible(find.byKey(Key('meetingMenu-$id')), 300, scrollable: find.byType(Scrollable).first);
+    }
     await tester.ensureVisible(find.byKey(Key('meetingMenu-$id')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(Key('meetingMenu-$id')));
@@ -403,7 +429,7 @@ void main() {
         _owned,
         _invited,
       ]);
-      final picks = [DateTime(2030, 1, 2, 9), DateTime(2030, 1, 3, 17, 45)];
+      final picks = [DateTime(2030, 1, 2, 9)];
       await tester.pumpWidget(
         MaterialApp(
           key: ValueKey(width),
@@ -421,8 +447,6 @@ void main() {
       await tester.enterText(find.byKey(const Key('meetingTitle')), 'Kế hoạch năm');
       await tester.tap(find.byKey(const Key('meetingTime')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('meetingEndTime')));
-      await tester.pumpAndSettle();
       await pickPeople(tester, ['Lê Thị Kế Toán', 'Phạm Văn Kỹ Sư']);
       expect(tester.takeException(), isNull, reason: 'đã chọn người và giờ, rộng $width');
       await tester.ensureVisible(find.byKey(const Key('meetingAllowGuests')));
@@ -433,6 +457,11 @@ void main() {
       expect(api.lastParticipants, ['u1', 'u2']);
       expect(find.byKey(const Key('meetingGuestLink-new1')), findsOneWidget);
       expect(tester.takeException(), isNull, reason: 'sau khi tạo, rộng $width');
+      // Nút sao chép cạnh link và nút "…" đủ vùng chạm.
+      for (final key in ['meetingCopyLink-new1', 'meetingCopyGuest-new1', 'meetingMenu-new1', 'meetingParticipants', 'meetingMembers']) {
+        final size = tester.getSize(find.byKey(Key(key)));
+        expect(size.height, greaterThanOrEqualTo(44), reason: '$key cao ${size.height}, rộng $width');
+      }
       await tester.pump(const Duration(seconds: 4));
     }
     addTearDown(tester.view.reset);
@@ -475,7 +504,7 @@ void main() {
     expect(opened, hasLength(1));
   });
 
-  // ------------------------------------------------------------ người tham gia, giờ kết thúc, danh sách phòng được mời
+  // ------------------------------------------------------------ người tham gia, giờ bắt đầu, danh sách phòng được mời, chia sẻ vào chat
 
   testWidgets('Người tham gia: chọn từng người, chip hiện tên + chức danh/phòng ban, bỏ được, không gửi chính mình, tạo xong thì xoá', (tester) async {
     _tall(tester);
@@ -486,9 +515,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Người tham gia'), findsOneWidget);
-    // Không có ô chức danh của người tạo.
-    expect(find.text('Chức danh'), findsNothing);
+    // Hàng mời trong khung đường dẫn; chức danh/phòng ban của NGƯỜI TỔ CHỨC (chính mình) hiện dưới người tổ chức.
+    expect(find.text('Chưa mời ai'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('meetingOrganizerRole')), matching: find.text('Giám đốc')), findsOneWidget);
     await tester.tap(find.byKey(const Key('meetingParticipants')));
     await tester.pumpAndSettle();
     expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Phòng Tài chính (1)')), findsOneWidget);
@@ -504,7 +533,7 @@ void main() {
     expect(find.byKey(const Key('meetingChip-p:me')), findsNothing);
     expect(find.text('Kế toán trưởng · Phòng Tài chính'), findsOneWidget);
     expect(find.text('Kỹ sư · Phòng Kỹ thuật'), findsOneWidget);
-    expect(find.text('Đã chọn 3 người · sẽ mời 2 người'), findsOneWidget);
+    expect(find.text('2 thành viên'), findsOneWidget);
     // Bỏ một người.
     await tester.tap(find.byKey(const Key('meetingChipRemove-p:u2')));
     await tester.pump();
@@ -515,8 +544,8 @@ void main() {
     expect(api.lastParticipants, ['u1']);
     // Tạo xong: danh sách chọn xoá cùng form; phòng mới hiện người tham gia.
     expect(find.byKey(const Key('meetingChip-p:u1')), findsNothing);
-    expect(find.byKey(const Key('meetingParticipantsCount')), findsNothing);
-    expect(find.byKey(const Key('meetingPerson-new1-u1')), findsOneWidget);
+    expect(find.text('Chưa mời ai'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('meetingMembers-new1'))).data, '1 thành viên');
     await tester.pump(const Duration(seconds: 4));
   });
 
@@ -539,10 +568,8 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
-  testWidgets('Giờ kết thúc: chọn bắt đầu thì tự đặt kết thúc +60 phút; kết thúc trước bắt đầu thì báo lỗi, không tạo; hợp lệ thì gửi endAt rồi xoá', (
-    tester,
-  ) async {
-    final picks = <DateTime>[];
+  testWidgets('Chỉ giờ BẮT ĐẦU: không có ô giờ kết thúc; tạo gửi giờ bắt đầu; thẻ phòng mới hiện giờ bắt đầu', (tester) async {
+    final picks = <DateTime>[DateTime(2030, 1, 2, 9)];
     final api = _Api([]);
     await tester.pumpWidget(
       MaterialApp(
@@ -550,39 +577,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // Chưa có giờ bắt đầu mà chọn kết thúc: nhắc chọn bắt đầu trước.
-    await tester.tap(find.byKey(const Key('meetingEndTime')));
-    await tester.pump();
-    expect(find.text('Vui lòng chọn giờ bắt đầu trước giờ kết thúc.'), findsOneWidget);
-    picks.add(DateTime(2030, 1, 2, 9));
+    expect(find.byKey(const Key('meetingEndTime')), findsNothing);
+    expect(find.text('Tên cuộc họp và thời gian bắt đầu'), findsOneWidget);
     await tester.tap(find.byKey(const Key('meetingTime')));
     await tester.pumpAndSettle();
     expect(find.text('09:00 02/01/2030'), findsOneWidget);
-    expect(find.text('10:00 02/01/2030'), findsOneWidget, reason: 'kết thúc mặc định = bắt đầu + 60 phút');
-    expect(find.text('Vui lòng chọn giờ bắt đầu trước giờ kết thúc.'), findsNothing);
-    // Kết thúc trước bắt đầu: lỗi, không gửi.
-    picks.add(DateTime(2030, 1, 2, 8, 30));
-    await tester.tap(find.byKey(const Key('meetingEndTime')));
-    await tester.pumpAndSettle();
-    expect(find.text('Giờ kết thúc phải sau giờ bắt đầu.'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('meetingTitle')), 'Giao ban');
     await tester.tap(find.byKey(const Key('meetingSubmit')));
     await tester.pumpAndSettle();
-    expect(api.created, isEmpty);
-    // Đổi giờ bắt đầu không ghi đè giờ kết thúc đã chọn.
-    picks.add(DateTime(2030, 1, 2, 8));
-    await tester.tap(find.byKey(const Key('meetingTime')));
-    await tester.pumpAndSettle();
-    expect(find.text('08:30 02/01/2030'), findsOneWidget);
-    expect(find.text('Giờ kết thúc phải sau giờ bắt đầu.'), findsNothing);
-    await tester.tap(find.byKey(const Key('meetingSubmit')));
-    await tester.pumpAndSettle();
     expect(api.created, ['Giao ban']);
-    expect(api.lastScheduledAt, DateTime(2030, 1, 2, 8));
-    expect(api.lastEndAt, DateTime(2030, 1, 2, 8, 30));
-    // Tạo xong: hai ô giờ trống; thẻ phòng mới hiện khoảng giờ.
-    expect(find.text('08:00 02/01/2030'), findsNothing);
-    expect(find.text('08:00 – 08:30 02/01/2030'), findsOneWidget);
+    expect(api.lastScheduledAt, DateTime(2030, 1, 2, 9));
+    expect(tester.widget<Text>(find.byKey(const Key('meetingTimeText-new1'))).data, '09:00 02/01/2030');
     await tester.pump(const Duration(seconds: 4));
   });
 
@@ -596,7 +601,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Chủ phòng'), findsOneWidget);
     expect(find.text('Được mời bởi Trần Văn Bình'), findsOneWidget);
-    expect(find.text('09:00 – 10:30 02/01/2030'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('meetingTimeText-own'))).data, '09:00 02/01/2030');
+    expect(tester.widget<Text>(find.byKey(const Key('meetingMembers-own'))).data, '2 thành viên');
+    expect(tester.widget<Text>(find.byKey(const Key('meetingMembers-inv'))).data, '1 thành viên');
     // Link của tôi: đủ, không rút gọn.
     for (final id in ['own', 'inv']) {
       final link = tester.widget<Text>(find.byKey(Key('meetingLinkText-$id')));
@@ -607,15 +614,25 @@ void main() {
     // Link khách chỉ ở phòng mình tạo đang bật khách.
     expect(tester.widget<Text>(find.byKey(const Key('meetingGuestLink-own'))).data, 'https://erp.svndts.com/meet/ownroom123?org=$_org');
     expect(find.byKey(const Key('meetingGuestLink-inv')), findsNothing);
-    // Người tham gia: tên + chức danh · phòng ban, hiện hết.
-    expect(find.text('• Lê Thị Kế Toán — Kế toán trưởng · Phòng Tài chính'), findsOneWidget);
-    expect(find.text('• Phạm Văn Kỹ Sư — Kỹ sư'), findsOneWidget);
-    expect(find.text('• Chính Tôi'), findsOneWidget);
-    // Menu của phòng được mời: chỉ Vào họp, Sao chép, Chia sẻ.
+    // Người tham gia không nằm trên thẻ mà ở "Xem chi tiết": tên + chức danh · phòng ban, hiện hết.
+    expect(find.text('Lê Thị Kế Toán'), findsNothing);
+    await openMenu(tester, 'own');
+    await tester.tap(find.text('Xem chi tiết'));
+    await tester.pumpAndSettle();
+    final details = find.byKey(const Key('meetingDetails'));
+    expect(find.descendant(of: details, matching: find.text('Lê Thị Kế Toán')), findsOneWidget);
+    expect(find.descendant(of: details, matching: find.text('Kế toán trưởng · Phòng Tài chính')), findsOneWidget);
+    expect(find.descendant(of: details, matching: find.text('Kỹ sư')), findsOneWidget);
+    expect(find.descendant(of: details, matching: find.text('Người tham gia (2)')), findsOneWidget);
+    expect(find.descendant(of: details, matching: find.text('https://erp.svndts.com/meet/ownroom123?org=$_org')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('meetingDetailsClose')));
+    await tester.pumpAndSettle();
+    // Menu của phòng được mời: Xem chi tiết, Vào họp, Sao chép, Chia sẻ vào chat.
     await openMenu(tester, 'inv');
+    expect(find.text('Xem chi tiết'), findsOneWidget);
     expect(find.text('Vào họp'), findsOneWidget);
     expect(find.text('Sao chép link'), findsOneWidget);
-    expect(find.text('Mời: chia sẻ link'), findsOneWidget);
+    expect(find.text('Chia sẻ vào chat'), findsOneWidget);
     expect(find.text('Thu hồi link'), findsNothing);
     expect(find.byKey(const Key('meetingGuests-inv')), findsNothing);
     expect(find.text('Gửi lời mời cho khách'), findsNothing);
@@ -628,6 +645,97 @@ void main() {
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
   });
+
+  testWidgets(
+    'Chia sẻ vào chat: nhiều nhóm + người chưa có hội thoại (mở 1-1), ghi chú, link khách chỉ khi chủ phòng tích; lỗi một nơi thì thử lại riêng nơi đó',
+    (tester) async {
+      _tall(tester);
+      final chat = _Chat()..fail = (id) => id == 'g-kt';
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MeetingHubScreen(api: _Api([_owned, _invited]), me: 'me', loadPeopleTree: () async => _tree(), chatGateway: chat),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await openMenu(tester, 'own');
+      await tester.tap(find.text('Chia sẻ vào chat'));
+      await tester.pumpAndSettle();
+      // Chat 1-1 sẵn có hiện tên người (từ danh bạ).
+      expect(find.byKey(const Key('meetingShareOption-c:d-u1')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('meetingShareOption-c:d-u1')), matching: find.text('Lê Thị Kế Toán')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('meetingShareOption-c:g-hc')));
+      await tester.tap(find.byKey(const Key('meetingShareOption-c:g-kt')));
+      await tester.pump();
+      await tester.enterText(find.byKey(const Key('meetingShareSearch')), 'pham van');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('meetingShareOption-u:u2')));
+      await tester.enterText(find.byKey(const Key('meetingShareNote')), 'Nhớ mang số liệu');
+      await tester.pump();
+      final guest = find.byKey(const Key('meetingShareGuest'));
+      expect(tester.widget<CheckboxListTile>(guest).value, isFalse, reason: 'mặc định không kèm link khách');
+      await tester.tap(guest);
+      await tester.pump();
+      expect(find.text('Đã chọn 3 nơi nhận'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('meetingShareSend')));
+      await tester.pumpAndSettle();
+      expect(chat.directs, ['u2']);
+      expect(chat.sent.map((e) => e.$1), ['g-hc', 'd-u2']);
+      final body = chat.sent.first.$2;
+      expect(body, startsWith('Nhớ mang số liệu\n\nMời bạn tham gia cuộc họp "Phòng tôi tạo" (09:00 02/01/2030):'));
+      expect(body, contains('https://erp.svndts.com/meet/ownroom123'));
+      expect(body, contains('?org=$_org'));
+      // Nơi lỗi: lý do + Thử lại; bảng vẫn mở.
+      expect(find.text('Lỗi: Bạn không còn trong nhóm này.'), findsOneWidget);
+      expect(find.text('Gửi lại nơi lỗi (1)'), findsOneWidget);
+      chat.fail = (_) => false;
+      await tester.tap(find.byKey(const Key('meetingShareRetry-c:g-kt')));
+      await tester.pumpAndSettle();
+      expect(chat.sent.map((e) => e.$1), ['g-hc', 'd-u2', 'g-kt'], reason: 'thử lại chỉ gửi nơi lỗi');
+      expect(find.byKey(const Key('meetingShareSend')), findsNothing, reason: 'gửi đủ thì đóng');
+      expect(find.text('Đã chia sẻ vào 3 cuộc trò chuyện.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      // Người được mời: không có "Kèm link cho khách", tin không có link khách.
+      await openMenu(tester, 'inv');
+      await tester.tap(find.text('Chia sẻ vào chat'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('meetingShareGuest')), findsNothing);
+      await tester.tap(find.byKey(const Key('meetingShareOption-c:g-hc')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('meetingShareSend')));
+      await tester.pumpAndSettle();
+      expect(chat.sent.last.$2, isNot(contains('?org=')));
+      await tester.pump(const Duration(seconds: 4));
+    },
+  );
+
+  for (final width in [320.0, 360.0, 412.0]) {
+    testWidgets('Bảng chia sẻ ở $width px, bàn phím mở: không tràn, nút Gửi luôn thấy, vùng chạm ≥ 44', (tester) async {
+      tester.view.physicalSize = Size(width, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MeetingHubScreen(api: _Api([_owned]), me: 'me', loadPeopleTree: () async => _tree(), chatGateway: _Chat()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await openMenu(tester, 'own');
+      await tester.tap(find.text('Chia sẻ vào chat'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('meetingShareOption-c:g-hc')));
+      await tester.tap(find.byKey(const Key('meetingShareOption-c:g-kt')));
+      await tester.pump();
+      expect(tester.getSize(find.byKey(const Key('meetingShareRemove-c:g-hc'))).height, greaterThanOrEqualTo(44));
+      await tester.enterText(find.byKey(const Key('meetingShareNote')), 'Ghi chú khá dài để xem có tràn không khi màn hẹp và bàn phím đang mở');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'rộng $width');
+      final send = tester.getRect(find.byKey(const Key('meetingShareSend')));
+      expect(send.bottom, lessThanOrEqualTo(640 - 300 + 0.5));
+      expect(send.height, greaterThanOrEqualTo(44));
+    });
+  }
 
   testWidgets('Bấm thông báo mời họp (chat/meeting, deepLink /meet/<mã>) ở chuông hoặc push: mở đúng phòng họp', (tester) async {
     final opened = <String>[];

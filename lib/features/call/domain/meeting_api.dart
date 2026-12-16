@@ -3,12 +3,11 @@ import 'meeting_logic.dart';
 /// Cổng nói chuyện với máy chủ cho cuộc họp bằng link (CRUD cuộc họp; phần vào phòng nằm ở `CallApi.joinMeeting`). Tách ra để
 /// thử nghiệm dùng bản giả.
 abstract class MeetingApi {
-  /// Tạo cuộc họp. [endAt] cần [scheduledAt] và phải sau nó. [participantUserIds]: người được mời (máy chủ bỏ người tạo, mỗi người
+  /// Tạo cuộc họp (chỉ giờ BẮT ĐẦU, không gửi giờ kết thúc). [participantUserIds]: người được mời (máy chủ bỏ người tạo, mỗi người
   /// nhận thông báo mời); để trống khi nơi gọi tự thông báo (vd Lịch biểu). Ném [MeetingApiException] (câu tiếng Việt) khi lỗi.
   Future<MeetingInfo> create({
     required String title,
     DateTime? scheduledAt,
-    DateTime? endAt,
     String? description,
     bool allowGuests = false,
     List<String> participantUserIds = const [],

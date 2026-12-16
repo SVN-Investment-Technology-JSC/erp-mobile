@@ -50,7 +50,6 @@ class MeetingApiClient implements MeetingApi {
   Future<MeetingInfo> create({
     required String title,
     DateTime? scheduledAt,
-    DateTime? endAt,
     String? description,
     bool allowGuests = false,
     List<String> participantUserIds = const [],
@@ -62,7 +61,6 @@ class MeetingApiClient implements MeetingApi {
         data: {
           'title': title.trim(),
           if (scheduledAt != null) 'scheduledAt': scheduledAt.toUtc().toIso8601String(),
-          if (scheduledAt != null && endAt != null) 'endAt': endAt.toUtc().toIso8601String(),
           if (invited.isNotEmpty) 'participantUserIds': invited,
           if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
           if (allowGuests) 'allowGuests': true,

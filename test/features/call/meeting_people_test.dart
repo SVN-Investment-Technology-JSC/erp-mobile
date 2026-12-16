@@ -16,7 +16,6 @@ class _Api implements MeetingApi {
   Future<MeetingInfo> create({
     required String title,
     DateTime? scheduledAt,
-    DateTime? endAt,
     String? description,
     bool allowGuests = false,
     List<String> participantUserIds = const [],
@@ -161,6 +160,50 @@ void main() {
   });
 
   group('chọn hàng loạt trên màn họp', () {
+    testWidgets('bố cục theo mẫu: chức danh/phòng ban của NGƯỜI TỔ CHỨC dưới người tổ chức; hàng "N thành viên" + Mời nằm trong khung đường dẫn', (
+      tester,
+    ) async {
+      _view(tester, 412, 900);
+      await _pumpHub(tester, _Api(), _org());
+      expect(find.text('Chức danh/Phòng ban'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('meetingOrganizerRole')), matching: find.text('Giám đốc · Ban Giám đốc')), findsOneWidget);
+      final organizer = tester.getRect(find.text('An Chủ Phòng').first);
+      final role = tester.getRect(find.byKey(const Key('meetingOrganizerRole')));
+      final title = tester.getRect(find.byKey(const Key('meetingTitle')));
+      expect(organizer.top < role.top && role.top < title.top, isTrue, reason: 'Người tổ chức → Chức danh/Phòng ban → Tên cuộc họp');
+      expect(find.byKey(const Key('meetingEndTime')), findsNothing, reason: 'không có giờ kết thúc');
+      expect(find.text('Chưa mời ai'), findsOneWidget);
+      final link = tester.getRect(find.byKey(const Key('meetingLink')));
+      final invite = tester.getRect(find.byKey(const Key('meetingParticipants')));
+      final members = tester.getRect(find.byKey(const Key('meetingMembers')));
+      expect(invite.top, greaterThan(link.bottom), reason: 'hàng mời nằm dưới ô link trong khung');
+      expect((invite.center.dy - members.center.dy).abs(), lessThan(1), reason: '"N thành viên" và nút Mời cùng một hàng');
+      expect(invite.height, greaterThanOrEqualTo(44));
+      expect(members.height, greaterThanOrEqualTo(44));
+    });
+
+    testWidgets('mời đông: tối đa 4 chip rồi "Xem thêm"; bấm "N thành viên" để ẩn/hiện chip', (tester) async {
+      _view(tester, 412, 1200);
+      await _pumpHub(tester, _Api(), _bigOrg());
+      await _openPicker(tester);
+      // Năm người ở năm phòng khác nhau, chức danh không đủ cả nhóm: năm chip người.
+      for (var i = 0; i < 5; i++) {
+        await tester.enterText(find.byKey(const Key('meetingPeopleSearch')), 'giang so $i');
+        await tester.pump();
+        await _tapKey(tester, 'meetingPersonRow-flat-p$i');
+      }
+      await _tapKey(tester, 'meetingPeopleDone');
+      expect(find.text('5 thành viên'), findsOneWidget);
+      expect(find.byKey(const Key('meetingChipsMore')), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('meetingChip-p:')), findsNWidgets(4));
+      await _tapKey(tester, 'meetingChipsMore');
+      expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('meetingChip-p:')), findsNWidgets(5));
+      await _tapKey(tester, 'meetingMembers');
+      expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('meetingChip-')), findsNothing);
+      await _tapKey(tester, 'meetingMembers');
+      expect(find.byKey(const Key('meetingChip-p:p0')), findsOneWidget);
+    });
+
     testWidgets('tích cả phòng ban (kèm phòng con) và thêm phòng khác: đếm đúng, bỏ trùng, bỏ chính mình; chip gọn; gửi từng người', (tester) async {
       _view(tester, 412, 900);
       final api = _Api();
@@ -171,7 +214,7 @@ void main() {
       await _tapKey(tester, 'meetingGroupCheck-u:t');
       expect(_sheetCount(tester), 'Đã chọn 8 người · sẽ mời 7 người');
       await _tapKey(tester, 'meetingPeopleDone');
-      expect(find.text('Đã chọn 8 người · sẽ mời 7 người'), findsOneWidget);
+      expect(find.text('7 thành viên'), findsOneWidget);
       expect(find.text('Phòng Kỹ thuật · 4 người'), findsOneWidget);
       expect(find.text('Kế toán · 2 người'), findsOneWidget);
       expect(find.text('Khánh Thủ Quỹ'), findsOneWidget);
@@ -208,7 +251,7 @@ void main() {
       await _openPicker(tester);
       await _tapKey(tester, 'meetingGroupCheck-u:k');
       await _tapKey(tester, 'meetingPeopleDone');
-      expect(find.text('Đã chọn 5 người · sẽ mời 4 người'), findsOneWidget);
+      expect(find.text('4 thành viên'), findsOneWidget);
       await _tapKey(tester, 'meetingChip-u:k');
       expect(find.text('Bình Kỹ Sư'), findsOneWidget);
       await tester.tap(find.byKey(const Key('meetingGroupMemberRemove-a1')));
@@ -217,14 +260,14 @@ void main() {
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
       // Phòng Kỹ thuật không còn đủ: tách thành tổ Lắp đặt (đủ) + một người.
-      expect(find.text('Đã chọn 4 người · sẽ mời 3 người'), findsOneWidget);
+      expect(find.text('3 thành viên'), findsOneWidget);
       expect(find.text('Phòng Kỹ thuật · 4 người'), findsNothing);
       expect(find.text('Tổ Lắp đặt · 2 người'), findsOneWidget);
       expect(find.byKey(const Key('meetingChip-p:a4')), findsOneWidget);
       await _tapKey(tester, 'meetingChip-u:k1');
       await _tapKey(tester, 'meetingGroupRemoveAll');
       expect(find.text('Tổ Lắp đặt · 2 người'), findsNothing);
-      expect(find.text('Đã chọn 2 người · sẽ mời 1 người'), findsOneWidget);
+      expect(find.text('1 thành viên'), findsOneWidget);
       // Nút x trên chip bỏ người/nhóm ngay.
       await _tapKey(tester, 'meetingChipRemove-p:a4');
       expect(find.byKey(const Key('meetingChip-p:a4')), findsNothing);
@@ -247,7 +290,7 @@ void main() {
       // Huỷ: không đổi gì trên form.
       await _tapKey(tester, 'meetingPeopleSelectAll');
       await _tapKey(tester, 'meetingPeopleCancel');
-      expect(find.byKey(const Key('meetingParticipantsCount')), findsNothing);
+      expect(find.text('Chưa mời ai'), findsOneWidget);
     });
 
     testWidgets('vượt 200 người: báo rõ, không cắt bớt, không tạo', (tester) async {
@@ -258,7 +301,7 @@ void main() {
       await _tapKey(tester, 'meetingGroupCheck-u:L0');
       expect(_sheetCount(tester), 'Đã chọn 206 người · sẽ mời 205 người');
       await _tapKey(tester, 'meetingPeopleDone');
-      expect(find.text('Đã chọn 206 người · sẽ mời 205 người'), findsOneWidget);
+      expect(find.text('205 thành viên'), findsOneWidget);
       expect(find.text('Mỗi cuộc họp mời tối đa 200 người; hãy bớt 5 người.'), findsOneWidget);
       await tester.enterText(find.byKey(const Key('meetingTitle')), 'Toàn công ty');
       await _tapKey(tester, 'meetingSubmit');
@@ -332,7 +375,7 @@ void main() {
         expect(tester.takeException(), isNull, reason: 'chip nhóm, rộng $width');
         expect(find.textContaining('cấp 1 · 227 người'), findsOneWidget);
         expect(find.textContaining('cấp 0 · 2 người'), findsOneWidget);
-        expect(find.text('Đã chọn 229 người · sẽ mời 229 người'), findsOneWidget);
+        expect(find.text('229 thành viên'), findsOneWidget);
         expect(find.byKey(const Key('meetingParticipantsLimit')), findsOneWidget);
         final remove = tester.getSize(find.byKey(const Key('meetingChipRemove-up:L0')));
         expect(remove.width, greaterThanOrEqualTo(44));

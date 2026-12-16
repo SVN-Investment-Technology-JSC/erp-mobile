@@ -42,31 +42,26 @@ void main() {
     return (MeetingApiClient(dio: dio), server);
   }
 
-  test('tạo cuộc họp gửi endAt (ISO UTC) và participantUserIds (bỏ trùng, bỏ rỗng)', () async {
+  test('tạo cuộc họp gửi giờ bắt đầu (ISO UTC), KHÔNG gửi endAt, và participantUserIds (bỏ trùng, bỏ rỗng)', () async {
     final (api, server) = client();
     final start = DateTime.utc(2030, 1, 2, 2);
-    final info = await api.create(
-      title: ' Giao ban ',
-      scheduledAt: start,
-      endAt: start.add(const Duration(minutes: 60)),
-      participantUserIds: ['u1', 'u2', 'u1', ' '],
-    );
+    final info = await api.create(title: ' Giao ban ', scheduledAt: start, participantUserIds: ['u1', 'u2', 'u1', ' ']);
     final body = server.calls.single.data as Map;
     expect(server.calls.single.method, 'POST');
     expect(server.calls.single.path, '/api/platform/v1/meetings');
     expect(body['title'], 'Giao ban');
     expect(body['scheduledAt'], '2030-01-02T02:00:00.000Z');
-    expect(body['endAt'], '2030-01-02T03:00:00.000Z');
+    expect(body.containsKey('endAt'), isFalse);
     expect(body['participantUserIds'], ['u1', 'u2']);
     expect(info.participants.single.name, 'Lê Thị A');
   });
 
-  test('không có người tham gia / không có giờ bắt đầu: không gửi participantUserIds, không gửi endAt', () async {
+  test('không có người tham gia / không có giờ bắt đầu: không gửi participantUserIds, scheduledAt, endAt', () async {
     final (api, server) = client();
-    await api.create(title: 'Tạo từ lịch', endAt: DateTime.utc(2030, 1, 2, 3));
+    await api.create(title: 'Tạo từ lịch');
     final body = server.calls.single.data as Map;
     expect(body.containsKey('participantUserIds'), isFalse);
-    expect(body.containsKey('endAt'), isFalse, reason: 'endAt cần có scheduledAt');
+    expect(body.containsKey('endAt'), isFalse);
     expect(body.containsKey('scheduledAt'), isFalse);
   });
 }

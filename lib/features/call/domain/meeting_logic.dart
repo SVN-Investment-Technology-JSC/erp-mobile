@@ -82,22 +82,8 @@ MeetingRole? _roleOf(Object? raw) => switch (raw?.toString().trim().toLowerCase(
   _ => null,
 };
 
-/// Có giờ bắt đầu mà chưa đặt giờ kết thúc: gợi ý kết thúc sau chừng này phút (máy chủ `MEETING_DEFAULT_DURATION_MINUTES`).
-const int kMeetingDefaultDurationMinutes = 60;
-
 /// Số người được mời tối đa của một cuộc họp (không tính người tạo; máy chủ `MEETING_PARTICIPANTS_MAX`).
 const int kMeetingParticipantsMax = 200;
-
-/// Giờ kết thúc sau khi chọn giờ bắt đầu: giữ giờ đã chọn, chưa có thì bắt đầu + [kMeetingDefaultDurationMinutes] phút.
-DateTime meetingEndAfterStartPicked(DateTime start, DateTime? end) => end ?? start.add(const Duration(minutes: kMeetingDefaultDurationMinutes));
-
-/// Kiểm tra giờ bắt đầu/kết thúc: kết thúc cần có bắt đầu và phải sau bắt đầu. Trả câu lỗi hoặc `null` nếu hợp lệ.
-String? validateMeetingRange(DateTime? start, DateTime? end) {
-  if (end == null) return null;
-  if (start == null) return 'Vui lòng chọn giờ bắt đầu trước giờ kết thúc.';
-  if (!end.isAfter(start)) return 'Giờ kết thúc phải sau giờ bắt đầu.';
-  return null;
-}
 
 /// Người được mời vào cuộc họp (máy chủ `MeetingParticipantView`).
 class MeetingParticipant {
@@ -135,7 +121,6 @@ class MeetingInfo {
     this.url = '',
     this.description = '',
     this.scheduledAt,
-    this.endAt,
     this.createdAt,
     this.revokedAt,
     this.expiresAt,
@@ -156,8 +141,6 @@ class MeetingInfo {
   final String description;
   final DateTime? scheduledAt;
 
-  /// Giờ kết thúc dự kiến (sau [scheduledAt]); chỉ để hiển thị/thông báo.
-  final DateTime? endAt;
   final DateTime? createdAt;
   final DateTime? revokedAt;
   final DateTime? expiresAt;
@@ -205,7 +188,6 @@ class MeetingInfo {
       url: m['url']?.toString() ?? '',
       description: m['description']?.toString() ?? '',
       scheduledAt: _date(m['scheduledAt']),
-      endAt: _date(m['endAt']),
       createdAt: _date(m['createdAt']),
       revokedAt: _date(m['revokedAt']),
       expiresAt: _date(m['expiresAt']),
@@ -227,8 +209,7 @@ class MeetingInfo {
     final at = scheduledAt;
     if (at == null) return MeetingStatus.open;
     if (now.isBefore(at.subtract(before))) return MeetingStatus.upcoming;
-    final end = endAt != null && endAt!.isAfter(at) ? endAt! : at.add(after);
-    if (now.isBefore(end)) return MeetingStatus.now;
+    if (now.isBefore(at.add(after))) return MeetingStatus.now;
     return MeetingStatus.open;
   }
 }
@@ -271,16 +252,6 @@ String formatMeetingTime(DateTime at) {
   return '${p(at.hour)}:${p(at.minute)} ${p(at.day)}/${p(at.month)}/${at.year}';
 }
 
-/// Khoảng giờ họp: `09:00 – 10:00 02/01/2030` (cùng ngày) hoặc đủ ngày giờ hai đầu; không có kết thúc thì chỉ giờ bắt đầu.
-String formatMeetingRange(DateTime start, DateTime? end) {
-  if (end == null) return formatMeetingTime(start);
-  String p(int v) => v.toString().padLeft(2, '0');
-  if (start.year == end.year && start.month == end.month && start.day == end.day) {
-    return '${p(start.hour)}:${p(start.minute)} – ${formatMeetingTime(end)}';
-  }
-  return '${formatMeetingTime(start)} – ${formatMeetingTime(end)}';
-}
-
 /// Kiểm tra tên cuộc họp: bắt buộc, tối đa 200 ký tự. Trả câu lỗi hoặc `null` nếu hợp lệ.
 String? validateMeetingTitle(String? title) {
   final t = (title ?? '').trim();
@@ -320,7 +291,7 @@ String meetingErrorText(String? code, {String? serverMessage}) {
 String meetingGuestShareText(MeetingInfo m) {
   final b = StringBuffer('Mời bạn tham gia cuộc họp: ${m.title}');
   final at = m.scheduledAt;
-  if (at != null) b.write('\nThời gian: ${formatMeetingRange(at, m.endAt)}');
+  if (at != null) b.write('\nThời gian: ${formatMeetingTime(at)}');
   b.write('\nMở link, nhập tên rồi vào họp ngay trên trình duyệt (không cần tài khoản hay cài ứng dụng):');
   b.write('\n${m.guestUrl}');
   return b.toString();
@@ -342,7 +313,7 @@ bool isGuestMeetingLink(String? input) {
 String meetingShareText(MeetingInfo m) {
   final b = StringBuffer('Mời bạn tham gia cuộc họp: ${m.title}');
   final at = m.scheduledAt;
-  if (at != null) b.write('\nThời gian: ${formatMeetingRange(at, m.endAt)}');
+  if (at != null) b.write('\nThời gian: ${formatMeetingTime(at)}');
   b.write('\n${m.link}');
   return b.toString();
 }

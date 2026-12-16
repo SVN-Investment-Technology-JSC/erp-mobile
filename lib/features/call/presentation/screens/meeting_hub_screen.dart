@@ -11,10 +11,13 @@ import '../../../../shared/widgets/app_bottom_sheet.dart';
 import '../../../calendar/data/calendar_service.dart';
 import '../../../calendar/domain/calendar_models.dart';
 import '../../data/meeting_api_client.dart';
+import '../../data/meeting_chat_gateway.dart';
 import '../../domain/meeting_api.dart';
+import '../../domain/meeting_chat_share.dart';
 import '../../domain/meeting_logic.dart';
 import '../../domain/meeting_people.dart';
 import '../call_service.dart';
+import '../widgets/meeting_chat_share_sheet.dart';
 import '../widgets/meeting_people_sheet.dart';
 import '../widgets/meeting_share.dart';
 
@@ -24,12 +27,13 @@ const _line = AppColors.slate300;
 const _soft = AppColors.slate50;
 const _danger = Color(0xFFDC2626);
 
-/// Màn "Họp trực tuyến" (một màn, cùng bố cục với web): người tổ chức, tên + giờ bắt đầu/kết thúc, người tham gia (mỗi người nhận thông
-/// báo mời), khung "Đường dẫn phòng họp" (Tạo cuộc họp → tạo xong form tự xoá, link tự sao chép, phòng mới lên đầu danh sách), ô "Cho phép
-/// khách tham gia cuộc họp", và khung "Danh sách phòng họp" (phòng mình tạo + phòng được mời; mỗi phòng một thẻ: tên, thời gian, vai, link
-/// đầy đủ, link khách, người tham gia, menu "…": Vào họp, Sao chép, Mời; riêng chủ phòng thêm khách và Thu hồi).
+/// Màn "Họp trực tuyến" (một màn, cùng bố cục với web theo mẫu): Người tổ chức, Chức danh/Phòng ban CỦA NGƯỜI TỔ CHỨC (theo cây phòng ban của
+/// Lịch biểu; không có thì ẩn), tên + giờ BẮT ĐẦU (không có giờ kết thúc), khung "Đường dẫn phòng họp" (Tạo cuộc họp; hàng "N thành viên" + nút
+/// "Mời" chọn người hàng loạt, chip gọn bên dưới), ô "Cho phép khách tham gia cuộc họp", và khung "Danh sách phòng họp" (phòng mình tạo + phòng
+/// được mời; mỗi phòng một thẻ: tên, giờ · N thành viên · vai, Link của tôi, Link khách, menu "…": Xem chi tiết, Vào họp, Sao chép, Chia sẻ vào
+/// chat; riêng chủ phòng thêm khách và Thu hồi).
 class MeetingHubScreen extends StatefulWidget {
-  const MeetingHubScreen({super.key, this.api, this.me, this.organizer, this.loadPeopleTree, this.pickDateTime});
+  const MeetingHubScreen({super.key, this.api, this.me, this.organizer, this.loadPeopleTree, this.pickDateTime, this.chatGateway});
 
   /// Cho thử nghiệm truyền API giả.
   final MeetingApi? api;
@@ -44,13 +48,16 @@ class MeetingHubScreen extends StatefulWidget {
   /// Chọn ngày giờ (mặc định: lịch rồi đồng hồ của hệ thống). Cho thử nghiệm truyền bản giả.
   final Future<DateTime?> Function(BuildContext context, DateTime initial)? pickDateTime;
 
+  /// Chat để "Chia sẻ vào chat" (mặc định: chat nội bộ thật). Cho thử nghiệm truyền bản giả.
+  final MeetingChatGateway? chatGateway;
+
   @override
   State<MeetingHubScreen> createState() => _MeetingHubScreenState();
 }
 
 enum _Sort { none, titleAsc, titleDesc, linkAsc, linkDesc }
 
-enum _Action { join, copy, share, guests, guestShare, guestCopy, revoke }
+enum _Action { details, join, copy, share, guests, guestShare, guestCopy, revoke }
 
 class _MeetingHubScreenState extends State<MeetingHubScreen> {
   late final MeetingApi _api = widget.api ?? MeetingApiClient();
@@ -64,13 +71,16 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
   _Sort _sort = _Sort.none;
 
   DateTime? _scheduledAt;
-  DateTime? _endAt;
   bool _describing = false;
+
+  /// Chip người được mời: hiện/ẩn (bấm "N thành viên") và hiện hết hay vài chip đầu.
+  bool _showChips = true;
+  bool _allChips = false;
 
   /// Người đã chọn (id; có thể gồm chính mình khi tích cả phòng, lúc gửi sẽ bỏ).
   Set<String> _selected = const {};
 
-  /// Danh bạ theo cây phòng ban; tải lần đầu bấm ô "Người tham gia".
+  /// Danh bạ theo cây phòng ban (tải khi mở màn để có chức danh/phòng ban của người tổ chức, hoặc lần đầu bấm "Mời").
   MeetingPeopleDirectory? _directory;
   bool _peopleLoading = false;
   String? _peopleError;
@@ -90,6 +100,8 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
     super.initState();
     _title.addListener(_onTitle);
     unawaited(_load());
+    // App thật (hoặc thử nghiệm có nguồn cây phòng ban): tải sẵn danh bạ để hiện chức danh/phòng ban của người tổ chức; lỗi thì im lặng.
+    if (widget.api == null || widget.loadPeopleTree != null) unawaited(_loadDirectory(quiet: true));
   }
 
   void _onTitle() {
@@ -151,65 +163,58 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
     return DateTime(date.year, date.month, date.day, time.hour, time.minute);
   }
 
-  /// Chọn giờ bắt đầu; chưa có giờ kết thúc thì tự đặt kết thúc sau 60 phút.
+  /// Chọn ngày giờ bắt đầu (không có giờ kết thúc).
   Future<void> _pickStart() async {
     final picked = await _pickDateTime(_scheduledAt ?? DateTime.now().add(const Duration(hours: 1)));
     if (picked == null || !mounted) return;
     setState(() {
       _scheduledAt = picked;
-      _endAt = meetingEndAfterStartPicked(picked, _endAt);
       _error = null;
     });
   }
 
-  Future<void> _pickEnd() async {
-    final start = _scheduledAt;
-    if (start == null) {
-      setState(() => _error = validateMeetingRange(null, DateTime.now()));
-      return;
-    }
-    final picked = await _pickDateTime(_endAt ?? meetingEndAfterStartPicked(start, null));
-    if (picked == null || !mounted) return;
+  /// Tải danh bạ cây phòng ban một lần; [quiet] = không báo lỗi (tải sẵn khi mở màn).
+  Future<MeetingPeopleDirectory?> _loadDirectory({bool quiet = false}) async {
+    final existing = _directory;
+    if (existing != null) return existing;
+    if (_peopleLoading) return null;
     setState(() {
-      _endAt = picked;
-      _error = null;
+      _peopleLoading = true;
+      _peopleError = null;
     });
+    MeetingPeopleDirectory? loaded;
+    try {
+      final tree = await (widget.loadPeopleTree ?? () => CalendarService().getPeopleTree())();
+      loaded = MeetingPeopleDirectory.fromTree(tree);
+    } catch (e) {
+      debugPrint('[Meeting] load people tree failed: $e');
+    }
+    if (!mounted) return null;
+    final ok = loaded != null && !loaded.isEmpty;
+    setState(() {
+      _peopleLoading = false;
+      if (ok) {
+        _directory = loaded;
+      } else if (!quiet) {
+        _peopleError = 'meeting.setup.participants_failed'.tr();
+      }
+    });
+    return ok ? loaded : null;
   }
-
-  /// Lỗi giờ (kết thúc không sau bắt đầu), hiện ngay dưới hai ô giờ.
-  String? get _rangeError => validateMeetingRange(_scheduledAt, _endAt);
 
   Future<void> _pickPeople() async {
-    var directory = _directory;
-    if (directory == null) {
-      setState(() {
-        _peopleLoading = true;
-        _peopleError = null;
-      });
-      MeetingPeopleDirectory? loaded;
-      try {
-        final tree = await (widget.loadPeopleTree ?? () => CalendarService().getPeopleTree())();
-        loaded = MeetingPeopleDirectory.fromTree(tree);
-      } catch (e) {
-        debugPrint('[Meeting] load people tree failed: $e');
-      }
-      if (!mounted) return;
-      final ok = loaded != null && !loaded.isEmpty;
-      setState(() {
-        _peopleLoading = false;
-        if (ok) {
-          _directory = loaded;
-        } else {
-          _peopleError = 'meeting.setup.participants_failed'.tr();
-        }
-      });
-      if (!ok) return;
-      directory = loaded;
-    }
+    final directory = _directory ?? await _loadDirectory();
+    if (directory == null || !mounted) return;
     final result = await showMeetingPeopleSheet(context, directory: directory, initial: _selected, me: _myUserId);
     if (result == null || !mounted) return;
-    setState(() => _selected = result);
+    setState(() {
+      _selected = result;
+      _showChips = true;
+    });
   }
+
+  /// Chức danh · phòng ban của người tổ chức (chính mình) theo cây phòng ban; chưa có thì rỗng (ẩn ô).
+  String get _organizerRole => _myUserId.isEmpty ? '' : (_directory?.detailOf(_myUserId) ?? '');
 
   /// Danh sách mời thật sự: đã mở rộng thành từng người, bỏ trùng, bỏ chính mình.
   List<String> get _invitees => meetingInvitees(_directory, _selected, _myUserId);
@@ -295,8 +300,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
       setState(() => _error = problem);
       return;
     }
-    // Giờ kết thúc không sau giờ bắt đầu, hoặc mời quá số người tối đa: lỗi đã hiện ngay tại ô, không gửi (không âm thầm cắt bớt).
-    if (_rangeError != null) return;
+    // Mời quá số người tối đa: lỗi đã hiện ngay tại hàng mời, không gửi (không âm thầm cắt bớt).
     final invitees = _invitees;
     if (meetingInviteeLimitError(invitees.length) != null) return;
     setState(() {
@@ -308,7 +312,6 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
       info = await _api.create(
         title: _title.text,
         scheduledAt: _scheduledAt,
-        endAt: _scheduledAt == null ? null : _endAt,
         description: _description.text,
         allowGuests: _allowGuests,
         participantUserIds: invitees,
@@ -329,8 +332,8 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
       _description.clear();
       _describing = false;
       _scheduledAt = null;
-      _endAt = null;
       _selected = const {};
+      _allChips = false;
       _allowGuests = false;
       _error = null;
     });
@@ -408,9 +411,12 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
               if (_organizer.isNotEmpty) ...[_label('meeting.setup.organizer'.tr()), _readOnlyBox(_organizer), const SizedBox(height: 12)],
+              if (_organizerRole.isNotEmpty) ...[
+                _label('meeting.setup.organizer_role'.tr()),
+                _readOnlyBox(_organizerRole, key: const Key('meetingOrganizerRole')),
+                const SizedBox(height: 12),
+              ],
               _nameAndTime(),
-              const SizedBox(height: 12),
-              _participantsField(),
               const SizedBox(height: 12),
               _linkBox(),
               const SizedBox(height: 6),
@@ -439,7 +445,8 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
     ),
   );
 
-  Widget _readOnlyBox(String text) => Container(
+  Widget _readOnlyBox(String text, {Key? key}) => Container(
+    key: key,
     height: 44,
     alignment: Alignment.center,
     padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -522,21 +529,8 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
       value: _scheduledAt,
       locked: locked,
       onTap: () => unawaited(_pickStart()),
-      // Bỏ giờ bắt đầu thì bỏ luôn giờ kết thúc (kết thúc cần có bắt đầu).
-      onClear: () => setState(() {
-        _scheduledAt = null;
-        _endAt = null;
-      }),
+      onClear: () => setState(() => _scheduledAt = null),
     );
-    final end = _timeField(
-      key: const Key('meetingEndTime'),
-      hint: 'meeting.setup.end'.tr(),
-      value: _endAt,
-      locked: locked,
-      onTap: () => unawaited(_pickEnd()),
-      onClear: () => setState(() => _endAt = null),
-    );
-    final rangeError = _rangeError;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -546,33 +540,18 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
         ),
         LayoutBuilder(
           builder: (context, box) {
-            final times = box.maxWidth >= 400
-                ? Row(
-                    children: [
-                      Expanded(child: start),
-                      const SizedBox(width: 8),
-                      Expanded(child: end),
-                    ],
-                  )
-                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [start, const SizedBox(height: 8), end]);
-            if (box.maxWidth >= 760) {
+            if (box.maxWidth >= 560) {
               return Row(
                 children: [
                   Expanded(child: name),
                   const SizedBox(width: 8),
-                  SizedBox(width: 400, child: times),
+                  SizedBox(width: 230, child: start),
                 ],
               );
             }
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [name, const SizedBox(height: 8), times]);
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [name, const SizedBox(height: 8), start]);
           },
         ),
-        if (rangeError != null)
-          Padding(
-            key: const Key('meetingRangeError'),
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(rangeError, style: const TextStyle(color: _danger, fontSize: 13)),
-          ),
         _describing
             ? Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -603,49 +582,70 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
     );
   }
 
-  /// Ô "Người tham gia": bấm mở bảng chọn hàng loạt (phòng ban kèm phòng con, chức danh, chọn tất cả kết quả lọc); người đã chọn hiện gọn
-  /// thành chip theo nhóm (phòng ban / chức danh chọn đủ, nhóm theo phòng, từng người), bấm chip để bớt từng người, nút x bỏ cả nhóm.
-  Widget _participantsField() {
+  /// Số chip hiện sẵn dưới hàng mời; nhiều hơn thì "Xem thêm" (form không dài ra khi mời đông).
+  static const _chipPreview = 4;
+
+  /// Hàng mời trong khung "Đường dẫn phòng họp" (theo mẫu): icon nhóm người + "N thành viên" (N = số người sẽ mời: bỏ trùng, bỏ mình) hoặc
+  /// "Chưa mời ai" (bấm để ẩn/hiện chip, chưa mời thì mở bảng chọn) và nút xanh "Mời" (bảng chọn hàng loạt). Bên dưới là chip gọn theo nhóm
+  /// (bấm chip nhóm để bớt từng người, x bỏ cả nhóm), tối đa vài chip rồi "Xem thêm".
+  Widget _inviteRow() {
     final locked = _saving;
     final invitees = _invitees;
     final limit = meetingInviteeLimitError(invitees.length);
     final groups = groupMeetingInvitees(_directory, invitees, _myUserId);
+    final shown = _allChips ? groups : groups.take(_chipPreview).toList();
+    final count = invitees.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _label('meeting.setup.participants'.tr()),
-        InkWell(
-          key: const Key('meetingParticipants'),
-          onTap: locked || _peopleLoading ? null : () => unawaited(_pickPeople()),
-          borderRadius: BorderRadius.circular(8),
-          child: InputDecorator(
-            isEmpty: true,
-            decoration: _decoration(
-              hint: 'meeting.setup.participants_hint'.tr(),
-              locked: locked,
-              suffix: _peopleLoading
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                    )
-                  : const Icon(Icons.group_add_rounded, size: 20, color: AppColors.primary),
+        Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                key: const Key('meetingMembers'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: locked || _peopleLoading ? null : () => count > 0 ? setState(() => _showChips = !_showChips) : unawaited(_pickPeople()),
+                child: Container(
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: _soft,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: _line),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.groups_rounded, size: 24, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          count > 0 ? 'meeting.setup.members'.tr(args: {'n': count}) : 'meeting.setup.no_members'.tr(),
+                          key: const Key('meetingMembersText'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 14, fontStyle: FontStyle.italic, color: AppColors.slate600),
+                        ),
+                      ),
+                      if (_peopleLoading) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                    ],
+                  ),
+                ),
+              ),
             ),
-            child: const SizedBox.shrink(),
-          ),
+            const SizedBox(width: 8),
+            FilledButton.icon(
+              key: const Key('meetingParticipants'),
+              style: _primaryStyle.copyWith(minimumSize: const WidgetStatePropertyAll(Size(88, 44))),
+              onPressed: locked || _peopleLoading ? null : () => unawaited(_pickPeople()),
+              icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+              label: Text('meeting.setup.invite'.tr()),
+            ),
+          ],
         ),
         if (_peopleError != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(_peopleError!, style: const TextStyle(color: _danger, fontSize: 13)),
-          ),
-        if (_selected.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              'meeting.setup.participants_count'.tr(args: {'n': _selected.length, 'm': invitees.length}),
-              key: const Key('meetingParticipantsCount'),
-              style: const TextStyle(fontSize: 12.5, color: AppColors.slate600, fontWeight: FontWeight.w600),
-            ),
           ),
         if (limit != null)
           Padding(
@@ -656,13 +656,24 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
               style: const TextStyle(color: _danger, fontSize: 13),
             ),
           ),
-        if (groups.isNotEmpty)
+        if (groups.isNotEmpty && _showChips) ...[
           Padding(
-            padding: const EdgeInsets.only(top: 6),
+            padding: const EdgeInsets.only(top: 8),
             child: LayoutBuilder(
-              builder: (context, box) => Wrap(spacing: 6, runSpacing: 6, children: [for (final g in groups) _groupChip(g, locked, box.maxWidth)]),
+              builder: (context, box) => Wrap(spacing: 6, runSpacing: 6, children: [for (final g in shown) _groupChip(g, locked, box.maxWidth)]),
             ),
           ),
+          if (groups.length > _chipPreview)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('meetingChipsMore'),
+                style: TextButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 4)),
+                onPressed: () => setState(() => _allChips = !_allChips),
+                child: Text(_allChips ? 'meeting.setup.less'.tr() : 'meeting.setup.more_groups'.tr(args: {'n': groups.length - _chipPreview})),
+              ),
+            ),
+        ],
       ],
     );
   }
@@ -806,6 +817,8 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
                 : Text('meeting.create.submit'.tr()),
           ),
         ),
+        const SizedBox(height: 10),
+        _inviteRow(),
       ],
     );
   }
@@ -1005,6 +1018,52 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
     ),
   );
 
+  /// Một link trên thẻ: nhãn nhỏ, link đầy đủ (tự xuống dòng) và nút sao chép nhỏ (vùng chạm 44).
+  Widget _linkLine(String label, String link, {required Key key, required Key copyKey}) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.slate500),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                link,
+                key: key,
+                style: const TextStyle(color: AppColors.slate700, fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          key: copyKey,
+          tooltip: 'meeting.copy_link'.tr(),
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          icon: const Icon(Icons.copy_rounded, size: 18, color: AppColors.slate500),
+          onPressed: () => unawaited(copyMeetingLink(context, link)),
+        ),
+      ],
+    ),
+  );
+
+  String _roleText(MeetingInfo meeting) => switch (meeting.roleFor(_me)) {
+    MeetingRole.owner => 'meeting.list.owner'.tr(),
+    MeetingRole.invited =>
+      meeting.creatorName.trim().isNotEmpty ? 'meeting.list.invited_by'.tr(args: {'name': meeting.creatorName.trim()}) : 'meeting.list.invited'.tr(),
+    MeetingRole.link => 'meeting.list.by_link'.tr(),
+  };
+
+  String _membersText(MeetingInfo m) =>
+      m.participants.isEmpty ? 'meeting.setup.no_members'.tr() : 'meeting.setup.members'.tr(args: {'n': m.participants.length});
+
+  /// Thẻ phòng (theo cột mẫu Tên phòng họp | Link | Chi tiết): tên đậm; dòng phụ giờ bắt đầu · N thành viên · vai · Có khách; Link của tôi và
+  /// Link khách (chỉ phòng mình đang bật khách) đầy đủ, mỗi link có nút sao chép; "…" mở menu. Người tham gia xem ở "Xem chi tiết".
   Widget _row(MeetingInfo meeting) {
     final mine = meeting.isMine(_me);
     final role = meeting.roleFor(_me);
@@ -1017,16 +1076,10 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
       MeetingStatus.expired => ('meeting.status.expired'.tr(), const Color(0xFF94A3B8)),
       MeetingStatus.revoked => ('meeting.status.revoked'.tr(), const Color(0xFF94A3B8)),
     };
-    final roleText = switch (role) {
-      MeetingRole.owner => 'meeting.list.owner'.tr(),
-      MeetingRole.invited =>
-        meeting.creatorName.trim().isNotEmpty ? 'meeting.list.invited_by'.tr(args: {'name': meeting.creatorName.trim()}) : 'meeting.list.invited'.tr(),
-      MeetingRole.link => 'meeting.list.by_link'.tr(),
-    };
     final at = meeting.scheduledAt;
     final showGuestLink = mine && meeting.allowGuests && meeting.guestUrl.isNotEmpty;
     final highlight = _lastCreated == meeting.id;
-    const valueStyle = TextStyle(color: AppColors.slate700, fontSize: 13);
+    const meta = TextStyle(color: AppColors.slate600, fontSize: 12.5);
     return Container(
       key: Key('meetingRow-${meeting.id}'),
       margin: const EdgeInsets.only(top: 8),
@@ -1035,7 +1088,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: highlight ? AppColors.emerald200 : AppColors.slate200),
       ),
-      padding: const EdgeInsets.fromLTRB(12, 10, 2, 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 2, 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1049,38 +1102,31 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
                 ),
                 const SizedBox(height: 4),
                 Wrap(
-                  spacing: 6,
+                  key: Key('meetingMeta-${meeting.id}'),
+                  spacing: 8,
                   runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    _tag(label, color: color, background: color.withValues(alpha: 0.1)),
+                    if (at != null) Text(formatMeetingTime(at), key: Key('meetingTimeText-${meeting.id}'), style: meta),
+                    Text(_membersText(meeting), key: Key('meetingMembers-${meeting.id}'), style: meta),
                     _tag(
-                      roleText,
+                      _roleText(meeting),
                       key: Key('meetingRole-${meeting.id}'),
                       color: role == MeetingRole.owner ? _greenStrong : const Color(0xFF1D4ED8),
                       background: role == MeetingRole.owner ? AppColors.emerald50 : const Color(0xFFEFF6FF),
                     ),
+                    _tag(label, color: color, background: color.withValues(alpha: 0.1)),
                     if (meeting.allowGuests) _guestTag('meeting.setup.has_guests'.tr()),
                   ],
                 ),
-                _info('meeting.list.time'.tr(), [
-                  Text(
-                    at == null ? 'meeting.create.scheduled_none'.tr() : formatMeetingRange(at, meeting.endAt),
-                    key: Key('meetingTimeText-${meeting.id}'),
-                    style: valueStyle,
-                  ),
-                ]),
-                _info('meeting.list.my_link'.tr(), [Text(meeting.link, key: Key('meetingLinkText-${meeting.id}'), style: valueStyle)]),
+                _linkLine('meeting.list.my_link'.tr(), meeting.link, key: Key('meetingLinkText-${meeting.id}'), copyKey: Key('meetingCopyLink-${meeting.id}')),
                 if (showGuestLink)
-                  _info('meeting.list.guest_link'.tr(), [Text(meeting.guestUrl, key: Key('meetingGuestLink-${meeting.id}'), style: valueStyle)]),
-                if (meeting.participants.isNotEmpty)
-                  _info('${'meeting.list.participants'.tr()} (${meeting.participants.length})', [
-                    for (final p in meeting.participants)
-                      Text(
-                        p.detail.isEmpty ? '• ${p.name}' : '• ${p.name} — ${p.detail}',
-                        key: Key('meetingPerson-${meeting.id}-${p.userId}'),
-                        style: valueStyle,
-                      ),
-                  ]),
+                  _linkLine(
+                    'meeting.list.guest_link'.tr(),
+                    meeting.guestUrl,
+                    key: Key('meetingGuestLink-${meeting.id}'),
+                    copyKey: Key('meetingCopyGuest-${meeting.id}'),
+                  ),
               ],
             ),
           ),
@@ -1092,10 +1138,11 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
               icon: const Icon(Icons.more_horiz_rounded, color: AppColors.primary),
               onSelected: (action) => unawaited(_onAction(meeting, action)),
               itemBuilder: (_) => [
+                _item(_Action.details, Icons.info_outline_rounded, 'meeting.list.view_details'.tr()),
                 if (usable) _item(_Action.join, Icons.videocam_rounded, 'meeting.join'.tr()),
                 _item(_Action.copy, Icons.copy_rounded, 'meeting.copy_link'.tr()),
-                _item(_Action.share, Icons.send_rounded, 'meeting.setup.invite_share'.tr()),
-                // Người được mời chỉ vào họp, sao chép, chia sẻ; khách và thu hồi chỉ chủ phòng.
+                _item(_Action.share, Icons.share_rounded, 'meeting.share.title'.tr()),
+                // Người được mời: xem chi tiết, vào họp, sao chép, chia sẻ link của mình; khách và thu hồi chỉ chủ phòng.
                 if (mine && usable)
                   CheckedPopupMenuItem<_Action>(
                     key: Key('meetingGuests-${meeting.id}'),
@@ -1116,6 +1163,122 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
     );
   }
 
+  /// "Xem chi tiết": giờ bắt đầu, hai link (link khách chỉ chủ phòng), đủ người tham gia kèm chức danh · phòng ban, nút Vào họp.
+  Future<void> _openDetails(MeetingInfo meeting) async {
+    final mine = meeting.isMine(_me);
+    final at = meeting.scheduledAt;
+    await showAppModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      builder: (ctx) => ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.85),
+        child: Column(
+          key: const Key('meetingDetails'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    meeting.title,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.slate900),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(_roleText(meeting), style: const TextStyle(fontSize: 12.5, color: AppColors.slate500)),
+                ],
+              ),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(16, 4, 4, 8),
+                children: [
+                  _info('meeting.list.start'.tr(), [
+                    Text(
+                      at == null ? 'meeting.create.scheduled_none'.tr() : formatMeetingTime(at),
+                      style: const TextStyle(color: AppColors.slate700, fontSize: 13.5),
+                    ),
+                  ]),
+                  _linkLine('meeting.list.my_link'.tr(), meeting.link, key: const Key('meetingDetailsLink'), copyKey: const Key('meetingDetailsCopy')),
+                  if (mine && meeting.guestUrl.isNotEmpty)
+                    _linkLine(
+                      'meeting.list.guest_link'.tr(),
+                      meeting.guestUrl,
+                      key: const Key('meetingDetailsGuest'),
+                      copyKey: const Key('meetingDetailsCopyGuest'),
+                    ),
+                  _info('${'meeting.list.participants'.tr()} (${meeting.participants.length})', [
+                    if (meeting.participants.isEmpty) Text('meeting.setup.no_members'.tr(), style: const TextStyle(color: AppColors.slate500, fontSize: 13)),
+                    for (final p in meeting.participants)
+                      Padding(
+                        key: Key('meetingPerson-${meeting.id}-${p.userId}'),
+                        padding: const EdgeInsets.only(top: 4, right: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              p.name,
+                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.slate800),
+                            ),
+                            if (p.detail.isNotEmpty) Text(p.detail, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
+                          ],
+                        ),
+                      ),
+                  ]),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      key: const Key('meetingDetailsClose'),
+                      style: TextButton.styleFrom(minimumSize: const Size(64, 44)),
+                      onPressed: () => Navigator.pop(ctx),
+                      child: Text('meeting.share.close'.tr()),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton.icon(
+                      style: _primaryStyle,
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        unawaited(_openMeeting(meeting));
+                      },
+                      icon: const Icon(Icons.videocam_rounded, size: 18),
+                      label: Text('meeting.join'.tr()),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _shareToChat(MeetingInfo meeting) async {
+    await showMeetingChatShareSheet(
+      context,
+      meeting: meeting,
+      mine: meeting.isMine(_me),
+      gateway: widget.chatGateway ?? ChatServiceMeetingGateway(),
+      directory: _directory,
+      me: _myUserId,
+    );
+  }
+
   PopupMenuItem<_Action> _item(_Action value, IconData icon, String text, {Color? color}) => PopupMenuItem<_Action>(
     value: value,
     height: 42,
@@ -1132,12 +1295,14 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
 
   Future<void> _onAction(MeetingInfo meeting, _Action action) async {
     switch (action) {
+      case _Action.details:
+        await _openDetails(meeting);
       case _Action.join:
         await _openMeeting(meeting);
       case _Action.copy:
         await copyMeetingLink(context, meeting.link);
       case _Action.share:
-        await shareMeeting(context, meeting);
+        await _shareToChat(meeting);
       case _Action.guests:
         await _setGuests(meeting, !meeting.allowGuests);
       case _Action.guestShare:
