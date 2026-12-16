@@ -52,6 +52,7 @@ import '../../../shared_docs/presentation/shared_nas_screen.dart';
 import '../../../social/presentation/widgets/components/social_feed_view.dart';
 import '../../../calendar/presentation/screens/calendar_screen.dart';
 import '../../../report/presentation/screens/report_list_screen.dart';
+import '../../../mail/presentation/screens/mail_screen.dart';
 import '../../../organization/presentation/screens/org_chart_workspace_screen.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../shared/widgets/user_avatar.dart';
@@ -381,6 +382,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } else if (key == 'report' || key == 'reports' || key == 'bao-cao') {
       // Ứng dụng lõi Báo cáo tuỳ biến (web `/reports`): danh sách và xem báo cáo.
       Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportListScreen()));
+    } else if (key == 'mail' || key == 'thu' || key == 'email') {
+      // Ứng dụng lõi Mail (web `/mail`): hộp thư công ty qua IMAP/SMTP.
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const MailScreen()));
     } else if (key == 'calendar' || key == 'lich-bieu' || key == 'lb') {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarScreen()));
     } else if (key == 'assistant' || key == 'savina-agent' || key == 'ai' || key == 'tro-ly') {
