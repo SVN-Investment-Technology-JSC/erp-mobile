@@ -6,6 +6,8 @@ import '../../../chat/presentation/providers/chat_provider.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../home/presentation/screens/home_screen.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../../core/config/app_environment.dart';
+import '../../../connect/presentation/auth/customer_login_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final String initialPortal; // retained for backwards compatibility
@@ -809,6 +811,18 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
               ),
             ),
+            // Lối Khách hàng (SVN Connect): chỉ hiện khi kênh khách được bật; luồng nhân viên ở trên không đổi.
+            if (AppEnvironment.connectEnabled) ...[
+              const SizedBox(height: 6),
+              Center(
+                child: TextButton(
+                  key: const Key('loginCustomerLink'),
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFF94A3B8)),
+                  onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const CustomerLoginScreen())),
+                  child: Text('connect.entry.i_am_customer'.tr(), textAlign: TextAlign.center),
+                ),
+              ),
+            ],
           ],
         ),
       ),

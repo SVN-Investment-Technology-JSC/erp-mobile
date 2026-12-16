@@ -15,8 +15,6 @@ import 'features/auth/presentation/providers/auth_provider.dart';
 import 'features/analysis/presentation/providers/analysis_provider.dart';
 import 'features/notifications/presentation/providers/notification_provider.dart';
 import 'features/chat/presentation/providers/chat_provider.dart';
-import 'features/auth/presentation/screens/login_screen.dart';
-import 'features/home/presentation/screens/home_screen.dart';
 import 'features/notifications/data/services/notification_router.dart';
 import 'services/deep_link_service.dart';
 import 'features/chat/presentation/screens/chat_thread_screen.dart';
@@ -27,6 +25,8 @@ import 'features/chat/presentation/widgets/chat_bubble_overlay.dart';
 import 'features/call/presentation/widgets/call_message_card.dart';
 import 'features/dev_tools/data/dev_watch_bridge.dart';
 import 'core/app_update/app_update_service.dart';
+import 'app_root.dart';
+import 'features/connect/domain/connect_links.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKey;
 
@@ -85,6 +85,8 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
+  bool _hadCustomerSession = false;
+
   @override
   void initState() {
     super.initState();
@@ -109,7 +111,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
     final uriStr = routeInformation.uri.toString();
     final webPath = DeepLinkService.normalizeToWebPath(uriStr);
-    if (webPath != null && mounted) {
+    final isConnectLink = ConnectLink.tryParse(uriStr) != null;
+    if ((webPath != null || isConnectLink) && mounted) {
       final loggedIn = context.read<AuthProvider>().isLoggedIn;
       DeepLinkService.instance.handleIncomingLink(uriStr, isLoggedIn: loggedIn);
       return true;
@@ -139,6 +142,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         } else {
           AppUpdateService.instance.stop();
         }
+        // Phiên khách kết thúc (đăng xuất / hết hạn): bỏ mọi màn đang chồng lên (hội thoại...) để về màn gốc.
+        if (_hadCustomerSession && !authProvider.isCustomerSession) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => appNavigatorKey.currentState?.popUntil((r) => r.isFirst));
+        }
+        _hadCustomerSession = authProvider.isCustomerSession;
 
         return MaterialApp(
           navigatorKey: appNavigatorKey,
@@ -172,13 +180,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                 DeepLinkService.instance.handleIncomingLink(name, isLoggedIn: authProvider.isLoggedIn);
               });
             }
-            return MaterialPageRoute(
-              builder: (_) => authProvider.isLoggedIn ? const HomeScreen() : const LoginScreen(),
-            );
+            return MaterialPageRoute(builder: (_) => rootScreenFor(authProvider));
           },
-          home: authProvider.isLoggedIn
-              ? const HomeScreen()
-              : const LoginScreen(),
+          home: rootScreenFor(authProvider),
         );
       },
     );

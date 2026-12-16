@@ -12,7 +12,8 @@ class SessionVault {
   SessionVault._();
 
   static const String cookiesKey = 'session_cookies';
-  static const String customerTokenKey = 'connect_session_token';
+  /// Phiên KHÁCH (JSON, gồm token) của SVN Connect.
+  static const String customerSessionKey = 'connect_customer_session';
 
   /// Khoá SharedPreferences cũ của bản trước khi có secure storage.
   static const String legacyCookiesKey = 'session_cookies';
@@ -75,19 +76,22 @@ class SessionVault {
     await _removeLegacyCookies();
   }
 
-  static Future<String?> readCustomerToken() => _safeRead(customerTokenKey);
+  static Future<String?> readCustomerSession() => _safeRead(customerSessionKey);
 
-  static Future<void> writeCustomerToken(String token) async {
+  /// Trả `false` nếu không ghi được (khi đó phiên khách chỉ sống trong RAM, không lưu thô ở đâu khác).
+  static Future<bool> writeCustomerSession(String json) async {
     try {
-      await store.write(customerTokenKey, token);
+      await store.write(customerSessionKey, json);
+      return true;
     } catch (e) {
-      debugPrint('[SessionVault] write customer token failed: $e');
+      debugPrint('[SessionVault] write customer session failed: $e');
+      return false;
     }
   }
 
-  static Future<void> clearCustomerToken() async {
+  static Future<void> clearCustomerSession() async {
     try {
-      await store.delete(customerTokenKey);
+      await store.delete(customerSessionKey);
     } catch (_) {}
   }
 

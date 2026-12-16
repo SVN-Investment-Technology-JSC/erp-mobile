@@ -1,0 +1,130 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/storage/secure_key_value_store.dart';
+import 'package:power_quality_analysis/core/storage/session_vault.dart';
+import 'package:power_quality_analysis/features/auth/presentation/providers/auth_provider.dart';
+import 'package:power_quality_analysis/features/chat/presentation/providers/chat_provider.dart';
+import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
+import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_backend.dart';
+import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// AuthProvider cho test: không đọc kho lưu, quyền/loại phiên chỉnh được.
+class TestAuth extends AuthProvider {
+  TestAuth({this.staff = false, this.grants = const {}, this.uid = 'staff-1'});
+
+  final bool staff;
+  final Set<String> grants;
+  final String uid;
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  bool get isLoggedIn => staff;
+
+  @override
+  String? get userId => staff ? uid : null;
+
+  @override
+  bool hasTenantAction(String action) => grants.contains(action);
+
+  @override
+  bool get canManageTenant => false;
+}
+
+class FakeChatProvider extends ChatProvider {
+  int loadPeopleCalls = 0;
+  int loadAliasesCalls = 0;
+
+  @override
+  void init() {}
+
+  @override
+  Future<void> loadPeople({bool force = false}) async => loadPeopleCalls++;
+
+  @override
+  Future<void> loadAliases() async => loadAliasesCalls++;
+
+  @override
+  Future<void> loadPresence({bool silent = false}) async {}
+
+  @override
+  Future<void> loadConversations({bool silent = false}) async {}
+}
+
+/// Ghi lại MỌI lần mở kết nối HTTP của app (thay `HttpOverrides.global`), để chứng minh "không gọi API ERP".
+class RecordingHttpOverrides extends HttpOverrides {
+  final List<String> requests = [];
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) => _RecordingClient(requests);
+}
+
+class _RecordingClient implements HttpClient {
+  _RecordingClient(this.log);
+  final List<String> log;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    final name = invocation.memberName.toString();
+    if (name.contains('open') || name.contains('get') || name.contains('post') || name.contains('put') ||
+        name.contains('delete') || name.contains('patch') || name.contains('head')) {
+      log.add('$name ${invocation.positionalArguments.join(' ')}');
+      return Future<HttpClientRequest>.error(const SocketException('blocked by test'));
+    }
+    return null;
+  }
+}
+
+const CustomerSession kTestSession = CustomerSession(
+  accountId: MockConnectBackend.customerId,
+  displayName: 'Phạm Quốc Khách',
+  tenantCode: 'demo',
+  tenantName: 'Công ty Demo',
+  accessToken: 'tok',
+);
+
+/// Chuẩn bị môi trường test kênh khách: kho an toàn trong bộ nhớ, prefs rỗng, bản dịch tiếng Việt, mock backend mới.
+Future<MockConnectBackend> setUpConnectEnv({Map<String, Object> prefs = const {}}) async {
+  SharedPreferences.setMockInitialValues(prefs);
+  SessionVault.resetForTest(InMemorySecureKeyValueStore());
+  await AppI18n.instance.init();
+  final backend = MockConnectBackend();
+  ConnectServices.instance.useMock(backend);
+  return backend;
+}
+
+Widget wrapApp({required AuthProvider auth, required Widget home, FakeChatProvider? chat}) {
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<AuthProvider>.value(value: auth),
+      ChangeNotifierProvider<ChatProvider>.value(value: chat ?? FakeChatProvider()),
+      ChangeNotifierProvider<AppI18n>.value(value: AppI18n.instance),
+    ],
+    child: MaterialApp(home: home),
+  );
+}
+
+Future<void> setScreen(WidgetTester tester, {required double width, double height = 800, double keyboard = 0}) async {
+  tester.view.devicePixelRatio = 1.0;
+  tester.view.physicalSize = Size(width, height);
+  tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+  addTearDown(() {
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+    tester.view.resetViewInsets();
+  });
+}
+
+/// Đợi các future/timer ngắn của mock (không dùng pumpAndSettle vì có timer lặp).
+Future<void> settle(WidgetTester tester, {int frames = 6}) async {
+  for (var i = 0; i < frames; i++) {
+    await tester.pump(const Duration(milliseconds: 60));
+  }
+}

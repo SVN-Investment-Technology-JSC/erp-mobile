@@ -17,6 +17,10 @@ import '../../../workspace/presentation/controllers/workspace_controller.dart';
 import '../../../../core/config/app_environment.dart';
 import '../../../../core/security/tls_policy.dart';
 import '../../../../core/storage/session_vault.dart';
+import '../../../connect/data/connect_session_hooks.dart';
+import '../../../connect/domain/connect_models.dart';
+import '../../domain/session_kind.dart';
+import 'dart:convert';
 import '../../../../core/realtime/realtime_service.dart';
 import '../../../dev_tools/data/dev_toolkit_controller.dart';
 import '../../../../shared/widgets/user_avatar.dart';
@@ -25,6 +29,7 @@ class AuthProvider extends ChangeNotifier {
   static AuthProvider? instance;
 
   bool _isLoggedIn = false;
+  CustomerSession? _customerSession;
   String? _kind; // 'tenant-user' | 'platform-admin'
   String? _userId;
   String? _tenantSlug;
@@ -37,7 +42,15 @@ class AuthProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
 
+  /// Đã đăng nhập bằng tài khoản NHÂN VIÊN (ERP). Phiên khách KHÔNG làm cờ này thành true: mọi cổng kiểm `isLoggedIn`
+  /// của ERP (khởi động, push, realtime, mở màn) vì thế tự đóng khi máy đang là phiên khách. Dùng [hasSession] để biết "có phiên nào".
   bool get isLoggedIn => _isLoggedIn;
+
+  /// Loại phiên hiện tại. Một máy một phiên ở MVP.
+  SessionKind get sessionKind => isCustomerSession ? SessionKind.customer : SessionKind.staff;
+  bool get isCustomerSession => _customerSession != null;
+  CustomerSession? get customerSession => _customerSession;
+  bool get hasSession => _isLoggedIn || isCustomerSession;
   String? get kind => _kind;
   String? get userId => _userId;
   bool get isPlatformAdmin => _kind == 'platform-admin' || _roles.contains('platform-admin');
@@ -135,19 +148,92 @@ class AuthProvider extends ChangeNotifier {
     _permissions = prefs.getStringList('permissions') ?? [];
     _cookies = await SessionVault.readCookies();
     _cachedCookies = _cookies;
-    if (_isLoggedIn && (_cookies == null || _cookies!.isEmpty)) {
-      // Có cờ đăng nhập nhưng không còn cookie (kho an toàn bị xoá/đổi máy): bắt đăng nhập lại thay vì kẹt ở màn ERP lỗi.
-      _isLoggedIn = false;
-      await prefs.remove('is_logged_in');
+    if (_isLoggedIn) {
+      // Một máy một phiên: nếu còn sót phiên khách thì bỏ (nhân viên được ưu tiên).
+      await SessionVault.clearCustomerSession();
+    } else {
+      await _restoreCustomerSession();
     }
     notifyListeners();
 
+    // Phiên khách: KHÔNG chạy khởi động ERP (đăng ký push ERP, làm mới cookie nhân viên...).
     // If logged in, register push token & proactively refresh access token if expiring soon
     if (_isLoggedIn) {
       unawaited(PushNotificationService.instance.registerDeviceToken());
       unawaited(refreshIfExpiringSoon());
     }
   }
+
+  Future<void> _restoreCustomerSession() async {
+    try {
+      final raw = await SessionVault.readCustomerSession();
+      if (raw == null) return;
+      final session = CustomerSession.tryParse(jsonDecode(raw));
+      if (session == null || session.isExpired && session.refreshToken == null) {
+        await SessionVault.clearCustomerSession();
+        return;
+      }
+      _customerSession = session;
+      _kind = null;
+    } catch (e) {
+      debugPrint('[AuthProvider] restore customer session failed: $e');
+      await SessionVault.clearCustomerSession();
+    }
+  }
+
+  /// Bắt đầu phiên KHÁCH sau khi xác minh OTP. Trả `false` nếu máy đang có phiên nhân viên (phải đăng xuất trước).
+  /// Không tải quyền, phạm vi ERP hay đăng ký push ERP; chỉ giữ thông tin tối thiểu (tên, doanh nghiệp, token).
+  Future<bool> startCustomerSession(CustomerSession session) async {
+    if (_isLoggedIn) return false;
+    _customerSession = session;
+    _errorMessage = null;
+    final saved = await SessionVault.writeCustomerSession(jsonEncode(session.toJson()));
+    if (!saved) debugPrint('[AuthProvider] customer session kept in memory only');
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(kConnectLastTenantKey, session.tenantCode);
+    } catch (_) {}
+    notifyListeners();
+    return true;
+  }
+
+  /// Cập nhật token sau khi làm mới phiên khách.
+  Future<void> updateCustomerSession(CustomerSession session) async {
+    if (_customerSession == null) return;
+    _customerSession = session;
+    await SessionVault.writeCustomerSession(jsonEncode(session.toJson()));
+    notifyListeners();
+  }
+
+  /// Phiên khách hết hạn / bị thu hồi: xoá sạch cục bộ (không gọi máy chủ), quay về màn đăng nhập.
+  Future<void> expireCustomerSession() async {
+    if (_customerSession == null) return;
+    _customerSession = null;
+    await SessionVault.clearCustomerSession();
+    notifyListeners();
+  }
+
+  Future<void> _logoutCustomer() async {
+    final session = _customerSession;
+    _isLoading = true;
+    notifyListeners();
+    if (session != null) {
+      try {
+        await ConnectSessionHooks.onCustomerLogout(session);
+      } catch (_) {}
+    }
+    try {
+      await ChatDraftStore.instance.clearForCurrentUser();
+    } catch (_) {}
+    _customerSession = null;
+    await SessionVault.clearCustomerSession();
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  /// Khoá SharedPreferences nhớ doanh nghiệp khách đã vào (chỉ là mã công khai, không phải bí mật).
+  static const String kConnectLastTenantKey = 'connect_last_tenant_code';
 
   // Set tenant slug optionally
   Future<bool> setTenant(String inputUrl) async {
@@ -192,6 +278,8 @@ class AuthProvider extends ChangeNotifier {
     String? tenantSlug,
   }) async {
     if (_isLoading) return false;
+    // Một máy một phiên: đang là khách thì phải đăng xuất khách trước khi đăng nhập nhân viên.
+    if (isCustomerSession) return false;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -335,6 +423,10 @@ class AuthProvider extends ChangeNotifier {
 
   // Perform logout
   Future<void> logout() async {
+    if (isCustomerSession) {
+      await _logoutCustomer();
+      return;
+    }
     _isLoading = true;
     notifyListeners();
 

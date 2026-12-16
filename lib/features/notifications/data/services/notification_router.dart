@@ -6,6 +6,9 @@ import '../../../../core/utils/app_toast.dart';
 import '../../../workspace/data/datasources/workspace_links_api.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../connect/data/connect_link_router.dart';
+import '../../../connect/domain/connect_links.dart';
+import '../../../connect/presentation/inbox/connect_inbox_entry.dart';
 import '../../../chat/data/models/chat_group_models.dart' show chatInviteTokenFromLink;
 import '../../../chat/data/models/chat_models.dart';
 import '../../../chat/presentation/widgets/sheets/chat_join_dialog.dart';
@@ -88,6 +91,12 @@ class NotificationRouter {
   /// Xử lý sự kiện nhấn thông báo khi app đang chạy hoặc mở từ nền/terminated
   static void handleAppNotificationTap(Map<String, dynamic> data) {
     debugPrint('[NotificationRouter] Handling notification tap: $data');
+    // Phiên khách: chỉ nhận thông báo của kênh khách (mở hội thoại trong vỏ khách), TUYỆT ĐỐI không mở màn ERP.
+    final auth = AuthProvider.instance;
+    if (auth?.isCustomerSession == true) {
+      ConnectLinkRouter.handlePushData(data, auth: auth);
+      return;
+    }
     unawaited(_navigateWhenReady(data));
   }
 
@@ -160,6 +169,12 @@ class NotificationRouter {
   }
 
   static Future<void> navigateFromPayload(BuildContext context, Map<String, dynamic> data) async {
+    // Tin khách nhắn (push `connect.inbox.*`) gửi cho nhân viên: mở tab "Khách hàng" đúng hội thoại.
+    final inboxConversation = ConnectLink.staffInboxConversationId(data);
+    if (inboxConversation != null) {
+      openConnectInboxConversation(context, inboxConversation);
+      return;
+    }
     // Link họp: vào màn xem trước mic/camera (nếu chưa có bộ điều khiển cuộc gọi thì giữ tới khi có).
     final meetingCode = meetingCodeOf(data);
     if (meetingCode != null) {

@@ -13,6 +13,7 @@ import '../../../../firebase_options.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/network/api_client_helper.dart';
 import '../../../call/data/call_push_background.dart';
+import '../../../connect/data/connect_push_registrar.dart';
 import '../../../call/domain/call_launch_inbox.dart';
 import '../../../call/domain/call_push_logic.dart';
 import '../../../call/presentation/call_voip_ios.dart';
@@ -311,6 +312,11 @@ class PushNotificationService {
   Future<bool> registerDeviceToken({String? token}) async {
     final targetToken = token ?? _fcmToken;
     if (targetToken == null || targetToken.trim().isEmpty) return false;
+    // Phiên khách: đăng ký push đi qua kênh khách (ConnectPushRegistrar), không đăng ký push ERP.
+    if (AuthProvider.instance?.isCustomerSession == true) {
+      unawaited(ConnectPushRegistrar.instance.register(targetToken));
+      return false;
+    }
 
     final cookies = await AuthProvider.getStoredCookies();
     if (cookies == null || cookies.isEmpty) {

@@ -1,0 +1,98 @@
+import 'package:flutter/foundation.dart';
+
+import '../../../core/config/app_environment.dart';
+
+/// Liên kết của kênh khách: link mời (`.../<mã-dn>/moi/<mã>`), mở hội thoại (`.../<mã-dn>/chat/<id>`) hoặc chỉ mã doanh nghiệp.
+///
+/// Nhận dạng:
+/// - `https://<connectHost>/<mã-dn>/moi/<mã>` (host lấy từ `AppEnvironment.connectBaseUrl`, mặc định connect.svndts.com)
+/// - `savinaerp://connect/<mã-dn>/moi/<mã>` và `savinaerp://connect/<mã-dn>/chat/<id>` (không phụ thuộc tên miền)
+class ConnectLink {
+  const ConnectLink({required this.tenantCode, this.inviteCode, this.conversationId});
+
+  final String tenantCode;
+  final String? inviteCode;
+  final String? conversationId;
+
+  bool get isInvite => (inviteCode ?? '').isNotEmpty;
+
+  static const String customScheme = 'savinaerp';
+  static const String customHost = 'connect';
+
+  /// Tên đường dẫn: `moi` = mời, `chat` = hội thoại.
+  static const String inviteSegment = 'moi';
+  static const String chatSegment = 'chat';
+
+  static final RegExp _tenantPattern = RegExp(r'^[a-z0-9][a-z0-9_-]{0,62}$');
+
+  static ConnectLink? tryParse(String raw, {String? connectHost}) {
+    final text = raw.trim();
+    if (text.isEmpty || text.startsWith('/')) return null;
+    final uri = Uri.tryParse(text);
+    if (uri == null) return null;
+    final scheme = uri.scheme.toLowerCase();
+    List<String> segments;
+    if (scheme == 'https' || scheme == 'http') {
+      final host = (connectHost ?? AppEnvironment.connectHost).toLowerCase();
+      if (host.isEmpty || uri.host.toLowerCase() != host) return null;
+      segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+    } else if (scheme == customScheme && uri.host.toLowerCase() == customHost) {
+      segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+    } else {
+      return null;
+    }
+    if (segments.isEmpty) return null;
+    final tenant = segments.first.toLowerCase();
+    if (!_tenantPattern.hasMatch(tenant)) return null;
+    String? invite;
+    String? conversation;
+    if (segments.length >= 3 && segments[1] == inviteSegment) {
+      invite = segments[2];
+    } else if (segments.length >= 3 && segments[1] == chatSegment) {
+      conversation = segments[2];
+    } else if (segments.length != 1) {
+      return null;
+    }
+    return ConnectLink(tenantCode: tenant, inviteCode: invite, conversationId: conversation);
+  }
+
+  /// Link trong dữ liệu push của kênh khách: `type` bắt đầu bằng `connect.`.
+  static ConnectLink? fromPushData(Map<String, dynamic> data) {
+    final type = (data['type'] ?? data['eventType'] ?? '').toString();
+    if (!type.startsWith('connect.') || type.startsWith(staffInboxPrefix)) return null;
+    final conv = (data['conversationId'] ?? data['conversation_id'])?.toString().trim();
+    final tenant = (data['tenantCode'] ?? data['tenant_code'] ?? '').toString().trim().toLowerCase();
+    return ConnectLink(tenantCode: tenant, conversationId: (conv == null || conv.isEmpty) ? null : conv);
+  }
+
+  /// Push gửi cho NHÂN VIÊN về hội thoại khách (`connect.inbox.*`).
+  static const String staffInboxPrefix = 'connect.inbox.';
+
+  static String? staffInboxConversationId(Map<String, dynamic> data) {
+    final type = (data['type'] ?? data['eventType'] ?? '').toString();
+    if (!type.startsWith(staffInboxPrefix)) return null;
+    final conv = (data['conversationId'] ?? data['conversation_id'])?.toString().trim();
+    return (conv == null || conv.isEmpty) ? null : conv;
+  }
+
+  /// Link mời mà app tự dựng (thử nghiệm, hiển thị).
+  String toWebLink() {
+    final base = AppEnvironment.connectBaseUrl;
+    if (isInvite) return '$base/$tenantCode/$inviteSegment/$inviteCode';
+    if (conversationId != null) return '$base/$tenantCode/$chatSegment/$conversationId';
+    return '$base/$tenantCode';
+  }
+}
+
+/// Hộp thư giữ link khách đến khi màn phù hợp sẵn sàng (màn chọn lối đăng nhập nhận link mời; vỏ khách nhận link mở hội thoại).
+class ConnectLinkInbox {
+  ConnectLinkInbox._();
+
+  static final ValueNotifier<ConnectLink?> pending = ValueNotifier<ConnectLink?>(null);
+
+  static ConnectLink? take() {
+    final link = pending.value;
+    pending.value = null;
+    return link;
+  }
+}

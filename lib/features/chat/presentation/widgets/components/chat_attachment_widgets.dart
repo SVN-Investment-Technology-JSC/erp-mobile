@@ -351,6 +351,20 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
       );
     }
 
+    // Kênh khách (SVN Connect): chữ viết tắt trên nền tĩnh, không tải ảnh đại diện nào từ ERP.
+    if (conv.kind == 'connect') {
+      return Container(
+        width: widget.size,
+        height: widget.size,
+        decoration: const BoxDecoration(color: Color(0xFF0D9488), shape: BoxShape.circle),
+        alignment: Alignment.center,
+        child: Text(
+          userInitials(widget.displayName),
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: widget.size * 0.34),
+        ),
+      );
+    }
+
     // Kênh chat công việc / Trao đổi chung của dự án
     if (conv.kind == 'work') {
       return Container(

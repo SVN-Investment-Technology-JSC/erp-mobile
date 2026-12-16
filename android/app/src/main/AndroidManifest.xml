@@ -87,6 +87,13 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="erp.svndts.com"/>
             </intent-filter>
+            <!-- Cổng khách SVN Connect: https://connect.svndts.com/<mã-dn>/moi/<mã> (link mời). Cần assetlinks.json trên subdomain này. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="connect.svndts.com"/>
+            </intent-filter>
             <!-- Custom URL Scheme: savinaerp://... -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>

@@ -150,7 +150,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     _loadMessages(silent: cached != null);
     _startPolling();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
+      if (mounted && _backend.usesStaffDirectory) {
         final chat = context.read<ChatProvider>();
         unawaited(chat.loadAliases()); // mở lại màn hình thì lấy lại biệt danh mới nhất từ máy chủ
         if (chat.people.isEmpty) {
@@ -199,7 +199,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
   void _onTypingSignal(String uid, bool isTyping) {
     if (!mounted) return;
-    final myId = context.read<AuthProvider>().userId ?? '';
+    final myId = _backend.selfParticipantId ?? context.read<AuthProvider>().userId ?? '';
     if (uid.toLowerCase() == myId.toLowerCase()) return;
     _typingTimers[uid]?.cancel();
     if (isTyping) {
@@ -238,7 +238,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
   Future<void> _restoreDraft() async {
     final auth = context.read<AuthProvider>();
-    _drafts.bind(userId: auth.userId, tenantId: auth.tenantId);
+    final connectSelf = _backend.selfParticipantId;
+    _drafts.bind(userId: connectSelf ?? auth.userId, tenantId: connectSelf != null ? 'connect' : auth.tenantId);
     await _drafts.ensureLoaded();
     if (!mounted) return;
     final stash = _drafts.attachmentsOf<ChatAttachment>(_draftScope);
@@ -1161,8 +1162,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
   @override
   Widget build(BuildContext context) {
-    final myUserId = context.select<AuthProvider, String>((a) => a.userId ?? '');
-    final people = context.select<ChatProvider, List<ChatPerson>>((p) => p.people);
+    final authUserId = context.select<AuthProvider, String>((a) => a.userId ?? '');
+    final staffPeople = context.select<ChatProvider, List<ChatPerson>>((p) => p.people);
+    final myUserId = _backend.selfParticipantId ?? authUserId;
+    final people = _backend.participantDirectory ?? staffPeople;
     final mentionPeople = _backend.mentionPeople ?? chatMentionCandidates(_conv, _members, people);
     // Tô xanh tên đã chọn (kể cả khi khôi phục bản nháp: chỉ có mã người, tên lấy từ danh sách).
     final pickedNames = <String>{
@@ -1251,19 +1254,21 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         actions: [
           ...widget.trailingActions,
           ...?ChatThreadScreen.headerActionsHook?.call(context, _conv),
-          IconButton(
-            icon: const Icon(Icons.search_rounded, size: 22, color: Color(0xFF475569)),
-            tooltip: 'Tìm tin nhắn',
-            onPressed: () async {
-              final hitId = await _backend.openSearch(context);
-              if (hitId != null && mounted) unawaited(_scrollToMessageById(hitId));
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.alarm_rounded, size: 21, color: Color(0xFF475569)),
-            tooltip: 'Nhắc hẹn',
-            onPressed: () => _backend.openReminders(context),
-          ),
+          if (_backend.supportsSearch)
+            IconButton(
+              icon: const Icon(Icons.search_rounded, size: 22, color: Color(0xFF475569)),
+              tooltip: 'Tìm tin nhắn',
+              onPressed: () async {
+                final hitId = await _backend.openSearch(context);
+                if (hitId != null && mounted) unawaited(_scrollToMessageById(hitId));
+              },
+            ),
+          if (_backend.supportsReminders)
+            IconButton(
+              icon: const Icon(Icons.alarm_rounded, size: 21, color: Color(0xFF475569)),
+              tooltip: 'Nhắc hẹn',
+              onPressed: () => _backend.openReminders(context),
+            ),
           if (_backend.hasInfoScreen)
             IconButton(
               icon: const Icon(Icons.info_outline_rounded, size: 22, color: Color(0xFF475569)),
@@ -1626,9 +1631,14 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         isMe: isMe,
         myUserId: myUserId,
         people: people,
-        canEdit: _canEditMessage(msg, isMe),
+        canEdit: _backend.supportsEditAndRemove && _canEditMessage(msg, isMe),
         isPinned: _pins.any((p) => p.message.id == msg.id),
         hasMessageReminder: _backend.hasMessageReminder,
+        showReactions: _backend.supportsReactions,
+        showReply: _backend.supportsReply,
+        showPin: _backend.supportsPins,
+        showForward: _backend.supportsForward,
+        showRemove: _backend.supportsEditAndRemove,
         tombstoneOnRecall: _backend.tombstoneOnRecall,
         onReact: (r) => _toggleReaction(msg, r, myUserId),
         onReply: () => _startReply(msg),
@@ -1877,7 +1887,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
     final hasReply = _replyTo != null;
     final hasEdit = _editingMessage != null;
-    final people = context.watch<ChatProvider>().people;
+    final staffPeople = context.watch<ChatProvider>().people;
+    final people = _backend.participantDirectory ?? staffPeople;
 
     // Khung soạn tin tính là "trong ô nhập": bấm Gửi/đính kèm không làm ẩn bàn phím (bố cục chat).
     return TextFieldTapRegion(child: Container(
