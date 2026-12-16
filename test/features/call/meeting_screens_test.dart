@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/features/call/domain/meeting_api.dart';
@@ -14,19 +15,22 @@ class _Api implements MeetingApi {
   final created = <String>[];
   final guestCalls = <String>[];
   bool? lastAllowGuests;
+  String? failWith;
 
   @override
   Future<MeetingInfo> create({required String title, DateTime? scheduledAt, String? description, bool allowGuests = false}) async {
+    if (failWith != null) throw MeetingApiException(failWith!);
     created.add(title);
     lastAllowGuests = allowGuests;
+    final n = created.length;
     return MeetingInfo(
-      id: 'new',
-      code: 'newcode1234',
+      id: 'new$n',
+      code: 'newcode$n',
       title: title.trim(),
       createdBy: 'me',
       scheduledAt: scheduledAt,
       allowGuests: allowGuests,
-      guestUrl: allowGuests ? 'https://erp.svndts.com/meet/newcode1234?org=$_org' : '',
+      guestUrl: allowGuests ? 'https://erp.svndts.com/meet/newcode$n?org=$_org' : '',
     );
   }
 
@@ -147,8 +151,14 @@ void main() {
     expect(find.text('Link hoặc mã cuộc họp không hợp lệ.'), findsOneWidget);
   });
 
-  testWidgets('Tạo cuộc họp: bắt buộc tên, rồi hiện link với Sao chép / Mời / Vào họp ngay và đưa lên danh sách', (tester) async {
-    final api = _Api([]);
+  testWidgets('Tạo cuộc họp: bắt buộc tên; tạo xong form trống ngay, link tự sao chép, phòng mới lên đầu danh sách và được tô sáng', (tester) async {
+    final clip = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') clip.add((call.arguments as Map)['text'] as String);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final api = _Api([_m('1', 'Họp cũ')]);
     await tester.pumpWidget(
       MaterialApp(
         home: MeetingHubScreen(api: api, me: 'me'),
@@ -160,19 +170,70 @@ void main() {
     expect(find.text('Vui lòng nhập tên cuộc họp.'), findsOneWidget);
     expect(api.created, isEmpty);
     await tester.enterText(find.byKey(const Key('meetingTitle')), '  Họp giao ban  ');
+    await tester.tap(find.byKey(const Key('meetingAllowGuests')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('meetingSubmit')));
     await tester.pumpAndSettle();
     expect(api.created, ['  Họp giao ban  ']);
-    expect(find.text('https://erp.svndts.com/meet/newcode1234'), findsNWidgets(2)); // khung đường dẫn + dòng trong bảng
-    expect(find.text('Vào họp ngay'), findsOneWidget);
-    expect(find.text('Sao chép'), findsOneWidget);
-    expect(find.text('Mời'), findsOneWidget);
-    expect(find.byKey(const Key('meetingRow-new')), findsOneWidget);
-    // Làm mới = tạo cuộc họp khác: xoá form, bỏ link.
-    await tester.tap(find.byTooltip('Tạo cuộc họp khác'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('meetingSubmit')), findsOneWidget);
+    expect(api.lastAllowGuests, isTrue);
+    // Form trống ngay, ô khách về mặc định, khung link về trạng thái mờ + nút Tạo.
+    expect(tester.widget<TextField>(find.byKey(const Key('meetingTitle'))).controller!.text, '');
+    expect(tester.widget<Checkbox>(find.byKey(const Key('meetingAllowGuests'))).value, isFalse);
     expect(find.text('Có link sau khi tạo cuộc họp'), findsOneWidget);
+    expect(find.byKey(const Key('meetingSubmit')), findsOneWidget);
+    expect(find.text('Vào họp ngay'), findsNothing);
+    // Link tự sao chép + thông báo.
+    expect(clip, ['https://erp.svndts.com/meet/newcode1']);
+    expect(find.text('Đã tạo cuộc họp và sao chép link.'), findsOneWidget);
+    // Phòng mới nằm trên phòng cũ và được tô sáng.
+    final newRow = tester.getTopLeft(find.byKey(const Key('meetingRow-new1')));
+    final oldRow = tester.getTopLeft(find.byKey(const Key('meetingRow-1')));
+    expect(newRow.dy, lessThan(oldRow.dy));
+    Color? rowColor(String id) => (tester.widget<Container>(find.byKey(Key('meetingRow-$id'))).decoration as BoxDecoration?)?.color;
+    expect(rowColor('new1'), isNot(Colors.white));
+    expect(rowColor('1'), Colors.white);
+    await tester.pump(const Duration(seconds: 4)); // hết thời gian hiện toast
+  });
+
+  testWidgets('Tạo hai phòng liên tiếp không cần bấm làm mới; dòng sáng chuyển sang phòng mới nhất', (tester) async {
+    final api = _Api([]);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MeetingHubScreen(api: api, me: 'me'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('meetingTitle')), 'Phòng A');
+    await tester.tap(find.byKey(const Key('meetingSubmit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('meetingTitle')), 'Phòng B');
+    await tester.tap(find.byKey(const Key('meetingSubmit')));
+    await tester.pumpAndSettle();
+    expect(api.created, ['Phòng A', 'Phòng B']);
+    expect(tester.getTopLeft(find.text('Phòng B')).dy, lessThan(tester.getTopLeft(find.text('Phòng A')).dy));
+    Color? rowColor(String id) => (tester.widget<Container>(find.byKey(Key('meetingRow-$id'))).decoration as BoxDecoration?)?.color;
+    expect(rowColor('new2'), isNot(Colors.white));
+    expect(rowColor('new1'), Colors.white);
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('Tạo lỗi: báo lỗi, giữ nguyên dữ liệu form để sửa', (tester) async {
+    final api = _Api([])..failWith = 'Bạn tạo quá nhiều cuộc họp.';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MeetingHubScreen(api: api, me: 'me'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('meetingTitle')), 'Giao ban');
+    await tester.tap(find.byKey(const Key('meetingAllowGuests')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('meetingSubmit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Bạn tạo quá nhiều cuộc họp.'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('meetingTitle'))).controller!.text, 'Giao ban');
+    expect(tester.widget<Checkbox>(find.byKey(const Key('meetingAllowGuests'))).value, isTrue);
+    expect(find.text('Chưa có cuộc họp nào.'), findsOneWidget);
   });
 
   test('liên kết /meet/<mã> đi qua DeepLinkService và bộ điều hướng thành mã cuộc họp', () {
@@ -186,7 +247,7 @@ void main() {
     expect(NotificationRouter.meetingCodeOf({}), isNull);
   });
 
-  testWidgets('Tạo cuộc họp có "Cho phép khách tham gia": gửi cờ khách, hiện link khách và nút mời khách', (tester) async {
+  testWidgets('Tạo cuộc họp có "Cho phép khách tham gia": gửi cờ khách; phòng mới có nhãn "Có khách" và menu có lời mời khách', (tester) async {
     final api = _Api([]);
     await tester.pumpWidget(
       MaterialApp(
@@ -200,11 +261,14 @@ void main() {
     await tester.tap(find.byKey(const Key('meetingSubmit')));
     await tester.pumpAndSettle();
     expect(api.lastAllowGuests, isTrue);
-    expect(find.text('https://erp.svndts.com/meet/newcode1234?org=$_org'), findsOneWidget);
-    expect(find.text('Mời khách'), findsOneWidget);
+    expect(find.text('Có khách'), findsOneWidget);
+    await openMenu(tester, 'new1');
+    expect(find.text('Gửi lời mời cho khách'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pump(const Duration(seconds: 4));
   });
 
-  testWidgets('Tạo cuộc họp không bật khách: không có link khách', (tester) async {
+  testWidgets('Tạo cuộc họp không bật khách: không gửi cờ khách, không có nhãn khách', (tester) async {
     final api = _Api([]);
     await tester.pumpWidget(
       MaterialApp(
@@ -216,7 +280,8 @@ void main() {
     await tester.tap(find.byKey(const Key('meetingSubmit')));
     await tester.pumpAndSettle();
     expect(api.lastAllowGuests, isFalse);
-    expect(find.text('Mời khách'), findsNothing);
+    expect(find.text('Có khách'), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('Danh sách: người tạo bật cho khách trong menu thì có lời mời khách; cuộc họp của người khác không có mục này', (tester) async {
@@ -259,8 +324,9 @@ void main() {
       await tester.tap(find.byKey(const Key('meetingAllowGuests')));
       await tester.tap(find.byKey(const Key('meetingSubmit')));
       await tester.pumpAndSettle();
-      expect(find.text('Mời khách'), findsOneWidget);
+      expect(find.text('Có khách'), findsOneWidget);
       expect(tester.takeException(), isNull, reason: 'sau khi tạo, rộng $width');
+      await tester.pump(const Duration(seconds: 4));
     }
     addTearDown(tester.view.reset);
   });
