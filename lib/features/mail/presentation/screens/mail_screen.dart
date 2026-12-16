@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../../core/lifecycle/polling_controller.dart';
 import '../../../../core/theme/text_scale.dart';
 import '../../data/mail_api.dart';
 import '../../domain/mail_logic.dart';
@@ -108,7 +109,7 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
   final Set<String> _selected = {};
   final TextEditingController _search = TextEditingController();
   Timer? _debounce;
-  Timer? _poll;
+  PollingController? _poll;
   int _lastUidNext = -1;
 
   List<MailAccount> get _accounts => widget.status.accounts;
@@ -128,7 +129,7 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
       });
     }
     // Thăm dò khi đang mở app (không có đường đẩy riêng cho mobile ngoài thông báo chung): mỗi 60 giây.
-    _poll = Timer.periodic(const Duration(seconds: 60), (_) => _pollOnce());
+    _poll = PollingController(name: 'mail', interval: const Duration(seconds: 60), onTick: _pollOnce)..start();
   }
 
   @override
@@ -140,7 +141,7 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _debounce?.cancel();
-    _poll?.cancel();
+    _poll?.dispose();
     _search.dispose();
     super.dispose();
   }

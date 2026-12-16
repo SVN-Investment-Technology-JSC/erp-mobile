@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/lifecycle/polling_controller.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 
@@ -17,7 +18,7 @@ class CustomerConversationsController extends ChangeNotifier {
   bool _loading = true;
   bool _failed = false;
   StreamSubscription<ConnectEvent>? _sub;
-  Timer? _poll;
+  PollingController? _poll;
   Timer? _debounce;
   bool _disposed = false;
 
@@ -30,7 +31,7 @@ class CustomerConversationsController extends ChangeNotifier {
 
   void start() {
     _sub ??= chat.events().listen((_) => _scheduleReload());
-    _poll ??= Timer.periodic(pollInterval, (_) => reload(silent: true));
+    _poll ??= PollingController(name: 'connect_conversations', interval: pollInterval, onTick: () => reload(silent: true))..start();
     unawaited(reload());
   }
 
@@ -117,7 +118,7 @@ class CustomerConversationsController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _sub?.cancel();
-    _poll?.cancel();
+    _poll?.dispose();
     _debounce?.cancel();
     super.dispose();
   }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/lifecycle/polling_controller.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../chat/presentation/screens/chat_thread_screen.dart';
@@ -54,7 +55,7 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
   bool _loading = true;
   bool _failed = false;
   StreamSubscription<ConnectEvent>? _sub;
-  Timer? _poll;
+  PollingController? _poll;
   Timer? _debounce;
   final _searchCtl = TextEditingController();
   bool _openedInitial = false;
@@ -69,7 +70,7 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
       _debounce?.cancel();
       _debounce = Timer(const Duration(milliseconds: 250), () => _load(silent: true));
     });
-    _poll = Timer.periodic(widget.pollInterval, (_) => _load(silent: true));
+    _poll = PollingController(name: 'connect_inbox', interval: widget.pollInterval, onTick: () => _load(silent: true))..start();
     unawaited(_load());
     unawaited(_loadLabels());
   }
@@ -77,7 +78,7 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
   @override
   void dispose() {
     _sub?.cancel();
-    _poll?.cancel();
+    _poll?.dispose();
     _debounce?.cancel();
     _searchCtl.dispose();
     super.dispose();

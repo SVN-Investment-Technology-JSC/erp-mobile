@@ -131,10 +131,15 @@ class CustomerLoginController extends ChangeNotifier {
     _timer?.cancel();
     _resendLeft = d.inSeconds;
     if (_resendLeft <= 0) return;
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+    _tick();
+  }
+
+  /// Đếm ngược từng giây bằng hẹn giờ MỘT LẦN tự nối tiếp (ngắn, dừng khi hết lượt) thay cho `Timer.periodic`.
+  void _tick() {
+    _timer = Timer(const Duration(seconds: 1), () {
       _resendLeft--;
-      if (_resendLeft <= 0) t.cancel();
       if (!_disposed) notifyListeners();
+      if (_resendLeft > 0 && !_disposed) _tick();
     });
   }
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/lifecycle/polling_controller.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_workspace_actions.dart';
@@ -29,14 +30,14 @@ class CustomerShell extends StatefulWidget {
 }
 
 class _CustomerShellState extends State<CustomerShell> {
-  Timer? _unreadTimer;
+  PollingController? _unreadTimer;
   bool _handlingLink = false;
 
   @override
   void initState() {
     super.initState();
     ConnectLinkInbox.pending.addListener(_onLink);
-    _unreadTimer = Timer.periodic(widget.pollInterval, (_) => _refreshUnread());
+    _unreadTimer = PollingController(name: 'connect_workspaces_unread', interval: widget.pollInterval, onTick: _refreshUnread)..start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _refreshUnread();
@@ -47,7 +48,7 @@ class _CustomerShellState extends State<CustomerShell> {
 
   @override
   void dispose() {
-    _unreadTimer?.cancel();
+    _unreadTimer?.dispose();
     ConnectLinkInbox.pending.removeListener(_onLink);
     super.dispose();
   }

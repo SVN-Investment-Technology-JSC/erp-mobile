@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../../core/lifecycle/polling_controller.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_services.dart';
@@ -26,7 +27,7 @@ class DeviceLoginScreen extends StatefulWidget {
 
 class _DeviceLoginScreenState extends State<DeviceLoginScreen> {
   ConnectDeviceLoginRequest? _request;
-  Timer? _poll;
+  PollingController? _poll;
   bool _error = false;
   bool _denied = false;
   bool _finishing = false;
@@ -39,7 +40,7 @@ class _DeviceLoginScreenState extends State<DeviceLoginScreen> {
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll?.dispose();
     super.dispose();
   }
 
@@ -53,13 +54,13 @@ class _DeviceLoginScreenState extends State<DeviceLoginScreen> {
   }
 
   Future<void> _start() async {
-    _poll?.cancel();
+    _poll?.dispose();
     setState(() { _error = false; _denied = false; _request = null; });
     try {
       final r = await (ConnectServices.instance..ensureReady()).auth.startDeviceLogin(deviceName: _deviceName);
       if (!mounted) return;
       setState(() => _request = r);
-      _poll = Timer.periodic(widget.pollInterval, (_) => _check());
+      _poll = PollingController(name: 'connect_device_login', interval: widget.pollInterval, onTick: _check)..start();
     } catch (_) {
       if (mounted) setState(() => _error = true);
     }
@@ -77,10 +78,10 @@ class _DeviceLoginScreenState extends State<DeviceLoginScreen> {
         case ConnectDeviceLoginState.expired:
           await _start();
         case ConnectDeviceLoginState.denied:
-          _poll?.cancel();
+          _poll?.dispose();
           setState(() => _denied = true);
         case ConnectDeviceLoginState.approved:
-          _poll?.cancel();
+          _poll?.dispose();
           await _adopt(st.sessions);
       }
     } catch (_) {}

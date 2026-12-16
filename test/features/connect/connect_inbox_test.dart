@@ -11,7 +11,7 @@ import 'package:power_quality_analysis/features/connect/presentation/inbox/conne
 
 import 'connect_test_support.dart';
 
-Widget _hub(TestAuth auth, {String? initial}) => wrapApp(
+Widget _hub(TestAuth auth) => wrapApp(
   auth: auth,
   home: CommunicationHubScreen(
     debugInternalView: const Center(child: Text('NOI-BO')),

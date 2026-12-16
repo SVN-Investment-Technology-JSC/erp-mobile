@@ -40,11 +40,19 @@ class _MailComposeScreenState extends State<MailComposeScreen> {
   Timer? _suggestTimer;
   List<MailSuggestion> _suggestions = [];
 
+  /// Lưu nháp 30 giây/lần bằng hẹn giờ một lần tự nối tiếp (không dùng Timer.periodic trần).
+  void _armDraftTimer() {
+    _timer = Timer(const Duration(seconds: 30), () {
+      _saveDraft(quiet: true);
+      if (mounted) _armDraftTimer();
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     _showCc = widget.seed.cc.isNotEmpty;
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _saveDraft(quiet: true));
+    _armDraftTimer();
     for (final c in [_to, _cc, _bcc, _subject, _body]) {
       c.addListener(() => _dirty = true);
     }
