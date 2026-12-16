@@ -118,7 +118,6 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
           const SizedBox(height: 10),
           if (customer != null) ...[
             _kv('connect.inbox.customer.phone'.tr(), customer.phone ?? '-'),
-            _kv('connect.inbox.customer.email'.tr(), customer.email ?? '-'),
             if (customer.groupTitles.isNotEmpty) _kv('connect.inbox.customer.groups'.tr(), customer.groupTitles.join(', ')),
           ] else
             _kv('connect.inbox.members'.tr(), _item.conversation.participants.map((p) => p.displayName).join(', ')),

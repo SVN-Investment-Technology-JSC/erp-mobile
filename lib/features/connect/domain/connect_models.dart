@@ -3,21 +3,86 @@
 /// Quy ước an toàn: DTO phía KHÁCH ([ConnectConversation], [ConnectMessage], [ConnectParticipant]) KHÔNG có
 /// số điện thoại của người khác, không có ghi chú nội bộ, không có thông tin phân công. Các trường đó chỉ nằm ở
 /// DTO phía nhân viên ([ConnectInboxItem], [ConnectInternalNote]).
+///
+/// Mô hình phiên (một người có thể là khách của NHIỀU doanh nghiệp):
+/// - [CustomerIdentity] = thẻ DANH TÍNH (đăng nhập một lần bằng SĐT + OTP): chỉ để liệt kê doanh nghiệp và đổi thẻ.
+/// - [CustomerSession] = thẻ THEO DOANH NGHIỆP (workspace): dùng cho mọi API chat của doanh nghiệp đó.
 library;
 
 // ---------------------------------------------------------------- Đăng nhập khách
 
-enum ConnectOtpChannel { zalo, email }
+/// Kênh xác minh số điện thoại: chỉ Zalo (OA chung của SVN). KHÔNG có kênh email.
+enum ConnectOtpChannel { zalo }
 
 class ConnectTenant {
-  const ConnectTenant({required this.code, required this.name, this.logoUrl, this.emailFallbackEnabled = false});
+  const ConnectTenant({required this.code, required this.name, this.logoUrl});
 
   final String code;
   final String name;
   final String? logoUrl;
+}
 
-  /// Tenant bật OTP email dự phòng (khách không dùng Zalo).
-  final bool emailFallbackEnabled;
+/// Xem trước lời mời (mở link mời): doanh nghiệp + tên nhân viên đã nhập sẵn (điền sẵn cho khách).
+class ConnectInvitePreview {
+  const ConnectInvitePreview({required this.tenant, this.inviteeName, this.phone});
+  final ConnectTenant tenant;
+  final String? inviteeName;
+  final String? phone;
+}
+
+/// Kênh nhận thông báo của khách: app (push) hoặc Zalo (cần đã xác minh số). Không có email.
+enum ConnectNotifyChannel { app, zalo }
+
+/// Hồ sơ khách (cấp danh tính): số điện thoại đã xác minh qua Zalo (tuỳ chọn) và kênh nhận thông báo.
+class ConnectProfile {
+  const ConnectProfile({required this.displayName, this.verifiedPhones = const [], this.channels = const {ConnectNotifyChannel.app}});
+  final String displayName;
+  final List<String> verifiedPhones;
+  final Set<ConnectNotifyChannel> channels;
+  bool get verified => verifiedPhones.isNotEmpty;
+}
+
+/// Một thiết bị đang đăng nhập tài khoản khách (để xem và đăng xuất từ xa).
+class ConnectDevice {
+  const ConnectDevice({required this.id, required this.name, this.lastActiveAt, this.current = false});
+  final String id;
+  final String name;
+  final DateTime? lastActiveAt;
+  final bool current;
+}
+
+/// Yêu cầu "Đăng nhập bằng QR" của thiết bị MỚI: hiện [link] dạng QR + [shortCode] để thiết bị cũ quét/nhập.
+class ConnectDeviceLoginRequest {
+  const ConnectDeviceLoginRequest({required this.id, required this.link, required this.shortCode, required this.expiresAt});
+  final String id;
+  final String link;
+  final String shortCode;
+  final DateTime expiresAt;
+}
+
+enum ConnectDeviceLoginState { pending, approved, denied, expired }
+
+class ConnectDeviceLoginStatus {
+  const ConnectDeviceLoginStatus(this.state, {this.sessions = const []});
+  final ConnectDeviceLoginState state;
+
+  /// Khi được duyệt: các thẻ theo doanh nghiệp cấp cho thiết bị mới.
+  final List<CustomerSession> sessions;
+}
+
+/// Thiết bị cũ xem trước yêu cầu của thiết bị mới trước khi duyệt.
+class ConnectDeviceLoginPreview {
+  const ConnectDeviceLoginPreview({required this.deviceName, required this.requestedAt});
+  final String deviceName;
+  final DateTime requestedAt;
+}
+
+/// Tuỳ chọn đăng nhập (cấu hình nền tảng).
+class ConnectLoginOptions {
+  const ConnectLoginOptions({this.phoneVerificationAvailable = false});
+
+  /// OA Zalo của SVN đã cấu hình: cho phép xác minh số điện thoại bằng OTP Zalo (tuỳ chọn). Chưa cấu hình thì ẩn mục này.
+  final bool phoneVerificationAvailable;
 }
 
 class ConnectOtpChallenge {
@@ -38,6 +103,88 @@ class ConnectOtpChallenge {
   final Duration expiresIn;
 }
 
+/// Một doanh nghiệp mà khách đang làm việc cùng (hiện trong danh sách chuyển doanh nghiệp).
+class ConnectWorkspace {
+  const ConnectWorkspace({required this.tenantCode, required this.tenantName, this.logoUrl, this.unreadCount = 0});
+
+  final String tenantCode;
+  final String tenantName;
+  final String? logoUrl;
+  final int unreadCount;
+
+  ConnectWorkspace copyWith({int? unreadCount}) =>
+      ConnectWorkspace(tenantCode: tenantCode, tenantName: tenantName, logoUrl: logoUrl, unreadCount: unreadCount ?? this.unreadCount);
+
+  Map<String, dynamic> toJson() => {'tenantCode': tenantCode, 'tenantName': tenantName, if (logoUrl != null) 'logoUrl': logoUrl, 'unreadCount': unreadCount};
+
+  static ConnectWorkspace? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final code = raw['tenantCode']?.toString() ?? '';
+    if (code.isEmpty) return null;
+    return ConnectWorkspace(
+      tenantCode: code,
+      tenantName: raw['tenantName']?.toString() ?? code,
+      logoUrl: raw['logoUrl']?.toString(),
+      unreadCount: raw['unreadCount'] is num ? (raw['unreadCount'] as num).toInt() : 0,
+    );
+  }
+}
+
+/// Thẻ DANH TÍNH (CHỈ khi khách đã xác minh số điện thoại bằng OTP Zalo — tuỳ chọn). Không dùng được cho API chat; chỉ liệt kê/tham gia/mở doanh nghiệp.
+class CustomerIdentity {
+  const CustomerIdentity({
+    required this.identityId,
+    required this.displayName,
+    required this.accessToken,
+    this.refreshToken,
+    this.expiresAt,
+    this.workspaces = const [],
+  });
+
+  final String identityId;
+  final String displayName;
+  final String accessToken;
+  final String? refreshToken;
+  final DateTime? expiresAt;
+  final List<ConnectWorkspace> workspaces;
+
+  CustomerIdentity copyWith({String? accessToken, String? refreshToken, DateTime? expiresAt, List<ConnectWorkspace>? workspaces}) =>
+      CustomerIdentity(
+        identityId: identityId,
+        displayName: displayName,
+        accessToken: accessToken ?? this.accessToken,
+        refreshToken: refreshToken ?? this.refreshToken,
+        expiresAt: expiresAt ?? this.expiresAt,
+        workspaces: workspaces ?? this.workspaces,
+      );
+
+  Map<String, dynamic> toJson() => {
+    'identityId': identityId,
+    'displayName': displayName,
+    'accessToken': accessToken,
+    if (refreshToken != null) 'refreshToken': refreshToken,
+    if (expiresAt != null) 'expiresAt': expiresAt!.toIso8601String(),
+    'workspaces': [for (final w in workspaces) w.toJson()],
+  };
+
+  static CustomerIdentity? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['identityId']?.toString() ?? '';
+    final token = raw['accessToken']?.toString() ?? '';
+    if (id.isEmpty || token.isEmpty) return null;
+    final ws = raw['workspaces'];
+    return CustomerIdentity(
+      identityId: id,
+      displayName: raw['displayName']?.toString() ?? '',
+      accessToken: token,
+      refreshToken: raw['refreshToken']?.toString(),
+      expiresAt: DateTime.tryParse(raw['expiresAt']?.toString() ?? ''),
+      workspaces: ws is List ? [for (final w in ws) ?ConnectWorkspace.tryParse(w)] : const [],
+    );
+  }
+}
+
+/// Thẻ THEO DOANH NGHIỆP (workspace): dùng cho mọi API chat của doanh nghiệp [tenantCode].
 class CustomerSession {
   const CustomerSession({
     required this.accountId,
@@ -49,6 +196,7 @@ class CustomerSession {
     this.expiresAt,
   });
 
+  /// Mã người tham gia của khách TRONG doanh nghiệp này.
   final String accountId;
   final String displayName;
   final String tenantCode;
@@ -58,17 +206,6 @@ class CustomerSession {
   final DateTime? expiresAt;
 
   bool get isExpired => expiresAt != null && DateTime.now().isAfter(expiresAt!);
-
-  CustomerSession copyWith({String? displayName, String? accessToken, String? refreshToken, DateTime? expiresAt}) =>
-      CustomerSession(
-        accountId: accountId,
-        displayName: displayName ?? this.displayName,
-        tenantCode: tenantCode,
-        tenantName: tenantName,
-        accessToken: accessToken ?? this.accessToken,
-        refreshToken: refreshToken ?? this.refreshToken,
-        expiresAt: expiresAt ?? this.expiresAt,
-      );
 
   Map<String, dynamic> toJson() => {
     'accountId': accountId,
@@ -113,14 +250,18 @@ class ConnectAuthException implements Exception {
 
 enum ConnectConversationKind { direct, group }
 
+/// Vai trò trong nhóm (như chat nội bộ): trưởng nhóm / phó nhóm / thành viên.
+enum ConnectRole { owner, deputy, member }
+
 class ConnectParticipant {
-  const ConnectParticipant({required this.id, required this.displayName, this.isStaff = false});
+  const ConnectParticipant({required this.id, required this.displayName, this.isStaff = false, this.role = ConnectRole.member});
 
   final String id;
 
   /// Chỉ TÊN HIỂN THỊ. Khách không bao giờ nhận số điện thoại/email của người khác.
   final String displayName;
   final bool isStaff;
+  final ConnectRole role;
 }
 
 class ConnectAttachment {
@@ -139,6 +280,23 @@ class ConnectAttachment {
   final bool isImage;
 }
 
+class ConnectReplyRef {
+  const ConnectReplyRef({required this.id, required this.senderId, required this.excerpt, this.isDeleted = false, this.hasAttachments = false});
+  final String id;
+  final String senderId;
+  final String excerpt;
+  final bool isDeleted;
+  final bool hasAttachments;
+}
+
+class ConnectLocation {
+  const ConnectLocation({required this.lat, required this.lng, this.label, this.accuracy});
+  final double lat;
+  final double lng;
+  final String? label;
+  final double? accuracy;
+}
+
 class ConnectMessage {
   const ConnectMessage({
     required this.id,
@@ -146,9 +304,17 @@ class ConnectMessage {
     required this.senderId,
     required this.body,
     required this.createdAt,
+    this.updatedAt,
     this.attachments = const [],
     this.isSystem = false,
     this.clientId,
+    this.replyTo,
+    this.mentions = const [],
+    this.reactions = const {},
+    this.sticker,
+    this.location,
+    this.isEdited = false,
+    this.isDeleted = false,
   });
 
   final String id;
@@ -156,16 +322,60 @@ class ConnectMessage {
   final String senderId;
   final String body;
   final DateTime createdAt;
+  final DateTime? updatedAt;
   final List<ConnectAttachment> attachments;
   final bool isSystem;
   final String? clientId;
+  final ConnectReplyRef? replyTo;
+  final List<String> mentions;
+
+  /// reaction -> danh sách mã người tham gia đã chọn.
+  final Map<String, List<String>> reactions;
+  final String? sticker;
+  final ConnectLocation? location;
+  final bool isEdited;
+  final bool isDeleted;
+
+  ConnectMessage copyWith({
+    String? body,
+    DateTime? updatedAt,
+    Map<String, List<String>>? reactions,
+    bool? isEdited,
+    bool? isDeleted,
+    List<ConnectAttachment>? attachments,
+  }) => ConnectMessage(
+    id: id,
+    conversationId: conversationId,
+    senderId: senderId,
+    body: body ?? this.body,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    attachments: attachments ?? this.attachments,
+    isSystem: isSystem,
+    clientId: clientId,
+    replyTo: replyTo,
+    mentions: mentions,
+    reactions: reactions ?? this.reactions,
+    sticker: sticker,
+    location: location,
+    isEdited: isEdited ?? this.isEdited,
+    isDeleted: isDeleted ?? this.isDeleted,
+  );
 }
 
-/// Mốc đã đọc của một thành viên (để vẽ "Đã xem").
+/// Mốc đã đọc / đã nhận của một thành viên (để vẽ "Đã nhận / Đã xem").
 class ConnectReadMarker {
-  const ConnectReadMarker({required this.participantId, this.lastReadAt});
+  const ConnectReadMarker({required this.participantId, this.lastReadAt, this.lastDeliveredAt});
   final String participantId;
   final DateTime? lastReadAt;
+  final DateTime? lastDeliveredAt;
+}
+
+class ConnectPinned {
+  const ConnectPinned({required this.message, required this.pinnedBy, required this.pinnedAt});
+  final ConnectMessage message;
+  final String pinnedBy;
+  final DateTime pinnedAt;
 }
 
 class ConnectMessagePage {
@@ -173,6 +383,7 @@ class ConnectMessagePage {
     required this.messages,
     required this.participants,
     this.readMarkers = const [],
+    this.pins = const [],
     this.hasMore = false,
   });
 
@@ -180,6 +391,13 @@ class ConnectMessagePage {
   final List<ConnectMessage> messages;
   final List<ConnectParticipant> participants;
   final List<ConnectReadMarker> readMarkers;
+  final List<ConnectPinned> pins;
+  final bool hasMore;
+}
+
+class ConnectSearchPage {
+  const ConnectSearchPage({required this.messages, this.hasMore = false});
+  final List<ConnectMessage> messages;
   final bool hasMore;
 }
 
@@ -194,6 +412,10 @@ class ConnectConversation {
     this.lastMessageAt,
     this.unreadCount = 0,
     this.canLeave = false,
+    this.pinned = false,
+    this.muted = false,
+    this.markedUnread = false,
+    this.myRole = ConnectRole.member,
   });
 
   final String id;
@@ -204,33 +426,73 @@ class ConnectConversation {
   final DateTime? lastMessageAt;
   final int unreadCount;
 
-  /// Nhóm: khách được rời nhóm (MVP: khách không tự tạo nhóm/thêm người).
+  /// Nhóm: khách được rời nhóm.
   final bool canLeave;
+  final bool pinned;
+  final bool muted;
+  final bool markedUnread;
+  final ConnectRole myRole;
 
   bool get isGroup => kind == ConnectConversationKind.group;
 
-  ConnectConversation copyWith({int? unreadCount, ConnectMessage? lastMessage, DateTime? lastMessageAt}) =>
-      ConnectConversation(
-        id: id,
-        kind: kind,
-        title: title,
-        participants: participants,
-        lastMessage: lastMessage ?? this.lastMessage,
-        lastMessageAt: lastMessageAt ?? this.lastMessageAt,
-        unreadCount: unreadCount ?? this.unreadCount,
-        canLeave: canLeave,
-      );
+  ConnectConversation copyWith({
+    String? title,
+    List<ConnectParticipant>? participants,
+    int? unreadCount,
+    ConnectMessage? lastMessage,
+    DateTime? lastMessageAt,
+    bool? pinned,
+    bool? muted,
+    bool? markedUnread,
+  }) => ConnectConversation(
+    id: id,
+    kind: kind,
+    title: title ?? this.title,
+    participants: participants ?? this.participants,
+    lastMessage: lastMessage ?? this.lastMessage,
+    lastMessageAt: lastMessageAt ?? this.lastMessageAt,
+    unreadCount: unreadCount ?? this.unreadCount,
+    canLeave: canLeave,
+    pinned: pinned ?? this.pinned,
+    muted: muted ?? this.muted,
+    markedUnread: markedUnread ?? this.markedUnread,
+    myRole: myRole,
+  );
+}
+
+/// Thông tin nhóm cho màn quản lý nhóm.
+class ConnectGroupInfo {
+  const ConnectGroupInfo({required this.id, required this.title, required this.members, required this.myRole, this.inviteLink});
+  final String id;
+  final String title;
+  final List<ConnectParticipant> members;
+  final ConnectRole myRole;
+  final String? inviteLink;
+
+  bool get canManage => myRole == ConnectRole.owner || myRole == ConnectRole.deputy;
+}
+
+class ConnectReminder {
+  const ConnectReminder({required this.id, required this.conversationId, required this.title, required this.remindAt, this.messageId});
+  final String id;
+  final String conversationId;
+  final String title;
+  final DateTime remindAt;
+  final String? messageId;
 }
 
 enum ConnectEventKind { message, read, typing, conversation }
 
 class ConnectEvent {
-  const ConnectEvent(this.kind, {required this.conversationId, this.messageId, this.participantId, this.typing = false});
+  const ConnectEvent(this.kind, {required this.conversationId, this.messageId, this.participantId, this.typing = false, this.tenantCode});
   final ConnectEventKind kind;
   final String conversationId;
   final String? messageId;
   final String? participantId;
   final bool typing;
+
+  /// Doanh nghiệp phát sinh sự kiện (lọc theo doanh nghiệp đang mở, không lẫn).
+  final String? tenantCode;
 }
 
 class ConnectNotification {
@@ -260,7 +522,6 @@ class ConnectCustomerInfo {
     required this.id,
     required this.displayName,
     this.phone,
-    this.email,
     this.joinedAt,
     this.groupTitles = const [],
   });
@@ -268,7 +529,6 @@ class ConnectCustomerInfo {
   final String id;
   final String displayName;
   final String? phone;
-  final String? email;
   final DateTime? joinedAt;
   final List<String> groupTitles;
 }
@@ -331,4 +591,23 @@ class ConnectInboxFilter {
   final bool onlyMine;
   final String? label;
   final String query;
+}
+
+// ---------------------------------------------------------------- Mời khách (nhân viên)
+
+/// Lời mời khách do nhân viên tạo: link cá nhân (dùng một lần, gắn thiết bị đầu tiên) + dữ liệu để vẽ QR.
+class ConnectInvite {
+  const ConnectInvite({required this.id, required this.link, required this.inviteeName, this.phone, this.expiresAt});
+  final String id;
+  final String link;
+  final String inviteeName;
+  final String? phone;
+  final DateTime? expiresAt;
+}
+
+/// Link/QR chung của doanh nghiệp (tenant bật): mỗi người quét tạo một hội thoại mới vào hộp thư chung.
+class ConnectOrgInvite {
+  const ConnectOrgInvite({required this.enabled, this.link});
+  final bool enabled;
+  final String? link;
 }

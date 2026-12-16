@@ -16,11 +16,13 @@ class ConnectServices {
   late ConnectChatRepository staffChat;
   late ConnectInboxRepository inbox;
   late ConnectPushRepository push;
+  late ConnectInviteRepository invite;
   MockConnectBackend? mockBackend;
   bool _ready = false;
 
-  /// Token phiên khách hiện tại, cấp cho [ConnectApiClient] (gán bởi AuthProvider khi có phiên khách).
-  String? Function() customerTokenProvider = () => AuthProvider.instance?.customerSession?.accessToken;
+  /// Token cấp cho [ConnectApiClient]: thẻ doanh nghiệp đang mở (API chat). API ví/đăng nhập truyền thẻ tường minh.
+  String? Function() customerTokenProvider = () =>
+      AuthProvider.instance?.customerSession?.accessToken;
 
   void ensureReady() {
     if (_ready) return;
@@ -33,12 +35,15 @@ class ConnectServices {
 
   void useMock([MockConnectBackend? backend]) {
     final b = backend ?? MockConnectBackend();
+    // Doanh nghiệp phía khách = doanh nghiệp của phiên đang mở trong AuthProvider (mặc định `demo` khi chưa có phiên).
+    b.activeTenant = () => AuthProvider.instance?.customerSession?.tenantCode ?? 'demo';
     mockBackend = b;
     auth = MockConnectAuthRepository(b);
     customerChat = MockConnectChatRepository(b, side: MockConnectSide.customer);
     staffChat = MockConnectChatRepository(b, side: MockConnectSide.staff);
     inbox = MockConnectInboxRepository(b);
     push = MockConnectPushRepository(b);
+    invite = MockConnectInviteRepository(b);
     _ready = true;
   }
 
@@ -49,6 +54,7 @@ class ConnectServices {
     staffChat = ApiConnectChatRepository(client, staffSide: true);
     inbox = ApiConnectInboxRepository(client);
     push = ApiConnectPushRepository(client);
+    invite = ApiConnectInviteRepository(client);
     mockBackend = null;
     _ready = true;
   }

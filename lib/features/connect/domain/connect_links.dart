@@ -8,13 +8,17 @@ import '../../../core/config/app_environment.dart';
 /// - `https://<connectHost>/<mã-dn>/moi/<mã>` (host lấy từ `AppEnvironment.connectBaseUrl`, mặc định connect.svndts.com)
 /// - `savinaerp://connect/<mã-dn>/moi/<mã>` và `savinaerp://connect/<mã-dn>/chat/<id>` (không phụ thuộc tên miền)
 class ConnectLink {
-  const ConnectLink({required this.tenantCode, this.inviteCode, this.conversationId});
+  const ConnectLink({required this.tenantCode, this.inviteCode, this.conversationId, this.deviceCode});
 
   final String tenantCode;
   final String? inviteCode;
   final String? conversationId;
 
+  /// Mã đăng nhập thiết bị mới bằng QR (`/d/<mã>`): thiết bị đã đăng nhập quét để duyệt.
+  final String? deviceCode;
+
   bool get isInvite => (inviteCode ?? '').isNotEmpty;
+  bool get isDeviceLogin => (deviceCode ?? '').isNotEmpty;
 
   static const String customScheme = 'savinaerp';
   static const String customHost = 'connect';
@@ -22,6 +26,9 @@ class ConnectLink {
   /// Tên đường dẫn: `moi` = mời, `chat` = hội thoại.
   static const String inviteSegment = 'moi';
   static const String chatSegment = 'chat';
+
+  /// `https://<connectHost>/d/<mã>`: QR đăng nhập thiết bị mới.
+  static const String deviceSegment = 'd';
 
   static final RegExp _tenantPattern = RegExp(r'^[a-z0-9][a-z0-9_-]{0,62}$');
 
@@ -42,6 +49,9 @@ class ConnectLink {
       return null;
     }
     if (segments.isEmpty) return null;
+    if (segments.first == deviceSegment) {
+      return segments.length == 2 && segments[1].isNotEmpty ? ConnectLink(tenantCode: '', deviceCode: segments[1]) : null;
+    }
     final tenant = segments.first.toLowerCase();
     if (!_tenantPattern.hasMatch(tenant)) return null;
     String? invite;
@@ -78,6 +88,7 @@ class ConnectLink {
   /// Link mời mà app tự dựng (thử nghiệm, hiển thị).
   String toWebLink() {
     final base = AppEnvironment.connectBaseUrl;
+    if (isDeviceLogin) return '$base/$deviceSegment/$deviceCode';
     if (isInvite) return '$base/$tenantCode/$inviteSegment/$inviteCode';
     if (conversationId != null) return '$base/$tenantCode/$chatSegment/$conversationId';
     return '$base/$tenantCode';

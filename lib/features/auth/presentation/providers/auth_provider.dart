@@ -30,7 +30,11 @@ class AuthProvider extends ChangeNotifier {
   static AuthProvider? instance;
 
   bool _isLoggedIn = false;
-  CustomerSession? _customerSession;
+  // Phiên KHÁCH (SVN Connect): "ví phiên" các thẻ theo doanh nghiệp + doanh nghiệp đang mở + (tuỳ chọn) danh tính đã xác minh số.
+  List<CustomerSession> _wallet = [];
+  String? _activeTenant;
+  CustomerIdentity? _verifiedIdentity;
+  Map<String, int> _unread = {};
   String? _kind; // 'tenant-user' | 'platform-admin'
   String? _userId;
   String? _tenantSlug;
@@ -49,8 +53,24 @@ class AuthProvider extends ChangeNotifier {
 
   /// Loại phiên hiện tại. Một máy một phiên ở MVP.
   SessionKind get sessionKind => isCustomerSession ? SessionKind.customer : SessionKind.staff;
-  bool get isCustomerSession => _customerSession != null;
-  CustomerSession? get customerSession => _customerSession;
+  bool get isCustomerSession => _wallet.isNotEmpty;
+
+  /// Các thẻ theo doanh nghiệp trong ví của máy.
+  List<CustomerSession> get customerWallet => List.unmodifiable(_wallet);
+
+  /// Thẻ THEO DOANH NGHIỆP đang mở (null khi đang ở màn danh sách doanh nghiệp).
+  CustomerSession? get customerSession {
+    for (final s in _wallet) {
+      if (s.tenantCode == _activeTenant) return s;
+    }
+    return null;
+  }
+
+  /// Thẻ danh tính đã xác minh số điện thoại (tuỳ chọn); null nếu khách chưa xác minh.
+  CustomerIdentity? get customerVerifiedIdentity => _verifiedIdentity;
+
+  /// Số tin chưa đọc của từng doanh nghiệp trong ví.
+  Map<String, int> get customerUnread => Map.unmodifiable(_unread);
   bool get hasSession => _isLoggedIn || isCustomerSession;
   String? get kind => _kind;
   String? get userId => _userId;
@@ -151,7 +171,7 @@ class AuthProvider extends ChangeNotifier {
     _cachedCookies = _cookies;
     if (_isLoggedIn) {
       // Một máy một phiên: nếu còn sót phiên khách thì bỏ (nhân viên được ưu tiên).
-      await SessionVault.clearCustomerSession();
+      await SessionVault.clearAllCustomer();
     } else {
       await _restoreCustomerSession();
     }
@@ -167,67 +187,127 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> _restoreCustomerSession() async {
     try {
-      final raw = await SessionVault.readCustomerSession();
+      final raw = await SessionVault.readCustomerWallet();
       if (raw == null) return;
-      final session = CustomerSession.tryParse(jsonDecode(raw));
-      if (session == null || session.isExpired && session.refreshToken == null) {
-        await SessionVault.clearCustomerSession();
+      final map = jsonDecode(raw);
+      if (map is! Map) throw const FormatException('wallet');
+      _wallet = [for (final s in (map['sessions'] is List ? map['sessions'] as List : const [])) ?CustomerSession.tryParse(s)];
+      _verifiedIdentity = CustomerIdentity.tryParse(map['identity']);
+      final active = map['active']?.toString();
+      _activeTenant = _wallet.any((s) => s.tenantCode == active) ? active : null;
+      if (_wallet.isEmpty) {
+        await SessionVault.clearAllCustomer();
         return;
       }
-      _customerSession = session;
       _kind = null;
     } catch (e) {
-      debugPrint('[AuthProvider] restore customer session failed: $e');
-      await SessionVault.clearCustomerSession();
+      debugPrint('[AuthProvider] restore customer wallet failed: $e');
+      await SessionVault.clearAllCustomer();
+      _wallet = [];
+      _activeTenant = null;
+      _verifiedIdentity = null;
     }
   }
 
-  /// Bắt đầu phiên KHÁCH sau khi xác minh OTP. Trả `false` nếu máy đang có phiên nhân viên (phải đăng xuất trước).
-  /// Không tải quyền, phạm vi ERP hay đăng ký push ERP; chỉ giữ thông tin tối thiểu (tên, doanh nghiệp, token).
-  Future<bool> startCustomerSession(CustomerSession session) async {
+  Future<void> _persistWallet() async {
+    if (_wallet.isEmpty) {
+      await SessionVault.clearAllCustomer();
+      return;
+    }
+    final saved = await SessionVault.writeCustomerWallet(jsonEncode({
+      'sessions': [for (final s in _wallet) s.toJson()],
+      'active': _activeTenant,
+      if (_verifiedIdentity != null) 'identity': _verifiedIdentity!.toJson(),
+    }));
+    if (!saved) debugPrint('[AuthProvider] customer wallet kept in memory only');
+  }
+
+  /// Thêm (hoặc thay) thẻ THEO DOANH NGHIỆP vào "ví phiên" của máy (mỗi lần mở lời mời của một doanh nghiệp). Trả `false` nếu máy đang có
+  /// phiên nhân viên (phải đăng xuất trước). Không tải quyền, phạm vi ERP hay đăng ký push ERP; chỉ giữ thông tin tối thiểu.
+  Future<bool> addWalletSession(CustomerSession session, {bool activate = true}) async {
     if (_isLoggedIn) return false;
-    _customerSession = session;
+    _wallet = [..._wallet.where((s) => s.tenantCode != session.tenantCode), session];
+    if (activate) _activeTenant = session.tenantCode;
     _errorMessage = null;
-    final saved = await SessionVault.writeCustomerSession(jsonEncode(session.toJson()));
-    if (!saved) debugPrint('[AuthProvider] customer session kept in memory only');
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(kConnectLastTenantKey, session.tenantCode);
-    } catch (_) {}
+    await _persistWallet();
+    if (activate) await _rememberTenant(session.tenantCode);
     notifyListeners();
     return true;
   }
 
-  /// Cập nhật token sau khi làm mới phiên khách.
-  Future<void> updateCustomerSession(CustomerSession session) async {
-    if (_customerSession == null) return;
-    _customerSession = session;
-    await SessionVault.writeCustomerSession(jsonEncode(session.toJson()));
+  Future<void> _rememberTenant(String code) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(kConnectLastTenantKey, code);
+    } catch (_) {}
+  }
+
+  /// Chuyển sang doanh nghiệp [tenantCode] đã có thẻ trong ví. Màn hình/bộ nhớ đệm của doanh nghiệp trước bị bỏ (CustomerShell dựng lại
+  /// theo mã doanh nghiệp), không lẫn dữ liệu.
+  Future<bool> setActiveWorkspace(String tenantCode) async {
+    if (!_wallet.any((s) => s.tenantCode == tenantCode)) return false;
+    _activeTenant = tenantCode;
+    await _persistWallet();
+    await _rememberTenant(tenantCode);
+    notifyListeners();
+    return true;
+  }
+
+  /// Về màn danh sách doanh nghiệp (không doanh nghiệp nào đang mở).
+  Future<void> clearActiveWorkspace() async {
+    if (_activeTenant == null) return;
+    _activeTenant = null;
+    await _persistWallet();
     notifyListeners();
   }
 
-  /// Phiên khách hết hạn / bị thu hồi: xoá sạch cục bộ (không gọi máy chủ), quay về màn đăng nhập.
+  /// Bỏ một doanh nghiệp khỏi ví (rời doanh nghiệp / thẻ hết hạn). Hết thẻ thì coi như đăng xuất khách.
+  Future<void> removeWalletSession(String tenantCode) async {
+    _wallet = [..._wallet.where((s) => s.tenantCode != tenantCode)];
+    if (_activeTenant == tenantCode) _activeTenant = null;
+    _unread.remove(tenantCode);
+    await _persistWallet();
+    notifyListeners();
+  }
+
+  /// Ghi thẻ danh tính đã xác minh số (OTP Zalo) và/hoặc số tin chưa đọc từng doanh nghiệp.
+  Future<void> updateCustomerWallet({CustomerIdentity? verifiedIdentity, Map<String, int>? unread}) async {
+    if (_wallet.isEmpty) return;
+    if (verifiedIdentity != null) {
+      _verifiedIdentity = verifiedIdentity;
+      await _persistWallet();
+    }
+    if (unread != null) _unread = Map.of(unread);
+    notifyListeners();
+  }
+
+  /// Phiên khách hết hạn / bị thu hồi: xoá sạch cục bộ (không gọi máy chủ), quay về màn đầu.
   Future<void> expireCustomerSession() async {
-    if (_customerSession == null) return;
-    _customerSession = null;
-    await SessionVault.clearCustomerSession();
+    if (_wallet.isEmpty) return;
+    _wallet = [];
+    _activeTenant = null;
+    _verifiedIdentity = null;
+    _unread = {};
+    await SessionVault.clearAllCustomer();
     notifyListeners();
   }
 
   Future<void> _logoutCustomer() async {
-    final session = _customerSession;
+    final wallet = List<CustomerSession>.of(_wallet);
+    final identity = _verifiedIdentity;
     _isLoading = true;
     notifyListeners();
-    if (session != null) {
-      try {
-        await ConnectSessionHooks.onCustomerLogout(session);
-      } catch (_) {}
-    }
+    try {
+      await ConnectSessionHooks.onCustomerLogout(wallet, identity);
+    } catch (_) {}
     try {
       await ChatDraftStore.instance.clearForCurrentUser();
     } catch (_) {}
-    _customerSession = null;
-    await SessionVault.clearCustomerSession();
+    _wallet = [];
+    _activeTenant = null;
+    _verifiedIdentity = null;
+    _unread = {};
+    await SessionVault.clearAllCustomer();
     _isLoading = false;
     _errorMessage = null;
     notifyListeners();

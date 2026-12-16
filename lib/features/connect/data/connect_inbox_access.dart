@@ -14,9 +14,13 @@ class ConnectInboxAccess {
 
   static const String viewPermission = 'connect.inbox.view';
   static const String managePermission = 'connect.inbox.manage';
+  static const String invitePermission = 'connect.invite.manage';
 
   static bool canView(AuthProvider auth) =>
       auth.isLoggedIn && !auth.isCustomerSession && auth.hasTenantAction(viewPermission);
+
+  /// Nút "Mời khách" (quyền cấu hình trên web).
+  static bool canInvite(AuthProvider auth) => auth.isLoggedIn && auth.hasTenantAction(invitePermission);
 
   static bool canManage(AuthProvider auth) => auth.isLoggedIn && auth.hasTenantAction(managePermission);
 

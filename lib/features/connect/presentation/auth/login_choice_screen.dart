@@ -4,7 +4,9 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
 import '../../domain/connect_links.dart';
 import '../connect_style.dart';
-import 'customer_login_screen.dart';
+import 'customer_entry_screen.dart';
+import 'device_login_screen.dart';
+import 'invite_start_screen.dart';
 
 /// Màn đầu khi CHƯA đăng nhập (chỉ hiện khi kênh khách bật): chọn lối "Nhân viên" (đăng nhập ERP như cũ, không đổi gì)
 /// hoặc "Khách hàng". Link mời của khách mở app sẽ vào thẳng lối Khách hàng với mã doanh nghiệp/mã mời điền sẵn.
@@ -40,7 +42,7 @@ class _LoginChoiceScreenState extends State<LoginChoiceScreen> {
     ConnectLinkInbox.take();
     _opening = true;
     Navigator.of(context)
-        .push<void>(MaterialPageRoute(builder: (_) => CustomerLoginScreen(initialTenantCode: link.tenantCode, inviteCode: link.inviteCode)))
+        .push<void>(MaterialPageRoute(builder: (_) => link.isInvite ? InviteStartScreen(tenantCode: link.tenantCode, inviteCode: link.inviteCode) : link.isDeviceLogin ? const DeviceLoginScreen() : const CustomerEntryScreen()))
         .whenComplete(() => _opening = false);
   }
 
@@ -84,7 +86,7 @@ class _LoginChoiceScreenState extends State<LoginChoiceScreen> {
                     icon: Icons.forum_outlined,
                     title: 'connect.choice.customer'.tr(),
                     subtitle: 'connect.choice.customer_hint'.tr(),
-                    onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const CustomerLoginScreen())),
+                    onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const CustomerEntryScreen())),
                   ),
                 ],
               ),

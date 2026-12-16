@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import '../../auth/presentation/providers/auth_provider.dart';
 import '../domain/connect_links.dart';
 
@@ -27,18 +25,14 @@ class ConnectLinkRouter {
   }
 
   static void _route(ConnectLink link, AuthProvider? auth) {
-    final customer = auth?.customerSession;
-    if (auth != null && auth.isCustomerSession && customer != null) {
-      if (link.isInvite) return; // đã đăng nhập, link mời không còn tác dụng
-      if (link.tenantCode.isNotEmpty && link.tenantCode != customer.tenantCode.toLowerCase()) {
-        debugPrint('[Connect] bỏ qua link của doanh nghiệp khác');
-        return;
-      }
-      if (link.conversationId != null) ConnectLinkInbox.pending.value = link;
+    if (auth != null && auth.isLoggedIn) return; // nhân viên: không vào lối khách
+    if (auth != null && auth.isCustomerSession) {
+      // Đã có ví phiên: link mời (thêm doanh nghiệp / mở lại), link hội thoại (có thể của doanh nghiệp khác) và mã QR đăng nhập
+      // thiết bị mới giao cho vỏ khách xử lý.
+      ConnectLinkInbox.pending.value = link;
       return;
     }
-    if (auth != null && auth.isLoggedIn) return; // nhân viên: không vào lối khách
-    // Chưa đăng nhập: chỉ link mời / mã doanh nghiệp có ích (link hội thoại cần đăng nhập, bỏ).
-    if (link.isInvite || link.conversationId == null) ConnectLinkInbox.pending.value = link;
+    // Chưa có phiên: link mời (vào chat ngay) hoặc QR đăng nhập thiết bị; link hội thoại cần phiên, bỏ.
+    if (link.isInvite || link.isDeviceLogin || link.conversationId == null) ConnectLinkInbox.pending.value = link;
   }
 }

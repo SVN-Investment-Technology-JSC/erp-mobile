@@ -15,6 +15,7 @@ import '../chat/connect_chat_thread_backend.dart';
 import '../connect_style.dart';
 import '../shell/customer_conversations_tab.dart';
 import 'connect_inbox_detail_sheet.dart';
+import 'connect_invite_sheet.dart';
 
 String connectStatusLabel(ConnectInboxStatus s) => switch (s) {
   ConnectInboxStatus.open => 'connect.inbox.status.open'.tr(),
@@ -157,6 +158,19 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        if (ConnectInboxAccess.canInvite(context.read<AuthProvider>()))
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              key: const Key('inboxInvite'),
+              style: FilledButton.styleFrom(backgroundColor: ConnectStyle.brand, minimumSize: const Size(48, 44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+              icon: const Icon(Icons.qr_code_2_rounded, size: 20),
+              label: Text('connect.inbox.invite'.tr()),
+              onPressed: () => showConnectInviteSheet(context),
+            ),
+          ),
         _FilterBar(
           filter: _filter,
           labels: _labels,

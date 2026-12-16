@@ -477,7 +477,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   /// việc (chưa có mục đó) dùng ảnh của các tin đã tải và tải thêm tin cũ khi người xem tới ảnh đầu.
   ChatImageGallerySource _gallerySource(List<ChatGalleryImage> seed, List<ChatPerson> people) {
     String nameOf(String id) => chatSenderName(id, people);
-    if (_conv.kind != 'work') return ChatConversationGallery(conversationId: _conv.id, seed: seed, nameOf: nameOf);
+    if (_conv.kind != 'work' && _backend.usesStaffDirectory) return ChatConversationGallery(conversationId: _conv.id, seed: seed, nameOf: nameOf);
     return ChatLoadedGallery(
       images: chatGalleryImagesOfMessages(_messages),
       nameOf: nameOf,

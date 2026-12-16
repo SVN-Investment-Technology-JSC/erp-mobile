@@ -1,37 +1,81 @@
 import 'connect_models.dart';
 
-/// Đăng nhập khách: mã doanh nghiệp -> số điện thoại -> OTP (Zalo ZNS, email dự phòng tuỳ tenant).
+/// Vào kênh khách. CÁCH CHÍNH: mở link / quét QR mời -> tên điền sẵn -> "Bắt đầu" -> chat ngay, KHÔNG OTP. Mỗi lời mời của một doanh nghiệp
+/// cho một thẻ THEO DOANH NGHIỆP ([CustomerSession]) cất trong "ví phiên" trên máy. Tuỳ chọn: xác minh số điện thoại bằng OTP Zalo (khi OA đã
+/// cấu hình) để giữ lịch sử, đổi máy và gom doanh nghiệp. Đăng nhập thiết bị mới bằng QR (kiểu Zalo Web). KHÔNG có kênh email.
 /// Bản thật gọi API cổng khách (`/api/connect/v1/auth/...`); bản mock dùng cho phát triển/test.
 abstract class ConnectAuthRepository {
-  /// Tra doanh nghiệp theo mã (hoặc mã trong link mời). Không tra xuyên tenant bằng số điện thoại.
-  Future<ConnectTenant> resolveTenant(String tenantCode, {String? inviteCode});
+  /// Tuỳ chọn (OA Zalo đã cấu hình chưa -> hiện/ẩn "Xác minh số điện thoại").
+  Future<ConnectLoginOptions> loginOptions();
 
-  /// Gửi OTP tới số điện thoại (kênh Zalo) hoặc email khi [channel] là email và tenant cho phép.
-  Future<ConnectOtpChallenge> requestOtp({
-    required String tenantCode,
-    required String phone,
-    String? email,
-    String? inviteCode,
-    ConnectOtpChannel channel = ConnectOtpChannel.zalo,
-  });
+  /// Xem trước lời mời theo mã doanh nghiệp + mã mời (tên doanh nghiệp, tên khách điền sẵn). KHÔNG tạo gì.
+  Future<ConnectInvitePreview> resolveInvite(String tenantCode, {String? inviteCode});
 
-  Future<ConnectOtpChallenge> resendOtp(String challengeId);
+  /// Bắt đầu bằng lời mời: tạo/nhận tài khoản khách trong doanh nghiệp và trả thẻ THEO DOANH NGHIỆP. Link cá nhân dùng một lần, gắn thiết bị
+  /// đầu tiên; link chung của doanh nghiệp tạo hội thoại mới vào hộp thư chung. Lỗi luôn là [ConnectAuthError.invalidRequest] (chống dò).
+  Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName});
 
-  /// Xác minh OTP, trả phiên khách. Lỗi luôn là [ConnectAuthError.otpRejected] (không phân biệt nguyên nhân).
-  Future<CustomerSession> verifyOtp({required String challengeId, required String code});
+  /// Số tin chưa đọc của từng doanh nghiệp trong ví (hiện trên danh sách doanh nghiệp). Thẻ hết hạn bị bỏ khỏi kết quả.
+  Future<Map<String, int>> unreadCounts(List<CustomerSession> wallet);
 
-  /// Làm mới phiên (token sắp hết hạn); null nếu không làm mới được (bắt đăng nhập lại).
-  Future<CustomerSession?> refresh(CustomerSession session);
+  /// Làm mới một thẻ doanh nghiệp; null nếu hết hạn/bị thu hồi (xoá thẻ khỏi ví).
+  Future<CustomerSession?> refreshSession(CustomerSession session);
 
-  /// Đăng xuất phía máy chủ (huỷ phiên, thu hồi refresh token). Lỗi mạng được bỏ qua.
-  Future<void> logout(CustomerSession session);
+  /// Rời một doanh nghiệp: thu hồi thẻ phía máy chủ (lỗi mạng được bỏ qua).
+  Future<void> leaveWorkspace(CustomerSession session);
+
+  // ---- Đăng nhập bằng số điện thoại đã xác minh trước đó (TUỲ CHỌN, chỉ khi OA Zalo đã cấu hình): lấy lại các doanh nghiệp trên máy mới
+  Future<ConnectOtpChallenge> requestLoginOtp({required String phone});
+
+  /// Xác nhận mã đăng nhập: trả thẻ DANH TÍNH (kèm các doanh nghiệp của số này). Lỗi luôn là [ConnectAuthError.otpRejected].
+  Future<CustomerIdentity> confirmLoginOtp({required String challengeId, required String code});
+
+  // ---- Xác minh số điện thoại bằng OTP Zalo (TUỲ CHỌN)
+  Future<ConnectOtpChallenge> requestPhoneVerification(CustomerSession session, String phone);
+
+  Future<ConnectOtpChallenge> resendPhoneVerification(String challengeId);
+
+  /// Xác nhận mã: trả thẻ DANH TÍNH đã xác minh kèm các doanh nghiệp khác của số này (gom vào ví).
+  Future<CustomerIdentity> confirmPhoneVerification(CustomerSession session, {required String challengeId, required String code});
+
+  /// Đổi thẻ danh tính (đã xác minh) lấy thẻ doanh nghiệp [tenantCode] chưa có trong ví.
+  Future<CustomerSession> openVerifiedWorkspace(CustomerIdentity identity, String tenantCode);
+
+  Future<ConnectProfile> getProfile(CustomerSession session);
+  Future<ConnectProfile> setNotificationChannels(CustomerSession session, Set<ConnectNotifyChannel> channels);
+
+  // ---- Đăng nhập thiết bị mới bằng QR (kiểu Zalo Web)
+  /// THIẾT BỊ MỚI: tạo yêu cầu, hiện QR + mã ngắn; rồi hỏi [pollDeviceLogin] tới khi được duyệt.
+  Future<ConnectDeviceLoginRequest> startDeviceLogin({required String deviceName});
+  Future<ConnectDeviceLoginStatus> pollDeviceLogin(String requestId);
+
+  /// THIẾT BỊ CŨ: quét QR / nhập mã ngắn, xem tên thiết bị mới rồi duyệt hoặc từ chối.
+  Future<ConnectDeviceLoginPreview> previewDeviceLogin(CustomerSession session, String codeOrLink);
+  Future<void> answerDeviceLogin(List<CustomerSession> wallet, String codeOrLink, {required bool approve});
+
+  // ---- Thiết bị đang đăng nhập
+  Future<List<ConnectDevice>> listDevices(CustomerSession session);
+  Future<void> revokeDevice(CustomerSession session, String deviceId);
 }
 
-/// Chat qua kênh khách. Cùng giao diện cho phía khách và phía nhân viên (hai bản triển khai: `/api/connect/v1`
-/// với phiên khách, `/api/platform/v1/connect` với phiên nhân viên).
+/// Chat qua kênh khách, NGANG BẰNG chat nội bộ ERP (trả lời, sửa/thu hồi, reaction, ghim, chuyển tiếp trong kênh khách, @nhắc,
+/// tệp/ảnh, nhãn dán, vị trí, nhắc hẹn, tìm kiếm, đã nhận/đã xem, đang gõ, quản lý nhóm theo vai trò...). Cùng giao diện cho phía khách
+/// (`/api/connect/v1`, thẻ doanh nghiệp) và phía nhân viên (`/api/platform/v1/connect`). Mọi dữ liệu thuộc DOANH NGHIỆP đang mở.
 abstract class ConnectChatRepository {
+  // ---- danh sách hội thoại
   Future<List<ConnectConversation>> listConversations();
 
+  /// Tìm hội thoại theo tên hoặc nội dung tin.
+  Future<List<ConnectConversation>> searchConversations(String query);
+
+  Future<void> setConversationPinned(String conversationId, bool value);
+  Future<void> setConversationMuted(String conversationId, bool value);
+
+  /// Ẩn hội thoại khỏi danh sách (hiện lại khi có tin mới).
+  Future<void> hideConversation(String conversationId);
+  Future<void> setConversationMarkedUnread(String conversationId, bool value);
+
+  // ---- tin nhắn
   Future<ConnectMessagePage> loadMessages(String conversationId, {String? beforeId});
 
   Future<ConnectMessage> sendMessage({
@@ -39,8 +83,28 @@ abstract class ConnectChatRepository {
     required String body,
     List<String> attachmentIds = const [],
     required String clientId,
+    String? replyToId,
+    List<String> mentions = const [],
+    String? sticker,
+    ConnectLocation? location,
   });
 
+  Future<ConnectMessage> editMessage(String messageId, String body, {List<String> mentions = const []});
+
+  /// Thu hồi tin của mình (tin hiện "Tin nhắn đã được thu hồi").
+  Future<void> recallMessage(String messageId);
+
+  /// Chọn / bỏ cảm xúc ([reaction] null là bỏ).
+  Future<ConnectMessage> reactToMessage(String messageId, String? reaction);
+
+  Future<List<ConnectPinned>> setMessagePinned(String conversationId, String messageId, bool pinned);
+
+  /// Chuyển tiếp tin sang hội thoại KHÁC CỦA KÊNH KHÁCH trong cùng doanh nghiệp (không bao giờ sang chat nội bộ ERP).
+  Future<void> forwardMessage(String messageId, List<String> conversationIds);
+
+  Future<ConnectSearchPage> searchMessages(String conversationId, String query, {String? beforeId});
+
+  // ---- tệp
   Future<ConnectAttachment> uploadAttachment({
     required String conversationId,
     required List<int> bytes,
@@ -48,21 +112,39 @@ abstract class ConnectChatRepository {
     required String contentType,
   });
 
-  /// URL tải (ký, có hạn) của tệp đính kèm.
-  Future<String?> attachmentUrl(String attachmentId);
+  /// URL xem / tải (ký, có hạn) của tệp đính kèm.
+  Future<String?> attachmentUrl(String attachmentId, {bool download = false});
 
+  // ---- đã đọc, đang gõ, sự kiện
   Future<void> markRead(String conversationId, String lastMessageId);
-
-  /// Khách rời nhóm (MVP: khách không tự tạo nhóm, không tự thêm người).
-  Future<void> leaveGroup(String conversationId);
-
   Future<void> sendTyping(String conversationId, bool typing);
 
-  /// Sự kiện realtime (tin mới, đã đọc, đang nhập). Bản thật nối socket loại "customer", KHÔNG vào phòng tenant.
+  /// Sự kiện realtime (tin mới, đã đọc, đang nhập) của doanh nghiệp đang mở. Bản thật nối socket loại "customer",
+  /// KHÔNG vào phòng tenant.
   Stream<ConnectEvent> events();
 
-  Future<List<ConnectNotification>> listNotifications();
+  // ---- nhắc hẹn
+  Future<List<ConnectReminder>> listReminders(String conversationId);
+  Future<ConnectReminder> createReminder(String conversationId, {required String title, required DateTime remindAt, String? messageId});
+  Future<void> deleteReminder(String reminderId);
 
+  // ---- nhóm (vai trò owner / phó / thành viên)
+  Future<ConnectGroupInfo> getGroup(String conversationId);
+  Future<void> renameGroup(String conversationId, String title);
+
+  /// Danh bạ khách có thể thêm vào nhóm (CHỈ tên hiển thị).
+  Future<List<ConnectParticipant>> listAddableContacts(String conversationId);
+  Future<void> addGroupMembers(String conversationId, List<String> participantIds);
+  Future<void> removeGroupMember(String conversationId, String participantId);
+  Future<void> setGroupMemberRole(String conversationId, String participantId, ConnectRole role);
+  Future<void> leaveGroup(String conversationId);
+
+  /// Link/QR mời vào nhóm (có hạn, thu hồi được).
+  Future<String> createGroupInviteLink(String conversationId);
+  Future<void> revokeGroupInviteLink(String conversationId);
+
+  // ---- thông báo trong app
+  Future<List<ConnectNotification>> listNotifications();
   Future<void> markNotificationsRead();
 }
 
@@ -92,9 +174,27 @@ abstract class ConnectInboxRepository {
   Future<ConnectInternalNote> addNote(String conversationId, String body);
 }
 
-/// Đăng ký thiết bị nhận push của kênh khách (cùng Firebase, endpoint riêng của kênh khách).
+/// Đăng ký thiết bị nhận push của kênh khách (cùng Firebase, endpoint riêng của kênh khách). Push mang `tenantCode`.
 abstract class ConnectPushRepository {
   Future<void> registerDevice({required String token, required String platform, required String deviceId});
 
   Future<void> unregisterDevice({required String deviceId});
+}
+
+/// Mời khách (nhân viên, tab Khách hàng): quyền `connect.invite.manage`.
+abstract class ConnectInviteRepository {
+  /// Tạo lời mời cá nhân (tên + số điện thoại tuỳ chọn).
+  Future<ConnectInvite> createInvite({required String name, String? phone});
+
+  /// "Gửi qua Zalo tự động" có dùng được không (false khi OA chưa cấu hình / hết hạn mức): nút bị khoá/ẩn.
+  Future<bool> isZaloAutoAvailable();
+
+  /// Gửi lời mời qua tin Zalo từ OA SVN (cần số điện thoại). Tính vào hạn mức tin của tenant.
+  Future<void> sendInviteViaZalo(String inviteId);
+
+  /// Thu hồi lời mời.
+  Future<void> revokeInvite(String inviteId);
+
+  /// QR/link chung của doanh nghiệp (null hoặc `enabled=false` nếu tenant chưa bật).
+  Future<ConnectOrgInvite> orgInvite();
 }
