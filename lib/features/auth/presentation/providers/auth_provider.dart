@@ -15,6 +15,8 @@ import '../../../report/presentation/report_scope.dart';
 import '../../../social/data/services/social_service.dart';
 import '../../../workspace/presentation/controllers/workspace_controller.dart';
 import '../../../../core/config/app_environment.dart';
+import '../../../../core/security/tls_policy.dart';
+import '../../../../core/storage/session_vault.dart';
 import '../../../../core/realtime/realtime_service.dart';
 import '../../../dev_tools/data/dev_toolkit_controller.dart';
 import '../../../../shared/widgets/user_avatar.dart';
@@ -112,17 +114,15 @@ class AuthProvider extends ChangeNotifier {
 
   AuthProvider() {
     instance = this;
-    // Ignore SSL certificate errors for dev server
-    (_dio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () {
-      final client = HttpClient();
-      client.badCertificateCallback = (X509Certificate cert, String host, int port) => true;
-      return client;
-    };
+    // Chứng chỉ tự ký chỉ được chấp nhận ở dev/staging (xem TlsPolicy); production kiểm chứng chỉ chuẩn.
+    (_dio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () => TlsPolicy.apply(HttpClient());
     init();
   }
 
   // Load persisted session
   Future<void> init() async {
+    // Chuyển cookie phiên cũ (SharedPreferences) sang kho an toàn và xoá mật khẩu đã lưu thô.
+    await SessionVault.migrateLegacy();
     final prefs = await SharedPreferences.getInstance();
     _isLoggedIn = prefs.getBool('is_logged_in') ?? false;
     _kind = prefs.getString('user_kind') ?? 'tenant-user';
@@ -133,7 +133,13 @@ class AuthProvider extends ChangeNotifier {
     _tenantId = prefs.getString('tenant_id');
     _roles = prefs.getStringList('roles') ?? [];
     _permissions = prefs.getStringList('permissions') ?? [];
-    _cookies = prefs.getString('session_cookies');
+    _cookies = await SessionVault.readCookies();
+    _cachedCookies = _cookies;
+    if (_isLoggedIn && (_cookies == null || _cookies!.isEmpty)) {
+      // Có cờ đăng nhập nhưng không còn cookie (kho an toàn bị xoá/đổi máy): bắt đăng nhập lại thay vì kẹt ở màn ERP lỗi.
+      _isLoggedIn = false;
+      await prefs.remove('is_logged_in');
+    }
     notifyListeners();
 
     // If logged in, register push token & proactively refresh access token if expiring soon
@@ -272,13 +278,9 @@ class AuthProvider extends ChangeNotifier {
         await prefs.setStringList('permissions', _permissions);
         if (_cookies != null) {
           _cachedCookies = _cookies;
-          await prefs.setString('session_cookies', _cookies!);
+          await SessionVault.writeCookies(_cookies!);
         }
-        
-        // Save login credentials for seamless silent background renewal
-        await prefs.setString('saved_login_email', email);
-        await prefs.setString('saved_login_password', password);
-        await prefs.setString('saved_login_portal', portal);
+        // Mật khẩu KHÔNG được lưu trên máy: phiên được giữ bằng refresh token trong cookie (kho an toàn).
 
         // Register FCM device token with Backend on successful login
         unawaited(PushNotificationService.instance.registerDeviceToken());
@@ -395,14 +397,14 @@ class AuthProvider extends ChangeNotifier {
     _cachedCookies = null;
     _lastRefreshTime = null;
     _lastRefreshSucceeded = false;
-    await prefs.remove('session_cookies');
+    await SessionVault.clearCookies();
 
     final rememberMe = prefs.getBool('saved_remember_me') ?? true;
     if (!rememberMe) {
       await prefs.remove('saved_login_email');
-      await prefs.remove('saved_login_password');
-      await prefs.remove('saved_login_portal');
     }
+    await prefs.remove('saved_login_password');
+    await prefs.remove('saved_login_portal');
     
     notifyListeners();
   }
@@ -453,8 +455,7 @@ class AuthProvider extends ChangeNotifier {
       _cachedCookies = instance!._cookies;
       return _cachedCookies;
     }
-    final prefs = await SharedPreferences.getInstance();
-    _cachedCookies = prefs.getString('session_cookies');
+    _cachedCookies = await SessionVault.readCookies();
     return _cachedCookies;
   }
 
@@ -488,8 +489,7 @@ class AuthProvider extends ChangeNotifier {
       if (instance != null) {
         instance!._cookies = merged;
       }
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('session_cookies', merged);
+      await SessionVault.writeCookies(merged);
     } catch (e) {
       debugPrint('[AuthProvider] Error updating cookies: $e');
     }
@@ -541,11 +541,7 @@ class AuthProvider extends ChangeNotifier {
         receiveTimeout: const Duration(seconds: 15),
         validateStatus: (status) => status != null && status < 500,
       ));
-      (standaloneDio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () {
-        final client = HttpClient();
-        client.badCertificateCallback = (X509Certificate cert, String host, int port) => true;
-        return client;
-      };
+      (standaloneDio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () => TlsPolicy.apply(HttpClient());
 
       final headers = <String, dynamic>{
         'cookie': cookies,
@@ -632,7 +628,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('is_logged_in');
-      await prefs.remove('session_cookies');
+      await SessionVault.clearCookies();
     } catch (_) {}
     if (instance != null) {
       instance!._cookies = null;

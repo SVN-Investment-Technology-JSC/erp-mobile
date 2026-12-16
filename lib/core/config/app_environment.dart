@@ -12,6 +12,12 @@ class AppEnvironment {
   static const String productionBaseUrl = 'https://erp.svndts.com';
   static const String stagingBaseUrl = productionBaseUrl;
 
+  /// Cổng khách hàng SVN Connect (subdomain riêng, cookie tách hẳn khỏi ERP). Chủ dự án chốt 16/12/2026.
+  static const String connectPortalProductionUrl = 'https://connect.svndts.com';
+  static const String _connectUrlRaw = String.fromEnvironment('CONNECT_BASE_URL', defaultValue: '');
+  static const String _connectEnabledRaw = String.fromEnvironment('CONNECT_ENABLED', defaultValue: '');
+  static const String _connectMockRaw = String.fromEnvironment('CONNECT_USE_MOCK', defaultValue: '');
+
   static const String _envRaw = String.fromEnvironment('APP_ENV', defaultValue: '');
   static const String _apiUrlRaw = String.fromEnvironment('API_BASE_URL', defaultValue: '');
 
@@ -52,4 +58,32 @@ class AppEnvironment {
   /// Khi trỏ vào Production (`erp.svndts.com`), chấm công thật luôn dùng GPS thực tế;
   /// Mock GPS chỉ dùng trong Developer Toolkit để kiểm tra tọa độ, khoảng cách và Dry-run.
   static bool get allowsLiveMockGps => !isPointingToProduction;
+
+  /// Địa chỉ cổng khách (API `/api/connect/...`, realtime, link mời). Đổi bằng `--dart-define=CONNECT_BASE_URL=https://...`.
+  static String get connectBaseUrl {
+    if (_connectUrlRaw.trim().isNotEmpty) {
+      return _connectUrlRaw.trim().replaceAll(RegExp(r'/+$'), '');
+    }
+    return connectPortalProductionUrl;
+  }
+
+  /// Bật lối "Khách hàng" và tab "Khách hàng". Mặc định tắt ở production cho tới khi API thật sẵn sàng
+  /// (`--dart-define=CONNECT_ENABLED=true` khi build thật); bật sẵn ở dev/staging để thử.
+  static bool get connectEnabled {
+    final v = _connectEnabledRaw.trim().toLowerCase();
+    if (v == 'true' || v == '1') return true;
+    if (v == 'false' || v == '0') return false;
+    return !isProduction;
+  }
+
+  /// Host cổng khách, dùng để nhận diện link mời / App Links.
+  static String get connectHost => Uri.tryParse(connectBaseUrl)?.host.toLowerCase() ?? '';
+
+  /// Cờ dùng bản repository giả cho kênh khách (chưa nối API thật). Mặc định BẬT cho tới khi backend chốt hợp đồng;
+  /// build thật chuyển bằng `--dart-define=CONNECT_USE_MOCK=false`. Production không bao giờ dùng mock.
+  static bool get connectUseMock {
+    if (isProduction) return false;
+    final v = _connectMockRaw.trim().toLowerCase();
+    return v != 'false' && v != '0';
+  }
 }

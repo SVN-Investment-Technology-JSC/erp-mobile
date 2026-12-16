@@ -1,3 +1,4 @@
+import '../security/tls_policy.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
@@ -721,7 +722,7 @@ class ModuleBusinessService {
       if (res is Map && res['uploadUrl'] != null) {
         final uploadUrl = res['uploadUrl'].toString();
         final client = HttpClient();
-        client.badCertificateCallback = (cert, host, port) => true;
+        TlsPolicy.apply(client);
         final uri = Uri.parse(uploadUrl);
         final request = await client.putUrl(uri);
         request.headers.set('content-type', contentType);

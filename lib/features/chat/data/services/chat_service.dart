@@ -1,3 +1,4 @@
+import '../../../../core/security/tls_policy.dart';
 import 'dart:io' as io;
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
@@ -1127,7 +1128,7 @@ class ChatService {
       ));
       if (!kIsWeb) {
         uploadDio.httpClientAdapter = IOHttpClientAdapter(
-          createHttpClient: () => io.HttpClient()..badCertificateCallback = (_, _, _) => true,
+          createHttpClient: () => TlsPolicy.apply(io.HttpClient()),
         );
       }
 

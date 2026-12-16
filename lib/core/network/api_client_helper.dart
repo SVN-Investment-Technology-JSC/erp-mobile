@@ -1,3 +1,4 @@
+import '../security/tls_policy.dart';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
@@ -17,7 +18,7 @@ class ApiClientHelper {
       ..connectionTimeout = const Duration(seconds: 10)
       ..maxConnectionsPerHost = 12
       ..autoUncompress = true
-      ..badCertificateCallback = (X509Certificate cert, String host, int port) => true;
+      ..badCertificateCallback = TlsPolicy.callback;
     _sharedHttpClient = client;
     return client;
   }

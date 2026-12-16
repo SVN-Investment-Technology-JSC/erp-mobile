@@ -1,3 +1,4 @@
+import '../../../core/storage/session_vault.dart';
 import 'dart:io';
 import 'dart:ui' show DartPluginRegistrant;
 
@@ -5,7 +6,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/realtime/realtime_service.dart';
 import '../../auth/presentation/providers/auth_provider.dart';
@@ -89,9 +89,7 @@ Future<void> callNotificationBackgroundResponse(NotificationResponse response) a
 /// còn"); `false` nếu chưa gửi được (không phiên, phiên hết hạn, không nối được socket).
 Future<bool> declineCallWithStoredSession(String callId) async {
   try {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.reload();
-    final cookies = prefs.getString('session_cookies');
+    final cookies = await SessionVault.readCookies();
     if (cookies == null || cookies.isEmpty) return false;
     if (AuthProvider.isAccessTokenExpiringSoon(cookies, leadMargin: Duration.zero)) return false;
   } catch (_) {

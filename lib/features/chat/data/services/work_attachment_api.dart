@@ -1,3 +1,4 @@
+import '../../../../core/security/tls_policy.dart';
 import 'dart:io' as io;
 
 import 'package:dio/dio.dart';
@@ -127,7 +128,7 @@ extension WorkAttachmentUpload on WorkAttachmentApi {
       final storage = Dio(BaseOptions(connectTimeout: const Duration(seconds: 20), sendTimeout: const Duration(minutes: 2)));
       if (!kIsWeb) {
         storage.httpClientAdapter = IOHttpClientAdapter(
-          createHttpClient: () => io.HttpClient()..badCertificateCallback = (_, _, _) => true,
+          createHttpClient: () => TlsPolicy.apply(io.HttpClient()),
         );
       }
       final put = await storage.put<dynamic>(

@@ -37,7 +37,9 @@ class _LoginScreenState extends State<LoginScreen> {
       final prefs = await SharedPreferences.getInstance();
       final rememberMe = prefs.getBool('saved_remember_me') ?? true;
       final savedEmail = prefs.getString('saved_login_email') ?? '';
-      final savedPassword = prefs.getString('saved_login_password') ?? '';
+      // Mật khẩu không bao giờ được lưu trên máy; dọn bản cũ nếu còn sót.
+      await prefs.remove('saved_login_password');
+      await prefs.remove('saved_login_portal');
 
       if (mounted) {
         setState(() {
@@ -45,9 +47,6 @@ class _LoginScreenState extends State<LoginScreen> {
           if (_rememberMe) {
             if (savedEmail.isNotEmpty) {
               _emailController.text = savedEmail;
-            }
-            if (savedPassword.isNotEmpty) {
-              _passwordController.text = savedPassword;
             }
           }
         });
@@ -76,11 +75,8 @@ class _LoginScreenState extends State<LoginScreen> {
           await prefs.setBool('saved_remember_me', _rememberMe);
           if (_rememberMe) {
             await prefs.setString('saved_login_email', _emailController.text.trim());
-            await prefs.setString('saved_login_password', _passwordController.text);
           } else {
             await prefs.remove('saved_login_email');
-            await prefs.remove('saved_login_password');
-            await prefs.remove('saved_login_portal');
           }
         } catch (_) {}
 

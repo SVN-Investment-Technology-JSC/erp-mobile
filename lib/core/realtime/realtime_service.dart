@@ -1,3 +1,4 @@
+import '../security/tls_policy.dart';
 import 'dart:async';
 import 'dart:io' as io;
 import 'dart:math';
@@ -290,7 +291,7 @@ class RealtimeService with WidgetsBindingObserver {
       debugPrint('[Realtime] refresh before connect failed: $e');
     }
     final cookies = await AuthProvider.getStoredCookies();
-    final client = io.HttpClient()..badCertificateCallback = (cert, host, port) => true;
+    final client = TlsPolicy.apply(io.HttpClient());
     try {
       final socket = await io.WebSocket.connect(
         uri.toString(),
