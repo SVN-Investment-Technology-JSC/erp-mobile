@@ -8,7 +8,7 @@ import 'package:power_quality_analysis/features/call/domain/meeting_logic.dart';
 import 'package:power_quality_analysis/features/call/presentation/screens/meeting_hub_screen.dart';
 import 'package:power_quality_analysis/features/notifications/data/models/notification_models.dart';
 import 'package:power_quality_analysis/features/notifications/data/services/notification_router.dart';
-import 'package:power_quality_analysis/features/workspace/presentation/widgets/tabs/calendar/calendar_people_picker.dart';
+import 'package:power_quality_analysis/features/calendar/domain/calendar_models.dart';
 import 'package:power_quality_analysis/services/deep_link_service.dart';
 
 class _Api implements MeetingApi {
@@ -81,11 +81,18 @@ class _Api implements MeetingApi {
 
 const _org = 'cccccccc-0000-4000-8000-000000000001';
 
-const _people = [
-  CalendarPerson(userId: 'me', name: 'Chính Tôi', subtitle: 'Giám đốc'),
-  CalendarPerson(userId: 'u1', name: 'Lê Thị Kế Toán', subtitle: 'Kế toán trưởng · Phòng Tài chính'),
-  CalendarPerson(userId: 'u2', name: 'Phạm Văn Kỹ Sư', subtitle: 'Kỹ sư · Phòng Kỹ thuật'),
-];
+/// Cây phòng ban của Lịch biểu (dạng phẳng như máy chủ trả).
+CalendarPeopleTree _tree() => CalendarPeopleTree.fromJson({
+  'units': [
+    {'id': 'tc', 'name': 'Phòng Tài chính', 'parentId': null, 'sortOrder': 1},
+    {'id': 'kt', 'name': 'Phòng Kỹ thuật', 'parentId': null, 'sortOrder': 2},
+  ],
+  'people': [
+    {'userId': 'me', 'name': 'Chính Tôi', 'positionName': 'Giám đốc', 'unitId': null},
+    {'userId': 'u1', 'name': 'Lê Thị Kế Toán', 'positionName': 'Kế toán trưởng', 'unitId': 'tc'},
+    {'userId': 'u2', 'name': 'Phạm Văn Kỹ Sư', 'positionName': 'Kỹ sư', 'unitId': 'kt'},
+  ],
+});
 
 final _owned = MeetingInfo(
   id: 'own',
@@ -120,15 +127,19 @@ final _invited = MeetingInfo(
 MeetingInfo _m(String id, String title, {String by = 'me', DateTime? at}) =>
     MeetingInfo(id: id, code: 'code${id}abcdef', title: title, createdBy: by, scheduledAt: at);
 
+/// Mở bảng chọn, tìm từng tên rồi tích, bấm Xong.
 Future<void> pickPeople(WidgetTester tester, List<String> names) async {
   await tester.ensureVisible(find.byKey(const Key('meetingParticipants')));
   await tester.tap(find.byKey(const Key('meetingParticipants')));
   await tester.pumpAndSettle();
   for (final name in names) {
-    await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text(name)));
+    await tester.enterText(find.byKey(const Key('meetingPeopleSearch')), name);
+    await tester.pump();
+    // Dòng người trong danh sách (không phải chữ đang gõ trong ô tìm).
+    await tester.tap(find.descendant(of: find.byType(ListView), matching: find.textContaining(name)).last);
     await tester.pump();
   }
-  await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.byType(FilledButton)));
+  await tester.tap(find.byKey(const Key('meetingPeopleDone')));
   await tester.pumpAndSettle();
 }
 
@@ -400,7 +411,7 @@ void main() {
             api: api,
             me: 'me',
             organizer: 'Nguyễn Văn A',
-            loadPeople: () async => _people,
+            loadPeopleTree: () async => _tree(),
             pickDateTime: (_, _) async => picks.removeAt(0),
           ),
         ),
@@ -466,56 +477,54 @@ void main() {
 
   // ------------------------------------------------------------ người tham gia, giờ kết thúc, danh sách phòng được mời
 
-  testWidgets(
-    'Người tham gia: chọn bằng bảng chọn người của lịch (không có chính mình), hiện tên + chức danh/phòng ban, bỏ được, gửi đúng id, tạo xong thì xoá',
-    (tester) async {
-      _tall(tester);
-      final api = _Api([]);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: MeetingHubScreen(api: api, me: 'me', organizer: 'Tôi', loadPeople: () async => _people),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Người tham gia'), findsOneWidget);
-      // Không có ô chức danh của người tạo.
-      expect(find.text('Chức danh'), findsNothing);
-      await tester.tap(find.byKey(const Key('meetingParticipants')));
-      await tester.pumpAndSettle();
-      expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Lê Thị Kế Toán')), findsOneWidget);
-      expect(
-        find.descendant(of: find.byType(BottomSheet), matching: find.text('Chính Tôi')),
-        findsNothing,
-        reason: 'người tạo luôn là chủ phòng',
-      );
-      await tester.tapAt(const Offset(5, 5));
-      await tester.pumpAndSettle();
-      await pickPeople(tester, ['Lê Thị Kế Toán', 'Phạm Văn Kỹ Sư']);
-      expect(find.byKey(const Key('meetingParticipant-u1')), findsOneWidget);
-      expect(find.byKey(const Key('meetingParticipant-u2')), findsOneWidget);
-      expect(find.text('Kế toán trưởng · Phòng Tài chính'), findsOneWidget);
-      expect(find.text('Kỹ sư · Phòng Kỹ thuật'), findsOneWidget);
-      expect(find.text('2 người'), findsOneWidget);
-      // Bỏ một người.
-      await tester.tap(find.byKey(const Key('meetingParticipantRemove-u2')));
-      await tester.pump();
-      expect(find.byKey(const Key('meetingParticipant-u2')), findsNothing);
-      await tester.enterText(find.byKey(const Key('meetingTitle')), 'Họp kế toán');
-      await tester.tap(find.byKey(const Key('meetingSubmit')));
-      await tester.pumpAndSettle();
-      expect(api.lastParticipants, ['u1']);
-      // Tạo xong: danh sách chọn xoá cùng form; phòng mới hiện người tham gia.
-      expect(find.byKey(const Key('meetingParticipant-u1')), findsNothing);
-      expect(find.byKey(const Key('meetingPerson-new1-u1')), findsOneWidget);
-      await tester.pump(const Duration(seconds: 4));
-    },
-  );
+  testWidgets('Người tham gia: chọn từng người, chip hiện tên + chức danh/phòng ban, bỏ được, không gửi chính mình, tạo xong thì xoá', (tester) async {
+    _tall(tester);
+    final api = _Api([]);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MeetingHubScreen(api: api, me: 'me', organizer: 'Tôi', loadPeopleTree: () async => _tree()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Người tham gia'), findsOneWidget);
+    // Không có ô chức danh của người tạo.
+    expect(find.text('Chức danh'), findsNothing);
+    await tester.tap(find.byKey(const Key('meetingParticipants')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Phòng Tài chính (1)')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('meetingPeopleSearch')), 'chinh toi');
+    await tester.pump();
+    // Chính mình có trong danh bạ (đánh dấu "bạn") nhưng không bao giờ được gửi đi.
+    expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Chính Tôi (bạn)')), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    await pickPeople(tester, ['Lê Thị Kế Toán', 'Phạm Văn Kỹ Sư', 'Chính Tôi']);
+    expect(find.byKey(const Key('meetingChip-p:u1')), findsOneWidget);
+    expect(find.byKey(const Key('meetingChip-p:u2')), findsOneWidget);
+    expect(find.byKey(const Key('meetingChip-p:me')), findsNothing);
+    expect(find.text('Kế toán trưởng · Phòng Tài chính'), findsOneWidget);
+    expect(find.text('Kỹ sư · Phòng Kỹ thuật'), findsOneWidget);
+    expect(find.text('Đã chọn 3 người · sẽ mời 2 người'), findsOneWidget);
+    // Bỏ một người.
+    await tester.tap(find.byKey(const Key('meetingChipRemove-p:u2')));
+    await tester.pump();
+    expect(find.byKey(const Key('meetingChip-p:u2')), findsNothing);
+    await tester.enterText(find.byKey(const Key('meetingTitle')), 'Họp kế toán');
+    await tester.tap(find.byKey(const Key('meetingSubmit')));
+    await tester.pumpAndSettle();
+    expect(api.lastParticipants, ['u1']);
+    // Tạo xong: danh sách chọn xoá cùng form; phòng mới hiện người tham gia.
+    expect(find.byKey(const Key('meetingChip-p:u1')), findsNothing);
+    expect(find.byKey(const Key('meetingParticipantsCount')), findsNothing);
+    expect(find.byKey(const Key('meetingPerson-new1-u1')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+  });
 
   testWidgets('Không chọn ai thì không gửi người tham gia; danh bạ lỗi thì báo, không mở bảng chọn', (tester) async {
     final api = _Api([]);
     await tester.pumpWidget(
       MaterialApp(
-        home: MeetingHubScreen(api: api, me: 'me', loadPeople: () async => throw Exception('mạng')),
+        home: MeetingHubScreen(api: api, me: 'me', loadPeopleTree: () async => throw Exception('mạng')),
       ),
     );
     await tester.pumpAndSettle();
