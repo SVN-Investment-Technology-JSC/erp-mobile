@@ -48,6 +48,7 @@ class CustomerConversationsController extends ChangeNotifier {
     try {
       final results = await Future.wait([chat.listConversations(), chat.listNotifications()]);
       _items = results[0] as List<ConnectConversation>;
+      _searchResults = null;
       _notifications = results[1] as List<ConnectNotification>;
       _failed = false;
     } catch (_) {
@@ -64,6 +65,41 @@ class CustomerConversationsController extends ChangeNotifier {
       await chat.markNotificationsRead();
       await reload(silent: true);
     } catch (_) {}
+  }
+
+  /// Tìm hội thoại theo tên hoặc nội dung tin (máy chủ); chuỗi rỗng là hiện lại danh sách đầy đủ.
+  String _query = '';
+  List<ConnectConversation>? _searchResults;
+  String get query => _query;
+  List<ConnectConversation> get visible => _searchResults ?? _items;
+
+  Future<void> search(String q) async {
+    _query = q.trim();
+    if (_query.isEmpty) {
+      _searchResults = null;
+      _safeNotify();
+      return;
+    }
+    try {
+      _searchResults = await chat.searchConversations(_query);
+    } catch (_) {
+      _searchResults = [for (final c in _items) if (c.title.toLowerCase().contains(_query.toLowerCase())) c];
+    }
+    _safeNotify();
+  }
+
+  /// Ghim / tắt tiếng / ẩn / đánh dấu chưa đọc hội thoại, rồi tải lại danh sách.
+  Future<void> setPinned(String id, bool v) => _act(() => chat.setConversationPinned(id, v));
+  Future<void> setMuted(String id, bool v) => _act(() => chat.setConversationMuted(id, v));
+  Future<void> hide(String id) => _act(() => chat.hideConversation(id));
+  Future<void> setMarkedUnread(String id, bool v) => _act(() => chat.setConversationMarkedUnread(id, v));
+
+  Future<void> _act(Future<void> Function() call) async {
+    try {
+      await call();
+    } catch (_) {}
+    await reload(silent: true);
+    if (_query.isNotEmpty) await search(_query);
   }
 
   ConnectConversation? byId(String id) {

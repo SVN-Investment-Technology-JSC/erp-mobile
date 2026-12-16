@@ -129,6 +129,7 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
       title: c.title,
       selfId: selfId,
       participants: c.participants,
+      isGroup: c.isGroup,
     );
     await Navigator.of(context).push<void>(
       MaterialPageRoute(

@@ -551,7 +551,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   /// Chia sẻ vị trí / hành trình: chọn cách chia sẻ, gửi, và với chia sẻ trực tiếp thì bắt đầu theo dõi vị trí để cập nhật lên máy chủ.
   Future<void> _shareLocation() async {
     if (_isSendingMessage) return;
-    final choice = await showShareLocationSheet(context, allowLive: widget.conversation.kind != 'company');
+    final choice = await showShareLocationSheet(context, allowLive: widget.conversation.kind != 'company' && widget.conversation.kind != 'connect');
     if (choice == null || !mounted) return;
     final clientId = 'mob-loc-${DateTime.now().microsecondsSinceEpoch}-${widget.conversation.id.hashCode.abs()}';
     setState(() => _isSendingMessage = true);

@@ -6,15 +6,60 @@ import '../connect_style.dart';
 import 'customer_conversations_controller.dart';
 
 /// Tab "Trò chuyện" của khách: hội thoại 1-1 và nhóm.
-class CustomerConversationsTab extends StatelessWidget {
+class CustomerConversationsTab extends StatefulWidget {
   const CustomerConversationsTab({super.key, required this.controller, required this.onOpen});
 
   final CustomerConversationsController controller;
   final void Function(ConnectConversation) onOpen;
 
   @override
+  State<CustomerConversationsTab> createState() => _CustomerConversationsTabState();
+}
+
+class _CustomerConversationsTabState extends State<CustomerConversationsTab> {
+  final _searchCtl = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchCtl.dispose();
+    super.dispose();
+  }
+
+  /// Menu giữ lâu: ghim, tắt tiếng, đánh dấu chưa đọc, ẩn (như danh sách chat nội bộ).
+  Future<void> _menu(ConnectConversation conv) {
+    final c = widget.controller;
+    return showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(padding: const EdgeInsets.all(16), child: Text(conv.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+          _item(ctx, 'convPin', conv.pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined, conv.pinned ? 'connect.chat.unpin' : 'connect.chat.pin', () => c.setPinned(conv.id, !conv.pinned)),
+          _item(ctx, 'convMute', conv.muted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined, conv.muted ? 'connect.chat.unmute' : 'connect.chat.mute', () => c.setMuted(conv.id, !conv.muted)),
+          _item(ctx, 'convUnread', Icons.mark_chat_unread_outlined, conv.markedUnread ? 'connect.chat.mark_read' : 'connect.chat.mark_unread', () => c.setMarkedUnread(conv.id, !conv.markedUnread)),
+          _item(ctx, 'convHide', Icons.visibility_off_outlined, 'connect.chat.hide', () => c.hide(conv.id)),
+        ],
+      ),
+    );
+  }
+
+  Widget _item(BuildContext ctx, String key, IconData icon, String label, Future<void> Function() action) => ListTile(
+    key: Key(key),
+    minTileHeight: 52,
+    leading: Icon(icon),
+    title: Text(label.tr()),
+    onTap: () {
+      Navigator.pop(ctx);
+      action();
+    },
+  );
+
+  @override
   Widget build(BuildContext context) {
-    final c = controller;
+    final c = widget.controller;
+    final onOpen = widget.onOpen;
     if (c.loading) return const Center(child: CircularProgressIndicator(color: ConnectStyle.brand));
     if (c.failed && c.items.isEmpty) {
       return _Message(
@@ -27,23 +72,48 @@ class CustomerConversationsTab extends StatelessWidget {
     if (c.items.isEmpty) {
       return _Message(icon: Icons.chat_bubble_outline_rounded, text: 'connect.chat.empty'.tr());
     }
-    return RefreshIndicator(
-      color: ConnectStyle.brand,
-      onRefresh: () => c.reload(silent: true),
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: c.items.length,
-        separatorBuilder: (_, _) => const Divider(height: 1, indent: 72, color: ConnectStyle.line),
-        itemBuilder: (context, i) => ConnectConversationTile(conversation: c.items[i], onTap: () => onOpen(c.items[i])),
-      ),
+    final list = c.visible;
+    return Column(
+      children: [
+        Container(
+          color: Colors.white,
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          child: TextField(
+            key: const Key('convSearch'),
+            controller: _searchCtl,
+            textInputAction: TextInputAction.search,
+            decoration: ConnectStyle.field('connect.chat.search'.tr(), prefix: const Icon(Icons.search_rounded)).copyWith(isDense: true),
+            onChanged: (v) {
+              if (v.trim().isEmpty) c.search('');
+            },
+            onSubmitted: c.search,
+          ),
+        ),
+        const Divider(height: 1, color: ConnectStyle.line),
+        Expanded(
+          child: RefreshIndicator(
+            color: ConnectStyle.brand,
+            onRefresh: () => c.reload(silent: true),
+            child: list.isEmpty
+                ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: [Padding(padding: const EdgeInsets.all(32), child: Text('connect.chat.no_match'.tr(), textAlign: TextAlign.center, style: const TextStyle(color: ConnectStyle.muted)))])
+                : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    itemCount: list.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1, indent: 72, color: ConnectStyle.line),
+                    itemBuilder: (context, i) => ConnectConversationTile(conversation: list[i], onTap: () => onOpen(list[i]), onLongPress: () => _menu(list[i])),
+                  ),
+          ),
+        ),
+      ],
     );
   }
 }
 
 class ConnectConversationTile extends StatelessWidget {
-  const ConnectConversationTile({super.key, required this.conversation, required this.onTap, this.extra});
+  const ConnectConversationTile({super.key, required this.conversation, required this.onTap, this.onLongPress, this.extra});
   final ConnectConversation conversation;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   /// Dòng phụ thêm (phía nhân viên: trạng thái, người phụ trách, nhãn).
   final Widget? extra;
@@ -65,9 +135,10 @@ class ConnectConversationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final unread = conversation.unreadCount > 0;
+    final unread = conversation.unreadCount > 0 || conversation.markedUnread;
     return InkWell(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Container(
         constraints: const BoxConstraints(minHeight: 72),
         color: Colors.white,
@@ -90,6 +161,8 @@ class ConnectConversationTile extends StatelessWidget {
                           style: TextStyle(fontSize: 15, fontWeight: unread ? FontWeight.w800 : FontWeight.w600, color: ConnectStyle.ink),
                         ),
                       ),
+                      if (conversation.pinned) const Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.push_pin_rounded, size: 14, color: ConnectStyle.muted)),
+                      if (conversation.muted) const Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.notifications_off_outlined, size: 14, color: ConnectStyle.muted)),
                       const SizedBox(width: 8),
                       Text(connectShortTime(conversation.lastMessageAt), style: const TextStyle(fontSize: 12, color: ConnectStyle.muted)),
                     ],
@@ -105,7 +178,7 @@ class ConnectConversationTile extends StatelessWidget {
                           style: TextStyle(fontSize: 13.5, color: unread ? ConnectStyle.ink : ConnectStyle.muted, fontWeight: unread ? FontWeight.w600 : FontWeight.w400),
                         ),
                       ),
-                      if (unread) ...[const SizedBox(width: 8), ConnectCountBadge(conversation.unreadCount)],
+                      if (unread) ...[const SizedBox(width: 8), if (conversation.unreadCount > 0) ConnectCountBadge(conversation.unreadCount) else const Icon(Icons.circle, size: 10, color: ConnectStyle.brand)],
                     ],
                   ),
                   if (extra != null) ...[const SizedBox(height: 6), extra!],

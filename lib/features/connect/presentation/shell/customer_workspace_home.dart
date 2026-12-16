@@ -105,7 +105,8 @@ class _CustomerWorkspaceHomeState extends State<CustomerWorkspaceHome> {
       title: c.title,
       selfId: session.accountId,
       participants: c.participants,
-      canLeaveGroup: c.canLeave,
+      isGroup: c.isGroup,
+      onLeftGroup: () => Navigator.of(context).maybePop(),
     );
     try {
       await Navigator.of(context).push<void>(
