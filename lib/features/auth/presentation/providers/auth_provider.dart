@@ -225,7 +225,7 @@ class AuthProvider extends ChangeNotifier {
   /// Thêm (hoặc thay) thẻ THEO DOANH NGHIỆP vào "ví phiên" của máy (mỗi lần mở lời mời của một doanh nghiệp). Trả `false` nếu máy đang có
   /// phiên nhân viên (phải đăng xuất trước). Không tải quyền, phạm vi ERP hay đăng ký push ERP; chỉ giữ thông tin tối thiểu.
   Future<bool> addWalletSession(CustomerSession session, {bool activate = true}) async {
-    if (_isLoggedIn) return false;
+    if (isLoggedIn) return false;
     _wallet = [..._wallet.where((s) => s.tenantCode != session.tenantCode), session];
     if (activate) _activeTenant = session.tenantCode;
     _errorMessage = null;

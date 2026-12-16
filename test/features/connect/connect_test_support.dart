@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -83,18 +82,34 @@ class _RecordingClient implements HttpClient {
 }
 
 const CustomerSession kTestSession = CustomerSession(
-  accountId: MockConnectBackend.customerId,
+  accountId: 'cust-1',
   displayName: 'Phạm Quốc Khách',
   tenantCode: 'demo',
   tenantName: 'Công ty Demo',
   accessToken: 'tok',
 );
 
+const CustomerSession kTestSessionAbc = CustomerSession(
+  accountId: 'cust-abc-1',
+  displayName: 'Phạm Quốc Khách',
+  tenantCode: 'abc',
+  tenantName: 'ABC Logistics',
+  accessToken: 'tok-abc',
+);
+
+/// Gọi ở đầu `main()`: nạp bản dịch MỘT lần (rootBundle cần chạy ngoài FakeAsync của testWidgets).
+void connectTestSetUpAll() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    await AppI18n.instance.init();
+  });
+}
+
 /// Chuẩn bị môi trường test kênh khách: kho an toàn trong bộ nhớ, prefs rỗng, bản dịch tiếng Việt, mock backend mới.
 Future<MockConnectBackend> setUpConnectEnv({Map<String, Object> prefs = const {}}) async {
   SharedPreferences.setMockInitialValues(prefs);
   SessionVault.resetForTest(InMemorySecureKeyValueStore());
-  await AppI18n.instance.init();
   final backend = MockConnectBackend();
   ConnectServices.instance.useMock(backend);
   return backend;
@@ -102,6 +117,7 @@ Future<MockConnectBackend> setUpConnectEnv({Map<String, Object> prefs = const {}
 
 Widget wrapApp({required AuthProvider auth, required Widget home, FakeChatProvider? chat}) {
   return MultiProvider(
+    key: UniqueKey(),
     providers: [
       ChangeNotifierProvider<AuthProvider>.value(value: auth),
       ChangeNotifierProvider<ChatProvider>.value(value: chat ?? FakeChatProvider()),

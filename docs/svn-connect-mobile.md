@@ -1,0 +1,74 @@
+# SVN Connect trên mobile (nhánh `feat/mobile-svn-connect`)
+
+Một app SVN ERP duy nhất phục vụ cả NHÂN VIÊN và KHÁCH HÀNG của doanh nghiệp. Tài liệu này ghi các lựa chọn kỹ thuật và lý do, ma trận ngang bằng
+chat khách so với chat nội bộ, và danh sách interface cần nối API thật. Thiết kế gốc: `NGUYEN-ANH-FUEL/svn-connect-khao-sat-de-xuat.md` (mục 5, 9, 10).
+
+## 1. Lựa chọn kỹ thuật và lý do
+
+| Chủ đề | Lựa chọn | Lý do |
+|---|---|---|
+| Bảo mật máy | Cookie phiên nhân viên chuyển từ SharedPreferences sang `flutter_secure_storage` (Keychain `first_unlock_this_device`, Keystore); bỏ lưu mật khẩu thô; `TlsPolicy` chỉ cho chứng chỉ tự ký ở dev/staging và không bao giờ cho host production; Android `allowBackup=false` | Migrate êm: `SessionVault.migrateLegacy` chạy ở `AuthProvider.init` và lười khi isolate nền đọc trượt; chỉ xoá bản cũ sau khi ghi kho an toàn thành công; không đổi cờ `is_logged_in` nên người đang đăng nhập KHÔNG bị đăng xuất. Không có logic nào dùng mật khẩu đã lưu (`silentRelogin` = refresh token) nên bỏ được hẳn |
+| Phiên có loại | `SessionKind {staff, customer}`; phiên khách KHÔNG bật `AuthProvider.isLoggedIn` | 112 file ERP kiểm `isLoggedIn`: để nó `false` thì mọi cổng ERP (khởi động, push, realtime, mở màn) tự đóng, an toàn mặc định. Thêm chặn từ gốc ở `ApiClientHelper` (mọi Dio ERP bị từ chối khi là khách) và `PeopleAvatarDirectory` |
+| Gốc app | `rootScreenFor(auth)` (`lib/app_root.dart`): khách -> `CustomerShell`, nhân viên -> `HomeScreen`, chưa đăng nhập -> chọn lối (khi kênh khách bật) hoặc đăng nhập nhân viên như cũ | Luồng nhân viên giữ nguyên; thêm duy nhất một liên kết "Bạn là khách hàng?" ở màn đăng nhập nhân viên |
+| Cờ bản build | `CONNECT_ENABLED` (mặc định bật ở dev/staging, TẮT ở production), `CONNECT_USE_MOCK`, `CONNECT_BASE_URL` (mặc định `https://connect.svndts.com`) | Không lộ lối khách trong bản phát hành cho tới khi API thật nối xong; mock không bao giờ chạy ở production |
+| Ví phiên | Khách giữ nhiều thẻ THEO DOANH NGHIỆP trong "ví" lưu secure storage; thẻ DANH TÍNH chỉ có khi khách tự xác minh số (OTP Zalo, tuỳ chọn) | Chủ dự án chốt: vào bằng link/QR không OTP, một người nhiều doanh nghiệp, chuyển qua lại không đăng nhập lại |
+| Cô lập doanh nghiệp | `CustomerWorkspaceHome` dựng với `ValueKey(tenantCode)`; mọi sự kiện/dữ liệu mock gắn `tenantCode`; bản nháp chat khoá theo `connect` + mã người tham gia | Chuyển doanh nghiệp huỷ toàn bộ state của doanh nghiệp trước, không thể lẫn. Có test |
+| Không email | Không đăng nhập/mời/thông báo email ở bất kỳ đâu | Chủ dự án chốt 16/12 |
+| Quét QR trong app | `ConnectQrScanner` là điểm cắm; bản mặc định cho dán link/gõ mã | Thư viện nhận QR bằng camera là phụ thuộc native chưa kiểm được build trên máy thật; khách quét QR mời bằng camera điện thoại vẫn mở thẳng app qua App Links. Cần gắn bản camera (ví dụ `mobile_scanner`) sau khi thử build iOS/Android |
+| QR hiển thị | `qr_flutter` (Dart thuần) | Nhẹ, không native |
+| Chia sẻ | `share_plus` (đã có) | Bảng chia sẻ hệ thống: Zalo, Messenger, SMS cá nhân |
+| Khung chat | `ConnectChatThreadBackend` là nguồn thứ ba của `ChatThreadBackend`; thêm điểm tiêm phụ thuộc nhỏ (`usesStaffDirectory`, `selfParticipantId`, `participantDirectory`, các cờ hỗ trợ), mặc định giữ nguyên hành vi chat nội bộ | Không viết lại `ChatThreadScreen`; test chat nội bộ cũ vẫn xanh |
+| Phiên bản Flutter | Dùng Flutter 3.41.9 (`/home/tho/flutter-3.41`) | Repo + `fleather` không biên dịch được với 3.50.1 (`onFocusReceived`) |
+
+## 2. Ma trận ngang bằng chat khách so với chat nội bộ ERP
+
+Ký hiệu: CHẠY = chạy với mock + có test; API = giao diện/logic xong, cần backend nối (interface `ConnectChatRepository`); ẨN = ẩn có chủ đích (cô lập); CHƯA = chưa làm giao diện lượt này.
+
+| Chức năng chat ERP | Nguồn khách | Ghi chú |
+|---|---|---|
+| Danh sách hội thoại, số chưa đọc | CHẠY | huy hiệu trên tab và trên từng doanh nghiệp |
+| Ghim / tắt tiếng / ẩn / đánh dấu chưa đọc hội thoại | CHẠY | giữ lâu trên dòng hội thoại |
+| Tìm hội thoại + tìm tin trong hội thoại | CHẠY | `searchConversations`, `searchMessages` (tái dùng sheet tìm tin) |
+| Gửi/nhận tin, cuộn tải thêm, nháp | CHẠY | nháp khoá theo `connect` + mã người tham gia |
+| Trả lời (reply) | CHẠY | |
+| Sửa tin (cửa sổ 15 phút) / thu hồi / xoá | CHẠY | chỉ tin của mình |
+| Cảm xúc (reaction) | CHẠY | |
+| Ghim tin + thanh tin ghim | CHẠY | |
+| Chuyển tiếp | CHẠY | chỉ sang hội thoại khách cùng doanh nghiệp (tối đa 5); ẨN đường sang chat nội bộ ERP vì cô lập |
+| @nhắc tên | CHẠY | gợi ý từ thành viên hội thoại; ẨN @all và danh bạ toàn nhân viên |
+| Ảnh / tệp / video đính kèm, dán ảnh, xem trước, tải về, xem ảnh trước-sau | CHẠY (mock) / API | tải lên + URL ký qua `uploadAttachment`, `attachmentUrl`; xem ảnh dùng nguồn "tin đã tải" (ẨN nguồn Ảnh/Video toàn hội thoại của ERP) |
+| Nhãn dán, emoji | CHẠY | catalog là tài nguyên trong app |
+| Vị trí tĩnh | CHẠY | xin quyền vị trí chỉ khi khách bấm gửi |
+| Chia sẻ vị trí trực tiếp (có hạn) | CHƯA | cần API realtime riêng; hiện gửi như vị trí tĩnh |
+| Đã gửi / đã nhận / đã xem | CHẠY | từ mốc đọc/nhận từng thành viên |
+| Đang gõ | CHẠY | sự kiện realtime kênh khách |
+| Nhắc hẹn (theo hội thoại/theo tin) | CHẠY | mốc nhanh (1 giờ, 3 giờ, ngày mai); chưa có chọn ngày giờ tuỳ ý |
+| Nhóm: vai trò trưởng / phó / thành viên | CHẠY | màn thông tin nhóm; chỉ trưởng nhóm bổ nhiệm phó |
+| Nhóm: đổi tên, thêm/bớt thành viên, rời nhóm, link mời nhóm (tạo/thu hồi) | CHẠY | khách chỉ thấy TÊN HIỂN THỊ; trưởng nhóm phải nhường trước khi rời |
+| Nhóm: yêu cầu vào nhóm (duyệt), ảnh nhóm, ghi chú nhóm, bình chọn (poll) | CHƯA | cần API + giao diện (bảng nhóm `group_board_screens` gắn ChatService) |
+| Cài đặt chat (ẩn "đã xem"), thông báo từng hội thoại | một phần | tắt tiếng từng hội thoại CHẠY; "ẩn đã xem" CHƯA |
+| Thông báo trong app + kênh nhận (app / Zalo) | CHẠY | tab Thông báo; kênh Zalo cần đã xác minh số |
+| Gọi thoại/video 1-1 và nhóm, chia sẻ màn hình, nhận cuộc gọi đến (push/CallKit), họp bằng link | CHƯA | `CallService` gắn socket + API ERP; cần API cấp thẻ LiveKit cho khách + tách `CallService` khỏi `AuthProvider`; nên làm ở lượt sau cùng backend |
+| Danh bạ toàn bộ nhân viên, hội thoại "công ty", presence toàn tenant | ẨN | cô lập: khách không được thấy |
+
+## 3. Interface cần nối API thật
+
+Tất cả ở `lib/features/connect/domain/connect_repositories.dart`; bản mock ở `data/mock/mock_connect_backend.dart`; khung API thật (ném `ConnectApiNotReady`)
+ở `data/api/api_connect_repositories.dart` dùng `ConnectApiClient` (Dio riêng, thẻ doanh nghiệp, `TlsPolicy`). Đổi mock sang thật chỉ cần `ConnectServices.useApi()`.
+
+- `ConnectAuthRepository`: `loginOptions`, `resolveInvite`, `startWithInvite`, `unreadCounts`, `refreshSession`, `leaveWorkspace`, `requestLoginOtp`, `confirmLoginOtp`,
+  `requestPhoneVerification`, `resendPhoneVerification`, `confirmPhoneVerification`, `openVerifiedWorkspace`, `getProfile`, `setNotificationChannels`,
+  `startDeviceLogin`, `pollDeviceLogin`, `previewDeviceLogin`, `answerDeviceLogin`, `listDevices`, `revokeDevice`.
+- `ConnectChatRepository` (dùng cho cả khách `/api/connect/v1` và nhân viên `/api/platform/v1/connect`): danh sách + thao tác hội thoại, tin nhắn (gửi, sửa, thu hồi, cảm xúc, ghim,
+  chuyển tiếp, tìm), tệp, đã đọc/đang gõ/sự kiện realtime (socket loại customer, KHÔNG vào phòng tenant), nhắc hẹn, nhóm (vai trò, thành viên, link mời), thông báo.
+- `ConnectInboxRepository` (nhân viên, `connect.inbox.view/manage`): `isFeatureEnabled`, danh sách/lọc, khách, phân công, trạng thái, nhãn, ghi chú nội bộ.
+- `ConnectInviteRepository` (nhân viên, `connect.invite.manage`): `createInvite`, `isZaloAutoAvailable`, `sendInviteViaZalo`, `revokeInvite`, `orgInvite`.
+- `ConnectPushRepository`: `registerDevice`, `unregisterDevice` (payload push phải mang `type=connect.*`, `tenantCode`, `conversationId`; nhân viên nhận `connect.inbox.*`).
+
+Cấu hình phía server cần đặt: `https://connect.svndts.com/.well-known/assetlinks.json` (Android App Links) và `apple-app-site-association` (iOS), trỏ tới app này
+(manifest đã có intent-filter `connect.svndts.com`, iOS entitlements đã có `applinks:connect.svndts.com`).
+
+## 4. Test
+
+`test/features/connect/*` (phiên khách, luồng vào, bố cục 320-600px kèm bàn phím, chat ngang bằng, Customer Inbox/Mời khách, link) và
+`test/core/storage`, `test/core/security` (migrate secure storage, TLS).
