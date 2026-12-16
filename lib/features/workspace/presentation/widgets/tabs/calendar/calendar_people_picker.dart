@@ -21,6 +21,19 @@ String _fold(String text) => text
     .replaceAll(RegExp(r'[ỳýỵỷỹ]'), 'y')
     .replaceAll('đ', 'd');
 
+/// Bảng chọn nhiều người (tìm theo tên/chức danh, không dấu). Trả danh sách id đã chọn, `null` nếu đóng không bấm Xong.
+/// Dùng chung cho ô chọn người tham dự của lịch và ô "Người tham gia" của màn Họp trực tuyến.
+Future<List<String>?> showCalendarPeopleSheet(BuildContext context, {required List<CalendarPerson> people, required List<String> initial}) {
+  return showAppModalBottomSheet<List<String>>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+    builder: (_) => _PickerSheet(people: people, initial: initial),
+  );
+}
+
 /// Chọn nhiều người tham dự (web `PeoplePicker`): chip người đã chọn + bảng chọn có tìm kiếm.
 class CalendarPeoplePicker extends StatelessWidget {
   final List<CalendarPerson> people;
@@ -41,17 +54,7 @@ class CalendarPeoplePicker extends StatelessWidget {
   });
 
   Future<void> _open(BuildContext context) async {
-    final result = await showAppModalBottomSheet<List<String>>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
-      builder: (_) => _PickerSheet(
-        people: people.where((p) => !exclude.contains(p.userId)).toList(),
-        initial: selected,
-      ),
-    );
+    final result = await showCalendarPeopleSheet(context, people: people.where((p) => !exclude.contains(p.userId)).toList(), initial: selected);
     if (result != null) onChanged(result);
   }
 
@@ -111,9 +114,7 @@ class _PickerSheetState extends State<_PickerSheet> {
   @override
   Widget build(BuildContext context) {
     final query = _fold(_search.text.trim());
-    final list = query.isEmpty
-        ? widget.people
-        : widget.people.where((p) => _fold('${p.name} ${p.subtitle ?? ''}').contains(query)).toList();
+    final list = query.isEmpty ? widget.people : widget.people.where((p) => _fold('${p.name} ${p.subtitle ?? ''}').contains(query)).toList();
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SizedBox(

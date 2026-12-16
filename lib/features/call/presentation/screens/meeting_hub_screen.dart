@@ -7,6 +7,9 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/app_toast.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../workspace/data/models/workspace_models.dart';
+import '../../../workspace/data/services/workspace_service.dart';
+import '../../../workspace/presentation/widgets/tabs/calendar/calendar_people_picker.dart';
 import '../../data/meeting_api_client.dart';
 import '../../domain/meeting_api.dart';
 import '../../domain/meeting_logic.dart';
@@ -19,11 +22,12 @@ const _line = AppColors.slate300;
 const _soft = AppColors.slate50;
 const _danger = Color(0xFFDC2626);
 
-/// Màn "Họp trực tuyến" (một màn, cùng bố cục với web): người tổ chức, tên + thời gian bắt đầu, khung "Đường dẫn phòng họp" (Tạo cuộc họp →
-/// tạo xong form tự xoá, link tự sao chép, phòng mới lên đầu danh sách), ô "Cho phép khách tham gia cuộc họp", và khung
-/// "Danh sách phòng họp" (tham gia bằng link/mã; bảng Tên | Link | Chi tiết, menu "…": Vào họp, Sao chép, Mời, khách, Thu hồi).
+/// Màn "Họp trực tuyến" (một màn, cùng bố cục với web): người tổ chức, tên + giờ bắt đầu/kết thúc, người tham gia (mỗi người nhận thông
+/// báo mời), khung "Đường dẫn phòng họp" (Tạo cuộc họp → tạo xong form tự xoá, link tự sao chép, phòng mới lên đầu danh sách), ô "Cho phép
+/// khách tham gia cuộc họp", và khung "Danh sách phòng họp" (phòng mình tạo + phòng được mời; mỗi phòng một thẻ: tên, thời gian, vai, link
+/// đầy đủ, link khách, người tham gia, menu "…": Vào họp, Sao chép, Mời; riêng chủ phòng thêm khách và Thu hồi).
 class MeetingHubScreen extends StatefulWidget {
-  const MeetingHubScreen({super.key, this.api, this.me, this.organizer});
+  const MeetingHubScreen({super.key, this.api, this.me, this.organizer, this.loadPeople, this.pickDateTime});
 
   /// Cho thử nghiệm truyền API giả.
   final MeetingApi? api;
@@ -31,6 +35,12 @@ class MeetingHubScreen extends StatefulWidget {
 
   /// Tên người tổ chức (mặc định: người đang đăng nhập); rỗng thì ẩn ô.
   final String? organizer;
+
+  /// Nguồn người để mời (mặc định: danh bạ công ty như ô chọn người tham dự của lịch, kèm chức danh/phòng ban).
+  final Future<List<CalendarPerson>> Function()? loadPeople;
+
+  /// Chọn ngày giờ (mặc định: lịch rồi đồng hồ của hệ thống). Cho thử nghiệm truyền bản giả.
+  final Future<DateTime?> Function(BuildContext context, DateTime initial)? pickDateTime;
 
   @override
   State<MeetingHubScreen> createState() => _MeetingHubScreenState();
@@ -52,7 +62,16 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
   _Sort _sort = _Sort.none;
 
   DateTime? _scheduledAt;
+  DateTime? _endAt;
   bool _describing = false;
+
+  /// Người được mời (id), theo thứ tự chọn.
+  List<String> _participantIds = const [];
+
+  /// Danh bạ để chọn người; tải lần đầu bấm ô "Người tham gia".
+  List<CalendarPerson>? _people;
+  bool _peopleLoading = false;
+  String? _peopleError;
   bool _allowGuests = false;
   bool _saving = false;
   String? _error;
@@ -62,6 +81,25 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
 
   String get _me => widget.me ?? CallService.instance.controller.value?.me ?? '';
   String get _organizer => (widget.organizer ?? AuthProvider.instance?.fullName ?? '').trim();
+  String get _myUserId => _me.isNotEmpty ? _me : (AuthProvider.instance?.userId ?? '');
+
+  /// Danh bạ công ty (cùng nguồn với ô chọn người tham dự của lịch): tên + chức danh · phòng ban, không có thì email.
+  static Future<List<CalendarPerson>> _loadDirectoryPeople() async {
+    final directory = await WorkspaceService().getDirectory();
+    final people = [
+      for (final p in directory?.people ?? const <WorkspaceDirectoryPerson>[])
+        if (p.userId.isNotEmpty) CalendarPerson(userId: p.userId, name: p.displayName, subtitle: _personDetail(p)),
+    ];
+    people.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return people;
+  }
+
+  static String? _personDetail(WorkspaceDirectoryPerson p) {
+    final parts = [p.positionName?.trim() ?? '', p.unitNames.join(', ').trim()].where((e) => e.isNotEmpty).toList();
+    if (parts.isNotEmpty) return parts.join(' · ');
+    final email = p.email?.trim() ?? '';
+    return email.isEmpty ? null : email;
+  }
 
   @override
   void initState() {
@@ -111,19 +149,88 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
 
   // ---------------------------------------------------------------- tạo cuộc họp
 
-  Future<void> _pickTime() async {
+  Future<DateTime?> _pickDateTime(DateTime initial) async {
+    final custom = widget.pickDateTime;
+    if (custom != null) return custom(context, initial);
     final now = DateTime.now();
+    final first = DateTime(now.year, now.month, now.day);
+    final last = now.add(const Duration(days: 365));
     final date = await showDatePicker(
       context: context,
-      initialDate: _scheduledAt ?? now,
-      firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: now.add(const Duration(days: 365)),
+      initialDate: initial.isBefore(first) ? first : (initial.isAfter(last) ? last : initial),
+      firstDate: first,
+      lastDate: last,
     );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_scheduledAt ?? now.add(const Duration(hours: 1))));
-    if (time == null || !mounted) return;
-    setState(() => _scheduledAt = DateTime(date.year, date.month, date.day, time.hour, time.minute));
+    if (date == null || !mounted) return null;
+    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(initial));
+    if (time == null) return null;
+    return DateTime(date.year, date.month, date.day, time.hour, time.minute);
   }
+
+  /// Chọn giờ bắt đầu; chưa có giờ kết thúc thì tự đặt kết thúc sau 60 phút.
+  Future<void> _pickStart() async {
+    final picked = await _pickDateTime(_scheduledAt ?? DateTime.now().add(const Duration(hours: 1)));
+    if (picked == null || !mounted) return;
+    setState(() {
+      _scheduledAt = picked;
+      _endAt = meetingEndAfterStartPicked(picked, _endAt);
+      _error = null;
+    });
+  }
+
+  Future<void> _pickEnd() async {
+    final start = _scheduledAt;
+    if (start == null) {
+      setState(() => _error = validateMeetingRange(null, DateTime.now()));
+      return;
+    }
+    final picked = await _pickDateTime(_endAt ?? meetingEndAfterStartPicked(start, null));
+    if (picked == null || !mounted) return;
+    setState(() {
+      _endAt = picked;
+      _error = null;
+    });
+  }
+
+  /// Lỗi giờ (kết thúc không sau bắt đầu), hiện ngay dưới hai ô giờ.
+  String? get _rangeError => validateMeetingRange(_scheduledAt, _endAt);
+
+  Future<void> _pickPeople() async {
+    var people = _people;
+    if (people == null) {
+      setState(() {
+        _peopleLoading = true;
+        _peopleError = null;
+      });
+      List<CalendarPerson> loaded = const [];
+      try {
+        loaded = await (widget.loadPeople ?? _loadDirectoryPeople)();
+      } catch (e) {
+        debugPrint('[Meeting] load people failed: $e');
+      }
+      if (!mounted) return;
+      setState(() {
+        _peopleLoading = false;
+        if (loaded.isEmpty) {
+          _peopleError = 'meeting.setup.participants_failed'.tr();
+        } else {
+          _people = loaded;
+        }
+      });
+      if (loaded.isEmpty) return;
+      people = loaded;
+    }
+    final me = _myUserId.toLowerCase();
+    final result = await showCalendarPeopleSheet(context, people: people.where((p) => p.userId.toLowerCase() != me).toList(), initial: _participantIds);
+    if (result == null || !mounted) return;
+    final unique = result.toSet().toList();
+    setState(() => _participantIds = unique.take(kMeetingParticipantsMax).toList());
+    if (unique.length > kMeetingParticipantsMax) {
+      AppToast.show(context, 'meeting.setup.participants_max'.tr(args: {'n': kMeetingParticipantsMax}), isError: true);
+    }
+  }
+
+  CalendarPerson? _personOf(String id) => _people?.where((p) => p.userId == id).firstOrNull;
 
   Future<void> _submit() async {
     if (_saving) return;
@@ -132,13 +239,22 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
       setState(() => _error = problem);
       return;
     }
+    // Giờ kết thúc không sau giờ bắt đầu: lỗi đã hiện ngay dưới hai ô giờ, không gửi.
+    if (_rangeError != null) return;
     setState(() {
       _saving = true;
       _error = null;
     });
     MeetingInfo info;
     try {
-      info = await _api.create(title: _title.text, scheduledAt: _scheduledAt, description: _description.text, allowGuests: _allowGuests);
+      info = await _api.create(
+        title: _title.text,
+        scheduledAt: _scheduledAt,
+        endAt: _scheduledAt == null ? null : _endAt,
+        description: _description.text,
+        allowGuests: _allowGuests,
+        participantUserIds: _participantIds,
+      );
     } on MeetingApiException catch (e) {
       // Lỗi: giữ nguyên dữ liệu form để sửa.
       if (mounted) setState(() => _error = e.message);
@@ -155,6 +271,8 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
       _description.clear();
       _describing = false;
       _scheduledAt = null;
+      _endAt = null;
+      _participantIds = const [];
       _allowGuests = false;
       _error = null;
     });
@@ -234,6 +352,8 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
               if (_organizer.isNotEmpty) ...[_label('meeting.setup.organizer'.tr()), _readOnlyBox(_organizer), const SizedBox(height: 12)],
               _nameAndTime(),
               const SizedBox(height: 12),
+              _participantsField(),
+              const SizedBox(height: 12),
               _linkBox(),
               const SizedBox(height: 6),
               _guestToggle(),
@@ -300,9 +420,34 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
     ),
   );
 
+  Widget _timeField({
+    required Key key,
+    required String hint,
+    required DateTime? value,
+    required bool locked,
+    required VoidCallback onTap,
+    required VoidCallback onClear,
+  }) {
+    return InkWell(
+      key: key,
+      onTap: locked ? null : onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: InputDecorator(
+        isEmpty: value == null,
+        decoration: _decoration(
+          hint: hint,
+          locked: locked,
+          suffix: value != null && !locked
+              ? IconButton(tooltip: 'meeting.create.clear_time'.tr(), icon: const Icon(Icons.close_rounded, size: 20), onPressed: onClear)
+              : const Icon(Icons.calendar_month_rounded, size: 20, color: AppColors.primary),
+        ),
+        child: Text(value == null ? '' : formatMeetingTime(value), style: const TextStyle(fontSize: 14.5)),
+      ),
+    );
+  }
+
   Widget _nameAndTime() {
     final locked = _saving;
-    final when = _scheduledAt;
     final name = TextField(
       key: const Key('meetingTitle'),
       controller: _title,
@@ -313,26 +458,27 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
       onSubmitted: (_) => unawaited(_submit()),
       decoration: _decoration(hint: 'meeting.setup.name_hint'.tr(), locked: locked),
     );
-    final time = InkWell(
+    final start = _timeField(
       key: const Key('meetingTime'),
-      onTap: locked ? null : _pickTime,
-      borderRadius: BorderRadius.circular(8),
-      child: InputDecorator(
-        isEmpty: when == null,
-        decoration: _decoration(
-          hint: 'meeting.setup.start'.tr(),
-          locked: locked,
-          suffix: when != null && !locked
-              ? IconButton(
-                  tooltip: 'meeting.create.clear_time'.tr(),
-                  icon: const Icon(Icons.close_rounded, size: 20),
-                  onPressed: () => setState(() => _scheduledAt = null),
-                )
-              : const Icon(Icons.calendar_month_rounded, size: 20, color: AppColors.primary),
-        ),
-        child: Text(when == null ? '' : formatMeetingTime(when), style: const TextStyle(fontSize: 14.5)),
-      ),
+      hint: 'meeting.setup.start'.tr(),
+      value: _scheduledAt,
+      locked: locked,
+      onTap: () => unawaited(_pickStart()),
+      // Bỏ giờ bắt đầu thì bỏ luôn giờ kết thúc (kết thúc cần có bắt đầu).
+      onClear: () => setState(() {
+        _scheduledAt = null;
+        _endAt = null;
+      }),
     );
+    final end = _timeField(
+      key: const Key('meetingEndTime'),
+      hint: 'meeting.setup.end'.tr(),
+      value: _endAt,
+      locked: locked,
+      onTap: () => unawaited(_pickEnd()),
+      onClear: () => setState(() => _endAt = null),
+    );
+    final rangeError = _rangeError;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -341,16 +487,34 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
           trailing: Text('${_title.text.length}/120', style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
         ),
         LayoutBuilder(
-          builder: (context, box) => box.maxWidth >= 480
-              ? Row(
-                  children: [
-                    Expanded(child: name),
-                    const SizedBox(width: 8),
-                    SizedBox(width: 210, child: time),
-                  ],
-                )
-              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [name, const SizedBox(height: 8), time]),
+          builder: (context, box) {
+            final times = box.maxWidth >= 400
+                ? Row(
+                    children: [
+                      Expanded(child: start),
+                      const SizedBox(width: 8),
+                      Expanded(child: end),
+                    ],
+                  )
+                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [start, const SizedBox(height: 8), end]);
+            if (box.maxWidth >= 760) {
+              return Row(
+                children: [
+                  Expanded(child: name),
+                  const SizedBox(width: 8),
+                  SizedBox(width: 400, child: times),
+                ],
+              );
+            }
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [name, const SizedBox(height: 8), times]);
+          },
         ),
+        if (rangeError != null)
+          Padding(
+            key: const Key('meetingRangeError'),
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(rangeError, style: const TextStyle(color: _danger, fontSize: 13)),
+          ),
         _describing
             ? Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -378,6 +542,91 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
             child: Text(_error!, style: const TextStyle(color: _danger, fontSize: 13)),
           ),
       ],
+    );
+  }
+
+  /// Ô "Người tham gia": bấm mở bảng chọn người của lịch (tìm theo tên/chức danh); người đã chọn hiện từng dòng tên + chức danh · phòng
+  /// ban, bỏ được từng người.
+  Widget _participantsField() {
+    final locked = _saving;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _label(
+          'meeting.setup.participants'.tr(),
+          trailing: _participantIds.isEmpty
+              ? null
+              : Text(
+                  'meeting.people_count'.tr(args: {'n': _participantIds.length}),
+                  style: const TextStyle(fontSize: 12, color: AppColors.slate500),
+                ),
+        ),
+        InkWell(
+          key: const Key('meetingParticipants'),
+          onTap: locked || _peopleLoading ? null : () => unawaited(_pickPeople()),
+          borderRadius: BorderRadius.circular(8),
+          child: InputDecorator(
+            isEmpty: true,
+            decoration: _decoration(
+              hint: 'meeting.setup.participants_hint'.tr(),
+              locked: locked,
+              suffix: _peopleLoading
+                  ? const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                    )
+                  : const Icon(Icons.person_add_alt_1_rounded, size: 20, color: AppColors.primary),
+            ),
+            child: const SizedBox.shrink(),
+          ),
+        ),
+        if (_peopleError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(_peopleError!, style: const TextStyle(color: _danger, fontSize: 13)),
+          ),
+        for (final id in _participantIds) _selectedPerson(id, locked),
+      ],
+    );
+  }
+
+  Widget _selectedPerson(String id, bool locked) {
+    final person = _personOf(id);
+    final detail = person?.subtitle?.trim() ?? '';
+    return Container(
+      key: Key('meetingParticipant-$id'),
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.fromLTRB(10, 4, 0, 4),
+      decoration: BoxDecoration(
+        color: _soft,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.slate200),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.person_rounded, size: 18, color: AppColors.slate500),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  person?.name ?? id,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.slate800),
+                ),
+                if (detail.isNotEmpty) Text(detail, style: const TextStyle(fontSize: 12.5, color: AppColors.slate500)),
+              ],
+            ),
+          ),
+          IconButton(
+            key: Key('meetingParticipantRemove-$id'),
+            tooltip: 'meeting.setup.participant_remove'.tr(),
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.slate500),
+            onPressed: locked ? null : () => setState(() => _participantIds = _participantIds.where((e) => e != id).toList()),
+          ),
+        ],
+      ),
     );
   }
 
@@ -611,45 +860,60 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
       ];
     }
     return [
+      // Thanh sắp xếp (Tên / Link); mỗi phòng một thẻ xếp dọc để link đầy đủ và người tham gia không tràn ngang ở màn hẹp.
       Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.slate200),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(color: _soft, borderRadius: BorderRadius.circular(8)),
+        child: Row(
           children: [
-            Container(
-              color: _soft,
-              padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
-              child: Row(
-                children: [
-                  Expanded(flex: 5, child: _head('meeting.list.name'.tr(), title: true)),
-                  const SizedBox(width: 8),
-                  Expanded(flex: 5, child: _head('meeting.list.link'.tr(), title: false)),
-                  SizedBox(width: 52, child: Center(child: _head('meeting.list.detail'.tr()))),
-                ],
-              ),
-            ),
-            if (_items.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(18),
-                child: Text(
-                  'meeting.list.empty'.tr(),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.slate500),
-                ),
-              ),
-            for (final m in _sorted) _row(m),
+            Flexible(child: _head('meeting.list.name'.tr(), title: true)),
+            const SizedBox(width: 16),
+            Flexible(child: _head('meeting.list.link'.tr(), title: false)),
           ],
         ),
       ),
+      if (_items.isEmpty)
+        Padding(
+          padding: const EdgeInsets.all(18),
+          child: Text(
+            'meeting.list.empty'.tr(),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.slate500),
+          ),
+        ),
+      for (final m in _sorted) _row(m),
     ];
   }
 
+  Widget _tag(String text, {Color color = AppColors.slate600, Color background = AppColors.slate100, Key? key}) => Container(
+    key: key,
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+    decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(99)),
+    child: Text(
+      text,
+      style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700),
+    ),
+  );
+
+  /// Một mục thông tin của thẻ phòng: nhãn nhỏ ở trên, nội dung (đầy đủ, tự xuống dòng) ở dưới.
+  Widget _info(String label, List<Widget> value) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.slate500),
+        ),
+        const SizedBox(height: 2),
+        ...value,
+      ],
+    ),
+  );
+
   Widget _row(MeetingInfo meeting) {
     final mine = meeting.isMine(_me);
+    final role = meeting.roleFor(_me);
     final status = meeting.statusAt(DateTime.now());
     final usable = status != MeetingStatus.revoked && status != MeetingStatus.expired;
     final (label, color) = switch (status) {
@@ -659,42 +923,75 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
       MeetingStatus.expired => ('meeting.status.expired'.tr(), const Color(0xFF94A3B8)),
       MeetingStatus.revoked => ('meeting.status.revoked'.tr(), const Color(0xFF94A3B8)),
     };
+    final roleText = switch (role) {
+      MeetingRole.owner => 'meeting.list.owner'.tr(),
+      MeetingRole.invited =>
+        meeting.creatorName.trim().isNotEmpty ? 'meeting.list.invited_by'.tr(args: {'name': meeting.creatorName.trim()}) : 'meeting.list.invited'.tr(),
+      MeetingRole.link => 'meeting.list.by_link'.tr(),
+    };
+    final at = meeting.scheduledAt;
+    final showGuestLink = mine && meeting.allowGuests && meeting.guestUrl.isNotEmpty;
     final highlight = _lastCreated == meeting.id;
+    const valueStyle = TextStyle(color: AppColors.slate700, fontSize: 13);
     return Container(
       key: Key('meetingRow-${meeting.id}'),
+      margin: const EdgeInsets.only(top: 8),
       decoration: BoxDecoration(
         color: highlight ? AppColors.emerald50 : Colors.white,
-        border: const Border(top: BorderSide(color: AppColors.slate100)),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: highlight ? AppColors.emerald200 : AppColors.slate200),
       ),
-      padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 2, 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            flex: 5,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   meeting.title,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.slate900),
+                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.slate900),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  meeting.scheduledAt != null ? '$label · ${formatMeetingTime(meeting.scheduledAt!)}' : label,
-                  style: TextStyle(color: color, fontSize: 11.5, fontWeight: FontWeight.w600),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    _tag(label, color: color, background: color.withValues(alpha: 0.1)),
+                    _tag(
+                      roleText,
+                      key: Key('meetingRole-${meeting.id}'),
+                      color: role == MeetingRole.owner ? _greenStrong : const Color(0xFF1D4ED8),
+                      background: role == MeetingRole.owner ? AppColors.emerald50 : const Color(0xFFEFF6FF),
+                    ),
+                    if (meeting.allowGuests) _guestTag('meeting.setup.has_guests'.tr()),
+                  ],
                 ),
-                if (meeting.allowGuests) ...[const SizedBox(height: 3), _guestTag('meeting.setup.has_guests'.tr())],
+                _info('meeting.list.time'.tr(), [
+                  Text(
+                    at == null ? 'meeting.create.scheduled_none'.tr() : formatMeetingRange(at, meeting.endAt),
+                    key: Key('meetingTimeText-${meeting.id}'),
+                    style: valueStyle,
+                  ),
+                ]),
+                _info('meeting.list.my_link'.tr(), [Text(meeting.link, key: Key('meetingLinkText-${meeting.id}'), style: valueStyle)]),
+                if (showGuestLink)
+                  _info('meeting.list.guest_link'.tr(), [Text(meeting.guestUrl, key: Key('meetingGuestLink-${meeting.id}'), style: valueStyle)]),
+                if (meeting.participants.isNotEmpty)
+                  _info('${'meeting.list.participants'.tr()} (${meeting.participants.length})', [
+                    for (final p in meeting.participants)
+                      Text(
+                        p.detail.isEmpty ? '• ${p.name}' : '• ${p.name} — ${p.detail}',
+                        key: Key('meetingPerson-${meeting.id}-${p.userId}'),
+                        style: valueStyle,
+                      ),
+                  ]),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 5,
-            child: Text(meeting.link, style: const TextStyle(color: AppColors.slate600, fontSize: 12.5)),
-          ),
           SizedBox(
-            width: 52,
+            width: 44,
             child: PopupMenuButton<_Action>(
               key: Key('meetingMenu-${meeting.id}'),
               tooltip: 'meeting.list.detail'.tr(),
@@ -704,6 +1001,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
                 if (usable) _item(_Action.join, Icons.videocam_rounded, 'meeting.join'.tr()),
                 _item(_Action.copy, Icons.copy_rounded, 'meeting.copy_link'.tr()),
                 _item(_Action.share, Icons.send_rounded, 'meeting.setup.invite_share'.tr()),
+                // Người được mời chỉ vào họp, sao chép, chia sẻ; khách và thu hồi chỉ chủ phòng.
                 if (mine && usable)
                   CheckedPopupMenuItem<_Action>(
                     key: Key('meetingGuests-${meeting.id}'),
@@ -711,7 +1009,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
                     checked: meeting.allowGuests,
                     child: Text('meeting.guest.allow'.tr()),
                   ),
-                if (mine && meeting.allowGuests && meeting.guestUrl.isNotEmpty) ...[
+                if (showGuestLink) ...[
                   _item(_Action.guestShare, Icons.person_add_alt_1_rounded, 'meeting.guest.share'.tr()),
                   _item(_Action.guestCopy, Icons.copy_all_rounded, 'meeting.guest.copy'.tr()),
                 ],

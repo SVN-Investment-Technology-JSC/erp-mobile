@@ -72,6 +72,59 @@ String? meetingCodeFromWebPath(String? webPath) {
 /// Trạng thái hiển thị một cuộc họp trong danh sách.
 enum MeetingStatus { revoked, expired, now, upcoming, open }
 
+/// Vai của người xem với cuộc họp (máy chủ `role`): chủ phòng (người tạo), người được mời, hay chỉ biết link.
+enum MeetingRole { owner, invited, link }
+
+MeetingRole? _roleOf(Object? raw) => switch (raw?.toString().trim().toLowerCase()) {
+  'owner' => MeetingRole.owner,
+  'invited' => MeetingRole.invited,
+  'link' || 'guest-link' => MeetingRole.link,
+  _ => null,
+};
+
+/// Có giờ bắt đầu mà chưa đặt giờ kết thúc: gợi ý kết thúc sau chừng này phút (máy chủ `MEETING_DEFAULT_DURATION_MINUTES`).
+const int kMeetingDefaultDurationMinutes = 60;
+
+/// Số người được mời tối đa của một cuộc họp (không tính người tạo; máy chủ `MEETING_PARTICIPANTS_MAX`).
+const int kMeetingParticipantsMax = 200;
+
+/// Giờ kết thúc sau khi chọn giờ bắt đầu: giữ giờ đã chọn, chưa có thì bắt đầu + [kMeetingDefaultDurationMinutes] phút.
+DateTime meetingEndAfterStartPicked(DateTime start, DateTime? end) => end ?? start.add(const Duration(minutes: kMeetingDefaultDurationMinutes));
+
+/// Kiểm tra giờ bắt đầu/kết thúc: kết thúc cần có bắt đầu và phải sau bắt đầu. Trả câu lỗi hoặc `null` nếu hợp lệ.
+String? validateMeetingRange(DateTime? start, DateTime? end) {
+  if (end == null) return null;
+  if (start == null) return 'Vui lòng chọn giờ bắt đầu trước giờ kết thúc.';
+  if (!end.isAfter(start)) return 'Giờ kết thúc phải sau giờ bắt đầu.';
+  return null;
+}
+
+/// Người được mời vào cuộc họp (máy chủ `MeetingParticipantView`).
+class MeetingParticipant {
+  const MeetingParticipant({required this.userId, required this.name, this.positionName, this.unitName});
+
+  final String userId;
+  final String name;
+  final String? positionName;
+  final String? unitName;
+
+  /// Chức danh · phòng ban (bỏ phần trống); rỗng nếu không có cả hai.
+  String get detail => [positionName, unitName].map((e) => (e ?? '').trim()).where((e) => e.isNotEmpty).join(' · ');
+
+  static String? _opt(Object? v) {
+    final t = v?.toString().trim() ?? '';
+    return t.isEmpty ? null : t;
+  }
+
+  static MeetingParticipant? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final id = (raw['userId'] ?? raw['id'])?.toString().trim() ?? '';
+    if (id.isEmpty) return null;
+    final name = (raw['name'] ?? raw['fullName'] ?? raw['displayName'])?.toString().trim() ?? '';
+    return MeetingParticipant(userId: id, name: name.isEmpty ? id : name, positionName: _opt(raw['positionName']), unitName: _opt(raw['unitName']));
+  }
+}
+
 /// Cuộc họp (`POST /meetings`, `GET /meetings/mine`, `GET /meetings/by-code/:code`).
 class MeetingInfo {
   const MeetingInfo({
@@ -82,6 +135,7 @@ class MeetingInfo {
     this.url = '',
     this.description = '',
     this.scheduledAt,
+    this.endAt,
     this.createdAt,
     this.revokedAt,
     this.expiresAt,
@@ -90,6 +144,8 @@ class MeetingInfo {
     this.lastUsedAt,
     this.allowGuests = false,
     this.guestUrl = '',
+    this.role,
+    this.participants = const [],
   });
 
   final String id;
@@ -99,6 +155,9 @@ class MeetingInfo {
   final String url;
   final String description;
   final DateTime? scheduledAt;
+
+  /// Giờ kết thúc dự kiến (sau [scheduledAt]); chỉ để hiển thị/thông báo.
+  final DateTime? endAt;
   final DateTime? createdAt;
   final DateTime? revokedAt;
   final DateTime? expiresAt;
@@ -114,10 +173,19 @@ class MeetingInfo {
   /// Link cho khách (`/meet/<mã>?org=<id công ty>`); máy chủ chỉ trả cho người tạo khi đang bật cho khách.
   final String guestUrl;
 
+  /// Vai của người xem (máy chủ `role`); máy chủ cũ không gửi thì suy từ `isOwner`/`canManage`, thiếu cả hai thì `null`.
+  final MeetingRole? role;
+
+  /// Người được mời (không gồm người tạo).
+  final List<MeetingParticipant> participants;
+
   /// Link chia sẻ: ưu tiên link máy chủ trả (đúng tên miền), không có thì dựng từ mã.
   String get link => url.trim().isNotEmpty ? url.trim() : meetingLink(code);
 
-  bool isMine(String me) => canManage ?? createdBy.toLowerCase() == me.toLowerCase();
+  bool isMine(String me) => canManage ?? (role != null ? role == MeetingRole.owner : createdBy.toLowerCase() == me.toLowerCase());
+
+  /// Vai để hiển thị: [role] của máy chủ, không có thì chủ phòng nếu [isMine], còn lại là người được mời.
+  MeetingRole roleFor(String me) => role ?? (isMine(me) ? MeetingRole.owner : MeetingRole.invited);
 
   static DateTime? _date(Object? v) => v is String && v.isNotEmpty ? DateTime.tryParse(v)?.toLocal() : null;
 
@@ -127,6 +195,8 @@ class MeetingInfo {
     final code = (m['code'] ?? m['meetingCode'])?.toString().trim() ?? '';
     final id = m['id']?.toString().trim() ?? '';
     if (code.isEmpty && id.isEmpty) return null;
+    final owner = m['isOwner'] is bool ? m['isOwner'] as bool : (m['canManage'] is bool ? m['canManage'] as bool : null);
+    final rawParticipants = m['participants'];
     return MeetingInfo(
       id: id.isEmpty ? code : id,
       code: code,
@@ -135,14 +205,17 @@ class MeetingInfo {
       url: m['url']?.toString() ?? '',
       description: m['description']?.toString() ?? '',
       scheduledAt: _date(m['scheduledAt']),
+      endAt: _date(m['endAt']),
       createdAt: _date(m['createdAt']),
       revokedAt: _date(m['revokedAt']),
       expiresAt: _date(m['expiresAt']),
-      canManage: m['isOwner'] is bool ? m['isOwner'] as bool : (m['canManage'] is bool ? m['canManage'] as bool : null),
+      canManage: owner,
       lastUsedAt: _date(m['lastUsedAt']),
       creatorName: (m['createdByName'] ?? m['creatorName'])?.toString() ?? '',
       allowGuests: m['allowGuests'] == true,
       guestUrl: m['guestUrl']?.toString().trim() ?? '',
+      role: _roleOf(m['role']) ?? (owner == null ? null : (owner ? MeetingRole.owner : MeetingRole.invited)),
+      participants: rawParticipants is List ? rawParticipants.map(MeetingParticipant.tryParse).whereType<MeetingParticipant>().toList() : const [],
     );
   }
 
@@ -154,7 +227,8 @@ class MeetingInfo {
     final at = scheduledAt;
     if (at == null) return MeetingStatus.open;
     if (now.isBefore(at.subtract(before))) return MeetingStatus.upcoming;
-    if (now.isBefore(at.add(after))) return MeetingStatus.now;
+    final end = endAt != null && endAt!.isAfter(at) ? endAt! : at.add(after);
+    if (now.isBefore(end)) return MeetingStatus.now;
     return MeetingStatus.open;
   }
 }
@@ -197,6 +271,16 @@ String formatMeetingTime(DateTime at) {
   return '${p(at.hour)}:${p(at.minute)} ${p(at.day)}/${p(at.month)}/${at.year}';
 }
 
+/// Khoảng giờ họp: `09:00 – 10:00 02/01/2030` (cùng ngày) hoặc đủ ngày giờ hai đầu; không có kết thúc thì chỉ giờ bắt đầu.
+String formatMeetingRange(DateTime start, DateTime? end) {
+  if (end == null) return formatMeetingTime(start);
+  String p(int v) => v.toString().padLeft(2, '0');
+  if (start.year == end.year && start.month == end.month && start.day == end.day) {
+    return '${p(start.hour)}:${p(start.minute)} – ${formatMeetingTime(end)}';
+  }
+  return '${formatMeetingTime(start)} – ${formatMeetingTime(end)}';
+}
+
 /// Kiểm tra tên cuộc họp: bắt buộc, tối đa 200 ký tự. Trả câu lỗi hoặc `null` nếu hợp lệ.
 String? validateMeetingTitle(String? title) {
   final t = (title ?? '').trim();
@@ -236,7 +320,7 @@ String meetingErrorText(String? code, {String? serverMessage}) {
 String meetingGuestShareText(MeetingInfo m) {
   final b = StringBuffer('Mời bạn tham gia cuộc họp: ${m.title}');
   final at = m.scheduledAt;
-  if (at != null) b.write('\nThời gian: ${formatMeetingTime(at)}');
+  if (at != null) b.write('\nThời gian: ${formatMeetingRange(at, m.endAt)}');
   b.write('\nMở link, nhập tên rồi vào họp ngay trên trình duyệt (không cần tài khoản hay cài ứng dụng):');
   b.write('\n${m.guestUrl}');
   return b.toString();
@@ -258,7 +342,7 @@ bool isGuestMeetingLink(String? input) {
 String meetingShareText(MeetingInfo m) {
   final b = StringBuffer('Mời bạn tham gia cuộc họp: ${m.title}');
   final at = m.scheduledAt;
-  if (at != null) b.write('\nThời gian: ${formatMeetingTime(at)}');
+  if (at != null) b.write('\nThời gian: ${formatMeetingRange(at, m.endAt)}');
   b.write('\n${m.link}');
   return b.toString();
 }

@@ -24,11 +24,7 @@ class MeetingApiClient implements MeetingApi {
   final Dio _dio;
 
   static Dio _createDio() {
-    final dio = Dio(BaseOptions(
-      baseUrl: AuthProvider.authBaseUrl,
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 15),
-    ));
+    final dio = Dio(BaseOptions(baseUrl: AuthProvider.authBaseUrl, connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 15)));
     ApiClientHelper.configureDio(dio);
     return dio;
   }
@@ -51,14 +47,27 @@ class MeetingApiClient implements MeetingApi {
   }
 
   @override
-  Future<MeetingInfo> create({required String title, DateTime? scheduledAt, String? description, bool allowGuests = false}) async {
+  Future<MeetingInfo> create({
+    required String title,
+    DateTime? scheduledAt,
+    DateTime? endAt,
+    String? description,
+    bool allowGuests = false,
+    List<String> participantUserIds = const [],
+  }) async {
+    final invited = participantUserIds.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().toList();
     try {
-      final res = await _dio.post(MeetingEndpoints.create, data: {
-        'title': title.trim(),
-        if (scheduledAt != null) 'scheduledAt': scheduledAt.toUtc().toIso8601String(),
-        if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
-        if (allowGuests) 'allowGuests': true,
-      });
+      final res = await _dio.post(
+        MeetingEndpoints.create,
+        data: {
+          'title': title.trim(),
+          if (scheduledAt != null) 'scheduledAt': scheduledAt.toUtc().toIso8601String(),
+          if (scheduledAt != null && endAt != null) 'endAt': endAt.toUtc().toIso8601String(),
+          if (invited.isNotEmpty) 'participantUserIds': invited,
+          if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
+          if (allowGuests) 'allowGuests': true,
+        },
+      );
       final info = MeetingInfo.tryParse(res.data);
       if (info != null && info.code.isNotEmpty) return info;
     } catch (e) {

@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/features/call/domain/call_launch_inbox.dart';
 import 'package:power_quality_analysis/features/call/domain/meeting_api.dart';
 import 'package:power_quality_analysis/features/call/domain/meeting_logic.dart';
 import 'package:power_quality_analysis/features/call/presentation/screens/meeting_hub_screen.dart';
+import 'package:power_quality_analysis/features/notifications/data/models/notification_models.dart';
 import 'package:power_quality_analysis/features/notifications/data/services/notification_router.dart';
+import 'package:power_quality_analysis/features/workspace/presentation/widgets/tabs/calendar/calendar_people_picker.dart';
 import 'package:power_quality_analysis/services/deep_link_service.dart';
 
 class _Api implements MeetingApi {
@@ -15,13 +18,26 @@ class _Api implements MeetingApi {
   final created = <String>[];
   final guestCalls = <String>[];
   bool? lastAllowGuests;
+  DateTime? lastScheduledAt;
+  DateTime? lastEndAt;
+  List<String>? lastParticipants;
   String? failWith;
 
   @override
-  Future<MeetingInfo> create({required String title, DateTime? scheduledAt, String? description, bool allowGuests = false}) async {
+  Future<MeetingInfo> create({
+    required String title,
+    DateTime? scheduledAt,
+    DateTime? endAt,
+    String? description,
+    bool allowGuests = false,
+    List<String> participantUserIds = const [],
+  }) async {
     if (failWith != null) throw MeetingApiException(failWith!);
     created.add(title);
     lastAllowGuests = allowGuests;
+    lastScheduledAt = scheduledAt;
+    lastEndAt = endAt;
+    lastParticipants = participantUserIds;
     final n = created.length;
     return MeetingInfo(
       id: 'new$n',
@@ -29,8 +45,11 @@ class _Api implements MeetingApi {
       title: title.trim(),
       createdBy: 'me',
       scheduledAt: scheduledAt,
+      endAt: endAt,
       allowGuests: allowGuests,
       guestUrl: allowGuests ? 'https://erp.svndts.com/meet/newcode$n?org=$_org' : '',
+      role: MeetingRole.owner,
+      participants: [for (final id in participantUserIds) MeetingParticipant(userId: id, name: 'Người $id')],
     );
   }
 
@@ -62,8 +81,63 @@ class _Api implements MeetingApi {
 
 const _org = 'cccccccc-0000-4000-8000-000000000001';
 
+const _people = [
+  CalendarPerson(userId: 'me', name: 'Chính Tôi', subtitle: 'Giám đốc'),
+  CalendarPerson(userId: 'u1', name: 'Lê Thị Kế Toán', subtitle: 'Kế toán trưởng · Phòng Tài chính'),
+  CalendarPerson(userId: 'u2', name: 'Phạm Văn Kỹ Sư', subtitle: 'Kỹ sư · Phòng Kỹ thuật'),
+];
+
+final _owned = MeetingInfo(
+  id: 'own',
+  code: 'ownroom123',
+  title: 'Phòng tôi tạo',
+  createdBy: 'me',
+  url: 'https://erp.svndts.com/meet/ownroom123',
+  scheduledAt: DateTime(2030, 1, 2, 9),
+  endAt: DateTime(2030, 1, 2, 10, 30),
+  role: MeetingRole.owner,
+  allowGuests: true,
+  guestUrl: 'https://erp.svndts.com/meet/ownroom123?org=$_org',
+  participants: const [
+    MeetingParticipant(userId: 'u1', name: 'Lê Thị Kế Toán', positionName: 'Kế toán trưởng', unitName: 'Phòng Tài chính'),
+    MeetingParticipant(userId: 'u2', name: 'Phạm Văn Kỹ Sư', positionName: 'Kỹ sư'),
+  ],
+);
+
+final _invited = MeetingInfo(
+  id: 'inv',
+  code: 'invroom456',
+  title: 'Phòng được mời',
+  createdBy: 'other',
+  creatorName: 'Trần Văn Bình',
+  role: MeetingRole.invited,
+  // Máy chủ không trả link khách cho người được mời; dù có cũng không hiện.
+  allowGuests: true,
+  guestUrl: 'https://erp.svndts.com/meet/invroom456?org=$_org',
+  participants: const [MeetingParticipant(userId: 'me', name: 'Chính Tôi')],
+);
+
 MeetingInfo _m(String id, String title, {String by = 'me', DateTime? at}) =>
     MeetingInfo(id: id, code: 'code${id}abcdef', title: title, createdBy: by, scheduledAt: at);
+
+Future<void> pickPeople(WidgetTester tester, List<String> names) async {
+  await tester.ensureVisible(find.byKey(const Key('meetingParticipants')));
+  await tester.tap(find.byKey(const Key('meetingParticipants')));
+  await tester.pumpAndSettle();
+  for (final name in names) {
+    await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text(name)));
+    await tester.pump();
+  }
+  await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.byType(FilledButton)));
+  await tester.pumpAndSettle();
+}
+
+/// Màn cao để cả form lẫn danh sách nằm trong khung nhìn (ListView chỉ dựng phần thấy được).
+void _tall(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
 
 void main() {
   setUpAll(() async {
@@ -79,6 +153,7 @@ void main() {
   }
 
   testWidgets('Họp trực tuyến: một màn có người tổ chức, khung đường dẫn, ô khách và bảng danh sách phòng họp', (tester) async {
+    _tall(tester);
     final api = _Api([_m('1', 'Họp của tôi'), _m('2', 'Họp của người khác', by: 'other')]);
     await tester.pumpWidget(
       MaterialApp(
@@ -311,20 +386,41 @@ void main() {
     for (final width in [320.0, 360.0, 412.0, 600.0, 900.0]) {
       tester.view.physicalSize = Size(width, 1800);
       tester.view.devicePixelRatio = 1;
-      final api = _Api([_m('1', 'Họp với đối tác Posotec về tiến độ lắp đặt hệ thống', at: DateTime(2030, 1, 2, 9)), _m('2', 'Giao ban', by: 'other')]);
+      final api = _Api([
+        _m('1', 'Họp với đối tác Posotec về tiến độ lắp đặt hệ thống', at: DateTime(2030, 1, 2, 9)),
+        _m('2', 'Giao ban', by: 'other'),
+        _owned,
+        _invited,
+      ]);
+      final picks = [DateTime(2030, 1, 2, 9), DateTime(2030, 1, 3, 17, 45)];
       await tester.pumpWidget(
         MaterialApp(
           key: ValueKey(width),
-          home: MeetingHubScreen(api: api, me: 'me', organizer: 'Nguyễn Văn A'),
+          home: MeetingHubScreen(
+            api: api,
+            me: 'me',
+            organizer: 'Nguyễn Văn A',
+            loadPeople: () async => _people,
+            pickDateTime: (_, _) async => picks.removeAt(0),
+          ),
         ),
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'trước khi tạo, rộng $width');
       await tester.enterText(find.byKey(const Key('meetingTitle')), 'Kế hoạch năm');
+      await tester.tap(find.byKey(const Key('meetingTime')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('meetingEndTime')));
+      await tester.pumpAndSettle();
+      await pickPeople(tester, ['Lê Thị Kế Toán', 'Phạm Văn Kỹ Sư']);
+      expect(tester.takeException(), isNull, reason: 'đã chọn người và giờ, rộng $width');
+      await tester.ensureVisible(find.byKey(const Key('meetingAllowGuests')));
       await tester.tap(find.byKey(const Key('meetingAllowGuests')));
+      await tester.ensureVisible(find.byKey(const Key('meetingSubmit')));
       await tester.tap(find.byKey(const Key('meetingSubmit')));
       await tester.pumpAndSettle();
-      expect(find.text('Có khách'), findsOneWidget);
+      expect(api.lastParticipants, ['u1', 'u2']);
+      expect(find.byKey(const Key('meetingGuestLink-new1')), findsOneWidget);
       expect(tester.takeException(), isNull, reason: 'sau khi tạo, rộng $width');
       await tester.pump(const Duration(seconds: 4));
     }
@@ -366,5 +462,205 @@ void main() {
     // Link thường của nhân viên khi chưa đăng nhập: không mở trình duyệt (chờ đăng nhập như cũ).
     service.handleIncomingLink('https://erp.svndts.com/meet/staff12345b', isLoggedIn: false);
     expect(opened, hasLength(1));
+  });
+
+  // ------------------------------------------------------------ người tham gia, giờ kết thúc, danh sách phòng được mời
+
+  testWidgets(
+    'Người tham gia: chọn bằng bảng chọn người của lịch (không có chính mình), hiện tên + chức danh/phòng ban, bỏ được, gửi đúng id, tạo xong thì xoá',
+    (tester) async {
+      _tall(tester);
+      final api = _Api([]);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MeetingHubScreen(api: api, me: 'me', organizer: 'Tôi', loadPeople: () async => _people),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Người tham gia'), findsOneWidget);
+      // Không có ô chức danh của người tạo.
+      expect(find.text('Chức danh'), findsNothing);
+      await tester.tap(find.byKey(const Key('meetingParticipants')));
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Lê Thị Kế Toán')), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(BottomSheet), matching: find.text('Chính Tôi')),
+        findsNothing,
+        reason: 'người tạo luôn là chủ phòng',
+      );
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      await pickPeople(tester, ['Lê Thị Kế Toán', 'Phạm Văn Kỹ Sư']);
+      expect(find.byKey(const Key('meetingParticipant-u1')), findsOneWidget);
+      expect(find.byKey(const Key('meetingParticipant-u2')), findsOneWidget);
+      expect(find.text('Kế toán trưởng · Phòng Tài chính'), findsOneWidget);
+      expect(find.text('Kỹ sư · Phòng Kỹ thuật'), findsOneWidget);
+      expect(find.text('2 người'), findsOneWidget);
+      // Bỏ một người.
+      await tester.tap(find.byKey(const Key('meetingParticipantRemove-u2')));
+      await tester.pump();
+      expect(find.byKey(const Key('meetingParticipant-u2')), findsNothing);
+      await tester.enterText(find.byKey(const Key('meetingTitle')), 'Họp kế toán');
+      await tester.tap(find.byKey(const Key('meetingSubmit')));
+      await tester.pumpAndSettle();
+      expect(api.lastParticipants, ['u1']);
+      // Tạo xong: danh sách chọn xoá cùng form; phòng mới hiện người tham gia.
+      expect(find.byKey(const Key('meetingParticipant-u1')), findsNothing);
+      expect(find.byKey(const Key('meetingPerson-new1-u1')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+    },
+  );
+
+  testWidgets('Không chọn ai thì không gửi người tham gia; danh bạ lỗi thì báo, không mở bảng chọn', (tester) async {
+    final api = _Api([]);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MeetingHubScreen(api: api, me: 'me', loadPeople: () async => throw Exception('mạng')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('meetingParticipants')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Không tải được danh sách nhân viên, vui lòng thử lại.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('meetingTitle')), 'Nội bộ');
+    await tester.tap(find.byKey(const Key('meetingSubmit')));
+    await tester.pumpAndSettle();
+    expect(api.lastParticipants, isEmpty);
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('Giờ kết thúc: chọn bắt đầu thì tự đặt kết thúc +60 phút; kết thúc trước bắt đầu thì báo lỗi, không tạo; hợp lệ thì gửi endAt rồi xoá', (
+    tester,
+  ) async {
+    final picks = <DateTime>[];
+    final api = _Api([]);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MeetingHubScreen(api: api, me: 'me', pickDateTime: (_, _) async => picks.removeAt(0)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Chưa có giờ bắt đầu mà chọn kết thúc: nhắc chọn bắt đầu trước.
+    await tester.tap(find.byKey(const Key('meetingEndTime')));
+    await tester.pump();
+    expect(find.text('Vui lòng chọn giờ bắt đầu trước giờ kết thúc.'), findsOneWidget);
+    picks.add(DateTime(2030, 1, 2, 9));
+    await tester.tap(find.byKey(const Key('meetingTime')));
+    await tester.pumpAndSettle();
+    expect(find.text('09:00 02/01/2030'), findsOneWidget);
+    expect(find.text('10:00 02/01/2030'), findsOneWidget, reason: 'kết thúc mặc định = bắt đầu + 60 phút');
+    expect(find.text('Vui lòng chọn giờ bắt đầu trước giờ kết thúc.'), findsNothing);
+    // Kết thúc trước bắt đầu: lỗi, không gửi.
+    picks.add(DateTime(2030, 1, 2, 8, 30));
+    await tester.tap(find.byKey(const Key('meetingEndTime')));
+    await tester.pumpAndSettle();
+    expect(find.text('Giờ kết thúc phải sau giờ bắt đầu.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('meetingTitle')), 'Giao ban');
+    await tester.tap(find.byKey(const Key('meetingSubmit')));
+    await tester.pumpAndSettle();
+    expect(api.created, isEmpty);
+    // Đổi giờ bắt đầu không ghi đè giờ kết thúc đã chọn.
+    picks.add(DateTime(2030, 1, 2, 8));
+    await tester.tap(find.byKey(const Key('meetingTime')));
+    await tester.pumpAndSettle();
+    expect(find.text('08:30 02/01/2030'), findsOneWidget);
+    expect(find.text('Giờ kết thúc phải sau giờ bắt đầu.'), findsNothing);
+    await tester.tap(find.byKey(const Key('meetingSubmit')));
+    await tester.pumpAndSettle();
+    expect(api.created, ['Giao ban']);
+    expect(api.lastScheduledAt, DateTime(2030, 1, 2, 8));
+    expect(api.lastEndAt, DateTime(2030, 1, 2, 8, 30));
+    // Tạo xong: hai ô giờ trống; thẻ phòng mới hiện khoảng giờ.
+    expect(find.text('08:00 02/01/2030'), findsNothing);
+    expect(find.text('08:00 – 08:30 02/01/2030'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('Danh sách: phòng mình tạo + phòng được mời; link và link khách đầy đủ; người được mời không có khách/thu hồi', (tester) async {
+    final api = _Api([_owned, _invited]);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MeetingHubScreen(api: api, me: 'me'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Chủ phòng'), findsOneWidget);
+    expect(find.text('Được mời bởi Trần Văn Bình'), findsOneWidget);
+    expect(find.text('09:00 – 10:30 02/01/2030'), findsOneWidget);
+    // Link của tôi: đủ, không rút gọn.
+    for (final id in ['own', 'inv']) {
+      final link = tester.widget<Text>(find.byKey(Key('meetingLinkText-$id')));
+      expect(link.data, startsWith('https://erp.svndts.com/meet/'));
+      expect(link.maxLines, isNull);
+      expect(link.overflow, isNull);
+    }
+    // Link khách chỉ ở phòng mình tạo đang bật khách.
+    expect(tester.widget<Text>(find.byKey(const Key('meetingGuestLink-own'))).data, 'https://erp.svndts.com/meet/ownroom123?org=$_org');
+    expect(find.byKey(const Key('meetingGuestLink-inv')), findsNothing);
+    // Người tham gia: tên + chức danh · phòng ban, hiện hết.
+    expect(find.text('• Lê Thị Kế Toán — Kế toán trưởng · Phòng Tài chính'), findsOneWidget);
+    expect(find.text('• Phạm Văn Kỹ Sư — Kỹ sư'), findsOneWidget);
+    expect(find.text('• Chính Tôi'), findsOneWidget);
+    // Menu của phòng được mời: chỉ Vào họp, Sao chép, Chia sẻ.
+    await openMenu(tester, 'inv');
+    expect(find.text('Vào họp'), findsOneWidget);
+    expect(find.text('Sao chép link'), findsOneWidget);
+    expect(find.text('Mời: chia sẻ link'), findsOneWidget);
+    expect(find.text('Thu hồi link'), findsNothing);
+    expect(find.byKey(const Key('meetingGuests-inv')), findsNothing);
+    expect(find.text('Gửi lời mời cho khách'), findsNothing);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    await openMenu(tester, 'own');
+    expect(find.text('Thu hồi link'), findsOneWidget);
+    expect(find.byKey(const Key('meetingGuests-own')), findsOneWidget);
+    expect(find.text('Gửi lời mời cho khách'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Bấm thông báo mời họp (chat/meeting, deepLink /meet/<mã>) ở chuông hoặc push: mở đúng phòng họp', (tester) async {
+    final opened = <String>[];
+    CallLaunchInbox.listenMeeting(opened.add);
+    addTearDown(() => CallLaunchInbox.listenMeeting(null));
+    late BuildContext ctx;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (c) {
+            ctx = c;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    // Gói push FCM của thông báo (notification-worker): module chat, category meeting, deepLink + webLink.
+    await NotificationRouter.navigateFromPayload(ctx, {
+      'type': 'notification.created',
+      'notificationId': 'n1',
+      'module': 'chat',
+      'category': 'meeting',
+      'sourceType': 'meeting',
+      'targetId': 'm1',
+      'deepLink': '/meet/abc123XYZ9',
+      'webLink': '/meet/abc123XYZ9',
+    });
+    expect(opened, ['abc123XYZ9']);
+    // Bấm trong chuông thông báo của app.
+    final record = NotificationRecord.fromJson({
+      'id': 'n2',
+      'module': 'chat',
+      'category': 'meeting',
+      'title': 'Nguyễn Văn A mời bạn họp trực tuyến',
+      'body': 'Giao ban · 09:00 02/01/2030',
+      'deepLink': '/meet/xyz789ABC1',
+      'sourceType': 'meeting',
+      'sourceId': 'm2',
+      'createdAt': '2030-01-01T00:00:00Z',
+    });
+    expect(record.categoryVietnamese, 'Mời họp trực tuyến');
+    await NotificationRouter.navigateFromRecord(ctx, record);
+    expect(opened, ['abc123XYZ9', 'xyz789ABC1']);
   });
 }
