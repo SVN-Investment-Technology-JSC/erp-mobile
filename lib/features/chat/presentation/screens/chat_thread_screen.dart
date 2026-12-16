@@ -17,6 +17,7 @@ import '../../../../core/utils/user_resolver.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../widgets/components/chat_attachment_widgets.dart';
+import '../widgets/components/chat_image_gallery_source.dart';
 import '../widgets/components/chat_location_widgets.dart';
 import '../../data/services/live_location_service.dart';
 import '../../domain/chat_location_logic.dart' show typedTextOfLocationMessage;
@@ -470,6 +471,30 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         }
       });
     }
+  }
+
+  /// Nguồn ảnh của màn xem ảnh (ảnh trước/sau theo thời gian): chat nội bộ nạp cả cuộc bằng mục Ảnh/Video của hội thoại; chat công
+  /// việc (chưa có mục đó) dùng ảnh của các tin đã tải và tải thêm tin cũ khi người xem tới ảnh đầu.
+  ChatImageGallerySource _gallerySource(List<ChatGalleryImage> seed, List<ChatPerson> people) {
+    String nameOf(String id) => chatSenderName(id, people);
+    if (_conv.kind != 'work') return ChatConversationGallery(conversationId: _conv.id, seed: seed, nameOf: nameOf);
+    return ChatLoadedGallery(
+      images: chatGalleryImagesOfMessages(_messages),
+      nameOf: nameOf,
+      olderLoader: () async {
+        // Đang có lượt tải tin cũ khác (cuộn màn): chờ xong thay vì chồng thêm một lượt.
+        while (_isLoadingMore && mounted) {
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+        }
+        if (!mounted) return null;
+        final before = _messages.length;
+        if (_hasMore) await _loadOlderMessages();
+        if (!mounted) return null;
+        // Không thêm được tin nào dù còn tin cũ: lỗi mạng, dừng để khỏi gọi lại mãi.
+        if (_hasMore && _messages.length == before) return null;
+        return (images: chatGalleryImagesOfMessages(_messages), hasMore: _hasMore);
+      },
+    );
   }
 
   Future<void> _pickAndUploadAttachments({bool imagesOnly = false}) async {
@@ -1758,6 +1783,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                             pdfLoader: _backend.attachmentPdfPreview,
                             onReply: () => _startReply(msg),
                             onForward: () => _backend.forward(context, msg),
+                            messageId: msg.id,
+                            senderId: msg.senderId,
+                            createdAt: msg.createdAt,
+                            gallerySource: (seed) => _gallerySource(seed, people),
                           ),
                           if (msg.body.trim().isNotEmpty) const SizedBox(height: 6),
                         ],
