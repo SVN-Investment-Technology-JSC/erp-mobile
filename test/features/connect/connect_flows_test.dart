@@ -54,7 +54,7 @@ void main() {
     // Link chung của doanh nghiệp: tự gõ tên, dùng được nhiều lần.
     for (var i = 0; i < 2; i++) {
       final a = TestAuth();
-      await tester.pumpWidget(wrapApp(auth: a, home: const InviteStartScreen(tenantCode: 'demo', inviteCode: 'chung')));
+      await tester.pumpWidget(wrapApp(auth: a, home: const InviteStartScreen(tenantCode: 'demo', inviteCode: 'ORG1')));
       await settle(tester);
       await tester.enterText(find.byKey(const Key('inviteNameField')), 'Khách $i');
       await tester.tap(find.byKey(const Key('inviteStart')));
@@ -131,10 +131,10 @@ void main() {
     await tester.pumpWidget(wrapApp(auth: newAuth, home: const DeviceLoginScreen(pollInterval: Duration(milliseconds: 200), deviceName: 'Máy mới')));
     await settle(tester);
     // Màn mới tạo yêu cầu khác: duyệt yêu cầu mới bằng repository rồi chờ poll.
-    await ConnectServices.instance.auth.answerDeviceLogin([kTestSession, kTestSessionAbc], backend.deviceRequests.values.last.code, approve: true);
+    await ConnectServices.instance.auth.answerDeviceLogin(kTestSession, backend.deviceRequests.values.last.code, approve: true);
     await tester.pump(const Duration(milliseconds: 500));
     await settle(tester);
-    expect(newAuth.customerWallet.map((s) => s.tenantCode).toSet(), {'demo', 'abc'});
+    expect(newAuth.customerWallet.map((s) => s.tenantCode).toSet(), {'demo'}, reason: 'máy mới nhận thẻ của đúng doanh nghiệp đã duyệt');
     expect(find.byType(CustomerShell), findsOneWidget);
   });
 
@@ -144,7 +144,7 @@ void main() {
     final newAuth = TestAuth();
     await tester.pumpWidget(wrapApp(auth: newAuth, home: const DeviceLoginScreen(pollInterval: Duration(milliseconds: 200), deviceName: 'Máy mới')));
     await settle(tester);
-    await ConnectServices.instance.auth.answerDeviceLogin([kTestSession], backend.deviceRequests.values.single.code, approve: false);
+    await ConnectServices.instance.auth.answerDeviceLogin(kTestSession, backend.deviceRequests.values.single.code, approve: false);
     await tester.pump(const Duration(milliseconds: 500));
     await settle(tester);
     expect(find.byKey(const Key('deviceDenied')), findsOneWidget);

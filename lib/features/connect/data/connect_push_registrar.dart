@@ -43,9 +43,10 @@ class ConnectPushRegistrar {
   }
 
   Future<void> unregister() async {
+    final token = _lastToken;
     _lastToken = null;
     final services = ConnectServices.instance..ensureReady();
-    await services.push.unregisterDevice(deviceId: await _deviceId());
+    await services.push.unregisterDevice(deviceId: await _deviceId(), token: token);
   }
 
   String? get lastToken => _lastToken;

@@ -89,6 +89,7 @@ class MockConnectBackend {
   ConnectProfile profile = const ConnectProfile(displayName: 'Phạm Quốc Khách');
   bool orgInviteEnabled = true;
   final List<String> zaloSent = [];
+  final List<(String, String)> shares = [];
 
   /// Nhật ký lời gọi (test kiểm tra "khách không gọi API nhân viên", v.v.).
   final List<String> calls = [];
@@ -263,7 +264,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
   }
 
   @override
-  Future<ConnectLoginOptions> loginOptions() =>
+  Future<ConnectLoginOptions> loginOptions({String? tenantCode}) =>
       backend.run('auth.options', () => ConnectLoginOptions(phoneVerificationAvailable: backend.verificationAvailable));
 
   @override
@@ -279,7 +280,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
       backend.run('auth.startWithInvite', () {
         final code = tenantCode.trim().toLowerCase();
         if (!backend.tenants.containsKey(code) || displayName.trim().isEmpty) throw const ConnectAuthException(ConnectAuthError.invalidRequest);
-        final isOrg = inviteCode == 'chung' && backend.orgInviteEnabled;
+        final isOrg = inviteCode == 'ORG1' && backend.orgInviteEnabled;
         final personal = backend.invites.containsKey(inviteCode) && backend.inviteTenant[inviteCode] == code;
         if (!isOrg && !personal) throw const ConnectAuthException(ConnectAuthError.invalidRequest);
         // Link cá nhân dùng MỘT LẦN, gắn thiết bị đầu tiên; link chung dùng lại được.
@@ -394,7 +395,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
   static String _codeOf(String codeOrLink) {
     final t = codeOrLink.trim();
     final uri = Uri.tryParse(t);
-    if (uri != null && uri.pathSegments.length >= 2 && uri.pathSegments[uri.pathSegments.length - 2] == 'd') return uri.pathSegments.last;
+    if (uri != null && uri.pathSegments.length >= 2 && uri.pathSegments[uri.pathSegments.length - 2] == 'ghep') return uri.pathSegments.last;
     return t.toUpperCase();
   }
 
@@ -403,7 +404,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
     final id = backend.nextId('dl');
     final code = 'QR${backend.nextId('C').replaceAll('-', '')}'.toUpperCase();
     backend.deviceRequests[id] = MockDeviceRequest(id: id, deviceName: deviceName, code: code);
-    return ConnectDeviceLoginRequest(id: id, link: '${AppEnvironment.connectBaseUrl}/d/$code', shortCode: code, expiresAt: DateTime.now().add(const Duration(minutes: 2)));
+    return ConnectDeviceLoginRequest(id: id, link: '${AppEnvironment.connectBaseUrl}/ghep/$code', shortCode: code, expiresAt: DateTime.now().add(const Duration(minutes: 2)));
   });
 
   MockDeviceRequest? _byCode(String codeOrLink) {
@@ -429,14 +430,14 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
   });
 
   @override
-  Future<void> answerDeviceLogin(List<CustomerSession> wallet, String codeOrLink, {required bool approve}) => backend.run('auth.answerDeviceLogin', () {
+  Future<void> answerDeviceLogin(CustomerSession session, String codeOrLink, {required bool approve}) => backend.run('auth.answerDeviceLogin', () {
     final r = _byCode(codeOrLink);
     if (r == null || r.state != ConnectDeviceLoginState.pending) throw const ConnectAuthException(ConnectAuthError.invalidRequest);
     if (!approve) {
       r.state = ConnectDeviceLoginState.denied;
       return;
     }
-    r.sessions = [for (final s in wallet) _session(s.tenantCode, name: s.displayName)];
+    r.sessions = [_session(session.tenantCode, name: session.displayName)];
     r.state = ConnectDeviceLoginState.approved;
     backend.devices.add(ConnectDevice(id: backend.nextId('dev'), name: r.deviceName));
   });
@@ -461,6 +462,9 @@ class MockConnectChatRepository implements ConnectChatRepository {
   MockConnectChatRepository(this.backend, {this.side = MockConnectSide.customer});
   final MockConnectBackend backend;
   final MockConnectSide side;
+
+  @override
+  ConnectChatCapabilities get capabilities => const ConnectChatCapabilities(calls: false);
 
   String get _code => side == MockConnectSide.customer ? backend.activeTenant() : MockConnectBackend.staffTenant;
   MockTenantData get _t => backend.tenant(_code);
@@ -851,7 +855,7 @@ class MockConnectPushRepository implements ConnectPushRepository {
       backend.run('push.register', () => backend.registeredDevices.add(deviceId));
 
   @override
-  Future<void> unregisterDevice({required String deviceId}) => backend.run('push.unregister', () => backend.registeredDevices.remove(deviceId));
+  Future<void> unregisterDevice({required String deviceId, String? token}) => backend.run('push.unregister', () => backend.registeredDevices.remove(deviceId));
 }
 
 class MockConnectInviteRepository implements ConnectInviteRepository {
@@ -890,6 +894,141 @@ class MockConnectInviteRepository implements ConnectInviteRepository {
   @override
   Future<ConnectOrgInvite> orgInvite() => backend.run(
     'invite.org',
-    () => ConnectOrgInvite(enabled: backend.orgInviteEnabled, link: backend.orgInviteEnabled ? '${AppEnvironment.connectBaseUrl}/${MockConnectBackend.staffTenant}/moi/chung' : null),
+    () => ConnectOrgInvite(enabled: backend.orgInviteEnabled, link: backend.orgInviteEnabled ? '${AppEnvironment.connectBaseUrl}/${MockConnectBackend.staffTenant}/chung/ORG1' : null),
   );
+}
+
+/// Danh bạ khách giả (phía nhân viên).
+class MockConnectDirectoryRepository implements ConnectCustomerDirectoryRepository {
+  MockConnectDirectoryRepository(this.backend);
+  final MockConnectBackend backend;
+
+  MockTenantData get _t => backend.tenant(MockConnectBackend.staffTenant);
+
+  final List<ConnectDirectoryCustomer> _created = [];
+
+  @override
+  ConnectDirectoryCaps get caps => const ConnectDirectoryCaps();
+
+  ConnectDirectoryCustomer _fromInfo(ConnectInboxItem i) {
+    final c = i.customer!;
+    return ConnectDirectoryCustomer(
+      id: c.id,
+      displayName: c.displayName,
+      phone: c.phone,
+      verified: c.verified,
+      pending: c.pending,
+      reach: c.reach,
+      shareLevel: c.shareLevel,
+      ownerUserId: i.assigneeId,
+      ownerName: i.assigneeName,
+      canShare: true,
+      conversationId: i.conversation.id,
+    );
+  }
+
+  @override
+  Future<List<ConnectDirectoryCustomer>> listCustomers({String query = ''}) => backend.run('dir.list', () {
+    final q = query.trim().toLowerCase();
+    return [
+      for (final i in _t.inbox.values) if (i.customer != null) _fromInfo(i),
+      ..._created,
+    ].where((c) => q.isEmpty || c.displayName.toLowerCase().contains(q)).toList();
+  });
+
+  @override
+  Future<ConnectCreatedCustomer> createCustomer({required String name, String? phone, String? firstMessage, List<String> groupIds = const []}) =>
+      backend.run('dir.create', () {
+        if (name.trim().isEmpty) throw StateError('name required');
+        final id = backend.nextId('cust');
+        final convId = backend.nextId('conv');
+        final code = backend.nextId('KH');
+        final link = '${AppEnvironment.connectBaseUrl}/${MockConnectBackend.staffTenant}/moi/$code';
+        backend.invites[code] = ConnectInvite(id: code, link: link, inviteeName: name.trim(), phone: (phone ?? '').trim().isEmpty ? null : phone!.trim());
+        backend.inviteTenant[code] = MockConnectBackend.staffTenant;
+        final cust = ConnectDirectoryCustomer(
+          id: id,
+          displayName: name.trim(),
+          phone: (phone ?? '').trim().isEmpty ? null : phone!.trim(),
+          pending: true,
+          ownerUserId: MockConnectBackend.staffId,
+          ownerName: MockConnectBackend.staffAn.displayName,
+          canShare: true,
+          conversationId: convId,
+        );
+        _created.add(cust);
+        final conv = ConnectConversation(
+          id: convId,
+          kind: ConnectConversationKind.direct,
+          title: name.trim(),
+          participants: [MockConnectBackend.staffAn, ConnectParticipant(id: id, displayName: name.trim())],
+        );
+        _t.conversations[convId] = conv;
+        _t.messages[convId] = [];
+        if ((firstMessage ?? '').trim().isNotEmpty) backend.append(MockConnectBackend.staffTenant, convId, MockConnectBackend.staffId, firstMessage!.trim());
+        _t.inbox[convId] = ConnectInboxItem(
+          conversation: _t.conversations[convId]!,
+          status: ConnectInboxStatus.open,
+          assigneeId: MockConnectBackend.staffId,
+          assigneeName: MockConnectBackend.staffAn.displayName,
+          customer: ConnectCustomerInfo(id: id, displayName: name.trim(), phone: cust.phone, pending: true, ownerName: MockConnectBackend.staffAn.displayName, canShare: true),
+        );
+        return ConnectCreatedCustomer(customer: cust, conversationId: convId, link: link);
+      });
+
+  @override
+  Future<String> resendLink(String customerId) => backend.run('dir.resend', () {
+    final code = backend.nextId('KH');
+    backend.inviteTenant[code] = MockConnectBackend.staffTenant;
+    final name = _created.where((c) => c.id == customerId).map((c) => c.displayName).firstOrNull ?? 'Khách';
+    backend.invites[code] = ConnectInvite(id: code, link: '${AppEnvironment.connectBaseUrl}/${MockConnectBackend.staffTenant}/moi/$code', inviteeName: name);
+    return backend.invites[code]!.link;
+  });
+
+  @override
+  Future<String> messageCustomer(String customerId) => backend.run('dir.message', () {
+    for (final i in _t.inbox.values) {
+      if (i.customer?.id == customerId) return i.conversation.id;
+    }
+    for (final c in _created) {
+      if (c.id == customerId && c.conversationId != null) return c.conversationId!;
+    }
+    throw StateError('not found');
+  });
+
+  @override
+  Future<String> createGroup({required String title, List<String> customerIds = const [], List<String> staffIds = const []}) => backend.run('dir.group', () {
+    final id = backend.nextId('conv');
+    final parts = <ConnectParticipant>[
+      MockConnectBackend.staffAn,
+      for (final c in customerIds) ConnectParticipant(id: c, displayName: c),
+    ];
+    _t.conversations[id] = ConnectConversation(id: id, kind: ConnectConversationKind.group, title: title.trim(), participants: parts, myRole: ConnectRole.owner);
+    _t.messages[id] = [];
+    _t.inbox[id] = ConnectInboxItem(conversation: _t.conversations[id]!, status: ConnectInboxStatus.open);
+    return id;
+  });
+
+  @override
+  Future<void> share(String customerId, {required List<String> userIds, String? note, int? expiresInHours}) =>
+      backend.run('dir.share', () => backend.shares.add((customerId, userIds.join(','))));
+
+  @override
+  Future<void> inviteColleagues(String conversationId, {required List<String> userIds, String? note}) =>
+      backend.run('dir.inviteColleagues', () => backend.shares.add((conversationId, 'invite:${userIds.join(',')}')));
+
+  @override
+  Future<void> transferOwner(String customerId, String userId) => backend.run('dir.transfer', () {
+    for (final e in _t.inbox.entries.toList()) {
+      if (e.value.customer?.id == customerId) {
+        _t.inbox[e.key] = e.value.copyWith(assigneeId: userId, assigneeName: userId == MockConnectBackend.staffId ? 'Nguyễn Văn An' : 'Trần Thị Bích');
+      }
+    }
+  });
+
+  @override
+  Future<void> setShareLevel(String customerId, ConnectShareLevel level) => backend.run('dir.shareLevel', () => backend.shares.add((customerId, 'level:${level.name}')));
+
+  @override
+  Future<String> messagePrivately(String customerId) => messageCustomer(customerId);
 }

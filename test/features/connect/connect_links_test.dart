@@ -13,9 +13,11 @@ void main() {
     expect((invite.tenantCode, invite.inviteCode, invite.isInvite), ('demo', 'KH-ANH', true));
     final chat = ConnectLink.tryParse('https://connect.svndts.com/abc/chat/conv-1')!;
     expect((chat.tenantCode, chat.conversationId), ('abc', 'conv-1'));
-    final device = ConnectLink.tryParse('https://connect.svndts.com/d/QR123')!;
+    final device = ConnectLink.tryParse('https://connect.svndts.com/ghep/QR123')!;
     expect(device.isDeviceLogin, isTrue);
     expect(device.deviceCode, 'QR123');
+    final shared = ConnectLink.tryParse('https://connect.svndts.com/abc/chung/ORG9')!;
+    expect((shared.isInvite, shared.isShared, shared.toWebLink()), (true, true, 'https://connect.svndts.com/abc/chung/ORG9'));
     final scheme = ConnectLink.tryParse('savinaerp://connect/demo/moi/KH-ANH')!;
     expect(scheme.inviteCode, 'KH-ANH');
     expect(invite.toWebLink(), 'https://connect.svndts.com/demo/moi/KH-ANH');
@@ -26,7 +28,7 @@ void main() {
     expect(ConnectLink.tryParse('/modules/finance'), isNull);
     expect(ConnectLink.tryParse('https://connect.svndts.com/'), isNull);
     expect(ConnectLink.tryParse('https://connect.svndts.com/demo/khac/x'), isNull);
-    expect(ConnectLink.tryParse('https://connect.svndts.com/d'), isNull);
+    expect(ConnectLink.tryParse('https://connect.svndts.com/ghep'), isNull);
     // Domain cấu hình được (test truyền host riêng).
     expect(ConnectLink.tryParse('https://khach.example.vn/demo/moi/A', connectHost: 'khach.example.vn')?.inviteCode, 'A');
   });
@@ -46,7 +48,7 @@ void main() {
     ConnectLinkInbox.take();
     ConnectLinkRouter.handleIncomingLink('https://connect.svndts.com/demo/chat/c1', auth: auth);
     expect(ConnectLinkInbox.pending.value, isNull);
-    ConnectLinkRouter.handleIncomingLink('https://connect.svndts.com/d/QR1', auth: auth);
+    ConnectLinkRouter.handleIncomingLink('https://connect.svndts.com/ghep/QR1', auth: auth);
     expect(ConnectLinkInbox.pending.value?.deviceCode, 'QR1');
     ConnectLinkInbox.take();
   });

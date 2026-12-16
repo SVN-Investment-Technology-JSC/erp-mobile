@@ -53,8 +53,11 @@ class ConnectDevice {
 
 /// Yêu cầu "Đăng nhập bằng QR" của thiết bị MỚI: hiện [link] dạng QR + [shortCode] để thiết bị cũ quét/nhập.
 class ConnectDeviceLoginRequest {
-  const ConnectDeviceLoginRequest({required this.id, required this.link, required this.shortCode, required this.expiresAt});
+  const ConnectDeviceLoginRequest({required this.id, required this.link, required this.shortCode, required this.expiresAt, this.pollSecret = ''});
   final String id;
+
+  /// Bí mật hỏi kết quả (chỉ thiết bị mới giữ).
+  final String pollSecret;
   final String link;
   final String shortCode;
   final DateTime expiresAt;
@@ -194,6 +197,9 @@ class CustomerSession {
     required this.accessToken,
     this.refreshToken,
     this.expiresAt,
+    this.verified = false,
+    this.logoUrl,
+    this.joinedConversationId,
   });
 
   /// Mã người tham gia của khách TRONG doanh nghiệp này.
@@ -205,6 +211,25 @@ class CustomerSession {
   final String? refreshToken;
   final DateTime? expiresAt;
 
+  /// Đã xác minh số điện thoại (OTP Zalo). `false` = khách vãng lai (vào bằng link/QR, không OTP); app KHÔNG hiện nhãn "chưa xác minh".
+  final bool verified;
+  final String? logoUrl;
+
+  /// Hội thoại vừa được mở sẵn khi bắt đầu bằng lời mời (không lưu): app mở thẳng hội thoại này.
+  final String? joinedConversationId;
+
+  CustomerSession copyWith({String? accessToken, String? refreshToken, DateTime? expiresAt, String? displayName, bool? verified}) => CustomerSession(
+    accountId: accountId,
+    displayName: displayName ?? this.displayName,
+    tenantCode: tenantCode,
+    tenantName: tenantName,
+    accessToken: accessToken ?? this.accessToken,
+    refreshToken: refreshToken ?? this.refreshToken,
+    expiresAt: expiresAt ?? this.expiresAt,
+    verified: verified ?? this.verified,
+    logoUrl: logoUrl,
+  );
+
   bool get isExpired => expiresAt != null && DateTime.now().isAfter(expiresAt!);
 
   Map<String, dynamic> toJson() => {
@@ -215,6 +240,8 @@ class CustomerSession {
     'accessToken': accessToken,
     if (refreshToken != null) 'refreshToken': refreshToken,
     if (expiresAt != null) 'expiresAt': expiresAt!.toIso8601String(),
+    'verified': verified,
+    if (logoUrl != null) 'logoUrl': logoUrl,
   };
 
   static CustomerSession? tryParse(Object? raw) {
@@ -230,6 +257,8 @@ class CustomerSession {
       accessToken: token,
       refreshToken: raw['refreshToken']?.toString(),
       expiresAt: DateTime.tryParse(raw['expiresAt']?.toString() ?? ''),
+      verified: raw['verified'] == true,
+      logoUrl: raw['logoUrl']?.toString(),
     );
   }
 }
@@ -524,6 +553,12 @@ class ConnectCustomerInfo {
     this.phone,
     this.joinedAt,
     this.groupTitles = const [],
+    this.verified = false,
+    this.pending = false,
+    this.reach = const ConnectReach(),
+    this.shareLevel = ConnectShareLevel.private,
+    this.ownerName,
+    this.canShare = false,
   });
 
   final String id;
@@ -531,6 +566,12 @@ class ConnectCustomerInfo {
   final String? phone;
   final DateTime? joinedAt;
   final List<String> groupTitles;
+  final bool verified;
+  final bool pending;
+  final ConnectReach reach;
+  final ConnectShareLevel shareLevel;
+  final String? ownerName;
+  final bool canShare;
 }
 
 /// Hội thoại nhìn từ phía NHÂN VIÊN (có trạng thái, người phụ trách, nhãn).
@@ -610,4 +651,92 @@ class ConnectOrgInvite {
   const ConnectOrgInvite({required this.enabled, this.link});
   final bool enabled;
   final String? link;
+}
+
+// ---------------------------------------------------------------- Khả năng của nguồn chat
+
+/// Chức năng nguồn chat hỗ trợ (bản API thật bật theo hợp đồng backend; mock bật hết). Giao diện ẩn chức năng backend chưa có thay vì để lỗi.
+class ConnectChatCapabilities {
+  const ConnectChatCapabilities({
+    this.reminders = true,
+    this.stickers = true,
+    this.location = true,
+    this.groupManage = true,
+    this.groupInviteLink = true,
+    this.searchConversations = true,
+    this.calls = false,
+  });
+  final bool reminders;
+  final bool stickers;
+  final bool location;
+
+  /// Đổi tên / thêm / bớt / vai trò nhóm.
+  final bool groupManage;
+  final bool groupInviteLink;
+  final bool searchConversations;
+
+  /// Gọi thoại/video với khách (LiveKit).
+  final bool calls;
+}
+
+// ---------------------------------------------------------------- Khách (phía nhân viên): liên lạc, phạm vi
+
+/// Mức chia sẻ NỘI BỘ của khách. CHỈ phía nhân viên; tuyệt đối không có trong màn/DTO khách.
+enum ConnectShareLevel { private, unit, company }
+
+/// Khả năng liên lạc: tin có tới được khách khi khách không mở app/trang hay không.
+class ConnectReach {
+  const ConnectReach({this.app = false, this.browser = false, this.zalo = false, this.joined = false, this.lastSeenAt});
+  final bool app;
+  final bool browser;
+  final bool zalo;
+
+  /// Khách đã mở link ít nhất một lần.
+  final bool joined;
+  final DateTime? lastSeenAt;
+
+  /// Có ít nhất một kênh báo tin mới.
+  bool get canNotify => app || browser || zalo;
+}
+
+/// Khách trong danh bạ của nhân viên.
+class ConnectDirectoryCustomer {
+  const ConnectDirectoryCustomer({
+    required this.id,
+    required this.displayName,
+    this.phone,
+    this.verified = false,
+    this.pending = false,
+    this.blocked = false,
+    this.reach = const ConnectReach(),
+    this.shareLevel = ConnectShareLevel.private,
+    this.ownerUserId,
+    this.ownerName,
+    this.canShare = false,
+    this.conversationId,
+  });
+  final String id;
+  final String displayName;
+  final String? phone;
+  final bool verified;
+
+  /// Nhân viên tạo trước, khách chưa mở link ("chờ tham gia").
+  final bool pending;
+  final bool blocked;
+  final ConnectReach reach;
+  final ConnectShareLevel shareLevel;
+  final String? ownerUserId;
+  final String? ownerName;
+
+  /// Người xem có quyền chỉnh/giao khách này.
+  final bool canShare;
+  final String? conversationId;
+}
+
+/// Kết quả "Tạo khách trước": hội thoại + link/QR cá nhân (mã chỉ trả một lần).
+class ConnectCreatedCustomer {
+  const ConnectCreatedCustomer({required this.customer, required this.conversationId, required this.link});
+  final ConnectDirectoryCustomer customer;
+  final String conversationId;
+  final String link;
 }

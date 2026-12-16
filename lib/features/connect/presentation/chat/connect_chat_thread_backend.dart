@@ -84,10 +84,15 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
   @override
   List<ChatPerson>? get mentionPeople => [for (final p in _participants) if (p.id != selfId) connectParticipantToPerson(p)];
 
+  // Chức năng tuỳ nguồn: bản API thật chưa có nhắc hẹn / nhãn dán / vị trí thì ẩn thay vì lỗi (`ConnectChatCapabilities`).
   @override
-  bool get supportsStickers => true;
+  bool get supportsStickers => repository.capabilities.stickers;
   @override
-  bool get supportsLocation => true;
+  bool get supportsLocation => repository.capabilities.location;
+  @override
+  bool get supportsReminders => repository.capabilities.reminders;
+  @override
+  bool get hasMessageReminder => repository.capabilities.reminders;
 
   /// Tiêu đề nhóm bấm được -> thông tin nhóm (vai trò, thêm/bớt, link mời, rời nhóm). Chat 1-1 không có.
   @override

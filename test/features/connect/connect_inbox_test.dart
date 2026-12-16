@@ -203,7 +203,7 @@ void main() {
       await tester.tap(find.byKey(const Key('inviteOrg')));
       await settle(tester);
       expect(find.byKey(const Key('inviteQr')), findsOneWidget);
-      expect(tester.widget<Text>(find.byKey(const Key('inviteLink'))).data, endsWith('/demo/moi/chung'));
+      expect(tester.widget<Text>(find.byKey(const Key('inviteLink'))).data, endsWith('/demo/chung/ORG1'));
       expect(find.byKey(const Key('inviteZalo')), findsNothing, reason: 'link chung không gắn cá nhân');
     });
   });

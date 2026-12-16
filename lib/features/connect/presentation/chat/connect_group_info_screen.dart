@@ -134,7 +134,10 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
   Widget build(BuildContext context) {
     final info = _info;
     final isOwner = info?.myRole == ConnectRole.owner;
-    final canManage = info?.canManage ?? false;
+    final caps = widget.repository.capabilities;
+    final isOwnerCan = isOwner && caps.groupManage;
+    final canManage = (info?.canManage ?? false) && caps.groupManage;
+    final canLink = (info?.canManage ?? false) && caps.groupInviteLink;
     return Scaffold(
       backgroundColor: ConnectStyle.surface,
       appBar: AppBar(
@@ -182,7 +185,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
                             ],
                           ),
                         ),
-                        if (isOwner && m.id != widget.selfId && m.role != ConnectRole.owner)
+                        if (isOwnerCan && m.id != widget.selfId && m.role != ConnectRole.owner)
                           TextButton(
                             key: Key('role_${m.id}'),
                             style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
@@ -200,7 +203,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
                       ],
                     ),
                   ),
-                if (canManage) ...[
+                if (canLink) ...[
                   const Divider(height: 28),
                   Text('connect.group.invite'.tr(), style: const TextStyle(fontWeight: FontWeight.w800, color: ConnectStyle.ink)),
                   const SizedBox(height: 8),

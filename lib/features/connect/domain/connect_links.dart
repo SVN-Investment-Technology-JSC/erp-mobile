@@ -8,7 +8,7 @@ import '../../../core/config/app_environment.dart';
 /// - `https://<connectHost>/<mã-dn>/moi/<mã>` (host lấy từ `AppEnvironment.connectBaseUrl`, mặc định connect.svndts.com)
 /// - `savinaerp://connect/<mã-dn>/moi/<mã>` và `savinaerp://connect/<mã-dn>/chat/<id>` (không phụ thuộc tên miền)
 class ConnectLink {
-  const ConnectLink({required this.tenantCode, this.inviteCode, this.conversationId, this.deviceCode});
+  const ConnectLink({required this.tenantCode, this.inviteCode, this.conversationId, this.deviceCode, this.isShared = false});
 
   final String tenantCode;
   final String? inviteCode;
@@ -18,6 +18,9 @@ class ConnectLink {
   final String? deviceCode;
 
   bool get isInvite => (inviteCode ?? '').isNotEmpty;
+
+  /// Link chung của doanh nghiệp (không gắn cá nhân).
+  final bool isShared;
   bool get isDeviceLogin => (deviceCode ?? '').isNotEmpty;
 
   static const String customScheme = 'savinaerp';
@@ -27,8 +30,11 @@ class ConnectLink {
   static const String inviteSegment = 'moi';
   static const String chatSegment = 'chat';
 
-  /// `https://<connectHost>/d/<mã>`: QR đăng nhập thiết bị mới.
-  static const String deviceSegment = 'd';
+  /// Link/QR CHUNG của doanh nghiệp: `/<mã-dn>/chung/<mã>` (mỗi người quét tạo hội thoại mới vào hộp thư chung).
+  static const String sharedSegment = 'chung';
+
+  /// `https://<connectHost>/ghep/<mã>`: QR đăng nhập thiết bị mới (khớp web của backend).
+  static const String deviceSegment = 'ghep';
 
   static final RegExp _tenantPattern = RegExp(r'^[a-z0-9][a-z0-9_-]{0,62}$');
 
@@ -56,14 +62,15 @@ class ConnectLink {
     if (!_tenantPattern.hasMatch(tenant)) return null;
     String? invite;
     String? conversation;
-    if (segments.length >= 3 && segments[1] == inviteSegment) {
+    final shared = segments.length >= 3 && segments[1] == sharedSegment;
+    if (segments.length >= 3 && (segments[1] == inviteSegment || segments[1] == sharedSegment)) {
       invite = segments[2];
     } else if (segments.length >= 3 && segments[1] == chatSegment) {
       conversation = segments[2];
     } else if (segments.length != 1) {
       return null;
     }
-    return ConnectLink(tenantCode: tenant, inviteCode: invite, conversationId: conversation);
+    return ConnectLink(tenantCode: tenant, inviteCode: invite, conversationId: conversation, isShared: shared);
   }
 
   /// Link trong dữ liệu push của kênh khách: `type` bắt đầu bằng `connect.`.
@@ -89,7 +96,7 @@ class ConnectLink {
   String toWebLink() {
     final base = AppEnvironment.connectBaseUrl;
     if (isDeviceLogin) return '$base/$deviceSegment/$deviceCode';
-    if (isInvite) return '$base/$tenantCode/$inviteSegment/$inviteCode';
+    if (isInvite) return '$base/$tenantCode/${isShared ? sharedSegment : inviteSegment}/$inviteCode';
     if (conversationId != null) return '$base/$tenantCode/$chatSegment/$conversationId';
     return '$base/$tenantCode';
   }

@@ -1,81 +1,396 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart';
+
+import '../../../../core/config/app_environment.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import 'connect_api_client.dart';
+import 'connect_http.dart';
+import 'connect_parsers.dart';
+import 'connect_realtime.dart';
+import 'staff_connect_api.dart';
 
-// BẢN THẬT (khung): giữ chỗ cho tới khi backend chốt hợp đồng `/api/connect/v1` (khách) và
-// `/api/platform/v1/connect` (nhân viên). Mỗi phương thức chỉ cần gọi `client.dio` và ánh xạ DTO -> mô hình ở
-// `connect_models.dart`; mọi nơi khác trong app không đổi vì chỉ dùng interface. Hiện ném [ConnectApiNotReady].
+// BẢN THẬT: nối API backend `docs/svn-connect.md` mục 4 ở `/api/connect/v1` (khách, Bearer thẻ doanh nghiệp/danh tính) và
+// `/api/platform/v1/connect` (nhân viên, cookie ERP). Chức năng backend CHƯA có thì ném [ConnectApiNotReady] và giao diện ẩn qua `capabilities`.
+
+String _platformName() {
+  try {
+    return Platform.isIOS ? 'ios' : 'android';
+  } catch (_) {
+    return 'android';
+  }
+}
+
+/// Lấy mã ghép (8 ký tự) từ QR `/ghep/<mã>` hoặc mã gõ tay.
+String pairingCodeOf(String codeOrLink) {
+  final t = codeOrLink.trim();
+  final uri = Uri.tryParse(t);
+  if (uri != null && uri.pathSegments.length >= 2 && uri.pathSegments[uri.pathSegments.length - 2] == 'ghep') return uri.pathSegments.last.toUpperCase();
+  return t.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+}
+
+String _maskPhone(String p) => p.length <= 4 ? p : '${p.substring(0, 2)}${'*' * (p.length - 4)}${p.substring(p.length - 2)}';
+
+// ------------------------------------------------------------------ Đăng nhập / ví phiên
 
 class ApiConnectAuthRepository implements ConnectAuthRepository {
   ApiConnectAuthRepository(this.client);
   final ConnectApiClient client;
 
-  Never _na(String op) => throw ConnectApiNotReady(op);
+  /// requestId -> số điện thoại / phiên (để "gửi lại" đúng luồng: đăng nhập hay nâng cấp).
+  final Map<String, ({String phone, CustomerSession? session})> _otp = {};
+  final Map<String, String> _pollSecrets = {};
+
+  Future<T> _auth<T>(Future<T> Function() body, {bool otp = false}) async {
+    try {
+      return await body();
+    } on ConnectApiException catch (e) {
+      throw e.toAuth(otp: otp);
+    }
+  }
 
   @override
-  Future<ConnectLoginOptions> loginOptions() => _na('auth.options');
+  Future<ConnectLoginOptions> loginOptions({String? tenantCode}) async {
+    if (tenantCode == null || tenantCode.isEmpty) return const ConnectLoginOptions();
+    try {
+      final j = asMap(await client.publicCall('GET', '/api/connect/v1/portal/${Uri.encodeComponent(tenantCode)}'));
+      return ConnectLoginOptions(phoneVerificationAvailable: asMap(j['channels'])['zalo'] == true);
+    } on ConnectApiException {
+      return const ConnectLoginOptions();
+    }
+  }
+
   @override
-  Future<ConnectInvitePreview> resolveInvite(String tenantCode, {String? inviteCode}) => _na('auth.resolveInvite');
+  Future<ConnectInvitePreview> resolveInvite(String tenantCode, {String? inviteCode}) => _auth(() async {
+    final j = asMap(await client.publicCall('GET', '/api/connect/v1/portal/${Uri.encodeComponent(tenantCode)}', query: {if (inviteCode != null) 'invitation': inviteCode}));
+    final inv = j['invitation'] is Map ? asMap(j['invitation']) : null;
+    if (inviteCode != null && inv == null) throw const ConnectAuthException(ConnectAuthError.invalidRequest);
+    return ConnectInvitePreview(
+      tenant: ConnectTenant(code: (str(j['tenantCode']) ?? tenantCode).toLowerCase(), name: str(j['tenantName']) ?? tenantCode, logoUrl: str(j['logoUrl'])),
+      inviteeName: str(inv?['inviteeName']),
+    );
+  });
+
   @override
-  Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName}) => _na('auth.startWithInvite');
+  Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName}) => _auth(() async {
+    final j = await client.publicCall('POST', '/api/connect/v1/guest/start', data: {
+      'tenantCode': tenantCode,
+      'invitationCode': inviteCode,
+      'displayName': displayName.trim(),
+      'platform': _platformName(),
+    });
+    final s = parseSessionResponse(j);
+    if (s.accessToken.isEmpty) throw const ConnectAuthException(ConnectAuthError.notAvailable);
+    return s;
+  });
+
   @override
-  Future<Map<String, int>> unreadCounts(List<CustomerSession> wallet) => _na('auth.unreadCounts');
+  Future<Map<String, int>> unreadCounts(List<CustomerSession> wallet) async {
+    final out = <String, int>{};
+    for (final s in wallet) {
+      try {
+        final j = asMap(await client.call('GET', '/api/connect/v1/chat/unread', session: s));
+        out[s.tenantCode] = j['unreadTotal'] is num ? (j['unreadTotal'] as num).toInt() : 0;
+      } catch (e) {
+        debugPrint('[Connect] unread ${s.tenantCode} failed: $e');
+      }
+    }
+    return out;
+  }
+
   @override
-  Future<CustomerSession?> refreshSession(CustomerSession session) => _na('auth.refresh');
+  Future<CustomerSession?> refreshSession(CustomerSession session) async {
+    final rt = session.refreshToken;
+    if (rt == null || rt.isEmpty) return null;
+    try {
+      final j = await client.publicCall('POST', '/api/connect/v1/auth/refresh', data: {'refreshToken': rt});
+      final fresh = parseSessionResponse(j);
+      if (fresh.accessToken.isEmpty) return null;
+      return fresh;
+    } on ConnectApiException catch (e) {
+      if (e.network) rethrow;
+      return null;
+    }
+  }
+
   @override
-  Future<void> leaveWorkspace(CustomerSession session) async {}
+  Future<void> leaveWorkspace(CustomerSession session) async {
+    try {
+      await client.withToken('POST', '/api/connect/v1/auth/logout', session.accessToken);
+    } catch (e) {
+      debugPrint('[Connect] logout failed: $e');
+    }
+  }
+
+  ConnectOtpChallenge _challenge(Object? j, String phone) {
+    final m = asMap(j);
+    return ConnectOtpChallenge(
+      id: str(m['requestId']) ?? '',
+      channel: ConnectOtpChannel.zalo,
+      maskedTarget: _maskPhone(phone),
+      resendAfter: Duration(seconds: m['resendAfterSeconds'] is num ? (m['resendAfterSeconds'] as num).toInt() : 45),
+      expiresIn: Duration(seconds: m['expiresInSeconds'] is num ? (m['expiresInSeconds'] as num).toInt() : 300),
+    );
+  }
+
   @override
-  Future<ConnectOtpChallenge> requestLoginOtp({required String phone}) => _na('auth.requestLogin');
+  Future<ConnectOtpChallenge> requestLoginOtp({required String phone}) => _auth(() async {
+    final c = _challenge(await client.publicCall('POST', '/api/connect/v1/auth/otp/request', data: {'phone': phone}), phone);
+    _otp[c.id] = (phone: phone, session: null);
+    return c;
+  });
+
   @override
-  Future<CustomerIdentity> confirmLoginOtp({required String challengeId, required String code}) => _na('auth.confirmLogin');
+  Future<CustomerIdentity> confirmLoginOtp({required String challengeId, required String code}) => _auth(
+    () async => parseIdentityResponse(await client.publicCall('POST', '/api/connect/v1/auth/otp/verify', data: {'requestId': challengeId, 'code': code, 'platform': _platformName()})),
+    otp: true,
+  );
+
   @override
-  Future<ConnectOtpChallenge> requestPhoneVerification(CustomerSession session, String phone) => _na('auth.requestVerify');
+  Future<ConnectOtpChallenge> requestPhoneVerification(CustomerSession session, String phone) => _auth(() async {
+    final c = _challenge(await client.call('POST', '/api/connect/v1/upgrade/request', data: {'phone': phone}, session: session), phone);
+    _otp[c.id] = (phone: phone, session: session);
+    return c;
+  });
+
   @override
-  Future<ConnectOtpChallenge> resendPhoneVerification(String challengeId) => _na('auth.resendVerify');
+  Future<ConnectOtpChallenge> resendPhoneVerification(String challengeId) => _auth(() async {
+    final prev = _otp[challengeId];
+    if (prev == null) throw const ConnectAuthException(ConnectAuthError.invalidRequest);
+    final j = prev.session == null
+        ? await client.publicCall('POST', '/api/connect/v1/auth/otp/request', data: {'phone': prev.phone})
+        : await client.call('POST', '/api/connect/v1/upgrade/request', data: {'phone': prev.phone}, session: prev.session);
+    final c = _challenge(j, prev.phone);
+    _otp[c.id] = prev;
+    return c;
+  });
+
   @override
-  Future<CustomerIdentity> confirmPhoneVerification(CustomerSession session, {required String challengeId, required String code}) => _na('auth.confirmVerify');
+  Future<CustomerIdentity> confirmPhoneVerification(CustomerSession session, {required String challengeId, required String code}) => _auth(
+    () async => parseIdentityResponse(await client.call('POST', '/api/connect/v1/upgrade/verify', data: {'requestId': challengeId, 'code': code}, session: session)),
+    otp: true,
+  );
+
   @override
-  Future<CustomerSession> openVerifiedWorkspace(CustomerIdentity identity, String tenantCode) => _na('auth.openVerified');
+  Future<CustomerSession> openVerifiedWorkspace(CustomerIdentity identity, String tenantCode) => _auth(
+    () async => parseSessionResponse(await client.withToken('POST', '/api/connect/v1/identity/tenants/${Uri.encodeComponent(tenantCode)}/token', identity.accessToken)),
+  );
+
   @override
-  Future<ConnectProfile> getProfile(CustomerSession session) => _na('auth.profile');
+  Future<ConnectProfile> getProfile(CustomerSession session) async {
+    final me = asMap(await client.call('GET', '/api/connect/v1/me', session: session));
+    return ConnectProfile(
+      displayName: str(me['displayName']) ?? session.displayName,
+      // Số đã che do backend giữ; app chỉ biết đã xác minh hay chưa.
+      verifiedPhones: session.verified ? const ['✓'] : const [],
+      channels: {ConnectNotifyChannel.app, if (session.verified) ConnectNotifyChannel.zalo},
+    );
+  }
+
+  /// Backend chưa có route tuỳ chọn kênh thông báo (hợp đồng có kiểu `CustomerNotifyPrefs` nhưng chưa có API).
   @override
-  Future<ConnectProfile> setNotificationChannels(CustomerSession session, Set<ConnectNotifyChannel> channels) => _na('auth.setChannels');
+  Future<ConnectProfile> setNotificationChannels(CustomerSession session, Set<ConnectNotifyChannel> channels) async =>
+      throw const ConnectApiNotReady('auth.setChannels');
+
   @override
-  Future<ConnectDeviceLoginRequest> startDeviceLogin({required String deviceName}) => _na('auth.startDeviceLogin');
+  Future<ConnectDeviceLoginRequest> startDeviceLogin({required String deviceName}) => _auth(() async {
+    final j = asMap(await client.publicCall('POST', '/api/connect/v1/pairing/start', data: {'deviceName': deviceName}));
+    final id = str(j['pairingId']) ?? '';
+    final code = str(j['code']) ?? '';
+    final secret = str(j['pollSecret']) ?? '';
+    _pollSecrets[id] = secret;
+    return ConnectDeviceLoginRequest(
+      id: id,
+      pollSecret: secret,
+      link: '${AppEnvironment.connectBaseUrl}/ghep/$code',
+      shortCode: code,
+      expiresAt: DateTime.now().add(Duration(seconds: j['expiresInSeconds'] is num ? (j['expiresInSeconds'] as num).toInt() : 120)),
+    );
+  });
+
   @override
-  Future<ConnectDeviceLoginStatus> pollDeviceLogin(String requestId) => _na('auth.pollDeviceLogin');
+  Future<ConnectDeviceLoginStatus> pollDeviceLogin(String requestId) async {
+    final secret = _pollSecrets[requestId];
+    if (secret == null) return const ConnectDeviceLoginStatus(ConnectDeviceLoginState.expired);
+    try {
+      final j = asMap(await client.publicCall('POST', '/api/connect/v1/pairing/claim', data: {'pairingId': requestId, 'pollSecret': secret}));
+      switch (j['status']?.toString()) {
+        case 'approved':
+          _pollSecrets.remove(requestId);
+          return ConnectDeviceLoginStatus(ConnectDeviceLoginState.approved, sessions: [parseSessionResponse(j['session'])]);
+        case 'denied':
+          return const ConnectDeviceLoginStatus(ConnectDeviceLoginState.denied);
+        case 'expired':
+          return const ConnectDeviceLoginStatus(ConnectDeviceLoginState.expired);
+        default:
+          return const ConnectDeviceLoginStatus(ConnectDeviceLoginState.pending);
+      }
+    } on ConnectApiException catch (e) {
+      if (e.network) rethrow;
+      return const ConnectDeviceLoginStatus(ConnectDeviceLoginState.expired);
+    }
+  }
+
   @override
-  Future<ConnectDeviceLoginPreview> previewDeviceLogin(CustomerSession session, String codeOrLink) => _na('auth.previewDeviceLogin');
+  Future<ConnectDeviceLoginPreview> previewDeviceLogin(CustomerSession session, String codeOrLink) => _auth(() async {
+    final j = asMap(await client.call('GET', '/api/connect/v1/pairing/${Uri.encodeComponent(pairingCodeOf(codeOrLink))}', session: session));
+    return ConnectDeviceLoginPreview(deviceName: str(j['deviceName']) ?? 'Thiết bị mới', requestedAt: DateTime.now());
+  });
+
   @override
-  Future<void> answerDeviceLogin(List<CustomerSession> wallet, String codeOrLink, {required bool approve}) => _na('auth.answerDeviceLogin');
+  Future<void> answerDeviceLogin(CustomerSession session, String codeOrLink, {required bool approve}) => _auth(() async {
+    await client.call('POST', '/api/connect/v1/pairing/${Uri.encodeComponent(pairingCodeOf(codeOrLink))}/${approve ? 'approve' : 'deny'}', session: session);
+  });
+
   @override
-  Future<List<ConnectDevice>> listDevices(CustomerSession session) => _na('auth.devices');
+  Future<List<ConnectDevice>> listDevices(CustomerSession session) async {
+    final j = await client.call('GET', '/api/connect/v1/sessions', session: session);
+    final rows = j is Map ? asList(j['items'] ?? j['sessions']) : asList(j);
+    return [
+      for (final r in rows)
+        ConnectDevice(
+          id: str(asMap(r)['id']) ?? '',
+          name: _deviceName(asMap(r)),
+          lastActiveAt: date(asMap(r)['lastUsedAt']),
+          current: asMap(r)['current'] == true,
+        ),
+    ];
+  }
+
+  static String _deviceName(Map<String, dynamic> r) {
+    final platform = switch (r['platform']?.toString()) {
+      'ios' => 'iPhone/iPad',
+      'android' => 'Android',
+      _ => 'Trình duyệt',
+    };
+    return platform;
+  }
+
   @override
-  Future<void> revokeDevice(CustomerSession session, String deviceId) => _na('auth.revokeDevice');
+  Future<void> revokeDevice(CustomerSession session, String deviceId) =>
+      client.call('DELETE', '/api/connect/v1/sessions/${Uri.encodeComponent(deviceId)}', session: session);
 }
 
-/// [staffSide] true: phiên nhân viên (`/api/platform/v1/connect`); false: phiên khách (`/api/connect/v1`, thẻ doanh nghiệp).
-class ApiConnectChatRepository implements ConnectChatRepository {
-  ApiConnectChatRepository(this.client, {this.staffSide = false});
+// ------------------------------------------------------------------ Chat (khách và nhân viên dùng chung)
+
+/// Cách gửi lời gọi chat: khách (`/api/connect/v1/chat/...`, Bearer) hoặc nhân viên (`/api/platform/v1/connect/chat/...`, cookie ERP).
+abstract class ConnectChatTransport {
+  Future<dynamic> call(String method, String path, {Object? data, Map<String, dynamic>? query});
+  Future<void> putSigned(String url, List<int> bytes, Map<String, String> headers);
+  String get selfId;
+  bool get staffSide;
+  Stream<ConnectEvent> events();
+}
+
+class CustomerChatTransport implements ConnectChatTransport {
+  CustomerChatTransport(this.client, {this.realtime});
   final ConnectApiClient client;
-  final bool staffSide;
+  final ConnectRealtime? realtime;
+
+  @override
+  Future<dynamic> call(String method, String path, {Object? data, Map<String, dynamic>? query}) =>
+      client.call(method, '/api/connect/v1/$path', data: data, query: query);
+
+  @override
+  Future<void> putSigned(String url, List<int> bytes, Map<String, String> headers) => client.putSigned(url, bytes, headers);
+
+  @override
+  String get selfId => client.access.active?.accountId ?? '';
+
+  @override
+  bool get staffSide => false;
+
+  @override
+  Stream<ConnectEvent> events() => realtime?.stream() ?? const Stream.empty();
+}
+
+class StaffChatTransport implements ConnectChatTransport {
+  StaffChatTransport(this.api, {required this.selfIdProvider, this.uploader});
+  final StaffConnectApi api;
+  final String Function() selfIdProvider;
+  final Future<void> Function(String url, List<int> bytes, Map<String, String> headers)? uploader;
+
+  @override
+  Future<dynamic> call(String method, String path, {Object? data, Map<String, dynamic>? query}) => api.call(method, path, data: data, query: query);
+
+  @override
+  Future<void> putSigned(String url, List<int> bytes, Map<String, String> headers) => (uploader ?? _upload)(url, bytes, headers);
+
+  static Future<void> _upload(String url, List<int> bytes, Map<String, String> headers) =>
+      ConnectApiClient(access: _NoSession()).putSigned(url, bytes, headers);
+
+  @override
+  String get selfId => selfIdProvider();
+
+  @override
+  bool get staffSide => true;
+
+  @override
+  Stream<ConnectEvent> events() => const Stream.empty();
+}
+
+class _NoSession implements ConnectSessionAccess {
+  @override
+  CustomerSession? get active => null;
+  @override
+  Future<CustomerSession?> refresh(CustomerSession expired) async => null;
+}
+
+class ApiConnectChatRepository implements ConnectChatRepository {
+  ApiConnectChatRepository(this.t);
+  final ConnectChatTransport t;
+
+  /// Chức năng backend CHƯA có (docs/svn-connect.md mục 9): nhắc hẹn, nhãn dán, vị trí, quản lý nhóm nâng cao từ phía khách, link nhóm.
+  /// Nhân viên quản lý nhóm qua `groups` (đổi tên, thêm/bớt).
+  @override
+  ConnectChatCapabilities get capabilities => ConnectChatCapabilities(
+    reminders: false,
+    stickers: false,
+    location: false,
+    groupManage: t.staffSide,
+    groupInviteLink: false,
+    searchConversations: false,
+    calls: false,
+  );
 
   Never _na(String op) => throw ConnectApiNotReady(op);
 
+  String _conv(String id) => 'chat/conversations/${Uri.encodeComponent(id)}';
+
   @override
-  Future<List<ConnectConversation>> listConversations() => _na('chat.list');
+  Future<List<ConnectConversation>> listConversations() async {
+    final j = await t.call('GET', 'chat/conversations');
+    final items = j is Map ? asList(j['items'] ?? j['conversations']) : asList(j);
+    return [for (final c in items) parseConversation(c, selfId: t.selfId)];
+  }
+
   @override
-  Future<List<ConnectConversation>> searchConversations(String query) => _na('chat.searchConversations');
+  Future<List<ConnectConversation>> searchConversations(String query) async {
+    final q = query.trim().toLowerCase();
+    final all = await listConversations();
+    if (q.isEmpty) return all;
+    return [
+      for (final c in all)
+        if (c.title.toLowerCase().contains(q) || (c.lastMessage?.body.toLowerCase().contains(q) ?? false)) c,
+    ];
+  }
+
+  Future<void> _patch(String id, Map<String, Object?> body) => t.call('PATCH', _conv(id), data: body);
+
   @override
-  Future<void> setConversationPinned(String conversationId, bool value) => _na('chat.pinConversation');
+  Future<void> setConversationPinned(String conversationId, bool value) => _patch(conversationId, {'pinned': value});
   @override
-  Future<void> setConversationMuted(String conversationId, bool value) => _na('chat.muteConversation');
+  Future<void> setConversationMuted(String conversationId, bool value) => _patch(conversationId, {'muted': value});
   @override
-  Future<void> hideConversation(String conversationId) => _na('chat.hideConversation');
+  Future<void> hideConversation(String conversationId) => _patch(conversationId, {'hidden': true});
   @override
-  Future<void> setConversationMarkedUnread(String conversationId, bool value) => _na('chat.markUnread');
+  Future<void> setConversationMarkedUnread(String conversationId, bool value) => _patch(conversationId, {'markedUnread': value});
+
   @override
-  Future<ConnectMessagePage> loadMessages(String conversationId, {String? beforeId}) => _na('chat.messages');
+  Future<ConnectMessagePage> loadMessages(String conversationId, {String? beforeId}) async =>
+      parsePage(await t.call('GET', '${_conv(conversationId)}/messages', query: {'limit': 30, if (beforeId != null) 'before': beforeId}), selfId: t.selfId);
+
   @override
   Future<ConnectMessage> sendMessage({
     required String conversationId,
@@ -86,101 +401,324 @@ class ApiConnectChatRepository implements ConnectChatRepository {
     List<String> mentions = const [],
     String? sticker,
     ConnectLocation? location,
-  }) => _na('chat.send');
+  }) async {
+    final j = asMap(await t.call('POST', '${_conv(conversationId)}/messages', data: {
+      'body': body,
+      if (attachmentIds.isNotEmpty) 'attachmentIds': attachmentIds,
+      'clientId': clientId,
+      if (replyToId != null) 'replyToId': replyToId,
+      if (mentions.isNotEmpty) 'mentions': mentions,
+      if (sticker != null) 'sticker': sticker,
+      if (location != null) 'location': {'lat': location.lat, 'lng': location.lng, if (location.label != null) 'label': location.label},
+    }));
+    return parseMessage(j['message']);
+  }
+
   @override
-  Future<ConnectMessage> editMessage(String messageId, String body, {List<String> mentions = const []}) => _na('chat.edit');
+  Future<ConnectMessage> editMessage(String messageId, String body, {List<String> mentions = const []}) async =>
+      parseMessage(await t.call('PATCH', 'chat/messages/${Uri.encodeComponent(messageId)}', data: {'body': body, if (mentions.isNotEmpty) 'mentions': mentions}));
+
   @override
-  Future<void> recallMessage(String messageId) => _na('chat.recall');
+  Future<void> recallMessage(String messageId) => t.call('DELETE', 'chat/messages/${Uri.encodeComponent(messageId)}');
+
   @override
-  Future<ConnectMessage> reactToMessage(String messageId, String? reaction) => _na('chat.react');
+  Future<ConnectMessage> reactToMessage(String messageId, String? reaction) async =>
+      parseMessage(await t.call('PUT', 'chat/messages/${Uri.encodeComponent(messageId)}/reaction', data: {'reaction': reaction}));
+
   @override
-  Future<List<ConnectPinned>> setMessagePinned(String conversationId, String messageId, bool pinned) => _na('chat.pinMessage');
+  Future<List<ConnectPinned>> setMessagePinned(String conversationId, String messageId, bool pinned) async {
+    final j = asMap(await t.call(pinned ? 'PUT' : 'DELETE', 'chat/messages/${Uri.encodeComponent(messageId)}/pin'));
+    return [for (final p in asList(j['pins'])) parsePinned(p)];
+  }
+
   @override
-  Future<void> forwardMessage(String messageId, List<String> conversationIds) => _na('chat.forward');
+  Future<void> forwardMessage(String messageId, List<String> conversationIds) =>
+      t.call('POST', 'chat/messages/${Uri.encodeComponent(messageId)}/forward', data: {'conversationIds': conversationIds});
+
   @override
-  Future<ConnectSearchPage> searchMessages(String conversationId, String query, {String? beforeId}) => _na('chat.searchMessages');
+  Future<ConnectSearchPage> searchMessages(String conversationId, String query, {String? beforeId}) async {
+    final j = asMap(await t.call('GET', '${_conv(conversationId)}/messages/search', query: {'q': query, if (beforeId != null) 'before': beforeId}));
+    return ConnectSearchPage(messages: [for (final m in asList(j['messages'])) parseMessage(m)], hasMore: j['hasMore'] == true);
+  }
+
   @override
-  Future<ConnectAttachment> uploadAttachment({
-    required String conversationId,
-    required List<int> bytes,
-    required String fileName,
-    required String contentType,
-  }) => _na('chat.upload');
+  Future<ConnectAttachment> uploadAttachment({required String conversationId, required List<int> bytes, required String fileName, required String contentType}) async {
+    final init = asMap(await t.call('POST', 'chat/attachments/uploads', data: {'conversationId': conversationId, 'fileName': fileName, 'contentType': contentType, 'sizeBytes': bytes.length}));
+    final att = parseAttachment(init['attachment']);
+    final headers = {for (final e in asMap(init['uploadHeaders']).entries) e.key: e.value.toString()};
+    await t.putSigned(str(init['uploadUrl']) ?? '', bytes, {'content-type': contentType, ...headers});
+    await t.call('POST', 'chat/attachments/${Uri.encodeComponent(att.id)}/complete');
+    return att;
+  }
+
   @override
-  Future<String?> attachmentUrl(String attachmentId, {bool download = false}) => _na('chat.attachmentUrl');
+  Future<String?> attachmentUrl(String attachmentId, {bool download = false}) async {
+    final j = asMap(await t.call('GET', 'chat/attachments/${Uri.encodeComponent(attachmentId)}/url', query: {if (download) 'download': 'true'}));
+    return str(j['url']);
+  }
+
   @override
-  Future<void> markRead(String conversationId, String lastMessageId) => _na('chat.read');
+  Future<void> markRead(String conversationId, String lastMessageId) => t.call('POST', '${_conv(conversationId)}/read');
+
+  /// "Đang nhập" của khách đi qua socket (chưa có API ghi); no-op.
   @override
   Future<void> sendTyping(String conversationId, bool typing) async {}
+
   @override
-  Stream<ConnectEvent> events() => const Stream.empty();
+  Stream<ConnectEvent> events() => t.events();
+
   @override
-  Future<List<ConnectReminder>> listReminders(String conversationId) => _na('chat.reminders');
+  Future<List<ConnectReminder>> listReminders(String conversationId) async => const [];
   @override
-  Future<ConnectReminder> createReminder(String conversationId, {required String title, required DateTime remindAt, String? messageId}) =>
-      _na('chat.createReminder');
+  Future<ConnectReminder> createReminder(String conversationId, {required String title, required DateTime remindAt, String? messageId}) async => _na('chat.createReminder');
   @override
-  Future<void> deleteReminder(String reminderId) => _na('chat.deleteReminder');
+  Future<void> deleteReminder(String reminderId) async => _na('chat.deleteReminder');
+
   @override
-  Future<ConnectGroupInfo> getGroup(String conversationId) => _na('group.get');
+  Future<ConnectGroupInfo> getGroup(String conversationId) async {
+    final c = parseConversation(await t.call('GET', _conv(conversationId)), selfId: t.selfId);
+    return ConnectGroupInfo(id: c.id, title: c.title, members: c.participants, myRole: c.myRole);
+  }
+
   @override
-  Future<void> renameGroup(String conversationId, String title) => _na('group.rename');
+  Future<void> renameGroup(String conversationId, String title) async =>
+      t.staffSide ? t.call('PATCH', 'groups/${Uri.encodeComponent(conversationId)}', data: {'title': title}) : _na('group.rename');
+
   @override
-  Future<List<ConnectParticipant>> listAddableContacts(String conversationId) => _na('group.addable');
+  Future<List<ConnectParticipant>> listAddableContacts(String conversationId) async {
+    if (!t.staffSide) _na('group.addable');
+    final j = await t.call('GET', 'customers');
+    final items = j is Map ? asList(j['items'] ?? j['customers']) : asList(j);
+    return [for (final c in items) ConnectParticipant(id: str(asMap(c)['id']) ?? '', displayName: str(asMap(c)['displayName']) ?? '')];
+  }
+
   @override
-  Future<void> addGroupMembers(String conversationId, List<String> participantIds) => _na('group.addMembers');
+  Future<void> addGroupMembers(String conversationId, List<String> participantIds) async =>
+      t.staffSide ? t.call('PATCH', 'groups/${Uri.encodeComponent(conversationId)}', data: {'addCustomerIds': participantIds}) : _na('group.addMembers');
+
   @override
-  Future<void> removeGroupMember(String conversationId, String participantId) => _na('group.removeMember');
+  Future<void> removeGroupMember(String conversationId, String participantId) async => t.staffSide
+      ? t.call('PATCH', 'groups/${Uri.encodeComponent(conversationId)}', data: {'removeMembers': [{'type': 'customer', 'id': participantId}]})
+      : _na('group.removeMember');
+
   @override
-  Future<void> setGroupMemberRole(String conversationId, String participantId, ConnectRole role) => _na('group.setRole');
+  Future<void> setGroupMemberRole(String conversationId, String participantId, ConnectRole role) async => _na('group.setRole');
+
   @override
-  Future<void> leaveGroup(String conversationId) => _na('group.leave');
+  Future<void> leaveGroup(String conversationId) async =>
+      t.staffSide ? _na('group.leave') : t.call('POST', '${_conv(conversationId)}/leave');
+
   @override
-  Future<String> createGroupInviteLink(String conversationId) => _na('group.inviteLink');
+  Future<String> createGroupInviteLink(String conversationId) async => _na('group.inviteLink');
   @override
-  Future<void> revokeGroupInviteLink(String conversationId) => _na('group.revokeInviteLink');
+  Future<void> revokeGroupInviteLink(String conversationId) async => _na('group.revokeInviteLink');
+
+  /// Backend chưa có bảng thông báo trong app: dựng từ hội thoại còn tin chưa đọc.
   @override
-  Future<List<ConnectNotification>> listNotifications() => _na('chat.notifications');
+  Future<List<ConnectNotification>> listNotifications() async {
+    final list = await listConversations();
+    return [
+      for (final c in list)
+        if (c.unreadCount > 0 && c.lastMessage != null)
+          ConnectNotification(
+            id: 'n-${c.id}',
+            title: c.title,
+            body: c.lastMessage!.body.isEmpty ? '…' : c.lastMessage!.body,
+            createdAt: c.lastMessageAt ?? c.lastMessage!.createdAt,
+            conversationId: c.id,
+          ),
+    ];
+  }
+
   @override
-  Future<void> markNotificationsRead() => _na('chat.notificationsRead');
+  Future<void> markNotificationsRead() => t.call('POST', 'chat/conversations/read-all');
 }
 
+// ------------------------------------------------------------------ Hộp thư nhân viên
+
 class ApiConnectInboxRepository implements ConnectInboxRepository {
-  ApiConnectInboxRepository(this.client);
-  final ConnectApiClient client;
-
-  /// Chưa có API: coi là CHƯA BẬT để tab "Khách hàng" không hiện cho tới khi nối xong.
-  @override
-  Future<bool> isFeatureEnabled() async => false;
+  ApiConnectInboxRepository(this.api, {required this.selfIdProvider});
+  final StaffConnectApi api;
+  final String Function() selfIdProvider;
+  final Map<String, String> _labelIds = {};
 
   @override
-  Future<List<ConnectInboxItem>> listConversations({ConnectInboxFilter filter = const ConnectInboxFilter()}) =>
-      throw const ConnectApiNotReady('inbox.list');
+  Future<bool> isFeatureEnabled() async {
+    try {
+      final j = asMap(await api.call('GET', 'capabilities'));
+      return j['enabled'] == true && j['canView'] == true;
+    } on ConnectApiException {
+      return false;
+    }
+  }
 
   @override
-  Future<ConnectCustomerInfo> getCustomer(String customerId) => throw const ConnectApiNotReady('inbox.customer');
+  Future<List<ConnectInboxItem>> listConversations({ConnectInboxFilter filter = const ConnectInboxFilter()}) async {
+    if (filter.label != null && _labelIds.isEmpty) await listLabels();
+    final j = asMap(await api.call('GET', 'chat/conversations', query: {
+      if (filter.status != null) 'status': filter.status!.name,
+      if (filter.onlyMine) 'assignee': 'me',
+      if (filter.label != null && _labelIds[filter.label] != null) 'label': _labelIds[filter.label],
+      if (filter.query.trim().isNotEmpty) 'q': filter.query.trim(),
+    }));
+    return [for (final c in asList(j['items'])) parseStaffConversation(c, selfId: selfIdProvider())];
+  }
 
   @override
-  Future<List<ConnectStaffMember>> listAssignableStaff() => throw const ConnectApiNotReady('inbox.staff');
+  Future<ConnectCustomerInfo> getCustomer(String customerId) async {
+    final j = await api.call('GET', 'customers');
+    final items = j is Map ? asList(j['items'] ?? j['customers']) : asList(j);
+    for (final c in items) {
+      if (str(asMap(c)['id']) == customerId) return parseCustomerInfo(c);
+    }
+    throw const ConnectApiException(status: 404, message: 'Không tìm thấy khách.');
+  }
+
+  /// Danh sách nhân viên để phân công: danh bạ ERP (`/api/platform/v1/people`) của chính nhân viên.
+  @override
+  Future<List<ConnectStaffMember>> listAssignableStaff() async {
+    final r = await connectGuard(() async => (await api.dio.get<dynamic>('/api/platform/v1/people')).data);
+    return [
+      for (final p in asList(asMap(r)['people']))
+        if (str(asMap(p)['id']) != null) ConnectStaffMember(id: str(asMap(p)['id'])!, name: str(asMap(p)['fullName']) ?? str(asMap(p)['displayName']) ?? ''),
+    ];
+  }
 
   @override
-  Future<void> assign(String conversationId, String? staffId) => throw const ConnectApiNotReady('inbox.assign');
+  Future<void> assign(String conversationId, String? staffId) => api.call('PUT', 'conversations/${Uri.encodeComponent(conversationId)}/assignee', data: {'userId': staffId});
 
   @override
   Future<void> setStatus(String conversationId, ConnectInboxStatus status) =>
-      throw const ConnectApiNotReady('inbox.status');
+      api.call('PUT', 'conversations/${Uri.encodeComponent(conversationId)}/status', data: {'status': status.name});
 
   @override
-  Future<List<String>> listLabels() => throw const ConnectApiNotReady('inbox.labels');
+  Future<List<String>> listLabels() async {
+    final j = await api.call('GET', 'labels');
+    final items = j is Map ? asList(j['items'] ?? j['labels']) : asList(j);
+    _labelIds
+      ..clear()
+      ..addEntries([for (final l in items) if (str(asMap(l)['id']) != null) MapEntry(str(asMap(l)['name']) ?? '', str(asMap(l)['id'])!)]);
+    return _labelIds.keys.toList();
+  }
 
   @override
-  Future<void> setLabels(String conversationId, List<String> labels) => throw const ConnectApiNotReady('inbox.setLabels');
+  Future<void> setLabels(String conversationId, List<String> labels) async {
+    if (_labelIds.isEmpty) await listLabels();
+    await api.call('PUT', 'conversations/${Uri.encodeComponent(conversationId)}/labels', data: {'labelIds': [for (final n in labels) ?_labelIds[n]]});
+  }
 
   @override
-  Future<List<ConnectInternalNote>> listNotes(String conversationId) => throw const ConnectApiNotReady('inbox.notes');
+  Future<List<ConnectInternalNote>> listNotes(String conversationId) async {
+    final j = await api.call('GET', 'conversations/${Uri.encodeComponent(conversationId)}/notes');
+    final items = j is Map ? asList(j['items'] ?? j['notes']) : asList(j);
+    return [for (final n in items) _note(n)];
+  }
+
+  ConnectInternalNote _note(Object? n) {
+    final m = asMap(n);
+    return ConnectInternalNote(id: str(m['id']) ?? '', authorName: str(m['authorName']) ?? '', body: str(m['body']) ?? '', createdAt: date(m['createdAt']) ?? DateTime.now());
+  }
 
   @override
-  Future<ConnectInternalNote> addNote(String conversationId, String body) => throw const ConnectApiNotReady('inbox.addNote');
+  Future<ConnectInternalNote> addNote(String conversationId, String body) async =>
+      _note(await api.call('POST', 'conversations/${Uri.encodeComponent(conversationId)}/notes', data: {'body': body}));
+}
+
+class ApiConnectInviteRepository implements ConnectInviteRepository {
+  ApiConnectInviteRepository(this.api);
+  final StaffConnectApi api;
+  ConnectOrgInvite? _org;
+
+  static String linkOf(String path) {
+    if (path.startsWith('http')) return path;
+    return '${AppEnvironment.connectBaseUrl}${path.startsWith('/') ? path : '/$path'}';
+  }
+
+  @override
+  Future<ConnectInvite> createInvite({required String name, String? phone}) async {
+    final j = asMap(await api.call('POST', 'invitations', data: {
+      'kind': 'tenant',
+      'inviteeName': name.trim(),
+      if ((phone ?? '').trim().isNotEmpty) 'inviteePhone': phone!.trim(),
+      'expiresInHours': 168,
+    }));
+    final inv = asMap(j['invitation']);
+    return ConnectInvite(
+      id: str(inv['id']) ?? '',
+      link: linkOf(str(j['path']) ?? ''),
+      inviteeName: str(inv['inviteeName']) ?? name.trim(),
+      phone: str(inv['inviteePhone']),
+      expiresAt: date(inv['expiresAt']),
+    );
+  }
+
+  /// Backend chưa có gửi tin Zalo mời tự động (cần mẫu giao dịch được duyệt): khoá nút.
+  @override
+  Future<bool> isZaloAutoAvailable() async => false;
+
+  @override
+  Future<void> sendInviteViaZalo(String inviteId) async => throw const ConnectApiNotReady('invite.sendZalo');
+
+  @override
+  Future<void> revokeInvite(String inviteId) => api.call('DELETE', 'invitations/${Uri.encodeComponent(inviteId)}');
+
+  /// Link/QR chung: tạo một lời mời `shared` (chỉ khi có quyền mời); mã gốc chỉ trả một lần nên nhớ trong phiên chạy.
+  @override
+  Future<ConnectOrgInvite> orgInvite() async {
+    final cached = _org;
+    if (cached != null) return cached;
+    try {
+      final caps = asMap(await api.call('GET', 'capabilities'));
+      if (caps['canInvite'] != true) return const ConnectOrgInvite(enabled: false);
+      final j = asMap(await api.call('POST', 'invitations', data: {'kind': 'tenant', 'shared': true, 'label': 'QR chung', 'expiresInHours': 24 * 365}));
+      return _org = ConnectOrgInvite(enabled: true, link: linkOf(str(j['path']) ?? ''));
+    } on ConnectApiException {
+      return const ConnectOrgInvite(enabled: false);
+    }
+  }
+}
+
+/// Danh bạ khách (nhân viên). Backend hiện có `GET customers` và `POST groups`; các thao tác còn lại (tạo trước, nhắn chủ động, giao,
+/// mời đồng nghiệp, chuyển phụ trách, mức chia sẻ) CHƯA có route nên bị khoá trong giao diện (`caps`) cho tới khi backend commit.
+class ApiConnectDirectoryRepository implements ConnectCustomerDirectoryRepository {
+  ApiConnectDirectoryRepository(this.api);
+  final StaffConnectApi api;
+
+  @override
+  ConnectDirectoryCaps get caps => const ConnectDirectoryCaps(create: false, message: false, share: false, group: true, transfer: false);
+
+  Never _na(String op) => throw ConnectApiNotReady(op);
+
+  @override
+  Future<List<ConnectDirectoryCustomer>> listCustomers({String query = ''}) async {
+    final j = await api.call('GET', 'customers', query: {if (query.trim().isNotEmpty) 'q': query.trim()});
+    final items = j is Map ? asList(j['items'] ?? j['customers']) : asList(j);
+    return [for (final c in items) parseDirectoryCustomer(c)];
+  }
+
+  @override
+  Future<ConnectCreatedCustomer> createCustomer({required String name, String? phone, String? firstMessage, List<String> groupIds = const []}) async => _na('customers.create');
+  @override
+  Future<String> resendLink(String customerId) async => _na('customers.resendLink');
+  @override
+  Future<String> messageCustomer(String customerId) async => _na('customers.message');
+
+  @override
+  Future<String> createGroup({required String title, List<String> customerIds = const [], List<String> staffIds = const []}) async {
+    final j = asMap(await api.call('POST', 'groups', data: {'title': title, 'staffUserIds': staffIds, 'customerIds': customerIds}));
+    return str(j['id']) ?? str(asMap(j['conversation'])['id']) ?? '';
+  }
+
+  @override
+  Future<void> share(String customerId, {required List<String> userIds, String? note, int? expiresInHours}) async => _na('customers.share');
+  @override
+  Future<void> inviteColleagues(String conversationId, {required List<String> userIds, String? note}) async => _na('customers.invite');
+  @override
+  Future<void> transferOwner(String customerId, String userId) async => _na('customers.transfer');
+  @override
+  Future<void> setShareLevel(String customerId, ConnectShareLevel level) async => _na('customers.shareLevel');
+  @override
+  Future<String> messagePrivately(String customerId) async => _na('customers.messagePrivately');
 }
 
 class ApiConnectPushRepository implements ConnectPushRepository {
@@ -189,24 +727,15 @@ class ApiConnectPushRepository implements ConnectPushRepository {
 
   @override
   Future<void> registerDevice({required String token, required String platform, required String deviceId}) =>
-      throw const ConnectApiNotReady('push.register');
+      client.call('POST', '/api/connect/v1/devices', data: {'kind': 'fcm', 'platform': platform, 'token': token});
 
   @override
-  Future<void> unregisterDevice({required String deviceId}) async {}
-}
-
-class ApiConnectInviteRepository implements ConnectInviteRepository {
-  ApiConnectInviteRepository(this.client);
-  final ConnectApiClient client;
-
-  @override
-  Future<ConnectInvite> createInvite({required String name, String? phone}) => throw const ConnectApiNotReady('invite.create');
-  @override
-  Future<bool> isZaloAutoAvailable() async => false;
-  @override
-  Future<void> sendInviteViaZalo(String inviteId) => throw const ConnectApiNotReady('invite.sendZalo');
-  @override
-  Future<void> revokeInvite(String inviteId) => throw const ConnectApiNotReady('invite.revoke');
-  @override
-  Future<ConnectOrgInvite> orgInvite() async => const ConnectOrgInvite(enabled: false);
+  Future<void> unregisterDevice({required String deviceId, String? token}) async {
+    if (token == null || token.isEmpty) return;
+    try {
+      await client.call('POST', '/api/connect/v1/devices/remove', data: {'kind': 'fcm', 'token': token});
+    } catch (e) {
+      debugPrint('[Connect] unregister device failed: $e');
+    }
+  }
 }

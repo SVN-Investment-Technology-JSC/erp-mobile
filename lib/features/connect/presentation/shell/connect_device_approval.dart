@@ -40,7 +40,7 @@ Future<bool> approveDeviceLogin(BuildContext context, AuthProvider auth, String 
   );
   if (ok == null) return false;
   try {
-    await services.auth.answerDeviceLogin(wallet, codeOrLink, approve: ok);
+    await services.auth.answerDeviceLogin(auth.customerSession ?? wallet.first, codeOrLink, approve: ok);
     return ok;
   } catch (_) {
     return false;

@@ -6,7 +6,7 @@ import 'connect_models.dart';
 /// Bản thật gọi API cổng khách (`/api/connect/v1/auth/...`); bản mock dùng cho phát triển/test.
 abstract class ConnectAuthRepository {
   /// Tuỳ chọn (OA Zalo đã cấu hình chưa -> hiện/ẩn "Xác minh số điện thoại").
-  Future<ConnectLoginOptions> loginOptions();
+  Future<ConnectLoginOptions> loginOptions({String? tenantCode});
 
   /// Xem trước lời mời theo mã doanh nghiệp + mã mời (tên doanh nghiệp, tên khách điền sẵn). KHÔNG tạo gì.
   Future<ConnectInvitePreview> resolveInvite(String tenantCode, {String? inviteCode});
@@ -51,7 +51,9 @@ abstract class ConnectAuthRepository {
 
   /// THIẾT BỊ CŨ: quét QR / nhập mã ngắn, xem tên thiết bị mới rồi duyệt hoặc từ chối.
   Future<ConnectDeviceLoginPreview> previewDeviceLogin(CustomerSession session, String codeOrLink);
-  Future<void> answerDeviceLogin(List<CustomerSession> wallet, String codeOrLink, {required bool approve});
+
+  /// Máy cũ duyệt/từ chối: máy mới nhận thẻ của ĐÚNG doanh nghiệp của [session] (một lần, hạn 2 phút).
+  Future<void> answerDeviceLogin(CustomerSession session, String codeOrLink, {required bool approve});
 
   // ---- Thiết bị đang đăng nhập
   Future<List<ConnectDevice>> listDevices(CustomerSession session);
@@ -62,6 +64,9 @@ abstract class ConnectAuthRepository {
 /// tệp/ảnh, nhãn dán, vị trí, nhắc hẹn, tìm kiếm, đã nhận/đã xem, đang gõ, quản lý nhóm theo vai trò...). Cùng giao diện cho phía khách
 /// (`/api/connect/v1`, thẻ doanh nghiệp) và phía nhân viên (`/api/platform/v1/connect`). Mọi dữ liệu thuộc DOANH NGHIỆP đang mở.
 abstract class ConnectChatRepository {
+  /// Chức năng nguồn này hỗ trợ (giao diện ẩn chức năng chưa có thay vì lỗi).
+  ConnectChatCapabilities get capabilities;
+
   // ---- danh sách hội thoại
   Future<List<ConnectConversation>> listConversations();
 
@@ -178,7 +183,7 @@ abstract class ConnectInboxRepository {
 abstract class ConnectPushRepository {
   Future<void> registerDevice({required String token, required String platform, required String deviceId});
 
-  Future<void> unregisterDevice({required String deviceId});
+  Future<void> unregisterDevice({required String deviceId, String? token});
 }
 
 /// Mời khách (nhân viên, tab Khách hàng): quyền `connect.invite.manage`.
@@ -197,4 +202,48 @@ abstract class ConnectInviteRepository {
 
   /// QR/link chung của doanh nghiệp (null hoặc `enabled=false` nếu tenant chưa bật).
   Future<ConnectOrgInvite> orgInvite();
+}
+
+/// Danh bạ khách của NHÂN VIÊN (tab Khách hàng): tìm khách, nhắn chủ động, tạo khách trước, nhóm, giao/mời đồng nghiệp, chuyển phụ trách.
+/// Các thao tác cần quyền tương ứng; giao diện ẩn nút khi `canShare`/quyền không có. KHÔNG bao giờ dùng cho phía khách.
+/// Thao tác danh bạ khách mà nguồn hỗ trợ (bản API thật bật dần theo hợp đồng backend; giao diện ẩn nút chưa có).
+class ConnectDirectoryCaps {
+  const ConnectDirectoryCaps({this.create = true, this.message = true, this.share = true, this.group = true, this.transfer = true});
+  final bool create;
+  final bool message;
+  final bool share;
+  final bool group;
+  final bool transfer;
+}
+
+abstract class ConnectCustomerDirectoryRepository {
+  ConnectDirectoryCaps get caps;
+
+  Future<List<ConnectDirectoryCustomer>> listCustomers({String query = ''});
+
+  /// Tạo khách TRƯỚC: tên + số tuỳ chọn -> khách "chờ tham gia" + hội thoại + link cá nhân; có thể soạn sẵn tin đầu tiên.
+  Future<ConnectCreatedCustomer> createCustomer({required String name, String? phone, String? firstMessage, List<String> groupIds = const []});
+
+  /// Tạo lại link cá nhân (khách chưa vào / mất link).
+  Future<String> resendLink(String customerId);
+
+  /// Nhắn chủ động: mở (hoặc tạo) hội thoại 1-1 với khách, trả mã hội thoại.
+  Future<String> messageCustomer(String customerId);
+
+  /// Tạo nhóm từ danh bạ: nhân viên + khách.
+  Future<String> createGroup({required String title, List<String> customerIds = const [], List<String> staffIds = const []});
+
+  /// "Giao trao đổi": đồng nghiệp có quyền ngay, một lời gọi.
+  Future<void> share(String customerId, {required List<String> userIds, String? note, int? expiresInHours});
+
+  /// "Mời đồng nghiệp vào hội thoại" (thêm làm thành viên hội thoại với khách).
+  Future<void> inviteColleagues(String conversationId, {required List<String> userIds, String? note});
+
+  /// "Chuyển phụ trách" sang người khác.
+  Future<void> transferOwner(String customerId, String userId);
+
+  Future<void> setShareLevel(String customerId, ConnectShareLevel level);
+
+  /// "Nhắn riêng" từ nhóm khi cùng nhóm với khách (cần `connect.customer.message` hoặc trong phạm vi).
+  Future<String> messagePrivately(String customerId);
 }
