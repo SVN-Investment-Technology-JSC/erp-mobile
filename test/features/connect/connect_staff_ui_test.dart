@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
 import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_backend.dart';
-import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_repositories.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_customers_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_detail_sheet.dart';

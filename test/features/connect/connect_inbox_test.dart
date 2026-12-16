@@ -104,7 +104,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(backend.tenant('demo').inbox['conv-direct']!.status, ConnectInboxStatus.resolved);
 
+    await tester.ensureVisible(find.byKey(const Key('noteField')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('noteField')), 'Đã gọi lại khách');
+    await tester.ensureVisible(find.byKey(const Key('noteAdd')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('noteAdd')));
     await tester.pumpAndSettle();
     expect(backend.tenant('demo').notes['conv-direct']!.last.body, 'Đã gọi lại khách');
