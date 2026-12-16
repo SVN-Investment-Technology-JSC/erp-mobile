@@ -42,7 +42,7 @@ abstract class ConnectAuthRepository {
   Future<CustomerSession> openVerifiedWorkspace(CustomerIdentity identity, String tenantCode);
 
   Future<ConnectProfile> getProfile(CustomerSession session);
-  Future<ConnectProfile> setNotificationChannels(CustomerSession session, Set<ConnectNotifyChannel> channels);
+  Future<ConnectProfile> setNotificationChannels(CustomerSession session, Set<ConnectNotifyChannel> channels, {bool? hidePreview});
 
   // ---- Đăng nhập thiết bị mới bằng QR (kiểu Zalo Web)
   /// THIẾT BỊ MỚI: tạo yêu cầu, hiện QR + mã ngắn; rồi hỏi [pollDeviceLogin] tới khi được duyệt.
@@ -124,6 +124,12 @@ abstract class ConnectChatRepository {
   Future<void> markRead(String conversationId, String lastMessageId);
   Future<void> sendTyping(String conversationId, bool typing);
 
+  /// Nhịp "đang xem hội thoại" (khách, mỗi 15 giây khi mở): máy chủ không đẩy thông báo cho hội thoại đang xem. Phía nhân viên: không làm gì.
+  Future<void> markViewing(String conversationId);
+
+  /// Nhân viên bấm "Gọi": tạo họp bằng link có khách, gửi link vào hội thoại, trả mã họp để mở phòng. Ném [UnsupportedError] khi không hỗ trợ.
+  Future<String> startCall(String conversationId, {required String title});
+
   /// Sự kiện realtime (tin mới, đã đọc, đang nhập) của doanh nghiệp đang mở. Bản thật nối socket loại "customer",
   /// KHÔNG vào phòng tenant.
   Stream<ConnectEvent> events();
@@ -142,6 +148,9 @@ abstract class ConnectChatRepository {
   Future<void> addGroupMembers(String conversationId, List<String> participantIds);
   Future<void> removeGroupMember(String conversationId, String participantId);
   Future<void> setGroupMemberRole(String conversationId, String participantId, ConnectRole role);
+  /// Nhường quyền trưởng nhóm (chỉ trưởng nhóm) để rời được nhóm.
+  Future<void> transferGroupOwner(String conversationId, String participantId);
+
   Future<void> leaveGroup(String conversationId);
 
   /// Link/QR mời vào nhóm (có hạn, thu hồi được).
@@ -208,7 +217,10 @@ abstract class ConnectInviteRepository {
 /// Các thao tác cần quyền tương ứng; giao diện ẩn nút khi `canShare`/quyền không có. KHÔNG bao giờ dùng cho phía khách.
 /// Thao tác danh bạ khách mà nguồn hỗ trợ (bản API thật bật dần theo hợp đồng backend; giao diện ẩn nút chưa có).
 class ConnectDirectoryCaps {
-  const ConnectDirectoryCaps({this.create = true, this.message = true, this.share = true, this.group = true, this.transfer = true});
+  const ConnectDirectoryCaps({this.create = true, this.message = true, this.share = true, this.group = true, this.transfer = true, this.zalo = true});
+
+  /// Gửi link mời qua Zalo (OA đã cấu hình + mẫu ZNS; `capabilities.canSendZalo`).
+  final bool zalo;
   final bool create;
   final bool message;
   final bool share;
@@ -230,6 +242,9 @@ abstract class ConnectCustomerDirectoryRepository {
 
   /// Tạo lại link cá nhân (khách chưa vào / mất link).
   Future<String> resendLink(String customerId);
+
+  /// Gửi link mời mới tới số của khách qua Zalo (tối đa một lần/5 phút). Trả `true` nếu đã gửi; `false` thì chia sẻ link cách khác.
+  Future<bool> sendZaloInvite(String customerId);
 
   /// Nhắn chủ động: mở (hoặc tạo) hội thoại 1-1 với khách, trả mã hội thoại.
   Future<String> messageCustomer(String customerId);

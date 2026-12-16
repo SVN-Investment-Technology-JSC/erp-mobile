@@ -100,6 +100,8 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
         return 'connect.login.error.network'.tr();
       case CustomerLoginError.unavailable:
         return 'connect.login.error.unavailable'.tr();
+      case CustomerLoginError.deviceBound:
+        return 'connect.invite.device_bound'.tr();
     }
   }
 

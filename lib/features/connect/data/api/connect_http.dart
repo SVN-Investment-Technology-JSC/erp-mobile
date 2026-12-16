@@ -35,6 +35,8 @@ class ConnectApiException implements Exception {
   ConnectAuthException toAuth({bool otp = false}) {
     if (network) return const ConnectAuthException(ConnectAuthError.network);
     if (status == 429) return const ConnectAuthException(ConnectAuthError.rateLimited);
+    // Link cá nhân đã gắn thiết bị khác (hoặc token thiết bị thuộc người khác): 409.
+    if (status == 409) return const ConnectAuthException(ConnectAuthError.deviceBound);
     if (status != null && status! >= 500) return const ConnectAuthException(ConnectAuthError.notAvailable);
     return ConnectAuthException(otp ? ConnectAuthError.otpRejected : ConnectAuthError.invalidRequest);
   }

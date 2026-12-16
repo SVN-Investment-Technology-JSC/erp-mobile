@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/i18n/app_i18n.dart';
+import '../../../call/domain/call_launch_inbox.dart';
 import '../../../chat/data/models/chat_models.dart';
 import '../../../chat/presentation/thread/chat_attachment_mime.dart';
 import '../../../chat/presentation/thread/chat_thread_backend.dart';
@@ -271,8 +273,21 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
     unawaited(repository.markRead(conversationId, lastMessageId).catchError((_) {}));
   }
 
+  Timer? _viewingTimer;
+  bool _disposedViewing = false;
+
+  /// Nhịp "đang xem" mỗi 15 giây khi màn chat mở: máy chủ không đẩy thông báo cho hội thoại khách đang xem.
+  void _beat() {
+    if (_disposedViewing) return;
+    unawaited(repository.markViewing(conversationId).catchError((_) {}));
+    _viewingTimer = Timer(const Duration(seconds: 15), _beat);
+  }
+
   @override
   VoidCallback subscribe(ChatThreadListener listener) {
+    _disposedViewing = false;
+    _viewingTimer?.cancel();
+    _beat();
     final sub = repository.events().where((e) => e.conversationId == conversationId).listen((e) {
       switch (e.kind) {
         case ConnectEventKind.message:
@@ -285,7 +300,11 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
           if (who != null && who != selfId) listener.onTyping(who, e.typing);
       }
     });
-    return () => unawaited(sub.cancel());
+    return () {
+      _disposedViewing = true;
+      _viewingTimer?.cancel();
+      unawaited(sub.cancel());
+    };
   }
 
   @override
@@ -329,6 +348,28 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
     messageId: message?.id,
     initialTitle: (message?.body.trim().isNotEmpty ?? false) ? message!.body.trim() : null,
   );
+
+  /// Nút "Gọi" (chỉ nhân viên, khi backend báo `canCall`): họp bằng link có khách, gửi link vào hội thoại rồi vào phòng.
+  @override
+  List<Widget> headerActions(BuildContext context) => !repository.capabilities.calls
+      ? const []
+      : [
+          IconButton(
+            key: const Key('callButton'),
+            tooltip: 'connect.chat.call'.tr(),
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            icon: const Icon(Icons.videocam_outlined, size: 22, color: Color(0xFF475569)),
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              try {
+                final code = await repository.startCall(conversationId, title: conversation.title ?? '');
+                if (code.isNotEmpty) CallLaunchInbox.putMeeting(code);
+              } catch (_) {
+                messenger.showSnackBar(SnackBar(content: Text('connect.inbox.error'.tr())));
+              }
+            },
+          ),
+        ];
 
   @override
   Future<String?> attachmentUrl(ChatAttachment attachment) => repository.attachmentUrl(attachment.id);

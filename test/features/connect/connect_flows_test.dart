@@ -122,7 +122,16 @@ void main() {
     ));
     await tester.tap(find.byKey(const Key('go')));
     await settle(tester);
-    expect(find.textContaining('Máy mới'), findsOneWidget, reason: 'hiện TÊN thiết bị mới để khách xác nhận');
+    expect(find.byKey(const Key('approveDeviceName')), findsOneWidget, reason: 'hiện TÊN thiết bị mới để khách xác nhận');
+    expect(find.text('203.0.113.x'), findsOneWidget, reason: 'địa chỉ đã che');
+    // Chưa gõ mã: không duyệt được; gõ SAI mã cũng không; không tự điền từ link/QR.
+    expect(tester.widget<TextField>(find.byKey(const Key('deviceCodeInput'))).controller!.text, isEmpty);
+    expect(tester.widget<TextButton>(find.byKey(const Key('deviceApprove'))).onPressed, isNull);
+    await tester.enterText(find.byKey(const Key('deviceCodeInput')), 'SAIMA123');
+    await tester.pump();
+    expect(tester.widget<TextButton>(find.byKey(const Key('deviceApprove'))).onPressed, isNull);
+    await tester.enterText(find.byKey(const Key('deviceCodeInput')), code.toLowerCase());
+    await tester.pump();
     await tester.tap(find.byKey(const Key('deviceApprove')));
     await settle(tester);
     expect(backend.deviceRequests.values.single.state, ConnectDeviceLoginState.approved);

@@ -101,6 +101,18 @@ class _CustomerAccountTabState extends State<CustomerAccountTab> {
     }
   }
 
+  Future<void> _togglePreview(bool hide) async {
+    final session = context.read<AuthProvider>().customerSession;
+    final p = _profile;
+    if (session == null || p == null) return;
+    try {
+      final updated = await ConnectServices.instance.auth.setNotificationChannels(session, p.channels, hidePreview: hide);
+      if (mounted) setState(() => _profile = updated);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'connect.inbox.error'.tr());
+    }
+  }
+
   Future<void> _revoke(ConnectDevice d) async {
     final session = context.read<AuthProvider>().customerSession;
     if (session == null) return;
@@ -178,6 +190,13 @@ class _CustomerAccountTabState extends State<CustomerAccountTab> {
               subtitle: profile.verified ? null : Text('connect.account.notify_zalo_need'.tr(), style: const TextStyle(fontSize: 12)),
               value: profile.channels.contains(ConnectNotifyChannel.zalo),
               onChanged: profile.verified ? (v) => _toggleChannel(ConnectNotifyChannel.zalo, v) : null,
+            ),
+            SwitchListTile(
+              key: const Key('hidePreview'),
+              contentPadding: EdgeInsets.zero,
+              title: Text('connect.account.hide_preview'.tr()),
+              value: profile.hidePreview,
+              onChanged: _togglePreview,
             ),
           ]),
         _card([

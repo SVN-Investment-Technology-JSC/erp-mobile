@@ -298,29 +298,14 @@ void main() {
       expect(server.requests.last.uri.queryParameters['download'], 'true');
     });
 
-    test('chức năng backend chưa có: ẩn qua capabilities, gọi thì ném ConnectApiNotReady (không crash, không gọi mạng)', () async {
+    test('chức năng backend còn "Làm sau" (nhắc hẹn, thêm người, link nhóm từ phía khách): ẩn qua capabilities, gọi thì ném ConnectApiNotReady, không gọi mạng', () async {
       final repo = repoOf();
       expect(repo.capabilities.reminders, isFalse);
-      expect(repo.capabilities.stickers, isFalse);
-      expect(repo.capabilities.location, isFalse);
-      expect(repo.capabilities.groupManage, isFalse);
+      expect(repo.capabilities.groupMembers, isFalse);
       await expectLater(repo.createReminder('c1', title: 't', remindAt: DateTime.now()), throwsA(isA<ConnectApiNotReady>()));
-      await expectLater(repo.renameGroup('g1', 'x'), throwsA(isA<ConnectApiNotReady>()));
+      await expectLater(repo.addGroupMembers('g1', ['x']), throwsA(isA<ConnectApiNotReady>()));
+      await expectLater(repo.createGroupInviteLink('g1'), throwsA(isA<ConnectApiNotReady>()));
       expect(server.requests, isEmpty);
-    });
-
-    test('tuỳ chọn kênh thông báo của khách: GET/PUT me/notifications; Zalo chỉ khi đã xác minh số', () async {
-      server.reply('GET /api/connect/v1/me', {'id': 'acc-1', 'displayName': 'Chị Lan'});
-      server.reply('GET /api/connect/v1/me/notifications', {'browser': true, 'app': true, 'zalo': true});
-      final repo = ApiConnectAuthRepository(client);
-      final guest = await repo.getProfile(session);
-      expect(guest.channels, {ConnectNotifyChannel.app}, reason: 'chưa xác minh thì không có Zalo');
-      final verified = await repo.getProfile(session.copyWith(verified: true));
-      expect(verified.channels, {ConnectNotifyChannel.app, ConnectNotifyChannel.zalo});
-      server.reply('PUT /api/connect/v1/me/notifications', {'browser': true, 'app': false, 'zalo': true});
-      final updated = await repo.setNotificationChannels(session.copyWith(verified: true), {ConnectNotifyChannel.zalo});
-      expect(server.requests.last.body, {'app': false, 'zalo': true});
-      expect(updated.channels, {ConnectNotifyChannel.zalo});
     });
 
     test('thông báo trong app dựng từ hội thoại còn chưa đọc; đánh dấu đã đọc = read-all', () async {
@@ -443,6 +428,20 @@ void main() {
       expect(await dir.resendLink('cu9'), 'https://connect.svndts.com/abc/moi/NEW');
     });
 
+    test('Zalo mời tự động: bật theo canSendZalo; POST customers/:id/zalo-invite trả sent', () async {
+      final dir = ApiConnectDirectoryRepository(api);
+      erp.reply('GET /api/platform/v1/connect/capabilities', {'enabled': true, 'canView': true, 'canManage': true, 'canInvite': true, 'canSendZalo': true});
+      await dir.refreshCaps();
+      expect(dir.caps.zalo, isTrue);
+      erp.reply('POST /api/platform/v1/connect/customers/cu1/zalo-invite', {'sent': true, 'path': '/abc/moi/N'});
+      expect(await dir.sendZaloInvite('cu1'), isTrue);
+      erp.reply('POST /api/platform/v1/connect/customers/cu1/zalo-invite', {'sent': false, 'path': '/abc/moi/N'});
+      expect(await dir.sendZaloInvite('cu1'), isFalse, reason: 'Zalo lỗi: chia sẻ link cách khác');
+      erp.reply('GET /api/platform/v1/connect/capabilities', {'enabled': true, 'canView': true, 'canManage': true, 'canInvite': true, 'canSendZalo': false});
+      await dir.refreshCaps();
+      expect(dir.caps.zalo, isFalse);
+    });
+
     test('giao trao đổi, mời đồng nghiệp, chuyển phụ trách, mức chia sẻ: mỗi thao tác MỘT lời gọi đúng route', () async {
       final dir = ApiConnectDirectoryRepository(api);
       erp.reply('POST /api/platform/v1/connect/customers/cu1/shares', {});
@@ -481,12 +480,14 @@ void main() {
       erp.reply('POST /api/platform/v1/connect/chat/conversations/c1/messages', {'message': _msg('m1', 'staff-9', 'Chào chị')});
       await repo.sendMessage(conversationId: 'c1', body: 'Chào chị', clientId: 'x');
       expect(erp.requests.last.path, '/api/platform/v1/connect/chat/conversations/c1/messages');
-      erp.reply('PATCH /api/platform/v1/connect/groups/g1', {});
+      erp.reply('PATCH /api/platform/v1/connect/chat/conversations/g1/title', null, status: 204);
       await repo.renameGroup('g1', 'Tên mới');
       expect(erp.requests.last.body, {'title': 'Tên mới'});
       expect(repo.capabilities.groupManage, isTrue, reason: 'nhân viên quản lý nhóm qua groups');
     });
   });
+
+  group('đồng bộ backend lượt chốt', syncTests);
 
   test('realtime: tín hiệu chỉ mang id được đổi thành sự kiện; tin/đã đọc/đang nhập', () {
     var e = connectEventFromSignal('connect.customer.changed', {'conversationId': 'c1', 'messageId': 'm1', 'change': 'message', 'actorType': 'staff', 'actorId': 's1'}, tenantCode: 'abc')!;
@@ -499,5 +500,125 @@ void main() {
     expect((e.kind, e.participantId, e.typing), (ConnectEventKind.typing, 's1', true));
     expect(connectEventFromSignal('connect.customer.changed', {'change': 'message'}), isNull);
     expect(connectEventFromSignal('khac', {'conversationId': 'c1'}), isNull);
+  });
+}
+
+// ---- Đồng bộ backend lượt chốt: bảo mật, nhóm nâng cao, gọi, thông báo ----
+void syncTests() {
+  late FakeConnectServer server;
+  late _Access access;
+  late ConnectApiClient client;
+  const session = CustomerSession(accountId: 'acc-1', displayName: 'Chị Lan', tenantCode: 'abc', tenantName: 'Công ty ABC', accessToken: 'cx1.old', refreshToken: 'r.old');
+
+  setUp(() {
+    server = FakeConnectServer();
+    access = _Access(session);
+    client = ConnectApiClient(access: access, dio: server.dio(_base), uploadDio: server.dio('https://files.test'));
+  });
+
+  test('link cá nhân gắn thiết bị đầu tiên: 409 -> deviceBound; 429 -> rateLimited', () async {
+    final repo = ApiConnectAuthRepository(client);
+    server.reply('POST /api/connect/v1/guest/start', {'statusCode': 409, 'message': 'Link đã dùng trên máy khác'}, status: 409);
+    await expectLater(repo.startWithInvite(tenantCode: 'abc', inviteCode: 'KH1', displayName: 'A'), throwsA(isA<ConnectAuthException>().having((e) => e.error, 'e', ConnectAuthError.deviceBound)));
+    server.reply('POST /api/connect/v1/guest/start', {'statusCode': 429}, status: 429);
+    await expectLater(repo.startWithInvite(tenantCode: 'abc', inviteCode: 'KH1', displayName: 'A'), throwsA(isA<ConnectAuthException>().having((e) => e.error, 'e', ConnectAuthError.rateLimited)));
+  });
+
+  test('Turnstile bật: app báo captchaRequired (mở trình duyệt) và ẩn xác minh số', () async {
+    final repo = ApiConnectAuthRepository(client);
+    server.reply('GET /api/connect/v1/portal/abc', {'tenantCode': 'ABC', 'tenantName': 'ABC', 'channels': {'zalo': true}, 'captchaSiteKey': '0x4AAA', 'invitation': {'kind': 'tenant', 'label': 'x'}});
+    expect((await repo.resolveInvite('abc', inviteCode: 'KH1')).captchaRequired, isTrue);
+    expect((await repo.loginOptions(tenantCode: 'abc')).phoneVerificationAvailable, isFalse);
+  });
+
+  test('ghép QR: xem trước có tên máy + địa chỉ đã che', () async {
+    server.reply('GET /api/connect/v1/pairing/ABCD2345', {'deviceName': 'iPhone Lan', 'userAgent': 'x', 'ipMasked': '203.0.113.x', 'expiresAt': '2026-12-17T10:00:00Z', 'requestedAt': '2026-12-17T09:58:00Z'});
+    final p = await ApiConnectAuthRepository(client).previewDeviceLogin(session, 'https://connect.svndts.com/ghep/ABCD2345');
+    expect((p.deviceName, p.maskedAddress), ('iPhone Lan', '203.0.113.x'));
+  });
+
+  test('thông báo khách: tuỳ chọn "ẩn xem trước" đọc/ghi qua me/notifications.preview', () async {
+    server.reply('GET /api/connect/v1/me', {'id': 'acc-1', 'displayName': 'Lan'});
+    server.reply('GET /api/connect/v1/me/notifications', {'browser': true, 'app': true, 'zalo': false, 'preview': false});
+    final repo = ApiConnectAuthRepository(client);
+    expect((await repo.getProfile(session)).hidePreview, isTrue);
+    server.reply('PUT /api/connect/v1/me/notifications', {'app': true, 'zalo': false, 'preview': true});
+    final p = await repo.setNotificationChannels(session, {ConnectNotifyChannel.app}, hidePreview: false);
+    expect(server.requests.last.body, {'app': true, 'zalo': false, 'preview': true});
+    expect(p.hidePreview, isFalse);
+  });
+
+  group('chat khách: nhóm nâng cao, nhãn dán, vị trí, đang xem', () {
+    ApiConnectChatRepository repoOf() => ApiConnectChatRepository(CustomerChatTransport(client));
+
+    test('capabilities: nhãn dán + vị trí + vai trò nhóm đã có; nhắc hẹn còn ẩn; khách không thêm người/không gọi', () {
+      final c = repoOf().capabilities;
+      expect((c.stickers, c.location, c.groupManage), (true, true, true));
+      expect((c.reminders, c.groupMembers, c.groupInviteLink, c.calls), (false, false, false, false));
+    });
+
+    test('group-info: vai trò + quyền; đổi tên, đặt phó nhóm, nhường quyền đúng route', () async {
+      server.reply('GET /api/connect/v1/chat/conversations/g1', {'id': 'g1', 'kind': 'group', 'title': 'Nhóm A', 'myRole': 'member', 'people': [{'id': 'acc-1', 'type': 'customer', 'displayName': 'Lan'}, {'id': 's1', 'type': 'staff', 'displayName': 'An'}]});
+      server.reply('GET /api/connect/v1/chat/conversations/g1/group-info', {'settings': {}, 'members': [{'userId': 'acc-1', 'type': 'customer', 'role': 'deputy'}, {'userId': 's1', 'type': 'staff', 'role': 'owner'}], 'canManage': true, 'isOwner': false});
+      final repo = repoOf();
+      final g = await repo.getGroup('g1');
+      expect(g.myRole, ConnectRole.deputy);
+      expect(g.members.firstWhere((m) => m.id == 's1').role, ConnectRole.owner);
+      server.reply('PATCH /api/connect/v1/chat/conversations/g1/title', null, status: 204);
+      await repo.renameGroup('g1', 'Mới');
+      expect(server.requests.last.body, {'title': 'Mới'});
+      server.reply('PUT /api/connect/v1/chat/conversations/g1/members/s2/role', {});
+      await repo.setGroupMemberRole('g1', 's2', ConnectRole.deputy);
+      expect(server.requests.last.body, {'role': 'deputy'});
+      server.reply('POST /api/connect/v1/chat/conversations/g1/transfer-owner', {});
+      await repo.transferGroupOwner('g1', 's2');
+      expect(server.requests.last.body, {'userId': 's2'});
+    });
+
+    test('nhịp "đang xem" gọi chat/conversations/:id/viewing', () async {
+      server.reply('POST /api/connect/v1/chat/conversations/c1/viewing', null, status: 204);
+      await repoOf().markViewing('c1');
+      expect(server.requests.single.path, '/api/connect/v1/chat/conversations/c1/viewing');
+    });
+
+    test('nhãn dán và vị trí tĩnh gửi trong thân tin nhắn', () async {
+      server.reply('POST /api/connect/v1/chat/conversations/c1/messages', {'message': _msg('m1', 'acc-1', '[Nhãn dán]')});
+      final repo = repoOf();
+      await repo.sendMessage(conversationId: 'c1', body: '', clientId: 'x', sticker: 'noto-1f600');
+      expect(server.requests.last.body['sticker'], 'noto-1f600');
+      await repo.sendMessage(conversationId: 'c1', body: 'Kho', clientId: 'y', location: const ConnectLocation(lat: 10.8, lng: 106.7, label: 'Kho'));
+      expect(server.requests.last.body['location'], {'lat': 10.8, 'lng': 106.7, 'label': 'Kho'});
+    });
+  });
+
+  group('nhân viên: gọi, link nhóm', () {
+    late FakeConnectServer erp;
+    late StaffConnectApi api;
+    setUp(() {
+      erp = FakeConnectServer();
+      api = StaffConnectApi(dio: erp.dio('https://erp.test'));
+    });
+
+    test('"Gọi" = họp bằng link có khách: POST meetings -> gửi guestUrl vào hội thoại -> trả mã họp', () async {
+      final repo = ApiConnectChatRepository(StaffChatTransport(api, selfIdProvider: () => 'u1'));
+      expect(repo.capabilities.calls, isTrue);
+      erp.reply('POST /api/platform/v1/meetings', {'meeting': {'id': 'm1', 'code': 'abc-defg', 'guestUrl': 'https://erp.test/meet/abc-defg?org=x'}});
+      erp.reply('POST /api/platform/v1/connect/chat/conversations/c1/messages', {'message': _msg('m9', 'u1', 'https://erp.test/meet/abc-defg?org=x')});
+      final code = await repo.startCall('c1', title: 'Gọi Chị Lan');
+      expect(code, 'abc-defg');
+      expect(erp.requests.first.body, {'title': 'Gọi Chị Lan', 'allowGuests': true});
+      expect(erp.requests.last.body['body'], 'https://erp.test/meet/abc-defg?org=x');
+    });
+
+    test('link nhóm do nhân viên tạo: POST invitations kind=group; thu hồi bằng DELETE; khách không có', () async {
+      final repo = ApiConnectChatRepository(StaffChatTransport(api, selfIdProvider: () => 'u1'));
+      erp.reply('POST /api/platform/v1/connect/invitations', {'invitation': {'id': 'inv1'}, 'code': 'G1', 'path': '/abc/nhom/G1'});
+      expect(await repo.createGroupInviteLink('g1'), 'https://connect.svndts.com/abc/nhom/G1');
+      expect(erp.requests.last.body, {'kind': 'group', 'groupConversationId': 'g1', 'expiresInHours': 168});
+      erp.reply('DELETE /api/platform/v1/connect/invitations/inv1', null, status: 204);
+      await repo.revokeGroupInviteLink('g1');
+      expect(erp.requests.last.method, 'DELETE');
+      server = FakeConnectServer();
+    });
   });
 }

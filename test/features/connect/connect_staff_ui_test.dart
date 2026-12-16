@@ -102,6 +102,20 @@ void main() {
     expect(shared.single, contains('SVN ERP'));
   });
 
+  testWidgets('tạo khách có số: "Gửi qua Zalo" gửi link mới; ẩn khi OA chưa cấu hình', (tester) async {
+    await pumpCustomers(tester);
+    await tester.tap(find.byKey(const Key('addCustomer')));
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('newName')), 'Chị Mai');
+    await tester.enterText(find.byKey(const Key('newPhone')), '0988777666');
+    await tester.tap(find.byKey(const Key('newCreate')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('newZalo')));
+    await settle(tester);
+    expect(backend.zaloSent, isNotEmpty);
+    expect(find.byKey(const Key('newZaloResult')), findsOneWidget);
+  });
+
   testWidgets('tạo nhóm từ danh bạ: chọn khách -> đặt tên -> mở nhóm', (tester) async {
     final opened = <String>[];
     await pumpCustomers(tester, opened: opened);

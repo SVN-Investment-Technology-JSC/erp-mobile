@@ -24,8 +24,11 @@ class ConnectTenant {
 
 /// Xem trước lời mời (mở link mời): doanh nghiệp + tên nhân viên đã nhập sẵn (điền sẵn cho khách).
 class ConnectInvitePreview {
-  const ConnectInvitePreview({required this.tenant, this.inviteeName, this.phone});
+  const ConnectInvitePreview({required this.tenant, this.inviteeName, this.phone, this.captchaRequired = false});
   final ConnectTenant tenant;
+
+  /// Máy chủ yêu cầu Turnstile (Super admin bật): app không giải được, nên mở link bằng trình duyệt.
+  final bool captchaRequired;
   final String? inviteeName;
   final String? phone;
 }
@@ -35,8 +38,11 @@ enum ConnectNotifyChannel { app, zalo }
 
 /// Hồ sơ khách (cấp danh tính): số điện thoại đã xác minh qua Zalo (tuỳ chọn) và kênh nhận thông báo.
 class ConnectProfile {
-  const ConnectProfile({required this.displayName, this.verifiedPhones = const [], this.channels = const {ConnectNotifyChannel.app}});
+  const ConnectProfile({required this.displayName, this.verifiedPhones = const [], this.channels = const {ConnectNotifyChannel.app}, this.hidePreview = false});
   final String displayName;
+
+  /// Ẩn nội dung tin trong thông báo (chỉ còn "Bạn có tin nhắn mới từ ...").
+  final bool hidePreview;
   final List<String> verifiedPhones;
   final Set<ConnectNotifyChannel> channels;
   bool get verified => verifiedPhones.isNotEmpty;
@@ -75,8 +81,11 @@ class ConnectDeviceLoginStatus {
 
 /// Thiết bị cũ xem trước yêu cầu của thiết bị mới trước khi duyệt.
 class ConnectDeviceLoginPreview {
-  const ConnectDeviceLoginPreview({required this.deviceName, required this.requestedAt});
+  const ConnectDeviceLoginPreview({required this.deviceName, required this.requestedAt, this.maskedAddress = ''});
   final String deviceName;
+
+  /// Địa chỉ mạng đã che (ví dụ 203.0.113.x).
+  final String maskedAddress;
   final DateTime requestedAt;
 }
 
@@ -264,7 +273,7 @@ class CustomerSession {
 }
 
 /// Mã lỗi đăng nhập khách. Cố ý CHUNG để chống dò (không phân biệt "số chưa đăng ký" với "mã sai").
-enum ConnectAuthError { network, invalidRequest, rateLimited, otpRejected, notAvailable }
+enum ConnectAuthError { network, invalidRequest, rateLimited, otpRejected, notAvailable, deviceBound }
 
 class ConnectAuthException implements Exception {
   const ConnectAuthException(this.error, {this.retryAfter});
@@ -663,6 +672,7 @@ class ConnectChatCapabilities {
     this.location = true,
     this.groupManage = true,
     this.groupInviteLink = true,
+    this.groupMembers = true,
     this.searchConversations = true,
     this.calls = false,
   });
@@ -673,6 +683,9 @@ class ConnectChatCapabilities {
   /// Đổi tên / thêm / bớt / vai trò nhóm.
   final bool groupManage;
   final bool groupInviteLink;
+
+  /// Thêm/bớt thành viên nhóm (chỉ nhân viên: khách không tự thêm người).
+  final bool groupMembers;
   final bool searchConversations;
 
   /// Gọi thoại/video với khách (LiveKit).

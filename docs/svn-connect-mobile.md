@@ -114,3 +114,16 @@ Camera thật, push thật, socket thật qua nginx, OTP/Zalo thật, App Links 
 - Khách: `GET|PUT me/notifications` đã nối (kênh app/Zalo; Zalo chỉ bật khi đã xác minh số); `POST devices` kind `fcm` như cũ.
 - Link khớp backend 4.3.4: `/<mã-dn>/moi/<mã>`, `/<mã-dn>/chung/<mã>`, `/<mã-dn>/nhom/<mã>` (mới: link vào nhóm, xử lý như lời mời qua `guest/start`), `/ghep/<mã>`. Khớp iOS `apple-app-site-association` của backend (`/*/moi/*`, `/*/chung/*`, `/*/nhom/*`, `/ghep/*`); Android dùng chung gói ứng dụng qua `assetlinks.json` của backend.
 - Vẫn ẩn vì backend ghi "Làm sau" (docs/svn-connect-parity.md): nhắc hẹn, nhãn dán, vị trí, vai trò trưởng/phó và link mời nhóm từ phía khách, thông tin hội thoại (ảnh/tệp đã chia sẻ), video/ghi âm, gọi thoại/video (LiveKit), gửi Zalo mời tự động.
+
+## 7. Lượt chốt: đồng bộ backend (82da84ca, e9662a0a, 5a14add9 và các commit chat/gọi/nhóm)
+
+**Thông báo khách (4.3.11)**: payload FCM `type=connect.message|connect.notice`, `tenantCode`, `conversationId`, `tag`, `deepLink`; gói gỡ `type=chat.read` + `tag`.
+- App nhận ở foreground (hiện thông báo cục bộ, KHÔNG hiện khi khách đang mở đúng hội thoại: `shouldSuppressChatNotice` hiểu `connect.message`), background/terminated (bấm mở qua `NotificationRouter`: chờ `AuthProvider.ready` rồi chuyển doanh nghiệp `tenantCode` và mở `conversationId`), gỡ thông báo cùng thẻ khi gói `chat.read` đến.
+- Nhịp "đang xem" 15 giây (`POST chat/conversations/:id/viewing`) khi màn chat mở để máy chủ không đẩy thông báo; dừng khi đóng màn.
+- Chấm chưa đọc theo doanh nghiệp (danh sách + bộ chuyển), "Ẩn nội dung tin trong thông báo" (`preview`) và kênh app/Zalo trong Tài khoản; đăng ký/làm mới/huỷ token FCM đi qua `ConnectPushRegistrar` (`POST devices` / `devices/remove`).
+
+**Bảo mật**: link cá nhân gắn thiết bị đầu tiên (409) -> "Link đã dùng trên máy khác. Dùng QR ghép thiết bị hoặc nhờ gửi lại link"; 429 -> thông báo thân thiện; màn duyệt ghép QR hiện tên máy + địa chỉ che + thời điểm và bắt GÕ LẠI mã (không tự điền, nút Cho phép khoá tới khi khớp); Turnstile: khi máy chủ có `captchaSiteKey` app KHÔNG xin được mã (cần token trình duyệt) nên ẩn xác minh số/OTP và với lời mời hiện nút "Mở bằng trình duyệt" thay cho "Bắt đầu" (cần quyết định riêng nếu muốn miễn captcha cho `x-connect-client: mobile`).
+Chưa làm ở mobile: đổi số điện thoại (cần OTP số cũ + mới) vì chưa có màn đổi số; xoá danh tính.
+
+**Nối thêm (route đã có)**: nhãn dán, vị trí tĩnh, đổi tên nhóm (`PATCH title`), vai trò phó nhóm (`PUT members/:id/role`), nhường quyền (`transfer-owner`), `group-info`, link nhóm do nhân viên tạo (`POST invitations kind=group`), nút Gọi cho nhân viên (họp bằng link: `POST /api/platform/v1/meetings` + gửi `guestUrl` vào hội thoại + mở phòng), Zalo gửi link mời (`POST customers/:id/zalo-invite`, theo `canSendZalo`).
+**Vẫn ẩn**: nhắc hẹn (backend "Làm sau"); duyệt vào nhóm, ghi chú nhóm, bình chọn, ảnh nhóm, thông tin hội thoại (`shared`), ghi âm/quay video trong app, chặn tệp nhạy cảm (403 báo lỗi tải chung), chuông cuộc gọi đến cho khách; mục "Khách hàng" ở màn hình chính/menu/tìm nhanh của app (4.3.10) chưa thêm để không đụng màn nhân viên đang chạy (vào bằng tab Khách hàng của Tin nhắn).

@@ -89,6 +89,10 @@ class MockConnectBackend {
   ConnectProfile profile = const ConnectProfile(displayName: 'Phạm Quốc Khách');
   bool orgInviteEnabled = true;
   final List<String> zaloSent = [];
+
+  /// Giả lập máy chủ: link cá nhân đã gắn máy khác (409) và Turnstile bắt buộc.
+  bool deviceBound = false;
+  bool captchaRequired = false;
   final List<(String, String)> shares = [];
 
   /// Nhật ký lời gọi (test kiểm tra "khách không gọi API nhân viên", v.v.).
@@ -274,7 +278,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
     final t = backend.tenants[tenantCode.trim().toLowerCase()];
     if (t == null) throw const ConnectAuthException(ConnectAuthError.invalidRequest);
     final inv = backend.invites[inviteCode];
-    return ConnectInvitePreview(tenant: t.info, inviteeName: inv?.inviteeName, phone: inv?.phone);
+    return ConnectInvitePreview(tenant: t.info, inviteeName: inv?.inviteeName, phone: inv?.phone, captchaRequired: backend.captchaRequired);
   });
 
   @override
@@ -282,6 +286,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
       backend.run('auth.startWithInvite', () {
         final code = tenantCode.trim().toLowerCase();
         if (!backend.tenants.containsKey(code) || displayName.trim().isEmpty) throw const ConnectAuthException(ConnectAuthError.invalidRequest);
+        if (backend.deviceBound) throw const ConnectAuthException(ConnectAuthError.deviceBound);
         final isOrg = inviteCode == 'ORG1' && backend.orgInviteEnabled;
         final personal = backend.invites.containsKey(inviteCode) && backend.inviteTenant[inviteCode] == code;
         if (!isOrg && !personal) throw const ConnectAuthException(ConnectAuthError.invalidRequest);
@@ -384,12 +389,12 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
   Future<ConnectProfile> getProfile(CustomerSession session) => backend.run('auth.profile', () => backend.profile);
 
   @override
-  Future<ConnectProfile> setNotificationChannels(CustomerSession session, Set<ConnectNotifyChannel> channels) => backend.run('auth.setChannels', () {
+  Future<ConnectProfile> setNotificationChannels(CustomerSession session, Set<ConnectNotifyChannel> channels, {bool? hidePreview}) => backend.run('auth.setChannels', () {
     if (channels.isEmpty || (channels.contains(ConnectNotifyChannel.zalo) && !backend.profile.verified)) {
       throw const ConnectAuthException(ConnectAuthError.invalidRequest);
     }
     final p = backend.profile;
-    backend.profile = ConnectProfile(displayName: p.displayName, verifiedPhones: p.verifiedPhones, channels: channels);
+    backend.profile = ConnectProfile(displayName: p.displayName, verifiedPhones: p.verifiedPhones, channels: channels, hidePreview: hidePreview ?? p.hidePreview);
     return backend.profile;
   });
 
@@ -428,7 +433,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
   Future<ConnectDeviceLoginPreview> previewDeviceLogin(CustomerSession session, String codeOrLink) => backend.run('auth.previewDeviceLogin', () {
     final r = _byCode(codeOrLink);
     if (r == null || r.state != ConnectDeviceLoginState.pending) throw const ConnectAuthException(ConnectAuthError.invalidRequest);
-    return ConnectDeviceLoginPreview(deviceName: r.deviceName, requestedAt: DateTime.now());
+    return ConnectDeviceLoginPreview(deviceName: r.deviceName, requestedAt: DateTime.now(), maskedAddress: '203.0.113.x');
   });
 
   @override
@@ -466,7 +471,7 @@ class MockConnectChatRepository implements ConnectChatRepository {
   final MockConnectSide side;
 
   @override
-  ConnectChatCapabilities get capabilities => const ConnectChatCapabilities(calls: false);
+  ConnectChatCapabilities get capabilities => ConnectChatCapabilities(calls: side == MockConnectSide.staff, groupMembers: side == MockConnectSide.staff);
 
   String get _code => side == MockConnectSide.customer ? backend.activeTenant() : MockConnectBackend.staffTenant;
   MockTenantData get _t => backend.tenant(_code);
@@ -660,6 +665,28 @@ class MockConnectChatRepository implements ConnectChatRepository {
 
   @override
   Future<void> sendTyping(String conversationId, bool typing) async {}
+
+  @override
+  Future<void> markViewing(String conversationId) => backend.run(_n('viewing'), () {});
+
+  @override
+  Future<String> startCall(String conversationId, {required String title}) => backend.run(_n('call'), () {
+    if (side != MockConnectSide.staff) throw UnsupportedError('call');
+    final code = backend.nextId('MEET');
+    backend.append(_code, conversationId, _me, '${AppEnvironment.connectBaseUrl}/meet/$code');
+    backend.calls.add('call.$code');
+    return code;
+  });
+
+  @override
+  Future<void> transferGroupOwner(String conversationId, String participantId) => backend.run(_n('transferOwner'), () {
+    final c = _conv(conversationId);
+    if (_roleOf(c) != ConnectRole.owner) throw StateError('forbidden');
+    _setParticipants(conversationId, [
+      for (final p in c.participants)
+        p.id == participantId ? ConnectParticipant(id: p.id, displayName: p.displayName, isStaff: p.isStaff, role: ConnectRole.owner) : (p.id == _me ? ConnectParticipant(id: p.id, displayName: p.displayName, isStaff: p.isStaff, role: ConnectRole.deputy) : p),
+    ]);
+  });
 
   @override
   Stream<ConnectEvent> events() => backend.events.stream.where((e) => e.tenantCode == null || e.tenantCode == _code);
@@ -988,6 +1015,13 @@ class MockConnectDirectoryRepository implements ConnectCustomerDirectoryReposito
     final name = _created.where((c) => c.id == customerId).map((c) => c.displayName).firstOrNull ?? 'Khách';
     backend.invites[code] = ConnectInvite(id: code, link: '${AppEnvironment.connectBaseUrl}/${MockConnectBackend.staffTenant}/moi/$code', inviteeName: name);
     return backend.invites[code]!.link;
+  });
+
+  @override
+  Future<bool> sendZaloInvite(String customerId) => backend.run('dir.zalo', () {
+    if (!backend.zaloAutoAvailable) return false;
+    backend.zaloSent.add(customerId);
+    return true;
   });
 
   @override

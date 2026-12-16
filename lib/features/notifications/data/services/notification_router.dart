@@ -94,11 +94,27 @@ class NotificationRouter {
     debugPrint('[NotificationRouter] Handling notification tap: $data');
     // Phiên khách: chỉ nhận thông báo của kênh khách (mở hội thoại trong vỏ khách), TUYỆT ĐỐI không mở màn ERP.
     final auth = AuthProvider.instance;
+    // Thông báo kênh khách (`connect.*`): chờ app đọc xong phiên (mở từ trạng thái tắt hẳn) rồi chuyển doanh nghiệp + mở hội thoại.
+    if (ConnectLink.fromPushData(data) != null) {
+      unawaited(_routeConnectPush(data));
+      return;
+    }
     if (auth?.isCustomerSession == true) {
       ConnectLinkRouter.handlePushData(data, auth: auth);
       return;
     }
     unawaited(_navigateWhenReady(data));
+  }
+
+  static Future<void> _routeConnectPush(Map<String, dynamic> data) async {
+    final auth = AuthProvider.instance;
+    // Đã có phiên thì định tuyến ngay; chưa có (app vừa mở) thì chờ đọc xong phiên đã lưu.
+    if (auth != null && !auth.isCustomerSession && !auth.isLoggedIn) {
+      try {
+        await auth.ready.timeout(const Duration(seconds: 5));
+      } catch (_) {}
+    }
+    ConnectLinkRouter.handlePushData(data, auth: AuthProvider.instance);
   }
 
   /// Mở thông báo đang chờ (nếu có) khi người dùng đã đăng nhập. Gọi từ [DeepLinkService.flushPendingIfLoggedIn].

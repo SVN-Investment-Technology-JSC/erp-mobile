@@ -136,6 +136,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
     final caps = widget.repository.capabilities;
     final isOwnerCan = isOwner && caps.groupManage;
     final canManage = (info?.canManage ?? false) && caps.groupManage;
+    final canMembers = canManage && caps.groupMembers;
     final canLink = (info?.canManage ?? false) && caps.groupInviteLink;
     return Scaffold(
       backgroundColor: ConnectStyle.surface,
@@ -163,7 +164,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
                 Row(
                   children: [
                     Expanded(child: Text('connect.group.members'.tr(args: {'n': info.members.length}), style: const TextStyle(fontWeight: FontWeight.w800, color: ConnectStyle.ink))),
-                    if (canManage) TextButton.icon(key: const Key('addMembersButton'), style: TextButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: _addMembers, icon: const Icon(Icons.person_add_alt_1_rounded, size: 18), label: Text('connect.group.add'.tr())),
+                    if (canMembers) TextButton.icon(key: const Key('addMembersButton'), style: TextButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: _addMembers, icon: const Icon(Icons.person_add_alt_1_rounded, size: 18), label: Text('connect.group.add'.tr())),
                   ],
                 ),
                 for (final m in info.members)
@@ -191,7 +192,15 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
                             onPressed: () => _run(() => widget.repository.setGroupMemberRole(widget.conversationId, m.id, m.role == ConnectRole.deputy ? ConnectRole.member : ConnectRole.deputy)),
                             child: Text(m.role == ConnectRole.deputy ? 'connect.group.demote'.tr() : 'connect.group.promote'.tr()),
                           ),
-                        if (canManage && m.id != widget.selfId && m.role != ConnectRole.owner)
+                        if (isOwnerCan && m.id != widget.selfId && m.role != ConnectRole.owner)
+                          IconButton(
+                            key: Key('transfer_${m.id}'),
+                            tooltip: 'connect.group.transfer'.tr(),
+                            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                            icon: const Icon(Icons.workspace_premium_outlined),
+                            onPressed: () => _run(() => widget.repository.transferGroupOwner(widget.conversationId, m.id)),
+                          ),
+                        if (canMembers && m.id != widget.selfId && m.role != ConnectRole.owner)
                           IconButton(
                             key: Key('remove_${m.id}'),
                             tooltip: 'connect.group.remove'.tr(),

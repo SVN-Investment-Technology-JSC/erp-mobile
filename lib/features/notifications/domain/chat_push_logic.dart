@@ -40,6 +40,12 @@ String chatPushConversationId(Map<String, dynamic> data) {
 /// Thẻ thông báo của một CUỘC chat: tin sau cùng thẻ thay tin trước nên một người nhắn nhiều tin vẫn chỉ một dòng.
 String chatConversationTag(String conversationId) => 'ep-chat-conv:${conversationId.trim().toLowerCase()}';
 
+/// Gói tin mới của kênh KHÁCH (SVN Connect): `type=connect.message` kèm mã hội thoại.
+bool isConnectMessagePush(Map<String, dynamic> data) {
+  final type = _text(data, 'type').isNotEmpty ? _text(data, 'type') : _text(data, 'eventType');
+  return type == 'connect.message' && _text(data, 'conversationId').isNotEmpty;
+}
+
 /// Gói chat tin mới (kể cả máy chủ cũ không gửi `tag`).
 bool isChatMessagePush(Map<String, dynamic> data) {
   final type = _text(data, 'type').isNotEmpty ? _text(data, 'type') : _text(data, 'eventType');
@@ -77,6 +83,6 @@ String chatReadCancelTag(Map<String, dynamic> data) {
 /// Có bỏ qua thông báo của gói này không: tin mới của đúng cuộc đang mở thì không báo (chat khác vẫn báo).
 bool shouldSuppressChatNotice(Map<String, dynamic> data, String? activeConversationId) {
   if (activeConversationId == null || activeConversationId.isEmpty) return false;
-  if (!isChatMessagePush(data)) return false;
+  if (!isChatMessagePush(data) && !isConnectMessagePush(data)) return false;
   return chatPushConversationId(data) == activeConversationId.toLowerCase();
 }

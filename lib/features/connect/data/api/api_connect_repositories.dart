@@ -55,7 +55,8 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
     if (tenantCode == null || tenantCode.isEmpty) return const ConnectLoginOptions();
     try {
       final j = asMap(await client.publicCall('GET', '/api/connect/v1/portal/${Uri.encodeComponent(tenantCode)}'));
-      return ConnectLoginOptions(phoneVerificationAvailable: asMap(j['channels'])['zalo'] == true);
+      // Máy chủ bật Turnstile (có khoá site) thì app không xin được mã OTP (cần token trình duyệt): ẩn xác minh số.
+      return ConnectLoginOptions(phoneVerificationAvailable: asMap(j['channels'])['zalo'] == true && str(j['captchaSiteKey']) == null);
     } on ConnectApiException {
       return const ConnectLoginOptions();
     }
@@ -69,6 +70,7 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
     return ConnectInvitePreview(
       tenant: ConnectTenant(code: (str(j['tenantCode']) ?? tenantCode).toLowerCase(), name: str(j['tenantName']) ?? tenantCode, logoUrl: str(j['logoUrl'])),
       inviteeName: str(inv?['inviteeName']),
+      captchaRequired: str(j['captchaSiteKey']) != null,
     );
   });
 
@@ -181,8 +183,11 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
   Future<ConnectProfile> getProfile(CustomerSession session) async {
     final me = asMap(await client.call('GET', '/api/connect/v1/me', session: session));
     var channels = <ConnectNotifyChannel>{ConnectNotifyChannel.app};
+    var hide = false;
     try {
-      channels = _channelsOf(await client.call('GET', '/api/connect/v1/me/notifications', session: session), session.verified);
+      final prefs = await client.call('GET', '/api/connect/v1/me/notifications', session: session);
+      channels = _channelsOf(prefs, session.verified);
+      hide = asMap(prefs)['preview'] == false;
     } on ConnectApiException {
       // Máy chủ cũ chưa có route: giữ mặc định.
     }
@@ -191,6 +196,7 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
       // Số đã che do backend giữ; app chỉ biết đã xác minh hay chưa.
       verifiedPhones: session.verified ? const ['✓'] : const [],
       channels: channels,
+      hidePreview: hide,
     );
   }
 
@@ -204,12 +210,13 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
   }
 
   @override
-  Future<ConnectProfile> setNotificationChannels(CustomerSession session, Set<ConnectNotifyChannel> channels) async {
+  Future<ConnectProfile> setNotificationChannels(CustomerSession session, Set<ConnectNotifyChannel> channels, {bool? hidePreview}) async {
     final j = await client.call('PUT', '/api/connect/v1/me/notifications', data: {
       'app': channels.contains(ConnectNotifyChannel.app),
       'zalo': channels.contains(ConnectNotifyChannel.zalo),
+      if (hidePreview != null) 'preview': !hidePreview,
     }, session: session);
-    return ConnectProfile(displayName: session.displayName, verifiedPhones: session.verified ? const ['✓'] : const [], channels: _channelsOf(j, session.verified));
+    return ConnectProfile(displayName: session.displayName, verifiedPhones: session.verified ? const ['✓'] : const [], channels: _channelsOf(j, session.verified), hidePreview: asMap(j)['preview'] == false);
   }
 
   @override
@@ -254,7 +261,11 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
   @override
   Future<ConnectDeviceLoginPreview> previewDeviceLogin(CustomerSession session, String codeOrLink) => _auth(() async {
     final j = asMap(await client.call('GET', '/api/connect/v1/pairing/${Uri.encodeComponent(pairingCodeOf(codeOrLink))}', session: session));
-    return ConnectDeviceLoginPreview(deviceName: str(j['deviceName']) ?? 'Thiết bị mới', requestedAt: DateTime.now());
+    return ConnectDeviceLoginPreview(
+      deviceName: str(j['deviceName']) ?? 'Thiết bị mới',
+      requestedAt: date(j['requestedAt']) ?? date(j['createdAt']) ?? DateTime.now(),
+      maskedAddress: str(j['ipMasked']) ?? str(j['maskedIp']) ?? str(j['address']) ?? '',
+    );
   });
 
   @override
@@ -339,6 +350,9 @@ class StaffChatTransport implements ConnectChatTransport {
   static Future<void> _upload(String url, List<int> bytes, Map<String, String> headers) =>
       ConnectApiClient(access: _NoSession()).putSigned(url, bytes, headers);
 
+  /// Gọi API ERP khác của nhân viên (họp bằng link cho nút "Gọi").
+  Future<dynamic> postErp(String path, Object data) => connectGuard(() async => (await api.dio.post<dynamic>(path, data: data)).data);
+
   @override
   String get selfId => selfIdProvider();
 
@@ -360,17 +374,18 @@ class ApiConnectChatRepository implements ConnectChatRepository {
   ApiConnectChatRepository(this.t);
   final ConnectChatTransport t;
 
-  /// Chức năng backend CHƯA có (docs/svn-connect.md mục 9): nhắc hẹn, nhãn dán, vị trí, quản lý nhóm nâng cao từ phía khách, link nhóm.
-  /// Nhân viên quản lý nhóm qua `groups` (đổi tên, thêm/bớt).
+  /// Nhắc hẹn vẫn "Làm sau" ở backend. Nhãn dán, vị trí tĩnh, vai trò nhóm, đổi tên nhóm đã có route (4.3.5-4.3.6); thêm/bớt thành viên và link nhóm chỉ nhân viên;
+  /// "Gọi" chỉ nhân viên (họp bằng link, 4.3.7).
   @override
   ConnectChatCapabilities get capabilities => ConnectChatCapabilities(
     reminders: false,
-    stickers: false,
-    location: false,
-    groupManage: t.staffSide,
-    groupInviteLink: false,
+    stickers: true,
+    location: true,
+    groupManage: true,
+    groupInviteLink: t.staffSide,
+    groupMembers: t.staffSide,
     searchConversations: false,
-    calls: false,
+    calls: t.staffSide,
   );
 
   Never _na(String op) => throw ConnectApiNotReady(op);
@@ -496,12 +511,32 @@ class ApiConnectChatRepository implements ConnectChatRepository {
   @override
   Future<ConnectGroupInfo> getGroup(String conversationId) async {
     final c = parseConversation(await t.call('GET', _conv(conversationId)), selfId: t.selfId);
-    return ConnectGroupInfo(id: c.id, title: c.title, members: c.participants, myRole: c.myRole);
+    var role = c.myRole;
+    try {
+      final g = asMap(await t.call('GET', '${_conv(conversationId)}/group-info'));
+      // Vai trò của từng thành viên lấy từ group-info; tên lấy từ `people` của hội thoại.
+      final roles = {for (final m in asList(g['members'])) str(asMap(m)['userId']) ?? '': roleOf(asMap(m)['role'])};
+      if (g['isOwner'] == true) {
+        role = ConnectRole.owner;
+      } else if (g['canManage'] == true && role == ConnectRole.member) {
+        role = ConnectRole.deputy;
+      }
+      return ConnectGroupInfo(
+        id: c.id,
+        title: c.title,
+        members: [for (final p in c.participants) ConnectParticipant(id: p.id, displayName: p.displayName, isStaff: p.isStaff, role: roles[p.id] ?? p.role)],
+        myRole: role,
+        inviteLink: _groupLinks[conversationId]?.link,
+      );
+    } on ConnectApiException {
+      return ConnectGroupInfo(id: c.id, title: c.title, members: c.participants, myRole: role);
+    }
   }
 
+  final Map<String, ({String id, String link})> _groupLinks = {};
+
   @override
-  Future<void> renameGroup(String conversationId, String title) async =>
-      t.staffSide ? t.call('PATCH', 'groups/${Uri.encodeComponent(conversationId)}', data: {'title': title}) : _na('group.rename');
+  Future<void> renameGroup(String conversationId, String title) => t.call('PATCH', '${_conv(conversationId)}/title', data: {'title': title});
 
   @override
   Future<List<ConnectParticipant>> listAddableContacts(String conversationId) async {
@@ -521,16 +556,51 @@ class ApiConnectChatRepository implements ConnectChatRepository {
       : _na('group.removeMember');
 
   @override
-  Future<void> setGroupMemberRole(String conversationId, String participantId, ConnectRole role) async => _na('group.setRole');
+  Future<void> setGroupMemberRole(String conversationId, String participantId, ConnectRole role) =>
+      t.call('PUT', '${_conv(conversationId)}/members/${Uri.encodeComponent(participantId)}/role', data: {'role': role == ConnectRole.deputy ? 'deputy' : 'member'});
+
+  @override
+  Future<void> transferGroupOwner(String conversationId, String participantId) =>
+      t.call('POST', '${_conv(conversationId)}/transfer-owner', data: {'userId': participantId});
 
   @override
   Future<void> leaveGroup(String conversationId) async =>
       t.staffSide ? _na('group.leave') : t.call('POST', '${_conv(conversationId)}/leave');
 
+  /// Link nhóm do trưởng/phó hoặc nhân viên quản lý nhóm tạo (`POST invitations kind=group`); khách vào chỉ thấy tin từ lúc tham gia.
   @override
-  Future<String> createGroupInviteLink(String conversationId) async => _na('group.inviteLink');
+  Future<String> createGroupInviteLink(String conversationId) async {
+    if (!t.staffSide) _na('group.inviteLink');
+    final j = asMap(await t.call('POST', 'invitations', data: {'kind': 'group', 'groupConversationId': conversationId, 'expiresInHours': 168}));
+    final link = ApiConnectInviteRepository.linkOf(str(j['path']) ?? '');
+    _groupLinks[conversationId] = (id: str(asMap(j['invitation'])['id']) ?? '', link: link);
+    return link;
+  }
+
   @override
-  Future<void> revokeGroupInviteLink(String conversationId) async => _na('group.revokeInviteLink');
+  Future<void> revokeGroupInviteLink(String conversationId) async {
+    final saved = _groupLinks.remove(conversationId);
+    if (saved == null || !t.staffSide) return;
+    await t.call('DELETE', 'invitations/${Uri.encodeComponent(saved.id)}');
+  }
+
+  @override
+  Future<void> markViewing(String conversationId) async {
+    if (t.staffSide) return;
+    await t.call('POST', '${_conv(conversationId)}/viewing');
+  }
+
+  /// "Gọi" với khách = họp bằng link (LiveKit): tạo họp cho phép khách, gửi `guestUrl` vào hội thoại, trả mã họp để nhân viên vào phòng.
+  @override
+  Future<String> startCall(String conversationId, {required String title}) async {
+    if (!t.staffSide) _na('chat.call');
+    final j = asMap(await (t as StaffChatTransport).postErp('/api/platform/v1/meetings', {'title': title, 'allowGuests': true}));
+    final m = asMap(j['meeting'] ?? j);
+    final url = str(m['guestUrl']) ?? '';
+    if (url.isEmpty) throw const ConnectApiException(status: 400, message: 'Không tạo được link họp cho khách.');
+    await sendMessage(conversationId: conversationId, body: url, clientId: 'call-${DateTime.now().microsecondsSinceEpoch}');
+    return str(m['code']) ?? '';
+  }
 
   /// Backend chưa có bảng thông báo trong app: dựng từ hội thoại còn tin chưa đọc.
   @override
@@ -702,7 +772,7 @@ class ApiConnectInviteRepository implements ConnectInviteRepository {
 class ApiConnectDirectoryRepository implements ConnectCustomerDirectoryRepository {
   ApiConnectDirectoryRepository(this.api);
   final StaffConnectApi api;
-  ConnectDirectoryCaps _caps = const ConnectDirectoryCaps(create: false, message: false, share: false, group: false, transfer: false);
+  ConnectDirectoryCaps _caps = const ConnectDirectoryCaps(create: false, message: false, share: false, group: false, transfer: false, zalo: false);
 
   @override
   ConnectDirectoryCaps get caps => _caps;
@@ -719,9 +789,10 @@ class ApiConnectDirectoryRepository implements ConnectCustomerDirectoryRepositor
         share: manage,
         group: on && c['canManageGroups'] == true,
         transfer: manage,
+        zalo: on && c['canSendZalo'] == true,
       );
     } on ConnectApiException {
-      _caps = const ConnectDirectoryCaps(create: false, message: false, share: false, group: false, transfer: false);
+      _caps = const ConnectDirectoryCaps(create: false, message: false, share: false, group: false, transfer: false, zalo: false);
     }
   }
 
@@ -754,6 +825,10 @@ class ApiConnectDirectoryRepository implements ConnectCustomerDirectoryRepositor
   }
 
   /// "Nhắn tin" / "Nhắn riêng": mở hoặc tạo hội thoại 1-1; máy chủ tự xét quyền (cùng nhóm, `connect.customer.message`, được giao).
+  /// `POST customers/:id/zalo-invite` cấp link mới và gửi tới số của khách; Zalo lỗi vẫn trả `{sent:false, path}` để gửi cách khác.
+  @override
+  Future<bool> sendZaloInvite(String customerId) async => asMap(await api.call('POST', 'customers/${_id(customerId)}/zalo-invite'))['sent'] == true;
+
   @override
   Future<String> messageCustomer(String customerId) async => str(asMap(await api.call('POST', 'customers/${_id(customerId)}/conversation'))['id']) ?? '';
 

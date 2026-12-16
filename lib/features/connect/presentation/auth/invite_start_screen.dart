@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:url_launcher/url_launcher.dart';
+
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_services.dart';
 import '../../data/connect_workspace_actions.dart';
+import '../../domain/connect_links.dart';
 import '../../domain/connect_models.dart';
 import '../connect_style.dart';
 import '../shell/customer_shell.dart';
@@ -27,6 +30,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
   bool _busy = false;
   bool _invalid = false;
   bool _failed = false;
+  String _failKey = 'connect.invite.failed';
 
   @override
   void initState() {
@@ -66,8 +70,17 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
       await ConnectWorkspaceActions(auth).startWithInvite(tenantCode: widget.tenantCode, inviteCode: widget.inviteCode, displayName: name);
       if (!mounted) return;
       navigator.pushAndRemoveUntil(MaterialPageRoute<void>(builder: (_) => const CustomerShell()), (r) => false);
-    } catch (_) {
-      if (mounted) setState(() { _busy = false; _failed = true; });
+    } catch (e) {
+      // Link cá nhân gắn thiết bị đầu tiên (409), giới hạn tốc độ (429), mạng: nói gọn, chỉ cách xử lý.
+      final key = e is ConnectAuthException
+          ? switch (e.error) {
+              ConnectAuthError.deviceBound => 'connect.invite.device_bound',
+              ConnectAuthError.rateLimited => 'connect.login.error.rate',
+              ConnectAuthError.network => 'connect.login.error.network',
+              _ => 'connect.invite.failed',
+            }
+          : 'connect.invite.failed';
+      if (mounted) setState(() { _busy = false; _failed = true; _failKey = key; });
     }
   }
 
@@ -125,6 +138,15 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
                           onSubmitted: (_) => _start(),
                         ),
                         const SizedBox(height: 16),
+                        if (_preview?.captchaRequired == true)
+                          OutlinedButton.icon(
+                            key: const Key('inviteOpenBrowser'),
+                            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(ConnectStyle.touch)),
+                            icon: const Icon(Icons.open_in_browser_rounded),
+                            label: Text('connect.invite.open_browser'.tr()),
+                            onPressed: () => launchUrl(Uri.parse(ConnectLink(tenantCode: widget.tenantCode, inviteCode: widget.inviteCode).toWebLink()), mode: LaunchMode.externalApplication),
+                          )
+                        else
                         FilledButton(
                           key: const Key('inviteStart'),
                           style: ConnectStyle.primaryButton(),
@@ -133,7 +155,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
                         ),
                         if (_failed) ...[
                           const SizedBox(height: 12),
-                          Text('connect.invite.failed'.tr(), key: const Key('inviteFailed'), textAlign: TextAlign.center, style: const TextStyle(color: ConnectStyle.danger, fontSize: 13)),
+                          Text(_failKey.tr(), key: const Key('inviteFailed'), textAlign: TextAlign.center, style: const TextStyle(color: ConnectStyle.danger, fontSize: 13)),
                         ],
                       ],
                     ),

@@ -9,7 +9,7 @@ enum CustomerLoginStep { phone, otp }
 
 /// Mã lỗi hiển thị cho khách. CỐ Ý ít loại để chống dò: số/email chưa đăng ký, lời mời hết hạn đều là [invalid];
 /// mã sai/hết hạn đều là [otp].
-enum CustomerLoginError { invalid, otp, rateLimited, network, unavailable }
+enum CustomerLoginError { invalid, otp, rateLimited, network, unavailable, deviceBound }
 
 CustomerLoginError customerLoginErrorOf(Object e) {
   if (e is ConnectAuthException) {
@@ -22,6 +22,8 @@ CustomerLoginError customerLoginErrorOf(Object e) {
         return CustomerLoginError.network;
       case ConnectAuthError.notAvailable:
         return CustomerLoginError.unavailable;
+      case ConnectAuthError.deviceBound:
+        return CustomerLoginError.deviceBound;
       case ConnectAuthError.invalidRequest:
         return CustomerLoginError.invalid;
     }

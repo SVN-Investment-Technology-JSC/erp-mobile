@@ -153,8 +153,21 @@ class AuthProvider extends ChangeNotifier {
     init();
   }
 
+  final Completer<void> _ready = Completer<void>();
+
+  /// Hoàn tất khi đã đọc xong phiên đã lưu (nhân viên hoặc khách). Bấm thông báo lúc app tắt hẳn phải chờ mốc này trước khi định tuyến.
+  Future<void> get ready => _ready.future;
+
   // Load persisted session
   Future<void> init() async {
+    try {
+      await _initImpl();
+    } finally {
+      if (!_ready.isCompleted) _ready.complete();
+    }
+  }
+
+  Future<void> _initImpl() async {
     // Chuyển cookie phiên cũ (SharedPreferences) sang kho an toàn và xoá mật khẩu đã lưu thô.
     await SessionVault.migrateLegacy();
     final prefs = await SharedPreferences.getInstance();
