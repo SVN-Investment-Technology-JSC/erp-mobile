@@ -309,6 +309,20 @@ void main() {
       expect(server.requests, isEmpty);
     });
 
+    test('tuỳ chọn kênh thông báo của khách: GET/PUT me/notifications; Zalo chỉ khi đã xác minh số', () async {
+      server.reply('GET /api/connect/v1/me', {'id': 'acc-1', 'displayName': 'Chị Lan'});
+      server.reply('GET /api/connect/v1/me/notifications', {'browser': true, 'app': true, 'zalo': true});
+      final repo = ApiConnectAuthRepository(client);
+      final guest = await repo.getProfile(session);
+      expect(guest.channels, {ConnectNotifyChannel.app}, reason: 'chưa xác minh thì không có Zalo');
+      final verified = await repo.getProfile(session.copyWith(verified: true));
+      expect(verified.channels, {ConnectNotifyChannel.app, ConnectNotifyChannel.zalo});
+      server.reply('PUT /api/connect/v1/me/notifications', {'browser': true, 'app': false, 'zalo': true});
+      final updated = await repo.setNotificationChannels(session.copyWith(verified: true), {ConnectNotifyChannel.zalo});
+      expect(server.requests.last.body, {'app': false, 'zalo': true});
+      expect(updated.channels, {ConnectNotifyChannel.zalo});
+    });
+
     test('thông báo trong app dựng từ hội thoại còn chưa đọc; đánh dấu đã đọc = read-all', () async {
       server.reply('GET /api/connect/v1/chat/conversations', {'unreadTotal': 1, 'items': [
         {'id': 'c1', 'kind': 'group', 'title': 'Nhóm', 'unreadCount': 1, 'lastMessage': {'id': 'm', 'senderId': 's', 'kind': 'text', 'excerpt': 'Họp lúc 9h', 'attachmentCount': 0, 'hasImage': false, 'isDeleted': false, 'createdAt': '2026-12-16T09:00:00Z'}, 'lastMessageAt': '2026-12-16T09:00:00Z', 'people': []},
@@ -391,16 +405,75 @@ void main() {
       expect(erp.requests.last.body['shared'], true);
     });
 
-    test('danh bạ khách: tìm; thao tác chưa có route backend bị khoá (caps) và ném NotReady', () async {
+    test('danh bạ khách: tìm + nút hiện theo capabilities THẬT của máy chủ', () async {
       final dir = ApiConnectDirectoryRepository(api);
+      expect(dir.caps.create, isFalse, reason: 'chưa tải capabilities thì khoá hết');
       erp.reply('GET /api/platform/v1/connect/customers', [{'id': 'cu1', 'displayName': 'Chị Lan', 'phone': '0901', 'status': 'active', 'phoneVerified': true, 'verification': 'verified', 'pending': false, 'reach': {'app': true, 'browser': false, 'zalo': true, 'joined': true, 'lastSeenAt': null}, 'shareLevel': 'private', 'ownerUserId': 'u1', 'ownerName': 'An', 'canShare': false, 'createdAt': 'x', 'lastSeenAt': null}]);
       final list = await dir.listCustomers(query: 'lan');
       expect(erp.requests.last.uri.queryParameters, {'q': 'lan'});
       expect(list.single.verified, isTrue);
       expect(list.single.ownerName, 'An');
-      expect(dir.caps.create, isFalse);
-      expect(dir.caps.share, isFalse);
-      await expectLater(dir.createCustomer(name: 'A'), throwsA(isA<ConnectApiNotReady>()));
+
+      erp.reply('GET /api/platform/v1/connect/capabilities', {'enabled': true, 'canView': true, 'canManage': true, 'canInvite': true, 'canManageGroups': false, 'canMessageAnyCustomer': false});
+      await dir.refreshCaps();
+      expect((dir.caps.create, dir.caps.message, dir.caps.share, dir.caps.transfer, dir.caps.group), (true, true, true, true, false));
+      erp.reply('GET /api/platform/v1/connect/capabilities', {'enabled': true, 'canView': true, 'canManage': false, 'canInvite': false, 'canMessageAnyCustomer': true});
+      await dir.refreshCaps();
+      expect((dir.caps.create, dir.caps.message, dir.caps.share), (false, true, false), reason: 'chỉ có quyền nhắn riêng ngoài phạm vi');
+      erp.reply('GET /api/platform/v1/connect/capabilities', {'enabled': false, 'canView': true, 'canManage': true, 'canInvite': true});
+      await dir.refreshCaps();
+      expect(dir.caps.create, isFalse, reason: 'tính năng chưa bật cho công ty');
+    });
+
+    test('tạo khách trước, nhắn tin, gửi lại link: đúng đường dẫn + thân, link cá nhân', () async {
+      final dir = ApiConnectDirectoryRepository(api);
+      erp.reply('POST /api/platform/v1/connect/customers', {
+        'customer': {'id': 'cu9', 'displayName': 'Anh Hùng', 'phone': '0911', 'status': 'active', 'phoneVerified': false, 'verification': 'guest', 'pending': true, 'reach': {'app': false, 'browser': false, 'zalo': false, 'joined': false, 'lastSeenAt': null}, 'shareLevel': 'private', 'ownerUserId': 'u1', 'ownerName': 'An', 'canShare': true},
+        'conversationId': 'c9', 'code': 'KH9', 'path': '/abc/moi/KH9', 'messageSent': true,
+      });
+      final created = await dir.createCustomer(name: ' Anh Hùng ', phone: '0911', firstMessage: 'Chào anh');
+      expect(erp.requests.last.body, {'displayName': 'Anh Hùng', 'phone': '0911', 'firstMessage': 'Chào anh'});
+      expect(created.link, 'https://connect.svndts.com/abc/moi/KH9');
+      expect((created.conversationId, created.customer.pending, created.customer.canShare), ('c9', true, true));
+
+      erp.reply('POST /api/platform/v1/connect/customers/cu9/conversation', {'id': 'c9', 'kind': 'direct', 'people': []});
+      expect(await dir.messageCustomer('cu9'), 'c9');
+      expect(await dir.messagePrivately('cu9'), 'c9');
+      erp.reply('POST /api/platform/v1/connect/customers/cu9/link', {'code': 'NEW', 'path': '/abc/moi/NEW'});
+      expect(await dir.resendLink('cu9'), 'https://connect.svndts.com/abc/moi/NEW');
+    });
+
+    test('giao trao đổi, mời đồng nghiệp, chuyển phụ trách, mức chia sẻ: mỗi thao tác MỘT lời gọi đúng route', () async {
+      final dir = ApiConnectDirectoryRepository(api);
+      erp.reply('POST /api/platform/v1/connect/customers/cu1/shares', {});
+      await dir.share('cu1', userIds: ['u2', 'u3'], note: 'Nhờ anh xem', expiresInHours: 48);
+      expect(erp.requests.last.body, {'userIds': ['u2', 'u3'], 'note': 'Nhờ anh xem', 'expiresInHours': 48});
+      erp.reply('POST /api/platform/v1/connect/conversations/c1/colleagues', {});
+      await dir.inviteColleagues('c1', userIds: ['u2']);
+      expect(erp.requests.last.body, {'userIds': ['u2']});
+      erp.reply('PUT /api/platform/v1/connect/customers/cu1/share-level', null, status: 204);
+      await dir.setShareLevel('cu1', ConnectShareLevel.unit);
+      expect(erp.requests.last.body, {'level': 'unit'});
+      erp.reply('POST /api/platform/v1/connect/customers/cu1/conversation', {'id': 'c1'});
+      erp.reply('PUT /api/platform/v1/connect/conversations/c1/assignee', {});
+      await dir.transferOwner('cu1', 'u5');
+      expect(erp.requests.map((r) => r.toString()).toList().sublist(erp.requests.length - 2), ['POST /api/platform/v1/connect/customers/cu1/conversation', 'PUT /api/platform/v1/connect/conversations/c1/assignee']);
+      expect(erp.requests.last.body, {'userId': 'u5'});
+      // Chưa đủ quyền: máy chủ từ chối thì lỗi nổi lên cho giao diện báo.
+      erp.reply('POST /api/platform/v1/connect/customers/cu2/shares', {'statusCode': 403, 'message': 'Không đủ quyền'}, status: 403);
+      await expectLater(dir.share('cu2', userIds: ['u2']), throwsA(isA<ConnectApiException>().having((e) => e.status, 'status', 403)));
+      expect(erp.requests.every((r) => r.uri.host == 'erp.test'), isTrue);
+    });
+
+    test('tạo nhóm từ danh bạ: POST groups với khách + nhân viên; thêm vào nhóm bằng PATCH groups', () async {
+      final dir = ApiConnectDirectoryRepository(api);
+      erp.reply('POST /api/platform/v1/connect/groups', {'id': 'g1'});
+      expect(await dir.createGroup(title: 'Nhóm A', customerIds: ['cu1'], staffIds: ['u1']), 'g1');
+      expect(erp.requests.last.body, {'title': 'Nhóm A', 'staffUserIds': ['u1'], 'customerIds': ['cu1']});
+      final chat = ApiConnectChatRepository(StaffChatTransport(api, selfIdProvider: () => 'u1'));
+      erp.reply('PATCH /api/platform/v1/connect/groups/g1', {});
+      await chat.addGroupMembers('g1', ['cu2']);
+      expect(erp.requests.last.body, {'addCustomerIds': ['cu2']});
     });
 
     test('chat nhân viên đi đường /api/platform/v1/connect/chat (không phải /api/connect/v1)', () async {

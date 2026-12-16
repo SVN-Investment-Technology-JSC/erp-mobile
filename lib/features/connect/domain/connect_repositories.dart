@@ -217,7 +217,11 @@ class ConnectDirectoryCaps {
 }
 
 abstract class ConnectCustomerDirectoryRepository {
+  /// Khả năng hiện có (bản thật suy từ `GET capabilities` của máy chủ sau [refreshCaps]).
   ConnectDirectoryCaps get caps;
+
+  /// Tải lại [caps] theo quyền thật của người dùng. Bản mock không làm gì.
+  Future<void> refreshCaps();
 
   Future<List<ConnectDirectoryCustomer>> listCustomers({String query = ''});
 

@@ -104,3 +104,13 @@ production luôn dùng API thật (`ConnectServices.useApi()`), và lối khách
 
 ### 5.4. Chưa kiểm được
 Camera thật, push thật, socket thật qua nginx, OTP/Zalo thật, App Links thật, các route backend chưa commit. Build native với `mobile_scanner` chưa chạy (không build APK/IPA).
+
+## 6. Lượt 3: nối nốt danh bạ khách (backend commit 480d99f3, 808cb0b9)
+
+- `ApiConnectDirectoryRepository` đã nối đủ: `POST customers` (tạo khách trước, link cá nhân lấy từ `path`), `POST customers/:id/conversation` (nhắn tin / nhắn riêng),
+  `POST customers/:id/link` (gửi lại link), `POST customers/:id/shares` (giao trao đổi), `POST conversations/:id/colleagues` (mời đồng nghiệp),
+  `PUT customers/:id/share-level`, chuyển phụ trách = `POST customers/:id/conversation` rồi `PUT conversations/:id/assignee`, `POST/PATCH groups` (tạo nhóm, thêm vào nhóm).
+- Nút trong giao diện suy từ `GET capabilities` THẬT (`refreshCaps`): tạo/gửi lại link cần `canInvite`; nhắn tin cần `canManage` hoặc `canMessageAnyCustomer`; giao/chuyển cần `canManage`; nhóm cần `canManageGroups`; tính năng tắt cho công ty hoặc chưa tải được capabilities thì khoá hết.
+- Khách: `GET|PUT me/notifications` đã nối (kênh app/Zalo; Zalo chỉ bật khi đã xác minh số); `POST devices` kind `fcm` như cũ.
+- Link khớp backend 4.3.4: `/<mã-dn>/moi/<mã>`, `/<mã-dn>/chung/<mã>`, `/<mã-dn>/nhom/<mã>` (mới: link vào nhóm, xử lý như lời mời qua `guest/start`), `/ghep/<mã>`. Khớp iOS `apple-app-site-association` của backend (`/*/moi/*`, `/*/chung/*`, `/*/nhom/*`, `/ghep/*`); Android dùng chung gói ứng dụng qua `assetlinks.json` của backend.
+- Vẫn ẩn vì backend ghi "Làm sau" (docs/svn-connect-parity.md): nhắc hẹn, nhãn dán, vị trí, vai trò trưởng/phó và link mời nhóm từ phía khách, thông tin hội thoại (ảnh/tệp đã chia sẻ), video/ghi âm, gọi thoại/video (LiveKit), gửi Zalo mời tự động.

@@ -180,18 +180,37 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
   @override
   Future<ConnectProfile> getProfile(CustomerSession session) async {
     final me = asMap(await client.call('GET', '/api/connect/v1/me', session: session));
+    var channels = <ConnectNotifyChannel>{ConnectNotifyChannel.app};
+    try {
+      channels = _channelsOf(await client.call('GET', '/api/connect/v1/me/notifications', session: session), session.verified);
+    } on ConnectApiException {
+      // Máy chủ cũ chưa có route: giữ mặc định.
+    }
     return ConnectProfile(
       displayName: str(me['displayName']) ?? session.displayName,
       // Số đã che do backend giữ; app chỉ biết đã xác minh hay chưa.
       verifiedPhones: session.verified ? const ['✓'] : const [],
-      channels: {ConnectNotifyChannel.app, if (session.verified) ConnectNotifyChannel.zalo},
+      channels: channels,
     );
   }
 
-  /// Backend chưa có route tuỳ chọn kênh thông báo (hợp đồng có kiểu `CustomerNotifyPrefs` nhưng chưa có API).
+  /// `CustomerNotifyPrefs {browser, app, zalo}`; thiếu khoá = bật. Zalo chỉ tính khi đã xác minh số.
+  static Set<ConnectNotifyChannel> _channelsOf(Object? raw, bool verified) {
+    final j = asMap(raw);
+    return {
+      if (j['app'] != false) ConnectNotifyChannel.app,
+      if (verified && j['zalo'] != false) ConnectNotifyChannel.zalo,
+    };
+  }
+
   @override
-  Future<ConnectProfile> setNotificationChannels(CustomerSession session, Set<ConnectNotifyChannel> channels) async =>
-      throw const ConnectApiNotReady('auth.setChannels');
+  Future<ConnectProfile> setNotificationChannels(CustomerSession session, Set<ConnectNotifyChannel> channels) async {
+    final j = await client.call('PUT', '/api/connect/v1/me/notifications', data: {
+      'app': channels.contains(ConnectNotifyChannel.app),
+      'zalo': channels.contains(ConnectNotifyChannel.zalo),
+    }, session: session);
+    return ConnectProfile(displayName: session.displayName, verifiedPhones: session.verified ? const ['✓'] : const [], channels: _channelsOf(j, session.verified));
+  }
 
   @override
   Future<ConnectDeviceLoginRequest> startDeviceLogin({required String deviceName}) => _auth(() async {
@@ -678,16 +697,35 @@ class ApiConnectInviteRepository implements ConnectInviteRepository {
   }
 }
 
-/// Danh bạ khách (nhân viên). Backend hiện có `GET customers` và `POST groups`; các thao tác còn lại (tạo trước, nhắn chủ động, giao,
-/// mời đồng nghiệp, chuyển phụ trách, mức chia sẻ) CHƯA có route nên bị khoá trong giao diện (`caps`) cho tới khi backend commit.
+/// Danh bạ khách (nhân viên), nối đủ route backend 4.3.1-4.3.2 (mỗi thao tác MỘT lời gọi). Nút nào hiện do [caps] suy từ `GET capabilities`
+/// (quyền thật của người dùng), không đoán.
 class ApiConnectDirectoryRepository implements ConnectCustomerDirectoryRepository {
   ApiConnectDirectoryRepository(this.api);
   final StaffConnectApi api;
+  ConnectDirectoryCaps _caps = const ConnectDirectoryCaps(create: false, message: false, share: false, group: false, transfer: false);
 
   @override
-  ConnectDirectoryCaps get caps => const ConnectDirectoryCaps(create: false, message: false, share: false, group: true, transfer: false);
+  ConnectDirectoryCaps get caps => _caps;
 
-  Never _na(String op) => throw ConnectApiNotReady(op);
+  @override
+  Future<void> refreshCaps() async {
+    try {
+      final c = asMap(await api.call('GET', 'capabilities'));
+      final on = c['enabled'] == true;
+      final manage = on && c['canManage'] == true;
+      _caps = ConnectDirectoryCaps(
+        create: on && c['canInvite'] == true,
+        message: manage || (on && c['canMessageAnyCustomer'] == true),
+        share: manage,
+        group: on && c['canManageGroups'] == true,
+        transfer: manage,
+      );
+    } on ConnectApiException {
+      _caps = const ConnectDirectoryCaps(create: false, message: false, share: false, group: false, transfer: false);
+    }
+  }
+
+  String _id(Object? v) => Uri.encodeComponent('$v');
 
   @override
   Future<List<ConnectDirectoryCustomer>> listCustomers({String query = ''}) async {
@@ -697,11 +735,30 @@ class ApiConnectDirectoryRepository implements ConnectCustomerDirectoryRepositor
   }
 
   @override
-  Future<ConnectCreatedCustomer> createCustomer({required String name, String? phone, String? firstMessage, List<String> groupIds = const []}) async => _na('customers.create');
+  Future<ConnectCreatedCustomer> createCustomer({required String name, String? phone, String? firstMessage, List<String> groupIds = const []}) async {
+    final j = asMap(await api.call('POST', 'customers', data: {
+      'displayName': name.trim(),
+      if ((phone ?? '').trim().isNotEmpty) 'phone': phone!.trim(),
+      if ((firstMessage ?? '').trim().isNotEmpty) 'firstMessage': firstMessage!.trim(),
+      if (groupIds.isNotEmpty) 'groupIds': groupIds,
+    }));
+    final conv = str(j['conversationId']) ?? '';
+    final customer = parseDirectoryCustomer({...asMap(j['customer']), 'conversationId': conv});
+    return ConnectCreatedCustomer(customer: customer, conversationId: conv, link: ApiConnectInviteRepository.linkOf(str(j['path']) ?? ''));
+  }
+
   @override
-  Future<String> resendLink(String customerId) async => _na('customers.resendLink');
+  Future<String> resendLink(String customerId) async {
+    final j = asMap(await api.call('POST', 'customers/${_id(customerId)}/link'));
+    return ApiConnectInviteRepository.linkOf(str(j['path']) ?? '');
+  }
+
+  /// "Nhắn tin" / "Nhắn riêng": mở hoặc tạo hội thoại 1-1; máy chủ tự xét quyền (cùng nhóm, `connect.customer.message`, được giao).
   @override
-  Future<String> messageCustomer(String customerId) async => _na('customers.message');
+  Future<String> messageCustomer(String customerId) async => str(asMap(await api.call('POST', 'customers/${_id(customerId)}/conversation'))['id']) ?? '';
+
+  @override
+  Future<String> messagePrivately(String customerId) => messageCustomer(customerId);
 
   @override
   Future<String> createGroup({required String title, List<String> customerIds = const [], List<String> staffIds = const []}) async {
@@ -710,15 +767,27 @@ class ApiConnectDirectoryRepository implements ConnectCustomerDirectoryRepositor
   }
 
   @override
-  Future<void> share(String customerId, {required List<String> userIds, String? note, int? expiresInHours}) async => _na('customers.share');
+  Future<void> share(String customerId, {required List<String> userIds, String? note, int? expiresInHours}) =>
+      api.call('POST', 'customers/${_id(customerId)}/shares', data: {
+        'userIds': userIds,
+        if ((note ?? '').isNotEmpty) 'note': note,
+        if (expiresInHours != null) 'expiresInHours': expiresInHours,
+      });
+
   @override
-  Future<void> inviteColleagues(String conversationId, {required List<String> userIds, String? note}) async => _na('customers.invite');
+  Future<void> inviteColleagues(String conversationId, {required List<String> userIds, String? note}) =>
+      api.call('POST', 'conversations/${_id(conversationId)}/colleagues', data: {'userIds': userIds, if ((note ?? '').isNotEmpty) 'note': note});
+
+  /// Chuyển phụ trách = gán lại hội thoại 1-1 của khách (`PUT conversations/:id/assignee`); lấy mã hội thoại bằng `customers/:id/conversation`.
   @override
-  Future<void> transferOwner(String customerId, String userId) async => _na('customers.transfer');
+  Future<void> transferOwner(String customerId, String userId) async {
+    final conv = await messageCustomer(customerId);
+    await api.call('PUT', 'conversations/${_id(conv)}/assignee', data: {'userId': userId});
+  }
+
   @override
-  Future<void> setShareLevel(String customerId, ConnectShareLevel level) async => _na('customers.shareLevel');
-  @override
-  Future<String> messagePrivately(String customerId) async => _na('customers.messagePrivately');
+  Future<void> setShareLevel(String customerId, ConnectShareLevel level) =>
+      api.call('PUT', 'customers/${_id(customerId)}/share-level', data: {'level': level.name});
 }
 
 class ApiConnectPushRepository implements ConnectPushRepository {

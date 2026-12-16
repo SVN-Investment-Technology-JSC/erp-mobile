@@ -52,6 +52,10 @@ class _ConnectCustomersScreenState extends State<ConnectCustomersScreen> {
   void initState() {
     super.initState();
     _load();
+    // Nút hiện theo quyền thật của máy chủ (bản mock có sẵn đủ).
+    widget.directory.refreshCaps().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override

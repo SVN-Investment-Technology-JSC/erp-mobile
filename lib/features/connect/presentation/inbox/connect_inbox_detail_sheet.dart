@@ -56,6 +56,9 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
   void initState() {
     super.initState();
     _load();
+    widget.directory?.refreshCaps().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override

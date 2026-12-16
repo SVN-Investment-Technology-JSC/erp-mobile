@@ -18,6 +18,8 @@ void main() {
     expect(device.deviceCode, 'QR123');
     final shared = ConnectLink.tryParse('https://connect.svndts.com/abc/chung/ORG9')!;
     expect((shared.isInvite, shared.isShared, shared.toWebLink()), (true, true, 'https://connect.svndts.com/abc/chung/ORG9'));
+    final group = ConnectLink.tryParse('https://connect.svndts.com/abc/nhom/G1')!;
+    expect((group.isInvite, group.isGroupLink, group.toWebLink()), (true, true, 'https://connect.svndts.com/abc/nhom/G1'));
     final scheme = ConnectLink.tryParse('savinaerp://connect/demo/moi/KH-ANH')!;
     expect(scheme.inviteCode, 'KH-ANH');
     expect(invite.toWebLink(), 'https://connect.svndts.com/demo/moi/KH-ANH');

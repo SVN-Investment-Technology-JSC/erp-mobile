@@ -912,6 +912,9 @@ class MockConnectDirectoryRepository implements ConnectCustomerDirectoryReposito
   @override
   ConnectDirectoryCaps get caps => const ConnectDirectoryCaps();
 
+  @override
+  Future<void> refreshCaps() async {}
+
   ConnectDirectoryCustomer _fromInfo(ConnectInboxItem i) {
     final c = i.customer!;
     return ConnectDirectoryCustomer(
