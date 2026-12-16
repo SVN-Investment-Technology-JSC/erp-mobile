@@ -7,6 +7,7 @@ import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../../core/services/module_business_service.dart';
 import '../../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../services/procedure_workspace_api.dart';
+import '../components/procedure_project_allocation_editor.dart';
 
 /// Hiển thị Modal "Tạo Đơn / Yêu cầu Mới" (Đồng bộ 1:1 với Web `StartInstanceForm`).
 Future<void> showCreateProcedureInstanceDialog({
@@ -103,6 +104,23 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
   bool _isSubmitting = false;
   String? _errorMessage;
 
+  /// Mẫu "Tách phiếu theo dự án": bảng phân bổ (dòng đầu là dự án chính, nơi tạo công việc với các trường bên dưới).
+  final List<ProcedureAllocationDraft> _allocations = [ProcedureAllocationDraft()];
+  bool _applyToAll = true;
+  bool _allocationTouched = false;
+
+  bool get _splitByProject => _selectedDef?.splitsByProject == true;
+
+  /// Dự án chính theo dòng đầu bảng phân bổ: đổi thì nạp lại công việc cha, người phụ trách như chọn ở ô dự án.
+  void _onAllocationsChanged() {
+    final first = _allocations.isEmpty ? null : _allocations.first.project;
+    if (first?.id != _selectedProject?.id) {
+      _onProjectChanged(first);
+    } else {
+      setState(() {});
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -144,6 +162,9 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
     _titleController.dispose();
     _descController.dispose();
     _hoursController.dispose();
+    for (final row in _allocations) {
+      row.dispose();
+    }
     super.dispose();
   }
 
@@ -305,6 +326,17 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
       return;
     }
 
+    if (_splitByProject) {
+      final issues = procedureAllocationIssues(_allocations, maxProjects: _selectedDef!.maxProjects);
+      if (issues.isNotEmpty) {
+        setState(() {
+          _allocationTouched = true;
+          _errorMessage = issues.first;
+        });
+        return;
+      }
+    }
+
     if (_selectedProject == null) {
       setState(() => _errorMessage = 'procedure.create.project_required_error'.tr());
       return;
@@ -368,6 +400,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
       workspaceLink: workspaceLink,
       submitterUserId: onBehalf ? _selectedSubmitter!.userId : null,
       submitterName: onBehalf ? _selectedSubmitter!.name.replaceAll(' (tôi)', '') : null,
+      projectAllocations: _splitByProject ? procedureAllocationPayload(_allocations, applyToAll: _applyToAll) : null,
     );
 
     if (!mounted) return;
@@ -516,6 +549,10 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                       onChanged: (def) {
                         setState(() {
                           _selectedDef = def;
+                          // Chuyển sang mẫu tách phiếu: dự án đã chọn thành dòng đầu bảng phân bổ.
+                          if (def.splitsByProject && _allocations.isNotEmpty && _allocations.first.project == null && _selectedProject != null) {
+                            _allocations.first.project = _selectedProject;
+                          }
                           if (_titleController.text.trim().isEmpty) {
                             _titleController.text = def.name;
                           }
@@ -524,6 +561,22 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                     ),
                     const SizedBox(height: 14),
 
+                    // Mẫu tách phiếu theo dự án: bảng phân bổ thay cho ô "Dự án liên quan".
+                    if (_splitByProject) ...[
+                      if (_isLoadingProjects)
+                        const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
+                      else
+                        ProcedureProjectAllocationEditor(
+                          rows: _allocations,
+                          projects: _relatedProjects,
+                          applyToAll: _applyToAll,
+                          onApplyToAllChanged: (value) => setState(() => _applyToAll = value),
+                          onChanged: _onAllocationsChanged,
+                          maxProjects: _selectedDef!.maxProjects,
+                          showIssues: _allocationTouched,
+                        ),
+                      const SizedBox(height: 14),
+                    ] else ...[
                     // Dự án liên quan *
                     _buildFieldLabel('procedure.create.related_project'.tr(), isRequired: true),
                     _isLoadingProjects
@@ -541,6 +594,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                             onChanged: _onProjectChanged,
                           ),
                     const SizedBox(height: 14),
+                    ],
 
                     // Phần công việc dự án khi đã chọn dự án
                     if (_selectedProject != null) ...[

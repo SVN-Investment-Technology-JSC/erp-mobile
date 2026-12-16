@@ -111,6 +111,8 @@ class ModuleBusinessService {
     Map<String, dynamic>? workspaceLink,
     String? submitterUserId,
     String? submitterName,
+    /// Mẫu tách phiếu theo dự án: bảng phân bổ (dòng đầu là dự án của `workspaceLink`).
+    List<Map<String, dynamic>>? projectAllocations,
   }) async {
     lastProcedureError = null;
     final endpoints = ['/api/procedure/v1/instances', '/procedure/v1/instances'];
@@ -124,6 +126,7 @@ class ModuleBusinessService {
       'workspaceLink': ?workspaceLink,
       'submitterUserId': ?submitterUserId,
       'submitterName': ?submitterName,
+      'projectAllocations': ?projectAllocations,
       ...?processAttributeValues != null ? {'processAttributeValues': processAttributeValues} : null,
     };
     for (final ep in endpoints) {
