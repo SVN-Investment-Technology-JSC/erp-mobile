@@ -72,3 +72,35 @@ Cấu hình phía server cần đặt: `https://connect.svndts.com/.well-known/a
 
 `test/features/connect/*` (phiên khách, luồng vào, bố cục 320-600px kèm bàn phím, chat ngang bằng, Customer Inbox/Mời khách, link) và
 `test/core/storage`, `test/core/security` (migrate secure storage, TLS).
+
+## 5. Lượt 2: nối API thật, UI nhân viên, quét QR
+
+Hợp đồng bám `ERP-connect/docs/svn-connect.md` mục 4 (nhánh `feat/svn-connect`, đọc ngày 16/12/2026). Mock vẫn là mặc định ở dev/test (`CONNECT_USE_MOCK`);
+production luôn dùng API thật (`ConnectServices.useApi()`), và lối khách ẩn ở production cho tới khi `CONNECT_ENABLED=true`.
+
+### 5.1. Đã nối thật (có test bằng máy chủ giả Dio, `test/features/connect/connect_api_test.dart`)
+| Phần | Đường dẫn | Ghi chú |
+|---|---|---|
+| Cổng, lời mời | `GET portal/:mãDN?invitation=`, `POST guest/start` | header `x-connect-client: mobile`, KHÔNG Bearer/cookie; thẻ `cx1` trong thân phản hồi; ví nhiều doanh nghiệp giữ nhiều thẻ |
+| Phiên | Bearer thẻ doanh nghiệp (miễn CSRF), 401 -> `POST auth/refresh` MỘT lần rồi gọi lại; refresh hỏng -> bỏ thẻ khỏi ví, không lặp | `ConnectApiClient` + `ConnectSessionAccess` (nối `AuthProvider`) |
+| Đăng xuất | `POST auth/logout` mỗi thẻ + gỡ thiết bị push | |
+| Xác minh số (tuỳ chọn) | `upgrade/request|verify` (khách vãng lai), `auth/otp/request|verify` (đăng nhập), `identity/tenants/:mã/token` | ẩn khi `portal.channels.zalo=false` |
+| Ghép thiết bị | `pairing/start|claim` (máy mới, QR `/ghep/<mã>`), `pairing/:mã` + `approve|deny` (máy cũ) | máy mới nhận thẻ của ĐÚNG doanh nghiệp đã duyệt |
+| Thiết bị | `GET sessions`, `DELETE sessions/:id`, `POST devices`, `POST devices/remove` (kind `fcm`) | |
+| Chat khách | `/api/connect/v1/chat/...`: danh sách, trang tin, tìm, gửi, sửa, thu hồi, cảm xúc, ghim, chuyển tiếp, đã đọc, tuỳ chọn hội thoại (ghim/tắt tiếng/ẩn/chưa đọc), tệp (URL ký -> PUT KHÔNG kèm thẻ khách -> complete -> URL tải), rời nhóm | |
+| Realtime | socket `/realtime/socket.io`, `auth.token` = thẻ doanh nghiệp, sự kiện `connect.customer.changed`, `connect.typing` (chỉ id, app gọi lại API) | `ConnectRealtime`; test phần ánh xạ tín hiệu, chưa thử socket thật |
+| Nhân viên | `/api/platform/v1/connect`: `capabilities`, hộp thư (lọc, phân công, trạng thái, nhãn tên<->id, ghi chú nội bộ), `chat/...` (đi qua `ApiClientHelper` của ERP), `invitations` (cá nhân + QR chung `shared`), `customers`, `groups` | khách không thể gọi nhầm: Dio ERP bị chặn khi là khách |
+
+### 5.2. Còn mock / chưa nối (backend chưa có route, giao diện ẩn nút qua `capabilities`)
+- Nhắc hẹn, nhãn dán, vị trí, quản lý nhóm từ phía khách (vai trò, thêm/bớt, link nhóm), tuỳ chọn kênh thông báo của khách (kiểu `CustomerNotifyPrefs` đã có nhưng chưa có API), bảng thông báo trong app (app dựng từ hội thoại chưa đọc), gửi Zalo mời tự động.
+- Danh bạ khách phía nhân viên: backend hiện có `GET customers` và `POST groups`. CHƯA có route cho: tạo khách trước, nhắn chủ động, giao trao đổi, mời đồng nghiệp, chuyển phụ trách, đổi mức chia sẻ, nhắn riêng từ nhóm (hợp đồng đã có kiểu `CreateCustomerBody`, `ShareCustomerBody`... nhưng controller chưa commit). Mobile đã làm sẵn UI + interface `ConnectCustomerDirectoryRepository` + mock; bản thật trả `ConnectDirectoryCaps` tắt các nút này. Khi backend commit route, chỉ cần điền thân hàm trong `ApiConnectDirectoryRepository` và bật `caps`.
+- Gọi thoại/video với khách (LiveKit): backend chưa làm (docs mục 9). Mobile giữ `ConnectChatCapabilities.calls=false`, không có UI.
+
+### 5.3. UI mới (ít chạm, ít chữ)
+- Nhân viên: nút "Khách hàng" (danh bạ) và "Mời khách" trên tab; danh bạ có "Nhắn tin" một chạm, "Thêm khách" (tên -> Tạo -> QR + link + Chia sẻ), chọn nhiều để tạo nhóm, "Thêm vào nhóm", "Giao trao đổi", "Chuyển phụ trách", khả năng liên lạc (Ứng dụng / Thông báo / Zalo + lần hoạt động) kèm cảnh báo "Khách có thể không thấy tin ngay" + "Gửi lại link". Chi tiết hội thoại: "Phụ trách: <tên>" + biểu tượng Riêng tư/Phòng ban/Toàn công ty (CHỈ nhân viên; test cô lập khẳng định màn khách không có), "Mời đồng nghiệp", "Nhắn riêng" từng khách trong nhóm. Nút ẩn khi thiếu quyền/khả năng.
+- Mời khách: dưới QR một dòng "Khách quét bằng camera điện thoại hoặc Zalo" + link đọc được; tin chia sẻ soạn sẵn "Mời trao đổi với <Doanh nghiệp>: <link>" kèm liên kết App Store / CH Play (đọc từ `AppEnvironment.appStoreUrl|playStoreUrl`, đổi bằng `--dart-define`). Link riêng `/<mã-dn>/moi/<mã>`, chung `/<mã-dn>/chung/<mã>`, ghép `/ghep/<mã>`.
+- Khách: mời bật thông báo CHỈ hỏi quyền hệ điều hành khi bấm "Bật"; quét QR bằng camera trong app (`mobile_scanner` 7.5.1, quyền camera xin đúng lúc mở màn quét, từ chối thì còn "Dán link"); màn vào ghi "Chưa có doanh nghiệp. Mở lại link mời hoặc quét lại mã QR."
+- Chữ: bỏ câu giải thích dài; gợi ý đặt sau nút "?" (`ConnectHelpButton`); test i18n khẳng định không còn khoá `connect.*` thừa.
+
+### 5.4. Chưa kiểm được
+Camera thật, push thật, socket thật qua nginx, OTP/Zalo thật, App Links thật, các route backend chưa commit. Build native với `mobile_scanner` chưa chạy (không build APK/IPA).
