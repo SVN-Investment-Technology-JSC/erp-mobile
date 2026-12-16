@@ -949,11 +949,12 @@ class ChatService {
     }
   }
 
-  /// Lấy kho ảnh/video, tệp, liên kết đã chia sẻ trong cuộc trò chuyện
+  /// Lấy kho ảnh/video, tệp, liên kết đã chia sẻ trong cuộc trò chuyện (mới đến cũ; `after` thì cũ đến mới)
   Future<ChatSharedPage> getShared(
     String conversationId,
     String kind, {
     String? before,
+    String? after,
     int limit = 24,
   }) async {
     try {
@@ -963,6 +964,8 @@ class ChatService {
           'kind': kind,
           'limit': limit,
           if (before != null && before.isNotEmpty) 'before': before,
+          // `after` (chỉ ảnh/video và tệp): các mục MỚI hơn mốc, cũ đến mới; màn xem ảnh dùng để đi về phía ảnh mới.
+          if (after != null && after.isNotEmpty) 'after': after,
         },
       );
       if (res.statusCode == 200 && res.data is Map<String, dynamic>) {
