@@ -180,6 +180,10 @@ class ProcedureStepIntegration {
   final String voucherKind;
   final String? returnToStepId;
   final Map<String, String> mapping;
+  /// "Tách phiếu theo dự án": hồ sơ chia số tiền cho nhiều dự án, mỗi dự án một phiếu (web `splitByProject`).
+  final bool splitByProject;
+  /// Số dự án tối đa trong một hồ sơ; null = không giới hạn.
+  final int? maxProjects;
 
   ProcedureStepIntegration({
     required this.module,
@@ -187,6 +191,8 @@ class ProcedureStepIntegration {
     required this.voucherKind,
     this.returnToStepId,
     this.mapping = const {},
+    this.splitByProject = false,
+    this.maxProjects,
   });
 
   factory ProcedureStepIntegration.fromJson(Map<String, dynamic> json) {
@@ -199,10 +205,99 @@ class ProcedureStepIntegration {
       voucherKind: json['voucherKind']?.toString() ?? 'PAYMENT',
       returnToStepId: json['returnToStepId']?.toString(),
       mapping: map,
+      splitByProject: json['splitByProject'] == true,
+      maxProjects: (json['maxProjects'] is num && (json['maxProjects'] as num) > 0) ? (json['maxProjects'] as num).toInt() : null,
     );
   }
 
   bool get isFinance => module.toLowerCase() == 'finance';
+}
+
+/// Một phiếu của bước Tài chính tách theo dự án (web `ProcedureStepFinanceVoucherItem`).
+class ProcedureStepFinanceVoucherItem {
+  final String allocationKey;
+  final String projectId;
+  final String projectCode;
+  final String? projectName;
+  final double? requestedAmount;
+  /// 'requested' | 'linked' | 'posted' | 'cancelled'
+  final String state;
+  final String? voucherId;
+  final String? code;
+  final double? amount;
+  final String? postedByName;
+  final String? cancelledReason;
+
+  const ProcedureStepFinanceVoucherItem({
+    required this.allocationKey,
+    required this.projectId,
+    required this.projectCode,
+    this.projectName,
+    this.requestedAmount,
+    required this.state,
+    this.voucherId,
+    this.code,
+    this.amount,
+    this.postedByName,
+    this.cancelledReason,
+  });
+
+  factory ProcedureStepFinanceVoucherItem.fromJson(Map<String, dynamic> json) => ProcedureStepFinanceVoucherItem(
+        allocationKey: json['allocationKey']?.toString() ?? '',
+        projectId: json['projectId']?.toString() ?? '',
+        projectCode: json['projectCode']?.toString() ?? '',
+        projectName: json['projectName']?.toString(),
+        requestedAmount: json['requestedAmount'] is num ? (json['requestedAmount'] as num).toDouble() : null,
+        state: json['state']?.toString() ?? 'requested',
+        voucherId: json['voucherId']?.toString(),
+        code: json['code']?.toString(),
+        amount: json['amount'] is num ? (json['amount'] as num).toDouble() : null,
+        postedByName: json['postedByName']?.toString(),
+        cancelledReason: json['cancelledReason']?.toString(),
+      );
+
+  bool get isLive => state != 'cancelled';
+}
+
+/// Một dòng phân bổ theo dự án của hồ sơ nhiều dự án (web `ProcedureProjectAllocation`).
+class ProcedureProjectAllocation {
+  final String key;
+  final String projectId;
+  final String projectCode;
+  final String? projectName;
+  /// Null khi server che số tiền (người xem thiếu quyền).
+  final double? amount;
+  final String? content;
+  final String? counterpartyName;
+  final String? counterpartyAccountNo;
+  final String? counterpartyBank;
+
+  const ProcedureProjectAllocation({
+    required this.key,
+    required this.projectId,
+    required this.projectCode,
+    this.projectName,
+    this.amount,
+    this.content,
+    this.counterpartyName,
+    this.counterpartyAccountNo,
+    this.counterpartyBank,
+  });
+
+  factory ProcedureProjectAllocation.fromJson(Map<String, dynamic> json) => ProcedureProjectAllocation(
+        key: json['key']?.toString() ?? '',
+        projectId: json['projectId']?.toString() ?? '',
+        projectCode: json['projectCode']?.toString() ?? '',
+        projectName: json['projectName']?.toString(),
+        amount: json['amount'] is num ? (json['amount'] as num).toDouble() : null,
+        content: json['content']?.toString(),
+        counterpartyName: json['counterpartyName']?.toString(),
+        counterpartyAccountNo: json['counterpartyAccountNo']?.toString(),
+        counterpartyBank: json['counterpartyBank']?.toString(),
+      );
+
+  bool get hasOverrides =>
+      [content, counterpartyName, counterpartyAccountNo, counterpartyBank].any((value) => value != null && value.trim().isNotEmpty);
 }
 
 class ProcedureStepFinanceVoucher {
@@ -217,6 +312,8 @@ class ProcedureStepFinanceVoucher {
   final String? postedByName;
   final String? returnedReason;
   final String? updatedAt;
+  /// Bước tách phiếu theo dự án: mỗi dự án một phiếu; rỗng ở bước một phiếu.
+  final List<ProcedureStepFinanceVoucherItem> vouchers;
 
   ProcedureStepFinanceVoucher({
     required this.activation,
@@ -230,10 +327,16 @@ class ProcedureStepFinanceVoucher {
     this.postedByName,
     this.returnedReason,
     this.updatedAt,
+    this.vouchers = const [],
   });
 
   factory ProcedureStepFinanceVoucher.fromJson(Map<String, dynamic> json) {
+    final rawItems = json['vouchers'] is List ? json['vouchers'] as List : const [];
     return ProcedureStepFinanceVoucher(
+      vouchers: [
+        for (final item in rawItems)
+          if (item is Map) ProcedureStepFinanceVoucherItem.fromJson(Map<String, dynamic>.from(item)),
+      ],
       activation: (json['activation'] as num?)?.toInt() ?? 1,
       state: json['state']?.toString() ?? 'requested',
       requestedAt: json['requestedAt']?.toString(),
@@ -380,6 +483,8 @@ class ProcedureInstance {
   final ProcedureLinkedRef? linkedFrom;
   /// Các hồ sơ nối tiếp hồ sơ này đã mở.
   final List<ProcedureLinkedRef> linkedChildren;
+  /// Hồ sơ nhiều dự án: bảng phân bổ theo dự án; rỗng ở hồ sơ một dự án.
+  final List<ProcedureProjectAllocation> projectAllocations;
 
   ProcedureInstance({
     required this.id,
@@ -418,6 +523,7 @@ class ProcedureInstance {
     this.materialOrders = const [],
     this.linkedFrom,
     this.linkedChildren = const [],
+    this.projectAllocations = const [],
   }) : category = category ?? 'models.procedure.default_category'.tr();
 
   factory ProcedureInstance.fromJson(Map<String, dynamic> json) {
@@ -547,6 +653,11 @@ class ProcedureInstance {
       materialOrders: ProcedureMaterialOrder.listFrom(json['materialOrders']),
       linkedFrom: ProcedureLinkedRef.fromJson(json['linkedFrom']),
       linkedChildren: ProcedureLinkedRef.listFrom(json['linkedChildren']),
+      projectAllocations: [
+        if (json['projectAllocations'] is List)
+          for (final item in json['projectAllocations'] as List)
+            if (item is Map) ProcedureProjectAllocation.fromJson(Map<String, dynamic>.from(item)),
+      ],
     );
   }
 
@@ -790,6 +901,7 @@ class ProcedureStepDefinition {
   final String name;
   final String? description;
   final List<ProcedureRaciAssignment> assignments;
+  final ProcedureStepIntegration? integration;
 
   ProcedureStepDefinition({
     required this.id,
@@ -798,6 +910,7 @@ class ProcedureStepDefinition {
     required this.name,
     this.description,
     this.assignments = const [],
+    this.integration,
   });
 
   factory ProcedureStepDefinition.fromJson(Map<String, dynamic> json) {
@@ -811,6 +924,9 @@ class ProcedureStepDefinition {
       assignments: rawAssignments
           .map((e) => ProcedureRaciAssignment.fromJson(e))
           .toList(),
+      integration: json['integration'] is Map
+          ? ProcedureStepIntegration.fromJson(Map<String, dynamic>.from(json['integration'] as Map))
+          : null,
     );
   }
 
@@ -864,6 +980,19 @@ class ProcedureDefinition {
       versionNumber: (json['versionNumber'] as num?)?.toInt() ?? 1,
       steps: stepsList,
     );
+  }
+
+  /// Mẫu bật "Tách phiếu theo dự án" ở bước Tài chính: form tạo đơn dùng bảng phân bổ thay cho một dự án.
+  bool get splitsByProject => steps.any((step) => step.integration?.isFinance == true && step.integration!.splitByProject);
+
+  /// Số dự án tối đa của mẫu (nhỏ nhất trong các bước tách phiếu); null = không giới hạn.
+  int? get maxProjects {
+    final limits = steps
+        .map((step) => step.integration?.splitByProject == true ? step.integration!.maxProjects : null)
+        .whereType<int>()
+        .toList();
+    if (limits.isEmpty) return null;
+    return limits.reduce((a, b) => a < b ? a : b);
   }
 
   String get displayName {
