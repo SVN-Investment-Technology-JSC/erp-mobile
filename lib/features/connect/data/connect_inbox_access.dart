@@ -25,9 +25,17 @@ class ConnectInboxAccess {
   static bool canManage(AuthProvider auth) => auth.isLoggedIn && auth.hasTenantAction(managePermission);
 
   static final Map<String, bool> _featureCache = {};
+  static final Map<String, bool> _configureCache = {};
+
+  /// Số hội thoại khách chưa đọc (chấm báo ở mục Khách hàng và tab Khách hàng); cập nhật bởi [refreshUnread].
+  static final ValueNotifier<int> unread = ValueNotifier<int>(0);
 
   @visibleForTesting
-  static void resetCache() => _featureCache.clear();
+  static void resetCache() {
+    _featureCache.clear();
+    _configureCache.clear();
+    unread.value = 0;
+  }
 
   static String _key(AuthProvider auth) => '${auth.tenantId ?? auth.tenantSlug ?? ''}|${auth.userId ?? ''}';
 
@@ -47,6 +55,34 @@ class ConnectInboxAccess {
       return enabled;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Quản trị công ty được chỉnh cấu hình Khách hàng (`capabilities.canConfigure`); chỉ biết sau [resolveConfigure].
+  static bool canConfigureCached(AuthProvider auth) => _configureCache[_key(auth)] == true;
+
+  static Future<bool> resolveConfigure(AuthProvider auth, {ConnectCustomerDirectoryRepository? directory}) async {
+    if (!AppEnvironment.connectEnabled || !canView(auth)) return false;
+    try {
+      final d = directory ?? (ConnectServices.instance..ensureReady()).directory;
+      await d.refreshCaps();
+      return _configureCache[_key(auth)] = d.caps.configure;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Làm mới số chưa đọc (`GET unread`); lỗi thì giữ số cũ. Thiếu quyền hoặc tính năng tắt thì về 0, không gọi máy chủ.
+  static Future<int> refreshUnread(AuthProvider auth, {ConnectInboxRepository? repository}) async {
+    if (cachedVisible(auth) != true) {
+      unread.value = 0;
+      return 0;
+    }
+    try {
+      final repo = repository ?? (ConnectServices.instance..ensureReady()).inbox;
+      return unread.value = await repo.unreadTotal();
+    } catch (_) {
+      return unread.value;
     }
   }
 }

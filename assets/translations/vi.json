@@ -12994,5 +12994,19 @@
   "gdrive.gate.no_access": "Tài khoản Google {email} chưa có quyền xem tệp này. Nhờ chủ tệp chia sẻ cho email đó.",
   "gdrive.gate.needs_grant": "Cần bấm Cho phép để app được đọc tệp này. Việc này làm trên trang web Tài liệu.",
   "gdrive.gate.unavailable": "Google Drive tạm không dùng được. Thử lại sau.",
-  "gdrive.help": "Lối tắt chỉ trỏ tới tệp trên Google, không sao chép. Mỗi người xem bằng tài khoản Google của mình, ai không có quyền sẽ không xem được. Muốn giữ bản trong ERP: Nhập bản sao. Muốn đưa tài liệu ERP lên Drive: Xuất lên Drive."
+  "gdrive.help": "Lối tắt chỉ trỏ tới tệp trên Google, không sao chép. Mỗi người xem bằng tài khoản Google của mình, ai không có quyền sẽ không xem được. Muốn giữ bản trong ERP: Nhập bản sao. Muốn đưa tài liệu ERP lên Drive: Xuất lên Drive.",
+  "home.modules.sec_connect": "Khách hàng",
+  "home.modules.connect_inbox": "Khách hàng",
+  "home.modules.connect_customers": "Danh bạ khách",
+  "home.modules.connect_invite": "Mời khách",
+  "home.modules.connect_settings": "Cài đặt Khách hàng",
+  "connect.settings.title": "Cài đặt Khách hàng",
+  "connect.settings.help": "Mặc định đã chạy được, đây chỉ là tuỳ chọn nâng cao. Khách mới: mức chia sẻ ban đầu (người tạo khách là người phụ trách). Tắt \"Người phụ trách tự đổi mức chia sẻ\" thì chỉ người quản lý hộp thư đổi được. Khách tự tắt được phần xem trước nội dung trong thông báo của riêng họ.",
+  "connect.settings.load_failed": "Không tải được cài đặt.",
+  "connect.settings.save_failed": "Không lưu được.",
+  "connect.settings.default_share": "Khách mới",
+  "connect.settings.owners_change": "Người phụ trách tự đổi mức chia sẻ",
+  "connect.settings.group_dm": "Nhắn riêng từ nhóm chung",
+  "connect.settings.notify_owner": "Báo người phụ trách khi có người nhắn riêng",
+  "connect.settings.push_preview": "Thông báo cho khách hiện nội dung tin"
 }

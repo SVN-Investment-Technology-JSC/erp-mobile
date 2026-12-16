@@ -186,6 +186,13 @@ abstract class ConnectInboxRepository {
   Future<List<ConnectInternalNote>> listNotes(String conversationId);
 
   Future<ConnectInternalNote> addNote(String conversationId, String body);
+
+  /// Số hội thoại khách có tin chưa đọc của tôi (`GET unread`), cho chấm báo ở mục Khách hàng.
+  Future<int> unreadTotal();
+
+  /// Cấu hình Connect của công ty (`GET|PUT settings`); chỉ quản trị (`canConfigure`) được đổi.
+  Future<ConnectCompanySettings> companySettings();
+  Future<ConnectCompanySettings> saveCompanySettings(Map<String, Object?> patch);
 }
 
 /// Đăng ký thiết bị nhận push của kênh khách (cùng Firebase, endpoint riêng của kênh khách). Push mang `tenantCode`.
@@ -217,7 +224,10 @@ abstract class ConnectInviteRepository {
 /// Các thao tác cần quyền tương ứng; giao diện ẩn nút khi `canShare`/quyền không có. KHÔNG bao giờ dùng cho phía khách.
 /// Thao tác danh bạ khách mà nguồn hỗ trợ (bản API thật bật dần theo hợp đồng backend; giao diện ẩn nút chưa có).
 class ConnectDirectoryCaps {
-  const ConnectDirectoryCaps({this.create = true, this.message = true, this.share = true, this.group = true, this.transfer = true, this.zalo = true});
+  const ConnectDirectoryCaps({this.create = true, this.message = true, this.share = true, this.group = true, this.transfer = true, this.zalo = true, this.configure = false});
+
+  /// Quản trị công ty: chỉnh cấu hình Khách hàng (`capabilities.canConfigure`).
+  final bool configure;
 
   /// Gửi link mời qua Zalo (OA đã cấu hình + mẫu ZNS; `capabilities.canSendZalo`).
   final bool zalo;

@@ -22,6 +22,9 @@ class CommunicationHubScreen extends StatefulWidget {
   /// Mở tab "Khách hàng" đúng hội thoại này (bấm thông báo đẩy).
   final String? initialConnectConversationId;
 
+  /// Màn mở sẵn trong tab Khách hàng (mục Khách hàng ở màn hình chính).
+  final ConnectStaffView initialConnectView;
+
   /// Chỉ dùng trong test: thay các tab nặng (cần mạng/provider) bằng widget giả.
   @visibleForTesting
   final Widget? debugInternalView;
@@ -37,6 +40,7 @@ class CommunicationHubScreen extends StatefulWidget {
     this.initialIndex = 0,
     this.initialWorkChatId,
     this.initialConnectConversationId,
+    this.initialConnectView = ConnectStaffView.inbox,
     this.debugInternalView,
     this.debugWorkView,
     this.debugCustomersView,
@@ -73,9 +77,13 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
     _tabController.addListener(_onTabChanged);
     if (ConnectInboxAccess.cachedVisible(auth) == null && ConnectInboxAccess.canView(auth)) {
       ConnectInboxAccess.resolve(auth).then((ok) {
-        if (mounted && ok && !_showCustomers) _enableCustomersTab();
+        if (mounted && ok && !_showCustomers) {
+          _enableCustomersTab();
+          ConnectInboxAccess.refreshUnread(auth);
+        }
       });
     }
+    if (_showCustomers) ConnectInboxAccess.refreshUnread(auth);
     if (!widget.debugSkipWorkUnread) {
       WorkspaceChatInboxApi().loadUnread().then((res) {
         if (mounted && res.data != null) {
@@ -246,16 +254,28 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                   )),
                 ),
                 if (_showCustomers)
-                  const Tab(
+                  Tab(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.support_agent_rounded, size: 16),
-                          SizedBox(width: 6),
-                          Text('Khách hàng', style: TextStyle(fontSize: 12.5)),
+                          const Icon(Icons.support_agent_rounded, size: 16),
+                          const SizedBox(width: 6),
+                          const Text('Khách hàng', style: TextStyle(fontSize: 12.5)),
+                          ValueListenableBuilder<int>(
+                            valueListenable: ConnectInboxAccess.unread,
+                            builder: (_, n, _) => n <= 0
+                                ? const SizedBox.shrink()
+                                : Container(
+                                    key: const Key('customersTabBadge'),
+                                    margin: const EdgeInsets.only(left: 6),
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                    decoration: BoxDecoration(color: Colors.redAccent, borderRadius: BorderRadius.circular(10)),
+                                    child: Text(n > 99 ? '99+' : '$n', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold, height: 1.1)),
+                                  ),
+                          ),
                         ],
                       ),
                     ),
@@ -279,7 +299,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                 },
               ),
           if (_showCustomers)
-            widget.debugCustomersView ?? ConnectInboxView(initialConversationId: widget.initialConnectConversationId),
+            widget.debugCustomersView ?? ConnectInboxView(initialConversationId: widget.initialConnectConversationId, initialView: widget.initialConnectView),
         ],
       ),
     );

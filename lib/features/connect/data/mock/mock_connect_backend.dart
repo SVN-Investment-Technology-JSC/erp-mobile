@@ -813,6 +813,28 @@ class MockConnectInboxRepository implements ConnectInboxRepository {
   @override
   Future<bool> isFeatureEnabled() => backend.run('inbox.enabled', () => backend.featureEnabled);
 
+  ConnectCompanySettings _settings = const ConnectCompanySettings();
+
+  @override
+  Future<int> unreadTotal() => backend.run('inbox.unread', () => _t.inbox.values.where((i) => i.conversation.unreadCount > 0).length);
+
+  @override
+  Future<ConnectCompanySettings> companySettings() => backend.run('inbox.settings', () => _settings);
+
+  @override
+  Future<ConnectCompanySettings> saveCompanySettings(Map<String, Object?> patch) => backend.run('inbox.settings.save', () {
+    _settings = ConnectCompanySettings.fromJson({
+      'defaultShareLevel': _settings.defaultShareLevel.name,
+      'ownersMayChangeShare': _settings.ownersMayChangeShare,
+      'allowGroupDm': _settings.allowGroupDm,
+      'notifyOwnerOnDm': _settings.notifyOwnerOnDm,
+      'customerPushPreview': _settings.customerPushPreview,
+      'zaloNoticeDailyMax': _settings.zaloNoticeDailyMax,
+      ...patch,
+    });
+    return _settings;
+  });
+
   @override
   Future<List<ConnectInboxItem>> listConversations({ConnectInboxFilter filter = const ConnectInboxFilter()}) => backend.run('inbox.list', () {
     final q = filter.query.trim().toLowerCase();

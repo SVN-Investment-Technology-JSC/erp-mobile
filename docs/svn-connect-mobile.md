@@ -126,7 +126,7 @@ Camera thật, push thật, socket thật qua nginx, OTP/Zalo thật, App Links 
 Chưa làm ở mobile: đổi số điện thoại (cần OTP số cũ + mới) vì chưa có màn đổi số; xoá danh tính.
 
 **Nối thêm (route đã có)**: nhãn dán, vị trí tĩnh, đổi tên nhóm (`PATCH title`), vai trò phó nhóm (`PUT members/:id/role`), nhường quyền (`transfer-owner`), `group-info`, link nhóm do nhân viên tạo (`POST invitations kind=group`), nút Gọi cho nhân viên (họp bằng link: `POST /api/platform/v1/meetings` + gửi `guestUrl` vào hội thoại + mở phòng), Zalo gửi link mời (`POST customers/:id/zalo-invite`, theo `canSendZalo`).
-**Vẫn ẩn**: nhắc hẹn (backend "Làm sau"); duyệt vào nhóm, ghi chú nhóm, bình chọn, ảnh nhóm, thông tin hội thoại (`shared`), ghi âm/quay video trong app, chặn tệp nhạy cảm (403 báo lỗi tải chung), chuông cuộc gọi đến cho khách; mục "Khách hàng" ở màn hình chính/menu/tìm nhanh của app (4.3.10) chưa thêm để không đụng màn nhân viên đang chạy (vào bằng tab Khách hàng của Tin nhắn).
+**Vẫn ẩn**: nhắc hẹn (backend "Làm sau"); duyệt vào nhóm, ghi chú nhóm, bình chọn, ảnh nhóm, thông tin hội thoại (`shared`), ghi âm/quay video trong app, chặn tệp nhạy cảm (403 báo lỗi tải chung), chuông cuộc gọi đến cho khách; (mục "Khách hàng" ở màn hình chính/menu/tìm nhanh đã thêm ở mục 9.)
 
 ## 8. Google Drive cá nhân trong Tài liệu (khớp web PR #325)
 
@@ -137,3 +137,11 @@ Mã ở `lib/features/shared_docs/google/`, gọi `/api/shared/v1/google-drive` 
 - **Chọn tệp (chế độ A)**: Google Picker chỉ chạy ở web nên mobile KHÔNG làm lại; nút thêm/"Cho phép" mở trang web Tài liệu (`/shared#google-drive/add`) trong trình duyệt trong app kèm một câu hướng dẫn. **Duyệt (chế độ B)**: màn duyệt riêng Của tôi / Được chia sẻ / Gần đây, vào thư mục, tìm theo tên, chọn nhiều rồi thêm; thiếu quyền thì "Cấp thêm quyền" (`connect {level:'readonly'}`).
 - **Tải về / Nhập bản sao / Xuất lên Drive**: tải bằng `content?mode=download[&format=office|pdf]`; Nhập bản sao chọn thư mục Tài liệu rồi `POST /imports`; "Xuất lên Drive" ở chi tiết tài liệu (cần quyền tải) `POST /exports`. Việc chạy nền: bảng tiến độ poll 3 giây (`PollingController`), lỗi có nút Thử lại.
 - Không chép token Google vào máy; không có route nào nhận mã người dùng khác.
+
+## 9. Mục "Khách hàng" của nhân viên (docs/svn-connect.md 4.3.10)
+
+- **Màn hình chính / menu**: nhóm "Khách hàng" trong Ứng dụng/Danh sách (`home_mobile_modules_view.dart`, trước nhóm Tiện ích) gồm **Khách hàng** (hộp thư, có chấm đỏ khi còn hội thoại khách chưa đọc), **Danh bạ khách**, **Mời khách** (cần `connect.invite.manage`), **Cài đặt Khách hàng** (chỉ quản trị: `capabilities.canConfigure`). Tìm nhanh của màn này là ô tìm theo tên mục nên các mục trên chính là mục tìm nhanh. Cả nhóm ẨN khi thiếu `connect.inbox.view`, build tắt kênh khách, công ty chưa bật, hoặc lỗi mạng (không gọi máy chủ khi thiếu quyền). Mọi mục mở tab Khách hàng của Tin nhắn (`openConnectStaffArea`, điểm vào `?view=` = `ConnectStaffView.inbox|customers|invite|settings`); không đổi luồng nhân viên cũ.
+- **Chấm chưa đọc**: `GET unread` (trả `{unread}`) qua `ConnectInboxAccess.refreshUnread`; hiện ở mục màn hình chính và huy hiệu số trên tab Khách hàng của Tin nhắn; làm mới khi mở màn và mỗi lần hộp thư tải xong.
+- **Cài đặt** (route mới nối `GET|PUT settings`): mức chia sẻ mặc định của khách mới + 4 công tắc (người phụ trách tự đổi mức chia sẻ, nhắn riêng từ nhóm chung, báo người phụ trách khi có nhắn riêng, xem trước nội dung trong thông báo khách); lưu ngay từng thay đổi, lỗi thì báo và giữ giá trị cũ. Hạn mức Zalo chỉ đọc (chỉnh ở web/Super admin).
+- **Liên kết web** `/customers?conversation=<id>` mở đúng hội thoại, `/customers?view=customers|invite|settings` mở đúng màn (thông báo chuông/Trợ lý); thiếu quyền thì ở lại hộp thư.
+- Không làm: biểu tượng riêng `module.connect` từ Thư viện icon (mobile dùng biểu tượng hệ thống), mục trong màn Desktop dashboard và trong "Ứng dụng phân hệ".

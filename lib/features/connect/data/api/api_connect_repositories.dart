@@ -642,6 +642,19 @@ class ApiConnectInboxRepository implements ConnectInboxRepository {
   }
 
   @override
+  Future<int> unreadTotal() async {
+    final j = asMap(await api.call('GET', 'unread'));
+    return j['unread'] is num ? (j['unread'] as num).toInt() : 0;
+  }
+
+  @override
+  Future<ConnectCompanySettings> companySettings() async => ConnectCompanySettings.fromJson(asMap(await api.call('GET', 'settings')));
+
+  @override
+  Future<ConnectCompanySettings> saveCompanySettings(Map<String, Object?> patch) async =>
+      ConnectCompanySettings.fromJson(asMap(await api.call('PUT', 'settings', data: patch)));
+
+  @override
   Future<List<ConnectInboxItem>> listConversations({ConnectInboxFilter filter = const ConnectInboxFilter()}) async {
     if (filter.label != null && _labelIds.isEmpty) await listLabels();
     final j = asMap(await api.call('GET', 'chat/conversations', query: {
@@ -790,6 +803,7 @@ class ApiConnectDirectoryRepository implements ConnectCustomerDirectoryRepositor
         group: on && c['canManageGroups'] == true,
         transfer: manage,
         zalo: on && c['canSendZalo'] == true,
+        configure: on && c['canConfigure'] == true,
       );
     } on ConnectApiException {
       _caps = const ConnectDirectoryCaps(create: false, message: false, share: false, group: false, transfer: false, zalo: false);

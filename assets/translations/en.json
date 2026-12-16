@@ -12994,5 +12994,19 @@
   "gdrive.gate.no_access": "Google account {email} has no access to this file. Ask the owner to share it with that email.",
   "gdrive.gate.needs_grant": "You need to tap Allow so the app can read this file. Do it on the Documents web page.",
   "gdrive.gate.unavailable": "Google Drive is temporarily unavailable. Try again later.",
-  "gdrive.help": "A shortcut only points to the file on Google, nothing is copied. Everyone views with their own Google account; people without access cannot open it. To keep a copy in ERP: Import copy. To put an ERP document on Drive: Export to Drive."
+  "gdrive.help": "A shortcut only points to the file on Google, nothing is copied. Everyone views with their own Google account; people without access cannot open it. To keep a copy in ERP: Import copy. To put an ERP document on Drive: Export to Drive.",
+  "home.modules.sec_connect": "Customers",
+  "home.modules.connect_inbox": "Customers",
+  "home.modules.connect_customers": "Customer directory",
+  "home.modules.connect_invite": "Invite customer",
+  "home.modules.connect_settings": "Customers settings",
+  "connect.settings.title": "Customers settings",
+  "connect.settings.help": "It works by default; these are advanced options. New customers: the starting share level (the person who creates a customer owns it). Turn off \"Owners may change share level\" so only inbox managers can. Customers can switch off message previews in their own notifications.",
+  "connect.settings.load_failed": "Could not load settings.",
+  "connect.settings.save_failed": "Could not save.",
+  "connect.settings.default_share": "New customers",
+  "connect.settings.owners_change": "Owners may change share level",
+  "connect.settings.group_dm": "Direct messages from shared groups",
+  "connect.settings.notify_owner": "Notify owner on direct messages",
+  "connect.settings.push_preview": "Show message text in customer notifications"
 }

@@ -9,6 +9,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../connect/data/connect_link_router.dart';
 import '../../../connect/domain/connect_links.dart';
 import '../../../connect/presentation/inbox/connect_inbox_entry.dart';
+import '../../../connect/presentation/inbox/connect_inbox_view.dart' show ConnectStaffView;
 import '../../../chat/data/models/chat_group_models.dart' show chatInviteTokenFromLink;
 import '../../../chat/data/models/chat_models.dart';
 import '../../../chat/presentation/widgets/sheets/chat_join_dialog.dart';
@@ -244,6 +245,18 @@ class NotificationRouter {
         push(nas == null ? const SharedNasScreen() : SharedNasScreen(initialLink: nas));
       case NotificationTargetKind.sharedLibrary:
         push(SharedDocumentsScreen(initialFolderId: sharedFolderIdOfLink(target.link ?? '')));
+      case NotificationTargetKind.connectCustomers:
+        final convId = target.id;
+        if (convId != null) {
+          openConnectInboxConversation(context, convId);
+        } else {
+          openConnectStaffArea(context, view: switch (target.view) {
+            'customers' => ConnectStaffView.customers,
+            'invite' => ConnectStaffView.invite,
+            'settings' => ConnectStaffView.settings,
+            _ => ConnectStaffView.inbox,
+          });
+        }
       case NotificationTargetKind.mail:
         push(MailScreen(initialAccountId: target.id, initialFolder: target.view, initialUid: int.tryParse(target.at ?? '')));
       case NotificationTargetKind.calendarEvent:

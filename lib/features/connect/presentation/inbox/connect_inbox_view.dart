@@ -19,6 +19,7 @@ import 'connect_customers_screen.dart';
 import 'connect_inbox_detail_sheet.dart';
 import 'connect_staff_widgets.dart';
 import 'connect_invite_sheet.dart';
+import 'connect_settings_screen.dart';
 
 String connectStatusLabel(ConnectInboxStatus s) => switch (s) {
   ConnectInboxStatus.open => 'connect.inbox.status.open'.tr(),
@@ -32,12 +33,18 @@ Color connectStatusColor(ConnectInboxStatus s) => switch (s) {
   ConnectInboxStatus.resolved => const Color(0xFF16A34A),
 };
 
+/// Điểm vào của khu Khách hàng (đồng bộ web `/customers?view=`): hộp thư (mặc định), danh bạ khách, mời khách, cài đặt.
+enum ConnectStaffView { inbox, customers, invite, settings }
+
 /// Nội dung tab "Khách hàng" (Customer Inbox) trong màn Tin nhắn của NHÂN VIÊN: danh sách hội thoại khách, lọc theo trạng thái /
 /// của tôi / nhãn / tìm tên, mở chat qua cùng `ConnectChatThreadBackend`, thông tin khách + phân công + trạng thái + nhãn + ghi chú nội bộ.
 class ConnectInboxView extends StatefulWidget {
-  const ConnectInboxView({super.key, this.initialConversationId, this.inbox, this.chat, this.pollInterval = const Duration(seconds: 45)});
+  const ConnectInboxView({super.key, this.initialConversationId, this.initialView = ConnectStaffView.inbox, this.inbox, this.chat, this.pollInterval = const Duration(seconds: 45)});
 
   final String? initialConversationId;
+
+  /// Mở sẵn danh bạ / mời khách / cài đặt (mục Khách hàng ở màn hình chính, tìm nhanh).
+  final ConnectStaffView initialView;
 
   /// Thay được khi test; mặc định lấy từ [ConnectServices].
   final ConnectInboxRepository? inbox;
@@ -75,6 +82,39 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
     _poll = PollingController(name: 'connect_inbox', interval: widget.pollInterval, onTick: () => _load(silent: true))..start();
     unawaited(_load());
     unawaited(_loadLabels());
+    _loadConfigure();
+    if (widget.initialView != ConnectStaffView.inbox) WidgetsBinding.instance.addPostFrameCallback((_) => _openInitialView());
+  }
+
+  bool _canConfigure = false;
+
+  Future<void> _loadConfigure() async {
+    final auth = context.read<AuthProvider>();
+    final ok = await ConnectInboxAccess.resolveConfigure(auth, directory: ConnectServices.instance.directory);
+    if (mounted && ok != _canConfigure) setState(() => _canConfigure = ok);
+  }
+
+  /// Điểm vào `?view=`: chỉ mở khi đủ quyền tương ứng (không thì ở lại hộp thư).
+  void _openInitialView() {
+    if (!mounted) return;
+    final auth = context.read<AuthProvider>();
+    final tenant = auth.tenantSlug ?? '';
+    switch (widget.initialView) {
+      case ConnectStaffView.customers:
+        showConnectCustomers(context, onOpenConversation: _openById, tenantName: tenant);
+      case ConnectStaffView.invite:
+        if (ConnectInboxAccess.canInvite(auth)) showConnectInviteSheet(context, tenantName: tenant);
+      case ConnectStaffView.settings:
+        _openSettings();
+      case ConnectStaffView.inbox:
+        break;
+    }
+  }
+
+  Future<void> _openSettings() async {
+    final ok = _canConfigure || await ConnectInboxAccess.resolveConfigure(context.read<AuthProvider>(), directory: ConnectServices.instance.directory);
+    if (!mounted || !ok) return;
+    await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => ConnectSettingsScreen(inbox: _inbox)));
   }
 
   @override
@@ -99,6 +139,7 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
       final list = await _inbox.listConversations(filter: _filter);
       if (!mounted) return;
       setState(() { _items = list; _failed = false; _loading = false; });
+      unawaited(ConnectInboxAccess.refreshUnread(context.read<AuthProvider>(), repository: _inbox));
       _maybeOpenInitial();
     } catch (_) {
       if (mounted) setState(() { _loading = false; if (!silent || _items.isEmpty) _failed = true; });
@@ -170,6 +211,13 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        if (_canConfigure)
+          Container(
+            color: Colors.white,
+            alignment: Alignment.centerRight,
+            padding: const EdgeInsets.only(right: 4),
+            child: IconButton(key: const Key('inboxSettings'), tooltip: 'connect.settings.title'.tr(), constraints: const BoxConstraints(minWidth: 48, minHeight: 40), icon: const Icon(Icons.settings_outlined, size: 20, color: ConnectStyle.muted), onPressed: _openSettings),
+          ),
         if (ConnectInboxAccess.canInvite(context.read<AuthProvider>()))
           Container(
             color: Colors.white,

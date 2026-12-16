@@ -43,6 +43,9 @@ import '../../../../finance/presentation/finance_routes.dart';
 import '../../../../finance/presentation/utils/finance_scope.dart';
 import '../../../../finance/presentation/widgets/common/finance_page_guard.dart';
 import 'package:provider/provider.dart';
+import '../../../../connect/data/connect_inbox_access.dart';
+import '../../../../connect/presentation/inbox/connect_inbox_entry.dart';
+import '../../../../connect/presentation/inbox/connect_inbox_view.dart' show ConnectStaffView;
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../../auth/data/models/platform_models.dart';
@@ -90,6 +93,28 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     MailScope.instance.status.addListener(_onReportCapsChanged);
     MailScope.instance.ensureStatus();
     _loadNasEnabled();
+    _loadConnect();
+    ConnectInboxAccess.unread.addListener(_onReportCapsChanged);
+  }
+
+  /// Mục Khách hàng (SVN Connect, web `/customers`): chỉ hiện khi đủ quyền `connect.inbox.view` VÀ công ty đã bật tính năng.
+  /// Đã biết kết quả (lần trước) thì vẽ ngay; chưa biết thì hỏi máy chủ một lần. Lỗi thì ẩn, không ảnh hưởng mục khác.
+  bool _connectVisible = false;
+  bool _connectConfigure = false;
+
+  Future<void> _loadConnect() async {
+    final auth = context.read<AuthProvider>();
+    if (!ConnectInboxAccess.canView(auth)) return;
+    _connectVisible = ConnectInboxAccess.cachedVisible(auth) == true;
+    _connectConfigure = ConnectInboxAccess.canConfigureCached(auth);
+    if (_connectVisible && mounted) setState(() {});
+    final ok = _connectVisible || await ConnectInboxAccess.resolve(auth);
+    if (!mounted) return;
+    if (ok != _connectVisible) setState(() => _connectVisible = ok);
+    if (!ok) return;
+    final cfg = await ConnectInboxAccess.resolveConfigure(auth);
+    if (mounted && cfg != _connectConfigure) setState(() => _connectConfigure = cfg);
+    await ConnectInboxAccess.refreshUnread(auth);
   }
 
   void _onReportCapsChanged() {
@@ -134,6 +159,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     CrmScope.instance.status.removeListener(_onCrmStatusChanged);
     ReportScope.instance.capabilities.removeListener(_onReportCapsChanged);
     MailScope.instance.status.removeListener(_onReportCapsChanged);
+    ConnectInboxAccess.unread.removeListener(_onReportCapsChanged);
     _moduleSearchController.dispose();
     super.dispose();
   }
@@ -799,6 +825,46 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               ],
             ),
 
+            // 8b. KHÁCH HÀNG (SVN Connect): ứng dụng lõi "Khách hàng" (web `/customers`, mã KH) + điểm vào tìm nhanh `?view=`.
+            _buildMenuSection(
+              title: 'home.modules.sec_connect'.tr(),
+              items: [
+                {
+                  'title': 'home.modules.connect_inbox'.tr(),
+                  'visible': _connectVisible,
+                  'dot': ConnectInboxAccess.unread.value > 0,
+                  'icon': Icons.support_agent_rounded,
+                  'bg': const Color(0xFFF0FDFA),
+                  'iconColor': const Color(0xFF0D9488),
+                  'onTap': () => openConnectStaffArea(context),
+                },
+                {
+                  'title': 'home.modules.connect_customers'.tr(),
+                  'visible': _connectVisible,
+                  'icon': Icons.contacts_outlined,
+                  'bg': const Color(0xFFF0FDFA),
+                  'iconColor': const Color(0xFF0D9488),
+                  'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.customers),
+                },
+                {
+                  'title': 'home.modules.connect_invite'.tr(),
+                  'visible': _connectVisible && ConnectInboxAccess.canInvite(auth),
+                  'icon': Icons.qr_code_2_rounded,
+                  'bg': const Color(0xFFF0FDFA),
+                  'iconColor': const Color(0xFF0D9488),
+                  'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.invite),
+                },
+                {
+                  'title': 'home.modules.connect_settings'.tr(),
+                  'visible': _connectVisible && _connectConfigure,
+                  'icon': Icons.settings_outlined,
+                  'bg': const Color(0xFFF1F5F9),
+                  'iconColor': const Color(0xFF475569),
+                  'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.settings),
+                },
+              ],
+            ),
+
             // 9. TIỆN ÍCH (Gồm các mục của Tiện ích & Tính năng khác và Quản trị danh tính & truy cập)
             _buildMenuSection(
               title: 'TIỆN ÍCH',
@@ -1187,6 +1253,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                     mainAxisAlignment: MainAxisAlignment.start,
                     children: [
                       const SizedBox(height: 4),
+                      Stack(clipBehavior: Clip.none, children: [
                       Container(
                         width: 54,
                         height: 54,
@@ -1219,6 +1286,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                                 ),
                         ),
                       ),
+                      if (item['dot'] == true) Positioned(right: -2, top: -2, child: Container(key: const Key('moduleDot'), width: 12, height: 12, decoration: BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5)))),
+                      ]),
                       const SizedBox(height: 8),
                       SizedBox(
                         height: _gridLabelHeight(context),
@@ -1307,6 +1376,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                             ),
                           ),
                         ),
+                        if (item['dot'] == true) Container(key: const Key('moduleDot'), margin: const EdgeInsets.only(right: 6), width: 10, height: 10, decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle)),
                         const Icon(
                           Icons.chevron_right_rounded,
                           size: 20,

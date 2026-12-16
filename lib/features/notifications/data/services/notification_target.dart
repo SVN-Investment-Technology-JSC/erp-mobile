@@ -35,6 +35,9 @@ enum NotificationTargetKind {
   /// Màn Kho NAS hỏi máy chủ (kiểm quyền) rồi vào đúng thư mục chia sẻ, thư mục, tệp.
   sharedNas,
 
+  /// Khách hàng (SVN Connect, `/customers?conversation=<id>&view=customers|invite|settings`): id = hội thoại, view = màn.
+  connectCustomers,
+
   /// Mail (`/mail?account=<hộp thư>&uid=<thư>`, `core.mail.received`): mở ứng dụng Mail.
   mail,
 
@@ -373,6 +376,14 @@ class NotificationTargetResolver {
     if (webLink.contains('/modules/shared') || module == 'shared' || rawDeepLink.contains('/modules/shared')) {
       final link = webLink.contains('/modules/shared') ? webLink : rawDeepLink;
       return NotificationTarget(NotificationTargetKind.sharedLibrary, link: link);
+    }
+
+    // Khách hàng (SVN Connect): `/customers?conversation=` (thông báo chuông) hoặc `?view=` (điểm vào tìm nhanh).
+    for (final candidate in [webLink, rawDeepLink]) {
+      if (RegExp(r'^/customers/?(?:[?#]|$)').hasMatch(candidate)) {
+        final q = _query(candidate);
+        return NotificationTarget(NotificationTargetKind.connectCustomers, id: _nonEmpty(q['conversation']), view: _nonEmpty(q['view']));
+      }
     }
 
     // Mail (core): thư mới trong hộp thư của người dùng.

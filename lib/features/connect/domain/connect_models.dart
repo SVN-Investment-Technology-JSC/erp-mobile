@@ -697,6 +697,49 @@ class ConnectChatCapabilities {
 /// Mức chia sẻ NỘI BỘ của khách. CHỈ phía nhân viên; tuyệt đối không có trong màn/DTO khách.
 enum ConnectShareLevel { private, unit, company }
 
+/// Cấu hình Connect của công ty (`GET|PUT settings`, chỉ quản trị đổi): mặc định đã chạy được, đây là tuỳ chọn nâng cao.
+class ConnectCompanySettings {
+  const ConnectCompanySettings({
+    this.defaultShareLevel = ConnectShareLevel.private,
+    this.ownersMayChangeShare = true,
+    this.allowGroupDm = false,
+    this.notifyOwnerOnDm = true,
+    this.customerPushPreview = true,
+    this.zaloNoticeDailyMax = 0,
+  });
+
+  final ConnectShareLevel defaultShareLevel;
+  final bool ownersMayChangeShare;
+  final bool allowGroupDm;
+  final bool notifyOwnerOnDm;
+  final bool customerPushPreview;
+
+  /// Hạn mức tin Zalo "có tin mới" mỗi ngày (chỉ đọc ở mobile; chỉnh ở web/Super admin).
+  final int zaloNoticeDailyMax;
+
+  factory ConnectCompanySettings.fromJson(Map<String, dynamic> j) => ConnectCompanySettings(
+    defaultShareLevel: switch (j['defaultShareLevel']) {
+      'unit' => ConnectShareLevel.unit,
+      'company' => ConnectShareLevel.company,
+      _ => ConnectShareLevel.private,
+    },
+    ownersMayChangeShare: j['ownersMayChangeShare'] != false,
+    allowGroupDm: j['allowGroupDm'] == true,
+    notifyOwnerOnDm: j['notifyOwnerOnDm'] != false,
+    customerPushPreview: j['customerPushPreview'] != false,
+    zaloNoticeDailyMax: j['zaloNoticeDailyMax'] is num ? (j['zaloNoticeDailyMax'] as num).toInt() : 0,
+  );
+
+  ConnectCompanySettings copyWith({ConnectShareLevel? defaultShareLevel, bool? ownersMayChangeShare, bool? allowGroupDm, bool? notifyOwnerOnDm, bool? customerPushPreview}) => ConnectCompanySettings(
+    defaultShareLevel: defaultShareLevel ?? this.defaultShareLevel,
+    ownersMayChangeShare: ownersMayChangeShare ?? this.ownersMayChangeShare,
+    allowGroupDm: allowGroupDm ?? this.allowGroupDm,
+    notifyOwnerOnDm: notifyOwnerOnDm ?? this.notifyOwnerOnDm,
+    customerPushPreview: customerPushPreview ?? this.customerPushPreview,
+    zaloNoticeDailyMax: zaloNoticeDailyMax,
+  );
+}
+
 /// Khả năng liên lạc: tin có tới được khách khi khách không mở app/trang hay không.
 class ConnectReach {
   const ConnectReach({this.app = false, this.browser = false, this.zalo = false, this.joined = false, this.lastSeenAt});
