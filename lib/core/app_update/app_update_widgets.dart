@@ -397,13 +397,13 @@ class AppUpdateVersionTile extends StatelessWidget {
         return Row(mainAxisSize: MainAxisSize.min, key: const Key('app_update.tile.checking'), children: [
           const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.8)),
           const SizedBox(width: 6),
-          Text('app_update.checking'.tr(), style: small),
+          Flexible(child: Text('app_update.checking'.tr(), style: small)),
         ]);
       case AppUpdatePhase.upToDate:
         return Row(mainAxisSize: MainAxisSize.min, key: const Key('app_update.tile.latest'), children: [
           const Icon(Icons.check_circle_rounded, size: 14, color: _green),
           const SizedBox(width: 4),
-          Text('app_update.up_to_date'.tr(), style: small.copyWith(color: _green)),
+          Flexible(child: Text('app_update.up_to_date'.tr(), style: small.copyWith(color: _green))),
         ]);
       case AppUpdatePhase.available:
       case AppUpdatePhase.required:
@@ -416,7 +416,7 @@ class AppUpdateVersionTile extends StatelessWidget {
         return Row(mainAxisSize: MainAxisSize.min, key: const Key('app_update.tile.error'), children: [
           const Icon(Icons.wifi_off_rounded, size: 14, color: _red),
           const SizedBox(width: 4),
-          Text('app_update.error'.tr(), style: small.copyWith(color: _red)),
+          Flexible(child: Text('app_update.error'.tr(), style: small.copyWith(color: _red))),
         ]);
       case AppUpdatePhase.idle:
         return const SizedBox.shrink();
