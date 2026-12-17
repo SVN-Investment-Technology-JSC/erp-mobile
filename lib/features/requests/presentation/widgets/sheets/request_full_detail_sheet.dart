@@ -1,6 +1,10 @@
+import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/shared/utils/erp_share_link.dart';
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../hrm/requests/presentation/widgets/hrm_request_comments_section.dart';
 import '../../../../hrm/requests/presentation/widgets/hrm_multi_approver_section.dart';
+import '../../../../hrm/requests/presentation/widgets/hrm_post_approval_history_section.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
 
@@ -62,7 +66,7 @@ void showFullCorrectionDetailSheet({
           ? 'Đã đồng bộ'
           : 'Chưa đồng bộ';
 
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -124,6 +128,10 @@ void showFullCorrectionDetailSheet({
                         ),
                       ),
                       const SizedBox(width: 4),
+                      if (c.id.isNotEmpty)
+                        ErpShareButton(
+                        targets: [ErpShareTarget(label: 'share_link.label_request'.tr(), url: ErpShareLink.hrmRequest(c.id))],
+                      ),
                       IconButton(
                         icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
                         padding: EdgeInsets.zero,
@@ -483,6 +491,12 @@ void showFullCorrectionDetailSheet({
                       procedureApprovalNotes: c.procedureApprovalNotes,
                     ),
                     const SizedBox(height: 14),
+
+                    // Đã chỉnh sửa sau duyệt: chủ đơn chỉ xem lịch sử (không có nút sửa); không hiện khi chưa có lần nào.
+                    HrmPostApprovalHistorySection(
+                      kind: (c.kind ?? '').isNotEmpty ? c.kind! : 'correction',
+                      requestId: c.id,
+                    ),
 
                     // KHỐI 5: TRAO ĐỔI & Ý KIẾN — Mục 3.2: luôn mở, không khoá theo trạng thái.
                     HrmRequestCommentsSection(

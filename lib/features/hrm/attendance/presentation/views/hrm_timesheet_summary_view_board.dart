@@ -1,5 +1,13 @@
 part of 'hrm_timesheet_summary_view.dart';
 
+/// Số công như web `formatUnits` (timesheet-board-format.ts): làm tròn 2 số lẻ, bỏ số 0 thừa.
+String _fmtBoardUnits(double v) {
+  if (!v.isFinite) return '0';
+  final r = (v * 100).round() / 100.0;
+  if (r == r.truncateToDouble()) return r.toInt().toString();
+  return r.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '');
+}
+
 extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
   Widget _buildTimesheetSummaryView() {
     final pagedList = _pagedTimesheetEmployees;
@@ -199,7 +207,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                 // Search field
                 Expanded(
                   child: SizedBox(
-                    height: 38,
+                    height: scaledExtent(context, 38),
                     child: TextField(
                       onChanged: (v) => _rebuild(() {
                         _timesheetSearchQuery = v;
@@ -230,6 +238,27 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                   ),
                 ),
               ],
+            ),
+            // Ô lọc "Đơn vị" (người xem rộng hoặc có phạm vi xem theo nhánh): lọc phía máy theo phòng ban trong bảng công.
+            Builder(
+              builder: (_) {
+                final units = _timesheetUnitOptions;
+                if (!hrmShowsUnitFilter(units, _HrmTimesheetSummaryViewState._timesheetWideViewActions)) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: HrmUnitFilterButton(
+                      units: units,
+                      selected: _timesheetUnitFilter,
+                      onChanged: (v) => _rebuild(() {
+                        _timesheetUnitFilter = v;
+                        _timesheetCurrentPage = 1;
+                      }),
+                    ),
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 10),
 
@@ -410,7 +439,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                           children: [
                             // Left Header
                             Container(
-                              height: 48,
+                              height: scaledExtent(context, 48),
                               padding: const EdgeInsets.symmetric(horizontal: 8),
                               decoration: const BoxDecoration(
                                 color: Color(0xFFF8FAFC),
@@ -474,7 +503,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                               final isEven = idx % 2 == 0;
 
                               return Container(
-                                height: 52,
+                                height: scaledExtent(context, 52),
                                 padding: const EdgeInsets.symmetric(horizontal: 8),
                                 decoration: BoxDecoration(
                                   color: isEven ? Colors.white : const Color(0xFFF8FAFC),
@@ -520,8 +549,6 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                               fontWeight: FontWeight.bold,
                                               color: Color(0xFF0F172A),
                                             ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
                                           ),
                                           Text(
                                             '${emp.employeeCode} · ${emp.departmentName ?? ""}',
@@ -552,7 +579,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                             children: [
                               // Days Header Row
                               Container(
-                                height: 48,
+                                height: scaledExtent(context, 48),
                                 decoration: const BoxDecoration(
                                   color: Color(0xFFF8FAFC),
                                   border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
@@ -576,7 +603,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
 
                                       return Container(
                                         width: 36,
-                                        height: 48,
+                                        height: scaledExtent(context, 48),
                                         alignment: Alignment.center,
                                         decoration: BoxDecoration(
                                           color: isToday
@@ -657,7 +684,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                 final isEven = idx % 2 == 0;
 
                                 return Container(
-                                  height: 52,
+                                  height: scaledExtent(context, 52),
                                   decoration: BoxDecoration(
                                     color: isEven ? Colors.white : const Color(0xFFF8FAFC),
                                     border: const Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 0.8)),
@@ -687,7 +714,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                           onTap: () => _showDayDetailModal(emp, d, dayObj, isFuture: isFuture),
                                           child: Container(
                                             width: 36,
-                                            height: 52,
+                                            height: scaledExtent(context, 52),
                                             decoration: BoxDecoration(
                                               color: isToday
                                                   ? const Color(0xFFFEF9C3).withValues(alpha: 0.6)
@@ -720,9 +747,8 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
 
                                       // Summary data cells (matching web totals)
                                       _buildSummaryDataCell(
-                                        emp.totals.workdayUnits.toStringAsFixed(
-                                          emp.totals.workdayUnits % 1 == 0 ? 0 : 1,
-                                        ),
+                                        // Web `formatUnits`: 2 số lẻ (0.49), không làm tròn về 1 số lẻ.
+                                        _fmtBoardUnits(emp.totals.workdayUnits),
                                         38,
                                         const Color(0xFF0284C7),
                                         isBold: true,
@@ -767,7 +793,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
 
                   // Pagination Row at Bottom of Table (Responsive, completely prevents RenderFlex overflow)
                   Container(
-                    height: 44,
+                    height: scaledExtent(context, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: const BoxDecoration(
                       color: Color(0xFFF8FAFC),
@@ -968,7 +994,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
   Widget _buildSummaryDataCell(String value, double width, Color color, {bool isBold = false}) {
     return Container(
       width: width,
-      height: 52,
+      height: scaledExtent(context, 52),
       alignment: Alignment.center,
       child: Text(
         value,
@@ -1125,7 +1151,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
   }
 
   void _showTimesheetLegendBottomSheet() {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

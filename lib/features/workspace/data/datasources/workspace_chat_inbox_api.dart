@@ -57,8 +57,8 @@ class WorkspaceChatInboxItem {
   String get displayTitle {
     if (alias != null && alias!.trim().isNotEmpty) return alias!.trim();
     if (isProject) {
-      final pName = projectName.isNotEmpty ? projectName : workItemTitle;
-      return pName.startsWith('Trao đổi chung') ? pName : 'Trao đổi chung · $pName';
+      // Tiêu đề CHỈ của cuộc chat: tên dự án đã nằm ở dòng phụ "mã · tên dự án", không ghép vào đây.
+      return 'Trao đổi chung';
     }
     return workItemCode.isNotEmpty ? '$workItemCode · $workItemTitle' : workItemTitle;
   }
@@ -166,6 +166,69 @@ class WorkspaceChatInboxPage {
   });
 }
 
+/// Một dự án trong `GET chat-inbox/groups` (máy chủ đã gom: kênh chung + kênh công việc con, kèm tổng chưa đọc).
+class WorkspaceChatInboxGroup {
+  final String projectId;
+  final String projectCode;
+  final String projectName;
+  final int unread;
+  final int unreadMentions;
+  final bool markedUnread;
+  final bool muted;
+  final String? pinnedAt;
+  final String lastChannelId;
+  final String lastChannelKind;
+  final WorkspaceChatInboxItem? general;
+  final List<WorkspaceChatInboxItem> items;
+
+  const WorkspaceChatInboxGroup({
+    required this.projectId,
+    this.projectCode = '',
+    this.projectName = '',
+    this.unread = 0,
+    this.unreadMentions = 0,
+    this.markedUnread = false,
+    this.muted = false,
+    this.pinnedAt,
+    this.lastChannelId = '',
+    this.lastChannelKind = '',
+    this.general,
+    this.items = const [],
+  });
+
+  factory WorkspaceChatInboxGroup.fromJson(Map<String, dynamic> json) {
+    final last = json['lastChannel'] is Map ? Map<String, dynamic>.from(json['lastChannel'] as Map) : const <String, dynamic>{};
+    final general = json['general'];
+    final rawItems = json['items'];
+    return WorkspaceChatInboxGroup(
+      projectId: (json['projectId'] ?? '').toString(),
+      projectCode: (json['projectCode'] ?? '').toString(),
+      projectName: (json['projectName'] ?? '').toString(),
+      unread: (json['unread'] as num?)?.toInt() ?? 0,
+      unreadMentions: (json['unreadMentions'] as num?)?.toInt() ?? 0,
+      markedUnread: json['markedUnread'] == true,
+      muted: json['muted'] == true,
+      pinnedAt: json['pinnedAt']?.toString(),
+      lastChannelId: (last['workItemId'] ?? '').toString(),
+      lastChannelKind: (last['kind'] ?? '').toString(),
+      general: general is Map ? WorkspaceChatInboxItem.fromJson(Map<String, dynamic>.from(general)) : null,
+      items: [
+        if (rawItems is List)
+          for (final e in rawItems)
+            if (e is Map) WorkspaceChatInboxItem.fromJson(Map<String, dynamic>.from(e)),
+      ],
+    );
+  }
+}
+
+class WorkspaceChatInboxGroupPage {
+  final List<WorkspaceChatInboxGroup> groups;
+  final bool hasMore;
+  final int page;
+
+  const WorkspaceChatInboxGroupPage({this.groups = const [], this.hasMore = false, this.page = 1});
+}
+
 class WorkspaceChatInboxUnread {
   final int total;
   final int mentions;
@@ -224,6 +287,40 @@ class WorkspaceChatInboxApi extends WorkspaceApiBase {
             page: currentPage,
             pageCount: pageCount,
             pageSize: pageSize,
+          );
+        },
+      );
+
+  /// GET /api/workspace/v1/chat-inbox/groups: máy chủ gom theo dự án, phân trang theo DỰ ÁN (kênh của một dự án không bị cắt đôi).
+  /// Máy chủ cũ chưa có route này sẽ lỗi 404 → nơi gọi quay về `loadInbox` + gom ở máy.
+  Future<WorkspaceApiResult<WorkspaceChatInboxGroupPage>> loadInboxGroups({
+    int page = 1,
+    int limit = 20,
+    String? q,
+    String? filter,
+    String? projectId,
+  }) =>
+      send(
+        'GET',
+        '${WorkspaceApiBase.root}/chat-inbox/groups',
+        query: {
+          'limit': '$limit',
+          'page': '$page',
+          if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
+          if (filter != null && filter.isNotEmpty && filter != 'all') 'filter': filter,
+          if (projectId != null && projectId.isNotEmpty) 'projectId': projectId,
+        },
+        parse: (data) {
+          final inner = data is Map && data['data'] is Map ? data['data'] as Map : data;
+          final raw = inner is Map ? inner['groups'] : null;
+          if (raw is! List) throw const FormatException('chat-inbox/groups: thiếu groups');
+          return WorkspaceChatInboxGroupPage(
+            groups: [
+              for (final e in raw)
+                if (e is Map) WorkspaceChatInboxGroup.fromJson(Map<String, dynamic>.from(e)),
+            ],
+            hasMore: inner is Map && inner['hasMore'] == true,
+            page: inner is Map && inner['page'] is num ? (inner['page'] as num).toInt() : page,
           );
         },
       );

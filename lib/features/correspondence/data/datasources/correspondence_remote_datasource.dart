@@ -5,6 +5,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/network/api_client_helper.dart';
 import '../../domain/errors/correspondence_exception.dart';
 import 'correspondence_error_mapper.dart';
+import '../../utils/correspondence_letter_logic.dart';
 
 /// Remote DataSource giao tiếp trực tiếp với Correspondence API: /api/correspondence/v1
 class CorrespondenceRemoteDataSource {
@@ -97,14 +98,8 @@ class CorrespondenceRemoteDataSource {
     return res.data;
   }
 
-  /// Tải tệp đính kèm theo luồng ký trước (Signed upload ticket)
-  Future<void> uploadAttachmentRaw(
-    String letterId,
-    dynamic file,
-    String kind, {
-    String? assignmentId,
-  }) async {
-    if (file == null) return;
+  /// Đọc tên, dung lượng và nội dung tệp người dùng chọn.
+  Future<({String fileName, int sizeBytes, List<int> bytes})> _readPickedFile(dynamic file) async {
     String fileName = '';
     int sizeBytes = 0;
     List<int>? bytes;
@@ -127,34 +122,17 @@ class CorrespondenceRemoteDataSource {
     if (fileName.isEmpty || bytes == null || bytes.isEmpty) {
       throw const CorrespondenceException();
     }
+    if (sizeBytes == 0) sizeBytes = bytes.length;
+    return (fileName: fileName, sizeBytes: sizeBytes, bytes: bytes);
+  }
 
-    // 1. Lấy vé tải lên (ticket)
-    String contentType = 'application/octet-stream';
-    final lower = fileName.toLowerCase();
-    if (lower.endsWith('.pdf')) {
-      contentType = 'application/pdf';
-    } else if (lower.endsWith('.doc')) {
-      contentType = 'application/msword';
-    } else if (lower.endsWith('.docx')) {
-      contentType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-    } else if (lower.endsWith('.png')) {
-      contentType = 'image/png';
-    } else if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
-      contentType = 'image/jpeg';
-    }
-
-    final ticketRes = await _dio.post(
-      '/api/correspondence/v1/letters/${Uri.encodeComponent(letterId)}/attachments',
-      data: {
-        'kind': kind,
-        if (assignmentId != null && assignmentId.isNotEmpty) 'assignmentId': assignmentId,
-        'fileName': fileName,
-        'contentType': contentType,
-        'sizeBytes': sizeBytes,
-      },
-    );
-
-    final ticketData = ticketRes.data;
+  /// Chặng 2 và 3 của luồng tải lên: `PUT` thẳng lên kho theo URL ký sẵn rồi báo xong.
+  Future<void> _putAndComplete(
+    String letterId,
+    dynamic ticketData,
+    ({String fileName, int sizeBytes, List<int> bytes}) picked,
+    String contentType,
+  ) async {
     final uploadUrl = ticketData is Map ? ticketData['uploadUrl']?.toString() : null;
     final attId = (ticketData is Map && ticketData['attachment'] is Map
             ? ticketData['attachment']['id']
@@ -164,23 +142,99 @@ class CorrespondenceRemoteDataSource {
       throw const CorrespondenceException();
     }
 
-    // 2. Gửi tệp lên uploadUrl
     await Dio().put(
       uploadUrl,
-      data: Stream.fromIterable([bytes]),
+      data: Stream.fromIterable([picked.bytes]),
       options: Options(
         headers: {
           'Content-Type': contentType,
-          'Content-Length': bytes.length,
+          'Content-Length': picked.bytes.length,
         },
       ),
     );
 
-    // 3. Hoàn tất tệp đính kèm
     await _dio.post(
       '/api/correspondence/v1/letters/${Uri.encodeComponent(letterId)}/attachments/${Uri.encodeComponent(attId)}/complete',
-      data: {'sizeBytes': sizeBytes},
+      data: {'sizeBytes': picked.sizeBytes},
     );
+  }
+
+  /// Tải tệp đính kèm theo luồng ký trước (Signed upload ticket)
+  Future<void> uploadAttachmentRaw(
+    String letterId,
+    dynamic file,
+    String kind, {
+    String? assignmentId,
+  }) async {
+    if (file == null) return;
+    final picked = await _readPickedFile(file);
+    final contentType = CorrespondenceLetterLogic.contentTypeOf(picked.fileName);
+
+    // 1. Lấy vé tải lên (ticket)
+    final ticketRes = await _dio.post(
+      '/api/correspondence/v1/letters/${Uri.encodeComponent(letterId)}/attachments',
+      data: {
+        'kind': kind,
+        if (assignmentId != null && assignmentId.isNotEmpty) 'assignmentId': assignmentId,
+        'fileName': picked.fileName,
+        'contentType': contentType,
+        'sizeBytes': picked.sizeBytes,
+      },
+    );
+
+    // 2-3. Gửi tệp lên uploadUrl rồi hoàn tất
+    await _putAndComplete(letterId, ticketRes.data, picked, contentType);
+  }
+
+  /// Phiên bản mới của một tệp (`POST /letters/:id/attachments/:attId/versions`); bản cũ vẫn giữ trong kho.
+  Future<void> uploadAttachmentVersionRaw(
+    String letterId,
+    String attachmentId,
+    dynamic file, {
+    String? note,
+  }) async {
+    if (file == null) return;
+    final picked = await _readPickedFile(file);
+    final contentType = CorrespondenceLetterLogic.contentTypeOf(picked.fileName);
+    final ticketRes = await _dio.post(
+      '/api/correspondence/v1/letters/${Uri.encodeComponent(letterId)}/attachments/${Uri.encodeComponent(attachmentId)}/versions',
+      data: {
+        'fileName': picked.fileName,
+        'contentType': contentType,
+        'sizeBytes': picked.sizeBytes,
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      },
+    );
+    await _putAndComplete(letterId, ticketRes.data, picked, contentType);
+  }
+
+  /// DELETE /api/correspondence/v1/letters/:id/attachments/:attId (tệp vào Thùng rác của Hệ dùng chung)
+  Future<dynamic> deleteAttachmentRaw(String letterId, String attachmentId) async {
+    final res = await _dio.delete(
+      '/api/correspondence/v1/letters/${Uri.encodeComponent(letterId)}/attachments/${Uri.encodeComponent(attachmentId)}',
+      options: Options(validateStatus: (s) => s != null && s < 500),
+    );
+    return ensureCorrespondenceOk(res);
+  }
+
+  /// PATCH /api/correspondence/v1/letters/:id (sửa thông tin công văn còn mở)
+  Future<dynamic> updateLetterRaw(String id, Map<String, dynamic> body) async {
+    final res = await _dio.patch(
+      '/api/correspondence/v1/letters/${Uri.encodeComponent(id)}',
+      data: body,
+      options: Options(validateStatus: (s) => s != null && s < 500),
+    );
+    return ensureCorrespondenceOk(res);
+  }
+
+  /// GET /api/correspondence/v1/letters/:id/step-choice (`kind`: loại văn bản đang chọn khi giao)
+  Future<dynamic> getStepChoiceRaw(String id, {String? kind}) async {
+    final res = await _dio.get(
+      '/api/correspondence/v1/letters/${Uri.encodeComponent(id)}/step-choice',
+      queryParameters: {if (kind != null && kind.isNotEmpty) 'kind': kind},
+      options: Options(validateStatus: (s) => s != null && s < 500),
+    );
+    return ensureCorrespondenceOk(res);
   }
 
   /// POST /api/correspondence/v1/catalog/quick
@@ -401,5 +455,63 @@ class CorrespondenceRemoteDataSource {
       queryParameters: {'direction': direction, 'year': year},
     );
     return res.data;
+  }
+
+  // ---------------------------------------------------------------- cấu hình (quản trị)
+
+  static final Options _lenient = Options(validateStatus: (s) => s != null && s < 500);
+
+  /// GET /api/correspondence/v1/config (ném lỗi khi máy chủ từ chối, khác [getConfigRaw] nuốt lỗi)
+  Future<dynamic> getConfigStrictRaw() async {
+    final res = await _dio.get('/api/correspondence/v1/config', options: _lenient);
+    return ensureCorrespondenceOk(res);
+  }
+
+  /// PUT /api/correspondence/v1/settings
+  Future<dynamic> saveSettingsRaw(Map<String, dynamic> body) async {
+    final res = await _dio.put('/api/correspondence/v1/settings', data: body, options: _lenient);
+    return ensureCorrespondenceOk(res);
+  }
+
+  /// POST /catalog (mới) hoặc PUT /catalog/:id (sửa)
+  Future<dynamic> saveCatalogItemRaw(String? id, Map<String, dynamic> body) async {
+    final res = id == null
+        ? await _dio.post('/api/correspondence/v1/catalog', data: body, options: _lenient)
+        : await _dio.put('/api/correspondence/v1/catalog/${Uri.encodeComponent(id)}', data: body, options: _lenient);
+    return ensureCorrespondenceOk(res);
+  }
+
+  /// DELETE /catalog/:id
+  Future<void> deleteCatalogItemRaw(String id) async {
+    final res = await _dio.delete('/api/correspondence/v1/catalog/${Uri.encodeComponent(id)}', options: _lenient);
+    ensureCorrespondenceOk(res);
+  }
+
+  /// POST /workflows (mới) hoặc PUT /workflows/:id (sửa)
+  Future<dynamic> saveWorkflowRaw(String? id, Map<String, dynamic> body) async {
+    final res = id == null
+        ? await _dio.post('/api/correspondence/v1/workflows', data: body, options: _lenient)
+        : await _dio.put('/api/correspondence/v1/workflows/${Uri.encodeComponent(id)}', data: body, options: _lenient);
+    return ensureCorrespondenceOk(res);
+  }
+
+  /// DELETE /workflows/:id
+  Future<void> deleteWorkflowRaw(String id) async {
+    final res = await _dio.delete('/api/correspondence/v1/workflows/${Uri.encodeComponent(id)}', options: _lenient);
+    ensureCorrespondenceOk(res);
+  }
+
+  /// POST /registers (mới) hoặc PUT /registers/:id (sửa)
+  Future<dynamic> saveRegisterRaw(String? id, Map<String, dynamic> body) async {
+    final res = id == null
+        ? await _dio.post('/api/correspondence/v1/registers', data: body, options: _lenient)
+        : await _dio.put('/api/correspondence/v1/registers/${Uri.encodeComponent(id)}', data: body, options: _lenient);
+    return ensureCorrespondenceOk(res);
+  }
+
+  /// DELETE /registers/:id
+  Future<void> deleteRegisterRaw(String id) async {
+    final res = await _dio.delete('/api/correspondence/v1/registers/${Uri.encodeComponent(id)}', options: _lenient);
+    ensureCorrespondenceOk(res);
   }
 }

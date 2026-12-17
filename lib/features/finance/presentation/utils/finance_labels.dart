@@ -40,14 +40,17 @@ extension FinanceKindLabels on FinanceVoucherKind {
 }
 
 extension FinanceStatusLabels on FinanceVoucherStatus {
-  /// Nháp / Chờ duyệt / Đã duyệt / Từ chối / Đã huỷ.
+  /// Web `FINANCE_VOUCHER_STATUS_LABELS`: chỉ còn hai trạng thái hiển thị — nháp, chờ duyệt, bị từ chối đều là "Nháp";
+  /// Đã duyệt; Đã huỷ.
   String get label => 'finance.status.${api.toLowerCase()}'.tr();
 
+  /// Màu như web `FINANCE_STATUS_STYLE` (nháp/chờ duyệt/bị từ chối cùng màu xám).
   ({Color bg, Color fg, Color border}) get tone => switch (this) {
-        FinanceVoucherStatus.draft => (bg: const Color(0xFFF1F5F9), fg: const Color(0xFF334155), border: const Color(0xFFE2E8F0)),
-        FinanceVoucherStatus.pending => (bg: const Color(0xFFFFFBEB), fg: const Color(0xFF92400E), border: const Color(0xFFFDE68A)),
+        FinanceVoucherStatus.draft ||
+        FinanceVoucherStatus.pending ||
+        FinanceVoucherStatus.rejected =>
+          (bg: const Color(0xFFF1F5F9), fg: const Color(0xFF334155), border: const Color(0xFFE2E8F0)),
         FinanceVoucherStatus.approved => (bg: const Color(0xFFECFDF5), fg: const Color(0xFF065F46), border: const Color(0xFFA7F3D0)),
-        FinanceVoucherStatus.rejected => (bg: const Color(0xFFFEF2F2), fg: const Color(0xFFB91C1C), border: const Color(0xFFFECACA)),
         FinanceVoucherStatus.cancelled => (bg: const Color(0xFFF1F5F9), fg: const Color(0xFF64748B), border: const Color(0xFFE2E8F0)),
       };
 }
@@ -60,6 +63,16 @@ extension FinanceAccountTypeLabels on FinanceAccountType {
   String get shortLabel => 'finance.account_type.${api.toLowerCase()}_short'.tr();
 
   IconData get icon => this == FinanceAccountType.cash ? Icons.payments_outlined : Icons.account_balance_outlined;
+}
+
+/// Câu báo thiếu (web `financeMissingFieldsMessage`): "Còn thiếu: Tài khoản chi, Lý do chi." — rỗng khi không thiếu gì.
+String financeMissingFieldsMessage(FinanceVoucherKind kind, List<String> fields) {
+  if (fields.isEmpty) return '';
+  final labels = fields.map((f) {
+    final key = financeRequiredFieldLabelKey(kind, f);
+    return key == null ? f : key.tr();
+  }).join(', ');
+  return 'finance.required_field.missing'.tr(args: {'fields': labels});
 }
 
 /// Nhãn sự kiện lịch sử (web `FINANCE_VOUCHER_EVENT_LABELS`); không biết thì trả mã gốc.

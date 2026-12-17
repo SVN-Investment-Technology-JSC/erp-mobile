@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/utils/app_toast.dart';
 import '../../../data/models/social_models.dart';
 import '../../../data/services/social_service.dart';
+import '../../screens/social_group_screen.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class SocialGroupsView extends StatefulWidget {
   final Function(String groupId, String groupName) onGroupSelected;
@@ -69,9 +72,25 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
         _loadGroups();
       }
     } else {
-      await SocialService().joinGroup(group.id);
+      // Nhóm công khai vào luôn; nhóm riêng tư cần gửi yêu cầu (màn nhóm có ô lời nhắn).
+      if (group.privacy == 'private') {
+        await _openGroup(group);
+        return;
+      }
+      try {
+        await SocialService().requestJoinGroup(group.id);
+        if (mounted) AppToast.success(context, 'Bạn đã tham gia nhóm.');
+      } catch (e) {
+        if (mounted) AppToast.error(context, SocialService.errorText(e, 'Không tham gia được nhóm.'));
+      }
       _loadGroups();
     }
+  }
+
+  /// Trang nhóm: bảng tin, thông báo, thành viên, yêu cầu tham gia, báo cáo vi phạm.
+  Future<void> _openGroup(SocialGroupSummary group) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SocialGroupScreen(groupId: group.id)));
+    if (mounted) _loadGroups();
   }
 
   @override
@@ -85,7 +104,7 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
           child: Column(
             children: [
               Container(
-                height: 36,
+                height: scaledExtent(context, 36),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(18),
@@ -273,7 +292,14 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                                         onPressed: () => _toggleJoin(g),
                                         child: const Text('Rời nhóm', style: TextStyle(color: Colors.red, fontSize: 12.5)),
                                       ),
-                                      const SizedBox(width: 8),
+                                      TextButton(
+                                        onPressed: () => _openGroup(g),
+                                        child: Text(
+                                          g.role == 'admin' ? 'Quản lý' : 'Chi tiết',
+                                          style: const TextStyle(fontSize: 12.5),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
                                       ElevatedButton(
                                         onPressed: () => widget.onGroupSelected(g.id, g.name),
                                         style: ElevatedButton.styleFrom(
@@ -285,7 +311,12 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                                         ),
                                         child: const Text('Xem nhóm', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                                       ),
-                                    ] else
+                                    ] else if (g.myJoinRequestId != null)
+                                      OutlinedButton(
+                                        onPressed: () => _openGroup(g),
+                                        child: const Text('Đang chờ duyệt', style: TextStyle(fontSize: 12.5)),
+                                      )
+                                    else
                                       ElevatedButton(
                                         onPressed: () => _toggleJoin(g),
                                         style: ElevatedButton.styleFrom(
@@ -295,7 +326,7 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                                           elevation: 0,
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                         ),
-                                        child: const Text('Tham gia', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                        child: Text(g.privacy == 'private' ? 'Xin tham gia' : 'Tham gia', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                                       ),
                                   ],
                                 ),

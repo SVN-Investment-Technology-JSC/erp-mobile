@@ -74,7 +74,7 @@ class PositionJdCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
 
-          // Row 2: Department / Unit & Salary Grade
+          // Row 2: Department / Unit
           Row(
             children: [
               const Icon(Icons.business_outlined, size: 13, color: AppColors.slate400),
@@ -83,23 +83,6 @@ class PositionJdCard extends StatelessWidget {
                 position.department,
                 style: AppTextStyles.bodySmall.copyWith(color: AppColors.slate600),
               ),
-              if (position.salaryGrade != null && position.salaryGrade!.isNotEmpty) ...[
-                const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                  decoration: BoxDecoration(
-                    color: AppColors.purpleBg,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    'hrm_widgets.position.grade'.tr(args: {'grade': position.salaryGrade}),
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.purpleFg,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
           const SizedBox(height: 10),

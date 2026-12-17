@@ -121,7 +121,6 @@ class CrmCustomerInfoTab extends StatelessWidget {
             valueListenable: CrmScope.instance.people,
             builder: (context, _, _) => _personChip(
               name: CrmScope.instance.personName(c.ownerUserId),
-              sub: 'crm.customers.aside.owner_sub'.tr(),
             ),
           ),
         ),

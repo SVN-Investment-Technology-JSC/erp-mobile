@@ -801,12 +801,16 @@ extension HrmServiceLeaves on HrmService {
 
   /// Đếm số đơn đang chờ xử lý (`PENDING` / `PEER_CONFIRMED`) theo 5 loại đơn hiển thị trên Bàn làm việc
   /// (1:1 với Web `hrm-approval-kinds.ts` & `dashboard-screen.tsx`).
-  Future<Map<String, ({String status, int count})>> getDashboardApprovalPendingCounts() async {
+  ///
+  /// [excludeKeys] là tập khoá `kind:id` (xem `directApprovalKey`) của các đơn tôi đã duyệt phần mình hoặc vừa duyệt:
+  /// không tính vào số "cần xử lý".
+  Future<Map<String, ({String status, int count})>> getDashboardApprovalPendingCounts({Set<String> excludeKeys = const {}}) async {
     const sources = <({String key, String path})>[
       (key: 'leave', path: '/hrm/v1/leave-requests'),
       (key: 'ot', path: '/hrm/v1/ot-requests'),
       (key: 'business_trip', path: '/hrm/v1/business-trip-requests'),
       (key: 'correction', path: '/hrm/v1/attendance-corrections'),
+      (key: 'absence', path: '/hrm/v1/absence-requests'),
       (key: 'custom', path: '/hrm/v1/custom-requests'),
     ];
     final entries = await Future.wait(sources.map((src) async {
@@ -827,6 +831,8 @@ extension HrmServiceLeaves on HrmService {
               if (item is Map) {
                 final st = (item['status'] ?? item['requestStatus'] ?? '').toString().toUpperCase();
                 if (st == 'PENDING' || st == 'PEER_CONFIRMED') {
+                  final id = (item['id'] ?? '').toString();
+                  if (id.isNotEmpty && excludeKeys.contains('${src.key}:$id')) continue;
                   pending++;
                 }
               }

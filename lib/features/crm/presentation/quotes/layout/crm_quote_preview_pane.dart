@@ -116,7 +116,9 @@ class _CrmQuotePreviewPaneState extends State<CrmQuotePreviewPane> {
     if (mounted) setState(fn);
   }
 
-  CrmQuoteLayout get _layout {
+  CrmQuoteLayout get _layout => widget.data.layoutFor(_baseLayout);
+
+  CrmQuoteLayout get _baseLayout {
     final snapshot = crmPreviewLayoutChoice(widget.version).snapshot;
     if (snapshot != null) return snapshot;
     if (_skip) return _fallback;

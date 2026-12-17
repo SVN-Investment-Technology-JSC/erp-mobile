@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../data/models/social_directory_models.dart';
 import '../../../data/models/social_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import 'social_user_avatar.dart';
@@ -186,6 +187,18 @@ class SocialNavDrawer extends StatelessWidget {
                     title: 'Bài viết đã lưu',
                     section: 'saved',
                     icon: Icons.bookmark_border_rounded,
+                    context: context,
+                  ),
+                  _buildNavItem(
+                    title: 'Sinh nhật',
+                    section: 'birthdays',
+                    icon: Icons.cake_outlined,
+                    context: context,
+                  ),
+                  _buildNavItem(
+                    title: socialDirectoryTitle,
+                    section: 'directory',
+                    icon: Icons.perm_contact_calendar_outlined,
                     context: context,
                   ),
                 ],

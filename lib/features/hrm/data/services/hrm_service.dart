@@ -10,6 +10,8 @@ import '../../../leave_balances/data/models/hrm_leave_balance_models.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/network/api_client_helper.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../requests/domain/approval_progress_logic.dart';
+import '../../../requests/domain/request_group_logic.dart';
 
 part 'hrm_service_time_settings.dart';
 part 'hrm_service_leaves.dart';
@@ -209,6 +211,7 @@ class HrmService {
       {'path': '/hrm/v1/ot-requests$q', 'type': HrmRequestType.overtime},
       {'path': '/hrm/v1/attendance-corrections$q', 'type': HrmRequestType.attendanceCorrection},
       {'path': '/hrm/v1/business-trip-requests$q', 'type': HrmRequestType.businessTrip},
+      {'path': '/hrm/v1/absence-requests$q', 'type': HrmRequestType.absence},
       if (!forApproval) {'path': '/hrm/v1/shift-change-requests$q', 'type': HrmRequestType.shiftChange},
       if (!forApproval) {'path': '/hrm/v1/salary-advance-requests$q', 'type': HrmRequestType.advance},
       {'path': '/hrm/v1/custom-requests$q', 'type': null},
@@ -245,9 +248,8 @@ class HrmService {
               }
 
               // Đơn nghỉ nhiều khoản: không hiện khoản bổ sung thành dòng riêng
-              if (ep['type'] == HrmRequestType.leave) {
-                final grpId = item['groupId']?.toString() ?? item['group_id']?.toString();
-                if (grpId != null && grpId.isNotEmpty && grpId != id) {
+              if (ep['type'] == HrmRequestType.leave || ep['type'] == HrmRequestType.overtime) {
+                if (isGroupFollower(id, item['groupId']?.toString() ?? item['group_id']?.toString())) {
                   continue;
                 }
               }
@@ -372,6 +374,8 @@ class HrmService {
         return 'attendance-corrections';
       case HrmRequestType.businessTrip:
         return 'business-trip-requests';
+      case HrmRequestType.absence:
+        return 'absence-requests';
       case HrmRequestType.shiftChange:
         return 'shift-change-requests';
       case HrmRequestType.advance:
@@ -391,6 +395,8 @@ class HrmService {
         return 'correction';
       case HrmRequestType.businessTrip:
         return 'business_trip';
+      case HrmRequestType.absence:
+        return 'absence';
       case HrmRequestType.shiftChange:
         return 'shift_change';
       case HrmRequestType.advance:
@@ -406,6 +412,16 @@ class HrmService {
     required String id,
     required String action, // 'approve' | 'reject'
     String? note,
+  }) async =>
+      (await executeProcedureRequestActionDetailed(type: type, id: id, action: action, note: note)).ok;
+
+  /// Như [executeProcedureRequestAction] nhưng phân biệt "đã duyệt xong" với "mới ghi lượt của mình, đơn còn chờ"
+  /// (`newStatus: PENDING` + thông điệp) và trả kèm lỗi có cấu trúc của máy chủ.
+  Future<ApproveOutcome> executeProcedureRequestActionDetailed({
+    required HrmRequestType? type,
+    required String id,
+    required String action, // 'approve' | 'reject'
+    String? note,
   }) async {
     final kind = _apiKindForType(type);
     final payload = <String, dynamic>{
@@ -413,6 +429,7 @@ class HrmService {
       'idempotencyKey': 'mob-$kind-$id-$action-${DateTime.now().millisecondsSinceEpoch}',
       if (note != null && note.trim().isNotEmpty) 'comment': note.trim(),
     };
+    ApprovalFailure? firstFailure;
     for (final ep in ['/hrm/v1/requests/$kind/$id/actions', '/api/hrm/v1/requests/$kind/$id/actions']) {
       try {
         final res = await _dio.post(
@@ -420,10 +437,20 @@ class HrmService {
           data: payload,
           options: Options(validateStatus: (s) => s != null && s < 500),
         );
-        if (res.statusCode == 200 || res.statusCode == 201) return true;
+        final status = res.statusCode ?? 0;
+        if (status == 200 || status == 201) {
+          final body = res.data;
+          final data = body is Map ? (body['data'] is Map ? body['data'] as Map : body) : null;
+          if (action == 'approve' && data != null && data['newStatus']?.toString().toUpperCase() == 'PENDING') {
+            final message = data['message']?.toString().trim() ?? '';
+            return ApproveOutcome.partial(message.isNotEmpty ? message : 'hrm_approval.partial_recorded'.tr());
+          }
+          return const ApproveOutcome.success();
+        }
+        if (status >= 400 && status != 404) firstFailure ??= parseApprovalFailure(status, res.data);
       } catch (_) {}
     }
-    return false;
+    return ApproveOutcome.failed(firstFailure);
   }
 
   /// Mục 3.1: Người duyệt sửa đơn đang chờ duyệt (`POST /api/hrm/v1/requests/:kind/:id/revise`)
@@ -746,7 +773,12 @@ class HrmService {
   }
 
   // 4. Approve Request
-  Future<bool> approveRequest(String id, {String? note, HrmRequestType? type}) async {
+  Future<bool> approveRequest(String id, {String? note, HrmRequestType? type}) async =>
+      (await approveRequestDetailed(id, note: note, type: type)).ok;
+
+  /// Như [approveRequest] nhưng trả kèm lỗi có cấu trúc của máy chủ: 409 `HRM_ALREADY_APPROVED_BY_ME` (người đã duyệt phần
+  /// mình bấm duyệt lại) và các thông điệp nghiệp vụ khác để hiện đúng nội dung thay vì báo chung.
+  Future<ApproveOutcome> approveRequestDetailed(String id, {String? note, HrmRequestType? type}) async {
     final preferred = _endpointSegmentForType(type);
     final endpoints = <String>{
       if (preferred != null) '/hrm/v1/$preferred/$id/approve',
@@ -754,19 +786,37 @@ class HrmService {
       '/hrm/v1/ot-requests/$id/approve',
       '/hrm/v1/attendance-corrections/$id/approve',
       '/hrm/v1/business-trip-requests/$id/approve',
+      '/hrm/v1/absence-requests/$id/approve',
       '/hrm/v1/custom-requests/$id/approve',
       '/hrm/v1/shift-change-requests/$id/approve',
       '/hrm/v1/salary-advance-requests/$id/approve',
     };
+    ApprovalFailure? firstFailure;
     for (final ep in endpoints) {
       try {
-        final res = await _dio.post(ep, data: {'note': note ?? ''});
-        if (res.statusCode == 200 || res.statusCode == 201) {
-          return true;
+        final res = await _dio.post(
+          ep,
+          data: {'note': note ?? ''},
+          options: Options(validateStatus: (s) => s != null && s < 500),
+        );
+        final status = res.statusCode ?? 0;
+        if (status == 200 || status == 201) {
+          final body = res.data;
+          final data = body is Map ? body['data'] : null;
+          if (data is Map && data['partial'] == true) {
+            final message = data['message']?.toString().trim() ?? '';
+            return ApproveOutcome.partial(message.isNotEmpty ? message : 'hrm_approval.partial_recorded'.tr());
+          }
+          return const ApproveOutcome.success();
+        }
+        if (status >= 400 && status != 404) {
+          final failure = parseApprovalFailure(status, res.data);
+          if (failure != null && failure.alreadyApprovedByMe) return ApproveOutcome.failed(failure);
+          firstFailure ??= failure;
         }
       } catch (_) {}
     }
-    return false;
+    return ApproveOutcome.failed(firstFailure);
   }
 
   // 5. Reject Request (Äá»“ng bá»™ React: cho phÃ©p bá» trá»‘ng lÃ½ do tá»« chá»‘i)
@@ -779,6 +829,7 @@ class HrmService {
         '/hrm/v1/ot-requests/$id/reject',
         '/hrm/v1/attendance-corrections/$id/reject',
         '/hrm/v1/business-trip-requests/$id/reject',
+        '/hrm/v1/absence-requests/$id/reject',
         '/hrm/v1/custom-requests/$id/reject',
         '/hrm/v1/shift-change-requests/$id/reject',
         '/hrm/v1/salary-advance-requests/$id/reject',
@@ -930,33 +981,6 @@ class HrmService {
     await getPersonnelDecisions(forceRefresh: true);
   }
 
-  // 6.7 Salary Grades & Steps (1:1 Web)
-  Future<List<HrmSalaryGrade>> getSalaryGrades() async {
-    try {
-      final res = await _dio.get('/hrm/v1/salary-grades');
-      if (res.statusCode == 200 && res.data != null) {
-        final list = (res.data['data'] ?? res.data) as List;
-        return list.map((e) => HrmSalaryGrade.fromJson(e as Map<String, dynamic>)).toList();
-      }
-    } catch (e) {
-      debugPrint('[HrmService] getSalaryGrades error: $e');
-    }
-    return const [];
-  }
-
-  Future<List<HrmSalaryGradeStep>> getSalaryGradeSteps(String gradeId) async {
-    try {
-      final res = await _dio.get('/hrm/v1/salary-grades/$gradeId/steps');
-      if (res.statusCode == 200 && res.data != null) {
-        final list = (res.data['data'] ?? res.data) as List;
-        return list.map((e) => HrmSalaryGradeStep.fromJson(e as Map<String, dynamic>)).toList();
-      }
-    } catch (e) {
-      debugPrint('[HrmService] getSalaryGradeSteps error: $e');
-    }
-    return [];
-  }
-
   Future<Map<String, dynamic>?> getAppointmentContext(String employeeId) async {
     try {
       final res = await _dio.get('/hrm/v1/employees/$employeeId/appointment-context');
@@ -1035,6 +1059,17 @@ class HrmService {
   }
 
   // 12. Direct Approvers (Người duyệt trực tiếp theo luồng đơn — kèm `actingManagerUserId` cho QLTT)
+  /// Web `GET /hrm/v1/approval-scope` → `{data: {noReportingLine, message}}`: cảnh báo khi người duyệt không có cấp dưới
+  /// (thiếu "Báo cáo cho"/trưởng đơn vị). Trả rỗng khi không cần cảnh báo hoặc lỗi.
+  Future<String> getApprovalScopeWarning() async {
+    try {
+      final res = await _dio.get('/hrm/v1/approval-scope');
+      final data = res.data is Map ? res.data['data'] : null;
+      if (data is Map && data['noReportingLine'] == true) return (data['message'] ?? '').toString().trim();
+    } catch (_) {}
+    return '';
+  }
+
   Future<Map<String, ({String assigneeName, String? actingManagerUserId})>> getDirectApprovers() async {
     final Map<String, ({String assigneeName, String? actingManagerUserId})> map = {};
     try {

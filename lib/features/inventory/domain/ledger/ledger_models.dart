@@ -107,6 +107,9 @@ class LedgerMaterial {
   final bool isActive;
   final bool isSerialized;
 
+  /// `NONE` | `SERIAL` | `LOT` (web `resolveTrackingMode`): dữ liệu cũ chỉ có cờ serial thì suy từ cờ đó.
+  final String trackingMode;
+
   const LedgerMaterial({
     required this.id,
     required this.code,
@@ -117,6 +120,7 @@ class LedgerMaterial {
     this.tradeCategory,
     this.isActive = true,
     this.isSerialized = false,
+    this.trackingMode = 'NONE',
   });
 
   factory LedgerMaterial.fromJson(Map<String, dynamic> j) => LedgerMaterial(
@@ -129,6 +133,9 @@ class LedgerMaterial {
         tradeCategory: _strOrNull(j['tradeCategory']),
         isActive: j['isActive'] != false,
         isSerialized: j['isSerialized'] == true,
+        trackingMode: const {'NONE', 'SERIAL', 'LOT'}.contains(j['trackingMode'])
+            ? j['trackingMode'] as String
+            : (j['isSerialized'] == true ? 'SERIAL' : 'NONE'),
       );
 }
 

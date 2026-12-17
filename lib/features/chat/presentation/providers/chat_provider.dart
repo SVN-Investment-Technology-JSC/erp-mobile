@@ -1,8 +1,12 @@
+import '../../data/services/live_location_service.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../../../../core/lifecycle/polling_controller.dart';
 import '../../../../core/realtime/realtime_service.dart';
 import '../../data/models/chat_models.dart';
 import '../../data/services/chat_service.dart';
+import '../thread/chat_names.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 class ChatProvider extends ChangeNotifier {
   final ChatService _chatService = ChatService();
@@ -19,7 +23,7 @@ class ChatProvider extends ChangeNotifier {
   PresenceSnapshot? _presence;
   int _unreadTotal = 0;
   bool _isLoading = false;
-  Timer? _pollingTimer;
+  PollingController? _polling;
   Timer? _realtimeRefreshDebounce;
   VoidCallback? _unsubChatChanged;
 
@@ -28,6 +32,48 @@ class ChatProvider extends ChangeNotifier {
   PresenceSnapshot? get presence => _presence;
   int get unreadTotal => _unreadTotal;
   bool get isLoading => _isLoading;
+
+  ChatSettings _settings = const ChatSettings();
+
+  /// Đang ẩn trạng thái "Đã xem" với người khác (người khác chỉ thấy "Đã nhận").
+  bool get hideReadReceipts => _settings.hideReadReceipts;
+
+  /// Lấy cài đặt chat từ máy chủ (gọi khi mở app, khi nhận `prefs.changed` từ thiết bị khác). Lỗi thì giữ giá trị cũ.
+  Future<void> loadSettings() async {
+    final next = await fetchSettings();
+    if (next == null || next == _settings) return;
+    _settings = next;
+    notifyListeners();
+  }
+
+  /// Gạt "Ẩn trạng thái đã xem": đổi ngay trên giao diện, lưu lên máy chủ; lỗi thì trả lại giá trị cũ và trả `false`.
+  Future<bool> setHideReadReceipts(bool hide) async {
+    final previous = _settings;
+    if (previous.hideReadReceipts == hide) return true;
+    _settings = ChatSettings(hideReadReceipts: hide);
+    _lastSelfPrefsChange = DateTime.now();
+    notifyListeners();
+    final saved = await pushSettings(hide);
+    if (saved == null) {
+      _settings = previous;
+      notifyListeners();
+      return false;
+    }
+    if (saved != _settings) {
+      _settings = saved;
+      notifyListeners();
+    }
+    return true;
+  }
+
+  @protected
+  Future<ChatSettings?> fetchSettings() => _chatService.getSettings();
+
+  @protected
+  Future<ChatSettings?> pushSettings(bool hideReadReceipts) => _chatService.updateSettings(hideReadReceipts: hideReadReceipts);
+
+  /// Bản sao bảng biệt danh (đổi tham chiếu mỗi lần thay đổi) để `context.select` biết khi nào cần vẽ lại.
+  Map<String, String> get aliasesSnapshot => _aliases;
 
   /// Tên gợi nhớ người dùng đã đặt cho [userId] (chỉ mình thấy).
   String? aliasOf(String? userId) {
@@ -64,10 +110,14 @@ class ChatProvider extends ChangeNotifier {
     _people = [];
     _peopleById = {};
     _aliases = {};
+    ChatNames.reset();
     _peopleLoadedAt = null;
     _threadCache.clear();
     _presence = null;
     _unreadTotal = 0;
+    _settings = const ChatSettings();
+    // Đăng xuất / đổi tài khoản: dừng mọi lần chia sẻ vị trí trực tiếp của tài khoản cũ (hết hạn sẽ tự dừng ở máy chủ).
+    LiveLocationService.instance.dispose();
     notifyListeners();
   }
 
@@ -82,8 +132,11 @@ class ChatProvider extends ChangeNotifier {
       loadAliases(),
       loadConversations(),
       loadPresence(),
+      loadSettings(),
     ]));
     _subscribeRealtime();
+    // Chia sẻ vị trí trực tiếp còn hạn (mở lại app): nối lại theo dõi và gửi vị trí.
+    unawaited(LiveLocationService.instance.resume());
     _startPolling();
   }
 
@@ -103,8 +156,9 @@ class ChatProvider extends ChangeNotifier {
 
   void _onRealtimeChatChanged(Map<String, dynamic> data) {
     final change = data['change']?.toString() ?? '';
-    // Tín hiệu delivered/read ở nhóm lớn đã gộp: không tải lại toàn bộ danh sách hội thoại.
-    if (change == 'delivered' || change == 'read') {
+    // Tín hiệu delivered/read ở nhóm lớn đã gộp: không tải lại toàn bộ danh sách hội thoại. Trừ khi CHÍNH MÌNH vừa đọc ở thiết bị
+    // khác (web, trợ lý máy tính): số chưa đọc phải đồng bộ ngay.
+    if (!chatSignalNeedsRefresh(change, data['actorUserId']?.toString(), AuthProvider.instance?.userId)) {
       return;
     }
     if (change == 'prefs.changed') {
@@ -129,6 +183,7 @@ class ChatProvider extends ChangeNotifier {
       unawaited(loadConversations(silent: true));
       if (change == 'prefs.changed') {
         unawaited(loadAliases());
+        unawaited(loadSettings());
       }
     });
   }
@@ -150,20 +205,27 @@ class ChatProvider extends ChangeNotifier {
     unawaited(loadUnreadCount());
     unawaited(loadConversations(silent: true));
     unawaited(loadAliases());
+    unawaited(loadSettings());
     unawaited(loadPresence(silent: true));
   }
 
   void _startPolling() {
-    _pollingTimer?.cancel();
-    // Realtime là kênh chính; polling 30s làm dự phòng khi socket tạm ngắt
-    _pollingTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      loadUnreadCount(notify: false);
-      loadConversations(silent: true);
-      loadPresence(silent: true);
-      if (_people.isEmpty) {
-        loadPeople();
-      }
-    });
+    _polling?.dispose();
+    // Realtime là kênh chính; polling chỉ là dự phòng: dừng khi app ở nền, 30 giây khi socket mất, 90 giây khi socket tốt.
+    // Ba lệnh gọi (chưa đọc, hội thoại, hiện diện) chạy song song để radio mạng chỉ thức một lần mỗi chu kỳ.
+    _polling = PollingController(
+      name: 'chat',
+      interval: const Duration(seconds: 30),
+      intervalResolver: () => RealtimeService.instance.isConnected ? const Duration(seconds: 90) : const Duration(seconds: 30),
+      rescheduleOn: RealtimeService.instance.connection,
+      onTick: () async {
+        await Future.wait([
+          loadUnreadCount(notify: false),
+          loadConversations(silent: true),
+          loadPresence(silent: true),
+        ]);
+      },
+    )..start();
   }
 
   /// Kiểm tra một người dùng có đang trực tuyến không
@@ -251,8 +313,10 @@ class ChatProvider extends ChangeNotifier {
 
   Future<void> loadAliases() async {
     final map = await _chatService.getAliases();
+    if (map == null) return; // lỗi mạng: giữ bảng cũ
     if (!mapEquals(_aliases, map)) {
       _aliases = map;
+      ChatNames.setAliases(map);
       notifyListeners();
     }
   }
@@ -303,6 +367,22 @@ class ChatProvider extends ChangeNotifier {
     _peopleLoadedAt = DateTime.now();
     notifyListeners();
   }
+
+  /// Sau khi đánh dấu đã đọc một hội thoại: lấy lại số chưa đọc và danh sách theo máy chủ (gộp các lần gọi dồn dập trong 400 ms).
+  Future<void> refreshAfterRead() {
+    _readRefresh?.cancel();
+    final done = Completer<void>();
+    _readRefresh = Timer(const Duration(milliseconds: 400), () async {
+      try {
+        await Future.wait([loadUnreadCount(), loadConversations(silent: true)]);
+      } finally {
+        if (!done.isCompleted) done.complete();
+      }
+    });
+    return done.future;
+  }
+
+  Timer? _readRefresh;
 
   void decrementUnread(int amount) {
     if (amount <= 0) return;
@@ -366,11 +446,13 @@ class ChatProvider extends ChangeNotifier {
     final ok = await _chatService.setAlias(userId, alias);
     if (ok) {
       final trimmed = alias?.trim();
+      _aliases = Map<String, String>.of(_aliases); // bản mới để context.select nhận ra thay đổi
       if (trimmed == null || trimmed.isEmpty) {
         _aliases.remove(userId.toLowerCase());
       } else {
         _aliases[userId.toLowerCase()] = trimmed;
       }
+      ChatNames.setAliases(_aliases);
       notifyListeners();
     }
     return ok;
@@ -409,10 +491,21 @@ class ChatProvider extends ChangeNotifier {
 
   @override
   void dispose() {
-    _pollingTimer?.cancel();
+    _polling?.dispose();
     _realtimeRefreshDebounce?.cancel();
+    _readRefresh?.cancel();
     _unsubChatChanged?.call();
     super.dispose();
   }
 }
 
+/// Tín hiệu `core.chat.changed` có cần tải lại danh sách / số chưa đọc không: "đã nhận" thì không; "đã đọc" chỉ khi người đọc là mình
+/// (đọc ở web, trợ lý hay máy khác) để số chưa đọc ở mọi nơi khớp nhau; người khác đọc thì danh sách của mình không đổi.
+@visibleForTesting
+bool chatSignalNeedsRefresh(String change, String? actorUserId, String? myUserId) {
+  if (change == 'delivered') return false;
+  if (change == 'read') {
+    return actorUserId != null && myUserId != null && myUserId.isNotEmpty && actorUserId.toLowerCase() == myUserId.toLowerCase();
+  }
+  return true;
+}

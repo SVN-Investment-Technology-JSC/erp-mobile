@@ -3,7 +3,7 @@ part of 'hrm_timesheet_summary_view.dart';
 extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
   Future<void> _exportTimesheetCsv() async {
     final chosen = _selectedTimesheetEmpIds.isNotEmpty
-        ? _effectiveTimesheetEmployees.where((e) => _selectedTimesheetEmpIds.contains(e.employeeId)).toList()
+        ? _allTimesheetEmployees.where((e) => _selectedTimesheetEmpIds.contains(e.employeeId)).toList()
         : _filteredTimesheetEmployees;
 
     if (chosen.isEmpty) {
@@ -179,7 +179,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
     required String csvContent,
     required Uint8List bytes,
   }) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -353,7 +353,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
       args: {'weekday': weekday, 'date': '${dayNumber.toString().padLeft(2, '0')}/${parts[1]}/${parts[0]}'},
     );
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -363,7 +363,8 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
-        child: Column(
+        child: SingleChildScrollView(
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -504,6 +505,19 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                 ],
               ),
             ],
+            AbsenceDaySection(
+              day: dayObj,
+              onCreate: _canCreateAbsenceForOthers && _timesheetPeriodState == 'OPEN'
+                  ? (suggestion) {
+                      Navigator.pop(ctx);
+                      _createAbsenceFor(
+                        emp,
+                        '$_timesheetMonthKey-${dayNumber.toString().padLeft(2, '0')}',
+                        suggestion,
+                      );
+                    }
+                  : null,
+            ),
             if (HrmCapabilities.instance.can('hrm.timesheet.adjust') &&
                 _timesheetPeriodState != 'LOCKED' &&
                 !isFuture) ...[
@@ -528,6 +542,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
             ],
             const SizedBox(height: 20),
           ],
+        ),
         ),
       ),
     );

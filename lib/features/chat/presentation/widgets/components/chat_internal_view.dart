@@ -1,14 +1,23 @@
+import '../sheets/chat_settings_sheet.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../data/models/chat_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
+import '../../chat_call_hooks.dart';
 import '../../../data/services/chat_service.dart';
+import '../../../data/services/chat_draft_store.dart';
+import '../../../data/services/chat_draft_logic.dart';
+import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../assistant/presentation/screens/assistant_chat_screen.dart';
+import '../../thread/chat_names.dart';
+import '../../thread/chat_conversation_order.dart';
+import '../../thread/chat_search_rank.dart';
 import '../sheets/chat_add_to_group_sheet.dart';
+import 'chat_search_clear_button.dart';
 import 'chat_attachment_widgets.dart';
 import 'chat_conversation_actions.dart';
 import '../../screens/chat_thread_screen.dart';
@@ -24,14 +33,19 @@ class ChatInternalView extends StatefulWidget {
 
 class _ChatInternalViewState extends State<ChatInternalView> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
   String _searchQuery = '';
   String? _swipedConversationId;
 
   @override
   void initState() {
     super.initState();
+    _drafts.addListener(_onDraftsChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
+        final auth = context.read<AuthProvider>();
+        _drafts.bind(userId: auth.userId, tenantId: auth.tenantId);
+        unawaited(_drafts.ensureLoaded());
         final chat = context.read<ChatProvider>();
         chat.loadPeople();
         chat.loadAliases();
@@ -41,9 +55,20 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     });
   }
 
+  final ChatDraftStore _drafts = ChatDraftStore.instance;
+
+  void _onDraftsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Nháp chưa gửi của hội thoại (dòng xem trước một dòng), null nếu không có.
+  String? _draftOf(ChatConversation c) => _drafts.preview(chatDraftScope('chat', c.id));
+
   @override
   void dispose() {
+    _drafts.removeListener(_onDraftsChanged);
     _searchController.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -95,54 +120,151 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     final conversations = chatProvider.conversations;
     final people = chatProvider.people;
 
-    // Filter conversations & people by search query
-    final q = _searchQuery.toLowerCase();
-    final filteredConversations = conversations.where((c) {
-      if (q.isEmpty) return true;
-      final title = c.title?.toLowerCase() ?? '';
-      final excerpt = c.lastMessage?.excerpt.toLowerCase() ?? '';
-      if (title.contains(q) || excerpt.contains(q)) return true;
-      if (c.kind == 'direct') {
-        final peerId = (c.peerUserId != null && c.peerUserId!.isNotEmpty)
-            ? c.peerUserId!
-            : c.memberIds.firstWhere((id) => id.toLowerCase() != myUserId.toLowerCase(), orElse: () => '');
-        final peer = chatProvider.personById(peerId);
-        if (peer != null && (peer.fullName.toLowerCase().contains(q) || peer.email.toLowerCase().contains(q))) {
-          return true;
+    // Lọc + xếp hạng theo tên gọi (từ cuối của họ tên) rồi tới các chỗ khác; biệt danh cũng được tìm.
+    final q = _searchQuery;
+    final filteredConversations = rankedSearch<ChatConversation>(
+      conversations,
+      q,
+      names: (c) {
+        final names = <String>[c.title ?? ''];
+        if (c.kind == 'direct') {
+          final peerId = (c.peerUserId != null && c.peerUserId!.isNotEmpty)
+              ? c.peerUserId!
+              : c.memberIds.firstWhere((id) => id.toLowerCase() != myUserId.toLowerCase(), orElse: () => '');
+          final peer = chatProvider.personById(peerId);
+          names.add(ChatNames.searchText(peerId, peer?.fullName));
+          if (peer != null) names.add(peer.email);
         }
-      }
-      return false;
-    }).toList();
+        return names;
+      },
+      others: (c) => [c.lastMessage?.excerpt ?? ''],
+    );
 
     final filteredPeople = q.isEmpty
         ? const <ChatPerson>[]
-        : people.where((p) => p.fullName.toLowerCase().contains(q) || p.email.toLowerCase().contains(q)).toList();
+        : rankedSearch<ChatPerson>(
+            people,
+            q,
+            names: (p) => [ChatNames.searchText(p.id, p.fullName), p.email],
+          );
 
     // Find "Tất cả nội bộ" (company channel)
     final companyConv = conversations.firstWhere(
       (c) => c.kind == 'company',
       orElse: () => ChatConversation(id: 'company', kind: 'company', title: 'Tất cả nội bộ', createdAt: ''),
     );
-    final recentConversations = filteredConversations
-        .where(
-          (c) =>
-              c.kind != 'company' &&
-              (c.kind == 'group' ||
-                  c.isPinned ||
-                  c.markedUnread ||
-                  c.lastMessage != null ||
-                  (c.lastMessageAt != null && c.lastMessageAt!.isNotEmpty) ||
-                  c.unreadCount > 0),
-        )
-        .toList();
-    // Server đã sắp xếp cuộc ghim lên đầu, giữ ổn định thứ tự ghim theo `pinnedAt`.
-    recentConversations.sort((a, b) {
-      if (a.isPinned && !b.isPinned) return -1;
-      if (!a.isPinned && b.isPinned) return 1;
-      return 0;
-    });
+    final recentConversations = sortConversationsByLatest(
+      filteredConversations.where(
+        (c) =>
+            c.kind != 'company' &&
+            (c.kind == 'group' ||
+                c.isPinned ||
+                c.markedUnread ||
+                _draftOf(c) != null ||
+                c.lastMessage != null ||
+                (c.lastMessageAt != null && c.lastMessageAt!.isNotEmpty) ||
+                c.unreadCount > 0),
+      ),
+      // Đang tìm: giữ thứ tự xếp hạng khớp tên; không tìm: cuộc có tin mới nhất lên trước.
+      byTime: q.isEmpty,
+    );
 
-    return RefreshIndicator(
+    // Thanh tìm kiếm (và nút tạo nhóm) GHIM ở trên: lướt danh sách xuống vẫn tìm được ngay, như tab Nội bộ / Công việc phía trên.
+    final searchBar = Padding(
+      key: const Key('chatInternalSearchBar'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: TextField(
+                controller: _searchController,
+                focusNode: _searchFocus,
+                onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search, size: 20, color: Color(0xFF94A3B8)),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? ChatSearchClearButton(
+                          controller: _searchController,
+                          focusNode: _searchFocus,
+                          onCleared: () => setState(() => _searchQuery = ''),
+                        )
+                      : null,
+                  hintText: 'Tìm người hoặc nhóm...',
+                  hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 9),
+                ),
+              ),
+            ),
+          ),
+          if (chatProvider.unreadTotal > 0) ...[
+            const SizedBox(width: 6),
+            Container(
+              height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: IconButton(
+                icon: const Icon(Icons.done_all_rounded, color: Color(0xFF0F172A), size: 20),
+                tooltip: 'Đánh dấu đã đọc tất cả',
+                onPressed: () async {
+                  final count = await chatProvider.markAllRead();
+                  if (!context.mounted) return;
+                  if (count != null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          count > 0 ? 'Đã đánh dấu đọc $count hội thoại' : 'Tất cả hội thoại đã được đọc',
+                        ),
+                        behavior: SnackBarBehavior.floating,
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ),
+          ],
+          const SizedBox(width: 8),
+          Container(
+            height: 40,
+            decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(12)),
+            child: IconButton(
+              key: const Key('chatSettingsButton'),
+              icon: const Icon(Icons.settings_outlined, color: Color(0xFF0F172A), size: 20),
+              tooltip: 'Cài đặt chat',
+              onPressed: () => showChatSettingsSheet(context),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.emerald.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.group_add_outlined, color: AppColors.emerald, size: 20),
+              tooltip: 'Tạo nhóm',
+              onPressed: () => _openCreateGroup(people),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Column(
+      children: [
+        searchBar,
+        Expanded(
+          child: RefreshIndicator(
       onRefresh: () async {
         await Future.wait([
           chatProvider.loadConversations(),
@@ -157,90 +279,11 @@ class _ChatInternalViewState extends State<ChatInternalView> {
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
             sliver: SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Search Bar & Create Group Action
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Container(
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: TextField(
-                            controller: _searchController,
-                            onChanged: (val) => setState(() => _searchQuery = val.trim()),
-                            decoration: InputDecoration(
-                              prefixIcon: const Icon(Icons.search, size: 20, color: Color(0xFF94A3B8)),
-                              suffixIcon: _searchQuery.isNotEmpty
-                                  ? IconButton(
-                                      icon: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        setState(() => _searchQuery = '');
-                                      },
-                                    )
-                                  : null,
-                              hintText: 'Tìm người hoặc nhóm...',
-                              hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                              border: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(vertical: 9),
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (chatProvider.unreadTotal > 0) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: IconButton(
-                            icon: const Icon(Icons.done_all_rounded, color: Color(0xFF0F172A), size: 20),
-                            tooltip: 'Đánh dấu đã đọc tất cả',
-                            onPressed: () async {
-                              final count = await chatProvider.markAllRead();
-                              if (!context.mounted) return;
-                              if (count != null) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      count > 0 ? 'Đã đánh dấu đọc $count hội thoại' : 'Tất cả hội thoại đã được đọc',
-                                    ),
-                                    behavior: SnackBarBehavior.floating,
-                                    duration: const Duration(seconds: 2),
-                                  ),
-                                );
-                              }
-                            },
-                          ),
-                        ),
-                      ],
-                      const SizedBox(width: 8),
-                      Container(
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.emerald.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: IconButton(
-                          icon: const Icon(Icons.group_add_outlined, color: AppColors.emerald, size: 20),
-                          tooltip: 'Tạo nhóm',
-                          onPressed: () => _openCreateGroup(people),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 14),
-
                   // 2. Pinned AI Assistant conversation card (above "Tất cả nội bộ")
                   if (q.isEmpty || 'trợ lý ai savina'.contains(q) || 'tro ly ai savina'.contains(q)) ...[
                     _buildAssistantChatCard(),
@@ -347,6 +390,9 @@ class _ChatInternalViewState extends State<ChatInternalView> {
           ],
         ],
       ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -471,7 +517,9 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    companyConv.lastMessage?.excerpt ?? 'Tin nhắn gửi đến toàn bộ nhân sự trong công ty',
+                    _draftOf(companyConv) ??
+                        companyConv.lastMessage?.excerpt ??
+                        'Tin nhắn gửi đến toàn bộ nhân sự trong công ty',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: Colors.amber.shade900.withValues(alpha: 0.8)),
@@ -540,6 +588,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     final bool isOnline =
         isDirect && peerUserId != null && peerUserId.isNotEmpty && chatProvider.isUserOnline(peerUserId);
     final lastMsg = conv.lastMessage;
+    final draftPreview = _draftOf(conv);
     final hasUnread = conv.markedUnread || conv.unreadCount > 0;
     final isPinned = conv.isPinned;
     final isMuted = conv.muted;
@@ -591,6 +640,8 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       );
       if (!mounted || action == null) return;
       switch (action) {
+        case ConversationMenuAction.viewDetail:
+          break; // chỉ có ở chat công việc
         case ConversationMenuAction.toggleRead:
           if (hasUnread) {
             if (conv.unreadCount > 0 && conv.lastMessage != null) {
@@ -629,10 +680,11 @@ class _ChatInternalViewState extends State<ChatInternalView> {
           }
           break;
         case ConversationMenuAction.setAlias:
-          if (peerUserId == null || peerUserId.isEmpty) break;
+          final aliasTarget = peerUserId;
+          if (aliasTarget == null || aliasTarget.isEmpty) break;
           final res = await showChatAliasDialog(context, personName: rawName, currentAlias: currentAlias);
           if (!mounted || !res.saved) return;
-          final ok = await chatProvider.setAlias(peerUserId, res.alias);
+          final ok = await chatProvider.setAlias(aliasTarget, res.alias);
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -760,6 +812,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
           ),
           subtitle: Text(
             () {
+              if (draftPreview != null) return draftPreview;
               if (lastMsg == null) return isOnline ? 'Đang trực tuyến' : 'Bắt đầu cuộc trò chuyện';
               if (lastMsg.isDeleted) return 'Tin nhắn đã được thu hồi';
               if (lastMsg.kind == 'system' && lastMsg.systemEvent != null) {
@@ -777,6 +830,8 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 );
                 if (formatted != null) return formatted;
               }
+              final callPreview = ChatCallHooks.previewText?.call(lastMsg, conv, myUserId);
+              if (callPreview != null && callPreview.isNotEmpty) return callPreview;
               if (lastMsg.excerpt.isNotEmpty) return lastMsg.excerpt;
               if (lastMsg.attachmentCount > 0) {
                 return lastMsg.hasImage
@@ -790,13 +845,22 @@ class _ChatInternalViewState extends State<ChatInternalView> {
             style: TextStyle(
               fontSize: 12,
               fontStyle: lastMsg?.isDeleted == true ? FontStyle.italic : FontStyle.normal,
-              color: (lastMsg == null && isOnline)
+              color: draftPreview != null
+                  ? const Color(0xFF64748B)
+                  : (lastMsg == null && isOnline)
                   ? const Color(0xFF10B981)
                   : (hasUnread ? const Color(0xFF0F172A) : const Color(0xFF64748B)),
-              fontWeight: (lastMsg == null && isOnline) || hasUnread ? FontWeight.w600 : FontWeight.normal,
+              fontWeight: draftPreview == null && ((lastMsg == null && isOnline) || hasUnread)
+                  ? FontWeight.w600
+                  : FontWeight.normal,
             ),
           ),
-          trailing: hasUnread
+          trailing: draftPreview != null
+              ? Text(
+                  'chat.draft.unsent'.tr(),
+                  style: const TextStyle(fontSize: 11, color: AppColors.rose, fontWeight: FontWeight.w600),
+                )
+              : hasUnread
               ? Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                   decoration: BoxDecoration(color: Colors.redAccent, borderRadius: BorderRadius.circular(10)),
@@ -869,7 +933,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
           ],
         ),
         title: Text(
-          person.fullName,
+          ChatNames.name(person.id, personName: person.fullName),
           style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
         ),
         subtitle: Row(

@@ -62,6 +62,7 @@ enum NotificationModule {
   correspondence,
   finance,
   calendar,
+  mail,
   social,
   chat;
 
@@ -84,6 +85,8 @@ enum NotificationModule {
         return NotificationModule.finance;
       case 'calendar':
         return NotificationModule.calendar;
+      case 'mail':
+        return NotificationModule.mail;
       case 'social':
         return NotificationModule.social;
       case 'chat':
@@ -114,6 +117,8 @@ enum NotificationModule {
         return 'models.notif.cat_finance'.tr();
       case NotificationModule.calendar:
         return 'Lịch biểu';
+      case NotificationModule.mail:
+        return 'Mail';
       case NotificationModule.social:
         return 'Mạng nội bộ';
       case NotificationModule.chat:
@@ -141,6 +146,8 @@ enum NotificationModule {
         return Icons.account_balance_wallet_outlined;
       case NotificationModule.calendar:
         return Icons.calendar_month_outlined;
+      case NotificationModule.mail:
+        return Icons.mail_outline_rounded;
       case NotificationModule.social:
         return Icons.forum_outlined;
       case NotificationModule.chat:
@@ -168,6 +175,8 @@ enum NotificationModule {
         return const Color(0xFF7C3AED);
       case NotificationModule.calendar:
         return const Color(0xFF0EA5E9);
+      case NotificationModule.mail:
+        return const Color(0xFF2563EB);
       case NotificationModule.social:
         return const Color(0xFFEC4899);
       case NotificationModule.chat:
@@ -179,6 +188,9 @@ enum NotificationModule {
 class NotificationRecord {
   final String id;
   final NotificationModule module;
+
+  /// Phân hệ đúng như máy chủ trả (`crm`, `identity`...); [module] gộp phân hệ lạ vào `hrm`.
+  final String? rawModule;
   final String category;
   final NotificationPriority priority;
   final String title;
@@ -197,6 +209,7 @@ class NotificationRecord {
   NotificationRecord({
     required this.id,
     required this.module,
+    this.rawModule,
     required this.category,
     required this.priority,
     required this.title,
@@ -292,6 +305,7 @@ class NotificationRecord {
     return NotificationRecord(
       id: json['id']?.toString() ?? '',
       module: NotificationModule.fromString(json['module']?.toString()),
+      rawModule: json['module']?.toString(),
       category: json['category']?.toString() ?? 'general',
       priority: NotificationPriority.fromString(json['priority']?.toString()),
       title: json['title']?.toString() ?? 'models.notif.default_title'.tr(),
@@ -315,8 +329,15 @@ class NotificationRecord {
         return 'Thông báo và bài cần đọc';
       case 'calendar':
         return 'Lịch';
+      case 'mail':
+        return 'Thư mới';
+      case 'calendar-fleet':
+        return 'Điều xe';
       case 'calendar-reminder':
         return 'Nhắc lịch';
+      case 'meeting':
+      case 'core.chat.meeting.invited':
+        return 'Mời họp trực tuyến';
       case 'chat-reminder':
       case 'core.chat.reminder.due':
       case 'core_chat_reminder':

@@ -91,11 +91,19 @@ class _MovementReportViewState extends State<MovementReportView> {
   @override
   void initState() {
     super.initState();
+    InventoryScope.instance.capabilities.addListener(_onCapabilities);
     _load();
+  }
+
+  /// Giá vốn, giá trị tồn chỉ hiện với người có `inventory.cost.read` (server cũng không trả các số này cho người khác).
+  bool get _showCost => InventoryScope.instance.capabilities.value.canReadCost;
+  void _onCapabilities() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    InventoryScope.instance.capabilities.removeListener(_onCapabilities);
     _debounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();
@@ -202,8 +210,8 @@ class _MovementReportViewState extends State<MovementReportView> {
             ReportStatStrip([
               ReportStat(_t('col.qty_in'), report.totals.quantityIn),
               ReportStat(_t('col.qty_out'), report.totals.quantityOut),
-              ReportStat(_t('col.value_in'), report.totals.valueIn),
-              ReportStat(_t('col.value_out'), report.totals.valueOut),
+              if (_showCost) ReportStat(_t('col.value_in'), report.totals.valueIn),
+              if (_showCost) ReportStat(_t('col.value_out'), report.totals.valueOut),
               ReportStat(_t('stats.entries'), report.totals.entries),
             ]),
           if (_loading && report == null) const ReportLoading(),
@@ -267,8 +275,8 @@ class _MovementReportViewState extends State<MovementReportView> {
   List<(String, String)> _amounts(StockMovementAmounts a) => [
     (_t('col.qty_in'), ReportFormat.number(a.quantityIn)),
     (_t('col.qty_out'), ReportFormat.number(a.quantityOut)),
-    (_t('col.value_in'), ReportFormat.number(a.valueIn)),
-    (_t('col.value_out'), ReportFormat.number(a.valueOut)),
+    if (_showCost) (_t('col.value_in'), ReportFormat.number(a.valueIn)),
+    if (_showCost) (_t('col.value_out'), ReportFormat.number(a.valueOut)),
     (_t('col.entries'), ReportFormat.number(a.entries)),
   ];
 
@@ -347,8 +355,8 @@ class _MovementReportViewState extends State<MovementReportView> {
         (_t('col.group'), ReportLabels.movementCategory(l.category)),
         (_t('col.warehouse'), l.warehouseCode),
         (_t('col.material'), '${l.materialCode}\n${l.materialName}'),
-        (_t('col.unit_cost'), ReportFormat.number(l.unitCost)),
-        (_t('col.value'), ReportFormat.number(l.value)),
+        if (_showCost) (_t('col.unit_cost'), ReportFormat.number(l.unitCost)),
+        if (_showCost) (_t('col.value'), ReportFormat.number(l.value)),
       ],
     );
   }

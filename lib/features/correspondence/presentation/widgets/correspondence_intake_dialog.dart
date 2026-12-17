@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../data/repositories/correspondence_repository_impl.dart';
@@ -12,7 +13,7 @@ class CorrespondenceIntakeDialog extends StatefulWidget {
   const CorrespondenceIntakeDialog({super.key, this.onCreated});
 
   static Future<void> show(BuildContext context, {VoidCallback? onCreated}) {
-    return showModalBottomSheet(
+    return showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

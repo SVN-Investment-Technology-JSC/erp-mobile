@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class RequestSubTabButton extends StatelessWidget {
   final int index;
@@ -161,7 +162,7 @@ class RequestFilterBar extends StatelessWidget {
             children: [
               Expanded(
                 child: Container(
-                  height: 38,
+                  height: scaledExtent(context, 38),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(8),
@@ -195,7 +196,7 @@ class RequestFilterBar extends StatelessWidget {
                 onTap: onToggleAdvancedFilters,
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
-                  height: 38,
+                  height: scaledExtent(context, 38),
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
                     color: showAdvancedFilters ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
@@ -240,7 +241,7 @@ class RequestFilterBar extends StatelessWidget {
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
-                    height: 34,
+                    height: scaledExtent(context, 34),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(6),
@@ -258,6 +259,7 @@ class RequestFilterBar extends StatelessWidget {
                           DropdownMenuItem(value: 'nghỉ phép', child: Text('requests.type.leave'.tr())),
                           DropdownMenuItem(value: 'làm thêm', child: Text('requests.type.ot'.tr())),
                           DropdownMenuItem(value: 'công tác', child: Text('requests.type.trip'.tr())),
+                          DropdownMenuItem(value: 'vắng mặt', child: Text('hrm_absence.kind'.tr())),
                           DropdownMenuItem(value: 'đổi ca', child: Text('requests.type.shift_change'.tr())),
                           DropdownMenuItem(value: 'giải trình', child: Text('requests.type.explanation'.tr())),
                           DropdownMenuItem(value: 'tạm ứng', child: Text('requests.type.advance'.tr())),
@@ -283,7 +285,7 @@ class RequestFilterBar extends StatelessWidget {
                   Expanded(
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10),
-                      height: 34,
+                      height: scaledExtent(context, 34),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF8FAFC),
                         borderRadius: BorderRadius.circular(6),

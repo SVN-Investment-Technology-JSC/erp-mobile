@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../core/lifecycle/polling_controller.dart';
 import '../../../../core/realtime/realtime_service.dart';
 import '../../data/models/notification_models.dart';
 import '../../data/services/notification_service.dart';
@@ -17,7 +18,8 @@ class NotificationProvider extends ChangeNotifier {
   String? _filterCategory;
   bool _isLoading = false;
   String? _errorMessage;
-  Timer? _pollingTimer;
+  PollingController? _polling;
+  DateTime _lastPollAt = DateTime.now();
   Timer? _realtimeDebounce;
   VoidCallback? _unsubSummary;
   VoidCallback? _unsubCreated;
@@ -52,9 +54,15 @@ class NotificationProvider extends ChangeNotifier {
 
   void _init() {
     refresh();
-    _pollingTimer = Timer.periodic(const Duration(seconds: 25), (_) {
-      _fetchSummarySilently();
-    });
+    // Polling chỉ là dự phòng: dừng hẳn khi app ở nền (FCM + realtime lo), 25 giây khi socket mất, 90 giây khi socket tốt.
+    // Quay lại foreground thì chạy bù một lần.
+    _polling = PollingController(
+      name: 'notifications',
+      interval: const Duration(seconds: 25),
+      intervalResolver: () => RealtimeService.instance.isConnected ? const Duration(seconds: 90) : const Duration(seconds: 25),
+      rescheduleOn: RealtimeService.instance.connection,
+      onTick: _pollTick,
+    )..start();
     // Mục 6: nhận tín hiệu tổng hợp (`notification.summary-updated`) hoặc thông báo mới (`notification.created`)
     // để làm mới danh sách chuông ngay lập tức (kể cả khi tin nhắn bị xoá/thu hồi làm giảm tổng).
     _unsubSummary = RealtimeService.instance.listen(
@@ -79,6 +87,17 @@ class NotificationProvider extends ChangeNotifier {
     PushNotificationService.instance.onNotificationListInvalidated = _scheduleSilentListRefresh;
   }
 
+  Future<void> _pollTick() async {
+    final away = DateTime.now().difference(_lastPollAt);
+    _lastPollAt = DateTime.now();
+    // Vừa quay lại sau thời gian dài ở nền: tải bù cả danh sách; còn lại chỉ hỏi số tổng hợp (nhẹ).
+    if (away > const Duration(minutes: 3)) {
+      await _fetchListAndSummarySilently();
+    } else {
+      await _fetchSummarySilently();
+    }
+  }
+
   void _scheduleSilentListRefresh() {
     if (_disposed) return;
     _realtimeDebounce?.cancel();
@@ -90,7 +109,7 @@ class NotificationProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _pollingTimer?.cancel();
+    _polling?.dispose();
     _realtimeDebounce?.cancel();
     _unsubSummary?.call();
     _unsubCreated?.call();

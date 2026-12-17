@@ -1,13 +1,29 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/services/hrm_service.dart';
+import '../../data/hrm_approval_progress_service.dart';
+import '../../domain/approval_progress_logic.dart';
 
-/// Mục 3.3: Hiển thị danh sách nhiều người duyệt (ANY/ALL), trạng thái từng người và `procedureApprovalNotes`.
+/// Danh sách người duyệt của đơn duyệt trực tiếp "tất cả phải duyệt": từng người đã duyệt (kèm giờ, ý kiến) hay đang chờ,
+/// đánh dấu "bạn"; tiêu đề "1/2 đã duyệt". Kèm `procedureApprovalNotes` của đơn đi qua quy trình.
 class HrmMultiApproverSection extends StatefulWidget {
   final HrmService hrmService;
   final String kind;
   final String requestId;
   final String? directApprovalMode;
   final List<String> procedureApprovalNotes;
+
+  /// Tóm tắt đã có sẵn (từ danh sách) để hiện ngay; vẫn nạp lại từ máy chủ.
+  final DirectApprovalSummary? initialSummary;
+
+  /// Gọi mỗi khi nạp xong tóm tắt (null khi đơn không thuộc nhóm duyệt trực tiếp hoặc máy chủ cũ).
+  final ValueChanged<DirectApprovalSummary?>? onSummary;
+
+  /// Dịch vụ tiến độ; truyền khi kiểm thử.
+  final HrmApprovalProgressService? progressService;
+
+  /// Tăng giá trị để nạp lại (sau khi duyệt, rút lại duyệt).
+  final int reloadToken;
 
   const HrmMultiApproverSection({
     super.key,
@@ -16,6 +32,10 @@ class HrmMultiApproverSection extends StatefulWidget {
     required this.requestId,
     this.directApprovalMode,
     this.procedureApprovalNotes = const [],
+    this.initialSummary,
+    this.onSummary,
+    this.progressService,
+    this.reloadToken = 0,
   });
 
   @override
@@ -23,64 +43,104 @@ class HrmMultiApproverSection extends StatefulWidget {
 }
 
 class _HrmMultiApproverSectionState extends State<HrmMultiApproverSection> {
-  List<Map<String, dynamic>> _approvers = const [];
-  String? _mode;
+  DirectApprovalSummary? _summary;
 
   @override
   void initState() {
     super.initState();
-    _mode = widget.directApprovalMode;
-    _loadApprovers();
+    _summary = widget.initialSummary;
+    _load();
   }
 
-  Future<void> _loadApprovers() async {
-    final res = await widget.hrmService.getRequestDirectApprovals(kind: widget.kind, requestId: widget.requestId);
+  @override
+  void didUpdateWidget(covariant HrmMultiApproverSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.reloadToken != widget.reloadToken) _load();
+  }
+
+  Future<void> _load() async {
+    final service = widget.progressService ?? HrmApprovalProgressService.instance;
+    final all = await service.fetchDirectApprovals();
     if (!mounted) return;
-    if (res.approvers.isNotEmpty || res.mode != null) {
-      setState(() {
-        _approvers = res.approvers;
-        _mode = res.mode ?? _mode;
-      });
-    }
+    final found = all[directApprovalKey(widget.kind, widget.requestId)];
+    setState(() => _summary = found);
+    widget.onSummary?.call(found);
   }
 
   String _statusLabel(String raw) {
-    switch (raw.toUpperCase()) {
-      case 'APPROVED':
-        return 'Đã duyệt';
-      case 'REJECTED':
-        return 'Từ chối';
-      case 'NOT_REQUIRED':
-      case 'SKIPPED':
-        return 'Không cần nữa';
+    switch (raw.toLowerCase()) {
+      case 'approved':
+        return 'hrm_approval.status_approved'.tr();
+      case 'rejected':
+        return 'hrm_approval.status_rejected'.tr();
       default:
-        return 'Chờ duyệt';
+        return 'hrm_approval.status_pending'.tr();
     }
   }
 
   Color _statusColor(String raw) {
-    switch (raw.toUpperCase()) {
-      case 'APPROVED':
+    switch (raw.toLowerCase()) {
+      case 'approved':
         return const Color(0xFF059669);
-      case 'REJECTED':
+      case 'rejected':
         return const Color(0xFFDC2626);
-      case 'NOT_REQUIRED':
-      case 'SKIPPED':
-        return const Color(0xFF64748B);
       default:
         return const Color(0xFFD97706);
     }
   }
 
+  String _time(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')} ${t.day.toString().padLeft(2, '0')}/${t.month.toString().padLeft(2, '0')}';
+
+  Widget _approverRow(DirectApprover a) {
+    final color = _statusColor(a.status);
+    final sub = <String>[
+      if (!a.approved && a.label.trim().isNotEmpty && personNameOf(a.label) != a.label.trim()) a.label.trim(),
+      if (a.approved && a.at != null) _time(a.at!),
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: a.displayName, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+                    if (a.isMe)
+                      TextSpan(
+                        text: '  (${'hrm_approval.you'.tr()})',
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                      ),
+                  ]),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+                child: Text(_statusLabel(a.status), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+              ),
+            ],
+          ),
+          if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+          if ((a.comment ?? '').isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text('"${a.comment}"', style: const TextStyle(fontSize: 11.5, fontStyle: FontStyle.italic, color: Color(0xFF334155))),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (_approvers.isEmpty && widget.procedureApprovalNotes.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    final modeUpper = (_mode ?? 'ANY').toUpperCase();
-    final modeText = modeUpper == 'ALL'
-        ? 'Chế độ duyệt: Tất cả người duyệt đều phải duyệt (ALL)'
-        : 'Chế độ duyệt: Một trong các người duyệt là đủ (ANY)';
+    final summary = _summary;
+    final hasApprovers = summary != null && summary.approvers.isNotEmpty;
+    if (!hasApprovers && widget.procedureApprovalNotes.isEmpty) return const SizedBox.shrink();
+    final progress = summary?.progress;
 
     return Container(
       margin: const EdgeInsets.only(top: 10),
@@ -93,31 +153,26 @@ class _HrmMultiApproverSectionState extends State<HrmMultiApproverSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (_approvers.length >= 2 || _mode != null)
+          if (hasApprovers)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text(modeText, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
-            ),
-          ..._approvers.map((a) {
-            final name = (a['approverName'] ?? a['assigneeName'] ?? a['fullName'] ?? a['name'] ?? 'Người duyệt').toString();
-            final status = (a['status'] ?? a['decision'] ?? 'PENDING').toString();
-            final color = _statusColor(status);
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 6),
               child: Row(
                 children: [
-                  Expanded(child: Text(name, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)))),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-                    child: Text(_statusLabel(status), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+                  Expanded(
+                    child: Text('hrm_approval.approvers_title'.tr(),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
                   ),
+                  if (progress != null)
+                    Text(
+                      'hrm_approval.progress'.tr(args: {'done': progress.done, 'total': progress.total}),
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8)),
+                    ),
                 ],
               ),
-            );
-          }),
+            ),
+          if (hasApprovers) ...summary.approvers.map(_approverRow),
           if (widget.procedureApprovalNotes.isNotEmpty) ...[
-            if (_approvers.isNotEmpty) const Divider(height: 14),
+            if (hasApprovers) const Divider(height: 14),
             ...widget.procedureApprovalNotes.map((n) => Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Row(

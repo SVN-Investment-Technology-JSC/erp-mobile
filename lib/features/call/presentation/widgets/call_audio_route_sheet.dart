@@ -1,0 +1,108 @@
+import '../../../../core/i18n/app_i18n.dart';
+import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
+
+import '../../domain/call_audio_logic.dart';
+
+/// Biểu tượng của một đường âm thanh (dùng cho nút Loa và menu).
+IconData callAudioRouteIcon(CallAudioRoute route) => switch (route) {
+  CallAudioRoute.speaker => Icons.volume_up_rounded,
+  CallAudioRoute.earpiece => Icons.phone_in_talk_rounded,
+  CallAudioRoute.wiredHeadset => Icons.headphones_rounded,
+  CallAudioRoute.bluetooth => Icons.bluetooth_audio_rounded,
+  CallAudioRoute.off => Icons.volume_off_rounded,
+};
+
+String _hintKey(CallAudioRoute route) => switch (route) {
+  CallAudioRoute.earpiece => 'call.audio.hint.earpiece',
+  CallAudioRoute.speaker => 'call.audio.hint.speaker',
+  CallAudioRoute.wiredHeadset => 'call.audio.hint.wired',
+  CallAudioRoute.bluetooth => 'call.audio.hint.bluetooth',
+  CallAudioRoute.off => 'call.audio.hint.off',
+};
+
+/// Chạm vào nút Loa mở NGAY menu này: Loa trong, Loa ngoài, (tai nghe có dây / Bluetooth nếu đang cắm), Tắt loa.
+/// Mục đang dùng có dấu tích. Chọn xong đóng menu và gọi [onSelect].
+Future<void> showCallAudioRouteSheet(
+  BuildContext context, {
+  required CallHeadsetKind headset,
+  required CallAudioRoute current,
+  required ValueChanged<CallAudioRoute> onSelect,
+}) {
+  return showAppModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => CallAudioRouteSheet(
+      options: callAudioOptions(headset: headset),
+      current: current,
+      onSelect: (route) {
+        Navigator.of(ctx).pop();
+        onSelect(route);
+      },
+    ),
+  );
+}
+
+class CallAudioRouteSheet extends StatelessWidget {
+  const CallAudioRouteSheet({
+    super.key,
+    required this.options,
+    required this.current,
+    required this.onSelect,
+  });
+
+  final List<CallAudioRoute> options;
+  final CallAudioRoute current;
+  final ValueChanged<CallAudioRoute> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Text(
+                'call.audio.title'.tr(),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            for (final route in options)
+              ListTile(
+                key: ValueKey('call-audio-${route.name}'),
+                leading: Icon(
+                  callAudioRouteIcon(route),
+                  color: route == current ? const Color(0xFF2563EB) : null,
+                ),
+                title: Text(
+                  callAudioRouteLabelKey(route).tr(),
+                  style: TextStyle(
+                    fontWeight: route == current
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                  ),
+                ),
+                subtitle: Text(
+                  _hintKey(route).tr(),
+                  style: const TextStyle(fontSize: 12),
+                ),
+                trailing: route == current
+                    ? const Icon(Icons.check_rounded, color: Color(0xFF2563EB))
+                    : null,
+                selected: route == current,
+                onTap: () => onSelect(route),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+}

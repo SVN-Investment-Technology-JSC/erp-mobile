@@ -1,6 +1,8 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/services/hrm_service.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Cấu hình Quy định chấm công (Attendance Policy Sub-view) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmAttendancePolicyConfigView extends StatefulWidget {
@@ -411,7 +413,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
   }
 
   void _showPolicyVersionDetailModal(Map<String, dynamic> v) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -490,7 +492,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
     bool isSubmitting = false;
     String? submitErrorMessage;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -674,7 +676,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                             Text('hrm_config.attendance.modal.scope'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
                             const SizedBox(height: 6),
                             Container(
-                              height: 38,
+                              height: scaledExtent(context, 38),
                               padding: const EdgeInsets.symmetric(horizontal: 10),
                               decoration: BoxDecoration(
                                 color: Colors.white,

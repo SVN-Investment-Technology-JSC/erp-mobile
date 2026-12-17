@@ -14,6 +14,7 @@ import '../../common/crm_state_views.dart';
 import '../../common/crm_ui.dart';
 import '../../utils/crm_scope.dart';
 import 'crm_quick_group_sheet.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 
 /// Thêm hoặc sửa khách hàng (web `CustomerFormDialog`). Trả hồ sơ đã lưu; null khi đóng.
 Future<CrmCustomerDetail?> showCrmCustomerFormSheet(BuildContext context, {CrmCustomerDetail? customer}) =>
@@ -39,7 +40,7 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
   late final _phone = TextEditingController(text: _c?.phone ?? '');
   late final _email = TextEditingController(text: _c?.email ?? '');
   late final _creditLimit = TextEditingController(
-    text: _c?.creditLimit == null ? '' : _c!.creditLimit!.round().toString(),
+    text: _c?.creditLimit == null ? '' : moneyInputText(_c!.creditLimit!.round(), zeroAsEmpty: false),
   );
   late final _paymentTermDays = TextEditingController(text: _c?.paymentTermDays?.toString() ?? '');
   late final _address = TextEditingController(text: _c?.address ?? '');
@@ -102,6 +103,9 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
   String? _text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
   int? _number(TextEditingController c) => c.text.trim().isEmpty ? null : int.tryParse(c.text.trim());
 
+  /// Ô tiền ("1.500.000") → số nguyên thuần gửi máy chủ.
+  int? _money(TextEditingController c) => tryParseMoney(c.text)?.round();
+
   Future<void> _submit() async {
     if (_name.text.trim().isEmpty) return setState(() => _error = 'crm.customers.form.name_required'.tr());
     final taxError = _taxCodeError;
@@ -128,7 +132,7 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
       'email': _text(_email),
       'groupId': (_groupId == null || _groupId!.isEmpty) ? null : _groupId,
       'kind': _kind,
-      'creditLimit': _number(_creditLimit),
+      'creditLimit': _money(_creditLimit),
       'paymentTermDays': _number(_paymentTermDays),
       'note': _text(_note),
       'ownerUserId': (_ownerUserId == null || _ownerUserId!.isEmpty) ? null : _ownerUserId,
@@ -190,8 +194,8 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
     int maxLength = 100,
     bool required = false,
     bool digits = false,
+    bool money = false,
     int lines = 1,
-    String? hint,
     String? placeholder,
     String? error,
     TextInputType? keyboard,
@@ -200,15 +204,14 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
     return CrmField(
       label: labelKey.tr(),
       required: required,
-      hint: hint,
       error: error,
       child: TextField(
         controller: ctrl,
-        maxLength: digits ? 18 : maxLength,
+        maxLength: money ? 24 : (digits ? 18 : maxLength),
         minLines: lines,
         maxLines: lines == 1 ? 1 : lines + 2,
-        keyboardType: digits ? TextInputType.number : keyboard,
-        inputFormatters: digits ? [FilteringTextInputFormatter.digitsOnly] : null,
+        keyboardType: digits || money ? TextInputType.number : keyboard,
+        inputFormatters: money ? [MoneyInputFormatter()] : (digits ? [FilteringTextInputFormatter.digitsOnly] : null),
         onChanged: onChanged,
         decoration: crmInputDecoration(hint: placeholder).copyWith(counterText: ''),
       ),
@@ -236,7 +239,6 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
       title: c != null
           ? 'crm.customers.form.edit_title'.tr(args: {'code': c.code})
           : 'crm.customers.form.create_title'.tr(),
-      subtitle: c != null ? null : 'crm.customers.form.create_subtitle'.tr(),
       submitLabel: duplicate && _confirmDuplicate ? 'crm.customers.form.save_anyway'.tr() : null,
       submitting: _submitting,
       error: _error,
@@ -246,7 +248,7 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
           'crm.customers.form.code',
           _code,
           maxLength: 50,
-          hint: c != null ? null : 'crm.customers.form.code_hint'.tr(),
+          placeholder: c != null ? null : 'crm.customers.form.code_hint'.tr(),
         ),
         _input('crm.customers.form.name', _name, maxLength: 300, required: true),
         _input(
@@ -263,7 +265,6 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
             message: [
               'crm.customers.form.duplicate_title'.tr(),
               for (final m in _matches) '• ${m.code} - ${m.name}',
-              'crm.customers.form.duplicate_hint'.tr(),
             ].join('\n'),
           ),
         ValueListenableBuilder(
@@ -325,7 +326,7 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
         ),
         CrmField(
           label: 'crm.customers.form.owner'.tr(),
-          hint: c != null ? null : 'crm.customers.form.owner_hint'.tr(),
+          help: c != null ? null : 'crm.customers.form.owner_hint'.tr(),
           child: CrmPersonSelectField(
             value: _ownerUserId,
             placeholder: 'crm.customers.form.owner_placeholder'.tr(),
@@ -338,7 +339,7 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
         _input('crm.customers.form.industry', _industry),
         _input('crm.customers.form.phone', _phone, maxLength: 50, keyboard: TextInputType.phone),
         _input('crm.customers.form.email', _email, maxLength: 200, keyboard: TextInputType.emailAddress),
-        _input('crm.customers.form.credit_limit', _creditLimit, digits: true),
+        _input('crm.customers.form.credit_limit', _creditLimit, money: true),
         _input('crm.customers.form.payment_term_days', _paymentTermDays, digits: true),
         _input('crm.customers.form.address', _address, maxLength: 500),
         _input('crm.customers.form.note', _note, maxLength: 2000, lines: 3),

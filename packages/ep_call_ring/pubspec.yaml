@@ -1,0 +1,19 @@
+name: ep_call_ring
+description: "Mã Android riêng của app: thông báo cuộc gọi đến kiểu CallStyle và chuông/rung cuộc gọi đến (kênh ep_call/ring)."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.11.0
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.savina.epcall
+        pluginClass: EpCallRingPlugin

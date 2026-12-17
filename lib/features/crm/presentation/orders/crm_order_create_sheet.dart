@@ -183,7 +183,6 @@ class _CreateOrderSheetState extends State<_CreateOrderSheet> {
     final priceOptions = crmPriceListOptions(_priceLists, _priceDate);
     return CrmFormSheet(
       title: 'crm.orders.create.title'.tr(),
-      subtitle: 'crm.orders.create.subtitle'.tr(),
       submitLabel: 'crm.orders.create.submit'.tr(),
       submitting: _saving,
       error: _error,
@@ -191,7 +190,6 @@ class _CreateOrderSheetState extends State<_CreateOrderSheet> {
       children: [
         CrmField(
           label: 'crm.orders.create.contract'.tr(),
-          hint: 'crm.orders.create.contract_hint'.tr(),
           child: CrmSelectField(
             value: _contractId,
             clearable: true,
@@ -222,7 +220,7 @@ class _CreateOrderSheetState extends State<_CreateOrderSheet> {
           error: _priceListError,
           hint: _priceListsLoaded && priceOptions.isEmpty
               ? 'crm.orders.price_list_none'.tr()
-              : 'crm.orders.create.price_list_hint'.tr(),
+              : null,
           child: CrmPriceListField(
             options: priceOptions,
             value: _priceListId,
@@ -234,7 +232,7 @@ class _CreateOrderSheetState extends State<_CreateOrderSheet> {
         ),
         CrmField(
           label: 'crm.orders.f.warehouse'.tr(),
-          hint: 'crm.orders.create.warehouse_hint'.tr(),
+          help: 'crm.orders.create.warehouse_hint'.tr(),
           child: CrmWarehouseSelect(
             value: _warehouseCode,
             placeholder: 'crm.orders.warehouse_placeholder'.tr(),
@@ -243,7 +241,7 @@ class _CreateOrderSheetState extends State<_CreateOrderSheet> {
         ),
         CrmField(
           label: 'crm.orders.f.expected'.tr(),
-          hint: 'crm.orders.expected_hint'.tr(),
+          help: 'crm.orders.expected_hint'.tr(),
           child: CrmDateField(value: _expected, onChanged: (v) => setState(() => _expected = v)),
         ),
         CrmField(

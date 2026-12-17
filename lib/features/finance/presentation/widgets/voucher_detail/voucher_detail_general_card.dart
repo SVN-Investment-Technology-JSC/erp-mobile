@@ -8,6 +8,13 @@ import 'voucher_detail_parts.dart';
 
 const _k = 'finance.voucher_detail';
 
+/// Tên phân hệ nguồn (web `SOURCE_MODULE_TEXT`), không có bản dịch thì hiện mã gốc.
+String _sourceModuleLabel(String module) {
+  final key = '$_k.source.module_${module.toLowerCase()}';
+  final text = key.tr();
+  return text == key ? module : text;
+}
+
 /// Khối "Thông tin chung" (web section `Thông tin chung`).
 class VoucherGeneralCard extends StatelessWidget {
   final FinanceVoucher voucher;
@@ -70,10 +77,24 @@ class VoucherGeneralCard extends StatelessWidget {
               value: v.allocation == null ? null : '${'$_k.allocation_project'.tr()}: ${v.allocation!.label}',
             ),
           ],
-          VoucherDetailFieldPair(
-            left: VoucherDetailField(label: '$_k.created_by'.tr(), value: v.createdByName),
-            right: VoucherDetailField(label: '$_k.created_at'.tr(), value: formatFinanceDateTime(v.createdAt)),
-          ),
+          // Web: phiếu có nguồn ngoài Quy trình (CRM) hiện "Người lập" (hệ thống) và "Người đề nghị (CRM)" kèm lần thu.
+          if (source != null && source!.instanceId == null && source!.isExternal) ...[
+            VoucherDetailFieldPair(
+              left: VoucherDetailField(label: '$_k.created_by_system'.tr(), value: v.createdByName),
+              right: VoucherDetailField(
+                label: '$_k.requested_by'.tr(args: {'module': _sourceModuleLabel(source!.sourceModule)}),
+                value: [
+                  if ((source!.requestedByName ?? '').trim().isNotEmpty) source!.requestedByName!.trim(),
+                  '$_k.source_collection'.tr(args: {'code': source!.instanceCode}),
+                ].join(' · '),
+              ),
+            ),
+            VoucherDetailField(label: '$_k.created_at'.tr(), value: formatFinanceDateTime(v.createdAt)),
+          ] else
+            VoucherDetailFieldPair(
+              left: VoucherDetailField(label: '$_k.created_by'.tr(), value: v.createdByName),
+              right: VoucherDetailField(label: '$_k.created_at'.tr(), value: formatFinanceDateTime(v.createdAt)),
+            ),
           if (v.decisionNote != null && v.decisionNote!.trim().isNotEmpty)
             Container(
               margin: const EdgeInsets.only(top: 8),

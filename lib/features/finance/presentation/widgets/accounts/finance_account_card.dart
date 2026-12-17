@@ -96,7 +96,12 @@ class FinanceAccountCard extends StatelessWidget {
                 const Divider(height: 18, color: FinanceColors.border),
                 _MoneyRow(
                   label: 'finance.accounts.col_opening'.tr(),
-                  value: a.openingBalance != 0 ? formatFinanceMoney(a.openingBalance) : '--',
+                  // Web: null (không được xem số dư) hiện '-', bằng 0 hiện '--'.
+                  value: switch (a.openingBalance) {
+                    null => '-',
+                    0 => '--',
+                    final v => formatFinanceMoney(v),
+                  },
                 ),
                 _MoneyRow(label: 'finance.accounts.col_total_receipts'.tr(), value: _money(a.totalReceipts)),
                 _MoneyRow(label: 'finance.accounts.col_total_payments'.tr(), value: _money(a.totalPayments)),

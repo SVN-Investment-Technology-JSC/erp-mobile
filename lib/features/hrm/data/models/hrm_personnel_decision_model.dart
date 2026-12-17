@@ -1,6 +1,62 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 
+/// Một người trong quyết định khen thưởng / kỷ luật (số tiền null khi người xem không được xem lương).
+class HrmDecisionMember {
+  final String employeeId;
+  final String? employeeName;
+  final String? employeeCode;
+  final double? amount;
+  final String? positionName;
+  final String? unitName;
+
+  const HrmDecisionMember({
+    required this.employeeId,
+    this.employeeName,
+    this.employeeCode,
+    this.amount,
+    this.positionName,
+    this.unitName,
+  });
+
+  factory HrmDecisionMember.fromJson(Map<String, dynamic> json) => HrmDecisionMember(
+        employeeId: json['employeeId']?.toString() ?? '',
+        employeeName: json['employeeName']?.toString(),
+        employeeCode: json['employeeCode']?.toString(),
+        amount: _parseNum(json['amount']),
+        positionName: json['positionName']?.toString(),
+        unitName: json['unitName']?.toString(),
+      );
+}
+
+/// Thay đổi một khoản phụ cấp kèm quyết định; `toAmount` null = bỏ khoản (hoặc người xem không được xem lương).
+class HrmDecisionAllowanceChange {
+  final String payItemId;
+  final String? payItemName;
+  final double? fromAmount;
+  final double? toAmount;
+
+  const HrmDecisionAllowanceChange({required this.payItemId, this.payItemName, this.fromAmount, this.toAmount});
+
+  factory HrmDecisionAllowanceChange.fromJson(Map<String, dynamic> json) => HrmDecisionAllowanceChange(
+        payItemId: json['payItemId']?.toString() ?? '',
+        payItemName: json['payItemName']?.toString(),
+        fromAmount: _parseNum(json['fromAmount']),
+        toAmount: _parseNum(json['toAmount']),
+      );
+}
+
+double? _parseNum(dynamic val) {
+  if (val == null) return null;
+  if (val is num) return val.toDouble();
+  return double.tryParse(val.toString());
+}
+
+String _vnMoney(double? value) {
+  if (value == null) return '----';
+  return '${value.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')} đ';
+}
+
 class HrmPersonnelDecision {
   final String id;
   final String decisionNo;
@@ -21,9 +77,6 @@ class HrmPersonnelDecision {
   final String? toUnitName;
   final String? toManagerName;
   final bool salaryChanged;
-  final String? toSalaryGradeId;
-  final String? toSalaryStepId;
-  final String? toSalaryType;
   final double? toBaseSalary;
   final String? attachmentId;
   final String? createdBy;
@@ -41,6 +94,13 @@ class HrmPersonnelDecision {
   final int version;
   final String createdAt;
   final String updatedAt;
+  /// Hình thức khen thưởng / kỷ luật hoặc kiểu chấm dứt HĐLĐ (mã).
+  final String? decisionForm;
+  /// Khen thưởng / kỷ luật có tiền: PAYROLL (vào kỳ lương) hoặc PAID (đã thanh toán ngoài lương).
+  final String? payrollMode;
+  final List<HrmDecisionMember> members;
+  final double? totalAmount;
+  final List<HrmDecisionAllowanceChange> allowanceChanges;
 
   const HrmPersonnelDecision({
     required this.id,
@@ -62,9 +122,6 @@ class HrmPersonnelDecision {
     this.toUnitName,
     this.toManagerName,
     this.salaryChanged = false,
-    this.toSalaryGradeId,
-    this.toSalaryStepId,
-    this.toSalaryType,
     this.toBaseSalary,
     this.attachmentId,
     this.createdBy,
@@ -82,6 +139,11 @@ class HrmPersonnelDecision {
     this.version = 1,
     required this.createdAt,
     required this.updatedAt,
+    this.decisionForm,
+    this.payrollMode,
+    this.members = const [],
+    this.totalAmount,
+    this.allowanceChanges = const [],
   });
 
   factory HrmPersonnelDecision.fromJson(Map<String, dynamic> json) {
@@ -111,9 +173,6 @@ class HrmPersonnelDecision {
       toUnitName: json['toUnitName']?.toString() ?? json['to_unit_name']?.toString(),
       toManagerName: json['toManagerName']?.toString() ?? json['to_manager_name']?.toString(),
       salaryChanged: json['salaryChanged'] == true || json['salary_changed'] == true,
-      toSalaryGradeId: json['toSalaryGradeId']?.toString() ?? json['to_salary_grade_id']?.toString(),
-      toSalaryStepId: json['toSalaryStepId']?.toString() ?? json['to_salary_step_id']?.toString(),
-      toSalaryType: json['toSalaryType']?.toString() ?? json['to_salary_type']?.toString(),
       toBaseSalary: parseNum(json['toBaseSalary'] ?? json['to_base_salary']),
       attachmentId: json['attachmentId']?.toString() ?? json['attachment_id']?.toString(),
       createdBy: json['createdBy']?.toString() ?? json['created_by']?.toString(),
@@ -151,8 +210,51 @@ class HrmPersonnelDecision {
       version: int.tryParse(json['version']?.toString() ?? '1') ?? 1,
       createdAt: json['createdAt']?.toString() ?? json['created_at']?.toString() ?? '',
       updatedAt: json['updatedAt']?.toString() ?? json['updated_at']?.toString() ?? '',
+      decisionForm: json['decisionForm']?.toString(),
+      payrollMode: json['payrollMode']?.toString(),
+      members: json['members'] is List
+          ? (json['members'] as List).whereType<Map<String, dynamic>>().map(HrmDecisionMember.fromJson).toList()
+          : const [],
+      totalAmount: parseNum(json['totalAmount']),
+      allowanceChanges: json['allowanceChanges'] is List
+          ? (json['allowanceChanges'] as List).whereType<Map<String, dynamic>>().map(HrmDecisionAllowanceChange.fromJson).toList()
+          : const [],
     );
   }
+
+  bool get isMemberType => decisionType == 'REWARD' || decisionType == 'DISCIPLINE';
+  bool get isTermination => decisionType == 'TERMINATION';
+
+  /// Tên người: một người thì tên, nhiều người thì "A và N người khác".
+  String get peopleText {
+    final first = members.isNotEmpty ? (members.first.employeeName ?? employeeName ?? '----') : (employeeName ?? '----');
+    if (members.length > 1) {
+      return 'hrm_decisions.people_more'.tr(args: {'name': first, 'count': '${members.length - 1}'});
+    }
+    return first;
+  }
+
+  /// Nhãn hình thức khen thưởng / kỷ luật hoặc kiểu chấm dứt HĐLĐ.
+  String? get formLabel {
+    final form = decisionForm;
+    if (form == null || form.isEmpty) return null;
+    final key = 'hrm_decisions.form_${form.toLowerCase()}';
+    final label = key.tr();
+    return label == key ? form : label;
+  }
+
+  /// Cách thanh toán tiền thưởng / phạt.
+  String? get payrollModeLabel {
+    if (payrollMode == 'PAYROLL') {
+      return decisionType == 'DISCIPLINE' ? 'hrm_decisions.payroll_deduct'.tr() : 'hrm_decisions.payroll_add'.tr();
+    }
+    if (payrollMode == 'PAID') {
+      return decisionType == 'DISCIPLINE' ? 'hrm_decisions.paid_in'.tr() : 'hrm_decisions.paid_out'.tr();
+    }
+    return null;
+  }
+
+  static String formatMoney(double? value) => _vnMoney(value);
 
   String get typeLabel {
     switch (decisionType) {
@@ -170,6 +272,16 @@ class HrmPersonnelDecision {
         return 'models.decision.removal'.tr();
       case 'CHANGE_MANAGER':
         return 'models.decision.manager_change'.tr();
+      case 'SALARY_ADJUST':
+        return 'hrm_decisions.type_salary_adjust'.tr();
+      case 'REWARD':
+        return 'hrm_decisions.type_reward'.tr();
+      case 'DISCIPLINE':
+        return 'hrm_decisions.type_discipline'.tr();
+      case 'RECEPTION':
+        return 'hrm_decisions.type_reception'.tr();
+      case 'TERMINATION':
+        return 'hrm_decisions.type_termination'.tr();
       default:
         return decisionType;
     }
@@ -239,10 +351,19 @@ class HrmPersonnelDecision {
     if (toU.isNotEmpty) return toU;
     final fromU = (fromUnitName ?? '').trim();
     if (fromU.isNotEmpty) return fromU;
+    final memberU = members.isNotEmpty ? (members.first.unitName ?? '').trim() : '';
+    if (memberU.isNotEmpty) return memberU;
     return 'models.decision.unit_unknown'.tr();
   }
 
   String get changeSummary {
+    if (isMemberType) {
+      return [formLabel ?? typeLabel, if (totalAmount != null) _vnMoney(totalAmount), ?payrollModeLabel]
+          .join(' · ');
+    }
+    if (isTermination) {
+      return formLabel != null ? '$typeLabel: $formLabel' : typeLabel;
+    }
     final parts = <String>[];
     if (fromPositionName != null || toPositionName != null) {
       parts.add('${fromPositionName ?? '----'} → ${toPositionName ?? '----'}');
@@ -255,66 +376,19 @@ class HrmPersonnelDecision {
       final tSal = toBaseSalary != null ? '${toBaseSalary!.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')} đ' : '----';
       parts.add('models.decision.salary_diff'.tr(args: {'from': fSal, 'to': tSal}));
     }
+    if (allowanceChanges.isNotEmpty) {
+      parts.add('hrm_decisions.allowance_count'.tr(args: {'count': '${allowanceChanges.length}'}));
+    }
     return parts.isEmpty ? '----' : parts.join(' | ');
   }
 
   bool get isOpen => status == 'DRAFT' || status == 'APPROVED' || status == 'APPLY_PENDING';
+  /// Sửa được khi còn nháp hoặc chỉ ghi nhận (mọi loại, kể cả khen thưởng, kỷ luật, tiếp nhận, chấm dứt HĐLĐ).
   bool get canEdit => status == 'DRAFT' || status == 'RECORDED';
   bool get canApprove => status == 'DRAFT';
   final bool canReject = true;
-  bool get canCancel => status == 'DRAFT' || status == 'RECORDED';
+  /// Khen thưởng / kỷ luật đã áp dụng hủy được (gỡ tiền khỏi kỳ lương chưa chốt; máy chủ kiểm quyền duyệt).
+  bool get canCancel => status == 'DRAFT' || status == 'RECORDED' || (status == 'APPLIED' && isMemberType);
   bool get canRetry => status == 'APPLY_PENDING';
-}
-
-class HrmSalaryGrade {
-  final String id;
-  final String code;
-  final String name;
-  final String? description;
-  final String status;
-
-  const HrmSalaryGrade({
-    required this.id,
-    required this.code,
-    required this.name,
-    this.description,
-    this.status = 'ACTIVE',
-  });
-
-  factory HrmSalaryGrade.fromJson(Map<String, dynamic> json) {
-    return HrmSalaryGrade(
-      id: json['id']?.toString() ?? '',
-      code: json['code']?.toString() ?? '',
-      name: json['name']?.toString() ?? '',
-      description: json['description']?.toString(),
-      status: json['status']?.toString().toUpperCase() ?? 'ACTIVE',
-    );
-  }
-}
-
-class HrmSalaryGradeStep {
-  final String id;
-  final String salaryGradeId;
-  final int stepNo;
-  final double baseSalary;
-  final String status;
-
-  const HrmSalaryGradeStep({
-    required this.id,
-    required this.salaryGradeId,
-    required this.stepNo,
-    required this.baseSalary,
-    this.status = 'ACTIVE',
-  });
-
-  factory HrmSalaryGradeStep.fromJson(Map<String, dynamic> json) {
-    return HrmSalaryGradeStep(
-      id: json['id']?.toString() ?? '',
-      salaryGradeId: json['salaryGradeId']?.toString() ?? json['salary_grade_id']?.toString() ?? '',
-      stepNo: int.tryParse(json['stepNo']?.toString() ?? json['step_no']?.toString() ?? '1') ?? 1,
-      baseSalary: double.tryParse(json['baseSalary']?.toString() ?? json['base_salary']?.toString() ?? '0') ?? 0.0,
-      status: json['status']?.toString().toUpperCase() ?? 'ACTIVE',
-    );
-  }
 }
 

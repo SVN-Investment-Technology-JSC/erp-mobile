@@ -59,7 +59,23 @@ class _FinanceDashboardScreenState extends State<FinanceDashboardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: FinanceColors.bg,
-      appBar: financeAppBar(context, 'finance.dashboard.title'.tr()),
+      appBar: financeAppBar(
+        context,
+        'finance.dashboard.title'.tr(),
+        // Web: mục menu "Tùy chỉnh" (quyền quản trị cấu hình hoặc khoá sổ). Trên app đặt ở đầu Tổng quan tài chính.
+        actions: [
+          ValueListenableBuilder<FinanceCapabilities?>(
+            valueListenable: _scope.capabilities,
+            builder: (context, caps, _) => FinancePage.settings.canOpen(caps)
+                ? IconButton(
+                    tooltip: 'finance.settings.title'.tr(),
+                    icon: const Icon(Icons.tune_rounded),
+                    onPressed: () => FinanceRoutes.openPage(context, FinancePage.settings),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
       body: FinancePageGuard(page: FinancePage.dashboard, builder: _body),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -56,7 +57,7 @@ class _DevInspectorTabState extends State<DevInspectorTab> {
         '${entry.errorMessage != null ? 'Error: ${entry.errorMessage}\n' : ''}'
         '${_prettyJson(entry.responseBody)}';
 
-    showModalBottomSheet<void>(
+    showAppModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       builder: (ctx) => DraggableScrollableSheet(

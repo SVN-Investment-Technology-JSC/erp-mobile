@@ -1,7 +1,9 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
 import 'chat_timeline_model.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class _PickOption {
   final String id;
@@ -56,7 +58,7 @@ class _ChatTimelineFilterBarState extends State<ChatTimelineFilterBar> {
       for (final i in widget.items) _PickOption(i.id, i.title, i.code),
     ];
     var draft = widget.draft;
-    await showModalBottomSheet<void>(
+    await showAppModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -176,7 +178,7 @@ class _ChatTimelineFilterBarState extends State<ChatTimelineFilterBar> {
         children: [
           Expanded(
             child: SizedBox(
-              height: 36,
+              height: scaledExtent(context, 36),
               child: TextField(
                 controller: _search,
                 maxLength: kChatTimelineMaxQueryLength,
@@ -243,7 +245,7 @@ class _ChatTimelineFilterBarState extends State<ChatTimelineFilterBar> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        height: 36,
+        height: scaledExtent(context, 36),
         padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
           color: on ? const Color(0xFFEFF6FF) : Colors.white,

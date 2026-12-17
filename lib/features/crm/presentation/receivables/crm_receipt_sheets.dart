@@ -11,6 +11,7 @@ import '../common/crm_state_views.dart';
 import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
 import 'crm_receivables_labels.dart';
+import '../../../../core/utils/money_input_formatter.dart';
 
 /// Ô nhập phân bổ (web `AllocationTable`): mỗi khoản còn phân bổ được (hoặc đang có số) một ô số tiền.
 class CrmAllocationEditor extends StatefulWidget {
@@ -26,7 +27,7 @@ class CrmAllocationEditor extends StatefulWidget {
 class _CrmAllocationEditorState extends State<CrmAllocationEditor> {
   final Map<String, TextEditingController> _ctrls = {};
 
-  String _text(double? v) => (v == null || v == 0) ? '' : formatCrmQuantity(v);
+  String _text(double? v) => moneyInputText(v, decimalDigits: 2);
 
   TextEditingController _ctrl(String entryId) =>
       _ctrls.putIfAbsent(entryId, () => TextEditingController(text: _text(widget.allocations[entryId])));
@@ -102,6 +103,7 @@ class _CrmAllocationEditorState extends State<CrmAllocationEditor> {
                   child: TextField(
                     controller: _ctrl(item.entryId),
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [MoneyInputFormatter(decimalDigits: 2)],
                     textAlign: TextAlign.right,
                     decoration: crmInputDecoration(hint: 'crm.receivables.col.allocate'.tr()),
                     onChanged: (v) => widget.onChanged({...widget.allocations, item.entryId: parseCrmNumber(v) ?? 0}),
@@ -201,9 +203,7 @@ class _CrmReceiptCreateSheetState extends State<CrmReceiptCreateSheet> {
     final allocated = _allocations.values.fold<double>(0, (s, v) => s + v);
     return CrmFormSheet(
       title: 'crm.receivables.receipt_title'.tr(),
-      subtitle: 'crm.receivables.receipt_subtitle'.tr(
-        args: {'customer': '${ledger.customerCode} - ${ledger.customerName}'},
-      ),
+      subtitle: '${ledger.customerCode} - ${ledger.customerName}',
       submitLabel: 'crm.receivables.record'.tr(),
       submitting: _saving,
       error: _error,
@@ -215,6 +215,7 @@ class _CrmReceiptCreateSheetState extends State<CrmReceiptCreateSheet> {
           child: TextField(
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [MoneyInputFormatter(decimalDigits: 2)],
             decoration: crmInputDecoration(),
             onChanged: (_) => setState(() {}),
           ),
@@ -229,7 +230,7 @@ class _CrmReceiptCreateSheetState extends State<CrmReceiptCreateSheet> {
         ),
         CrmField(
           label: 'crm.receivables.field.receipt_date'.tr(),
-          hint: 'crm.receivables.field.receipt_date_hint'.tr(),
+          help: 'crm.receivables.field.receipt_date_hint'.tr(),
           child: InkWell(
             onTap: _pickDate,
             child: InputDecorator(
@@ -326,7 +327,7 @@ class _CrmReceiptDetailSheetState extends State<CrmReceiptDetailSheet> {
       if (!mounted) return;
       setState(() {
         _receipt = next;
-        _amount.text = formatCrmQuantity(next.amount);
+        _amount.text = moneyInputText(next.amount, decimalDigits: 2, zeroAsEmpty: false);
         _allocations = {for (final l in next.allocations) l.entryId: l.amount};
       });
     } catch (e) {
@@ -467,6 +468,7 @@ class _CrmReceiptDetailSheetState extends State<CrmReceiptDetailSheet> {
             child: TextField(
               controller: _amount,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [MoneyInputFormatter(decimalDigits: 2)],
               onChanged: (_) => setState(() {}),
               decoration: crmInputDecoration(),
             ),
@@ -659,7 +661,6 @@ class _CrmAdjustmentCreateSheetState extends State<CrmAdjustmentCreateSheet> {
     ];
     return CrmFormSheet(
       title: 'crm.receivables.adjustment_title'.tr(),
-      subtitle: 'crm.receivables.adjustment_subtitle'.tr(),
       submitLabel: 'crm.receivables.create_adjustment'.tr(),
       submitting: _saving,
       error: _error,
@@ -680,13 +681,14 @@ class _CrmAdjustmentCreateSheetState extends State<CrmAdjustmentCreateSheet> {
           child: TextField(
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [MoneyInputFormatter(decimalDigits: 2)],
             decoration: crmInputDecoration(),
           ),
         ),
         if (_direction == 'DECREASE')
           CrmField(
             label: 'crm.receivables.field.entry'.tr(),
-            hint: 'crm.receivables.field.entry_hint'.tr(),
+            help: 'crm.receivables.field.entry_hint'.tr(),
             child: CrmSelectField(
               value: _entryId,
               options: openOptions,

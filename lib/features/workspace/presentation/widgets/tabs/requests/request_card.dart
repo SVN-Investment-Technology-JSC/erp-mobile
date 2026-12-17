@@ -85,7 +85,7 @@ class RequestCard extends StatelessWidget {
               Row(children: [
                 UserAvatar(userId: item.requesterUserId, name: name, size: 20, fontSize: 9),
                 const SizedBox(width: 6),
-                Expanded(child: Text(name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
+                Expanded(child: Text(name, style: const TextStyle(fontSize: 13))),
               ]),
             ),
             line('workspace.requests.col_time'.tr(),

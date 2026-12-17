@@ -11,7 +11,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
   // BOTTOM SHEET: CHỌN MỘT NHÂN VIÊN
   void _showSelectSingleEmployeeSheet({bool isForRelease = false}) {
     String query = '';
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -122,7 +122,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
   // BOTTOM SHEET: CHỌN NHIỀU NHÂN VIÊN
   void _showSelectMultiEmployeesSheet({bool isForRelease = false}) {
     String query = '';
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -237,7 +237,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
 
   // BOTTOM SHEET: LỊCH SỬ THAY ĐỔI PHÂN CA (Real backend data / 1:1 Web)
   void _showScheduleHistoryBottomSheet() {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -450,7 +450,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
 
   void _showPickerForWeekdayShift(int weekday) {
     String searchShift = '';
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

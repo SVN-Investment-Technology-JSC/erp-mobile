@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/utils/search_match.dart';
 
 /// Searchable & Scrollable Dropdown Menu matching 1:1 Savina ERP Web
 class SearchableDropdownField<T> extends StatefulWidget {
@@ -66,13 +67,11 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
   @override
   Widget build(BuildContext context) {
     final selectedText = widget.value != null ? widget.itemLabel(widget.value as T) : '';
-    final filteredItems = widget.items.where((item) {
-      if (_searchQuery.isEmpty) return true;
-      final q = _searchQuery.toLowerCase();
-      final label = widget.itemLabel(item).toLowerCase();
-      final sub = widget.itemSubtitle?.call(item)?.toLowerCase() ?? '';
-      return label.contains(q) || sub.contains(q);
-    }).toList();
+    // Ô tìm dạng %text%: chứa chữ ở bất kỳ vị trí nào của tên/mã, không phân biệt hoa thường và dấu; nhiều từ thì đủ mọi từ.
+    // Chưa gõ gì thì hiện TOÀN BỘ danh sách được chọn (ListView.builder chỉ dựng các dòng đang nhìn thấy, lướt xuống là hiện tiếp).
+    final filteredItems = widget.items
+        .where((item) => matchesSearch(_searchQuery, [widget.itemLabel(item), widget.itemSubtitle?.call(item)]))
+        .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

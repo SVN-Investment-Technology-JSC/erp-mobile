@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
 
@@ -187,33 +188,6 @@ class _VoucherTextInputState extends State<VoucherTextInput> {
 }
 
 /// Định dạng phân cách hàng nghìn ngay khi gõ; tối đa 15 chữ số (web `MONEY_INPUT_MAX_DIGITS`).
-class _MoneyFormatter extends TextInputFormatter {
-  static const int maxDigits = 15;
-
-  @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    final digits = newValue.text.replaceAll(RegExp(r'[^\d]'), '').replaceFirst(RegExp(r'^0+'), '');
-    if (digits.length > maxDigits) return oldValue;
-    if (digits.isEmpty) return const TextEditingValue(text: '');
-    final caretDigits = newValue.text
-        .substring(0, newValue.selection.end.clamp(0, newValue.text.length))
-        .replaceAll(RegExp(r'[^\d]'), '')
-        .length
-        .clamp(0, digits.length);
-    final display = formatFinanceMoney(int.parse(digits));
-    var pos = display.length;
-    if (caretDigits < digits.length) {
-      var seen = 0;
-      pos = 0;
-      for (var i = 0; i < display.length && seen < caretDigits; i++) {
-        if (RegExp(r'\d').hasMatch(display[i])) seen++;
-        pos = i + 1;
-      }
-    }
-    return TextEditingValue(text: display, selection: TextSelection.collapsed(offset: pos));
-  }
-}
-
 double _parseMoney(String text) {
   final digits = text.replaceAll(RegExp(r'[^\d]'), '');
   return digits.isEmpty ? 0 : double.parse(digits);
@@ -232,14 +206,13 @@ class VoucherMoneyInput extends StatefulWidget {
 }
 
 class _VoucherMoneyInputState extends State<VoucherMoneyInput> {
-  late final TextEditingController _ctrl =
-      TextEditingController(text: widget.value == 0 ? '' : formatFinanceMoney(widget.value.truncate()));
+  late final TextEditingController _ctrl = TextEditingController(text: moneyInputText(widget.value.truncate()));
 
   @override
   void didUpdateWidget(covariant VoucherMoneyInput old) {
     super.didUpdateWidget(old);
     if (widget.value != _parseMoney(_ctrl.text)) {
-      _ctrl.text = widget.value == 0 ? '' : formatFinanceMoney(widget.value.truncate());
+      _ctrl.text = moneyInputText(widget.value.truncate());
     }
   }
 
@@ -261,7 +234,7 @@ class _VoucherMoneyInputState extends State<VoucherMoneyInput> {
         fontFeatures: const [FontFeature.tabularFigures()],
         color: widget.enabled ? FinanceColors.text : FinanceColors.muted,
       ),
-      inputFormatters: [_MoneyFormatter()],
+      inputFormatters: [MoneyInputFormatter()],
       decoration: voucherInputDecoration(
         hint: widget.placeholder ?? 'finance.voucher_form.amount_placeholder'.tr(),
         disabled: !widget.enabled,

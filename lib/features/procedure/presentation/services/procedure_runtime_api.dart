@@ -540,6 +540,28 @@ class ProcedureRuntimeApi {
     }
   }
 
+  /// Nút "Kiểm lại tồn kho" (`POST /api/procedure/v1/instances/:id/material-check`): chạy lại phép kiểm
+  /// vật tư cho bước hiện tại, trả hồ sơ mới.
+  static Future<ProcedureActionResult> recheckMaterials(
+    Dio dio, {
+    required String instanceId,
+  }) async {
+    try {
+      final res = await dio.post(
+        '/api/procedure/v1/instances/${Uri.encodeComponent(instanceId)}/material-check',
+        data: const <String, dynamic>{},
+      );
+      if ((res.statusCode == 200 || res.statusCode == 201) && res.data is Map) {
+        final raw = res.data as Map;
+        final inner = raw['data'] is Map && raw['id'] == null ? raw['data'] as Map : raw;
+        return ProcedureActionResult(instance: ProcedureInstance.fromJson(Map<String, dynamic>.from(inner)));
+      }
+      return const ProcedureActionResult(errorMessage: 'Không kiểm lại được tồn kho.');
+    } catch (e) {
+      return ProcedureActionResult(errorMessage: _extractErrorMessage(e));
+    }
+  }
+
   /// Tải trang hồ sơ lịch sử 1Office (`GET /api/procedure/v1/history`) — server lọc và cắt trang (1:1 Web).
   static Future<ProcedureHistoryPage> loadHistory(
     Dio dio, {

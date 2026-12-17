@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/workspace_report_models.dart';
@@ -42,7 +43,7 @@ class WorkspaceReportItemsSheet extends StatefulWidget {
     String? initialStatus,
     Future<ReportItemList?> Function(String? status)? statusLoader,
   }) {
-    return showModalBottomSheet(
+    return showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

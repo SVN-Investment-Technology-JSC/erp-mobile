@@ -1,4 +1,5 @@
 import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/utils/payslip_view.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -61,6 +62,12 @@ class PdfExportService {
 
     final netSalary = totalInfo?['net_salary'] ?? payslip['netSalary'] ?? payslip['net_salary'] ?? 0;
     final grossSalary = totalInfo?['gross_salary'] ?? payslip['baseSalary'] ?? payslip['base_salary'] ?? 0;
+    // Máy chủ mới: `lines` (loại khoản rõ ràng, số không âm) thay cho đoán loại theo tên; phiếu điều chỉnh: tổng là số
+    // chênh lệch có dấu, số sau điều chỉnh ở `full_*`.
+    final lines = parsePayslipLines(payslip);
+    final isAdjustment = isAdjustmentPayslip(payslip);
+    final totals = PayslipTotals.of(payslip);
+    String signed(num? v) => '${signedMoney(v ?? 0, (abs) => _currencyFormat.format(abs.round()))} đ';
 
     pdf.addPage(
       pw.Page(
@@ -129,6 +136,13 @@ class PdfExportService {
                       'pdf.payslip_title'.tr(),
                       style: pw.TextStyle(font: fontBold, fontSize: 16, color: PdfColors.blue900),
                     ),
+                    if (isAdjustment) ...[
+                      pw.SizedBox(height: 3),
+                      pw.Text(
+                        'pdf.adjustment_subtitle'.tr(),
+                        style: pw.TextStyle(font: fontBold, fontSize: 10, color: PdfColors.orange800),
+                      ),
+                    ],
                     pw.SizedBox(height: 4),
                     pw.Text(
                       'pdf.payment_period'.tr(args: {'period': periodCode, 'range': fromDate.isNotEmpty && toDate.isNotEmpty ? '(${_formatDate(fromDate)} - ${_formatDate(toDate)})' : ''}),
@@ -211,7 +225,31 @@ class PdfExportService {
                     ],
                   ),
                   // Table Items
-                  if (rawItems.isNotEmpty)
+                  if (lines.isNotEmpty)
+                    ...List.generate(lines.length, (index) {
+                      final line = lines[index];
+                      final view = payslipLineDisplay(line, (abs) => _formatMoney(abs));
+                      final color = view.negative ? PdfColors.red800 : PdfColors.green800;
+                      return pw.TableRow(
+                        decoration: pw.BoxDecoration(color: index.isEven ? PdfColors.white : PdfColors.grey50),
+                        children: [
+                          _buildTableCell('${index + 1}', fontRegular, align: pw.TextAlign.center),
+                          _buildTableCell(
+                            line.explanation != null ? '${line.name}\n${line.explanation}' : line.name,
+                            fontRegular,
+                            align: pw.TextAlign.left,
+                          ),
+                          _buildTableCell(view.typeKey.tr(), fontRegular, align: pw.TextAlign.center, textColor: color),
+                          _buildTableCell(
+                            view.amountText,
+                            fontBold,
+                            align: pw.TextAlign.right,
+                            textColor: view.negative ? PdfColors.red800 : PdfColors.blue900,
+                          ),
+                        ],
+                      );
+                    })
+                  else if (rawItems.isNotEmpty)
                     ...List.generate(rawItems.length, (index) {
                       final item = rawItems[index];
                       final desc = item['description']?.toString() ?? item['name']?.toString() ?? 'pdf.item_n'.tr(args: {'n': index + 1});
@@ -287,21 +325,37 @@ class PdfExportService {
                     pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
-                        pw.Text('pdf.gross_total'.tr(), style: pw.TextStyle(font: fontRegular, fontSize: 10, color: PdfColors.grey700)),
+                        pw.Text(
+                          isAdjustment ? 'pdf.adjustment_gross_delta'.tr() : 'pdf.gross_total'.tr(),
+                          style: pw.TextStyle(font: fontRegular, fontSize: 10, color: PdfColors.grey700),
+                        ),
                         pw.SizedBox(height: 2),
-                        pw.Text(_formatMoney(grossSalary), style: pw.TextStyle(font: fontBold, fontSize: 13, color: PdfColors.grey900)),
+                        pw.Text(
+                          isAdjustment ? signed(totals.gross) : _formatMoney(grossSalary),
+                          style: pw.TextStyle(font: fontBold, fontSize: 13, color: PdfColors.grey900),
+                        ),
                       ],
                     ),
                     pw.Container(width: 1, height: 30, color: PdfColors.blue200),
                     pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.end,
                       children: [
-                        pw.Text('pdf.net_total'.tr(), style: pw.TextStyle(font: fontBold, fontSize: 10.5, color: PdfColors.blue900)),
+                        pw.Text(
+                          isAdjustment ? 'pdf.adjustment_net_delta'.tr() : 'pdf.net_total'.tr(),
+                          style: pw.TextStyle(font: fontBold, fontSize: 10.5, color: PdfColors.blue900),
+                        ),
                         pw.SizedBox(height: 2),
                         pw.Text(
-                          _formatMoney(netSalary),
+                          isAdjustment ? signed(totals.net) : _formatMoney(netSalary),
                           style: pw.TextStyle(font: fontBold, fontSize: 16, color: PdfColors.blue900),
                         ),
+                        if (isAdjustment && totals.fullNet != null) ...[
+                          pw.SizedBox(height: 2),
+                          pw.Text(
+                            'pdf.adjustment_full_net'.tr(args: {'amount': _formatMoney(totals.fullNet)}),
+                            style: pw.TextStyle(font: fontRegular, fontSize: 8.5, color: PdfColors.grey700),
+                          ),
+                        ],
                       ],
                     ),
                   ],

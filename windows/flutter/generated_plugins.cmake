@@ -3,8 +3,14 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  connectivity_plus
+  file_selector_windows
   firebase_core
+  flutter_secure_storage_windows
+  flutter_webrtc
+  gal
   geolocator_windows
+  livekit_client
   printing
   share_plus
   url_launcher_windows

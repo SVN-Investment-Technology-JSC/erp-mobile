@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/finance_models.dart';
@@ -7,7 +8,7 @@ import '../common/finance_ui.dart';
 /// Chọn ngân hàng từ danh sách cố định `kFinanceBanks` (web `FINANCE_BANKS`), có ô tìm kiếm.
 /// Trả tên ngân hàng; trả '' khi bấm "Bỏ chọn"; null khi đóng.
 Future<String?> showFinanceBankPicker(BuildContext context, {String? selected}) {
-  return showModalBottomSheet<String>(
+  return showAppModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

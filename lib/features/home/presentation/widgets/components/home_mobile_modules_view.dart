@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../workspace/presentation/screens/workspace_screen.dart';
+import '../../../../shared_docs/data/shared_repository.dart';
+import '../../../../shared_docs/presentation/shared_documents_screen.dart';
+import '../../../../shared_docs/presentation/shared_nas_screen.dart';
 import '../../../../procedure/presentation/screens/procedure_screen.dart';
 import '../../../../procedure/rcsi/presentation/screens/rcsi_screen.dart';
 import '../../../../hrm/presentation/screens/hrm_hub_screen.dart';
@@ -8,6 +11,7 @@ import '../../../../attendance/presentation/screens/attendance_screen.dart';
 import '../../../../requests/presentation/screens/my_requests_screen.dart';
 import '../../../../profile_income/presentation/screens/profile_income_screen.dart';
 import '../../../../account/presentation/screens/account_screen.dart';
+import '../../../../account/presentation/screens/personalization_screen.dart';
 import '../../../../leave_balances/presentation/screens/leave_balances_screen.dart';
 import '../../../../maintenance/presentation/screens/maintenance_screen.dart';
 import '../../../../inventory/presentation/screens/inventory_overview_screen.dart';
@@ -20,6 +24,10 @@ import '../../../../user_management/presentation/screens/user_management_screen.
 import '../../../../assistant/presentation/screens/assistant_chat_screen.dart';
 import '../../screens/enterprise_applications_screen.dart';
 import '../../../../calendar/presentation/screens/calendar_screen.dart';
+import '../../../../report/presentation/report_scope.dart';
+import '../../../../mail/presentation/mail_scope.dart';
+import '../../../../mail/presentation/screens/mail_screen.dart';
+import '../../../../report/presentation/screens/report_list_screen.dart';
 import '../../../../hrm/my_leave/presentation/screens/my_leave_screen.dart';
 import '../../../../correspondence/presentation/screens/correspondence_overview_screen.dart';
 import '../../../../correspondence/presentation/screens/correspondence_mine_screen.dart';
@@ -35,6 +43,9 @@ import '../../../../finance/presentation/finance_routes.dart';
 import '../../../../finance/presentation/utils/finance_scope.dart';
 import '../../../../finance/presentation/widgets/common/finance_page_guard.dart';
 import 'package:provider/provider.dart';
+import '../../../../connect/data/connect_inbox_access.dart';
+import '../../../../connect/presentation/inbox/connect_inbox_entry.dart';
+import '../../../../connect/presentation/inbox/connect_inbox_view.dart' show ConnectStaffView;
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../../auth/data/models/platform_models.dart';
@@ -75,12 +86,57 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     // Ô CRM hiện theo quyền `GET /api/crm/v1/status` (web: menu chỉ hiện khi đã biết quyền).
     CrmScope.instance.status.addListener(_onCrmStatusChanged);
     if (_modCrm) CrmScope.instance.ensureStatus();
+    // Ô Báo cáo (ứng dụng lõi như Lịch biểu) chỉ hiện khi `/reports/capabilities` trả 200 (có quyền `report.access`).
+    ReportScope.instance.capabilities.addListener(_onReportCapsChanged);
+    ReportScope.instance.ensureCapabilities();
+    // Ô Mail (ứng dụng lõi) chỉ hiện khi `/mail/status` trả 200 (có quyền `mail.use`).
+    MailScope.instance.status.addListener(_onReportCapsChanged);
+    MailScope.instance.ensureStatus();
+    _loadNasEnabled();
+    _loadConnect();
+    ConnectInboxAccess.unread.addListener(_onReportCapsChanged);
+  }
+
+  /// Mục Khách hàng (SVN Connect, web `/customers`): chỉ hiện khi đủ quyền `connect.inbox.view` VÀ công ty đã bật tính năng.
+  /// Đã biết kết quả (lần trước) thì vẽ ngay; chưa biết thì hỏi máy chủ một lần. Lỗi thì ẩn, không ảnh hưởng mục khác.
+  bool _connectVisible = false;
+  bool _connectConfigure = false;
+
+  Future<void> _loadConnect() async {
+    final auth = context.read<AuthProvider>();
+    if (!ConnectInboxAccess.canView(auth)) return;
+    _connectVisible = ConnectInboxAccess.cachedVisible(auth) == true;
+    _connectConfigure = ConnectInboxAccess.canConfigureCached(auth);
+    if (_connectVisible && mounted) setState(() {});
+    final ok = _connectVisible || await ConnectInboxAccess.resolve(auth);
+    if (!mounted) return;
+    if (ok != _connectVisible) setState(() => _connectVisible = ok);
+    if (!ok) return;
+    final cfg = await ConnectInboxAccess.resolveConfigure(auth);
+    if (mounted && cfg != _connectConfigure) setState(() => _connectConfigure = cfg);
+    await ConnectInboxAccess.refreshUnread(auth);
+  }
+
+  void _onReportCapsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Kho NAS bật cho công ty (web: `status.nasEnabled`). Chỉ hỏi khi người dùng có phân hệ Hồ sơ & Tài liệu.
+  bool _nasEnabled = false;
+  bool _nasAsked = false;
+
+  Future<void> _loadNasEnabled() async {
+    if (_nasAsked || !_mod('shared')) return;
+    _nasAsked = true;
+    final on = await SharedRepository.instance.nasEnabled();
+    if (mounted && on != _nasEnabled) setState(() => _nasEnabled = on);
   }
 
   @override
   void didUpdateWidget(covariant HomeMobileModulesView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_modCrm && CrmScope.instance.status.value == null) CrmScope.instance.ensureStatus();
+    _loadNasEnabled();
   }
 
   void _onFinanceCapsChanged() {
@@ -101,6 +157,9 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
   void dispose() {
     FinanceScope.instance.capabilities.removeListener(_onFinanceCapsChanged);
     CrmScope.instance.status.removeListener(_onCrmStatusChanged);
+    ReportScope.instance.capabilities.removeListener(_onReportCapsChanged);
+    MailScope.instance.status.removeListener(_onReportCapsChanged);
+    ConnectInboxAccess.unread.removeListener(_onReportCapsChanged);
     _moduleSearchController.dispose();
     super.dispose();
   }
@@ -766,6 +825,46 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               ],
             ),
 
+            // 8b. KHÁCH HÀNG (SVN Connect): ứng dụng lõi "Khách hàng" (web `/customers`, mã KH) + điểm vào tìm nhanh `?view=`.
+            _buildMenuSection(
+              title: 'home.modules.sec_connect'.tr(),
+              items: [
+                {
+                  'title': 'home.modules.connect_inbox'.tr(),
+                  'visible': _connectVisible,
+                  'dot': ConnectInboxAccess.unread.value > 0,
+                  'icon': Icons.support_agent_rounded,
+                  'bg': const Color(0xFFF0FDFA),
+                  'iconColor': const Color(0xFF0D9488),
+                  'onTap': () => openConnectStaffArea(context),
+                },
+                {
+                  'title': 'home.modules.connect_customers'.tr(),
+                  'visible': _connectVisible,
+                  'icon': Icons.contacts_outlined,
+                  'bg': const Color(0xFFF0FDFA),
+                  'iconColor': const Color(0xFF0D9488),
+                  'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.customers),
+                },
+                {
+                  'title': 'home.modules.connect_invite'.tr(),
+                  'visible': _connectVisible && ConnectInboxAccess.canInvite(auth),
+                  'icon': Icons.qr_code_2_rounded,
+                  'bg': const Color(0xFFF0FDFA),
+                  'iconColor': const Color(0xFF0D9488),
+                  'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.invite),
+                },
+                {
+                  'title': 'home.modules.connect_settings'.tr(),
+                  'visible': _connectVisible && _connectConfigure,
+                  'icon': Icons.settings_outlined,
+                  'bg': const Color(0xFFF1F5F9),
+                  'iconColor': const Color(0xFF475569),
+                  'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.settings),
+                },
+              ],
+            ),
+
             // 9. TIỆN ÍCH (Gồm các mục của Tiện ích & Tính năng khác và Quản trị danh tính & truy cập)
             _buildMenuSection(
               title: 'TIỆN ÍCH',
@@ -790,6 +889,33 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                       builder: (_) => const EnterpriseApplicationsScreen(),
                     ),
                   ),
+                },
+                {
+                  // Phân hệ Hồ sơ & Tài liệu (web: tab Tài liệu công ty). Quyền trong từng thư mục do máy chủ quyết định.
+                  'title': 'Tài liệu công ty',
+                  'visible': _mod('shared'),
+                  'icon': Icons.folder_open_outlined,
+                  'imageAsset': 'assets/images/icons/sidebar_shared_library.png',
+                  'bg': const Color(0xFFF1F5F9), // Slate 50
+                  'iconColor': const Color(0xFF334155),
+                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedDocumentsScreen())),
+                },
+                {
+                  // Như web: tab Kho NAS chỉ hiện khi NAS được bật cho công ty; tài khoản NAS và thư mục được vào do máy chủ trả.
+                  'title': 'Kho NAS',
+                  'visible': _mod('shared') && _nasEnabled,
+                  'icon': Icons.dns_outlined,
+                  'bg': const Color(0xFFEFF6FF), // Blue 50
+                  'iconColor': const Color(0xFF2563EB),
+                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedNasScreen())),
+                },
+                {
+                  // Cỡ chữ + font chữ của riêng mình (mọi tài khoản đều có), tìm được bằng "cá nhân".
+                  'title': 'personal.title'.tr(),
+                  'icon': Icons.text_fields_rounded,
+                  'bg': const Color(0xFFF5F3FF),
+                  'iconColor': const Color(0xFF7C3AED),
+                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PersonalizationScreen())),
                 },
                 {
                   'title': 'Tài khoản người dùng',
@@ -817,6 +943,24 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'bg': const Color(0xFFEFF6FF), // Blue 50
                   'iconColor': const Color(0xFF0284C7),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarScreen())),
+                },
+                {
+                  // Ứng dụng lõi Mail (web `/mail`): đọc, gửi thư công ty qua IMAP/SMTP; cấu hình máy chủ chỉ ở web.
+                  'title': 'Mail',
+                  'visible': MailScope.instance.status.value != null,
+                  'icon': Icons.mail_outline_rounded,
+                  'bg': const Color(0xFFEFF6FF),
+                  'iconColor': const Color(0xFF2563EB),
+                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MailScreen())),
+                },
+                {
+                  // Ứng dụng lõi Báo cáo tuỳ biến (web `/reports`): chỉ xem trên mobile.
+                  'title': 'Báo cáo',
+                  'visible': ReportScope.instance.capabilities.value != null,
+                  'icon': Icons.insert_chart_outlined_rounded,
+                  'bg': const Color(0xFFF5F3FF), // Violet 50
+                  'iconColor': const Color(0xFF7C3AED),
+                  'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportListScreen())),
                 },
                 {
                   'title': 'Lịch & Thông báo',
@@ -1005,6 +1149,10 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     );
   }
 
+  /// Chiều cao nhãn 2 dòng (cỡ 12, giãn dòng 1.25) theo cỡ chữ đang dùng; 32 ở cỡ thường.
+  static double _gridLabelHeight(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(12) * 1.25 * 2 + 2;
+
   Widget _buildMenuSection({
     required String title,
     required List<Map<String, dynamic>> items,
@@ -1083,11 +1231,12 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: filteredItems.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
                 mainAxisSpacing: 18,
                 crossAxisSpacing: 10,
-                childAspectRatio: 0.92,
+                // Ô = đệm 4 + biểu tượng 54 + cách 8 + nhãn 2 dòng (nở theo cỡ chữ) + dư.
+                mainAxisExtent: 4 + 54 + 8 + _gridLabelHeight(context) + 4,
               ),
               itemBuilder: (context, index) {
                 final item = filteredItems[index];
@@ -1104,6 +1253,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                     mainAxisAlignment: MainAxisAlignment.start,
                     children: [
                       const SizedBox(height: 4),
+                      Stack(clipBehavior: Clip.none, children: [
                       Container(
                         width: 54,
                         height: 54,
@@ -1136,9 +1286,11 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                                 ),
                         ),
                       ),
+                      if (item['dot'] == true) Positioned(right: -2, top: -2, child: Container(key: const Key('moduleDot'), width: 12, height: 12, decoration: BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5)))),
+                      ]),
                       const SizedBox(height: 8),
                       SizedBox(
-                        height: 32,
+                        height: _gridLabelHeight(context),
                         child: Text(
                           label,
                           textAlign: TextAlign.center,
@@ -1224,6 +1376,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                             ),
                           ),
                         ),
+                        if (item['dot'] == true) Container(key: const Key('moduleDot'), margin: const EdgeInsets.only(right: 6), width: 10, height: 10, decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle)),
                         const Icon(
                           Icons.chevron_right_rounded,
                           size: 20,

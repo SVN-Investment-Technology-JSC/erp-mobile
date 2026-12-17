@@ -210,8 +210,6 @@ Widget buildOrgTreeNodeItem(OrgNode node, int depth, OrganizationSnapshot snapsh
                             Flexible(
                               child: Text(
                                 user.fullName + (a.note != null && a.note!.isNotEmpty ? ' · ${a.note!}' : ''),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
                               ),
                             ),

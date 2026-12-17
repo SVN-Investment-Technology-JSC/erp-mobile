@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/hrm_models.dart';
@@ -405,7 +406,7 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
   }
 
   void _showHardwareDevicesModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

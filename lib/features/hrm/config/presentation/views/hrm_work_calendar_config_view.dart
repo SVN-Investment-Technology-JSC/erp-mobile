@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Cấu hình Lịch làm / OFF / Lễ (Work Calendar & Holidays) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmWorkCalendarConfigView extends StatefulWidget {
@@ -157,7 +158,7 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                       children: [
                         Expanded(
                           child: Container(
-                            height: 36,
+                            height: scaledExtent(context, 36),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(6),
@@ -199,7 +200,7 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                             PopupMenuItem(value: 'HOLIDAY', child: Text('hrm_config.calendar.type.holiday'.tr(), style: const TextStyle(fontSize: 12))),
                           ],
                           child: Container(
-                            height: 36,
+                            height: scaledExtent(context, 36),
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
                               color: Colors.white,

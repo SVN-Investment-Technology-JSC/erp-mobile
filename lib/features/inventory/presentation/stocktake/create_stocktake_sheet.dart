@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/i18n/app_i18n.dart';
@@ -21,7 +22,7 @@ class CreateStocktakeSheet extends StatefulWidget {
     required List<InvStocktakeWarehouse> warehouses,
     String? initialWarehouseCode,
   }) {
-    return showModalBottomSheet<InvStocktakeSession>(
+    return showAppModalBottomSheet<InvStocktakeSession>(
       context: context,
       isScrollControlled: true,
       enableDrag: false,

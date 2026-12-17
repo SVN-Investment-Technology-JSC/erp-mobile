@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/colors.dart';
@@ -250,7 +251,7 @@ class GoodsFormSheet extends StatelessWidget {
   }
 }
 
-Future<T?> showGoodsFormSheet<T>(BuildContext context, Widget sheet) => showModalBottomSheet<T>(
+Future<T?> showGoodsFormSheet<T>(BuildContext context, Widget sheet) => showAppModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
       enableDrag: false,

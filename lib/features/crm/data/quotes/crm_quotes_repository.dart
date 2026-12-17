@@ -31,6 +31,10 @@ class CrmQuotesRepository {
   Future<CrmQuoteDetail> updateVersion(String id, int versionNo, Map<String, dynamic> body) async =>
       _detail(await _api.patch(_quote(id, versionNo), body));
 
+  /// Thêm một dòng (dòng tự do: `freeName`, `unit`, `quantity`, `overrideUnitPrice`, `overrideVatRate`).
+  Future<CrmQuoteDetail> addLine(String id, int versionNo, Map<String, dynamic> body) async =>
+      _detail(await _api.post('${_quote(id, versionNo)}/lines', body));
+
   Future<CrmQuoteDetail> addLines(String id, int versionNo, Map<String, dynamic> body) async =>
       _detail(await _api.post('${_quote(id, versionNo)}/lines/batch', body));
 
@@ -45,6 +49,18 @@ class CrmQuotesRepository {
   /// `action`: recalculate | revise | submit | approve | reject | send | accept | decline.
   Future<CrmQuoteDetail> action(String id, int versionNo, String action, {required int revision, String? reason}) async =>
       _detail(await _api.post('${_quote(id, versionNo)}/$action', {'revision': revision, 'reason': ?reason}));
+
+  /// Tiến trình duyệt theo luồng duyệt của một phiên bản; null khi báo giá không duyệt theo luồng, luồng ẩn sơ đồ, hoặc lỗi
+  /// (thanh tiến trình chỉ là phần hiển thị thêm, không chặn màn báo giá).
+  Future<CrmApprovalProgress?> loadApprovalProgress(String id, int versionNo) async {
+    try {
+      final raw = CrmJson.map(await _api.get('${_quote(id)}/approval-progress', query: {'versionNo': versionNo}));
+      final progress = raw['progress'];
+      return progress is Map ? CrmApprovalProgress.fromJson(CrmJson.map(progress)) : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<CrmQuoteComparison> compare(String id, int from, int to) async =>
       CrmQuoteComparison.fromJson(CrmJson.map(await _api.get('${_quote(id)}/compare', query: {'from': from, 'to': to})));
@@ -84,6 +100,55 @@ class CrmQuotesRepository {
 
   Future<List<CrmCustomFieldDefinition>> listCustomFields() async =>
       CrmJson.list(await _api.get('/custom-fields', query: {'entityType': 'quote'}), CrmCustomFieldDefinition.fromJson);
+
+  /// Tên trường thêm nhanh đã dùng ở các báo giá khác (gợi ý khi gõ tên).
+  Future<List<String>> listExtraFieldLabels() async => CrmJson.strings(await _api.get('/quotes/extra-field-labels'));
+
+  /// Trường thêm nhanh "Lưu dùng lại" của chính người dùng (đúng thứ tự tự thêm vào báo giá mới; `id` rỗng).
+  Future<List<CrmQuoteExtraField>> getMySavedFields() async =>
+      CrmJson.list(CrmJson.map(await _api.get('/quote-saved-fields/me'))['fields'], CrmQuoteExtraField.fromJson);
+
+  /// Thay TOÀN BỘ danh sách đã lưu (`[]` là xoá hết); trả danh sách server đã chuẩn hoá.
+  Future<List<CrmQuoteExtraField>> saveMySavedFields(List<Map<String, dynamic>> fields) async => CrmJson.list(
+      CrmJson.map(await _api.put('/quote-saved-fields/me', {'fields': fields}))['fields'], CrmQuoteExtraField.fromJson);
+
+  /// Cột "Lưu dùng lại" của chính người dùng (`GET /quote-saved-columns/me`).
+  Future<List<CrmQuoteSavedColumn>> getMySavedColumns() async =>
+      CrmJson.list(CrmJson.map(await _api.get('/quote-saved-columns/me'))['columns'], CrmQuoteSavedColumn.fromJson);
+
+  /// Thay toàn bộ cột dùng lại.
+  Future<List<CrmQuoteSavedColumn>> saveMySavedColumns(List<CrmQuoteSavedColumn> columns) async => CrmJson.list(
+      CrmJson.map(await _api.put('/quote-saved-columns/me', {'columns': [for (final c in columns) c.toJson()]}))['columns'],
+      CrmQuoteSavedColumn.fromJson);
+
+  /// Bố cục cột mặc định của chính người dùng (`GET /quote-saved-layout/me`); rỗng là chưa lưu.
+  Future<List<CrmQuoteSavedLayoutItem>> getMySavedLayout() async =>
+      _layoutItems(await _api.get('/quote-saved-layout/me'));
+
+  /// Thay toàn bộ bố cục đã lưu (`[]` là bỏ); trả bố cục server đã chuẩn hoá.
+  Future<List<CrmQuoteSavedLayoutItem>> saveMySavedLayout(List<CrmQuoteSavedLayoutItem> items) async => _layoutItems(
+    await _api.put('/quote-saved-layout/me', {
+      'items': [for (final i in items) i.toJson()],
+    }),
+  );
+
+  List<CrmQuoteSavedLayoutItem> _layoutItems(Object? json) {
+    final raw = CrmJson.map(json)['items'];
+    if (raw is! List) return const [];
+    return [
+      for (final e in raw)
+        if (e is Map<String, dynamic>) ?CrmQuoteSavedLayoutItem.fromJson(e),
+    ];
+  }
+
+  /// Dòng tự do đã nhớ (`GET /quote-saved-items/me`).
+  Future<List<CrmQuoteSavedItem>> getMySavedItems() async =>
+      CrmJson.list(CrmJson.map(await _api.get('/quote-saved-items/me'))['items'], CrmQuoteSavedItem.fromJson);
+
+  /// Thay toàn bộ dòng đã nhớ.
+  Future<List<CrmQuoteSavedItem>> saveMySavedItems(List<CrmQuoteSavedItem> items) async => CrmJson.list(
+      CrmJson.map(await _api.put('/quote-saved-items/me', {'items': [for (final i in items) i.toJson()]}))['items'],
+      CrmQuoteSavedItem.fromJson);
 
   /// Bố cục của mẫu; null là mẫu dùng bố cục mặc định.
   Future<CrmQuoteLayout?> getTemplateLayout(String templateId) async {

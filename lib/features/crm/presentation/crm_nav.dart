@@ -31,9 +31,6 @@ enum CrmView {
 
   /// Nhãn menu đã dịch.
   String get label => 'crm.nav.$id'.tr();
-
-  /// Câu mô tả ngắn của trang (thẻ trang Tổng quan, màn chờ).
-  String get summary => 'crm.nav.summary.$id'.tr();
 }
 
 /// Hai phần của module (web `CrmSectionId`).
@@ -96,7 +93,6 @@ class CrmPage {
   });
 
   String get label => view.label;
-  String get summary => view.summary;
   String get groupLabel => 'crm.nav.group.$group'.tr();
 
   bool isVisible(CrmCapabilities caps) => visibleWhen?.call(caps) ?? true;
@@ -105,8 +101,7 @@ class CrmPage {
 bool _canSeeReports(CrmCapabilities c) => c.isTenantAdmin || c.canReadReport;
 bool _canSeeSettings(CrmCapabilities c) => c.isTenantAdmin || c.canManage;
 
-/// Web `CRM_PAGES` (cùng thứ tự). Mục "Cấu hình" có trong danh sách nhưng mobile không làm màn cấu hình
-/// (xem `CrmRoutes.isReady`).
+/// Web `CRM_PAGES` (cùng thứ tự). Mục "Cấu hình" trên mobile là bản xem (bảng giá, chiết khấu, luồng bán hàng...).
 const List<CrmPage> kCrmPages = [
   CrmPage(
     view: CrmView.customers,
@@ -256,10 +251,6 @@ CrmView resolveCrmView(CrmView view, CrmCapabilities caps) {
   if (shown.any((page) => page.view == view)) return view;
   return firstViewOfSection(kCrmDefaultSection, caps) ?? (shown.isEmpty ? kCrmDefaultView : shown.first.view);
 }
-
-/// Phạm vi dữ liệu hiện cho người dùng (web `crmScopeLabel`); quyền thật lọc ở API.
-String crmScopeLabel(CrmCapabilities caps) =>
-    (caps.seesAllData ? 'crm.common.scope_all' : 'crm.common.scope_team').tr();
 
 /// Nhãn các quyền đang có (web `crmCapabilityLabels`), cho trang Tổng quan.
 List<String> crmCapabilityLabels(CrmCapabilities caps) {

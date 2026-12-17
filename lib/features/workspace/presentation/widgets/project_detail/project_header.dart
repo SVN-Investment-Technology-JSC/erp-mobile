@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_project_api.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
+import 'project_report_group_chip.dart';
 import 'project_work_model.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 
@@ -17,6 +18,10 @@ class ProjectHeader extends StatelessWidget {
   /// Có giá trị khi người xem có quyền "Có thể cập nhật trạng thái dự án".
   final Future<void> Function(String status)? onChangeStatus;
 
+  /// Có giá trị thì chip "Nhóm báo cáo" bấm được để đổi nhóm (web: mọi thành viên, người tạo và quản trị); `null` là bỏ nhóm.
+  /// Trả lời nhắn lỗi nếu không lưu được.
+  final Future<String?> Function(String? reportGroupId)? onChangeReportGroup;
+
   const ProjectHeader({
     super.key,
     required this.project,
@@ -25,6 +30,7 @@ class ProjectHeader extends StatelessWidget {
     required this.onOpenMembers,
     this.progress,
     this.onChangeStatus,
+    this.onChangeReportGroup,
   });
 
   static const int _avatarsShown = 3;
@@ -121,6 +127,11 @@ class ProjectHeader extends StatelessWidget {
                   ],
                 ),
             ],
+          ),
+          ProjectReportGroupChip(
+            key: ValueKey('report-group-${p.id}'),
+            reportGroupId: p.reportGroupId,
+            onChange: onChangeReportGroup,
           ),
         ],
       ),

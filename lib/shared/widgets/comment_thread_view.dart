@@ -1,4 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../features/chat/data/services/chat_draft_store.dart';
 
 import 'user_avatar.dart';
 
@@ -25,6 +31,12 @@ class CommentThreadEntry {
   /// Tên các tệp đính kèm.
   final List<String> attachments;
 
+  /// Người xem sửa được tin này (cần [CommentThreadView.onEdit]).
+  final bool canEdit;
+
+  /// Tin đã được người viết sửa lại (hiện nhãn "đã sửa").
+  final bool edited;
+
   const CommentThreadEntry({
     required this.id,
     required this.authorUserId,
@@ -36,6 +48,8 @@ class CommentThreadEntry {
     this.badge,
     this.outlined = false,
     this.attachments = const [],
+    this.canEdit = false,
+    this.edited = false,
   });
 }
 
@@ -83,6 +97,16 @@ class CommentThreadView extends StatefulWidget {
   final VoidCallback? onAttach;
   final String? attachTooltip;
 
+  /// Khoá nháp (vd. `chatDraftScope('comment', id)`): có thì chữ gõ dở được lưu và nạp lại khi mở lại.
+  final String? draftKey;
+
+  /// Lưu nội dung đã sửa của một tin của mình; trả true khi thành công. Null thì không có nút sửa.
+  final Future<bool> Function(String id, String body)? onEdit;
+  final String editTooltip;
+  final String editedLabel;
+  final String saveLabel;
+  final String cancelLabel;
+
   const CommentThreadView({
     super.key,
     required this.title,
@@ -100,14 +124,23 @@ class CommentThreadView extends StatefulWidget {
     this.composerHeader,
     this.onAttach,
     this.attachTooltip,
+    this.draftKey,
+    this.onEdit,
+    this.editTooltip = 'Sửa',
+    this.editedLabel = 'đã sửa',
+    this.saveLabel = 'Lưu',
+    this.cancelLabel = 'Huỷ',
   });
 
   @override
   State<CommentThreadView> createState() => _CommentThreadViewState();
 }
 
-class _CommentThreadViewState extends State<CommentThreadView> {
+class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindingObserver {
   final TextEditingController _ctrl = TextEditingController();
+  final TextEditingController _editCtrl = TextEditingController();
+  String? _editingId;
+  bool _editBusy = false;
   final FocusNode _focus = FocusNode();
   bool _sending = false;
   bool _showPicker = false;
@@ -116,14 +149,77 @@ class _CommentThreadViewState extends State<CommentThreadView> {
   int _mentionStart = 0;
   int _searchSeq = 0;
 
+  static const String _sep = '\u0001';
+  final ChatDraftStore _drafts = ChatDraftStore.instance;
+  Timer? _draftTimer;
+  bool _draftsReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.draftKey != null) {
+      WidgetsBinding.instance.addObserver(this);
+      unawaited(_restoreDraft());
+    }
+  }
+
+  Future<void> _restoreDraft() async {
+    final auth = context.read<AuthProvider>();
+    _drafts.bind(userId: auth.userId, tenantId: auth.tenantId);
+    await _drafts.ensureLoaded();
+    if (!mounted) return;
+    _draftsReady = true;
+    final d = _drafts.get(widget.draftKey!);
+    if (d == null || _ctrl.text.isNotEmpty) return;
+    setState(() {
+      _ctrl.value = TextEditingValue(text: d.text, selection: TextSelection.collapsed(offset: d.text.length));
+      for (final raw in d.mentionIds) {
+        final parts = raw.split(_sep);
+        if (parts.length == 3) {
+          _selected.add(CommentMentionCandidate(userId: parts[0], name: parts[1], insertText: parts[2]));
+        }
+      }
+    });
+  }
+
+  void _persistDraftNow() {
+    _draftTimer?.cancel();
+    _draftTimer = null;
+    final key = widget.draftKey;
+    if (key == null || !_draftsReady) return;
+    final text = _ctrl.text;
+    unawaited(
+      _drafts.save(
+        key,
+        text,
+        mentionIds: [
+          for (final m in _selected)
+            if (text.contains('@${m.insertText}')) [m.userId, m.name, m.insertText].join(_sep),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _persistDraftNow();
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _persistDraftNow();
     _ctrl.dispose();
+    _editCtrl.dispose();
     _focus.dispose();
     super.dispose();
   }
 
   void _onChanged(String val) {
+    if (widget.draftKey != null) {
+      _draftTimer?.cancel();
+      _draftTimer = Timer(const Duration(milliseconds: 300), _persistDraftNow);
+    }
     final pos = _ctrl.selection.baseOffset;
     if (pos > 0 && pos <= val.length) {
       final before = val.substring(0, pos);
@@ -185,7 +281,14 @@ class _CommentThreadViewState extends State<CommentThreadView> {
     setState(() => _sending = true);
     final mentions = _selected.where((m) => body.contains('@${m.insertText}')).map((m) => m.userId).toList();
     final ok = await widget.onSend(body, mentions);
-    if (!mounted) return;
+    if (!mounted) {
+      if (ok && widget.draftKey != null) unawaited(_drafts.remove(widget.draftKey!));
+      return;
+    }
+    if (ok) {
+      _draftTimer?.cancel();
+      if (widget.draftKey != null) unawaited(_drafts.remove(widget.draftKey!));
+    }
     setState(() {
       _sending = false;
       if (ok) {
@@ -196,6 +299,58 @@ class _CommentThreadViewState extends State<CommentThreadView> {
       }
     });
   }
+
+  void _startEdit(CommentThreadEntry e) {
+    setState(() {
+      _editingId = e.id;
+      _editCtrl.text = e.body;
+      _editCtrl.selection = TextSelection.collapsed(offset: e.body.length);
+    });
+  }
+
+  Future<void> _saveEdit() async {
+    final id = _editingId;
+    final body = _editCtrl.text.trim();
+    if (id == null || body.isEmpty || _editBusy || widget.onEdit == null) return;
+    setState(() => _editBusy = true);
+    final ok = await widget.onEdit!(id, body);
+    if (!mounted) return;
+    setState(() {
+      _editBusy = false;
+      if (ok) _editingId = null;
+    });
+  }
+
+  Widget _editBox() => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            key: const Key('commentEditField'),
+            controller: _editCtrl,
+            autofocus: true,
+            maxLines: 9,
+            minLines: 2,
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A), height: 1.35),
+            decoration: const InputDecoration(isDense: true, border: InputBorder.none, contentPadding: EdgeInsets.zero),
+          ),
+          const SizedBox(height: 6),
+          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+            TextButton(
+              key: const Key('commentEditCancel'),
+              onPressed: _editBusy ? null : () => setState(() => _editingId = null),
+              child: Text(widget.cancelLabel),
+            ),
+            const SizedBox(width: 6),
+            FilledButton(
+              key: const Key('commentEditSave'),
+              onPressed: _editBusy ? null : _saveEdit,
+              child: _editBusy
+                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Text(widget.saveLabel),
+            ),
+          ]),
+        ],
+      );
 
   static String _time(DateTime dt) {
     String two(int n) => n.toString().padLeft(2, '0');
@@ -250,6 +405,22 @@ class _CommentThreadViewState extends State<CommentThreadView> {
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
                   if (e.badge != null) e.badge!,
                   Text(_time(e.createdAt), style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8))),
+                  if (e.edited)
+                    Text(widget.editedLabel,
+                        style: const TextStyle(fontSize: 10.5, fontStyle: FontStyle.italic, color: Color(0xFF94A3B8))),
+                  if (e.canEdit && widget.onEdit != null && _editingId != e.id)
+                    InkWell(
+                      key: Key('commentEdit-${e.id}'),
+                      onTap: () => _startEdit(e),
+                      borderRadius: BorderRadius.circular(10),
+                      child: Padding(
+                        padding: const EdgeInsets.all(2),
+                        child: Tooltip(
+                          message: widget.editTooltip,
+                          child: const Icon(Icons.edit_outlined, size: 14, color: Color(0xFF64748B)),
+                        ),
+                      ),
+                    ),
                 ]),
                 const SizedBox(height: 4),
                 Container(
@@ -263,7 +434,10 @@ class _CommentThreadViewState extends State<CommentThreadView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (e.body.isNotEmpty) _body(e),
+                      if (_editingId == e.id)
+                        _editBox()
+                      else if (e.body.isNotEmpty)
+                        _body(e),
                       for (final name in e.attachments)
                         Padding(
                           padding: EdgeInsets.only(top: e.body.isEmpty ? 0 : 6),
@@ -272,8 +446,7 @@ class _CommentThreadViewState extends State<CommentThreadView> {
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(name,
-                                  style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),
-                                  overflow: TextOverflow.ellipsis),
+                                  style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),),
                             ),
                           ]),
                         ),
@@ -387,7 +560,8 @@ class _CommentThreadViewState extends State<CommentThreadView> {
         else ...[
           if (widget.composerHeader != null) ...[widget.composerHeader!, const SizedBox(height: 6)],
           if (_showPicker && _candidates.isNotEmpty) _picker(),
-          Container(
+          TextFieldTapRegion(
+            child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -435,6 +609,7 @@ class _CommentThreadViewState extends State<CommentThreadView> {
                 ),
               ),
             ]),
+            ),
           ),
         ],
       ],

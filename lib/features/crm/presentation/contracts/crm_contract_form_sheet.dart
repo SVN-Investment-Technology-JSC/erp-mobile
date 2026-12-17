@@ -11,6 +11,7 @@ import '../common/crm_pickers.dart';
 import '../common/crm_select.dart';
 import '../utils/crm_scope.dart';
 import 'crm_fulfillment_ui.dart';
+import '../../../../core/utils/money_input_formatter.dart';
 
 /// Lập hợp đồng (phần đầu; dòng giá khung, đợt thanh toán thêm ở màn chi tiết) hoặc sửa phần đầu hợp đồng Nháp
 /// (web `ContractFormDialog`). [draft] điền sẵn khi lập mới (web `initialDraft`, vd. từ kết quả trúng thầu).
@@ -221,7 +222,6 @@ class _ContractFormSheetState extends State<_ContractFormSheet> {
       title: contract == null
           ? 'crm.contracts.form.create_title'.tr()
           : 'crm.contracts.form.edit_title'.tr(args: {'code': contract.code}),
-      subtitle: 'crm.contracts.form.subtitle'.tr(),
       submitLabel: contract == null ? 'crm.contracts.form.create_submit'.tr() : 'crm.common.save'.tr(),
       submitting: _saving,
       error: _error,
@@ -230,7 +230,6 @@ class _ContractFormSheetState extends State<_ContractFormSheet> {
         if (contract == null && _acceptedQuotes.isNotEmpty) ...[
           CrmField(
             label: 'crm.contracts.form.link_quote'.tr(),
-            hint: 'crm.contracts.form.link_quote_hint'.tr(),
             child: CrmSelectField(
               value: _quoteId,
               clearable: true,
@@ -318,15 +317,16 @@ class _ContractFormSheetState extends State<_ContractFormSheet> {
         ),
         CrmField(
           label: 'crm.contracts.form.valid_to'.tr(),
-          hint: 'crm.contracts.form.valid_to_hint'.tr(),
+          help: 'crm.contracts.form.valid_to_hint'.tr(),
           child: CrmDateField(value: _validTo, onChanged: (v) => setState(() => _validTo = v)),
         ),
         CrmField(
           label: 'crm.contracts.form.value'.tr(),
-          hint: 'crm.contracts.form.value_hint'.tr(),
+          help: 'crm.contracts.form.value_hint'.tr(),
           child: TextField(
             controller: _value,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [MoneyInputFormatter(decimalDigits: 2)],
             decoration: crmInputDecoration(),
           ),
         ),
@@ -341,7 +341,6 @@ class _ContractFormSheetState extends State<_ContractFormSheet> {
         ),
         CrmField(
           label: 'crm.contracts.form.owner'.tr(),
-          hint: 'crm.contracts.form.owner_hint'.tr(),
           child: CrmPersonSelectField(
             value: _ownerUserId,
             placeholder: 'crm.contracts.form.owner_placeholder'.tr(),

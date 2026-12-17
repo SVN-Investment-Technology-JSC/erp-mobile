@@ -197,7 +197,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                               ),
                                               Expanded(
                                                 child: Text(
-                                                  '${b.message}${b.count > 0 ? " (${b.count})" : ""}',
+                                                  b.displayText,
                                                   style: const TextStyle(
                                                     fontSize: 12.5,
                                                     color: Color(0xFF92400E),
@@ -526,7 +526,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                                 ),
                                                 Expanded(
                                                   child: Text(
-                                                    '${b.message}${b.count > 0 ? " (${b.count})" : ""}',
+                                                    b.displayText,
                                                     style: const TextStyle(
                                                       fontSize: 12.5,
                                                       fontWeight: FontWeight.w600,

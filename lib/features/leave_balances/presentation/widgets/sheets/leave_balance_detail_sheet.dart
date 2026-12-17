@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
@@ -9,7 +10,7 @@ void showLeaveBalanceDetailSheet(
   required HrmLeaveBalanceItem balance,
   required HrmService hrmService,
 }) {
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -122,8 +123,8 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildHeaderMetric('leave.card.entitlement'.tr(), _formatNumber(b.entitlement)),
-                _buildHeaderMetric('leave.card.seniority'.tr(), '+${_formatNumber(b.seniorityDays)}', color: const Color(0xFF059669)),
+                _buildHeaderMetric('leave.card.entitlement'.tr(), _formatNumber(b.totalEntitlement)),
+                _buildHeaderMetric('leave.card.seniority'.tr(), '+${_formatNumber(b.seniority)}', color: const Color(0xFF059669)),
                 _buildHeaderMetric('leave.detail.carryover'.tr(), _formatNumber(b.carryover)),
                 _buildHeaderMetric('leave.card.used'.tr(), _formatNumber(b.used), color: const Color(0xFFDC2626)),
                 _buildHeaderMetric('leave.card.remaining'.tr(), 'leave.days_changed'.tr(args: {'days': _formatNumber(b.remaining)}),

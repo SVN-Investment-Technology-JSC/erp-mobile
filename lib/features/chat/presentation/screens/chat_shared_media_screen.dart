@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../data/models/chat_models.dart';
 import '../../data/services/chat_service.dart';
+import 'package:provider/provider.dart';
+import '../providers/chat_provider.dart';
+import '../thread/chat_thread_parts.dart' show chatSenderName;
 import '../widgets/components/chat_attachment_widgets.dart';
+import '../widgets/components/chat_image_gallery_source.dart';
 
 /// Màn hình Kho lưu trữ chung phong cách Messenger:
 /// - Thanh tab đáy 3 mục: File phương tiện | File | Liên kết
@@ -12,7 +16,10 @@ class ChatSharedMediaScreen extends StatefulWidget {
   final bool isGroup;
   final ValueChanged<String>? onSetGroupAvatar;
 
-  const ChatSharedMediaScreen({super.key, required this.conversationId, this.isGroup = false, this.onSetGroupAvatar});
+  /// Thẻ mở đầu: 0 Ảnh/Video, 1 File, 2 Link.
+  final int initialTab;
+
+  const ChatSharedMediaScreen({super.key, required this.conversationId, this.isGroup = false, this.onSetGroupAvatar, this.initialTab = 0});
 
   @override
   State<ChatSharedMediaScreen> createState() => _ChatSharedMediaScreenState();
@@ -37,7 +44,8 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    _loadKind('media');
+    _tabIndex = widget.initialTab.clamp(0, 2);
+    _loadKind(_kinds[_tabIndex]);
   }
 
   @override
@@ -178,7 +186,6 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
 
   Widget _buildMediaGrid(List<ChatSharedItem> items, bool isLoadingMore) {
     final mediaItems = items.where((it) => it.attachment != null).toList();
-    final imageAttachments = mediaItems.where((it) => !it.isVideo).map((it) => it.attachment!).toList();
     return CustomScrollView(
       controller: _scrollController,
       slivers: [
@@ -198,17 +205,19 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
                 isVideo: it.isVideo,
                 onTap: () {
                   if (it.isVideo) {
-                    _chatService.getAttachmentUrl(it.attachment!.id).then((url) {
-                      if (url != null && url.isNotEmpty) {
-                        launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-                      }
-                    });
+                    // Phát ngay trong app (trước đây đá ra trình duyệt ngoài).
+                    previewChatAttachment(context, it.attachment!);
                   } else {
-                    final idx = imageAttachments.indexWhere((a) => a.id == it.attachment!.id);
+                    // Ảnh trước/sau của cả cuộc trò chuyện: xuất phát từ ảnh vừa bấm, nạp thêm hai phía khi tới biên.
+                    final people = context.read<ChatProvider>().people;
                     showChatImageGallery(
                       context,
-                      attachments: imageAttachments,
-                      initialIndex: idx < 0 ? 0 : idx,
+                      source: ChatConversationGallery(
+                        conversationId: widget.conversationId,
+                        seed: chatGalleryImagesOf([it]),
+                        nameOf: (id) => chatSenderName(id, people),
+                      ),
+                      initialId: it.attachment!.id,
                       isGroup: widget.isGroup,
                       onSetGroupAvatar: widget.onSetGroupAvatar,
                     );

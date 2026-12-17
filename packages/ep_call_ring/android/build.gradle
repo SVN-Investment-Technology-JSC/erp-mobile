@@ -1,0 +1,32 @@
+// Plugin nội bộ, chỉ Java (không dùng plugin Kotlin, không khối `kotlin {}`) để hợp với AGP 9 của app.
+group 'com.savina.epcall'
+version '0.1.0'
+
+rootProject.allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.savina.epcall'
+    compileSdk 36
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        minSdkVersion 24
+    }
+}
+
+dependencies {
+    // Chỉ để chạy test đơn vị logic thuần (CallPushLogic) bằng JVM; không vào APK.
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

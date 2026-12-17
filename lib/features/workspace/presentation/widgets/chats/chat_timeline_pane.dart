@@ -1,3 +1,4 @@
+import '../../../../chat/data/services/chat_draft_logic.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
@@ -512,6 +513,7 @@ class _ChatTimelinePaneState extends State<ChatTimelinePane> {
               child: SafeArea(
                 top: false,
                 child: ChatMessageBox(
+                  draftKey: chatDraftScope('wsproject', widget.projectId),
                   label: 'workspace.chat_timeline.project_composer'.tr(),
                   members: widget.members,
                   handles: handles,

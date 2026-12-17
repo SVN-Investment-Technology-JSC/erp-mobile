@@ -159,7 +159,6 @@ class _CrmQuoteSellerSectionState extends State<CrmQuoteSellerSection> {
       CrmSelectOption(
         value: kCrmManualOrganization,
         label: 'crm.quotes.seller.manual'.tr(),
-        description: 'crm.quotes.seller.manual_hint'.tr(),
       ),
     ];
 
@@ -200,8 +199,6 @@ class _CrmQuoteSellerSectionState extends State<CrmQuoteSellerSection> {
                   Expanded(
                     child: Text(
                       selectedName ?? 'crm.quotes.seller.none'.tr(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.right,
                       style: const TextStyle(fontSize: 12.5, color: CrmColors.muted),
                     ),
@@ -218,7 +215,7 @@ class _CrmQuoteSellerSectionState extends State<CrmQuoteSellerSection> {
             const SizedBox(height: 10),
             CrmField(
               label: 'crm.quotes.seller.org'.tr(),
-              hint: 'crm.quotes.seller.org_hint'.tr(),
+              help: 'crm.quotes.seller.org_hint'.tr(),
               child: CrmSelectField(
                 value: value.organizationId,
                 options: options,
@@ -241,11 +238,6 @@ class _CrmQuoteSellerSectionState extends State<CrmQuoteSellerSection> {
                     icon: Icon(showMore ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 18),
                     label: Text((showMore ? 'crm.quotes.seller.less' : 'crm.quotes.seller.more').tr()),
                   ),
-                  if (!showMore)
-                    Text(
-                      'crm.quotes.seller.more_hint'.tr(),
-                      style: const TextStyle(fontSize: 12, color: CrmColors.muted),
-                    ),
                   if (canSaveOrganization)
                     OutlinedButton.icon(
                       onPressed: _saving ? null : _saveAsOrganization,

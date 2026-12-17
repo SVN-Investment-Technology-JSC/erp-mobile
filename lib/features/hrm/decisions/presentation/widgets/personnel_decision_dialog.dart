@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_models.dart';
 import '../../../data/models/hrm_personnel_decision_model.dart';
@@ -8,7 +9,13 @@ import 'dialog_parts/decision_position_picker.dart';
 import 'dialog_parts/decision_basic_info_form.dart';
 import 'dialog_parts/decision_compare_card.dart';
 import 'dialog_parts/decision_salary_form.dart';
+import 'dialog_parts/decision_1office_sections.dart';
+import '../../domain/decision_1office_rules.dart';
+import '../../../../../core/permissions/hrm_permissions.dart';
+import '../../../../../core/utils/error_handler.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
+import '../../../../../core/utils/salary_raise.dart';
 
 class PersonnelDecisionDialog extends StatefulWidget {
   final HrmPersonnelDecision? decision;
@@ -16,12 +23,16 @@ class PersonnelDecisionDialog extends StatefulWidget {
   final List<HrmPositionItem> positions;
   final VoidCallback onSuccess;
 
+  /// Loại chọn sẵn khi lập mới (vd. `REWARD`); bỏ trống là Điều chuyển như cũ.
+  final String? initialType;
+
   const PersonnelDecisionDialog({
     super.key,
     this.decision,
     required this.employees,
     required this.positions,
     required this.onSuccess,
+    this.initialType,
   });
 
   static Future<void> show(
@@ -30,8 +41,9 @@ class PersonnelDecisionDialog extends StatefulWidget {
     required List<HrmEmployeeItem> employees,
     required List<HrmPositionItem> positions,
     required VoidCallback onSuccess,
+    String? initialType,
   }) {
-    return showModalBottomSheet(
+    return showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -40,6 +52,7 @@ class PersonnelDecisionDialog extends StatefulWidget {
         employees: employees,
         positions: positions,
         onSuccess: onSuccess,
+        initialType: initialType,
       ),
     );
   }
@@ -60,20 +73,35 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
 
   bool _salaryChanged = false;
   late TextEditingController _baseSalaryCtrl;
-  String _salaryType = 'GROSS';
 
-  String? _selectedSalaryGradeId;
-  String? _selectedSalaryStepId;
-  List<HrmSalaryGrade> _salaryGrades = [];
-  List<HrmSalaryGradeStep> _salarySteps = [];
-  bool _isLoadingGrades = false;
-  bool _isLoadingSteps = false;
+  late final TextEditingController _pctCtrl = TextEditingController();
+  late final TextEditingController _deltaCtrl = TextEditingController();
 
   Map<String, dynamic>? _appointmentContext;
 
   bool _isLoading = false;
   bool _employeeHasError = false;
   bool _positionHasError = false;
+
+  // --- Quyết định chuẩn 1Office (khen thưởng, kỷ luật, tiếp nhận, chấm dứt HĐLĐ) ---
+  /// Người được khen thưởng / bị kỷ luật.
+  List<DecisionMemberDraft> _members = [];
+  final TextEditingController _commonAmountCtrl = TextEditingController();
+  /// Hình thức khen thưởng / kỷ luật, kiểu chấm dứt HĐLĐ.
+  String _decisionForm = '';
+  String _payrollMode = 'PAYROLL';
+  /// Cách lưu: `RECORD` chỉ ghi nhận | `APPLY` duyệt rồi áp dụng.
+  String _saveMode = 'RECORD';
+  /// Lỗi lần bấm lưu gần nhất (hiện ngay trên nút lưu).
+  List<String> _errors = const [];
+
+  /// Người lập xem được lương (máy chủ `canSeeSalaryFields`): mới nhập tiền, đổi lương.
+  bool get _seesSalary => HrmCapabilities.instance.any(const ['hrm.salary.read', 'hrm.manage', 'tenant.manage']);
+
+  bool get _is1Office => kDecision1OfficeTypes.contains(_decisionType);
+  bool get _isMember => isMemberDecisionType(_decisionType);
+  bool get _isTermination => _decisionType == 'TERMINATION';
+  bool get _editing => widget.decision != null;
 
   Map<String, String> get _typeLabels => {
     'TRANSFER': 'hrm_decisions.type_transfer'.tr(),
@@ -82,6 +110,11 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
     'CONCURRENT': 'hrm_decisions.type_concurrent'.tr(),
     'DISMISS': 'hrm_decisions.type_dismiss'.tr(),
     'REVOKE': 'hrm_decisions.type_revoke'.tr(),
+    'SALARY_ADJUST': 'hrm_decisions.type_salary_adjust'.tr(),
+    'REWARD': 'hrm_decisions.type_reward'.tr(),
+    'DISCIPLINE': 'hrm_decisions.type_discipline'.tr(),
+    'RECEPTION': 'hrm_decisions.type_reception'.tr(),
+    'TERMINATION': 'hrm_decisions.type_termination'.tr(),
   };
 
   @override
@@ -102,17 +135,28 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
     _reasonCtrl = TextEditingController(text: d?.reason ?? '');
     _selectedPositionNodeId = d?.toPositionNodeId;
 
-    _salaryChanged = d?.salaryChanged ?? false;
+    _salaryChanged = (d?.salaryChanged ?? false) || _salaryOnly;
     _baseSalaryCtrl = TextEditingController(
-      text: d?.toBaseSalary != null ? d!.toBaseSalary!.toInt().toString() : '',
+      text: d?.toBaseSalary != null ? moneyInputText(d!.toBaseSalary!.toInt(), zeroAsEmpty: false) : '',
     );
-    _salaryType = d?.toSalaryType ?? 'GROSS';
 
-    _selectedSalaryGradeId = d?.toSalaryGradeId;
-    _selectedSalaryStepId = d?.toSalaryStepId;
+    if (d != null && _is1Office) {
+      // Sửa quyết định chuẩn 1Office: nạp người, số tiền, hình thức như web `decisionToForm`.
+      _members = [
+        for (final m in d.members) DecisionMemberDraft(m.employeeId, m.amount != null ? moneyInputText(m.amount!) : ''),
+      ];
+      _decisionForm = d.decisionForm ?? '';
+      _payrollMode = d.payrollMode ?? 'PAYROLL';
+      _saveMode = d.status == 'RECORDED' ? 'RECORD' : 'APPLY';
+    } else if (d == null) {
+      _saveMode = 'RECORD';
+    }
 
-    _loadSalaryGrades();
-    if (_selectedEmployeeId != null) {
+    if (d == null && widget.initialType != null && _typeLabels.containsKey(widget.initialType)) {
+      _applyType(widget.initialType!);
+    }
+
+    if (_selectedEmployeeId != null && !_isMember) {
       _loadAppointmentContext(_selectedEmployeeId!);
     }
   }
@@ -121,39 +165,50 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
   void dispose() {
     _reasonCtrl.dispose();
     _baseSalaryCtrl.dispose();
+    _pctCtrl.dispose();
+    _deltaCtrl.dispose();
+    _commonAmountCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _loadSalaryGrades() async {
-    setState(() => _isLoadingGrades = true);
-    final grades = await HrmService().getSalaryGrades();
-    if (mounted) {
-      setState(() {
-        _salaryGrades = grades;
-        _isLoadingGrades = false;
-        if (_selectedSalaryGradeId != null) {
-          _loadSalarySteps(_selectedSalaryGradeId!);
-        }
-      });
-    }
-  }
-
-  Future<void> _loadSalarySteps(String gradeId) async {
-    setState(() => _isLoadingSteps = true);
-    final steps = await HrmService().getSalaryGradeSteps(gradeId);
-    if (mounted) {
-      setState(() {
-        _salarySteps = steps;
-        _isLoadingSteps = false;
-      });
-    }
   }
 
   Future<void> _loadAppointmentContext(String empId) async {
     final ctx = await HrmService().getAppointmentContext(empId);
     if (mounted) {
-      setState(() => _appointmentContext = ctx);
+      setState(() {
+        _appointmentContext = ctx;
+        // Đổi nhân viên thì mức hiện tại đổi: xoá hai ô tăng đã tính.
+        _pctCtrl.clear();
+        _deltaCtrl.clear();
+      });
     }
+  }
+
+  /// Mức lương đang áp dụng: hồ sơ lương trong ngữ cảnh bổ nhiệm, không có thì lương trên hồ sơ nhân viên.
+  num? get _ctxSalary {
+    final fromContext = _appointmentContext?['salary']?['baseSalary'];
+    if (fromContext is num) return fromContext;
+    final base = _selectedEmployee?.baseSalary;
+    return base != null && base > 0 ? base : null;
+  }
+
+  /// Một trong ba ô (mức mới, %, tăng thêm) vừa được sửa: tính lại hai ô còn lại.
+  void _onRaiseEdited(SalaryRaiseField field) {
+    final value = switch (field) {
+      SalaryRaiseField.base => _baseSalaryCtrl.text,
+      SalaryRaiseField.pct => _pctCtrl.text,
+      SalaryRaiseField.delta => _deltaCtrl.text,
+    };
+    final next = linkSalaryFields(
+      usableCurrentSalary(_ctxSalary),
+      field,
+      value,
+      SalaryRaiseValues(base: _baseSalaryCtrl.text, pct: _pctCtrl.text, delta: _deltaCtrl.text),
+    );
+    setState(() {
+      if (field != SalaryRaiseField.base && _baseSalaryCtrl.text != next.base) _baseSalaryCtrl.text = next.base;
+      if (field != SalaryRaiseField.pct && _pctCtrl.text != next.pct) _pctCtrl.text = next.pct;
+      if (field != SalaryRaiseField.delta && _deltaCtrl.text != next.delta) _deltaCtrl.text = next.delta;
+    });
   }
 
   bool get _isPositionChanging =>
@@ -162,8 +217,118 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
       _decisionType == 'TRANSFER' ||
       _decisionType == 'CONCURRENT';
 
+  /// Điều chỉnh lương: chỉ đổi mức lương, luôn lập để duyệt.
+  bool get _salaryOnly => _decisionType == 'SALARY_ADJUST';
+
   bool get _showsTargetPosition =>
-      _isPositionChanging || _decisionType == 'REVOKE';
+      _isPositionChanging || _decisionType == 'REVOKE' || _decisionType == 'RECEPTION';
+
+  /// Đổi loại quyết định, điền sẵn mặc định hợp lý như web `changeType` (khen thưởng tiền mặt cộng vào lương, kỷ luật
+  /// khiển trách, chấm dứt HĐLĐ do người lao động xin nghỉ); chuyển qua lại giữa một người và nhiều người giữ người đầu.
+  void _changeType(String newType) {
+    final wasMembers = _isMember;
+    final firstEmployee = wasMembers ? (_members.isEmpty ? null : _members.first.employeeId) : _selectedEmployeeId;
+    setState(() => _applyType(newType));
+    if (wasMembers && !isMemberDecisionType(newType) && firstEmployee != null) _loadAppointmentContext(firstEmployee);
+  }
+
+  /// Phần đổi trạng thái của [_changeType] (dùng cả khi mở hộp với loại chọn sẵn).
+  void _applyType(String newType) {
+    final wasMembers = _isMember;
+    final firstEmployee = wasMembers ? (_members.isEmpty ? null : _members.first.employeeId) : _selectedEmployeeId;
+    if (newType == 'SALARY_ADJUST') {
+      _salaryChanged = true;
+    } else if (_decisionType == 'SALARY_ADJUST') {
+      _salaryChanged = false;
+    }
+    if (isMemberDecisionType(newType)) {
+      if (newType != _decisionType) _decisionForm = defaultDecisionForm(newType, seesSalary: _seesSalary);
+      if (!wasMembers) _members = firstEmployee != null ? [DecisionMemberDraft(firstEmployee)] : [];
+      _salaryChanged = false;
+      _payrollMode = 'PAYROLL';
+      if (decisionFormHasMoney(newType, _decisionForm)) _saveMode = 'APPLY';
+    } else {
+      _selectedEmployeeId = firstEmployee;
+      _decisionForm = newType == 'TERMINATION' ? defaultDecisionForm(newType, seesSalary: _seesSalary) : '';
+    }
+    if (newType == 'TERMINATION') {
+      _saveMode = 'APPLY';
+      _salaryChanged = false;
+    }
+    if (!_showsTargetPositionFor(newType)) _selectedPositionNodeId = null;
+    _decisionType = newType;
+    _mode = (newType == 'CONCURRENT') ? 'CONCURRENT' : 'REPLACE';
+    _errors = const [];
+  }
+
+  static bool _showsTargetPositionFor(String type) =>
+      const ['APPOINT', 'PROMOTE', 'TRANSFER', 'CONCURRENT', 'REVOKE', 'RECEPTION'].contains(type);
+
+  String _dateStr(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Decision1OfficeDraft get _draft1Office => Decision1OfficeDraft(
+        type: _decisionType,
+        employeeId: _selectedEmployeeId ?? '',
+        members: _members,
+        commonAmountText: _commonAmountCtrl.text,
+        decisionForm: _decisionForm,
+        payrollMode: _payrollMode,
+        mode: _saveMode,
+        effectiveDate: _dateStr(_effectiveDate),
+        reason: _reasonCtrl.text,
+        toPositionNodeId: _selectedPositionNodeId ?? '',
+        salaryChanged: _seesSalary && _salaryChanged,
+        toBaseSalaryText: _baseSalaryCtrl.text,
+      );
+
+  /// Lưu bốn loại chuẩn 1Office: kiểm như web + máy chủ trước khi gửi, báo lỗi máy chủ bằng lời của máy chủ.
+  Future<void> _submit1Office() async {
+    final draft = _draft1Office;
+    final hasAccount = _appointmentContext?['hasAccount'];
+    final errors = validateDecision1Office(
+      draft,
+      hasAccount: _decisionType == 'RECEPTION' && hasAccount is bool ? hasAccount : null,
+    );
+    setState(() {
+      _errors = errors;
+      _employeeHasError = !_isMember && draft.employeeId.isEmpty;
+      _positionHasError = _decisionType == 'RECEPTION' && draft.toPositionNodeId.isEmpty;
+    });
+    if (errors.isNotEmpty) return;
+    setState(() => _isLoading = true);
+    try {
+      final d = widget.decision;
+      if (d != null) {
+        await HrmService().updatePersonnelDecision(
+          d.id,
+          buildDecision1OfficeUpdate(draft, withSalary: _seesSalary, version: d.version),
+        );
+      } else {
+        await HrmService().createPersonnelDecision(buildDecision1OfficePayload(draft, withSalary: _seesSalary));
+      }
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context);
+      widget.onSuccess();
+      messenger.showSnackBar(
+        SnackBar(
+          backgroundColor: const Color(0xFF059669),
+          content: Text(d != null
+              ? 'Đã cập nhật quyết định'
+              : (draft.mode == 'APPLY'
+                  ? 'Đã lập quyết định, chờ duyệt để áp dụng'
+                  : 'Đã ghi nhận quyết định vào lịch sử công tác')),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errors = [ApiErrorHandler.parse(e, defaultMessage: 'Không lưu được quyết định')]);
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
   HrmEmployeeItem? get _selectedEmployee {
     if (_selectedEmployeeId == null) return null;
@@ -184,6 +349,10 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
   }
 
   Future<void> _submit() async {
+    if (_is1Office) {
+      _formKey.currentState!.validate();
+      return _submit1Office();
+    }
     if (!_formKey.currentState!.validate()) return;
     if (_selectedEmployeeId == null || _selectedEmployeeId!.isEmpty) {
       setState(() => _employeeHasError = true);
@@ -203,6 +372,13 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
       }
     }
 
+    if (_salaryOnly && (tryParseMoney(_baseSalaryCtrl.text) ?? 0) <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('hrm_decisions.salary_required'.tr())),
+      );
+      return;
+    }
+
     setState(() => _isLoading = true);
     try {
       final dateStr =
@@ -217,12 +393,8 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
         'reason': _reasonCtrl.text.trim(),
         'toPositionNodeId': _showsTargetPosition ? _selectedPositionNodeId : null,
         'salaryChanged': _salaryChanged,
-        if (_salaryChanged) ...{
-          'toSalaryGradeId': _selectedSalaryGradeId,
-          'toSalaryStepId': _selectedSalaryStepId,
-          'toSalaryType': _salaryType,
-          'toBaseSalary': double.tryParse(_baseSalaryCtrl.text.replaceAll('.', '').replaceAll(',', '').trim()),
-        },
+        if (_salaryChanged) 'toBaseSalary': tryParseMoney(_baseSalaryCtrl.text),
+        if (_salaryOnly) 'mode': 'APPLY',
       };
 
       if (widget.decision != null) {
@@ -279,14 +451,12 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
     final isUnitChanged = afterUnit != '----' && afterUnit != beforeUnit;
 
     // Lương cơ bản Trước / Sau (1:1 Web)
-    final num? ctxSalary = _appointmentContext?['salary']?['baseSalary'] is num
-        ? _appointmentContext!['salary']['baseSalary'] as num
-        : (emp != null && emp.baseSalary != null && emp.baseSalary! > 0 ? emp.baseSalary : null);
+    final num? ctxSalary = _ctxSalary;
 
-    final beforeSalary = ctxSalary != null ? '${formatDecisionMoney(ctxSalary.toInt().toString())} đ' : '----';
+    final beforeSalary = ctxSalary != null ? formatDecisionMoney(ctxSalary.toInt().toString()) : '----';
     final afterSalary = _salaryChanged
         ? (_baseSalaryCtrl.text.trim().isNotEmpty
-            ? '${formatDecisionMoney(_baseSalaryCtrl.text)} đ'
+            ? formatDecisionMoney(_baseSalaryCtrl.text)
             : '----')
         : beforeSalary;
     final isSalaryChanged = _salaryChanged && afterSalary != beforeSalary;
@@ -353,8 +523,12 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 1. NHÂN VIÊN
-                    DecisionEmployeePicker(
+                    // 1. NHÂN VIÊN (khen thưởng / kỷ luật chọn nhiều người ở khung riêng bên dưới)
+                    if (!_isMember) ...[
+                    IgnorePointer(
+                      // Sửa quyết định chuẩn 1Office không đổi nhân viên (web khoá ô này).
+                      ignoring: _editing && _is1Office,
+                      child: DecisionEmployeePicker(
                       employees: widget.employees,
                       selectedEmployeeId: _selectedEmployeeId,
                       hasError: _employeeHasError,
@@ -371,17 +545,17 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
                         });
                       },
                     ),
+                    ),
                     const SizedBox(height: 14),
+                    ],
 
                     // 2. LOẠI QUYẾT ĐỊNH, NGÀY HIỆU LỰC, HÌNH THỨC, LÝ DO, INFO BANNER
                     DecisionBasicInfoForm(
                       decisionType: _decisionType,
-                      onDecisionTypeChanged: (newType) {
-                        setState(() {
-                          _decisionType = newType;
-                          _mode = (newType == 'CONCURRENT') ? 'CONCURRENT' : 'REPLACE';
-                        });
-                      },
+                      onDecisionTypeChanged: _changeType,
+                      typeLocked: _editing && _is1Office,
+                      showInfoBanner: !_is1Office,
+                      effectiveDateLabel: _isTermination ? 'Nghỉ việc từ ngày' : null,
                       effectiveDate: _effectiveDate,
                       onEffectiveDateChanged: (newDate) {
                         setState(() => _effectiveDate = newDate);
@@ -402,6 +576,42 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
                       typeLabels: _typeLabels,
                     ),
                     const SizedBox(height: 14),
+
+                    // 2b. KHEN THƯỞNG / KỶ LUẬT: người, hình thức, tiền, thanh toán
+                    if (_isMember) ...[
+                      DecisionMemberSection(
+                        type: _decisionType,
+                        employees: widget.employees,
+                        members: _members,
+                        hasError: _errors.isNotEmpty && _members.isEmpty,
+                        onMembersChanged: (list) => setState(() => _members = list),
+                        decisionForm: _decisionForm,
+                        onFormChanged: (v) => setState(() {
+                          _decisionForm = v;
+                          if (decisionFormHasMoney(_decisionType, v) && _payrollMode == 'PAYROLL') _saveMode = 'APPLY';
+                        }),
+                        commonAmountCtrl: _commonAmountCtrl,
+                        onCommonAmountChanged: () => setState(() {}),
+                        payrollMode: _payrollMode,
+                        onPayrollModeChanged: (v) => setState(() {
+                          _payrollMode = v;
+                          if (v == 'PAYROLL') _saveMode = 'APPLY';
+                        }),
+                        seesSalary: _seesSalary,
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+
+                    // 2c. CHẤM DỨT HĐLĐ: kiểu chấm dứt và việc hệ thống sẽ làm
+                    if (_isTermination) ...[
+                      buildDecisionFieldLabel('Kiểu chấm dứt'),
+                      DecisionChoicePills(
+                        options: kTerminationKindLabels,
+                        value: _decisionForm,
+                        onChanged: (v) => setState(() => _decisionForm = v),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
 
                     // 3. CHỨC DANH MỚI
                     if (_showsTargetPosition && _decisionType != 'REVOKE') ...[
@@ -425,6 +635,7 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
                     ],
 
                     // 4. KHUNG SO SÁNH "TRƯỚC / SAU" (Matching Web 1:1)
+                    if (!_isMember && !_isTermination) ...[
                     DecisionCompareCard(
                       beforePosition: beforePosition,
                       afterPosition: afterPosition,
@@ -435,58 +646,57 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
                       beforeSalary: beforeSalary,
                       afterSalary: afterSalary,
                       isSalaryChanged: isSalaryChanged,
+                      salaryOnly: _salaryOnly,
                     ),
                     const SizedBox(height: 14),
+                    ],
 
-                    // 5. KHUNG ĐIỀU CHỈNH LƯƠNG (Ngạch lương, Bậc lương, Loại lương, Lương cơ bản)
+                    // 5. KHUNG ĐIỀU CHỈNH LƯƠNG (mức hiện tại, tăng %, loại lương, lương cơ bản mới)
+                    if (!_isMember && !_isTermination && (!_is1Office || _seesSalary))
                     DecisionSalaryForm(
                       salaryChanged: _salaryChanged,
+                      alwaysChanged: _salaryOnly,
                       onSalaryChangedToggle: (val) {
                         setState(() => _salaryChanged = val);
                       },
-                      selectedSalaryGradeId: _selectedSalaryGradeId,
-                      selectedSalaryStepId: _selectedSalaryStepId,
-                      salaryGrades: _salaryGrades,
-                      salarySteps: _salarySteps,
-                      isLoadingGrades: _isLoadingGrades,
-                      isLoadingSteps: _isLoadingSteps,
-                      onSelectGrade: (HrmSalaryGrade grade) {
-                        setState(() {
-                          _selectedSalaryGradeId = grade.id;
-                          _selectedSalaryStepId = null;
-                          _salarySteps = [];
-                        });
-                        _loadSalarySteps(grade.id);
-                      },
-                      onClearGrade: () {
-                        setState(() {
-                          _selectedSalaryGradeId = null;
-                          _selectedSalaryStepId = null;
-                          _salarySteps = [];
-                        });
-                      },
-                      onSelectStep: (HrmSalaryGradeStep step) {
-                        setState(() {
-                          _selectedSalaryStepId = step.id;
-                          if (step.baseSalary > 0) {
-                            _baseSalaryCtrl.text = step.baseSalary.toInt().toString();
-                          }
-                        });
-                      },
-                      onClearStep: () {
-                        setState(() {
-                          _selectedSalaryStepId = null;
-                        });
-                      },
-                      salaryType: _salaryType,
-                      onSalaryTypeChanged: (type) {
-                        setState(() => _salaryType = type);
-                      },
+                      currentSalary: usableCurrentSalary(ctxSalary),
+                      pctCtrl: _pctCtrl,
+                      deltaCtrl: _deltaCtrl,
+                      onPctChanged: () => _onRaiseEdited(SalaryRaiseField.pct),
+                      onDeltaChanged: () => _onRaiseEdited(SalaryRaiseField.delta),
                       baseSalaryCtrl: _baseSalaryCtrl,
-                      onBaseSalaryChanged: () {
-                        setState(() {});
-                      },
+                      onBaseSalaryChanged: () => _onRaiseEdited(SalaryRaiseField.base),
                     ),
+                    const SizedBox(height: 14),
+
+                    // 6. CÁCH LƯU (loại chuẩn 1Office): chỉ ghi nhận hoặc duyệt rồi áp dụng; sửa thì không đổi được
+                    if (_is1Office) ...[
+                      DecisionSaveModeSelector(
+                        type: _decisionType,
+                        mode: _saveMode,
+                        isMember: _isMember,
+                        moneyToPayroll: _isMember &&
+                            decisionFormHasMoney(_decisionType, _decisionForm) &&
+                            _payrollMode == 'PAYROLL',
+                        onChanged: _editing ? null : (v) => setState(() => _saveMode = v),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    if (_errors.isNotEmpty)
+                      Container(
+                        key: const Key('decisionFormErrors'),
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFFFECACA)),
+                        ),
+                        child: Text(
+                          _errors.map((e) => '• $e').join('\n'),
+                          style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C), height: 1.4),
+                        ),
+                      ),
                     const SizedBox(height: 20),
                   ],
                 ),

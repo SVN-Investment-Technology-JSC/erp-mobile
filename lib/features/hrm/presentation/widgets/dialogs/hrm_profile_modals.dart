@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:file_picker/file_picker.dart';
 import '../components/hrm_employee_custody_section.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +7,8 @@ import '../../../data/models/hrm_models.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../../../core/services/pdf_export_service.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
+import '../../../../../core/permissions/hrm_permissions.dart';
 
 part 'hrm_profile_modals_forms.dart';
 part 'hrm_profile_modals_contract_upload.dart';
@@ -26,12 +29,15 @@ class HrmProfileModals {
     final List<Map<String, dynamic>> qualifications = [];
     final List<Map<String, dynamic>> dependents = [];
     final List<Map<String, dynamic>> contracts = [];
+    // Nút lập / ban hành / xoá hợp đồng theo quyền thật; người chỉ xem nhờ phạm vi nhánh (`hrm.contract`) chỉ xem
+    // danh sách (máy chủ đã che lương).
+    final canManageContracts = HrmCapabilities.instance.can('hrm.contract.manage');
     Map<String, dynamic>? reportingOverview;
     bool initialDataLoaded = false;
     String? feedbackMessage;
     bool feedbackIsError = false;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -459,7 +465,7 @@ class HrmProfileModals {
                                     ],
                                   ),
                                 ),
-                                ElevatedButton(
+                                if (canManageContracts) ElevatedButton(
                                   onPressed: () {
                                     showCreateContractModal(
                                       context,
@@ -593,7 +599,7 @@ class HrmProfileModals {
                                               ),
                                             ),
                                             // Action Buttons
-                                            if (isDraft) ...[
+                                            if (isDraft && canManageContracts) ...[
                                               InkWell(
                                                 onTap: () async {
                                                   final confirm = await showDialog<bool>(

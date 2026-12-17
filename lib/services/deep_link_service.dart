@@ -1,5 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../features/auth/presentation/providers/auth_provider.dart';
+import '../features/call/domain/meeting_logic.dart';
+import '../features/connect/data/connect_link_router.dart';
+import '../features/connect/domain/connect_links.dart';
 import '../features/notifications/data/services/notification_router.dart';
+import '../features/shared_docs/google/google_drive_return.dart';
+import '../features/shared_docs/google/google_drive_screen.dart';
 
 /// Quản lý liên kết mở thẳng vào app (Universal Links `https://erp.svndts.com/...`
 /// và Custom URL Scheme `savinaerp://...`), định tuyến trực tiếp qua [NotificationRouter].
@@ -11,6 +21,10 @@ class DeepLinkService {
   static const String webHost = 'erp.svndts.com';
 
   String? _pendingWebPath;
+
+  /// Mở link họp của KHÁCH bằng trình duyệt trong app (thay được khi thử nghiệm).
+  @visibleForTesting
+  Future<bool> Function(Uri url) openInBrowser = (url) => launchUrl(url, mode: LaunchMode.inAppBrowserView);
   String? _lastDispatchedKey;
   DateTime? _lastDispatchedAt;
 
@@ -19,6 +33,7 @@ class DeepLinkService {
   /// Trả về `null` nếu chỉ là root `/` hoặc link không hợp lệ.
   static String? normalizeToWebPath(String rawLink) {
     final trimmed = rawLink.trim();
+    if (ConnectLink.tryParse(trimmed) != null) return null; // link kênh khách không phải đường dẫn ERP
     if (trimmed.isEmpty || trimmed == '/') return null;
 
     // 1. Đường dẫn tương đối đã sẵn `/modules/...`, `/chat/...`, `/calendar...`
@@ -73,6 +88,23 @@ class DeepLinkService {
 
   /// Tiếp nhận URL đến từ hệ điều hành (Cold Start hoặc Warm Start).
   void handleIncomingLink(String rawLink, {required bool isLoggedIn}) {
+    // Link của kênh khách (SVN Connect) đi riêng, không vào bộ định tuyến ERP.
+    if (ConnectLinkRouter.handleIncomingLink(rawLink, auth: AuthProvider.instance)) return;
+    // Quay về từ kết nối Google Drive (OAuth mở bằng trình duyệt trong app): giữ kết quả; chưa mở màn Google Drive thì mở.
+    final gd = GoogleDriveReturn.tryParse(rawLink);
+    if (gd != null) {
+      if (AuthProvider.instance?.isCustomerSession == true) return;
+      GoogleDriveReturn.pending.value = gd;
+      if (isLoggedIn) {
+        unawaited(closeInAppWebView().catchError((_) {}));
+        if (GoogleDriveReturn.openScreens == 0) {
+          NotificationRouter.navigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => const GoogleDriveScreen()));
+        }
+      }
+      return;
+    }
+    // Máy đang là phiên khách: mọi link còn lại là link ERP, bỏ (không mở màn ERP, không giữ chờ đăng nhập nhân viên).
+    if (AuthProvider.instance?.isCustomerSession == true) return;
     final webPath = normalizeToWebPath(rawLink);
     if (webPath == null || webPath.isEmpty) return;
 
@@ -86,6 +118,14 @@ class DeepLinkService {
 
     debugPrint('[DeepLinkService] Incoming link -> $webPath (loggedIn=$isLoggedIn)');
     if (!isLoggedIn) {
+      // Link họp cho KHÁCH (`/meet/<mã>?org=...`) bấm trên máy có cài app nhưng chưa đăng nhập (Android mở app cho mọi link của miền ERP): mở
+      // trình duyệt trong app để vào họp như khách, không đòi đăng nhập. Đã đăng nhập thì vào họp như nhân viên (bên dưới).
+      if (isGuestMeetingLink(webPath)) {
+        _lastDispatchedKey = webPath;
+        _lastDispatchedAt = now;
+        unawaited(openInBrowser(Uri.parse('https://$webHost$webPath')).catchError((_) => false));
+        return;
+      }
       _pendingWebPath = webPath;
       return;
     }
@@ -96,6 +136,8 @@ class DeepLinkService {
   /// Khi user vừa đăng nhập xong, tự động mở lại link đã bấm trước đó (nếu có).
   void flushPendingIfLoggedIn({required bool isLoggedIn}) {
     if (!isLoggedIn) return;
+    // Thông báo đẩy bấm lúc app còn tắt và chưa đăng nhập: mở sau khi đăng nhập.
+    NotificationRouter.flushPendingIfLoggedIn(isLoggedIn: isLoggedIn);
     final pending = _pendingWebPath;
     if (pending == null || pending.isEmpty) return;
     _pendingWebPath = null;

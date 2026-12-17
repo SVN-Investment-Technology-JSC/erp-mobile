@@ -100,7 +100,6 @@ class EmployeeLeaveBalanceCard extends StatelessWidget {
                               child: Text(
                                 row.employeeName,
                                 style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -160,9 +159,9 @@ class EmployeeLeaveBalanceCard extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    buildLeaveStatCell('leave.card.entitlement'.tr(), formatNumber(row.entitlement)),
+                    buildLeaveStatCell('leave.card.entitlement'.tr(), formatNumber(row.totalEntitlement)),
                     const SizedBox(width: 10),
-                    buildLeaveStatCell('leave.card.seniority'.tr(), '+${formatNumber(row.seniorityDays)}', color: const Color(0xFF059669)),
+                    buildLeaveStatCell('leave.card.seniority'.tr(), '+${formatNumber(row.seniority)}', color: const Color(0xFF059669)),
                     const SizedBox(width: 10),
                     buildLeaveStatCell('leave.card.carryover_short'.tr(), formatNumber(row.carryover)),
                     const SizedBox(width: 10),

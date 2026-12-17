@@ -9,10 +9,18 @@ class WorkspaceApiResult<T> {
   final String? error;
   final bool ok;
 
+  /// Mã HTTP khi thất bại (null khi không tới được máy chủ); để phân biệt "máy chủ chưa có API này" (404) với lỗi khác.
+  final int? statusCode;
+
+  /// Phần `details` của thân lỗi (ví dụ danh sách lý do chặn khi xoá dự án).
+  final dynamic details;
+
   const WorkspaceApiResult.success(this.data)
       : ok = true,
-        error = null;
-  const WorkspaceApiResult.failure(this.error)
+        error = null,
+        statusCode = null,
+        details = null;
+  const WorkspaceApiResult.failure(this.error, {this.statusCode, this.details})
       : ok = false,
         data = null;
 }
@@ -51,9 +59,13 @@ abstract class WorkspaceApiBase {
       );
       final code = res.statusCode ?? 0;
       if (code >= 200 && code < 300) return WorkspaceApiResult.success(parse(res.data));
-      return WorkspaceApiResult.failure(messageOf(res.data));
+      return WorkspaceApiResult.failure(messageOf(res.data), statusCode: code, details: detailsOf(res.data));
     } on DioException catch (e) {
-      return WorkspaceApiResult.failure(messageOf(e.response?.data));
+      return WorkspaceApiResult.failure(
+        messageOf(e.response?.data),
+        statusCode: e.response?.statusCode,
+        details: detailsOf(e.response?.data),
+      );
     } catch (_) {
       return const WorkspaceApiResult.failure(null);
     }
@@ -66,6 +78,8 @@ abstract class WorkspaceApiBase {
     }
     return null;
   }
+
+  static dynamic detailsOf(dynamic data) => data is Map ? data['details'] : null;
 
   /// `{items: [...]}` hoặc mảng trần → danh sách map.
   static List<Map<String, dynamic>> itemsOf(dynamic data) {

@@ -49,7 +49,7 @@ void _showCreateContractModal(
       }
     }
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -294,6 +294,7 @@ void _showCreateContractModal(
                           TextField(
                             controller: salaryCtrl,
                             keyboardType: TextInputType.number,
+                            inputFormatters: [MoneyInputFormatter()],
                             style: const TextStyle(fontSize: 13),
                             decoration: InputDecoration(
                               hintText: 'hrm_modals.profile.vi_du_15_000_000'.tr(),
@@ -475,7 +476,7 @@ void _showUploadDocumentModal(
     String? pickedPath;
     bool isUploading = false;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(

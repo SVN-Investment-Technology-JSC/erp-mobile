@@ -8,6 +8,8 @@ import '../../utils/inventory_scope.dart';
 import '../../../data/models/inventory_models.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../screens/inventory_item_detail_screen.dart';
+import '../../screens/inventory_trade_item_detail_screen.dart';
+import '../../../domain/inventory_links.dart';
 import '../../../domain/stocktake/stocktake_models.dart';
 import '../../stocktake/create_stocktake_sheet.dart';
 import '../../stock_import/stock_import_warehouse_flow.dart';
@@ -39,6 +41,10 @@ class InventoryItemsView extends StatefulWidget {
   /// Gọi sau khi tạo đợt kiểm kê xong: web chuyển sang tab con "Lịch sử kiểm đếm".
   final VoidCallback? onStocktakeCreated;
 
+  /// Mặt hàng mở từ liên kết `#stock/<id mặt hàng>` (web `WarehouseStockTab.focusMaterialId`): nạp xong thì tìm sẵn
+  /// theo mã mặt hàng (bỏ các lọc khác) và mở chi tiết của nó; chỉ áp một lần. Không thấy thì báo một dòng.
+  final String? focusMaterialId;
+
   const InventoryItemsView({
     super.key,
     required this.store,
@@ -46,6 +52,7 @@ class InventoryItemsView extends StatefulWidget {
     required this.onMovementSubmitted,
     this.initialWarehouseCode,
     this.onStocktakeCreated,
+    this.focusMaterialId,
   });
 
   @override
@@ -60,6 +67,7 @@ class _InventoryItemsViewState extends State<InventoryItemsView> {
   int _page = 1;
   int _pageSize = GoodsFormat.pageSizes.first;
   String? _pendingWarehouseCode;
+  bool _focusHandled = false;
 
   static const _levels = ['IN_STOCK', 'LOW', 'EMPTY'];
 
@@ -148,14 +156,48 @@ class _InventoryItemsViewState extends State<InventoryItemsView> {
     widget.onStocktakeCreated?.call();
   }
 
-  void _open(GoodsWarehouseRow r) {
+  void _open(GoodsWarehouseRow r) => _openStockRow(r.stock.id, r.material.code);
+
+  void _openStockRow(String stockRowId, String materialCode) {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => InventoryItemDetailScreen(
         store: widget.store,
-        stockRowId: r.stock.id,
-        onOpenMovement: (kind) => _openMovement(kind, r.material.code),
+        stockRowId: stockRowId,
+        onOpenMovement: (kind) => _openMovement(kind, materialCode),
       ),
     ));
+  }
+
+  /// Liên kết mặt hàng: đợi lượt nạp đầu xong rồi tìm sẵn mặt hàng và mở chi tiết (tồn một kho thì mở dòng tồn đó,
+  /// nhiều kho hoặc chưa có tồn thì mở chi tiết mặt hàng với tồn theo từng kho).
+  void _maybeFocus(GoodsStore store) {
+    final id = widget.focusMaterialId?.trim() ?? '';
+    if (_focusHandled || id.isEmpty || !store.loaded || store.loading) return;
+    _focusHandled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final focus = resolveStockMaterialFocus(store.workspace, id);
+      if (focus == null) {
+        AppToast.error(context, 'inventory.goods.focus_not_found'.tr());
+        return;
+      }
+      setState(() {
+        _search.text = focus.material.code;
+        _warehouseId = '';
+        _pendingWarehouseCode = null;
+        _level = '';
+        _showEmpty = true;
+        _page = 1;
+      });
+      final rowId = focus.stockRowId;
+      if (rowId != null) {
+        _openStockRow(rowId, focus.material.code);
+      } else {
+        Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => InventoryTradeItemDetailScreen(store: store, code: focus.material.code),
+        ));
+      }
+    });
   }
 
   @override
@@ -165,6 +207,7 @@ class _InventoryItemsViewState extends State<InventoryItemsView> {
       builder: (context, _) {
         final store = widget.store;
         final ws = store.workspace;
+        _maybeFocus(store);
         if (_pendingWarehouseCode != null && ws.warehouses.isNotEmpty) {
           for (final w in ws.warehouses) {
             if (w.code == _pendingWarehouseCode) _warehouseId = w.id;

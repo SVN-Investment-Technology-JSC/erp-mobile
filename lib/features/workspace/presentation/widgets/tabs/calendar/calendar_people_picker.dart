@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
 
@@ -40,7 +41,7 @@ class CalendarPeoplePicker extends StatelessWidget {
   });
 
   Future<void> _open(BuildContext context) async {
-    final result = await showModalBottomSheet<List<String>>(
+    final result = await showAppModalBottomSheet<List<String>>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

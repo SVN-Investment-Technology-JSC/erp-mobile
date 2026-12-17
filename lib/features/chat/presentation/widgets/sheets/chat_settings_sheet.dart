@@ -1,0 +1,59 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../../../shared/widgets/app_bottom_sheet.dart';
+import '../../providers/chat_provider.dart';
+
+/// "Cài đặt chat": hiện chỉ có công tắc ẩn trạng thái đã xem (như Zalo). Gạt là lưu ngay; lỗi thì công tắc trả về như cũ.
+Future<void> showChatSettingsSheet(BuildContext context) {
+  final chat = context.read<ChatProvider>();
+  // Làm mới giá trị từ máy chủ mỗi lần mở (thiết bị khác có thể đã đổi).
+  chat.loadSettings();
+  return showAppModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (ctx) => ChangeNotifierProvider<ChatProvider>.value(value: chat, child: const ChatSettingsSheet()),
+  );
+}
+
+class ChatSettingsSheet extends StatelessWidget {
+  const ChatSettingsSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final hide = context.select<ChatProvider, bool>((c) => c.hideReadReceipts);
+    return SafeArea(
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(18, 16, 18, 4),
+              child: Text('Cài đặt chat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+            ),
+            SwitchListTile(
+              key: const Key('hideReadReceiptsSwitch'),
+              value: hide,
+              onChanged: (v) async {
+                final messenger = ScaffoldMessenger.maybeOf(context);
+                final ok = await context.read<ChatProvider>().setHideReadReceipts(v);
+                if (!ok) {
+                  messenger?.showSnackBar(
+                    const SnackBar(content: Text('Không lưu được cài đặt, vui lòng thử lại.'), backgroundColor: Colors.redAccent, behavior: SnackBarBehavior.floating),
+                  );
+                }
+              },
+              title: const Text('Ẩn trạng thái đã xem', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: Color(0xFF0F172A))),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 18),
+            ),
+            const SizedBox(height: 6),
+          ],
+        ),
+      ),
+    );
+  }
+}

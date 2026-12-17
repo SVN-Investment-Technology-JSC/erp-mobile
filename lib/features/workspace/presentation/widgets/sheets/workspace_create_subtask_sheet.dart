@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_reverse_api.dart';
@@ -35,7 +36,7 @@ Future<void> showWorkspaceCreateSubtaskSheet(
   CreateItemDraft? initialDraft,
   ValueChanged<Map<String, dynamic>>? onItemCreated,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -286,7 +287,7 @@ class _CreateSubtaskSheetContentState extends State<_CreateSubtaskSheetContent> 
   }
 
   void _openParentTaskPicker(CreateItemDraft d) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

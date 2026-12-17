@@ -11,6 +11,13 @@ class ProjectProgressInfo {
   const ProjectProgressInfo({this.expectedProgressPercent, this.progressMethod, this.createdAt});
 }
 
+/// Một nhóm trong danh mục nhóm báo cáo của tenant (web `ProjectReportGroup`).
+class ProjectReportGroupItem {
+  final String id;
+  final String name;
+  const ProjectReportGroupItem({required this.id, required this.name});
+}
+
 /// Các lệnh cấp dự án của trang chi tiết dự án (web workspace-api.ts).
 class WorkspaceProjectApi extends WorkspaceApiBase {
   /// GET /projects/:id — chỉ đọc tiến độ dự kiến, cách tính và ngày tạo.
@@ -45,6 +52,28 @@ class WorkspaceProjectApi extends WorkspaceApiBase {
     return send(
       'POST',
       '${WorkspaceApiBase.root}/projects/$projectId/unarchive',
+      parse: (_) => true,
+    );
+  }
+
+  /// GET /project-report-groups (web `listProjectReportGroups`): danh mục nhóm báo cáo, xếp theo thứ tự.
+  Future<WorkspaceApiResult<List<ProjectReportGroupItem>>> listReportGroups() {
+    return send(
+      'GET',
+      '${WorkspaceApiBase.root}/project-report-groups',
+      parse: (data) => [
+        for (final e in WorkspaceApiBase.itemsOf(data))
+          if ((e['id']?.toString() ?? '').isNotEmpty) ProjectReportGroupItem(id: e['id'].toString(), name: e['name']?.toString() ?? ''),
+      ],
+    );
+  }
+
+  /// PUT /projects/:id/report-group `{reportGroupId}` (web `setProjectReportGroup`); `null` là bỏ nhóm.
+  Future<WorkspaceApiResult<bool>> setReportGroup(String projectId, String? reportGroupId) {
+    return send(
+      'PUT',
+      '${WorkspaceApiBase.root}/projects/${Uri.encodeComponent(projectId)}/report-group',
+      body: {'reportGroupId': reportGroupId},
       parse: (_) => true,
     );
   }

@@ -111,7 +111,6 @@ class _CrmSalesReportTabState extends State<CrmSalesReportTab> {
                     crmShareWorkbook('bao-cao-doanh-thu', widget.today, [crmSalesSheet(data!, widget.nameOf)]),
               ),
             ]),
-            CrmReportNote('crm.reports.sales.note'.tr()),
             if (error != null) CrmBanner(message: error),
             if (data != null)
               CrmReportStats(
@@ -228,7 +227,6 @@ class CrmConversionReportTab extends StatelessWidget {
                 onExport: () => crmShareWorkbook('ty-le-chuyen-doi', today, [crmConversionSheet(data!, nameOf)]),
               ),
             ]),
-            CrmReportNote('crm.reports.conversion.note'.tr()),
             if (error != null) CrmBanner(message: error),
             if (data != null)
               CrmCard(

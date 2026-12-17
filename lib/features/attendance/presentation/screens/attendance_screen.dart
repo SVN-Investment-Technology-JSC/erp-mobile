@@ -16,9 +16,14 @@ import '../widgets/dialogs/attendance_correction_dialog.dart';
 import '../widgets/components/attendance_history_views.dart';
 import '../../data/services/hrm_attendance_service.dart';
 import '../../../../core/location/device_location_service.dart';
+import '../../../../core/utils/app_toast.dart';
 import '../../../../core/utils/error_handler.dart';
+import '../../../hrm/absence/domain/absence_logic.dart';
+import '../../../hrm/absence/domain/absence_models.dart';
+import '../../../hrm/absence/presentation/absence_request_sheet.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/permissions/hrm_permissions.dart';
+import '../../../../core/lifecycle/polling_controller.dart';
 
 class _AttendanceScreenCache {
   static DateTime? loadedAt;
@@ -60,7 +65,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
   final HrmAttendanceService _service = HrmAttendanceService();
 
   late TabController _tabController;
-  Timer? _clockTimer;
+  late final PollingController _clockPoll;
   final ValueNotifier<DateTime> _clockNotifier = ValueNotifier<DateTime>(DateTime.now());
   DateTime get _currentTime => _clockNotifier.value;
 
@@ -139,18 +144,27 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
 
   @override
   void dispose() {
-    _clockTimer?.cancel();
+    _clockPoll.dispose();
     _clockNotifier.dispose();
     _tabController.dispose();
     super.dispose();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    syncPollingVisibility(_clockPoll, context);
+  }
+
   void _startLiveClock() {
-    _clockTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (mounted) {
-        _clockNotifier.value = DateTime.now();
-      }
-    });
+    // Đồng hồ 1 giây chỉ chạy khi màn hình đang hiển thị và app ở foreground.
+    _clockPoll = PollingController(
+      name: 'attendance_clock',
+      interval: const Duration(seconds: 1),
+      onTick: () {
+        if (mounted) _clockNotifier.value = DateTime.now();
+      },
+    )..start();
   }
 
   Future<List<AttendanceCorrection>> _loadLocalDrafts() async {
@@ -430,6 +444,30 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
     }
   }
 
+  /// Chấm công ra kết thúc ca nên hỏi lại cho chắc, tránh bấm nhầm với nút chấm công vào (chấm công vào không hỏi).
+  Future<bool> _confirmCheckOut() async {
+    final now = DateTime.now();
+    final time = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('attendance.confirm_checkout.title'.tr()),
+        content: Text('attendance.confirm_checkout.message'.tr(args: {'time': time})),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text('attendance.confirm_checkout.cancel'.tr()),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text('attendance.confirm_checkout.confirm'.tr()),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
   Future<void> _handleCheckOut() async {
     if (_isCurrentMonthClosed) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -440,6 +478,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
       );
       return;
     }
+    if (!await _confirmCheckOut()) return;
+    if (!mounted) return;
     setState(() => _isPunching = true);
     try {
       final fix = await _fixForPunch();
@@ -698,7 +738,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
     return shift.breakMinutes > 0 ? 'attendance.today.shift_line'.tr(args: args) : 'attendance.today.shift_line_no_break'.tr(args: args);
   }
 
-  String _fmtDays(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
+  /// Như web `formatUnits`: làm tròn 2 số lẻ (công thực tế 0.49 hiện đúng 0.49).
+  String _fmtDays(double v) {
+    final r = (v * 100).round() / 100.0;
+    if (r == r.truncateToDouble()) return r.toInt().toString();
+    return r.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '');
+  }
 
   HrmShift? get _effectiveTodayShift {
     if (_context?.shift != null && _context!.shift!.startTime.length >= 5) {
@@ -1268,7 +1313,21 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
       history: _history,
       timesheetBoard: _timesheetBoard,
       onOpenCorrectionDialog: (rec) => _showCorrectionDialog(rec),
+      onCreateAbsence: HrmCapabilities.instance.can('hrm.self.request') && !_isMonthClosedForDate(dateStr)
+          ? (suggestion) => _createAbsenceFor(dateStr, suggestion)
+          : null,
     );
+  }
+
+  /// Nút "Tạo đơn vắng mặt" ở ngày công: mở biểu mẫu điền sẵn ngày và khoảng giờ gợi ý, gửi xong nạp lại bảng công.
+  Future<void> _createAbsenceFor(String dateStr, AbsenceSuggestion suggestion) async {
+    final created = await showAbsenceRequestSheet(
+      context,
+      preset: AbsencePreset.fromSuggestion(dateStr, suggestion),
+    );
+    if (created == null || !mounted) return;
+    AppToast.success(context, 'hrm_absence.created'.tr());
+    _loadTimesheetBoard();
   }
   // ==========================================
   // WEB-MATCHED CREATE REQUEST MODAL

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
@@ -18,7 +19,7 @@ Future<List<String>?> showInvSerialPicker(
   required List<String> value,
   required bool inbound,
 }) =>
-    showModalBottomSheet<List<String>>(
+    showAppModalBottomSheet<List<String>>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -244,7 +245,7 @@ Future<List<InvLotAllocation>?> showInvLotPicker(
   String? unit,
   String? current,
 }) =>
-    showModalBottomSheet<List<InvLotAllocation>>(
+    showAppModalBottomSheet<List<InvLotAllocation>>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

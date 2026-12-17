@@ -8,6 +8,7 @@ import '../finance_routes.dart';
 import '../utils/finance_format.dart';
 import '../utils/finance_labels.dart';
 import '../utils/finance_scope.dart';
+import '../utils/finance_voucher_rules.dart';
 import '../widgets/common/finance_page_guard.dart';
 import '../widgets/common/finance_ui.dart';
 import '../widgets/voucher_form/voucher_attachments_section.dart';
@@ -29,7 +30,10 @@ class FinanceVoucherFormScreen extends StatefulWidget {
 
   /// Lưu xong mở chi tiết phiếu (web). false khi mở từ màn chi tiết (chỉ quay lại).
   final bool openDetailAfterSave;
-  const FinanceVoucherFormScreen({super.key, required this.kind, this.voucherId, this.fromVoucherId, this.openDetailAfterSave = true});
+
+  /// Điền sẵn các ô khi tạo mới (bản nháp của Trợ lý, dựng bằng `assistantVoucherForm`); chỉ dùng khi [voucherId] null.
+  final VoucherFormData? initialForm;
+  const FinanceVoucherFormScreen({super.key, required this.kind, this.voucherId, this.fromVoucherId, this.openDetailAfterSave = true, this.initialForm});
 
   @override
   State<FinanceVoucherFormScreen> createState() => _FinanceVoucherFormScreenState();
@@ -115,12 +119,15 @@ class _FinanceVoucherFormScreenState extends State<FinanceVoucherFormScreen> {
         _revision = v.revision;
         _locked = !v.permissions.canEdit && !v.permissions.sourced.canEditSourced;
         _source = v.approvalMode == FinanceApprovalMode.inherited ? v.source : null;
+        await _prefillProcedureDefaults(v);
+        if (!mounted) return;
         _savedFiles = [...v.attachments];
         _applyStoredLinks(v);
       } else {
         final next = await _repo.getNextCode(_kind, date: financeApiDate(DateTime.now()));
         if (!mounted) return;
         _code = next ?? '';
+        if (widget.initialForm != null) _form = widget.initialForm!;
         if (widget.fromVoucherId != null) {
           final src = await _repo.getVoucher(widget.fromVoucherId!);
           if (!mounted) return;
@@ -135,6 +142,29 @@ class _FinanceVoucherFormScreenState extends State<FinanceVoucherFormScreen> {
     }
     if (!mounted) return;
     setState(() => _loading = false);
+  }
+
+  /// Phiếu sinh từ hồ sơ quy trình, đang được phép sửa: ô lý do / tài khoản còn trống thì điền sẵn mặc định của tenant (chỉ trên
+  /// form, chưa lưu). Không lấy được cấu hình (404, lỗi mạng) thì giữ nguyên, không điền.
+  Future<void> _prefillProcedureDefaults(FinanceVoucher v) async {
+    final source = _source;
+    if (source == null || source.isExternal || _locked) return;
+    FinanceProcedureVoucherDefaults? defaults;
+    try {
+      defaults = (await _repo.getSettings()).procedureVoucherDefaults;
+    } catch (_) {
+      return;
+    }
+    final fill = procedureVoucherPrefill(
+      v.kind,
+      currentReasonId: _form.reasonId,
+      currentAccountId: _form.accountId,
+      defaults: defaults,
+      catalogs: _catalogs,
+      accounts: _accounts,
+    );
+    if (fill.reasonId != null) _form.reasonId = fill.reasonId!;
+    if (fill.accountId != null) _form.accountId = fill.accountId!;
   }
 
   Future<void> _loadProjects() async {
@@ -161,9 +191,12 @@ class _FinanceVoucherFormScreenState extends State<FinanceVoucherFormScreen> {
     }
   }
 
-  /// Trường lấy từ hồ sơ quy trình. Nội dung và dòng chi tiết luôn thuộc hồ sơ.
+  /// Trường khoá theo nguồn (web `lockedSource`): chỉ nguồn ngoài Quy trình (lần thu của CRM) khoá nội dung, số tiền và các
+  /// trường server liệt kê; phiếu từ hồ sơ Quy trình không khoá trường nào (kế toán sửa được hết, kể cả số tiền).
   bool _fromSource(String field) =>
-      _source != null && (field == 'content' || field == 'amount' || _source!.lockedFields.contains(field));
+      _source != null &&
+      _source!.isExternal &&
+      (field == 'content' || field == 'amount' || _source!.lockedFields.contains(field));
 
   bool get _projectRequired {
     if (_settings?.requireAllocation == true) return true;

@@ -62,6 +62,47 @@ abstract class ChatThreadBackend {
   /// Có "Nhắc về tin này" trong menu tin nhắn.
   bool get hasMessageReminder => true;
 
+  // ---- Điểm tiêm phụ thuộc cho nguồn KHÔNG thuộc ERP (kênh khách SVN Connect). Mặc định giữ nguyên hành vi chat nội bộ.
+
+  /// Dùng danh bạ nhân viên của ERP (`ChatProvider.people`, biệt danh, hiện diện). Nguồn kênh khách đặt `false`:
+  /// khung chat không gọi API ERP nào để tải danh bạ/biệt danh.
+  bool get usesStaffDirectory => true;
+
+  /// Mã người dùng hiện tại trong hội thoại này; null là lấy từ `AuthProvider.userId` (nhân viên ERP).
+  String? get selfParticipantId => null;
+
+  /// Danh sách người tham gia để tra tên người gửi; null là dùng danh bạ công ty của `ChatProvider`.
+  List<ChatPerson>? get participantDirectory => null;
+
+  /// Phản ứng cảm xúc, ghim, chuyển tiếp, trả lời, sửa/xoá tin, tìm tin, nhắc hẹn trên thanh tiêu đề.
+  bool get supportsReactions => true;
+  bool get supportsReply => true;
+  bool get supportsPins => true;
+  bool get supportsForward => true;
+  bool get supportsEditAndRemove => true;
+  bool get supportsSearch => true;
+  bool get supportsReminders => true;
+
+  /// Có chia sẻ vị trí / hành trình (chat nội bộ).
+  bool get supportsLocation => false;
+
+  /// Gửi vị trí (tĩnh hoặc chia sẻ trực tiếp). Chỉ gọi khi [supportsLocation].
+  Future<ChatSendResult> sendLocation({
+    required double lat,
+    required double lng,
+    double? accuracy,
+    String? label,
+    int? liveMinutes,
+    required String clientId,
+  }) async => const ChatSendResult(errorMessage: 'Kênh này chưa hỗ trợ chia sẻ vị trí.');
+
+  /// Có nhãn dán (chat nội bộ).
+  bool get supportsStickers => false;
+
+  /// Gửi nhãn dán [sticker] (`noto-1f600`). Chỉ gọi khi [supportsStickers].
+  Future<ChatSendResult> sendSticker({required String sticker, String? replyToId, required String clientId}) async =>
+      const ChatSendResult(errorMessage: 'Kênh này chưa hỗ trợ nhãn dán.');
+
   /// Người để gợi ý `@`; null là dùng danh bạ toàn công ty của [ChatProvider].
   List<ChatPerson>? get mentionPeople => null;
 
@@ -97,6 +138,13 @@ abstract class ChatThreadBackend {
   /// Mở bộ chọn tệp / ảnh và tải lên; trả các tệp đã sẵn sàng để đính kèm (rỗng nếu huỷ hoặc lỗi).
   Future<List<ChatAttachment>> pickAndUpload(BuildContext context, {required bool imagesOnly});
 
+  /// Loại ảnh nhận khi dán / chèn từ bàn phím (rỗng là không hỗ trợ).
+  Set<String> get pasteImageTypes => const {};
+
+  /// Tải một ảnh dán từ bàn phím (Gboard, bộ nhớ tạm) lên để đính kèm như web dán ảnh vào khung soạn.
+  Future<({ChatAttachment? attachment, String? error})> uploadPasted(List<int> bytes, String mimeType) async =>
+      (attachment: null, error: 'Khung chat này chưa nhận dán ảnh.');
+
   /// Bỏ một tệp đã tải lên mà chưa gửi (chat công việc dọn tệp mồ côi).
   Future<void> discardAttachment(ChatAttachment attachment) async {}
 
@@ -124,13 +172,24 @@ abstract class ChatThreadBackend {
   /// Mở danh sách nhắc hẹn (kèm tin nguồn nếu có).
   Future<void> openReminders(BuildContext context, {ChatMessage? message});
 
-  /// Lấy đường dẫn tải/xem một tệp đính kèm.
+  /// Lấy đường dẫn XEM một tệp đính kèm (URL ký inline).
   Future<String?> attachmentUrl(ChatAttachment attachment);
+
+  /// Đường dẫn TẢI VỀ (nút "Tải về"); mặc định dùng chung đường dẫn xem.
+  Future<String?> attachmentDownloadUrl(ChatAttachment attachment) => attachmentUrl(attachment);
+
+  /// Bản PDF xem trước của tệp Office đời cũ (`.doc .xls .ppt .pptx .odt .ods .odp .rtf`); lỗi là lời nhắn tiếng Việt.
+  Future<({String? url, String? error})> attachmentPdfPreview(ChatAttachment attachment) async =>
+      (url: null, error: 'Chưa xem trước được loại tệp này, hãy tải về.');
 
   /// Mở (hoặc tạo) chat 1-1 với [userId] khi bấm avatar / tên người gửi (web `onOpenDirect`).
   Future<ChatConversation?> openDirect(String userId) => ChatService().createDirectChat(userId);
 
-  /// Nút phụ trên thanh tiêu đề (vd. "Mở công việc").
+  /// Việc làm khi bấm vào tiêu đề khung chat (chat công việc: nhảy sang dự án); null là tiêu đề không bấm được.
+  /// Khung chat vẽ thêm mũi tên `›` bên phải tiêu đề để người dùng biết bấm được.
+  Future<void> Function(BuildContext context)? get onHeaderTap => null;
+
+  /// Nút phụ trên thanh tiêu đề (vd. "Chi tiết công việc").
   List<Widget> headerActions(BuildContext context) => const [];
 
   void dispose() {}

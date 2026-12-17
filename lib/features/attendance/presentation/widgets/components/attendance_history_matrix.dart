@@ -69,8 +69,6 @@ extension _AttendanceHistoryMatrixExt on _AttendanceHistoryViewState {
                             ? myRow!.employeeName
                             : 'attendance.history.my_history'.tr(),
                         style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                       Text(
                         myRow != null && (myRow.departmentName.isNotEmpty || myRow.positionName.isNotEmpty)
@@ -618,32 +616,44 @@ extension _AttendanceHistoryMatrixExt on _AttendanceHistoryViewState {
   ) {
     final summary = myRow?.summary;
 
-    int validDays = 0;
+    int workedDays = 0;
     int lateDays = 0;
+    int earlyDays = 0;
     int abnormalDays = 0;
     int totalLateMinutes = 0;
+    int totalEarlyMinutes = 0;
 
+    // Đi trễ và về sớm đếm riêng: một ngày vừa trễ vừa sớm là hai lượt (một trễ, một sớm).
     for (var r in dayRecordMap.values) {
-      if (r.status == 'VALID' || r.status == 'APPROVED_CORRECTION') validDays++;
-      if (r.status == 'LATE') {
+      if (const {'VALID', 'APPROVED_CORRECTION', 'LATE', 'EARLY_LEAVE', 'LATE_EARLY'}.contains(r.status)) workedDays++;
+      if (r.lateMinutes > 0) {
         lateDays++;
         totalLateMinutes += r.lateMinutes;
+      }
+      if (r.earlyLeaveMinutes > 0) {
+        earlyDays++;
+        totalEarlyMinutes += r.earlyLeaveMinutes;
       }
       if (r.status == 'ABNORMAL') abnormalDays++;
     }
 
     final standardDays = summary?.standardWorkDays ?? 0.0;
-    final actualWorkDays = summary?.actualWorkDays ?? (validDays + lateDays).toDouble();
+    final actualWorkDays = summary?.actualWorkDays ?? workedDays.toDouble();
     final lateCount = summary?.lateDays ?? lateDays;
     final lateMins = summary?.lateMinutes ?? totalLateMinutes;
-    final earlyCount = summary?.earlyDays ?? 0;
-    final earlyMins = summary?.earlyMinutes ?? 0;
+    final earlyCount = summary?.earlyDays ?? earlyDays;
+    final earlyMins = summary?.earlyMinutes ?? totalEarlyMinutes;
     final leaveDays = summary?.leaveDays ?? 0.0;
     final absentCount = summary?.absentDays ?? 0;
     final otHours = summary?.otHours ?? 0.0;
     final abnormalCount = summary?.abnormalDays ?? abnormalDays;
     final tripCount = summary?.tripDays ?? 0;
     final unscheduledCount = summary?.unscheduledDays ?? 0;
+    final absenceChips = <(String, int, Color, Color, Color)>[
+      ('hrm_absence.day.paid'.tr(), summary?.absenceWithPayMinutes ?? 0, const Color(0xFFECFDF5), const Color(0xFFA7F3D0), const Color(0xFF047857)),
+      ('hrm_absence.day.unpaid'.tr(), summary?.absenceUnpaidMinutes ?? 0, const Color(0xFFFFF7ED), const Color(0xFFFED7AA), const Color(0xFFC2410C)),
+      ('hrm_absence.day.unauthorized'.tr(), summary?.absenceUnauthorizedMinutes ?? 0, const Color(0xFFFEF2F2), const Color(0xFFFECACA), const Color(0xFFB91C1C)),
+    ].where((c) => c.$2 > 0).toList();
     final rate = summary != null
         ? summary.completionRate.toStringAsFixed(1)
         : ((actualWorkDays / (standardDays > 0 ? standardDays : 1)) * 100).clamp(0, 100).toStringAsFixed(1);
@@ -659,7 +669,7 @@ extension _AttendanceHistoryMatrixExt on _AttendanceHistoryViewState {
             Expanded(
               child: _buildWebKpiCard(
                 label: 'attendance.detail.total_actual'.tr(),
-                value: actualWorkDays.toStringAsFixed(1),
+                value: _fmtWorkUnits(actualWorkDays),
                 unit: '/ ${standardDays % 1 == 0 ? standardDays.toInt() : standardDays.toStringAsFixed(1)}',
                 hint: summary?.standardHint ?? 'attendance.detail.standard_hint'.tr(),
                 icon: Icons.calendar_today_rounded,
@@ -745,12 +755,25 @@ extension _AttendanceHistoryMatrixExt on _AttendanceHistoryViewState {
         ),
 
         // Extras Chips (Matching Web extras: Bất thường, Công tác, Chưa có ca)
-        if (abnormalCount > 0 || tripCount > 0 || unscheduledCount > 0) ...[
+        if (abnormalCount > 0 || tripCount > 0 || unscheduledCount > 0 || absenceChips.isNotEmpty) ...[
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 6,
             children: [
+              for (final c in absenceChips)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: c.$3,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: c.$4),
+                  ),
+                  child: Text(
+                    '${c.$1} ${absenceRangeLength(c.$2)}',
+                    style: TextStyle(fontSize: 11, color: c.$5, fontWeight: FontWeight.bold),
+                  ),
+                ),
               if (abnormalCount > 0)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

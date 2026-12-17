@@ -1,3 +1,5 @@
+import '../../../../chat/data/services/chat_draft_logic.dart';
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -28,7 +30,7 @@ void showWorkspaceTaskChatSheet(
 }) {
   final isProject = entityType == 'project';
   final title = isProject
-      ? (task.title.startsWith('Trao đổi chung') ? task.title : 'Trao đổi chung · ${task.title}')
+      ? 'Trao đổi chung'
       : (task.code.isNotEmpty ? '${task.code} · ${task.title}' : task.title);
   final projectLabel = [task.projectCode ?? '', task.projectName ?? ''].where((e) => e.isNotEmpty).join(' · ');
   openWorkChatThread(
@@ -38,7 +40,7 @@ void showWorkspaceTaskChatSheet(
       entityId: task.id,
       projectId: isProject ? task.id : (task.projectId ?? ''),
       code: isProject ? '' : task.code,
-      title: task.title,
+      title: isProject ? 'Trao đổi chung' : task.title,
       projectLabel: projectLabel,
     ),
     workspace: service,
@@ -336,7 +338,7 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
   }
 
   Future<void> _openThreadSearch() async {
-    await showModalBottomSheet<void>(
+    await showAppModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -352,7 +354,7 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
   Future<void> _pickExisting() async {
     final options = _documents.where((d) => !_attachmentIds.contains(d.id)).toList();
     if (options.isEmpty) return;
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
@@ -473,6 +475,7 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
     final me = AuthProvider.instance?.userId;
     final mentionPattern = RegExp(r'@[a-zA-Z0-9_À-ɏḀ-ỿ]+');
     return CommentThreadView(
+      draftKey: chatDraftScope('wscomment', '${widget.entityType}-${widget.task.id}'),
       title: 'workspace.task_chat.title'.tr(args: {'count': _messages.length}),
       loading: _loading,
       loadingText: 'workspace.task_chat.loading'.tr(),

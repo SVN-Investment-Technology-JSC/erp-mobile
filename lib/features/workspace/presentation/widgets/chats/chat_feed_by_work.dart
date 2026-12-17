@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
@@ -5,6 +6,7 @@ import '../../../../../core/realtime/realtime_service.dart';
 import '../../../data/datasources/workspace_chat_timeline_api.dart';
 import '../../../data/models/workspace_models.dart';
 import 'chat_timeline_model.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Số công việc mỗi trang (contract `CHAT_FEED_PAGE_SIZES`, mặc định là cỡ đầu tiên).
 const List<int> kChatFeedPageSizes = [10, 20, 50];
@@ -194,7 +196,7 @@ class _ChatFeedByWorkViewState extends State<ChatFeedByWorkView> {
   }
 
   void _openThread(_FeedRow row) {
-    showModalBottomSheet<void>(
+    showAppModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -276,7 +278,7 @@ class _ChatFeedByWorkViewState extends State<ChatFeedByWorkView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: 36,
+            height: scaledExtent(context, 36),
             child: TextField(
               controller: _searchCtrl,
               maxLength: kChatFeedSearchMaxLength,
@@ -764,8 +766,6 @@ class _ThreadSheetState extends State<_ThreadSheet> {
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 220),
                       child: Text(name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155))),
                     ),
                   ]),

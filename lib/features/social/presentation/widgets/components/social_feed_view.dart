@@ -1,17 +1,25 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
+import '../../../data/models/social_extra_models.dart';
 import '../../../data/models/social_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../data/services/social_service.dart';
 import 'social_composer_box.dart';
 import 'social_user_avatar.dart';
 import 'social_post_card.dart';
+import 'social_search_extras.dart';
 import '../sheets/social_comments_sheet.dart';
 import '../sheets/social_create_post_sheet.dart';
 import 'social_nav_drawer.dart';
 import 'social_groups_view.dart';
 import 'social_profile_view.dart';
+import '../../screens/social_birthdays_screen.dart';
+import '../../screens/social_directory_screen.dart';
+import '../../screens/social_group_screen.dart';
+import '../../screens/social_pending_screen.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class SocialFeedView extends StatefulWidget {
   /// Từ thông báo: mở sẵn bảng tin của nhóm này (web `/modules/social/groups/<id>`).
@@ -317,6 +325,21 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
   }
 
   void _onSectionSelected(String section) {
+    // "Chờ duyệt" như web là trang riêng: cần duyệt, báo cáo vi phạm, bài của tôi đang chờ / bị từ chối.
+    if (section == 'pending') {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SocialPendingScreen()));
+      return;
+    }
+    // Sinh nhật là trang riêng như web `/birthday`.
+    if (section == 'birthdays') {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SocialBirthdaysScreen()));
+      return;
+    }
+    // Danh bạ nhân viên cũng là trang riêng (web: trang danh bạ).
+    if (section == 'directory') {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SocialDirectoryScreen()));
+      return;
+    }
     setState(() {
       _activeSection = section;
       _activeGroupId = null;
@@ -372,7 +395,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
   }
 
   void _openCreatePost() {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -384,7 +407,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
   }
 
   void _openComments(SocialPost post) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -508,6 +531,19 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                     height: 1.35,
                   ),
                 ),
+                if (_activeGroupId != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => SocialGroupScreen(groupId: _activeGroupId!)),
+                      ),
+                      child: const Text(
+                        'Thành viên, yêu cầu tham gia, báo cáo',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -688,6 +724,14 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
     }
     if (showMyProfile) {
       topWidgets.add(_buildMyProfileCard(auth, userName));
+    }
+    // Đang tìm: kèm người và nhóm khớp (bài do danh sách bên dưới hiển thị).
+    if (socialNormalizeSearchQuery(_searchQuery).isNotEmpty) {
+      topWidgets.add(SocialSearchExtras(
+        query: _searchQuery,
+        onOpenPerson: _openProfile,
+        onOpenGroup: (id) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SocialGroupScreen(groupId: id))),
+      ));
     }
     if (showComposer) {
       topWidgets.add(SocialComposerBox(
@@ -949,7 +993,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                               const SizedBox(height: 8),
                               // Search Input
                               Container(
-                                height: 38,
+                                height: scaledExtent(context, 38),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFF1F5F9),
                                   borderRadius: BorderRadius.circular(20),
@@ -984,7 +1028,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
 
                         // Categories / Topics Horizontal Bar
                         SizedBox(
-                          height: 40,
+                          height: scaledExtent(context, 40),
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),

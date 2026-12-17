@@ -1,3 +1,4 @@
+import '../../../chat/domain/chat_sticker_logic.dart' show chatStickerSafeText;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -11,15 +12,47 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../firebase_options.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/network/api_client_helper.dart';
+import '../../../../core/app_update/app_update_logic.dart';
+import '../../../../core/app_update/app_update_service.dart';
+import '../../../call/data/call_push_background.dart';
+import '../../../connect/data/connect_push_registrar.dart';
+import '../../../call/domain/call_launch_inbox.dart';
+import '../../../call/domain/call_push_logic.dart';
+import '../../../call/presentation/call_voip_ios.dart';
+import '../../domain/chat_push_logic.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  // Cuộc gọi đến / huỷ cuộc gọi (data-only, ưu tiên cao): hiện hoặc tắt thông báo cuộc gọi ngay, không chờ khởi tạo Firebase.
+  try {
+    if (await handleCallPushInBackground(message)) return;
+  } catch (e) {
+    debugPrint('[PushNotificationService] Call push background error: $e');
+  }
+  // Gói im lặng "đã đọc cuộc này ở máy khác": gỡ thông báo chat cùng thẻ ngay (Android: gói data-only chạy được ở đây khi app ở nền/đã tắt).
+  try {
+    if (await handleChatReadInBackground(message)) return;
+  } catch (e) {
+    debugPrint('[PushNotificationService] Chat read background error: $e');
+  }
   try {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
     debugPrint('[PushNotificationService] Handling background message: ${message.messageId}');
   } catch (e) {
     debugPrint('[PushNotificationService] Background handler error: $e');
   }
+}
+
+/// Gỡ thông báo chat khi nhận gói "đã đọc ở máy khác" lúc app ở nền. Trả `true` nếu đã xử lý (không cần làm gì thêm).
+/// Thông báo do hệ thống (FCM) hiện trên Android mang thẻ `tag` và mã 0; thông báo do app tự hiện dùng mã băm của thẻ: gỡ cả hai.
+@pragma('vm:entry-point')
+Future<bool> handleChatReadInBackground(RemoteMessage message) async {
+  final data = Map<String, dynamic>.from(message.data);
+  if (!isChatReadCancel(data)) return false;
+  final tag = chatReadCancelTag(data);
+  if (tag.isEmpty) return true;
+  await PushNotificationService.cancelAnyByTag(FlutterLocalNotificationsPlugin(), tag);
+  return true;
 }
 
 class PushNotificationService {
@@ -56,6 +89,19 @@ class PushNotificationService {
   /// Callback when a notification is tapped by the user
   void Function(Map<String, dynamic> data)? onNotificationTapped;
 
+  /// Bộ xử lý riêng cho thông báo cục bộ (vd. cuộc gọi đến: nút Nhận/Từ chối). Trả `true` nếu đã xử lý xong,
+  /// khi đó thông báo không đi tiếp vào bộ điều hướng thông báo chung.
+  static bool Function(NotificationResponse response)? localResponseHandler;
+
+  /// Gói FCM `call.incoming` / `call.cancelled` đến khi app đang MỞ (foreground). Do `CallService` đặt khi đã đăng nhập.
+  /// Không đặt (chưa đăng nhập) thì bỏ qua gói, không hiện thông báo chung.
+  static Future<void> Function(Map<String, dynamic> data, DateTime? sentAt)? callPushForegroundHandler;
+
+  /// Gói FCM `call.missed` (cuộc gọi nhỡ, có khối hiển thị) đến khi app đang MỞ. Trả `true` nếu app đã tự báo cuộc nhỡ này
+  /// (toast "Cuộc gọi ... nhỡ" của `CallController`) nên KHÔNG hiện thêm thông báo hệ thống. Bấm thông báo mở hội thoại
+  /// theo `deepLink` qua bộ điều hướng chung.
+  static bool Function(Map<String, dynamic> data)? callMissedForegroundHandler;
+
   /// Callback when a foreground push indicates notification bell items were withdrawn/updated
   void Function()? onNotificationListInvalidated;
 
@@ -85,6 +131,18 @@ class PushNotificationService {
       // Setup Local Notifications (for Foreground banner)
       await _setupLocalNotifications();
 
+      // Nghe sự kiện bấm thông báo NGAY (trước xin quyền/lấy token: iOS có thể chờ APNs tới 8 giây), để bấm thông báo
+      // lúc app đang tắt mở đúng đích không bị trễ.
+      try {
+        _setupMessageListeners();
+      } catch (e) {
+        debugPrint('[PushNotificationService] Message listeners error: $e');
+      }
+
+      // iOS: token PushKit để đổ chuông cuộc gọi bằng CallKit khi app tắt hẳn. Token đổi thì đăng ký lại thiết bị.
+      CallVoipIos.onTokenChanged = () => unawaited(registerDeviceToken());
+      await CallVoipIos.init();
+
       // Request user notification permissions
       await _requestPermissions();
 
@@ -101,9 +159,6 @@ class PushNotificationService {
 
       // Auto register token if user is already logged in
       registerDeviceToken();
-
-      // Configure Message Listeners
-      _setupMessageListeners();
     } catch (e, stack) {
       debugPrint('[PushNotificationService] Setup async error: $e\n$stack');
     }
@@ -151,6 +206,13 @@ class PushNotificationService {
       await _localNotifications.initialize(
         settings: initSettings,
         onDidReceiveNotificationResponse: (response) {
+          if (localResponseHandler?.call(response) ?? false) return;
+          // Thông báo cuộc gọi bấm khi chưa có bộ điều khiển cuộc gọi (chưa đăng nhập xong): giữ ý định, CallService mở sau.
+          final callIntent = CallLaunchIntent.fromNotification(response.payload, response.actionId);
+          if (callIntent != null) {
+            CallLaunchInbox.put(callIntent);
+            return;
+          }
           final payload = response.payload;
           if (payload != null && payload.isNotEmpty) {
             try {
@@ -163,7 +225,28 @@ class PushNotificationService {
             _handleNotificationPayload({'payload': payload});
           }
         },
+        // Nút không mở app của thông báo cuộc gọi (Từ chối): chạy ở isolate nền, kể cả khi app đã tắt.
+        onDidReceiveBackgroundNotificationResponse: callNotificationBackgroundResponse,
       );
+
+      // App đang tắt mà người dùng bấm thông báo cục bộ (hiện lúc app còn mở): plugin không gọi
+      // `onDidReceiveNotificationResponse`, phải đọc chi tiết lần khởi chạy để mở đúng đích.
+      try {
+        final launch = await _localNotifications.getNotificationAppLaunchDetails();
+        final launchPayload = launch?.notificationResponse?.payload;
+        if (launch?.didNotificationLaunchApp == true && launchPayload != null && launchPayload.isNotEmpty) {
+          // Thông báo cuộc gọi đến (bấm Nhận, bấm thân, hoặc màn toàn màn hình tự mở app): mở màn nhận cuộc gọi sau đăng nhập.
+          final callIntent = CallLaunchIntent.fromNotification(launchPayload, launch?.notificationResponse?.actionId);
+          if (callIntent != null) {
+            CallLaunchInbox.put(callIntent);
+          } else {
+            final dynamic decoded = jsonDecode(launchPayload);
+            if (decoded is Map) _handleNotificationPayload(Map<String, dynamic>.from(decoded));
+          }
+        }
+      } catch (e) {
+        debugPrint('[PushNotificationService] Launch details error: $e');
+      }
 
       // Create Android Channel
       if (!kIsWeb && Platform.isAndroid) {
@@ -231,6 +314,11 @@ class PushNotificationService {
   Future<bool> registerDeviceToken({String? token}) async {
     final targetToken = token ?? _fcmToken;
     if (targetToken == null || targetToken.trim().isEmpty) return false;
+    // Phiên khách: đăng ký push đi qua kênh khách (ConnectPushRegistrar), không đăng ký push ERP.
+    if (AuthProvider.instance?.isCustomerSession == true) {
+      unawaited(ConnectPushRegistrar.instance.register(targetToken));
+      return false;
+    }
 
     final cookies = await AuthProvider.getStoredCookies();
     if (cookies == null || cookies.isEmpty) {
@@ -241,6 +329,7 @@ class PushNotificationService {
     try {
       final deviceId = await _getDeviceId();
       final platform = Platform.isIOS ? 'ios' : 'android';
+      final appBuild = await AppUpdateService.instance.controller.loadCurrent();
 
       debugPrint('[PushNotificationService] Registering device token to server (Platform: $platform, Device: $deviceId)...');
       final response = await _dio.post(
@@ -249,6 +338,12 @@ class PushNotificationService {
           'token': targetToken.trim(),
           'platform': platform,
           'deviceId': deviceId,
+          // Máy chủ gửi cuộc gọi đến qua APNs VoIP cho máy có token này; cài từ Xcode (hồ sơ development) thì token thuộc APNs sandbox.
+          if (CallVoipIos.token != null) 'voipToken': CallVoipIos.token,
+          if (CallVoipIos.token != null) 'apnsSandbox': CallVoipIos.apnsSandbox,
+          // Máy chủ chỉ đẩy "có bản mới" cho máy còn bản cũ hơn.
+          if (appBuild != null && appBuild.isValid) 'appVersion': appBuild.version,
+          if (appBuild?.build != null) 'appBuild': appBuild!.build,
         },
       );
 
@@ -316,17 +411,38 @@ class PushNotificationService {
   }
 
   /// Đóng thông báo đẩy cục bộ đã hiển thị trên máy theo thẻ (tag) gắn mã tin/bình luận (Mục 6).
-  Future<void> cancelByTag(String tag) async {
+  Future<void> cancelByTag(String tag) => cancelAnyByTag(_localNotifications, tag);
+
+  /// Gỡ thông báo theo thẻ bằng [plugin] (dùng được cả ở tiến trình nền). Android: thông báo app tự hiện (mã = băm của thẻ) và thông báo do
+  /// FCM hiện sẵn (mã 0, cùng thẻ). iOS: chỉ gỡ được thông báo do app tự hiện; thông báo FCM của iOS cần mã native (xem ghi chú ở docs).
+  static Future<void> cancelAnyByTag(FlutterLocalNotificationsPlugin plugin, String tag) async {
     if (tag.isEmpty) return;
     final id = _notificationIdForTag(tag);
     try {
       if (!kIsWeb && Platform.isAndroid) {
-        await _localNotifications.cancel(id: id, tag: tag);
+        await plugin.cancel(id: id, tag: tag);
+        await plugin.cancel(id: 0, tag: tag);
       } else {
-        await _localNotifications.cancel(id: id);
+        await plugin.cancel(id: id);
       }
     } catch (e) {
       debugPrint('[PushNotificationService] Failed to cancel notification $tag: $e');
+    }
+  }
+
+  /// Người dùng mở / đóng một cuộc chat (đăng ký qua [ChatActiveConversation.onChanged]): mở thì gỡ thông báo đang chờ của cuộc đó. iOS hiện
+  /// banner hệ thống cho mọi gói khi app ở trước: lúc đang trong một cuộc thì tắt banner hệ thống, gói của cuộc KHÁC tự hiện bằng thông báo
+  /// cục bộ trong [_setupMessageListeners].
+  Future<void> _onActiveChatChanged(String? conversationId) async {
+    if (conversationId != null) {
+      await cancelByTag(chatConversationTag(conversationId));
+    }
+    if (kIsWeb || !Platform.isIOS) return;
+    try {
+      final quiet = conversationId != null;
+      await _fcm.setForegroundNotificationPresentationOptions(alert: !quiet, badge: true, sound: !quiet);
+    } catch (e) {
+      debugPrint('[PushNotificationService] Foreground presentation options error: $e');
     }
   }
 
@@ -345,8 +461,43 @@ class PushNotificationService {
 
   void _setupMessageListeners() {
     // 1. Foreground message: Show local notification or cancel recalled/deleted message notification
+    ChatActiveConversation.onChanged = (id) => unawaited(_onActiveChatChanged(id));
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
       debugPrint('[PushNotificationService] Foreground message received: ${message.messageId}');
+      if (classifyCallPush(Map<String, dynamic>.from(message.data)) != CallPushKind.other) {
+        // Cuộc gọi: do CallService xử lý (chống trùng với socket), không qua thông báo chung bên dưới.
+        try {
+          await callPushForegroundHandler?.call(Map<String, dynamic>.from(message.data), message.sentTime);
+        } catch (e) {
+          debugPrint('[PushNotificationService] Call push foreground error: $e');
+        }
+        return;
+      }
+      if (message.data['type']?.toString() == 'call.missed') {
+        var suppress = false;
+        try {
+          suppress = callMissedForegroundHandler?.call(Map<String, dynamic>.from(message.data)) ?? false;
+        } catch (e) {
+          debugPrint('[PushNotificationService] Call missed foreground error: $e');
+        }
+        if (suppress) return;
+      }
+      // "Đã có SVN ERP x.y.z" khi app đang mở: hiện ngay thẻ cập nhật trong app (không thêm thông báo cục bộ).
+      if (AppUpdatePush.isUpdatePush(Map<String, dynamic>.from(message.data))) {
+        unawaited(AppUpdateService.instance.handlePush(Map<String, dynamic>.from(message.data), tapped: false));
+        return;
+      }
+      // Đã đọc cuộc này ở máy khác: gỡ thông báo cùng thẻ trên máy này, không hiện gì.
+      if (isChatReadCancel(Map<String, dynamic>.from(message.data))) {
+        await cancelByTag(chatReadCancelTag(Map<String, dynamic>.from(message.data)));
+        onNotificationListInvalidated?.call();
+        return;
+      }
+      // Đang MỞ đúng cuộc chat này: tin hiện ngay trước mắt, không báo (cuộc khác vẫn báo).
+      if (shouldSuppressChatNotice(Map<String, dynamic>.from(message.data), ChatActiveConversation.current)) {
+        onNotificationListInvalidated?.call();
+        return;
+      }
       final dataType = (message.data['type'] ?? message.data['eventType'] ?? '').toString();
       final action = (message.data['action'] ?? '').toString().toLowerCase();
       final chatMessageId =
@@ -383,12 +534,14 @@ class PushNotificationService {
 
       // iOS đã tự hiện banner nhờ `setForegroundNotificationPresentationOptions(alert: true)`; hiện thêm thông báo
       // cục bộ sẽ thành hai banner. Bấm banner của hệ thống đi qua `onMessageOpenedApp` như khi app ở nền.
-      if (!kIsWeb && Platform.isIOS && message.notification != null) return;
+      // Riêng lúc đang trong một cuộc chat, banner hệ thống của iOS đã tắt (xem `_onActiveChatChanged`): gói của cuộc khác tự hiện ở dưới.
+      if (!kIsWeb && Platform.isIOS && message.notification != null && ChatActiveConversation.current == null) return;
       final notification = message.notification;
       final android = message.notification?.android;
 
       final title = notification?.title ?? message.data['title']?.toString() ?? 'SVN ERP';
-      final body = notification?.body ?? message.data['body']?.toString() ?? '';
+      // Tin nhãn dán: máy chủ gửi chữ dự phòng `[Nhãn dán]`; hiện gọn "Nhãn dán", không bao giờ lộ mã.
+      final body = chatStickerSafeText(notification?.body ?? message.data['body']?.toString() ?? '');
 
       final payloadData = Map<String, dynamic>.from(message.data);
       if (notification != null) {
@@ -398,7 +551,11 @@ class PushNotificationService {
 
       final module = (message.data['module'] ?? '').toString().toLowerCase();
       String? notifTag;
-      if (explicitTag.isNotEmpty) {
+      // Tin chat: thẻ THEO CUỘC (`data.tag` của máy chủ, hoặc tự dựng khi máy chủ cũ không gửi) để một người nhắn nhiều tin vẫn một dòng.
+      final chatTag = chatPushTag(Map<String, dynamic>.from(message.data));
+      if (chatTag != null) {
+        notifTag = chatTag;
+      } else if (explicitTag.isNotEmpty) {
         notifTag = explicitTag;
       } else if ((module == 'chat' || dataType.startsWith('chat.')) && chatMessageId.isNotEmpty) {
         notifTag = _chatNotificationTag(chatMessageId);

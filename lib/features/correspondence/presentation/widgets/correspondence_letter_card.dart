@@ -221,8 +221,6 @@ class CorrespondenceLetterCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           letter.currentAssigneeNames.join(', '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 11.5,
                             color: Color(0xFF64748B),

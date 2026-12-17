@@ -300,21 +300,21 @@ class _PdfBuilder {
         ];
       case 'terms':
         return [
-          for (var i = 0; i < b.items.length; i++)
+          for (final (i, item) in crmPrintableTermItems(b.items, bind).indexed)
             pw.Padding(
-              padding: pw.EdgeInsets.only(top: 0.6 * mm, left: b.numbered ? 0 : 0),
+              padding: pw.EdgeInsets.only(top: 0.6 * mm),
               child: pw.SizedBox(
                 width: double.infinity,
                 child: pw.RichText(
                   text: pw.TextSpan(
                     children: [
                       if (b.numbered) pw.TextSpan(text: '${i + 1}. '),
-                      if (b.items[i].label.isNotEmpty)
+                      if (item.label.isNotEmpty)
                         pw.TextSpan(
-                          text: '${bind(b.items[i].label)}:${bind(b.items[i].value).contains('\n') ? '\n' : ' '}',
+                          text: '${bind(item.label)}:${bind(item.value).contains('\n') ? '\n' : ' '}',
                           style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
                         ),
-                      pw.TextSpan(text: bind(b.items[i].value)),
+                      pw.TextSpan(text: bind(item.value)),
                     ],
                   ),
                 ),
@@ -372,7 +372,7 @@ class _PdfBuilder {
   }
 
   List<pw.Widget> _lineTable(CrmLayoutBlock b) {
-    final columns = crmVisibleLineColumns(b);
+    final columns = crmVisibleLineColumns(b, data);
     if (columns.isEmpty) return const [];
     final small = pw.TextStyle(fontSize: layout.fontSizePt * 0.92);
     const pad = pw.EdgeInsets.symmetric(horizontal: 1 * mm, vertical: 0.8 * mm);
@@ -388,7 +388,7 @@ class _PdfBuilder {
       pw.TableRow(
         repeat: true,
         decoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF1F5F9)),
-        children: [for (final c in columns) cell(bind(c.label), 'center', bold: true)],
+        children: [for (final c in columns) cell(c.extraId != null ? c.label : bind(c.label), 'center', bold: true)],
       ),
     ];
     for (final row in crmLineTableRows(b, data.lines, 'crm.quotes.layout.ungrouped'.tr())) {
@@ -403,7 +403,7 @@ class _PdfBuilder {
         rows.add(
           pw.TableRow(
             decoration: b.zebra && row.stripe ? const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF8FAFC)) : null,
-            children: [for (final c in columns) cell(row.line!.cells[c.key] ?? '', c.align)],
+            children: [for (final c in columns) cell(crmLineCellText(row.line!, c), c.align)],
           ),
         );
       }

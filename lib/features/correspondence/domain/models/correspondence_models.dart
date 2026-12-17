@@ -6,6 +6,7 @@ export 'correspondence_config_models.dart';
 export 'correspondence_directory_models.dart';
 export 'correspondence_request_models.dart';
 export 'correspondence_letter_detail_models.dart';
+export 'correspondence_step_choice_models.dart';
 
 /// Mô hình trạng thái và phân quyền Văn thư (tương thích 1:1 với contracts-correspondence)
 class CorrespondenceStatus {
@@ -17,6 +18,8 @@ class CorrespondenceStatus {
   final bool canArchive;
   final bool canReadReports;
   final bool canConfigure;
+  /// Được quản lý ủy quyền duyệt công văn (mục Cấu hình).
+  final bool canManageDelegations;
 
   const CorrespondenceStatus({
     this.tablesReady = true,
@@ -27,6 +30,7 @@ class CorrespondenceStatus {
     this.canArchive = false,
     this.canReadReports = false,
     this.canConfigure = false,
+    this.canManageDelegations = false,
   });
 
   factory CorrespondenceStatus.fromJson(Map<String, dynamic> json) {
@@ -40,6 +44,7 @@ class CorrespondenceStatus {
       canArchive: caps['canArchive'] == true,
       canReadReports: caps['canReadReports'] == true,
       canConfigure: caps['canConfigure'] == true,
+      canManageDelegations: caps['canManageDelegations'] == true,
     );
   }
 }

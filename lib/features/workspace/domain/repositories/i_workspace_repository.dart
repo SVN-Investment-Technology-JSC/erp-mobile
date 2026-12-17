@@ -161,6 +161,10 @@ abstract class IWorkspaceRepository {
     Map<String, String>? projectMap,
   });
 
+  /// Như [getStandaloneTasks], kèm cờ `branchAvailable` (người xem có phạm vi nhánh `workspace.task`: hiện ngăn
+  /// "Trong nhánh", `scope=branch`). Máy chủ cũ không trả cờ thì coi là false.
+  Future<({List<StandaloneTaskItem> items, bool branchAvailable})> getStandaloneTaskList({String scope = 'all'});
+
   /// Tạo việc ngoài dự án: POST /standalone-tasks
   Future<({bool success, String? error})> createStandaloneTask({
     required String title,

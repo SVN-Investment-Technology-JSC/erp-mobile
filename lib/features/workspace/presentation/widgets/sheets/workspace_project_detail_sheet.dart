@@ -1,6 +1,8 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_project_api.dart';
+import '../../../data/datasources/workspace_project_delete_api.dart';
 import '../../../data/datasources/workspace_remote_datasource.dart';
 import '../../../domain/models/workspace_report_models.dart' show TagItem;
 import '../../utils/project_access_extension.dart';
@@ -9,6 +11,7 @@ import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../data/services/workspace_service.dart';
 import '../../../../../core/utils/app_toast.dart';
 import '../project_detail/project_header.dart';
+import '../project_detail/project_delete_sheet.dart';
 import '../project_detail/project_menu.dart';
 import '../project_detail/project_work_model.dart';
 import '../project_detail/project_work_tab.dart';
@@ -16,11 +19,15 @@ import '../tabs/workspace_project_calendar_tab.dart';
 import '../tabs/workspace_project_finance_tab.dart';
 import '../tabs/workspace_project_requests_tab.dart';
 import '../task_detail/workspace_activity_list.dart';
+import '../task_detail/workspace_related_objects_panel.dart';
+import '../../../data/datasources/workspace_related_objects_api.dart';
 import 'workspace_create_subtask_sheet.dart';
 import '../components/workspace_documents_reports_view.dart';
 import '../../screens/workspace_landscape_fullscreen_screen.dart';
 import 'workspace_project_members_sheet.dart';
 import 'workspace_standalone_task_detail_sheet.dart';
+import 'workspace_sheet_registry.dart';
+import '../../../data/datasources/workspace_task_detail_api.dart';
 import '../components/workspace_tab_chats.dart';
 
 /// Trang chi tiết dự án (web projects-view.tsx): điều phối tải dữ liệu, tab, menu "⋯" và các lệnh cấp dự án.
@@ -39,6 +46,9 @@ class ProjectDetailSheet extends StatefulWidget {
   final String? initialCalendarEventId;
   final String? initialMessageId;
 
+  /// Mở sẵn chi tiết công việc này (vào từ khung trao đổi của công việc) ngay khi nạp xong danh sách việc.
+  final String? initialTaskId;
+
   const ProjectDetailSheet({
     super.key,
     required this.project,
@@ -47,6 +57,7 @@ class ProjectDetailSheet extends StatefulWidget {
     this.openChat = false,
     this.initialCalendarEventId,
     this.initialMessageId,
+    this.initialTaskId,
   });
 
   @override
@@ -54,7 +65,7 @@ class ProjectDetailSheet extends StatefulWidget {
 }
 
 /// Các tab theo web (projects-view.tsx TABS); "Trao đổi công việc" là nút riêng ở cuối hàng.
-const List<String> _kTabs = ['work', 'calendar', 'documents', 'finance', 'requests', 'activity'];
+const List<String> _kTabs = ['work', 'calendar', 'documents', 'finance', 'requests', 'related', 'activity'];
 const String _kChatsTab = 'chats';
 
 class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
@@ -80,9 +91,111 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
     _project = widget.project;
     if (widget.openChat) _tab = _kChatsTab;
     if ((widget.initialCalendarEventId ?? '').isNotEmpty) _tab = 'calendar';
+    if ((widget.initialTaskId ?? '').isNotEmpty) {
+      _tab = 'work';
+      _pendingTaskId = widget.initialTaskId;
+    }
     _tasks = List.from(widget.project.tasks);
     _loadAllData();
     _loadTags();
+    _probeRelated();
+    _probeDelete();
+  }
+
+  /// Công việc chờ mở khi danh sách việc nạp xong.
+  String? _pendingTaskId;
+  VoidCallback? _unregister;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (_unregister == null && route != null) {
+      _unregister = WorkspaceSheetRegistry.registerProject(_project.id, route, focusTask);
+    }
+  }
+
+  @override
+  void dispose() {
+    _unregister?.call();
+    super.dispose();
+  }
+
+  /// Quay lại sheet này từ lối tắt (vd. bấm tiêu đề khung trao đổi): về tab Công việc và mở công việc [taskId];
+  /// không có công việc (kênh Trao đổi chung) thì giữ nguyên tab đang xem.
+  void focusTask(String? taskId) {
+    if (!mounted || taskId == null || taskId.isEmpty) return;
+    setState(() => _tab = 'work');
+    if (_isLoadingTasks) {
+      _pendingTaskId = taskId;
+    } else {
+      _openTaskById(taskId);
+    }
+  }
+
+  /// Mở chi tiết công việc theo id: có trong danh sách đã nạp thì dùng luôn, không thì hỏi máy chủ (việc con sâu,
+  /// việc bị lọc...). Không tải được thì báo gọn.
+  Future<void> _openTaskById(String taskId) async {
+    for (final t in _tasks) {
+      if (t.id == taskId) return _openItem(t);
+    }
+    final res = await WorkspaceTaskDetailApi().getWorkItem(taskId);
+    if (!mounted) return;
+    final data = res.data;
+    if (!res.ok || data == null || data.isEmpty) {
+      AppToast.error(context, res.error ?? 'Không mở được công việc (không có quyền xem hoặc đã bị xoá).');
+      return;
+    }
+    _openItem(StandaloneTaskItem.fromJson(data));
+  }
+
+  /// Máy chủ có API xoá dự án (chỉ hỏi với dự án đã huỷ mình là chủ nhiệm); máy chủ cũ trả 404 thì ẩn "Xoá dự án".
+  bool _deleteSupported = false;
+
+  Future<void> _probeDelete() async {
+    if (!_project.access.canCancel) return;
+    // Dự án chưa huỷ: không cần hỏi server; cờ `myCanCancel` có mặt nghĩa là máy chủ có tính năng xoá dự án.
+    if (_project.status != 'cancelled') {
+      if (_project.access.serverReportsCancel) setState(() => _deleteSupported = true);
+      return;
+    }
+    final res = await WorkspaceProjectDeleteApi().check(_project.id);
+    if (!mounted) return;
+    setState(() => _deleteSupported = !WorkspaceProjectDeleteApi.isUnsupported(res));
+  }
+
+  Future<void> _deleteProject() async {
+    final deleted = await showDeleteProjectSheet(
+      context,
+      projectId: _project.id,
+      code: _project.code,
+      name: _project.name,
+    );
+    if (!deleted || !mounted) return;
+    AppToast.success(context, 'workspace.project_delete.done'.tr(args: {'code': _project.code}));
+    widget.onProjectsChanged?.call();
+    Navigator.pop(context);
+  }
+
+  /// Số đối tượng liên quan của dự án; null là chưa biết.
+  int? _relatedCount;
+
+  /// Web: tab "Liên quan" ẩn khi công ty không có loại hồ sơ gắn được và dự án chưa có liên kết nào.
+  bool get _relatedVisible {
+    final kinds = WorkspaceRelatedObjectsApi.cachedKinds;
+    return (kinds != null && kinds.isNotEmpty) || (_relatedCount ?? 0) > 0;
+  }
+
+  Future<void> _probeRelated() async {
+    final api = WorkspaceRelatedObjectsApi();
+    final kinds = await api.kinds();
+    if (!mounted) return;
+    if (kinds.isNotEmpty) {
+      setState(() {});
+      return;
+    }
+    final res = await api.listForProject(_project.id);
+    if (mounted && res.ok) setState(() => _relatedCount = res.data?.items.length ?? 0);
   }
 
   Future<void> _loadAllData() async {
@@ -142,6 +255,14 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
     } catch (e) {
       debugPrint('[ProjectDetailSheet] loadWorkItems error: $e');
       if (mounted) setState(() => _isLoadingTasks = false);
+    }
+    final pending = _pendingTaskId;
+    if (pending != null && mounted) {
+      _pendingTaskId = null;
+      // Đợi sheet dựng xong khung rồi mới chồng chi tiết công việc lên.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openTaskById(pending);
+      });
     }
   }
 
@@ -240,6 +361,13 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
     await _loadAllData();
   }
 
+  Future<String?> _changeReportGroup(String? reportGroupId) async {
+    final res = await _projectApi.setReportGroup(_project.id, reportGroupId);
+    if (!res.ok) return res.error ?? 'Không đổi được nhóm báo cáo.';
+    widget.onProjectsChanged?.call();
+    return null;
+  }
+
   Future<void> _unarchive() async {
     final ok = await showProjectConfirmDialog(
       context,
@@ -275,7 +403,11 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
   }
 
   Future<void> _openMenu() async {
-    final action = await showProjectMenu(context, project: _project);
+    final action = await showProjectMenu(
+      context,
+      project: _project,
+      canDeleteProject: _deleteSupported,
+    );
     if (!mounted || action == null) return;
     switch (action) {
       case ProjectMenuAction.addRootItem:
@@ -288,6 +420,8 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
         await _loadAllData();
       case ProjectMenuAction.cancelProject:
         await _cancelProject();
+      case ProjectMenuAction.deleteProject:
+        await _deleteProject();
     }
   }
 
@@ -317,6 +451,8 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
                 progress: _progress,
                 onOpenMembers: _openMembers,
                 onChangeStatus: access.canChangeProjectStatus ? _changeStatus : null,
+                // Web: ai mở được chi tiết dự án đều đổi được nhóm báo cáo (kể cả dự án đã lưu trữ); máy chủ vẫn kiểm lại.
+                onChangeReportGroup: _changeReportGroup,
               ),
             if (_project.isArchived)
               ProjectArchivedBanner(canUnarchive: access.canUnarchive, onUnarchive: _unarchive),
@@ -429,6 +565,7 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
   int? _tabCount(String id) {
     if (id == 'work') return _tasks.length;
     if (id == 'documents') return _documentCount;
+    if (id == 'related') return _relatedCount;
     return null;
   }
 
@@ -438,6 +575,7 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
     'documents': Icons.folder_outlined,
     'finance': Icons.account_balance_wallet_outlined,
     'requests': Icons.description_outlined,
+    'related': Icons.link_rounded,
     'activity': Icons.history_rounded,
     _kChatsTab: Icons.chat_bubble_outline_rounded,
   };
@@ -447,11 +585,15 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
 
   List<String> get _moreTabs => [
         for (final id in _kTabs)
-          if (!_kPrimaryTabs.contains(id) && (id != 'finance' || _project.finance != null)) id,
+          if (!_kPrimaryTabs.contains(id) &&
+              (id != 'finance' || _project.finance != null) &&
+              (id != 'related' || _relatedVisible))
+            id,
       ];
 
-  String _tabLabel(String id) =>
-      id == _kChatsTab ? 'workspace.work_tab.tab_chats_short'.tr() : 'workspace.work_tab.tab_$id'.tr();
+  String _tabLabel(String id) => id == _kChatsTab
+      ? 'workspace.work_tab.tab_chats_short'.tr()
+      : (id == 'related' ? 'Liên quan' : 'workspace.work_tab.tab_$id'.tr());
 
   /// Hàng mục của dự án: Công việc, Tài liệu, Trao đổi và ô "Thêm" (mở danh sách Lịch, Tài chính, Đơn từ, Hoạt động).
   /// Đang mở một mục trong "Thêm" thì ô đó hiện tên mục ấy.
@@ -481,7 +623,7 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
   }
 
   Future<void> _openMoreTabs() async {
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
@@ -601,6 +743,16 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
         return WorkspaceProjectFinanceTab(project: _project, service: widget.service, access: access);
       case 'requests':
         return WorkspaceProjectRequestsTab(project: _project, service: widget.service, access: access);
+      case 'related':
+        return WorkspaceRelatedObjectsPanel(
+          key: ValueKey('related-${_project.id}'),
+          projectId: _project.id,
+          projectItems: _tasks,
+          scrollable: true,
+          onCount: (n) {
+            if (mounted && n != _relatedCount) setState(() => _relatedCount = n);
+          },
+        );
       case 'activity':
         return WorkspaceActivityList(
           projectId: _project.id,

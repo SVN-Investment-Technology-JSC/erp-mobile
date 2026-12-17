@@ -1,7 +1,9 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Một lựa chọn trong [showFinanceSelectSheet] (web `SearchableSelect` option).
 class FinanceSelectOption {
@@ -22,7 +24,7 @@ Future<FinanceSelectResult?> showFinanceSelectSheet(
   String? selected,
   String? clearLabel,
 }) {
-  return showModalBottomSheet<FinanceSelectResult>(
+  return showAppModalBottomSheet<FinanceSelectResult>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -158,7 +160,7 @@ class FinancePickerField extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       onTap: onTap,
       child: Container(
-        height: 40,
+        height: scaledExtent(context, 40),
         padding: const EdgeInsets.only(left: 10, right: 4),
         decoration: BoxDecoration(
           color: Colors.white,

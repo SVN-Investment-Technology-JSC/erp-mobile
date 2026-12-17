@@ -322,15 +322,18 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'DANH SÁCH DỰ ÁN & CÔNG VIỆC',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF64748B),
-                  letterSpacing: 0.5,
+              const Expanded(
+                child: Text(
+                  'DANH SÁCH DỰ ÁN & CÔNG VIỆC',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF64748B),
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
                 '${filteredProjects.length} dự án',
                 style: const TextStyle(
@@ -920,6 +923,19 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                 runSpacing: 5,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  if (task.notAssignedToMe)
+                    Container(
+                      key: ValueKey('not-assigned-${task.id}'),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: const Text(
+                        'Không giao cho tôi',
+                        style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                      ),
+                    ),
                   // 1. Chip Ưu tiên
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),

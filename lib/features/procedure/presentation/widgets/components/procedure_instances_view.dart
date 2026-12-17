@@ -3,6 +3,7 @@ import '../../../data/models/procedure_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class _TabDef {
   final String label;
@@ -95,7 +96,7 @@ class ProcedureSearchFilterControls extends StatelessWidget {
         children: [
           // 1. Dải tabs trạng thái ngang giống Web (Sleek, responsive pills, no text truncation)
           SizedBox(
-            height: 38,
+            height: scaledExtent(context, 38),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               physics: const BouncingScrollPhysics(),

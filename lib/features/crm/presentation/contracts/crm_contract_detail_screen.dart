@@ -4,6 +4,7 @@ import '../../data/contracts/contracts_repository.dart';
 import '../../domain/contracts/crm_contract_models.dart';
 import '../../domain/crm_capabilities.dart';
 import '../common/crm_dialogs.dart';
+import '../common/crm_object_approval_card.dart';
 import '../common/crm_format.dart';
 import '../common/crm_material_picker.dart';
 import '../common/crm_page_guard.dart';
@@ -401,6 +402,16 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
             ),
           CrmInfoRow(label: 'crm.contracts.f.owner'.tr(), value: scope.personName(d.ownerUserId)),
           if (d.note != null && d.note!.isNotEmpty) CrmInfoRow(label: 'crm.contracts.f.note'.tr(), value: d.note),
+          const SizedBox(height: 6),
+          CrmObjectApprovalCard(
+            approval: d.approval,
+            isContract: true,
+            canWrite: actions.contains(CrmContractAction.edit),
+            busy: _busy,
+            loadProgress: () => _repo.loadApprovalProgress(d.id),
+            onSubmit: () => _run(() => _repo.submitApproval(d.id), success: 'crm.approval.done_submit'.tr()),
+            onWithdraw: () => _run(() => _repo.withdrawApproval(d.id), success: 'crm.approval.done_withdraw'.tr()),
+          ),
           if (actions.isNotEmpty) ...[
             const SizedBox(height: 10),
             Wrap(
@@ -409,7 +420,7 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
               children: [
                 if (actions.contains(CrmContractAction.edit))
                   CrmButton(label: 'crm.contracts.edit'.tr(), outlined: true, onPressed: _busy ? null : () => _edit(d)),
-                if (actions.contains(CrmContractAction.confirm))
+                if (actions.contains(CrmContractAction.confirm) && !(d.approval?.blocksConfirm ?? false))
                   CrmButton(
                     label: 'crm.contracts.confirm'.tr(),
                     onPressed: _busy || _termsDirty ? null : () => _confirm(d),

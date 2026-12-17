@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/chat_models.dart';
+import '../../thread/chat_composer_menu_logic.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 
 /// Thanh hiển thị trạng thái "Đang nhập..." phía trên ô soạn tin nhắn.
@@ -72,8 +74,6 @@ class ChatMentionSuggestionsBar extends StatelessWidget {
             leading: UserAvatar(userId: person.id, name: person.fullName, size: 28, fontSize: 11),
             title: Text(
               person.fullName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
             ),
             subtitle: person.email.isNotEmpty
@@ -90,6 +90,15 @@ class ChatMentionSuggestionsBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Dung lượng tệp chờ gửi dạng ngắn: 35 KB, 1,2 MB.
+String chatPendingFileSize(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  final kb = bytes / 1024;
+  if (kb < 1024) return '${kb < 10 ? kb.toStringAsFixed(1).replaceAll('.', ',') : kb.round()} KB';
+  final mb = kb / 1024;
+  return '${mb.toStringAsFixed(1).replaceAll('.', ',')} MB';
 }
 
 /// Thanh xem trước các tệp/ảnh đã tải lên và đang chờ gửi cùng tin nhắn.
@@ -122,7 +131,8 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
             ...attachments.map(
               (att) => Container(
                 margin: const EdgeInsets.only(right: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.fromLTRB(6, 6, 2, 6),
+                constraints: const BoxConstraints(minWidth: 150, maxWidth: 240),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
@@ -131,25 +141,47 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      att.isImage ? Icons.image_outlined : Icons.attach_file_rounded,
-                      size: 16,
-                      color: const Color(0xFF2563EB),
-                    ),
-                    const SizedBox(width: 6),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 140),
-                      child: Text(
-                        att.fileName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(8)),
+                      child: Icon(
+                        att.isImage ? Icons.image_outlined : Icons.attach_file_rounded,
+                        size: 18,
+                        color: const Color(0xFF2563EB),
                       ),
                     ),
-                    const SizedBox(width: 4),
-                    GestureDetector(
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            att.fileName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                          ),
+                          if (att.sizeBytes > 0)
+                            Text(
+                              chatPendingFileSize(att.sizeBytes),
+                              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    // Vùng bấm đủ lớn (32x32) cho ngón tay, không đè lên tên tệp.
+                    InkResponse(
+                      key: ValueKey('pendingRemove-${att.id}'),
                       onTap: () => onRemove(att.id),
-                      child: const Icon(Icons.close_rounded, size: 16, color: Color(0xFF64748B)),
+                      radius: 18,
+                      child: const SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: Icon(Icons.close_rounded, size: 18, color: Color(0xFF64748B)),
+                      ),
                     ),
                   ],
                 ),
@@ -169,6 +201,71 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Bảng chọn của nút ba chấm ở ô soạn tin: chụp ảnh, ảnh, tệp, danh thiếp, vị trí. Trả [ChatComposerAction] đã chọn.
+class ChatComposerMenuSheet extends StatelessWidget {
+  final List<ChatComposerAction> actions;
+
+  const ChatComposerMenuSheet({super.key, required this.actions});
+
+  static IconData _iconOf(ChatComposerAction action) => switch (action) {
+    ChatComposerAction.camera => Icons.photo_camera_outlined,
+    ChatComposerAction.image => Icons.image_outlined,
+    ChatComposerAction.file => Icons.attach_file_rounded,
+    ChatComposerAction.contact => Icons.contact_phone_outlined,
+    ChatComposerAction.location => Icons.location_on_outlined,
+  };
+
+  static String _labelOf(ChatComposerAction action) => switch (action) {
+    ChatComposerAction.camera => 'chat.composer.camera'.tr(),
+    ChatComposerAction.image => 'Hình ảnh',
+    ChatComposerAction.file => 'Tệp',
+    ChatComposerAction.contact => 'Danh thiếp',
+    ChatComposerAction.location => 'Vị trí',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(context).padding.bottom + 16),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          for (final action in actions)
+            Expanded(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => Navigator.pop(context, action),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircleAvatar(
+                        radius: 22,
+                        backgroundColor: const Color(0xFFEFF6FF),
+                        child: Icon(_iconOf(action), color: const Color(0xFF2563EB), size: 22),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _labelOf(action),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

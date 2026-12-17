@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/models/hrm_leave_balance_models.dart';
@@ -761,7 +762,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
 
   void _showDepartmentPickerSheet() {
     String sheetSearch = '';
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -905,7 +906,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
       {'key': 'CODE', 'label': 'leave.sort.code'.tr(), 'icon': Icons.tag_rounded},
     ];
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
@@ -1102,7 +1103,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
   }
 
   void _showCompOffImportDialog() {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(

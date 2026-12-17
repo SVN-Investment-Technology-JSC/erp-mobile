@@ -113,7 +113,7 @@ extension _HrmScheduleManagementActionsExt on _HrmScheduleManagementViewState {
     bool isAgreed = false;
     bool isSubmitting = false;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

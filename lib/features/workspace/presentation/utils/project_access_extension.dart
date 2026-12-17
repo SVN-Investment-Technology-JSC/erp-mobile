@@ -9,5 +9,7 @@ extension ProjectItemAccess on ProjectItem {
         role: myRole,
         permissions: permissionsProvided ? myPermissions : null,
         archived: isArchived,
+        canOwn: myCanOwn,
+        canCancel: myCanCancel,
       );
 }

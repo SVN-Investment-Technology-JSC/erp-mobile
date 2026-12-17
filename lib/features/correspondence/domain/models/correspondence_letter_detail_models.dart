@@ -181,6 +181,9 @@ class LetterStep {
   final String? actedByName;
   final String? note;
   final List<String> assignees;
+  /// Bước phòng ban xử lý: phòng ban cố định (`unitId`, `role`) và có khoá chọn lại hay không.
+  final List<({String unitId, String role})> units;
+  final bool lockUnits;
 
   const LetterStep({
     required this.id,
@@ -195,6 +198,8 @@ class LetterStep {
     this.actedByName,
     this.note,
     this.assignees = const [],
+    this.units = const [],
+    this.lockUnits = false,
   });
 
   factory LetterStep.fromJson(Map<String, dynamic> json) {
@@ -219,6 +224,13 @@ class LetterStep {
       actedByName: json['actedByName']?.toString(),
       note: json['note']?.toString(),
       assignees: names,
+      units: (json['units'] as List?)
+              ?.whereType<Map>()
+              .map((e) => (unitId: (e['unitId'] ?? '').toString(), role: (e['role'] ?? 'lead').toString()))
+              .where((e) => e.unitId.isNotEmpty)
+              .toList() ??
+          const [],
+      lockUnits: json['lockUnits'] == true,
     );
   }
 }
@@ -493,6 +505,9 @@ class LetterDetail extends LetterSummary {
   final String? envelopeStatus;
   final bool sealed;
   final int? pageCount;
+  /// Gửi đích danh (cá nhân, tổ chức đoàn thể) và người nhận đích danh trong hệ thống.
+  final String? addressedTo;
+  final String? addressedUserId;
   final String? receivedByName;
   final String? registerName;
   final List<FlowNode> flow;
@@ -555,6 +570,8 @@ class LetterDetail extends LetterSummary {
     this.envelopeStatus,
     this.sealed = false,
     this.pageCount,
+    this.addressedTo,
+    this.addressedUserId,
     this.receivedByName,
     this.registerName,
     this.flow = const [],
@@ -632,6 +649,8 @@ class LetterDetail extends LetterSummary {
       envelopeStatus: json['envelopeStatus']?.toString(),
       sealed: json['sealed'] == true,
       pageCount: (json['pageCount'] as num?)?.toInt(),
+      addressedTo: (json['addressedTo']?.toString().isNotEmpty ?? false) ? json['addressedTo'].toString() : null,
+      addressedUserId: (json['addressedUserId']?.toString().isNotEmpty ?? false) ? json['addressedUserId'].toString() : null,
       copyCount: (json['copyCount'] as num?)?.toInt(),
       receivedByName: json['receivedByName']?.toString(),
       registerName: json['registerName']?.toString(),

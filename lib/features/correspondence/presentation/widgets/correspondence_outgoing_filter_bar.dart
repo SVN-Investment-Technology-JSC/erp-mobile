@@ -1,7 +1,9 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/models/correspondence_models.dart';
 import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
+import '../../../../core/theme/text_scale.dart';
 
 /// Filter Bar cho màn hình Công văn đi (Stages pills, Date capsule, Catalog filter, Book filter, Search & Export)
 class CorrespondenceOutgoingFilterBar extends StatefulWidget {
@@ -236,7 +238,7 @@ class _CorrespondenceOutgoingFilterBarState extends State<CorrespondenceOutgoing
               children: [
                 Expanded(
                   child: Container(
-                    height: 38,
+                    height: scaledExtent(context, 38),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(8),
@@ -314,7 +316,7 @@ class _CorrespondenceOutgoingFilterBarState extends State<CorrespondenceOutgoing
       onTap: () => _showMonthPickerSheet(context),
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        height: 38,
+        height: scaledExtent(context, 38),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: Colors.white,
@@ -343,7 +345,7 @@ class _CorrespondenceOutgoingFilterBarState extends State<CorrespondenceOutgoing
   }
 
   void _showMonthPickerSheet(BuildContext context) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),

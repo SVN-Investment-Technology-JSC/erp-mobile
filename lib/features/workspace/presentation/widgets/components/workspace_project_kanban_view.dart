@@ -663,8 +663,6 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
                 child: Text(
                   assigneeName,
                   style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569)),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],

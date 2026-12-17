@@ -1,3 +1,5 @@
+import 'package:power_quality_analysis/shared/utils/search_match.dart';
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../../core/i18n/app_i18n.dart';
@@ -182,6 +184,11 @@ Widget buildFinanceVoucherCard(BuildContext context, ProcedureInstanceStep step)
       !step.name.toLowerCase().contains('phiếu thu');
   final kindLabel = isPayment ? 'Phiếu chi' : 'Phiếu thu';
 
+  // Hồ sơ nhiều dự án: mỗi dự án một phiếu; hiện danh sách, bấm từng dòng mở đúng phiếu.
+  if (voucher != null && voucher.vouchers.isNotEmpty) {
+    return buildSplitFinanceVoucherList(context, voucher, kindLabel: kindLabel);
+  }
+
   Color bgColor = const Color(0xFFEFF6FF);
   Color borderColor = const Color(0xFFBFDBFE);
   Color iconColor = const Color(0xFF2563EB);
@@ -334,7 +341,7 @@ void showProcedureDetailSheet({
   required ModuleBusinessService service,
   required VoidCallback onDataChanged,
 }) {
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -435,17 +442,15 @@ void showProcedureSelectorBottomSheet({
   String query = '';
   final searchController = TextEditingController();
 
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) {
       return StatefulBuilder(
         builder: (context, setSheetState) {
-          final filtered = definitions.where((d) {
-            final q = query.toLowerCase();
-            return d.name.toLowerCase().contains(q) || d.code.toLowerCase().contains(q);
-          }).toList();
+          // Dạng %text%: chứa chữ ở bất kỳ vị trí nào của tên/mã, không phân biệt dấu; nhiều từ thì đủ mọi từ.
+          final filtered = definitions.where((d) => matchesSearch(query, [d.name, d.code])).toList();
 
           return Container(
             height: MediaQuery.of(context).size.height * 0.75,
@@ -606,5 +611,75 @@ void showProcedureSelectorBottomSheet({
         },
       );
     },
+  );
+}
+
+
+/// Thẻ bước Tài chính tách theo dự án: "k/N phiếu đã ghi sổ" và từng phiếu (dự án, số tiền, mã, trạng thái).
+Widget buildSplitFinanceVoucherList(BuildContext context, ProcedureStepFinanceVoucher voucher, {required String kindLabel}) {
+  const states = {'requested': 'Chờ tạo phiếu', 'linked': 'Chờ ghi sổ', 'posted': 'Đã ghi sổ', 'cancelled': 'Đã huỷ'};
+  final money = NumberFormat.currency(locale: 'vi_VN', symbol: 'đ', decimalDigits: 0);
+  final live = voucher.vouchers.where((item) => item.isLive).toList();
+  final posted = live.where((item) => item.state == 'posted').length;
+  return Container(
+    margin: const EdgeInsets.only(top: 8, bottom: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(
+      color: const Color(0xFFEFF6FF),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: const Color(0xFFBFDBFE)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'BƯỚC TÀI CHÍNH · ${kindLabel.toUpperCase()}',
+          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF64748B), letterSpacing: 0.3),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Đã ghi sổ $posted/${live.length} phiếu${voucher.amount != null ? ' · ${money.format(voucher.amount)}' : ''}',
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+        ),
+        const SizedBox(height: 6),
+        for (final item in voucher.vouchers)
+          InkWell(
+            onTap: item.voucherId == null || !item.isLive ? null : () => FinanceRoutes.openVoucherDetail(context, item.voucherId!),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${item.projectCode}${item.projectName != null ? ' · ${item.projectName}' : ''}',
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                        ),
+                        Text(
+                          [item.code ?? 'Chờ tạo phiếu', states[item.state] ?? item.state, if (item.cancelledReason != null) item.cancelledReason!].join(' · '),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: item.state == 'posted' ? const Color(0xFF16A34A) : const Color(0xFF64748B),
+                            decoration: item.isLive ? null : TextDecoration.lineThrough,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    (item.amount ?? item.requestedAmount) == null ? '—' : money.format(item.amount ?? item.requestedAmount),
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  ),
+                  if (item.voucherId != null && item.isLive) const Icon(Icons.chevron_right, size: 18, color: Color(0xFF2563EB)),
+                ],
+              ),
+            ),
+          ),
+      ],
+    ),
   );
 }

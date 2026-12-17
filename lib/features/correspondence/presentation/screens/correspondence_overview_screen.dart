@@ -8,6 +8,7 @@ import '../widgets/correspondence_stepper_flow_card.dart';
 import '../widgets/correspondence_urgent_letters_view.dart';
 import '../widgets/correspondence_outgoing_dialog.dart';
 import '../widgets/correspondence_intake_dialog.dart';
+import 'correspondence_config_screen.dart';
 import 'correspondence_mine_screen.dart';
 import 'correspondence_incoming_screen.dart';
 import 'correspondence_outgoing_screen.dart';
@@ -118,6 +119,13 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
           ],
         ),
         actions: [
+          // Cấu hình (quy trình duyệt, danh mục, sổ và đánh số): người có quyền cấu hình hay quản lý ủy quyền
+          if (CorrespondenceConfigScreen.canOpen(_status))
+            IconButton(
+              icon: const Icon(Icons.settings_outlined, color: Color(0xFF64748B)),
+              tooltip: 'correspondence.config.title'.tr(),
+              onPressed: () => CorrespondenceConfigScreen.open(context, _status),
+            ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded, color: Color(0xFF64748B)),
             onPressed: _loadData,

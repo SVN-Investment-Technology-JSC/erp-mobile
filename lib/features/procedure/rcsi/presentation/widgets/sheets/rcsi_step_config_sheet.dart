@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -27,7 +28,7 @@ Future<void> rcsiStepConfigHook(BuildContext context, RcsiEditContext edit) asyn
   final readOnly = !edit.editable;
   final store = edit.store;
 
-  final result = await showModalBottomSheet<_StepConfigResult>(
+  final result = await showAppModalBottomSheet<_StepConfigResult>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

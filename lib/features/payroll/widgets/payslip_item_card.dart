@@ -3,10 +3,12 @@ import '../../../core/i18n/app_i18n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/payslip_view.dart';
 import '../../../core/services/pdf_export_service.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_status_badge.dart';
 import '../../hrm/presentation/widgets/dialogs/hrm_payslip_modals.dart';
+import '../../hrm/presentation/widgets/dialogs/payslip_feedback_sheet.dart';
 
 /// Card item displaying individual monthly payslip
 class PayslipItemCard extends StatelessWidget {
@@ -41,6 +43,14 @@ class PayslipItemCard extends StatelessWidget {
 
     final netSalary = totalInfo?['net_salary'] ?? item['netSalary'] ?? item['net_salary'] ?? 0;
     final grossSalary = totalInfo?['gross_salary'] ?? item['baseSalary'] ?? item['base_salary'] ?? 0;
+    // Phiếu điều chỉnh: tổng là số chênh lệch so với phiếu trước (có dấu).
+    final isAdjustment = isAdjustmentPayslip(item);
+    final totals = PayslipTotals.of(item);
+    // Trao đổi với nhân sự trên phiếu: "Chờ nhân sự trả lời" / "Nhân sự đã trả lời".
+    final feedbackStatus = payslipFeedbackStatusText(item);
+    String money(dynamic value, num? signed) => isAdjustment
+        ? '${signedMoney(signed ?? 0, (v) => Formatters.formatCurrency(v, showSymbol: false))} đ'
+        : Formatters.formatCurrency(value);
 
     return AppCard(
       margin: const EdgeInsets.only(bottom: 12),
@@ -70,11 +80,31 @@ class PayslipItemCard extends StatelessWidget {
                         payslipNo,
                         style: AppTextStyles.h3.copyWith(fontSize: 14.5),
                       ),
+                      if (isAdjustment) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          'hrm_modals.payslip.adjustment_badge'.tr(),
+                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                        ),
+                      ],
                       const SizedBox(height: 2),
                       Text(
                         'payroll_widgets.payslip.period'.tr(args: {'code': periodCode, 'from': Formatters.formatDate(fromDate), 'to': Formatters.formatDate(toDate)}),
                         style: AppTextStyles.caption.copyWith(color: AppColors.slate500),
                       ),
+                      if (feedbackStatus.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          feedbackStatus,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: item['feedback'] is Map && (item['feedback'] as Map)['status'] == 'OPEN'
+                                ? const Color(0xFFB45309)
+                                : const Color(0xFF047857),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ],
@@ -93,10 +123,13 @@ class PayslipItemCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('payroll_widgets.payslip.gross_income'.tr(), style: AppTextStyles.caption),
+                    Text(
+                      isAdjustment ? 'hrm_modals.payslip.adjustment_gross_delta'.tr() : 'payroll_widgets.payslip.gross_income'.tr(),
+                      style: AppTextStyles.caption,
+                    ),
                     const SizedBox(height: 4),
                     Text(
-                      Formatters.formatCurrency(grossSalary),
+                      money(grossSalary, totals.gross),
                       style: AppTextStyles.h3.copyWith(fontSize: 14, color: AppColors.slate800),
                     ),
                   ],
@@ -108,10 +141,13 @@ class PayslipItemCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('payroll_widgets.payslip.net_pay'.tr(), style: AppTextStyles.caption.copyWith(color: AppColors.primaryDark, fontWeight: FontWeight.bold)),
+                    Text(
+                      isAdjustment ? 'hrm_modals.payslip.adjustment_net_delta'.tr() : 'payroll_widgets.payslip.net_pay'.tr(),
+                      style: AppTextStyles.caption.copyWith(color: AppColors.primaryDark, fontWeight: FontWeight.bold),
+                    ),
                     const SizedBox(height: 4),
                     Text(
-                      Formatters.formatCurrency(netSalary),
+                      money(netSalary, totals.net),
                       style: AppTextStyles.h2.copyWith(fontSize: 16, color: AppColors.primary),
                     ),
                   ],

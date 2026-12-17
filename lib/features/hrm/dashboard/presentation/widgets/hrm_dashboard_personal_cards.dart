@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class HrmAnnualLeaveSummary {
   final double total;
@@ -15,11 +16,12 @@ class HrmAnnualLeaveSummary {
   });
 }
 
+/// Số công/ngày như web `formatUnits`: làm tròn 2 số lẻ, bỏ số 0 thừa (1, 0.5, 0.49).
 String formatHrmUnits(double v) {
-  if ((v - v.roundToDouble()).abs() < 0.005) {
-    return v.round().toString();
-  }
-  return v.toStringAsFixed(1);
+  if (!v.isFinite) return '0';
+  final r = (v * 100).round() / 100.0;
+  if (r == r.truncateToDouble()) return r.toInt().toString();
+  return r.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '');
 }
 
 DateTime nowVietnamTime() {
@@ -569,11 +571,11 @@ class HrmDashboardMonthCalendarCard extends StatelessWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: leadingBlanks + daysInMonth,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
               mainAxisSpacing: 4,
               crossAxisSpacing: 4,
-              childAspectRatio: 1.15,
+              childAspectRatio: scaledAspectRatio(context, 1.15),
             ),
             itemBuilder: (context, idx) {
               if (idx < leadingBlanks) return const SizedBox.shrink();

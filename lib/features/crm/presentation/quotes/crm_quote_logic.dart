@@ -6,6 +6,8 @@ import '../../domain/quotes/crm_quote_models.dart';
 import '../../domain/quotes/crm_quote_support_models.dart';
 import '../common/crm_format.dart';
 import '../common/crm_ui.dart';
+import 'crm_quote_extra_logic.dart';
+import '../../../../core/utils/money_input_formatter.dart';
 
 /// Logic thuần của màn báo giá (web `quote.model.ts`, `quote-form-edit.model.ts`, `quote-seller.model.ts`,
 /// `quote-line-picker.model.ts`, `business-plan.model.ts`, `promotions.model.ts`).
@@ -101,6 +103,9 @@ bool crmCanEditQuotePromotions(String status, bool isCurrent, bool canWrite) =>
 const Set<String> _kFormErrorCodes = {
   'QUOTE_CODE_EXISTS', 'TEMPLATE_REQUIRED', 'ORDER_AMOUNT_CONFLICT', 'ORDER_DISCOUNT_NOT_ALLOWED', //
   'ORDER_TAX_NOT_ALLOWED', 'LINE_DISCOUNT_NOT_ALLOWED', 'CUSTOM_FIELD_REQUIRED', 'CUSTOM_FIELD_INVALID',
+  'EXTRA_FIELD_INVALID', 'EXTRA_FIELD_DUPLICATE', 'EXTRA_FIELD_LIMIT', 'SAVED_FIELD_LIMIT', 'SAVED_FIELD_INVALID',
+  'LINE_COLUMN_LIMIT', 'LINE_COLUMN_DUPLICATE', 'LINE_COLUMN_RESERVED', 'LINE_COLUMN_INVALID', 'LINE_CELL_INVALID',
+  'REQUIRED', 'UNIT_REQUIRED', 'PRICE_REQUIRED', 'TOO_LONG',
 };
 
 /// Web `quoteFormErrorMessage`: câu server; không có thì câu theo mã; không có nữa thì [fallbackKey].
@@ -133,6 +138,12 @@ double? crmParseDecimal(String text) {
   final value = double.tryParse(normalized);
   return value != null && value.isFinite ? value : null;
 }
+
+/// Ô tiền (định dạng khi gõ "1.500.000,5") → số; rỗng → null. Không dùng [crmParseDecimal] vì "1.500" ở đó là 1,5.
+double? crmParseMoney(String text) => text.trim().isEmpty ? null : tryParseMoney(text);
+
+/// Số tiền → chuỗi ô nhập tiền kiểu Việt Nam ("1.500.000", tối đa 2 chữ số lẻ "1.234,5").
+String crmMoneyText(num value) => formatMoney(value, decimalDigits: 2);
 
 /// Số hiển thị trong ô nhập (bỏ `.0`).
 String crmNumText(num value) => value == value.truncateToDouble() ? value.toInt().toString() : value.toString();
@@ -266,7 +277,7 @@ class CrmOrderAmountText {
     if (value.inputKind == null) return const CrmOrderAmountText();
     return value.inputKind == 'PERCENT'
         ? CrmOrderAmountText(percent: crmNumText(value.percent))
-        : CrmOrderAmountText(amount: crmNumText(value.amount));
+        : CrmOrderAmountText(amount: crmMoneyText(value.amount));
   }
 }
 
@@ -284,7 +295,7 @@ class CrmOrderAmountText {
     }
     return (value: {'percent': percent}, error: null);
   }
-  final amount = crmParseDecimal(value.amount);
+  final amount = crmParseMoney(value.amount);
   if (amount == null || amount < 0) {
     return (value: null, error: 'crm.quotes.error.order_amount'.tr(args: {'label': label}));
   }
@@ -309,7 +320,7 @@ const int kCrmQuoteFeesMax = 20;
   final fees = <Map<String, dynamic>>[];
   for (final row in rows) {
     if (row.feeType.trim().isEmpty && row.amount.trim().isEmpty) continue;
-    final amount = crmParseDecimal(row.amount);
+    final amount = crmParseMoney(row.amount);
     if (amount == null || amount < 0) return (fees: const [], error: 'crm.quotes.error.fee_amount'.tr());
     fees.add({'feeType': row.feeType.trim(), 'amount': amount});
   }
@@ -328,6 +339,10 @@ List<CrmCustomFieldDefinition> crmActiveFields(List<CrmCustomFieldDefinition> de
 
 Map<String, String> crmCustomFieldTexts(Map<String, Object> values) =>
     values.map((key, value) => MapEntry(key, value is num ? crmNumText(value) : value.toString()));
+
+/// Web `legacyCustomFields`: trường cấu hình sẵn mà báo giá đã có giá trị (chỉ những trường này còn hiện để xem, sửa, xoá).
+List<CrmCustomFieldDefinition> crmLegacyCustomFields(List<CrmCustomFieldDefinition> definitions, Map<String, Object> saved) =>
+    crmActiveFields(definitions).where((f) => (saved[f.id]?.toString() ?? '').trim().isNotEmpty).toList();
 
 /// Web `missingRequiredFields`.
 List<String> crmMissingRequiredFields(List<CrmCustomFieldDefinition> definitions, Map<String, String> texts) =>
@@ -376,6 +391,9 @@ class CrmQuoteDetailsState {
   final String note;
   final Map<String, String> custom;
 
+  /// Trường thêm nhanh (thứ tự dòng là thứ tự in).
+  final List<CrmExtraRow> extra;
+
   const CrmQuoteDetailsState({
     this.priceDate = '',
     this.shipping = '',
@@ -386,6 +404,7 @@ class CrmQuoteDetailsState {
     this.fees = const [],
     this.note = '',
     this.custom = const {},
+    this.extra = const [],
   });
 
   CrmQuoteDetailsState copyWith({
@@ -398,6 +417,7 @@ class CrmQuoteDetailsState {
     List<CrmFeeRow>? fees,
     String? note,
     Map<String, String>? custom,
+    List<CrmExtraRow>? extra,
   }) => CrmQuoteDetailsState(
     priceDate: priceDate ?? this.priceDate,
     shipping: shipping ?? this.shipping,
@@ -408,6 +428,7 @@ class CrmQuoteDetailsState {
     fees: fees ?? this.fees,
     note: note ?? this.note,
     custom: custom ?? this.custom,
+    extra: extra ?? this.extra,
   );
 
   /// Web `quoteDetailsOf`.
@@ -415,14 +436,15 @@ class CrmQuoteDetailsState {
     final form = version.form;
     return CrmQuoteDetailsState(
       priceDate: version.priceDate ?? '',
-      shipping: version.shipping.amount != 0 ? crmNumText(version.shipping.amount) : '',
+      shipping: version.shipping.amount != 0 ? crmMoneyText(version.shipping.amount) : '',
       shippingVat: crmNumText(version.shipping.vatRate),
-      shippingCost: version.shipping.amount != 0 || version.shipping.cost != 0 ? crmNumText(version.shipping.cost) : '',
+      shippingCost: version.shipping.amount != 0 || version.shipping.cost != 0 ? crmMoneyText(version.shipping.cost) : '',
       discount: CrmOrderAmountText.of(form.orderDiscount),
       tax: CrmOrderAmountText.of(form.orderTax),
-      fees: form.fees.map((f) => CrmFeeRow(feeType: f.feeType, amount: crmNumText(f.amount))).toList(),
+      fees: form.fees.map((f) => CrmFeeRow(feeType: f.feeType, amount: crmMoneyText(f.amount))).toList(),
       note: version.note ?? '',
       custom: crmCustomFieldTexts(form.customFields),
+      extra: crmExtraRowsOf(form.extraFields),
     );
   }
 
@@ -445,6 +467,7 @@ class CrmQuoteDetailsState {
           .join(';'),
       note.trim(),
       customs.join(';'),
+      crmExtraRowsKey(extra),
     ].join('\u0001');
   }
 
@@ -466,8 +489,10 @@ class CrmQuoteDetailsState {
   if (tax?.error != null) return (patch: const {}, error: tax!.error);
   final custom = crmBuildCustomFields(fields, state.custom);
   if (custom.error != null) return (patch: const {}, error: custom.error);
-  final amount = state.shipping.trim().isNotEmpty ? (crmParseDecimal(state.shipping) ?? double.nan) : 0.0;
-  final cost = state.shippingCost.trim().isNotEmpty ? (crmParseDecimal(state.shippingCost) ?? double.nan) : null;
+  final extra = crmBuildExtraFields(state.extra);
+  if (extra.error != null) return (patch: const {}, error: extra.error);
+  final amount = state.shipping.trim().isNotEmpty ? (crmParseMoney(state.shipping) ?? double.nan) : 0.0;
+  final cost = state.shippingCost.trim().isNotEmpty ? (crmParseMoney(state.shippingCost) ?? double.nan) : null;
   if (amount.isNaN || amount < 0) return (patch: const {}, error: 'crm.quotes.error.shipping_amount'.tr());
   if (cost != null && (cost.isNaN || cost < 0)) return (patch: const {}, error: 'crm.quotes.error.shipping_cost'.tr());
   final hasShipping = amount != 0 || (cost != null && cost != 0);
@@ -480,6 +505,7 @@ class CrmQuoteDetailsState {
       'fees': fees.fees,
       'note': state.note.trim().isEmpty ? null : state.note.trim(),
       'customFields': custom.values,
+      'extraFields': extra.fields,
     },
     error: null,
   );
@@ -691,7 +717,7 @@ class CrmPlanLineDraft {
 
 List<CrmPlanLineDraft> crmDraftsFromPlan(CrmBusinessPlan plan) => plan.lines
     .map(
-      (l) => CrmPlanLineDraft(key: l.id, kind: l.kind, description: l.description ?? '', amount: crmNumText(l.amount)),
+      (l) => CrmPlanLineDraft(key: l.id, kind: l.kind, description: l.description ?? '', amount: crmMoneyText(l.amount)),
     )
     .toList();
 

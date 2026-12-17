@@ -185,8 +185,10 @@ void main() {
       expect(none.patch['shipping'], isNull);
       expect(none.patch.containsKey('orderDiscount'), isFalse);
       final cost = crmBuildQuoteDetailsPatch(const CrmQuoteDetailsState(shippingCost: '50.000', shippingVat: '8'), const [], modesLine);
-      // Giống web `parseDecimal`: một dấu chấm duy nhất là dấu thập phân ("50.000" → 50).
-      expect(cost.patch['shipping'], {'amount': 0.0, 'vatRate': 8.0, 'cost': 50.0});
+      // Ô tiền trên mobile định dạng ngay khi gõ: gõ 50000 hiện "50.000" nên "50.000" là năm mươi nghìn.
+      expect(cost.patch['shipping'], {'amount': 0.0, 'vatRate': 8.0, 'cost': 50000.0});
+      final decimal = crmBuildQuoteDetailsPatch(const CrmQuoteDetailsState(shippingCost: '1.234,5', shippingVat: '8'), const [], modesLine);
+      expect(decimal.patch['shipping'], {'amount': 0.0, 'vatRate': 8.0, 'cost': 1234.5});
       expect(crmBuildQuoteDetailsPatch(const CrmQuoteDetailsState(shipping: '-1'), const [], modesLine).error, isNotNull);
       expect(crmBuildQuoteDetailsPatch(const CrmQuoteDetailsState(shippingCost: 'x'), const [], modesLine).error, isNotNull);
     });

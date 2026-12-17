@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../hrm/absence/domain/absence_logic.dart';
 import '../../../data/models/hrm_attendance_models.dart';
 
 class MonthlyBoardRequestEntry {
@@ -184,12 +186,23 @@ class AttendanceMonthlyRequestsTab extends StatelessWidget {
         return 'GT';
       case 'SHIFT_CHANGE':
         return 'ĐC';
+      case 'ABSENCE':
+        return 'hrm_absence.day.letter'.tr();
       default:
         return 'KH';
     }
   }
 
   String _titleForRequest(HrmDayRequest req) {
+    if (req.kind.toUpperCase() == 'ABSENCE') {
+      return absenceDayLabel(
+        fromAt: req.fromAt,
+        toAt: req.toAt,
+        reasonName: req.reasonName,
+        label: req.label,
+        treatment: req.absenceTreatment,
+      );
+    }
     final String base;
     switch (req.kind.toUpperCase()) {
       case 'LEAVE':

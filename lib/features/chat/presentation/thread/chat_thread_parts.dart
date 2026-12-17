@@ -1,7 +1,18 @@
+import '../../domain/chat_sticker_logic.dart' show chatStickerSafeText;
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:url_launcher/url_launcher.dart';
+import '../../../call/domain/meeting_logic.dart';
+import '../../../call/presentation/call_service.dart';
+import '../../../shared_docs/data/nas_link_service.dart';
+import '../../../shared_docs/domain/shared_nas_link.dart';
+import '../../../shared_docs/presentation/nas_link_card.dart';
 import '../../data/models/chat_models.dart';
+import 'chat_composer_menu_logic.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 
@@ -304,12 +315,16 @@ class ChatReactionsDisplay extends StatelessWidget {
     required this.isMe,
     required this.myUserId,
     required this.onToggle,
+    this.people = const [],
   });
 
   final ChatMessage msg;
   final bool isMe;
   final String myUserId;
   final void Function(String reaction) onToggle;
+
+  /// Danh bạ để đổi mã người dùng thành tên khi nhấn giữ một cảm xúc (thiếu thì tra `UserResolver`).
+  final List<ChatPerson> people;
 
   @override
   Widget build(BuildContext context) {
@@ -327,8 +342,14 @@ class ChatReactionsDisplay extends StatelessWidget {
           final hasMyReaction = r.userIds.contains(myUserId);
           return GestureDetector(
             onTap: () => onToggle(r.reaction),
+            // Nhấn giữ: xem ai đã thả cảm xúc này (và các cảm xúc khác của tin).
+            onLongPress: () {
+              HapticFeedback.selectionClick();
+              showChatReactorsSheet(context, msg: msg, people: people, myUserId: myUserId, initial: r.reaction);
+            },
+            behavior: HitTestBehavior.opaque,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
                 color: hasMyReaction ? const Color(0xFFEFF6FF) : Colors.white,
                 borderRadius: BorderRadius.circular(12),
@@ -343,13 +364,13 @@ class ChatReactionsDisplay extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(emoji, style: const TextStyle(fontSize: 12)),
+                  Text(emoji, style: const TextStyle(fontSize: 17, height: 1.15)),
                   if (r.userIds.isNotEmpty) ...[
-                    const SizedBox(width: 3.5),
+                    const SizedBox(width: 4),
                     Text(
                       '${r.userIds.length}',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                         color: hasMyReaction ? const Color(0xFF1D4ED8) : const Color(0xFF475569),
                       ),
@@ -363,6 +384,96 @@ class ChatReactionsDisplay extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Thứ tự các nhóm cảm xúc trong bảng "ai đã thả": nhóm `initial` (cảm xúc vừa nhấn giữ) lên đầu, còn lại giữ thứ tự của tin.
+List<ChatReactionSummary> chatReactorGroups(ChatMessage msg, String initial) {
+  final active = msg.reactions.where((r) => r.userIds.isNotEmpty).toList();
+  final first = active.where((r) => r.reaction == initial).toList();
+  return [...first, ...active.where((r) => r.reaction != initial)];
+}
+
+/// Tên hiển thị của người thả: "Bạn" cho chính mình, còn lại theo danh bạ / `UserResolver`.
+String chatReactorName(String userId, String myUserId, List<ChatPerson> people) {
+  if (userId.toLowerCase() == myUserId.toLowerCase()) return 'Bạn';
+  return chatSenderName(userId, people);
+}
+
+/// Bảng hiện ai đã thả cảm xúc nào cho tin nhắn (nhấn giữ vào biểu tượng cảm xúc dưới tin).
+Future<void> showChatReactorsSheet(
+  BuildContext context, {
+  required ChatMessage msg,
+  required List<ChatPerson> people,
+  required String myUserId,
+  required String initial,
+}) {
+  final groups = chatReactorGroups(msg, initial);
+  if (groups.isEmpty) return Future.value();
+  return showAppModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+    constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.7),
+    builder: (ctx) => SafeArea(
+      top: false,
+      child: ListView(
+        key: const Key('chatReactorsSheet'),
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [
+          for (final group in groups) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 10, bottom: 4),
+              child: Row(
+                children: [
+                  Text(chatReactionEmoji(group.reaction), style: const TextStyle(fontSize: 20)),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${group.userIds.length} người',
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+                  ),
+                ],
+              ),
+            ),
+            for (final userId in group.userIds)
+              Builder(builder: (_) {
+                final name = chatReactorName(userId, myUserId, people);
+                return Padding(
+                  key: Key('reactor-${group.reaction}-$userId'),
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(
+                    children: [
+                      UserAvatar(userId: userId, name: name, size: 34),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 14.5, color: Color(0xFF0F172A)),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// Token của tin có phải liên kết Kho NAS không: trả đích và phần dấu câu dính cuối ("...pdf)." → ")."); không phải thì null.
+(NasLinkTarget, String)? _nasLinkOf(String token) {
+  if (!token.toLowerCase().startsWith('http')) return null;
+  final trailing = RegExp(r'[.,;:!?)\]}]+$').stringMatch(token) ?? '';
+  final url = trailing.isEmpty ? token : token.substring(0, token.length - trailing.length);
+  final target = NasLinkService.instance.parse(url);
+  return target == null ? null : (target, trailing);
 }
 
 class ChatMessageBody extends StatelessWidget {
@@ -409,6 +520,10 @@ class ChatMessageBody extends StatelessWidget {
             ),
           ),
         );
+      } else if (_nasLinkOf(token) case (final nas, final trailing)?) {
+        // Liên kết Kho NAS của chính ERP: thẻ gọn (tên, loại, đường dẫn); bấm mở đúng tệp/thư mục trong app. Tin vẫn lưu nguyên URL.
+        spans.add(WidgetSpan(alignment: PlaceholderAlignment.middle, child: NasLinkCard(target: nas, isMe: isMe)));
+        if (trailing.isNotEmpty) spans.add(TextSpan(text: trailing, style: baseStyle));
       } else {
         final rawUrl = token.startsWith('http') ? token : 'https://$token';
         spans.add(
@@ -422,6 +537,12 @@ class ChatMessageBody extends StatelessWidget {
             ),
             recognizer: TapGestureRecognizer()
               ..onTap = () {
+                // Link họp bằng link của hệ thống: mở màn xem trước mic/camera ngay trong app.
+                final meetingCode = parseMeetingCode(rawUrl);
+                if (meetingCode != null) {
+                  unawaited(CallService.instance.openMeeting(meetingCode));
+                  return;
+                }
                 final uri = Uri.tryParse(rawUrl);
                 if (uri != null) {
                   launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -452,15 +573,25 @@ void showChatMessageActionSheet(
   required bool isPinned,
   required bool hasMessageReminder,
   required bool tombstoneOnRecall,
+  // Nguồn không hỗ trợ (kênh khách) ẩn các mục tương ứng; mặc định hiện đủ như chat nội bộ.
+  bool showReactions = true,
+  bool showReply = true,
+  bool showPin = true,
+  bool showForward = true,
+  bool showRemove = true,
   required void Function(String reaction) onReact,
   required VoidCallback onReply,
   required VoidCallback onCopy,
   required VoidCallback onTogglePin,
   required VoidCallback onForward,
+  required void Function(ChatAttachment attachment) onShareOut,
   required VoidCallback onRemind,
   required VoidCallback onEdit,
   required VoidCallback onRecall,
+  /// Tải các tệp của tin về máy; vắng thì không hiện mục "Tải xuống".
+  void Function(List<ChatAttachment> attachments)? onDownload,
 }) {
+  final downloadLabel = onDownload == null ? null : chatDownloadActionLabel(msg);
   String? myCurrentReaction;
   for (final r in msg.reactions) {
     if (r.userIds.contains(myUserId)) {
@@ -469,7 +600,7 @@ void showChatMessageActionSheet(
     }
   }
 
-  showModalBottomSheet<void>(
+  showAppModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
@@ -479,6 +610,7 @@ void showChatMessageActionSheet(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (showReactions) ...[
             // 1. Floating Reaction Bar (iOS/Messenger style)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -489,7 +621,9 @@ void showChatMessageActionSheet(
                   BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 6)),
                 ],
               ),
-              child: Row(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _ReactionOption(
@@ -536,8 +670,10 @@ void showChatMessageActionSheet(
                   ),
                 ],
               ),
+              ),
             ),
             const SizedBox(height: 12),
+            ],
 
             // 2. Message preview snippet
             Container(
@@ -563,7 +699,7 @@ void showChatMessageActionSheet(
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    msg.body,
+                    chatStickerSafeText(msg.body, sticker: msg.sticker),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 13, color: Color(0xFF1E293B)),
@@ -584,41 +720,70 @@ void showChatMessageActionSheet(
               ),
               child: Column(
                 children: [
-                  _ActionMenuItem(
-                    icon: Icons.reply_rounded,
-                    title: 'Trả lời',
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      onReply();
-                    },
-                  ),
-                  const Divider(height: 1, indent: 48),
-                  _ActionMenuItem(
-                    icon: Icons.copy_rounded,
-                    title: 'Sao chép',
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      onCopy();
-                    },
-                  ),
-                  const Divider(height: 1, indent: 48),
-                  _ActionMenuItem(
-                    icon: isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                    title: isPinned ? 'Bỏ ghim tin' : 'Ghim tin',
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      onTogglePin();
-                    },
-                  ),
-                  const Divider(height: 1, indent: 48),
-                  _ActionMenuItem(
-                    icon: Icons.forward_rounded,
-                    title: 'Chuyển tiếp',
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      onForward();
-                    },
-                  ),
+                  if (showReply) ...[
+                    _ActionMenuItem(
+                      icon: Icons.reply_rounded,
+                      title: 'Trả lời',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onReply();
+                      },
+                    ),
+                    const Divider(height: 1, indent: 48),
+                  ],
+                  if (msg.sticker == null) ...[
+                    _ActionMenuItem(
+                      icon: Icons.copy_rounded,
+                      title: 'Sao chép',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onCopy();
+                      },
+                    ),
+                    if (showPin || showForward) const Divider(height: 1, indent: 48),
+                  ],
+                  if (showPin) ...[
+                    _ActionMenuItem(
+                      icon: isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                      title: isPinned ? 'Bỏ ghim tin' : 'Ghim tin',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onTogglePin();
+                      },
+                    ),
+                    const Divider(height: 1, indent: 48),
+                  ],
+                  if (showForward)
+                    _ActionMenuItem(
+                      icon: Icons.forward_rounded,
+                      title: 'Chuyển tiếp',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onForward();
+                      },
+                    ),
+                  if (downloadLabel != null) ...[
+                    const Divider(height: 1, indent: 48),
+                    _ActionMenuItem(
+                      icon: Icons.download_rounded,
+                      title: downloadLabel,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onDownload?.call(msg.attachments);
+                      },
+                    ),
+                  ],
+                  if (showForward && showShareAction(msg)) ...[
+                    const Divider(height: 1, indent: 48),
+                    _ActionMenuItem(
+                      icon: Icons.ios_share_rounded,
+                      title: 'Chia sẻ tệp',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _showShareChoices(context, msg: msg, onForward: onForward, onShareOut: onShareOut);
+                      },
+                    ),
+                  ],
                   if (hasMessageReminder) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
@@ -641,7 +806,7 @@ void showChatMessageActionSheet(
                       },
                     ),
                   ],
-                  if (isMe) ...[
+                  if (isMe && showRemove) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
                       icon: Icons.delete_outline_rounded,
@@ -660,6 +825,58 @@ void showChatMessageActionSheet(
         ),
       );
     },
+  );
+}
+
+/// Hai đường chia sẻ một tin có tệp: chuyển tiếp cho người / nhóm khác trong ứng dụng, hoặc đưa tệp ra ứng dụng khác qua bảng chia sẻ của điện thoại.
+void _showShareChoices(
+  BuildContext context, {
+  required ChatMessage msg,
+  required VoidCallback onForward,
+  required void Function(ChatAttachment attachment) onShareOut,
+}) {
+  final routes = chatShareRoutes(msg);
+  showAppModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) => Container(
+      margin: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(ctx).padding.bottom + 16),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 14, 16, 6),
+              child: Align(alignment: Alignment.centerLeft, child: Text('Chia sẻ', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+            ),
+            if (routes.contains(ChatShareRoute.forwardInApp))
+              _ActionMenuItem(
+                icon: Icons.forward_rounded,
+                title: 'Chuyển tiếp cho người / nhóm khác',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onForward();
+                },
+              ),
+            if (routes.contains(ChatShareRoute.shareOut))
+              for (final attachment in msg.attachments)
+                _ActionMenuItem(
+                  icon: Icons.apps_rounded,
+                  title: msg.attachments.length == 1
+                      ? 'Chia sẻ ra ứng dụng khác'
+                      : 'Ra ứng dụng khác: ${shareFileLabel(attachment.fileName)}',
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    onShareOut(attachment);
+                  },
+                ),
+          ],
+        ),
+      ),
+    ),
   );
 }
 
@@ -686,13 +903,13 @@ class _ReactionOption extends StatelessWidget {
         onReact(reactionKey);
       },
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 5),
+        margin: const EdgeInsets.symmetric(horizontal: 3),
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
           color: isSelected ? Colors.white.withValues(alpha: 0.2) : Colors.transparent,
           shape: BoxShape.circle,
         ),
-        child: Text(emoji, style: const TextStyle(fontSize: 26)),
+        child: Text(emoji, style: const TextStyle(fontSize: 30, height: 1.15)),
       ),
     );
   }

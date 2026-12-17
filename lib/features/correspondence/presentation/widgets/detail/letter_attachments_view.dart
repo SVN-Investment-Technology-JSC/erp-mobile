@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'letter_file_actions.dart';
 
 /// Section 6: Tệp của hồ sơ (Attachments) matching Savina Web 1:1
 /// Như web: chỉ hiện tệp của hồ sơ (kết quả từng phòng ban nằm ở mục Phòng ban xử lý)
@@ -8,11 +9,14 @@ import '../../../../../core/i18n/app_i18n.dart';
 class LetterAttachmentsView extends StatelessWidget {
   final LetterDetail letter;
   final void Function(String kind)? onUpload;
+  /// Gọi sau khi gỡ tệp hoặc tải phiên bản mới để nạp lại hồ sơ.
+  final VoidCallback? onChanged;
 
   const LetterAttachmentsView({
     super.key,
     required this.letter,
     this.onUpload,
+    this.onChanged,
   });
 
   static const Map<String, String> _uploadLabelKeys = {
@@ -141,110 +145,15 @@ class LetterAttachmentsView extends StatelessWidget {
   }
 
   Widget _buildAttachmentCard(BuildContext context, LetterAttachment att) {
-    final isPdf = att.fileName.toLowerCase().endsWith('.pdf');
-    final isWord = att.fileName.toLowerCase().endsWith('.doc') || att.fileName.toLowerCase().endsWith('.docx');
-
     final meta = [
       _kindLabel(att.kind),
+      if (att.versionNo > 1) 'correspondence.file.version_no'.tr(args: {'no': att.versionNo}),
       if (att.sizeBytes > 0) att.formattedSize,
       if (att.uploadedByName.isNotEmpty) att.uploadedByName,
       if (att.createdAt.isNotEmpty) CorrespondenceDateUtils.formatDateTime(att.createdAt),
     ].join(' · ');
 
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                isPdf ? Icons.picture_as_pdf_outlined : (isWord ? Icons.description_outlined : Icons.insert_drive_file_outlined),
-                size: 22,
-                color: isPdf ? const Color(0xFFEF4444) : const Color(0xFF0284C7),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      att.fileName,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF0369A1),
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      meta,
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              // Xem button
-              InkWell(
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('correspondence.detail_view.attachment_opening'.tr(args: {'name': att.fileName})), behavior: SnackBarBehavior.floating),
-                  );
-                },
-                borderRadius: BorderRadius.circular(6),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.visibility_outlined, size: 14, color: Color(0xFF475569)),
-                      const SizedBox(width: 4),
-                      Text('correspondence.detail_view.attachment_view'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              // Tải về button
-              InkWell(
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('correspondence.detail_view.attachment_downloading'.tr(args: {'name': att.fileName})), behavior: SnackBarBehavior.floating),
-                  );
-                },
-                borderRadius: BorderRadius.circular(6),
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
-                  ),
-                  child: const Icon(Icons.download_rounded, size: 15, color: Color(0xFF475569)),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
+    return LetterFileRow(letterId: letter.id, file: att, meta: meta, onChanged: onChanged);
   }
 
   String _kindLabel(String kind) {

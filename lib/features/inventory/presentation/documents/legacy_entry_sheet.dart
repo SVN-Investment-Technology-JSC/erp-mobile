@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
@@ -7,7 +8,7 @@ import 'document_widgets.dart';
 
 /// Bút toán từ trước khi có chứng từ (web `LegacyEntryDrawer`): chỉ xem, không có thao tác.
 Future<void> showLegacyEntrySheet(BuildContext context, StockMovementRow entry) {
-  return showModalBottomSheet<void>(
+  return showAppModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

@@ -1,8 +1,10 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import 'inventory_report_labels.dart';
+import '../../../../core/theme/text_scale.dart';
 
 /// Thành phần giao diện dùng chung của các bảng báo cáo kho trên mobile
 /// (web: hàng bộ lọc, dải tổng, bảng antd có phân trang).
@@ -22,7 +24,7 @@ Future<String?> showReportOptionPicker(
   required List<ReportOption> options,
   required String selected,
 }) {
-  return showModalBottomSheet<String>(
+  return showAppModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.white,
@@ -162,7 +164,7 @@ class ReportFilterField extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(8),
           child: Container(
-            height: 38,
+            height: scaledExtent(context, 38),
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               color: Colors.white,

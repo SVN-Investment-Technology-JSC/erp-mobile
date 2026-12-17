@@ -1,6 +1,7 @@
 import '../../domain/common/crm_json.dart';
 import '../../domain/common/crm_page.dart';
 import '../../domain/orders/crm_order_models.dart';
+import '../../domain/quotes/crm_quote_models.dart';
 import '../crm_api_client.dart';
 
 /// Endpoint đơn bán (web `crm-api.ts`: listOrders, getOrder, createOrder, updateOrder, saveOrderInfoNote,
@@ -48,6 +49,22 @@ class OrdersRepository {
           if (confirmReturn == true) 'confirmReturn': true,
         }),
       );
+
+  /// `POST /orders/:id/submit-approval`: trình duyệt đơn Nháp theo luồng duyệt Hoạt động.
+  Future<CrmOrderDetail> submitApproval(String id) async => _detail(await _api.post('${_path(id)}/submit-approval'));
+
+  /// `POST /orders/:id/withdraw-approval`: thu hồi lần trình đang chờ.
+  Future<CrmOrderDetail> withdrawApproval(String id) async => _detail(await _api.post('${_path(id)}/withdraw-approval'));
+
+  /// `GET /orders/:id/approval-progress`; null khi không có hồ sơ duyệt hoặc luồng ẩn sơ đồ.
+  Future<CrmApprovalProgress?> loadApprovalProgress(String id) async {
+    try {
+      final progress = CrmJson.map(await _api.get('${_path(id)}/approval-progress'))['progress'];
+      return progress is Map ? CrmApprovalProgress.fromJson(CrmJson.map(progress)) : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// `POST /orders/:id/deliveries` hoặc `PATCH /orders/:id/deliveries/:deliveryId` (contracts `SaveDeliveryPlanRequest`).
   Future<CrmOrderDetail> saveDelivery(String orderId, String? deliveryId, Map<String, dynamic> body) async =>

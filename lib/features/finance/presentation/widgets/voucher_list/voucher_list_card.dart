@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/finance_models.dart';
 import '../../utils/finance_format.dart';
+import '../../utils/finance_labels.dart';
 import '../common/finance_ui.dart';
 
 /// Một dòng phiếu ở danh sách (web: các cột mặc định của bảng phiếu, dựng thành thẻ).
@@ -153,17 +154,36 @@ class VoucherListCard extends StatelessWidget {
             const Icon(Icons.event_outlined, size: 13, color: FinanceColors.faint),
             const SizedBox(width: 4),
             Text(formatFinanceDate(v.voucherDate), style: _meta),
-            if ((v.createdByName ?? '').isNotEmpty) ...[
+            if ((v.createdByName ?? '').isNotEmpty || (v.requestedByName ?? '').isNotEmpty) ...[
               const SizedBox(width: 10),
               const Icon(Icons.person_outline_rounded, size: 13, color: FinanceColors.faint),
               const SizedBox(width: 4),
+              // Web: phiếu thu tự động từ CRM — người lập là hệ thống, kèm người đề nghị bên CRM.
               Expanded(
-                child: Text(v.createdByName!, maxLines: 1, overflow: TextOverflow.ellipsis, style: _meta),
+                child: Text(
+                  [
+                    if ((v.createdByName ?? '').isNotEmpty) v.createdByName!,
+                    if ((v.requestedByName ?? '').isNotEmpty)
+                      'finance.voucher_list.requested_by'.tr(args: {'name': v.requestedByName}),
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _meta,
+                ),
               ),
             ] else
               const Spacer(),
             const SizedBox(width: 8),
             FinanceStatusBadge(status: v.status, dense: true),
+            // Web: phiếu còn thiếu trường bắt buộc có biểu tượng cảnh báo nhỏ cạnh trạng thái.
+            if (v.missingFields.isNotEmpty) ...[
+              const SizedBox(width: 4),
+              Tooltip(
+                message: financeMissingFieldsMessage(v.kind, v.missingFields),
+                triggerMode: TooltipTriggerMode.tap,
+                child: const Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFD97706)),
+              ),
+            ],
           ],
         ),
       ],

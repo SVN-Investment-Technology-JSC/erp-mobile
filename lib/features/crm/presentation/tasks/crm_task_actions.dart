@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../procedure/presentation/widgets/dialogs/procedure_modals.dart';
@@ -116,7 +117,7 @@ Future<void> openCrmTask(BuildContext context, CrmTask task, {bool fromTasks = t
       showCrmSnack(context, 'crm.tasks.procedure_failed'.tr(), error: true);
       return;
     }
-    await showModalBottomSheet<void>(
+    await showAppModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

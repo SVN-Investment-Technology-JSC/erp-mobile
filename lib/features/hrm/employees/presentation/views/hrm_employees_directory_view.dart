@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
@@ -452,7 +453,7 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
   void _showDepartmentFilterBottomSheet() {
     final depts = _employees.map((e) => e.department).where((d) => d.trim().isNotEmpty).toSet().toList()..sort();
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -541,7 +542,7 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
   void _showPositionFilterBottomSheet() {
     final positions = _employees.map((e) => e.position).where((p) => p.trim().isNotEmpty).toSet().toList()..sort();
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -637,7 +638,7 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
       {'key': 'TERMINATED', 'label': 'hrm_ops.employees.status.terminated'.tr()},
     ];
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

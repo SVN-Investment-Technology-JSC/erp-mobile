@@ -24,7 +24,7 @@ const Map<String, Map<String, List<String>>> hrmHubTabs = {
   },
   '/employees': {
     'employees': ['hrm.employee.read'],
-    'decisions': ['hrm.appointment.read'],
+    'decisions': ['hrm.appointment.read', 'hrm.appointment.read.unit'],
   },
   '/leave': {
     'balances': ['hrm.leave.read'],
@@ -88,6 +88,23 @@ final Map<String, List<String>> hrmPagePermissions = {
   '/settings': _hubPagePermissions('/settings'),
 };
 
+/// Phạm vi xem theo nhánh (web `BRANCH_VIEW_ACTIONS`): người có phạm vi được thấy màn hình, tab và danh sách như người
+/// có quyền xem tương ứng, còn máy chủ tự giới hạn đúng nhánh. Chỉ dùng để hiện màn/tab XEM, không dùng cho nút thao tác.
+const Map<String, List<String>> hrmBranchViewActions = {
+  'hrm.request': ['hrm.request.read'],
+  'hrm.attendance': ['hrm.timesheet.read'],
+  'hrm.employee': ['hrm.employee.read'],
+  // Tab Quyết định nhân sự (máy chủ lọc đúng nhánh, che lương/thưởng/phạt). Hợp đồng (`hrm.contract`) nằm trong hồ sơ
+  // nhân viên, không mở thêm màn; khoá lạ (`procedure.instance`, `workspace.task`...) bị bỏ qua.
+  'hrm.decision': ['hrm.appointment.read.unit'],
+};
+
+/// Quyền dùng để hiện màn hình (web `viewActionsOf`): quyền thật cộng quyền xem suy từ phạm vi nhánh.
+Set<String> hrmViewActionsOf(Iterable<String> actions, Iterable<String> dataScopes) => {
+      ...actions,
+      for (final area in dataScopes) ...?hrmBranchViewActions[area],
+    };
+
 /// Mobile config-center keys -> tab id of the web `/settings` page.
 const Map<String, String> hrmConfigKeyToSettingsTab = {
   'LEAVE': 'leave',
@@ -112,6 +129,7 @@ class HrmCapabilities extends ChangeNotifier {
     initFromCache();
   }
   static final HrmCapabilities instance = HrmCapabilities._();
+  static const String _scopesKey = 'cached_hrm_data_scopes';
 
   late final Dio _dio = () {
     final dio = Dio(BaseOptions(
@@ -124,6 +142,8 @@ class HrmCapabilities extends ChangeNotifier {
   }();
 
   Set<String> _actions = {};
+  Set<String> _dataScopes = {};
+  Set<String> _viewActions = {};
   String? _userId;
   bool _loaded = false;
   bool _loading = false;
@@ -131,6 +151,20 @@ class HrmCapabilities extends ChangeNotifier {
   bool get loaded => _loaded;
   bool get loading => _loading;
   Set<String> get actions => _actions;
+
+  /// Phạm vi xem theo nhánh (`data.dataScopes`): `hrm.employee`, `hrm.contract`, `hrm.decision`, `hrm.request`,
+  /// `hrm.attendance`… Giữ dạng tập hợp nên thứ tự máy chủ trả về không quan trọng.
+  Set<String> get dataScopes => _dataScopes;
+  bool get hasDataScopes => _dataScopes.isNotEmpty;
+
+  /// Quyền dùng để hiện màn/tab xem: quyền thật cộng quyền xem suy từ [dataScopes].
+  Set<String> get viewActions => _viewActions;
+
+  void _setActions(Iterable<String> actions, [Iterable<String>? dataScopes]) {
+    _actions = actions.toSet();
+    if (dataScopes != null) _dataScopes = dataScopes.toSet();
+    _viewActions = hrmViewActionsOf(_actions, _dataScopes);
+  }
   String? get userId => _userId;
 
   Future<void> initFromCache() async {
@@ -138,7 +172,7 @@ class HrmCapabilities extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       final cached = prefs.getStringList('cached_hrm_actions');
       if (cached != null && cached.isNotEmpty && _actions.isEmpty) {
-        _actions = cached.toSet();
+        _setActions(cached, prefs.getStringList(_scopesKey) ?? const []);
         _loaded = true;
         notifyListeners();
       }
@@ -160,10 +194,12 @@ class HrmCapabilities extends ChangeNotifier {
       }
       final list = data is Map ? data['actions'] : null;
       if (list is List) {
-        _actions = list.map((e) => e.toString()).toSet();
+        final scopes = data is Map && data['dataScopes'] is List ? data['dataScopes'] as List : const [];
+        _setActions(list.map((e) => e.toString()), scopes.map((e) => e.toString()));
         try {
           final prefs = await SharedPreferences.getInstance();
           await prefs.setStringList('cached_hrm_actions', _actions.toList());
+          await prefs.setStringList(_scopesKey, _dataScopes.toList());
         } catch (_) {}
       }
     } catch (e) {
@@ -174,7 +210,7 @@ class HrmCapabilities extends ChangeNotifier {
           final prefs = await SharedPreferences.getInstance();
           final cached = prefs.getStringList('cached_hrm_actions');
           if (cached != null && cached.isNotEmpty) {
-            _actions = cached.toSet();
+            _setActions(cached, prefs.getStringList(_scopesKey) ?? const []);
           }
         } catch (_) {}
       }
@@ -185,34 +221,45 @@ class HrmCapabilities extends ChangeNotifier {
   }
 
   @visibleForTesting
-  void debugSetActions(Iterable<String> actions) {
-    _actions = actions.toSet();
+  void debugSetActions(Iterable<String> actions, {Iterable<String> dataScopes = const []}) {
+    _setActions(actions, dataScopes);
     _loaded = true;
   }
 
   void clear() {
-    _actions = {};
+    _setActions(const [], const []);
     _userId = null;
     _loaded = false;
-    SharedPreferences.getInstance().then((prefs) => prefs.remove('cached_hrm_actions'));
+    SharedPreferences.getInstance().then((prefs) {
+      prefs.remove('cached_hrm_actions');
+      prefs.remove(_scopesKey);
+    });
     notifyListeners();
   }
 
+  /// Quyền thật: dùng cho nút thao tác (duyệt, sửa, xoá, xuất).
   bool can(String action) => _actions.contains(action);
   bool any(Iterable<String> actions) => actions.any(_actions.contains);
   bool canAny(Iterable<String> actions) => any(actions);
 
-  /// Whether the web menu item for [path] (e.g. '/payroll') is visible.
+  /// Quyền xem (web `anyView`): tính cả phạm vi xem theo nhánh. Chỉ dùng để hiện màn/tab/danh sách xem.
+  bool canView(String action) => _viewActions.contains(action);
+  bool anyView(Iterable<String> actions) => actions.any(_viewActions.contains);
+
+  /// Whether the web menu item for [path] (e.g. '/payroll') is visible (web: menu dùng `anyView`).
   bool pageAllowed(String path) {
     final perms = hrmPagePermissions[path];
-    return perms == null || any(perms);
+    return perms == null || anyView(perms);
   }
 
-  /// Whether tab [tabId] of the hub page [path] is visible.
+  /// Whether tab [tabId] of the hub page [path] is visible (web `HrmTabHub` dùng `anyView`).
   bool tabAllowed(String path, String tabId) {
     final perms = hrmHubTabs[path]?[tabId];
-    return perms == null || any(perms);
+    return perms == null || anyView(perms);
   }
+
+  /// Hiện ô lọc "Đơn vị" trên danh sách nhiều người: có quyền xem rộng [wideActions] hoặc có phạm vi xem theo nhánh.
+  bool showsUnitFilter(Iterable<String> wideActions) => hasDataScopes || any(wideActions);
 
   /// Punching in/out needs hrm.self.read and hrm.self.attendance.
   bool get canPunch => can('hrm.self.read') && can('hrm.self.attendance');

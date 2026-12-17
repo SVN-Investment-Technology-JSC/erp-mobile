@@ -9,6 +9,7 @@ import '../common/crm_paging.dart';
 import '../common/crm_state_views.dart';
 import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
+import '../../../../core/theme/text_scale.dart';
 
 /// Tải dữ liệu một báo cáo (web `useReport`): truy vấn đổi (so theo JSON) thì tải lại, bỏ kết quả cũ đang chờ.
 class CrmReportLoader<T> extends StatefulWidget {
@@ -102,7 +103,7 @@ class _CrmReportExportButtonState extends State<CrmReportExportButton> {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 36,
+    height: scaledExtent(context, 36),
     child: CrmButton(
       label: 'crm.reports.export'.tr(),
       icon: Icons.download_rounded,

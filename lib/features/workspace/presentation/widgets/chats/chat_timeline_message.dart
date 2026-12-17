@@ -1,3 +1,4 @@
+import '../../../../chat/data/services/chat_draft_logic.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
@@ -138,8 +139,6 @@ class ChatTimelineMessageTile extends StatelessWidget {
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 220),
                         child: Text(name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155))),
                       ),
                     ]),
@@ -152,6 +151,7 @@ class ChatTimelineMessageTile extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 6),
               child: ChatMessageBox(
+                draftKey: chatDraftScope('wsreply', message.id),
                 autoFocus: true,
                 label: work != null
                     ? 'workspace.chat_timeline.reply_to_work'.tr(args: {'name': author, 'code': work.code})

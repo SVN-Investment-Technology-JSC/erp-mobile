@@ -1,11 +1,18 @@
+import '../../../../core/security/tls_policy.dart';
 import 'dart:io' as io;
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
+import '../models/chat_location.dart';
 import '../models/chat_models.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../../../core/network/api_client_helper.dart';
+
+/// Tin chia sẻ vị trí không còn (đã thu hồi) hoặc người gọi không còn quyền: dừng chia sẻ hẳn.
+class LocationGone implements Exception {
+  const LocationGone();
+}
 
 class ChatService {
   static final ChatService _instance = ChatService._internal();
@@ -95,7 +102,9 @@ class ChatService {
           );
         }
 
+        final convRaw = res.data['conversation'];
         return ChatMessagePageData(
+          conversation: convRaw is Map ? ChatConversation.fromJson(Map<String, dynamic>.from(convRaw)) : null,
           messages: messages,
           members: members,
           pins: pins,
@@ -178,6 +187,177 @@ class ChatService {
     } catch (e) {
       debugPrint('[ChatService] sendMessage error: $e');
       return const ChatSendResult(errorMessage: 'Không thể gửi tin nhắn, vui lòng thử lại.');
+    }
+  }
+
+  static String? _mapProvider;
+
+  /// Bản đồ dùng cho thẻ vị trí: `google` (ảnh kiểu Google Maps lấy qua máy chủ) hoặc `osm`. Hỏi một lần; lỗi / máy chủ cũ thì `osm`.
+  Future<String> getMapProvider() async {
+    final cached = _mapProvider;
+    if (cached != null) return cached;
+    try {
+      final res = await _dio.get('/api/platform/v1/chat/map-config');
+      final provider = res.data is Map && res.data['provider'] == 'google' ? 'google' : 'osm';
+      return _mapProvider = provider;
+    } catch (e) {
+      debugPrint('[ChatService] getMapProvider error: $e');
+      return 'osm';
+    }
+  }
+
+  /// Gửi vị trí (tĩnh hoặc chia sẻ trực tiếp [liveMinutes] phút kèm hành trình). `body` để trống: máy chủ tự dựng chữ dự phòng.
+  Future<ChatSendResult> sendLocation(
+    String conversationId, {
+    required double lat,
+    required double lng,
+    double? accuracy,
+    String? label,
+    int? liveMinutes,
+    String? clientId,
+  }) async {
+    try {
+      final res = await _dio.post(
+        '/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/messages',
+        data: {
+          'body': '',
+          'location': {
+            'lat': lat,
+            'lng': lng,
+            'accuracy': ?accuracy,
+            if (label != null && label.trim().isNotEmpty) 'label': label.trim(),
+            'liveMinutes': ?liveMinutes,
+          },
+          if (clientId != null && clientId.isNotEmpty) 'clientId': clientId,
+        },
+      );
+      final raw = res.data['message'] ?? res.data;
+      if ((res.statusCode == 200 || res.statusCode == 201) && raw is Map<String, dynamic>) {
+        return ChatSendResult(message: ChatMessage.fromJson(raw));
+      }
+      return const ChatSendResult(errorMessage: 'Không thể gửi vị trí.');
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      final serverMsg = (e.response?.data is Map && e.response!.data['message'] != null) ? e.response!.data['message'].toString().trim() : '';
+      return ChatSendResult(
+        rateLimited: status == 429,
+        errorMessage: serverMsg.isNotEmpty ? serverMsg : 'Không thể gửi vị trí, vui lòng thử lại.',
+      );
+    } catch (e) {
+      debugPrint('[ChatService] sendLocation error: $e');
+      return const ChatSendResult(errorMessage: 'Không thể gửi vị trí, vui lòng thử lại.');
+    }
+  }
+
+  /// Cài đặt chat của mình; null khi lỗi mạng hoặc máy chủ chưa có (giữ nguyên giá trị đang có).
+  Future<ChatSettings?> getSettings() async {
+    try {
+      final res = await _dio.get('/api/platform/v1/chat/settings');
+      if (res.statusCode == 200) return ChatSettings.tryParse(res.data);
+    } catch (e) {
+      debugPrint('[ChatService] getSettings error: $e');
+    }
+    return null;
+  }
+
+  /// Lưu cài đặt chat; trả cài đặt máy chủ đã lưu, null khi lỗi.
+  Future<ChatSettings?> updateSettings({required bool hideReadReceipts}) async {
+    try {
+      final res = await _dio.put('/api/platform/v1/chat/settings', data: {'hideReadReceipts': hideReadReceipts});
+      if (res.statusCode == 200 || res.statusCode == 201 || res.statusCode == 204) {
+        return ChatSettings.tryParse(res.data) ?? ChatSettings(hideReadReceipts: hideReadReceipts);
+      }
+    } catch (e) {
+      debugPrint('[ChatService] updateSettings error: $e');
+    }
+    return null;
+  }
+
+  /// Gửi nhãn dán [sticker] (`noto-1f600`). `body` là chữ dự phòng cho bản cũ; máy chủ trả tin có `sticker`.
+  Future<ChatSendResult> sendSticker(
+    String conversationId,
+    String sticker, {
+    String? replyToId,
+    String? clientId,
+  }) async {
+    try {
+      final res = await _dio.post(
+        '/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/messages',
+        data: {
+          'body': '[Nhãn dán]',
+          'sticker': sticker,
+          'replyToId': ?replyToId,
+          if (clientId != null && clientId.isNotEmpty) 'clientId': clientId,
+        },
+      );
+      final raw = res.data['message'] ?? res.data;
+      if ((res.statusCode == 200 || res.statusCode == 201) && raw is Map<String, dynamic>) {
+        return ChatSendResult(message: ChatMessage.fromJson(raw));
+      }
+      return const ChatSendResult(errorMessage: 'Không thể gửi nhãn dán.');
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      final serverMsg = (e.response?.data is Map && e.response!.data['message'] != null) ? e.response!.data['message'].toString().trim() : '';
+      return ChatSendResult(
+        rateLimited: status == 429,
+        errorMessage: serverMsg.isNotEmpty ? serverMsg : 'Không thể gửi nhãn dán, vui lòng thử lại.',
+      );
+    } catch (e) {
+      debugPrint('[ChatService] sendSticker error: $e');
+      return const ChatSendResult(errorMessage: 'Không thể gửi nhãn dán, vui lòng thử lại.');
+    }
+  }
+
+  /// Người chia sẻ báo vị trí mới. Trả `true` nếu còn chia sẻ, `false` nếu đã hết hạn/dừng, `null` khi lỗi mạng (thử lại sau);
+  /// [LocationGone] khi tin không còn / không còn quyền (404, 403).
+  Future<bool?> updateLiveLocation(String conversationId, String messageId, {required double lat, required double lng, double? accuracy}) async {
+    try {
+      final res = await _dio.post(
+        '/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/messages/${Uri.encodeComponent(messageId)}/location',
+        data: {'lat': lat, 'lng': lng, 'accuracy': ?accuracy},
+      );
+      return res.data is Map ? res.data['live'] == true : true;
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 404 || status == 403) throw const LocationGone();
+      debugPrint('[ChatService] updateLiveLocation error ($status): $e');
+      return null;
+    } catch (e) {
+      debugPrint('[ChatService] updateLiveLocation error: $e');
+      return null;
+    }
+  }
+
+  Future<ChatMessage?> stopLiveLocation(String conversationId, String messageId) async {
+    try {
+      final res = await _dio.post('/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/messages/${Uri.encodeComponent(messageId)}/location/stop');
+      final raw = res.data is Map ? (res.data['message'] ?? res.data) : null;
+      return raw is Map<String, dynamic> ? ChatMessage.fromJson(raw) : null;
+    } catch (e) {
+      debugPrint('[ChatService] stopLiveLocation error: $e');
+      return null;
+    }
+  }
+
+  /// Hành trình của một lần chia sẻ trực tiếp.
+  Future<ChatLocationTrail?> getLocationTrail(String conversationId, String messageId) async {
+    try {
+      final res = await _dio.get('/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/messages/${Uri.encodeComponent(messageId)}/location/trail');
+      final data = res.data;
+      if (data is! Map) return null;
+      final location = ChatLocation.tryParse(data['location']);
+      if (location == null) return null;
+      final raw = data['points'];
+      final points = <ChatLocationPoint>[
+        if (raw is List)
+          for (final p in raw)
+            if (p is Map && p['lat'] is num && p['lng'] is num && DateTime.tryParse('${p['at']}') != null)
+              ChatLocationPoint(lat: (p['lat'] as num).toDouble(), lng: (p['lng'] as num).toDouble(), at: DateTime.parse('${p['at']}').toLocal()),
+      ];
+      return ChatLocationTrail(points: points, location: location);
+    } catch (e) {
+      debugPrint('[ChatService] getLocationTrail error: $e');
+      return null;
     }
   }
 
@@ -523,7 +703,8 @@ class ChatService {
   }
 
   /// Lấy toàn bộ tên gợi nhớ của chính mình (GET /api/platform/v1/chat/aliases)
-  Future<Map<String, String>> getAliases() async {
+  /// Trả null khi LỖI (mất mạng, 401…) để nơi gọi giữ bảng cũ, không xoá nhầm hết biệt danh; bảng rỗng thật thì trả `{}`.
+  Future<Map<String, String>?> getAliases() async {
     try {
       final res = await _dio.get('/api/platform/v1/chat/aliases');
       if (res.statusCode == 200 && res.data != null) {
@@ -545,7 +726,7 @@ class ChatService {
     } catch (e) {
       debugPrint('[ChatService] getAliases error: $e');
     }
-    return {};
+    return null;
   }
 
   /// Đặt/xoá tên gợi nhớ cho một người (PUT /api/platform/v1/chat/aliases/:userId, tối đa 60 ký tự)
@@ -769,11 +950,12 @@ class ChatService {
     }
   }
 
-  /// Lấy kho ảnh/video, tệp, liên kết đã chia sẻ trong cuộc trò chuyện
+  /// Lấy kho ảnh/video, tệp, liên kết đã chia sẻ trong cuộc trò chuyện (mới đến cũ; `after` thì cũ đến mới)
   Future<ChatSharedPage> getShared(
     String conversationId,
     String kind, {
     String? before,
+    String? after,
     int limit = 24,
   }) async {
     try {
@@ -783,6 +965,8 @@ class ChatService {
           'kind': kind,
           'limit': limit,
           if (before != null && before.isNotEmpty) 'before': before,
+          // `after` (chỉ ảnh/video và tệp): các mục MỚI hơn mốc, cũ đến mới; màn xem ảnh dùng để đi về phía ảnh mới.
+          if (after != null && after.isNotEmpty) 'after': after,
         },
       );
       if (res.statusCode == 200 && res.data is Map<String, dynamic>) {
@@ -859,6 +1043,48 @@ class ChatService {
     return null;
   }
 
+  /// Bản PDF xem trước của tệp Office đời cũ (`.doc .xls .ppt .pptx .odt .ods .odp .rtf`): máy chủ chuyển bằng Gotenberg
+  /// (`GET /attachments/:id/preview` → `{ url, expiresAt, contentType, fileName }`). Lỗi (chưa bật, quá 20 MB, bận...) trả
+  /// đúng câu tiếng Việt của máy chủ để hiện kèm nút Tải về; không bao giờ tự tải xuống.
+  Future<({String? url, String? error})> getAttachmentPdfPreview(String attachmentId) async {
+    try {
+      final res = await _dio.get(
+        '/api/platform/v1/chat/attachments/${Uri.encodeComponent(attachmentId)}/preview',
+        options: Options(
+          validateStatus: (s) => s != null && s < 600,
+          // Chuyển đổi có thể mất tới ~65 giây ở máy chủ.
+          receiveTimeout: const Duration(seconds: 75),
+        ),
+      );
+      final data = res.data;
+      final code = res.statusCode ?? 0;
+      if (code >= 200 && code < 300 && data is Map) {
+        final url = data['url']?.toString() ?? '';
+        if (url.isNotEmpty) return (url: url, error: null);
+      }
+      return (url: null, error: chatServerMessage(data) ?? 'Không chuyển được tệp để xem trước, hãy tải về.');
+    } catch (e) {
+      debugPrint('[ChatService] getAttachmentPdfPreview error: $e');
+      return (url: null, error: 'Không kết nối được máy chủ để xem trước, hãy tải về.');
+    }
+  }
+
+  /// Một cuộc trò chuyện của mình (`GET /conversations/:id`): dùng khi mở từ thông báo mà cuộc chưa có trong danh sách
+  /// (vd. đã ẩn) để có đủ loại cuộc, người còn lại và tên nhóm.
+  Future<ChatConversation?> getConversation(String conversationId) async {
+    try {
+      final res = await _dio.get('/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}');
+      if (res.statusCode == 200 && res.data is Map) {
+        final raw = res.data['conversation'] is Map ? res.data['conversation'] : res.data;
+        final conv = ChatConversation.fromJson(Map<String, dynamic>.from(raw as Map));
+        if (conv.id.isNotEmpty) return conv;
+      }
+    } catch (e) {
+      debugPrint('[ChatService] getConversation error: $e');
+    }
+    return null;
+  }
+
   /// Tải tệp lên theo quy trình 3 bước chuẩn Web:
   /// 1) POST /attachments/uploads -> xin uploadUrl + uploadHeaders
   /// 2) PUT thẳng bytes lên uploadUrl
@@ -905,7 +1131,7 @@ class ChatService {
       ));
       if (!kIsWeb) {
         uploadDio.httpClientAdapter = IOHttpClientAdapter(
-          createHttpClient: () => io.HttpClient()..badCertificateCallback = (_, _, _) => true,
+          createHttpClient: () => TlsPolicy.apply(io.HttpClient()),
         );
       }
 
@@ -937,3 +1163,10 @@ class ChatService {
   }
 }
 
+/// Lời nhắn lỗi tiếng Việt của máy chủ (`{ message }` hoặc `{ message: [..] }`).
+String? chatServerMessage(dynamic data) {
+  if (data is! Map) return null;
+  final raw = data['message'];
+  final text = raw is List ? (raw.isEmpty ? '' : raw.first.toString()) : (raw?.toString() ?? '');
+  return text.trim().isEmpty ? null : text.trim();
+}

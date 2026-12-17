@@ -333,6 +333,8 @@ class WorkspaceRepositoryImpl with _WorkspaceChatReportsRepository implements IW
                 itemData['projectId'] = pId;
                 itemData['projectCode'] = pCode;
                 itemData['projectName'] = pName;
+                // Cờ nằm ở dòng bọc ngoài (`{item, bucket, notAssignedToMe}`), không nằm trong `item`.
+                if (entry['notAssignedToMe'] == true) itemData['notAssignedToMe'] = true;
                 taskList.add(StandaloneTaskItem.fromJson(itemData));
               }
             }
@@ -688,34 +690,20 @@ class WorkspaceRepositoryImpl with _WorkspaceChatReportsRepository implements IW
   Future<List<StandaloneTaskItem>> getStandaloneTasks({
     String scope = 'all',
     Map<String, String>? projectMap,
-  }) async {
+  }) async =>
+      (await getStandaloneTaskList(scope: scope)).items;
+
+  @override
+  Future<({List<StandaloneTaskItem> items, bool branchAvailable})> getStandaloneTaskList({String scope = 'all'}) async {
     try {
       final raw = await _remoteDataSource.getStandaloneTasksRaw(scope: scope);
-      if (raw != null) {
-        dynamic items;
-        if (raw is List) {
-          items = raw;
-        } else if (raw is Map) {
-          items = raw['items'] ?? raw['data'] ?? raw['tasks'] ?? raw['standaloneTasks'];
-          if (items == null) {
-            for (final val in raw.values) {
-              if (val is List) {
-                items = val;
-                break;
-              }
-            }
-          }
-        }
-        if (items is List) {
-          final list = items.map((e) => StandaloneTaskItem.fromJson(Map<String, dynamic>.from(e as Map))).toList();
-          debugPrint('[WorkspaceRepositoryImpl] getStandaloneTasks($scope) loaded ${list.length} tasks');
-          return list;
-        }
-      }
+      final parsed = parseStandaloneTaskList(raw);
+      debugPrint('[WorkspaceRepositoryImpl] getStandaloneTasks($scope) loaded ${parsed.items.length} tasks');
+      return parsed;
     } catch (e) {
       debugPrint('[WorkspaceRepositoryImpl] getStandaloneTasks error: $e');
     }
-    return [];
+    return (items: <StandaloneTaskItem>[], branchAvailable: false);
   }
 
   @override
@@ -1445,4 +1433,31 @@ class WorkspaceRepositoryImpl with _WorkspaceChatReportsRepository implements IW
     }
     return false;
   }
+}
+
+/// Đọc `StandaloneTaskList` (`{data: {items, branchAvailable}}` hoặc dạng cũ: mảng / `items` / `tasks`...).
+/// `branchAvailable` vắng (máy chủ cũ) là false.
+({List<StandaloneTaskItem> items, bool branchAvailable}) parseStandaloneTaskList(dynamic raw) {
+  var body = raw;
+  if (body is Map && body['data'] is Map) body = body['data'];
+  dynamic items;
+  var branch = false;
+  if (body is List) {
+    items = body;
+  } else if (body is Map) {
+    branch = body['branchAvailable'] == true || (raw is Map && raw['branchAvailable'] == true);
+    items = body['items'] ?? body['data'] ?? body['tasks'] ?? body['standaloneTasks'];
+    if (items == null) {
+      for (final val in body.values) {
+        if (val is List) {
+          items = val;
+          break;
+        }
+      }
+    }
+  }
+  final list = items is List
+      ? items.whereType<Map>().map((e) => StandaloneTaskItem.fromJson(Map<String, dynamic>.from(e))).toList()
+      : <StandaloneTaskItem>[];
+  return (items: list, branchAvailable: branch);
 }

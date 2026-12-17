@@ -1,3 +1,4 @@
+import '../../../../chat/data/services/chat_draft_logic.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -6,9 +7,11 @@ import 'package:power_quality_analysis/features/hrm/data/services/hrm_service.da
 
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../shared/widgets/comment_thread_view.dart';
+import '../../../../../core/lifecycle/polling_controller.dart';
 
 /// Khối "Trao đổi và ý kiến" của một đơn (web `RequestComments`): tải bình luận và tự làm mới 15 giây/lần, nhắc tên
-/// bằng @, gửi trao đổi; đơn đã duyệt/từ chối/huỷ (hoặc server báo `closed`) thì chỉ xem.
+/// bằng @, gửi trao đổi; đơn đã duyệt/từ chối/hoàn tất VẪN trao đổi tiếp được, chỉ đơn huỷ/rút (server báo `closed`) thì chỉ xem.
+/// Người viết sửa lại được tin trao đổi của chính mình ở mọi trạng thái đơn (hiện nhãn "đã sửa").
 /// Dùng chung cho chi tiết đơn ở "Đơn từ cần xử lý" và "Đơn từ của tôi"; giao diện là [CommentThreadView].
 class HrmRequestCommentsSection extends StatefulWidget {
   final HrmService hrmService;
@@ -23,6 +26,9 @@ class HrmRequestCommentsSection extends StatefulWidget {
   /// Gọi sau khi gửi xong một trao đổi (để nơi chứa cuộn xuống).
   final VoidCallback? onSent;
 
+  /// Trao đổi mở từ thông báo (`&comment=<id>`): hiện viền nổi bật như web tô trao đổi.
+  final String? highlightCommentId;
+
   const HrmRequestCommentsSection({
     super.key,
     required this.hrmService,
@@ -30,6 +36,7 @@ class HrmRequestCommentsSection extends StatefulWidget {
     required this.requestId,
     required this.closedByStatus,
     this.onSent,
+    this.highlightCommentId,
   });
 
   @override
@@ -41,7 +48,7 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
   bool _loading = true;
   String? _error;
   bool _apiClosed = false;
-  Timer? _pollTimer;
+  late final PollingController _poll;
 
   bool get _closed => widget.closedByStatus || _apiClosed;
 
@@ -49,9 +56,18 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
   void initState() {
     super.initState();
     reload();
-    _pollTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (mounted) reload(quiet: true);
-    });
+    _poll = PollingController(
+      name: 'hrm_comments',
+      interval: const Duration(seconds: 15),
+      onTick: () => mounted ? reload(quiet: true) : null,
+    )..start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Màn hình bị che (route khác đè lên / tab ẩn) thì tạm dừng polling, hiện lại thì chạy bù một lần.
+    syncPollingVisibility(_poll, context);
   }
 
   @override
@@ -62,7 +78,7 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
 
   @override
   void dispose() {
-    _pollTimer?.cancel();
+    _poll.dispose();
     super.dispose();
   }
 
@@ -123,6 +139,27 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
     return true;
   }
 
+  Future<bool> _edit(String id, String body) async {
+    final c = _comments.where((x) => x.id == id).firstOrNull;
+    if (c == null || body.isEmpty) return false;
+    setState(() => _error = null);
+    final ok = await widget.hrmService.editRequestComment(
+      commentId: id,
+      kind: widget.kind,
+      requestId: widget.requestId,
+      body: body,
+      // Giữ người đã được nhắc mà tên còn trong nội dung; bỏ người đã xoá tên.
+      mentionUserIds: [for (final m in c.mentions) if (body.contains('@${m.name}')) m.userId],
+    );
+    if (!mounted) return ok;
+    if (!ok) {
+      setState(() => _error = 'hrm_requests.err_edit_comment'.tr());
+      return false;
+    }
+    await reload(quiet: true);
+    return true;
+  }
+
   Widget _decisionBadge(String decision) {
     final d = decision.toUpperCase();
     var label = 'hrm_requests.tab_processed'.tr();
@@ -155,6 +192,7 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
   @override
   Widget build(BuildContext context) {
     return CommentThreadView(
+      draftKey: chatDraftScope('comment', '${widget.kind}-${widget.requestId}'),
       title: 'hrm_requests.comments_title'.tr(args: {'count': _comments.length}),
       loading: _loading,
       loadingText: 'hrm_requests.comments_loading'.tr(),
@@ -165,6 +203,11 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
       hintText: 'hrm_requests.comment_hint'.tr(),
       searchMentions: _search,
       onSend: _send,
+      onEdit: _edit,
+      editTooltip: 'hrm_requests.comment_edit'.tr(),
+      editedLabel: 'hrm_requests.comment_edited'.tr(),
+      saveLabel: 'hrm_requests.comment_edit_save'.tr(),
+      cancelLabel: 'hrm_requests.comment_edit_cancel'.tr(),
       entries: [
         for (final c in _comments)
           CommentThreadEntry(
@@ -176,7 +219,10 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
             mine: c.mine,
             mentionTokens: [for (final m in c.mentions) if (m.name.isNotEmpty) '@${m.name}'],
             badge: c.decision == null ? null : _decisionBadge(c.decision!),
-            outlined: c.kind == 'DECISION',
+            // Chỉ sửa tin trao đổi của mình (ý kiến kèm quyết định duyệt là dấu vết xử lý nên không sửa), mọi trạng thái đơn.
+            canEdit: c.mine && c.kind == 'COMMENT',
+            edited: c.editedAt != null,
+            outlined: c.kind == 'DECISION' || (widget.highlightCommentId != null && c.id == widget.highlightCommentId),
           ),
       ],
     );

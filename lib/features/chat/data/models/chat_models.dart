@@ -1,3 +1,30 @@
+import '../../domain/chat_sticker_logic.dart' show chatStickerSafeText;
+import 'chat_group_models.dart';
+import 'chat_location.dart';
+
+String? _stickerOf(Object? raw) => raw is String && raw.trim().isNotEmpty ? raw.trim() : null;
+
+/// Cài đặt chat của người dùng (`GET/PUT /chat/settings`). [hideReadReceipts]: bật thì máy chủ trả `members[].lastReadAt = null` của mình cho
+/// người khác (giữ `lastDeliveredAt`), nên họ chỉ thấy "Đã nhận"; app không tự suy luận, chỉ hiểu `lastReadAt` rỗng là chưa có mốc đọc.
+class ChatSettings {
+  const ChatSettings({this.hideReadReceipts = false});
+
+  final bool hideReadReceipts;
+
+  static ChatSettings? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final inner = raw['settings'] is Map ? raw['settings'] as Map : raw;
+    final v = inner['hideReadReceipts'];
+    return v is bool ? ChatSettings(hideReadReceipts: v) : null;
+  }
+
+  @override
+  bool operator ==(Object other) => other is ChatSettings && other.hideReadReceipts == hideReadReceipts;
+
+  @override
+  int get hashCode => hideReadReceipts.hashCode;
+}
+
 class ChatPerson {
   final String id;
   final String fullName;
@@ -48,10 +75,16 @@ class ChatMessagePreview {
   final String kind;
   final String excerpt;
   final Map<String, dynamic>? systemEvent;
+
+  /// Khối `call` của tin cuộc gọi (kind `call`), nếu máy chủ gửi kèm ở dòng cuối danh sách hội thoại.
+  final Map<String, dynamic>? call;
   final int attachmentCount;
   final bool hasImage;
   final bool isDeleted;
   final String createdAt;
+
+  /// Mã nhãn dán (`noto-1f600`) khi tin cuối là nhãn dán; xem trước hiện "Nhãn dán", không lộ mã.
+  final String? sticker;
 
   ChatMessagePreview({
     required this.id,
@@ -59,10 +92,12 @@ class ChatMessagePreview {
     required this.kind,
     required this.excerpt,
     this.systemEvent,
+    this.call,
     this.attachmentCount = 0,
     this.hasImage = false,
     this.isDeleted = false,
     required this.createdAt,
+    this.sticker,
   });
 
   factory ChatMessagePreview.fromJson(Map<String, dynamic> json) {
@@ -71,8 +106,10 @@ class ChatMessagePreview {
       id: json['id']?.toString() ?? '',
       senderId: json['senderId']?.toString() ?? '',
       kind: json['kind']?.toString() ?? 'text',
-      excerpt: json['excerpt']?.toString() ?? '',
+      excerpt: chatStickerSafeText(json['excerpt']?.toString() ?? '', sticker: _stickerOf(json['sticker'])),
+      sticker: _stickerOf(json['sticker']),
       systemEvent: sysRaw is Map ? Map<String, dynamic>.from(sysRaw) : null,
+      call: json['call'] is Map ? Map<String, dynamic>.from(json['call'] as Map) : null,
       attachmentCount: json['attachmentCount'] is int ? json['attachmentCount'] as int : 0,
       hasImage: json['hasImage'] == true,
       isDeleted: json['isDeleted'] == true,
@@ -109,6 +146,19 @@ String? formatChatSystemEvent(
       return '$actor đã đổi tên nhóm thành "$title"';
     case 'avatar.changed':
       return event['removed'] == true ? '$actor đã gỡ ảnh nhóm' : '$actor đã đổi ảnh nhóm';
+    case 'role.changed':
+      final uid = event['userId']?.toString() ?? '';
+      return event['role'] == 'deputy'
+          ? '$actor đã bổ nhiệm ${nameOf(uid)} làm phó nhóm'
+          : '$actor đã gỡ vai trò phó nhóm của ${nameOf(uid)}';
+    case 'owner.transferred':
+      return '$actor đã nhường quyền trưởng nhóm cho ${nameOf(event['userId']?.toString() ?? '')}';
+    case 'member.joined':
+      return event['viaLink'] == true ? '$actor đã tham gia nhóm bằng liên kết' : '$actor đã tham gia nhóm';
+    case 'note.created':
+      return '$actor đã tạo ghi chú "${event['title'] ?? ''}"';
+    case 'poll.created':
+      return '$actor đã tạo bình chọn "${event['question'] ?? ''}"';
     default:
       return null;
   }
@@ -176,6 +226,8 @@ class ChatConversation {
   final int memberCount;
   final String? myRole;
   final bool canManage;
+  /// Nhóm: thiết lập quản lý nhóm (máy chủ cũ không gửi → mặc định cho phép hết).
+  final ChatGroupSettings groupSettings;
   final int? avatarVersion;
   final bool muted;
   final String? mutedUntil;
@@ -189,6 +241,29 @@ class ChatConversation {
 
   bool get isPinned => (pinnedAt ?? '').isNotEmpty;
 
+  /// Bản sao đổi vài trường (thông tin hội thoại cập nhật tại chỗ).
+  ChatConversation copyWith({ChatGroupSettings? groupSettings}) => ChatConversation(
+    id: id,
+    kind: kind,
+    title: title,
+    peerUserId: peerUserId,
+    memberIds: memberIds,
+    memberCount: memberCount,
+    myRole: myRole,
+    canManage: canManage,
+    groupSettings: groupSettings ?? this.groupSettings,
+    avatarVersion: avatarVersion,
+    muted: muted,
+    mutedUntil: mutedUntil,
+    pinnedAt: pinnedAt,
+    markedUnread: markedUnread,
+    unreadCount: unreadCount,
+    unreadMentionCount: unreadMentionCount,
+    lastMessage: lastMessage,
+    lastMessageAt: lastMessageAt,
+    createdAt: createdAt,
+  );
+
   ChatConversation({
     required this.id,
     required this.kind,
@@ -198,6 +273,7 @@ class ChatConversation {
     this.memberCount = 0,
     this.myRole,
     this.canManage = false,
+    this.groupSettings = const ChatGroupSettings(),
     this.avatarVersion,
     this.muted = false,
     this.mutedUntil,
@@ -225,6 +301,7 @@ class ChatConversation {
           : (json['member_count'] is int ? json['member_count'] as int : membersList.length),
       myRole: json['myRole']?.toString() ?? json['my_role']?.toString(),
       canManage: json['canManage'] == true || json['can_manage'] == true,
+      groupSettings: ChatGroupSettings.fromJson(json['groupSettings']),
       avatarVersion: json['avatarVersion'] is int
           ? json['avatarVersion'] as int
           : (json['avatar_version'] is int ? json['avatar_version'] as int : null),
@@ -313,7 +390,7 @@ class ChatReplyPreview {
     return ChatReplyPreview(
       id: json['id']?.toString() ?? '',
       senderId: json['senderId']?.toString() ?? '',
-      excerpt: json['excerpt']?.toString() ?? '',
+      excerpt: chatStickerSafeText(json['excerpt']?.toString() ?? '', sticker: _stickerOf(json['sticker'])),
       isDeleted: json['isDeleted'] == true,
       hasAttachments: json['hasAttachments'] == true,
     );
@@ -328,6 +405,16 @@ class ChatMessage {
   final String body;
   final List<String> mentions;
   final Map<String, dynamic>? systemEvent;
+
+  /// Khối `call` của tin cuộc gọi (máy chủ tạo khi cuộc gọi kết thúc): `callId`, `media`, `mode`, `initiatorId`, `startedAt`,
+  /// `answeredAt`, `endedAt`, `durationSeconds`, `endReason`, `participants`. Đọc bằng `CallCardInfo.tryParse`.
+  final Map<String, dynamic>? call;
+
+  /// Vị trí / hành trình chia sẻ kèm tin (tin vẫn là `kind: text`, `body` là chữ + link bản đồ cho bản cũ); null với tin thường.
+  final ChatLocation? location;
+
+  /// Mã nhãn dán (`noto-<mã điểm>`) khi tin là nhãn dán (tin vẫn là `kind: text`, `body` là `[Nhãn dán]` cho bản cũ); null với tin thường.
+  final String? sticker;
   final ChatReplyPreview? replyTo;
   final List<ChatAttachment> attachments;
   final List<ChatReactionSummary> reactions;
@@ -344,6 +431,9 @@ class ChatMessage {
     required this.body,
     this.mentions = const [],
     this.systemEvent,
+    this.call,
+    this.location,
+    this.sticker,
     this.replyTo,
     this.attachments = const [],
     this.reactions = const [],
@@ -384,6 +474,9 @@ class ChatMessage {
           '',
       mentions: mentionsList,
       systemEvent: sysEvent,
+      call: json['call'] is Map ? Map<String, dynamic>.from(json['call'] as Map) : null,
+      location: ChatLocation.tryParse(json['location']),
+      sticker: _stickerOf(json['sticker']),
       replyTo: replyObj,
       attachments: attachList,
       reactions: reactList,
@@ -502,12 +595,15 @@ class ChatReminder {
 }
 
 class ChatMessagePageData {
+  /// Cuộc trò chuyện kèm trang tin (vai trò và thiết lập nhóm mới nhất); vắng ở máy chủ cũ.
+  final ChatConversation? conversation;
   final List<ChatMessage> messages;
   final List<ChatMember> members;
   final List<ChatPinnedMessage> pins;
   final bool hasMore;
 
   ChatMessagePageData({
+    this.conversation,
     required this.messages,
     required this.members,
     this.pins = const [],
@@ -591,10 +687,14 @@ class ChatSharedPage {
   final bool hasMore;
   final String? nextBefore;
 
+  /// Chỉ khi hỏi bằng `after` (trang cũ đến mới): mốc của trang mới hơn kế tiếp; null khi hết.
+  final String? nextAfter;
+
   ChatSharedPage({
     required this.items,
     this.hasMore = false,
     this.nextBefore,
+    this.nextAfter,
   });
 
   factory ChatSharedPage.fromJson(Map<String, dynamic> json) {
@@ -606,6 +706,7 @@ class ChatSharedPage {
       items: items,
       hasMore: json['hasMore'] == true || json['has_more'] == true,
       nextBefore: json['nextBefore']?.toString() ?? json['next_before']?.toString(),
+      nextAfter: json['nextAfter']?.toString() ?? json['next_after']?.toString(),
     );
   }
 }

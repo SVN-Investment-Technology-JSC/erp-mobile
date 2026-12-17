@@ -1,13 +1,28 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Permissions required for network API calls and GPS/Wi-Fi attendance -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Lưu ảnh chat vào thư viện (gal): Android 9 trở xuống mới cần quyền ghi; từ Android 10 lưu qua MediaStore không cần quyền. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.READ_CONTACTS"/>
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <!-- Cuộc gọi đến khi app tắt/ở nền: thông báo toàn màn hình trên màn hình khoá (Android 14+ người dùng có thể thu hồi trong Cài đặt) -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+    <!-- Gọi thoại/video nội bộ (LiveKit/WebRTC): micro, camera, đổi loa, tai nghe Bluetooth, giữ cuộc gọi khi chuyển app -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
 
     <!-- Declare hardware features as optional to maximize device compatibility on Google Play (ChromeOS, Tablets, XR, Desktops) -->
     <uses-feature android:name="android.hardware.wifi" android:required="false"/>
@@ -16,13 +31,18 @@
     <uses-feature android:name="android.hardware.location.network" android:required="false"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.front" android:required="false"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <uses-feature android:name="android.hardware.telephony" android:required="false"/>
 
     <application
         android:label="SVN ERP"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
         android:usesCleartextTraffic="true">
+        <!-- allowBackup=false: phiên đăng nhập nằm trong Keystore (flutter_secure_storage); khôi phục sao lưu sang máy khác
+             sẽ có dữ liệu mã hoá mà không còn khoá giải mã. Người dùng đăng nhập lại sau khi đổi máy. -->
         <!-- Default notification channel for Firebase Cloud Messaging -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
@@ -67,6 +87,13 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="erp.svndts.com"/>
             </intent-filter>
+            <!-- Cổng khách SVN Connect: https://connect.svndts.com/<mã-dn>/moi/<mã> (link mời). Cần assetlinks.json trên subdomain này. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="connect.svndts.com"/>
+            </intent-filter>
             <!-- Custom URL Scheme: savinaerp://... -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
@@ -75,6 +102,29 @@
                 <data android:scheme="savinaerp"/>
             </intent-filter>
         </activity>
+        <!-- Nút thông báo không mở app (Từ chối cuộc gọi) của flutter_local_notifications: thiếu khai báo này thì bấm
+             "Từ chối" trên thông báo cuộc gọi không có tác dụng (không tắt chuông, không báo máy chủ). -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"
+            android:exported="false"/>
+        <!-- Dịch vụ nền của flutter_local_notifications: giữ micro khi đang gọi mà người dùng chuyển sang app khác -->
+        <service
+            android:name="com.dexterous.flutterlocalnotifications.ForegroundService"
+            android:exported="false"
+            android:stopWithTask="true"
+            android:foregroundServiceType="microphone"/>
+        <!-- Cuộc gọi đến xử lý NATIVE ngay khi FCM đến (kể cả sau khi vuốt tắt app khỏi đa nhiệm): dịch vụ này kế thừa
+             FlutterFirebaseMessagingService và thay nó (chỉ được có MỘT dịch vụ MESSAGING_EVENT nên bản của plugin bị gỡ). -->
+        <service
+            android:name=".CallAwareMessagingService"
+            android:exported="false">
+            <intent-filter android:priority="100">
+                <action android:name="com.google.firebase.MESSAGING_EVENT"/>
+            </intent-filter>
+        </service>
+        <service
+            android:name="io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingService"
+            tools:node="remove"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -90,6 +140,18 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL"/>
+            <data android:scheme="tel"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="sms"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="mailto"/>
         </intent>
     </queries>
 </manifest>

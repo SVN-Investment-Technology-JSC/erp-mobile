@@ -1,3 +1,4 @@
+import '../security/tls_policy.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
@@ -110,6 +111,8 @@ class ModuleBusinessService {
     Map<String, dynamic>? workspaceLink,
     String? submitterUserId,
     String? submitterName,
+    /// Mẫu tách phiếu theo dự án: bảng phân bổ (dòng đầu là dự án của `workspaceLink`).
+    List<Map<String, dynamic>>? projectAllocations,
   }) async {
     lastProcedureError = null;
     final endpoints = ['/api/procedure/v1/instances', '/procedure/v1/instances'];
@@ -123,6 +126,7 @@ class ModuleBusinessService {
       'workspaceLink': ?workspaceLink,
       'submitterUserId': ?submitterUserId,
       'submitterName': ?submitterName,
+      'projectAllocations': ?projectAllocations,
       ...?processAttributeValues != null ? {'processAttributeValues': processAttributeValues} : null,
     };
     for (final ep in endpoints) {
@@ -721,7 +725,7 @@ class ModuleBusinessService {
       if (res is Map && res['uploadUrl'] != null) {
         final uploadUrl = res['uploadUrl'].toString();
         final client = HttpClient();
-        client.badCertificateCallback = (cert, host, port) => true;
+        TlsPolicy.apply(client);
         final uri = Uri.parse(uploadUrl);
         final request = await client.putUrl(uri);
         request.headers.set('content-type', contentType);

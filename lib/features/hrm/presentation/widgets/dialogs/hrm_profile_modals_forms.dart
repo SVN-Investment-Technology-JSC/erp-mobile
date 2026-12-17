@@ -54,7 +54,7 @@ void _showAddQualificationModal(
       }
     }
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -412,7 +412,7 @@ void _showAddDependentModal(
     final taxCtrl = TextEditingController();
     bool isSaving = false;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

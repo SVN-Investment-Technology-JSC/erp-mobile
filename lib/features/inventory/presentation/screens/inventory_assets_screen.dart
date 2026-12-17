@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/assets/inventory_asset_repository.dart';
@@ -279,7 +280,7 @@ class _InventoryAssetsScreenState extends State<InventoryAssetsScreen> with Sing
   Future<void> _openList(bool canManage) async {
     final ws = _workspace.value;
     if (ws == null) return;
-    final id = await showModalBottomSheet<String>(
+    final id = await showAppModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

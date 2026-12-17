@@ -116,7 +116,7 @@ class FinanceCsvExporter {
           a.receiptCount ?? '',
           a.paymentCount ?? '',
           a.transferCount ?? '',
-          a.openingBalance,
+          a.openingBalance ?? '',
           a.totalReceipts ?? '',
           a.totalPayments ?? '',
           a.balance ?? '',

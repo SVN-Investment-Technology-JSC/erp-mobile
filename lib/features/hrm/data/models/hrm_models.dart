@@ -8,6 +8,7 @@ enum HrmRequestType {
   attendanceCorrection,
   shiftChange,
   businessTrip,
+  absence,
 }
 
 enum HrmRequestStatus {
@@ -56,6 +57,9 @@ class HrmRequestItem {
   final String? directApprovalMode; // ANY | ALL
   final List<String> procedureApprovalNotes;
   final String? updatedAt;
+
+  /// Dữ liệu gốc của máy chủ (để điền sẵn form "Chỉnh sửa đơn đã duyệt": mã lý do, loại nghỉ, ca đề xuất, số tiền đề nghị...).
+  final Map<String, dynamic>? raw;
 
   /// Mục 3.4: Khoảng ngày áp dụng của đơn (ưu tiên `groupRanges` / `startDate..endDate`, fallback `requestDate`/`createdAt`).
   ({DateTime start, DateTime end}) get appliedDateRange {
@@ -162,6 +166,7 @@ class HrmRequestItem {
     this.directApprovalMode,
     this.procedureApprovalNotes = const [],
     this.updatedAt,
+    this.raw,
   });
 
   HrmRequestItem copyWith({
@@ -207,6 +212,8 @@ class HrmRequestItem {
       groupId: groupId ?? this.groupId,
       groupRanges: groupRanges ?? this.groupRanges,
       nextDayRest: nextDayRest ?? this.nextDayRest,
+      updatedAt: updatedAt,
+      raw: raw,
     );
   }
 
@@ -224,6 +231,8 @@ class HrmRequestItem {
         return 'models.request.change_shift'.tr();
       case HrmRequestType.businessTrip:
         return 'models.request.business_trip'.tr();
+      case HrmRequestType.absence:
+        return 'hrm_absence.type_title'.tr();
     }
   }
 
@@ -241,6 +250,8 @@ class HrmRequestItem {
         return 'shift_change';
       case HrmRequestType.businessTrip:
         return 'business_trip';
+      case HrmRequestType.absence:
+        return 'absence';
     }
   }
 
@@ -342,6 +353,8 @@ class HrmRequestItem {
         case 'BUSINESS_TRIP':
         case 'TRIP':
           return HrmRequestType.businessTrip;
+        case 'ABSENCE':
+          return HrmRequestType.absence;
         default:
           if (json['otType'] != null || json['plannedMinutes'] != null) {
             return HrmRequestType.overtime;
@@ -418,8 +431,13 @@ class HrmRequestItem {
     final leaveTypeMap = json['leaveType'] is Map ? json['leaveType'] as Map<String, dynamic> : (json['leave_type'] is Map ? json['leave_type'] as Map<String, dynamic> : null);
     final leaveTypeName = leaveTypeMap?['name']?.toString() ?? json['leave_type_name']?.toString() ?? json['leaveTypeName']?.toString() ?? '';
 
+    final resolvedType = resolveType(json['request_type'] ?? json['type'] ?? json['kind']);
+
     String reasonStr = '';
-    if (json['reason'] != null && json['reason'].toString().trim().isNotEmpty) {
+    if (resolvedType == HrmRequestType.absence && (json['reasonName']?.toString().trim().isNotEmpty ?? false)) {
+      // Đơn vắng mặt: `reason` của máy chủ là mô tả tự do; lý do hiển thị là tên lý do trong danh mục.
+      reasonStr = json['reasonName'].toString().trim();
+    } else if (json['reason'] != null && json['reason'].toString().trim().isNotEmpty) {
       reasonStr = json['reason'].toString().trim();
     } else if (json['reasonName'] != null && json['reasonName'].toString().trim().isNotEmpty) {
       reasonStr = json['reasonName'].toString().trim();
@@ -433,7 +451,9 @@ class HrmRequestItem {
       reasonStr = 'models.request.default_reason'.tr();
     }
 
-    final titleStr = json['title']?.toString() ?? json['projectName']?.toString() ?? (leaveTypeName.isNotEmpty ? 'models.request.form_named'.tr(args: {'name': leaveTypeName}) : 'models.request.default_form'.tr());
+    final titleStr = resolvedType == HrmRequestType.absence
+        ? 'hrm_absence.type_title'.tr()
+        : json['title']?.toString() ?? json['projectName']?.toString() ?? (leaveTypeName.isNotEmpty ? 'models.request.form_named'.tr(args: {'name': leaveTypeName}) : 'models.request.default_form'.tr());
 
     final startDateRaw = json['fromAt'] ?? json['start_date'] ?? json['startDate'] ?? json['fromDate'] ?? json['from_date'] ??
         (json['workDate'] != null ? '${json['workDate']}T${json['startTime'] ?? '00:00:00'}' : null);
@@ -461,7 +481,7 @@ class HrmRequestItem {
 
     return HrmRequestItem(
       id: json['id']?.toString() ?? '',
-      type: resolveType(json['request_type'] ?? json['type'] ?? json['kind']),
+      type: resolvedType,
       title: titleStr,
       employeeId: json['employee_id']?.toString() ?? json['employeeId']?.toString() ?? '',
       employeeName: empName,
@@ -491,7 +511,9 @@ class HrmRequestItem {
       }(),
       approvedAt: parseLocalDateTime(json['approved_at'] ?? json['approvedAt']),
       rejectionReason: json['rejection_reason'] ?? json['rejectionReason'],
-      note: json['note']?.toString(),
+      note: resolvedType == HrmRequestType.absence
+          ? (json['description']?.toString().trim().isNotEmpty ?? false ? json['description'].toString().trim() : null)
+          : json['note']?.toString(),
       rawStatus: rawStat,
       currentAssigneeName: json['currentAssigneeName']?.toString() ?? json['assigneeName']?.toString(),
       actingManagerUserId: json['actingManagerUserId']?.toString() ?? json['acting_manager_user_id']?.toString(),
@@ -516,6 +538,7 @@ class HrmRequestItem {
           .where((s) => s.trim().isNotEmpty)
           .toList(),
       updatedAt: (json['updatedAt'] ?? json['updated_at'])?.toString(),
+      raw: json,
     );
   }
 }
@@ -694,7 +717,6 @@ class HrmPositionItem {
   final String code;
   final String title;
   final String department;
-  final String? salaryGrade;
   final bool isConfigured;
   final int activeEmployeeCount;
   final String? jobPurpose;
@@ -704,7 +726,6 @@ class HrmPositionItem {
     required this.code,
     required this.title,
     required this.department,
-    this.salaryGrade,
     this.isConfigured = false,
     this.activeEmployeeCount = 0,
     this.jobPurpose,
@@ -750,18 +771,6 @@ class HrmPositionItem {
   factory HrmPositionItem.fromJson(Map<String, dynamic> json) {
     final unitName = _extractUnit(json);
 
-    String? sg;
-    if (json['salaryGrade'] is Map) {
-      final sgMap = json['salaryGrade'] as Map<String, dynamic>;
-      final code = sgMap['code']?.toString() ?? '';
-      final name = sgMap['name']?.toString() ?? '';
-      sg = code.isNotEmpty && name.isNotEmpty ? '$code - $name' : (name.isNotEmpty ? name : code);
-    } else if (json['salaryGrade'] != null && json['salaryGrade'].toString().isNotEmpty && json['salaryGrade'].toString() != 'null') {
-      sg = json['salaryGrade']?.toString();
-    } else if (json['salaryGradeName'] != null && json['salaryGradeName'].toString().isNotEmpty) {
-      sg = json['salaryGradeName']?.toString();
-    }
-
     final status = json['jdStatus']?.toString() ?? json['jd_status']?.toString() ?? json['jobDescriptionStatus']?.toString();
     final isConfigured = json['hasJd'] == true ||
         json['has_jd'] == true ||
@@ -783,7 +792,6 @@ class HrmPositionItem {
       code: json['positionCode']?.toString() ?? json['code']?.toString() ?? '',
       title: json['positionName']?.toString() ?? json['title']?.toString() ?? json['name']?.toString() ?? 'models.position.default_title'.tr(),
       department: unitName,
-      salaryGrade: (sg == null || sg.isEmpty || sg == 'null') ? 'models.position.no_grade'.tr() : sg,
       isConfigured: isConfigured,
       activeEmployeeCount: count,
       jobPurpose: json['jobPurpose']?.toString(),
@@ -1042,6 +1050,7 @@ class HrmRequestComment {
   final String body;
   final List<HrmCommentMention> mentions;
   final DateTime createdAt;
+  final DateTime? editedAt;
   final bool mine;
 
   const HrmRequestComment({
@@ -1055,6 +1064,7 @@ class HrmRequestComment {
     required this.body,
     this.mentions = const [],
     required this.createdAt,
+    this.editedAt,
     this.mine = false,
   });
 
@@ -1092,6 +1102,7 @@ class HrmRequestComment {
       body: json['body']?.toString() ?? '',
       mentions: parsedMentions,
       createdAt: parsedCreated,
+      editedAt: json['editedAt'] == null ? null : DateTime.tryParse(json['editedAt'].toString())?.toLocal(),
       mine: json['mine'] == true,
     );
   }

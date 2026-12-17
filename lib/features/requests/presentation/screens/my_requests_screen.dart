@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 import 'dart:convert';
 import '../../../../core/i18n/app_i18n.dart';
@@ -9,11 +10,14 @@ import '../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../hrm/data/services/hrm_service.dart';
 import '../../../../core/utils/error_handler.dart';
+import '../../../../core/utils/app_toast.dart';
+import '../utils/request_adjustment.dart';
 import '../widgets/components/request_cards.dart';
 import '../widgets/components/request_filter_bar.dart';
 import '../widgets/dialogs/request_detail_dialog.dart';
 import '../widgets/dialogs/request_form_dialog.dart';
 import '../../../hrm/requests/presentation/widgets/hrm_custom_request_sheet.dart';
+import '../../../hrm/absence/presentation/absence_request_sheet.dart';
 
 class MyRequestsScreen extends StatefulWidget {
   final int initialSubTab; // 0: Tạo đơn mới (Catalog), 1: Tất cả, 2: Chờ duyệt, 3: Đã duyệt, 4: Từ chối
@@ -22,6 +26,9 @@ class MyRequestsScreen extends StatefulWidget {
   final String? initialStatus;
   final bool autoOpenDetail;
 
+  /// `?adjust=<loại>:<id>` của thông báo "Cần gửi đơn điều chỉnh": nạp xong mở form điều chỉnh điền sẵn từ đơn gốc.
+  final String? initialAdjust;
+
   const MyRequestsScreen({
     super.key,
     this.initialSubTab = 2,
@@ -29,6 +36,7 @@ class MyRequestsScreen extends StatefulWidget {
     this.initialRequestId,
     this.initialStatus,
     this.autoOpenDetail = false,
+    this.initialAdjust,
   });
 
   @override
@@ -69,7 +77,11 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
     _loadAllRequestsData();
     if (widget.initialRequestType != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _openCorrectionFormDialog(initialType: widget.initialRequestType);
+        if (widget.initialRequestType == 'absence') {
+          _openAbsenceSheet();
+        } else {
+          _openCorrectionFormDialog(initialType: widget.initialRequestType);
+        }
       });
     }
   }
@@ -83,6 +95,14 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   void _openCorrectionFormDialog({String? initialType, AttendanceCorrection? draftItem}) {
     _showCorrectionDialog(null, initialType: initialType, draftItem: draftItem);
   }
+  /// Đơn vắng mặt có biểu mẫu riêng (ngày, từ giờ, đến giờ, lý do); gửi xong nạp lại danh sách.
+  Future<void> _openAbsenceSheet({AbsenceProxyTarget? proxy}) async {
+    final created = await showAbsenceRequestSheet(context, proxy: proxy);
+    if (created == null || !mounted) return;
+    AppToast.success(context, 'hrm_absence.created'.tr());
+    _loadAllRequestsData();
+  }
+
   Future<List<AttendanceCorrection>> _loadLocalDrafts() async {
     try {
       final sp = await SharedPreferences.getInstance();
@@ -155,6 +175,11 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
         _drafts = uniqueDrafts.values.toList();
         _isLoading = false;
       });
+
+      if (!_hasAutoOpenedDetail && widget.initialAdjust != null) {
+        _hasAutoOpenedDetail = true;
+        _openInitialAdjustment();
+      }
 
       if (!_hasAutoOpenedDetail && (widget.autoOpenDetail || widget.initialRequestId != null || widget.initialStatus != null)) {
         AttendanceCorrection? target;
@@ -493,6 +518,15 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
               buttonText: 'my_requests.start_request'.tr(),
               onTap: () => _showCorrectionDialog(null, initialType: 'Đơn giải trình chấm công'),
             ),
+            const SizedBox(height: 10),
+            _buildCatalogCard(
+              icon: Icons.person_off_outlined,
+              iconBgColor: const Color(0xFFFFF1F2),
+              iconColor: const Color(0xFFE11D48),
+              title: 'hrm_absence.catalog.title'.tr(),
+              buttonText: 'my_requests.start_request'.tr(),
+              onTap: _openAbsenceSheet,
+            ),
             ..._customRequestTypes.map((ct) {
               final isRemote = ct['isRemote'] == true ||
                   ct['is_remote'] == true ||
@@ -505,7 +539,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                   iconColor: isRemote ? const Color(0xFF0284C7) : const Color(0xFF475569),
                   title: (ct['name'] ?? 'Đơn tuỳ chỉnh').toString(),
                   buttonText: 'my_requests.start_request'.tr(),
-                  onTap: () => showModalBottomSheet(
+                  onTap: () => showAppModalBottomSheet(
                     context: context,
                     isScrollControlled: true,
                     backgroundColor: Colors.transparent,
@@ -827,7 +861,33 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
     }
   }
 
-  void _showCorrectionDialog(AttendanceRecord? item, {String? initialType, AttendanceCorrection? draftItem}) {
+  /// Web `?adjust=`: tìm đơn gốc trong danh sách đơn của mình rồi mở form cùng loại điền sẵn. Loại đơn form chưa hỗ trợ
+  /// thì mở chi tiết đơn gốc; không thấy đơn thì báo.
+  void _openInitialAdjustment() {
+    final param = parseAdjustParam(widget.initialAdjust);
+    final original = param == null
+        ? null
+        : _corrections.where((c) => c.id == param.id && (c.kind == null || c.kind == param.kind)).firstOrNull;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (original == null || param == null) {
+        AppToast.error(context, 'requests.adjust.not_found'.tr());
+        return;
+      }
+      if (!kAdjustableRequestKinds.contains(param.kind)) {
+        _showCorrectionDetailDialog(original);
+        return;
+      }
+      _showCorrectionDialog(null, initialType: param.kind, prefill: buildAdjustmentPrefill(original));
+    });
+  }
+
+  void _showCorrectionDialog(
+    AttendanceRecord? item, {
+    String? initialType,
+    AttendanceCorrection? draftItem,
+    RequestFormPrefill? prefill,
+  }) {
     final canSelf = HrmCapabilities.instance.can('hrm.self.request');
     showCorrectionFormDialog(
       context: context,
@@ -835,14 +895,18 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       item: item,
       initialType: initialType,
       draftItem: draftItem,
+      prefill: prefill,
       attendanceContext: _context,
       availableLeaveTypes: _leaveTypes,
       allowProxyTab: item == null && draftItem == null && initialType == null && _canCreateBehalf,
       allowedProxyKinds: _proxyKinds,
       customRequestTypes: _customRequestTypes,
+      onOpenAbsence: ({proxy}) {
+        if (mounted) _openAbsenceSheet(proxy: proxy);
+      },
       onSelectCustomRequestType: (ct) {
         if (!mounted) return;
-        showModalBottomSheet(
+        showAppModalBottomSheet(
           context: context,
           isScrollControlled: true,
           backgroundColor: Colors.transparent,

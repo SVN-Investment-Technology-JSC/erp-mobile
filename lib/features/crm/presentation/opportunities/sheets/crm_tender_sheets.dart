@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/opportunities/tender_repository.dart';
 import '../../../domain/crm_exception.dart';
@@ -10,6 +9,7 @@ import '../../common/crm_pickers.dart';
 import '../../common/crm_select.dart';
 import '../../common/crm_ui.dart';
 import '../../utils/crm_scope.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 
 /// Nhãn hình thức nộp (contracts `TENDER_SUBMISSION_METHOD_LABELS`).
 String crmTenderMethodLabel(String method) => switch (method) {
@@ -193,7 +193,6 @@ class _TenderFormSheetState extends State<_TenderFormSheet> {
         ),
         CrmField(
           label: 'crm.opportunities.tender.field.scenario'.tr(),
-          hint: 'crm.opportunities.tender.scenario_hint'.tr(),
           child: TextField(
             controller: _scenario,
             minLines: 4,
@@ -370,7 +369,6 @@ class _ResultSheetState extends State<_ResultSheet> {
   Widget build(BuildContext context) {
     return CrmFormSheet(
       title: 'crm.opportunities.tender.result_title'.tr(),
-      subtitle: 'crm.opportunities.tender.result_subtitle'.tr(),
       submitLabel: 'crm.opportunities.tender.result_submit'.tr(),
       danger: !_won,
       submitting: _submitting,
@@ -393,7 +391,7 @@ class _ResultSheetState extends State<_ResultSheet> {
             child: TextField(
               controller: _price,
               keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              inputFormatters: [MoneyInputFormatter()],
               decoration: crmInputDecoration(),
             ),
           ),

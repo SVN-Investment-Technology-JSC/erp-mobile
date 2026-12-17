@@ -1,4 +1,6 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
@@ -6,6 +8,7 @@ import '../../../data/services/workspace_service.dart';
 import '../searchable_dropdown_field.dart';
 import '../../../../../core/utils/app_toast.dart';
 import 'workspace_create_project_group_dialog.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 
 void showWorkspaceCreateCustomerDialog(
   BuildContext context, {
@@ -94,7 +97,7 @@ void showWorkspaceCreateModal(
   required VoidCallback onCreated,
   int initialTab = 0,
 }) {
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -1208,6 +1211,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
           controller: _contractValueCtrl,
           hintText: 'Ví dụ 2.500.000.000',
           keyboardType: TextInputType.number,
+          inputFormatters: [MoneyInputFormatter()],
         ),
         const SizedBox(height: 4),
         const Text(
@@ -1282,12 +1286,14 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
     TextInputType? keyboardType,
     IconData? prefixIcon,
     bool readOnly = false,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return TextField(
       controller: controller,
       readOnly: readOnly,
       maxLines: maxLines,
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       style: TextStyle(
         fontSize: 13,
         color: readOnly ? const Color(0xFF334155) : const Color(0xFF0F172A),

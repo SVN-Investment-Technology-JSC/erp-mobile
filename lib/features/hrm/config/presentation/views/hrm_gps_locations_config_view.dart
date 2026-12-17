@@ -1,6 +1,8 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/services/hrm_service.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Cấu hình Địa điểm GPS (GPS Locations Config View) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmGpsLocationsConfigView extends StatefulWidget {
@@ -167,7 +169,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                       children: [
                         Expanded(
                           child: Container(
-                            height: 36,
+                            height: scaledExtent(context, 36),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(6),
@@ -208,7 +210,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                             PopupMenuItem(value: 'INACTIVE', child: Text('hrm_config.gps.filter.inactive'.tr(), style: const TextStyle(fontSize: 12))),
                           ],
                           child: Container(
-                            height: 36,
+                            height: scaledExtent(context, 36),
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
                               color: Colors.white,
@@ -429,7 +431,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
     bool isSubmitting = false;
     String? validationError;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

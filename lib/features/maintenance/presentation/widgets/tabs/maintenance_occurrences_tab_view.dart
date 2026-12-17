@@ -2,17 +2,22 @@ import 'package:flutter/material.dart';
 import '../../../data/models/maintenance_models.dart';
 import '../../../../../core/theme/colors.dart';
 import '../dialogs/maintenance_incident_dialog.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 class MaintenanceOccurrencesTabView extends StatefulWidget {
   final List<MaintenanceIncident> incidents;
   final List<Map<String, dynamic>> occurrences;
   final VoidCallback onRefresh;
 
+  /// Chạm một phiếu hoặc vừa tạo xong sự cố: mở chi tiết phiếu (web `OccurrenceDetail`).
+  final ValueChanged<Map<String, dynamic>>? onOpen;
+
   const MaintenanceOccurrencesTabView({
     super.key,
     required this.incidents,
     required this.occurrences,
     required this.onRefresh,
+    this.onOpen,
   });
 
   @override
@@ -72,14 +77,28 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
   }
 
   void _openCreateIncidentDialog() async {
+    Map<String, dynamic>? created;
     final result = await showDialog<bool>(
       context: context,
-      builder: (_) => const MaintenanceIncidentDialog(),
+      builder: (_) => MaintenanceIncidentDialog(onCreated: (occurrence) => created = occurrence),
     );
     if (result == true) {
       widget.onRefresh();
+      // Web `submitIncident`: tạo xong mở ngay chi tiết phiếu vừa tạo.
+      final occurrence = created;
+      if (occurrence != null && mounted) widget.onOpen?.call(occurrence);
     }
   }
+
+  static const _statusLabels = {
+    'planned': 'Đã lên lịch',
+    'in_progress': 'Đang xử lý',
+    'dispatch_pending': 'Chờ tạo phiếu',
+    'generated': 'Đã tạo phiếu',
+    'completed': 'Hoàn thành',
+    'failed': 'Thất bại',
+    'blocked': 'Bị chặn',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -268,7 +287,7 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
     required ValueChanged<String?> onChanged,
   }) {
     return Container(
-      height: 38,
+      height: scaledExtent(context, 38),
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -368,7 +387,7 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
     final title = occ['title']?.toString() ?? occ['name']?.toString() ?? 'Phiếu công tác bảo trì';
     final status = occ['status']?.toString() ?? 'OPEN';
 
-    return Container(
+    final card = Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -393,7 +412,7 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  status,
+                  _statusLabels[status] ?? status,
                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8)),
                 ),
               ),
@@ -407,6 +426,9 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
         ],
       ),
     );
+    final onOpen = widget.onOpen;
+    if (onOpen == null || (occ['id']?.toString() ?? '').isEmpty) return card;
+    return GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onOpen(occ), child: card);
   }
 }
 

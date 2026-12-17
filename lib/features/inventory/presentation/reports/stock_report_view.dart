@@ -48,11 +48,19 @@ class _StockReportViewState extends State<StockReportView> {
   @override
   void initState() {
     super.initState();
+    InventoryScope.instance.capabilities.addListener(_onCapabilities);
     _load();
+  }
+
+  /// Giá vốn, giá trị tồn chỉ hiện với người có `inventory.cost.read` (server cũng không trả các số này cho người khác).
+  bool get _showCost => InventoryScope.instance.capabilities.value.canReadCost;
+  void _onCapabilities() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    InventoryScope.instance.capabilities.removeListener(_onCapabilities);
     _debounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();
@@ -293,7 +301,7 @@ class _StockReportViewState extends State<StockReportView> {
       ReportStat(ReportLabels.reserved, t.reserved),
       ReportStat(ReportLabels.blocked, t.blocked, warn: t.blocked != 0),
       ReportStat(ReportLabels.available, t.available),
-      if (report.stockValueTotal != null) ReportStat(_t('col.stock_value'), report.stockValueTotal!),
+      if (_showCost && report.stockValueTotal != null) ReportStat(_t('col.stock_value'), report.stockValueTotal!),
     ]);
   }
 
@@ -325,8 +333,8 @@ class _StockReportViewState extends State<StockReportView> {
                 (_t('col.category'), r.category ?? '—'),
                 (_t('col.unit'), r.unit ?? '—'),
                 ..._qty(r.qty),
-                (_t('col.avg_cost'), ReportFormat.number(r.avgCost)),
-                (_t('col.stock_value'), ReportFormat.number(r.stockValue)),
+                if (_showCost) (_t('col.avg_cost'), ReportFormat.number(r.avgCost)),
+                if (_showCost) (_t('col.stock_value'), ReportFormat.number(r.stockValue)),
               ],
             ),
           );

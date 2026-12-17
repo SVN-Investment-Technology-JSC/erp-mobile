@@ -5,8 +5,12 @@ import '../../../../../core/theme/colors.dart';
 import '../../../../../shared/widgets/language_selector_tile.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../account/presentation/screens/account_screen.dart';
+import '../../../../account/presentation/screens/personalization_screen.dart';
 import '../../../../auth/presentation/screens/login_screen.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import '../../../../../core/theme/text_scale.dart';
+import '../../../../../core/app_update/app_update_service.dart';
+import '../../../../../core/app_update/app_update_widgets.dart';
 
 class HomeMobileProfileView extends StatelessWidget {
   final String userName;
@@ -163,10 +167,30 @@ class HomeMobileProfileView extends StatelessWidget {
               children: [
                 Text('home.profile.sec_app'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.slate400)),
                 const SizedBox(height: 12),
-                _buildProfileItem(Icons.info_outline, 'home.profile.version'.tr(), 'SVN ERP Mobile 1.0.0'),
+                // Phiên bản thật (PackageInfo) + trạng thái cập nhật + nút "Kiểm tra cập nhật".
+                AppUpdateVersionTile(controller: AppUpdateService.instance.controller),
                 const Divider(height: 1, color: AppColors.slate100),
                 _buildProfileItem(Icons.support_agent, 'home.profile.tech_support'.tr(), 'support@savina.vn'),
               ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Cá nhân hoá: cỡ chữ, font chữ
+          Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            child: ListTile(
+              key: const Key('profile.personal'),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: AppColors.slate200),
+              ),
+              leading: const Icon(Icons.text_fields_rounded, color: Color(0xFF2563EB)),
+              title: Text('personal.title'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              subtitle: Text('account.personal_desc'.tr(), style: const TextStyle(fontSize: 12)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PersonalizationScreen())),
             ),
           ),
           const SizedBox(height: 16),
@@ -178,7 +202,7 @@ class HomeMobileProfileView extends StatelessWidget {
           // Logout Button
           SizedBox(
             width: double.infinity,
-            height: 48,
+            height: scaledExtent(context, 48),
             child: ElevatedButton.icon(
               onPressed: () async {
                 await authProvider.logout();

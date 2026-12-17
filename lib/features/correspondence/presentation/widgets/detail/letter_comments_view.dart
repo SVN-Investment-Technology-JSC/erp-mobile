@@ -390,7 +390,7 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
                 color: _activeMention != null ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
               ),
             ),
-            child: Row(
+            child: TextFieldTapRegion(child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
@@ -424,7 +424,7 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
                   ),
                 ),
               ],
-            ),
+            )),
           ),
         ],
       ),

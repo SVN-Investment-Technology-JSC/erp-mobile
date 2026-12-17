@@ -1,8 +1,10 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/ledger/ledger_models.dart';
+import '../../utils/inventory_scope.dart';
 import '../../ledger/ledger_format.dart';
 import '../../../../../core/theme/colors.dart';
 
@@ -28,7 +30,7 @@ class MovementDetailSheet extends StatefulWidget {
     List<LedgerRow> ledger = const [],
     Map<String, String> userNames = const {},
   }) {
-    return showModalBottomSheet<void>(
+    return showAppModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -473,9 +475,12 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
         const Divider(height: 1, color: AppColors.slate200),
         const SizedBox(height: 10),
         Row(children: [
-          _heroStat('inventory.ledger.detail_unit_cost'.tr(),
-              unitCost > 0 ? '${LedgerFormat.number(unitCost)} ₫' : 'inventory.ledger.detail_not_recorded'.tr()),
-          _heroStat('inventory.ledger.detail_total_value'.tr(), total > 0 ? '${LedgerFormat.number(total)} ₫' : '—'),
+          // Đơn giá, thành tiền là giá vốn: chỉ người có `inventory.cost.read` thấy.
+          if (InventoryScope.instance.capabilities.value.canReadCost) ...[
+            _heroStat('inventory.ledger.detail_unit_cost'.tr(),
+                unitCost > 0 ? '${LedgerFormat.number(unitCost)} ₫' : 'inventory.ledger.detail_not_recorded'.tr()),
+            _heroStat('inventory.ledger.detail_total_value'.tr(), total > 0 ? '${LedgerFormat.number(total)} ₫' : '—'),
+          ],
           _heroStat('inventory.ledger.detail_recorded_wh'.tr(), warehouse?.code ?? '—'),
         ]),
       ]),

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_attendance_monitor_models.dart';
 import '../../../../hrm/presentation/screens/hrm_hub_screen.dart';
@@ -52,7 +53,7 @@ void showMonitorDetailBottomSheet(
   required HrmMonitorRow row,
   required String formattedSelectedDate,
 }) {
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

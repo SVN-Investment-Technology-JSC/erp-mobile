@@ -12,8 +12,11 @@ import '../common/crm_state_views.dart';
 import '../common/crm_ui.dart';
 import '../crm_nav.dart';
 import '../crm_routes.dart';
+import '../customers/sheets/crm_quick_customer_sheet.dart';
 import '../utils/crm_scope.dart';
 import 'crm_quote_editor_parts.dart';
+import 'crm_quote_extra_fields.dart';
+import 'crm_quote_extra_logic.dart';
 import 'crm_quote_form_parts.dart';
 import 'crm_quote_lines.dart';
 import 'crm_quote_logic.dart';
@@ -29,7 +32,13 @@ final RegExp _uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[
 class CrmNewQuoteScreen extends StatefulWidget {
   final String? customerId;
   final String? opportunityId;
-  const CrmNewQuoteScreen({super.key, this.customerId, this.opportunityId});
+
+  /// Bản nháp của Trợ lý (`CreateQuoteRequest`: quoteName, quoteDate, validUntil, note); chỉ điền sẵn ô, người dùng vẫn sửa và lưu.
+  final Map<String, dynamic>? draft;
+
+  /// Gọi khi báo giá đã lập xong (trước khi màn được thay bằng màn báo giá): mã và số báo giá.
+  final void Function(String id, String code)? onCreated;
+  const CrmNewQuoteScreen({super.key, this.customerId, this.opportunityId, this.draft, this.onCreated});
 
   /// Màn đã dựng xong (chỉ để theo dõi; màn chi tiết không có ô Trang chủ).
   static const bool ready = true;
@@ -49,7 +58,18 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
   String _opportunityId = '';
   CrmQuoteGeneral _general = CrmQuoteGeneral(quoteDate: crmTodayVn());
   String _note = '';
-  Map<String, String> _custom = const {};
+  final Map<String, String> _custom = const {};
+  List<CrmExtraRow> _extra = const [];
+
+  /// Trường "Lưu dùng lại" của người lập: tải xong thì tự thêm sẵn vào [_extra] (nếu chưa nhập hàng nào).
+  final CrmQuoteSavedFields _savedFields = CrmQuoteSavedFields();
+
+  /// Đã biết danh sách đã lưu: khi lập luôn gửi `extraFields` (kể cả rỗng) để server không tự thêm lại hàng người dùng đã
+  /// xoá; tải lỗi thì không gửi, server tự thêm theo danh sách đã lưu.
+  bool _extraExplicit = false;
+
+  /// Trợ lý điền sẵn ghi chú: hiện ô Ghi chú để sửa (báo giá mới không còn ô này mặc định).
+  bool _draftNote = false;
   CrmSellerState? _seller;
   String _priceListId = '';
   List<CrmPriceListSummary> _priceLists = const [];
@@ -72,6 +92,13 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
 
   void _onAllowed() {
     if (!_canWrite) return;
+    _savedFields.load().then((fields) {
+      if (!mounted || fields == null || _extraExplicit) return;
+      setState(() {
+        _extraExplicit = true;
+        if (_extra.isEmpty) _extra = crmExtraRowsFromSaved(fields);
+      });
+    });
     _repo
         .listCustomers()
         .then((rows) {
@@ -158,6 +185,33 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
         });
   }
 
+  @override
+  void initState() {
+    super.initState();
+    // Bản nháp của Trợ lý chỉ điền sẵn ô: ngày đúng dạng YYYY-MM-DD mới nhận, còn lại giữ mặc định.
+    final draft = widget.draft;
+    if (draft != null) {
+      String text(String key) => draft[key] is String ? (draft[key] as String).trim() : '';
+      bool isDate(String v) => RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(v);
+      final name = text('quoteName');
+      final date = text('quoteDate');
+      final until = text('validUntil');
+      _general = CrmQuoteGeneral(
+        name: name,
+        quoteDate: isDate(date) ? date : crmTodayVn(),
+        validUntil: isDate(until) ? until : '',
+      );
+      _note = text('note');
+      _draftNote = _note.isNotEmpty;
+    }
+  }
+
+  @override
+  void dispose() {
+    _savedFields.dispose();
+    super.dispose();
+  }
+
   bool get _canWrite {
     final caps = _scope.capabilities;
     return caps.isTenantAdmin || caps.canWriteQuote;
@@ -214,6 +268,11 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
       setState(() => _error = built.error);
       return null;
     }
+    final extra = crmBuildExtraFields(_extra);
+    if (extra.error != null) {
+      setState(() => _error = extra.error);
+      return null;
+    }
     final seller = _seller;
     final problems = seller?.errors() ?? const <String, String>{};
     if (problems.isNotEmpty) {
@@ -234,6 +293,7 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
       'templateId': _general.templateId.isEmpty ? null : _general.templateId,
       'quoteTypeId': _general.typeId.isEmpty ? null : _general.typeId,
       'customFields': built.values,
+      if (extra.fields.isNotEmpty || _extraExplicit) 'extraFields': extra.fields,
       if (seller != null) ...seller.patch(),
       if (_priceListId.isNotEmpty) 'priceListId': _priceListId,
     };
@@ -253,6 +313,7 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
     try {
       final created = await _repo.createQuote(body);
       if (!mounted) return;
+      widget.onCreated?.call(created.id, created.code);
       showCrmSnack(context, 'crm.quotes.new.created'.tr(args: {'code': created.code}));
       if (pickSearch != null) crmQuotePickerAfterOpen = (quoteId: created.id, search: pickSearch);
       await CrmRoutes.replace(context, CrmView.quotes, created.id);
@@ -400,6 +461,7 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
           discountMode: template?.discountMode ?? 'LINE',
           taxMode: template?.taxMode ?? 'LINE',
           customFields: custom,
+          extraFields: crmPreviewExtraFields(_extra),
         ),
       ),
     );
@@ -466,7 +528,6 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
             children: [
               CrmField(
                 label: 'crm.quotes.field.opportunity'.tr(),
-                hint: 'crm.quotes.new.opportunity_hint'.tr(),
                 child: CrmSelectField(
                   value: _opportunityId,
                   options: _opportunities
@@ -483,21 +544,37 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
               CrmField(
                 label: 'crm.quotes.new.customer'.tr(),
                 required: _opportunityId.isEmpty,
-                child: CrmSelectField(
-                  value: _opportunityId.isNotEmpty ? (opp?.customerId ?? '') : _customerId,
-                  options: _customers
-                      .map((c) => CrmSelectOption(value: c.id, label: c.name, description: c.code))
-                      .toList(),
-                  selectedLabel: _opportunityId.isNotEmpty ? opp?.customerName : null,
-                  placeholder: _opportunityId.isNotEmpty
-                      ? (opp?.customerName ?? 'crm.quotes.new.by_opportunity'.tr())
-                      : 'crm.quotes.new.pick_customer'.tr(),
-                  enabled: _opportunityId.isEmpty,
-                  clearable: true,
-                  onChanged: (s) {
-                    _change(() => _customerId = s.value ?? '');
-                    _syncCustomer();
-                  },
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: CrmSelectField(
+                        value: _opportunityId.isNotEmpty ? (opp?.customerId ?? '') : _customerId,
+                        options: _customers
+                            .map((c) => CrmSelectOption(value: c.id, label: c.name, description: c.code))
+                            .toList(),
+                        selectedLabel: _opportunityId.isNotEmpty ? opp?.customerName : null,
+                        placeholder: _opportunityId.isNotEmpty
+                            ? (opp?.customerName ?? 'crm.quotes.new.by_opportunity'.tr())
+                            : 'crm.quotes.new.pick_customer'.tr(),
+                        enabled: _opportunityId.isEmpty,
+                        clearable: true,
+                        onChanged: (s) {
+                          _change(() => _customerId = s.value ?? '');
+                          _syncCustomer();
+                        },
+                      ),
+                    ),
+                    if (_opportunityId.isEmpty)
+                      CrmQuickAddCustomerButton(
+                        onCreated: (c) {
+                          final info = CrmQuoteCustomerInfo(id: c.id, code: c.code, name: c.name, taxCode: c.taxCode);
+                          setState(() => _customers = _merge([info], _customers, (x) => x.id));
+                          _change(() => _customerId = c.id);
+                          _syncCustomer();
+                        },
+                      ),
+                  ],
                 ),
               ),
               CrmField(
@@ -525,25 +602,22 @@ class _CrmNewQuoteScreenState extends State<CrmNewQuoteScreen> {
                   _nameError = null;
                 }),
               ),
-              CrmField(
-                label: 'crm.quotes.field.note'.tr(),
-                hint: 'crm.quotes.field.note_hint'.tr(),
-                child: CrmQuoteInput(
-                  value: _note,
-                  maxLength: 4000,
-                  maxLines: 3,
-                  onChanged: (t) => _change(() => _note = t),
+              // Không còn ô Ghi chú, trường cấu hình sẵn mặc định (web 8cd0bd9e); ghi chú Trợ lý điền sẵn thì vẫn hiện để sửa.
+              if (_draftNote)
+                CrmField(
+                  label: 'crm.quotes.field.note'.tr(),
+                  child: CrmQuoteInput(
+                    value: _note,
+                    maxLength: 4000,
+                    maxLines: 3,
+                    onChanged: (t) => _change(() => _note = t),
+                  ),
                 ),
+              CrmQuoteExtraFieldsEditor(
+                rows: _extra,
+                saved: _savedFields,
+                onChanged: (rows) => _change(() => _extra = rows),
               ),
-              if (_lookups.fields.isNotEmpty) ...[
-                CrmSectionTitle('crm.quotes.custom.title'.tr()),
-                CrmQuoteCustomFieldsEditor(
-                  definitions: _lookups.fields,
-                  texts: _custom,
-                  missing: const [],
-                  onChanged: (c) => _change(() => _custom = c),
-                ),
-              ],
               if (_error != null) CrmBanner(message: _error!),
             ],
           ),

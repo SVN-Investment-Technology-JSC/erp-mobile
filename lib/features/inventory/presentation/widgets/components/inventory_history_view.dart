@@ -8,12 +8,16 @@ import '../../../domain/ledger/ledger_models.dart';
 import '../../ledger/batch_requisition_sheet.dart';
 import '../../ledger/ledger_format.dart';
 import '../../ledger/requisitions_card.dart';
+import '../../ledger/purchase_receipts_card.dart';
+import '../../ledger/purchase_receive_sheet.dart';
+import '../../../domain/ledger/purchase_receipt_models.dart';
 import '../../utils/inventory_scope.dart';
 import '../../../data/models/inventory_models.dart';
 import '../../../../../core/theme/colors.dart';
 import '../sheets/inventory_asset_detail_sheet.dart';
 import '../dialogs/inventory_movement_dialog.dart';
 import '../sheets/movement_detail_sheet.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 /// Tab "Lịch sử xuất nhập" của trang Kho hàng — web transaction-hub.tsx (hideSubTabs):
 /// yêu cầu cấp vật tư từ Quy trình + Sổ cái giao dịch kho (lọc, phân trang, chi tiết).
@@ -62,6 +66,9 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
   List<ProcedureRequisition> _requisitions = const [];
   bool _loadingRequisitions = false;
   String? _requisitionError;
+  List<PurchaseReceiptOrder> _purchases = const [];
+  bool _loadingPurchases = false;
+  String? _purchaseError;
 
   // Bộ lọc (web: ledgerTypeFilter / ledgerWarehouseFilter / ledgerSearch / page / pageSize)
   String _typeFilter = 'all'; // all | IMPORT | EXPORT
@@ -79,6 +86,7 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
     InventoryScope.instance.ensureCapabilities();
     _reload();
     _reloadRequisitions();
+    _reloadPurchases();
     _repo.loadUserNames().then((names) {
       if (mounted) setState(() => _userNames = names);
     });
@@ -120,6 +128,37 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
           ? null
           : 'inventory.ledger.load_failed'.tr(args: {'parts': failed.join(', '), 'detail': inventoryErrorMessage(firstError)});
     });
+  }
+
+  /// Hồ sơ mua của Quy trình chờ nhập kho (web purchase-receipts-panel `reload`).
+  Future<void> _reloadPurchases() async {
+    setState(() => _loadingPurchases = true);
+    try {
+      final list = await _repo.loadPurchaseReceipts();
+      if (!mounted) return;
+      setState(() {
+        _purchases = list;
+        _purchaseError = null;
+        _loadingPurchases = false;
+      });
+    } catch (e) {
+      InventoryScope.instance.onError(e);
+      if (!mounted) return;
+      setState(() {
+        _loadingPurchases = false;
+        _purchaseError = inventoryErrorMessage(e, 'inventory.purchase.load_error');
+      });
+    }
+  }
+
+  Future<void> _openPurchase(PurchaseReceiptOrder order) async {
+    final message = await PurchaseReceiveSheet.show(context, order: order, workspace: _ws);
+    if (message == null || !mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message), backgroundColor: const Color(0xFF15803D)));
+    await _reloadPurchases();
+    await _reload();
+    await widget.onRefresh();
   }
 
   Future<void> _reloadRequisitions() async {
@@ -302,6 +341,16 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
                 ),
                 const SizedBox(height: 12),
               ],
+              if (_purchaseError != null) _alert(_purchaseError!, onRetry: _reloadPurchases),
+              if (_purchases.isNotEmpty || _loadingPurchases) ...[
+                LedgerPurchaseReceiptsCard(
+                  orders: _purchases,
+                  loading: _loadingPurchases,
+                  canWriteTransactions: caps.canWriteTransactions,
+                  onReceive: _openPurchase,
+                ),
+                const SizedBox(height: 12),
+              ],
               _ledgerHeader(filtered.length),
               const SizedBox(height: 10),
               if (paged.isEmpty)
@@ -364,7 +413,7 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
         Row(children: [
           Expanded(
             child: Container(
-              height: 38,
+              height: scaledExtent(context, 38),
               decoration: BoxDecoration(
                 color: AppColors.slate50,
                 borderRadius: BorderRadius.circular(10),

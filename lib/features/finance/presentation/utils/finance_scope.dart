@@ -5,6 +5,7 @@ import '../../domain/errors/finance_exception.dart';
 import '../../domain/models/finance_models.dart';
 import '../../domain/repositories/i_finance_repository.dart';
 import 'finance_format.dart';
+import '../../../../core/lifecycle/polling_controller.dart';
 
 /// Điểm truy cập dùng chung của module Tài chính: một repository và bộ quyền (`/capabilities`) lưu tạm.
 ///
@@ -27,7 +28,7 @@ class FinanceScope with WidgetsBindingObserver {
   int _generation = 0;
 
   int _attached = 0;
-  Timer? _timer;
+  PollingController? _timer;
 
   static const Duration _maxAge = Duration(minutes: 2);
   static const Duration _resumeAfter = Duration(seconds: 30);
@@ -70,7 +71,7 @@ class FinanceScope with WidgetsBindingObserver {
     _attached++;
     if (_attached > 1) return;
     WidgetsBinding.instance.addObserver(this);
-    _timer = Timer.periodic(_maxAge, (_) => ensureCapabilities(force: true));
+    _timer = PollingController(name: 'finance_capabilities', interval: _maxAge, onTick: () => ensureCapabilities(force: true))..start();
   }
 
   /// Trang Tài chính đóng; không còn trang nào thì tắt làm mới định kỳ.
@@ -79,7 +80,7 @@ class FinanceScope with WidgetsBindingObserver {
     _attached--;
     if (_attached > 0) return;
     WidgetsBinding.instance.removeObserver(this);
-    _timer?.cancel();
+    _timer?.dispose();
     _timer = null;
   }
 

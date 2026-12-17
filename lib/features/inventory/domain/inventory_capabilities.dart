@@ -8,6 +8,13 @@ class InventoryCapabilities {
   final bool canCreateStocktake;
   final bool canApproveStocktake;
 
+  /// `inventory.cost.read`: xem giá vốn, giá nhập, giá trị tồn. Server không gửi các trường này cho người thiếu quyền; cờ này để ẩn
+  /// cột, ô tương ứng thay vì hiện số 0. Chưa tải xong quyền (hoặc lỗi) thì ẩn.
+  final bool canReadCost;
+
+  /// `inventory.cost.write`: sửa giá nhập, giá vốn của vật tư và thiết bị (đã nằm trong quyền quản lý kho).
+  final bool canWriteCost;
+
   const InventoryCapabilities({
     this.canManage = false,
     this.canWriteTransactions = false,
@@ -15,6 +22,8 @@ class InventoryCapabilities {
     this.canApproveDocuments = false,
     this.canCreateStocktake = false,
     this.canApproveStocktake = false,
+    this.canReadCost = false,
+    this.canWriteCost = false,
   });
 
   static const none = InventoryCapabilities();
@@ -26,5 +35,8 @@ class InventoryCapabilities {
         canApproveDocuments: json['canApproveDocuments'] == true,
         canCreateStocktake: json['canCreateStocktake'] == true,
         canApproveStocktake: json['canApproveStocktake'] == true,
+        // Server cũ chưa trả cờ giá vốn: giữ hành vi cũ (hiện), server vẫn che số.
+        canReadCost: json['canReadCost'] != false,
+        canWriteCost: json.containsKey('canWriteCost') ? json['canWriteCost'] == true : json['canManage'] == true,
       );
 }

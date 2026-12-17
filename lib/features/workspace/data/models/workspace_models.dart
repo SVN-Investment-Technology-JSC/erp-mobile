@@ -130,6 +130,9 @@ class ProjectItem {
   final int overdueItems;
   final String? myRole;
   final List<String> myPermissions;
+  /// Cờ server tính: thẩm quyền chủ nhiệm / huỷ-xoá dự án (web `ProjectSummary.myCanOwn` / `myCanCancel`); null khi server cũ.
+  final bool? myCanOwn;
+  final bool? myCanCancel;
   final DateTime? startDate;
   final DateTime? endDate;
   final List<StandaloneTaskItem> tasks;
@@ -140,6 +143,11 @@ class ProjectItem {
   /// Server chỉ trả khối tài chính cho vai được xem tài chính.
   final Map<String, dynamic>? finance;
   final String? createdBy;
+  /// Chủ nhiệm dự án và phòng ban phụ trách (web `ProjectSummary.ownerUserId` / `orgUnitId`), để lọc theo vai trò.
+  final String? ownerUserId;
+  final String? orgUnitId;
+  /// Nhóm báo cáo của dự án (web `ProjectSummary.reportGroupId`); vắng là chưa phân nhóm.
+  final String? reportGroupId;
 
   const ProjectItem({
     required this.id,
@@ -156,6 +164,8 @@ class ProjectItem {
     this.overdueItems = 0,
     this.myRole,
     this.myPermissions = const [],
+    this.myCanOwn,
+    this.myCanCancel,
     this.startDate,
     this.endDate,
     this.tasks = const [],
@@ -163,6 +173,9 @@ class ProjectItem {
     this.permissionsProvided = false,
     this.finance,
     this.createdBy,
+    this.ownerUserId,
+    this.orgUnitId,
+    this.reportGroupId,
   });
 
   bool get isArchived => archivedAt != null;
@@ -205,6 +218,8 @@ class ProjectItem {
       overdueItems: CustomerItem.parseInt(json['overdueItems']),
       myRole: json['myRole']?.toString(),
       myPermissions: perms,
+      myCanOwn: json['myCanOwn'] is bool ? json['myCanOwn'] as bool : null,
+      myCanCancel: json['myCanCancel'] is bool ? json['myCanCancel'] as bool : null,
       startDate: json['startDate'] != null ? DateTime.tryParse(json['startDate'].toString()) : null,
       endDate: json['endDate'] != null ? DateTime.tryParse(json['endDate'].toString()) : null,
       tasks: taskList,
@@ -212,6 +227,9 @@ class ProjectItem {
       permissionsProvided: rawPerms is List,
       finance: json['finance'] is Map ? Map<String, dynamic>.from(json['finance'] as Map) : null,
       createdBy: json['createdBy']?.toString(),
+      ownerUserId: json['ownerUserId']?.toString(),
+      orgUnitId: json['orgUnitId']?.toString(),
+      reportGroupId: (json['reportGroupId']?.toString() ?? '').isEmpty ? null : json['reportGroupId'].toString(),
     );
   }
 
@@ -319,6 +337,9 @@ class StandaloneTaskItem {
   final int childCount;
   final int openChildCount;
   final bool isReversed;
+
+  /// `true` khi việc hiện ở Công việc của tôi nhờ quyền xem tất cả công việc của dự án (`work_item.view_all_items`), không giao cho mình.
+  final bool notAssignedToMe;
   final String? reversalReason;
   final String? blockedReason;
   final String? projectId;
@@ -358,6 +379,7 @@ class StandaloneTaskItem {
     this.childCount = 0,
     this.openChildCount = 0,
     this.isReversed = false,
+    this.notAssignedToMe = false,
     this.reversalReason,
     this.blockedReason,
     this.projectId,
@@ -454,6 +476,7 @@ class StandaloneTaskItem {
       childCount: CustomerItem.parseInt(task['childCount']),
       openChildCount: CustomerItem.parseInt(task['openChildCount']),
       isReversed: task['reversal'] != null,
+      notAssignedToMe: json['notAssignedToMe'] == true || task['notAssignedToMe'] == true,
       reversalReason: task['reversal'] is Map ? task['reversal']['reason']?.toString() : null,
       blockedReason: task['blockedReason']?.toString() ?? task['blocked_reason']?.toString(),
       projectId: task['projectId']?.toString() ?? json['projectId']?.toString(),
@@ -533,6 +556,7 @@ class StandaloneTaskItem {
       childCount: childCount ?? this.childCount,
       openChildCount: openChildCount ?? this.openChildCount,
       isReversed: isReversed ?? this.isReversed,
+      notAssignedToMe: notAssignedToMe,
       reversalReason: reversalReason ?? this.reversalReason,
       blockedReason: blockedReason ?? this.blockedReason,
       projectId: projectId ?? this.projectId,
@@ -677,6 +701,10 @@ class WorkspaceDocumentItem {
   final String? uploadedBy;
   final DateTime? updatedAt;
 
+  /// Tên dự án và thư mục gốc do máy chủ kèm trong danh sách (vắng ở máy chủ cũ).
+  final String? projectName;
+  final String? folderName;
+
   const WorkspaceDocumentItem({
     required this.id,
     required this.name,
@@ -691,6 +719,8 @@ class WorkspaceDocumentItem {
     this.versionCount = 0,
     this.uploadedBy,
     this.updatedAt,
+    this.projectName,
+    this.folderName,
   });
 
   factory WorkspaceDocumentItem.fromJson(Map<String, dynamic> json) {
@@ -716,6 +746,8 @@ class WorkspaceDocumentItem {
       versionCount: (json['versionCount'] as num?)?.toInt() ?? 1,
       uploadedBy: ver['uploadedBy']?.toString() ?? json['createdBy']?.toString(),
       updatedAt: DateTime.tryParse(json['updatedAt']?.toString() ?? '')?.toLocal(),
+      projectName: json['projectName']?.toString(),
+      folderName: json['folderName']?.toString(),
     );
   }
 

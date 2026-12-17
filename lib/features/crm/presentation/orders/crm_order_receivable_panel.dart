@@ -159,7 +159,6 @@ class CrmOrderReceivablePanel extends StatelessWidget {
     await showCrmReasonPrompt(
       context,
       title: 'crm.orders.credit.reject_title'.tr(),
-      message: 'crm.orders.credit.reject_subtitle'.tr(),
       label: 'crm.orders.credit.reject_reason'.tr(),
       confirmLabel: 'crm.orders.credit.reject'.tr(),
       danger: true,

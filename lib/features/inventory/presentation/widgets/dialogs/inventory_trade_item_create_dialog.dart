@@ -5,6 +5,7 @@ import '../../goods/goods_format.dart';
 import '../../goods/goods_store.dart';
 import '../../goods/widgets/goods_form_fields.dart';
 import '../../utils/inventory_scope.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 
 /// Tạo mới một mặt hàng kinh doanh (web `TradeItemFormDialog`). Phân loại, đơn vị và sử dụng chọn từ
 /// danh mục khai trong Cài đặt; đơn vị chưa khai danh mục thì cho gõ tự do.
@@ -205,6 +206,7 @@ class _InventoryTradeItemCreateDialogState extends State<InventoryTradeItemCreat
           child: TextField(
             controller: _price,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [MoneyInputFormatter(decimalDigits: 2)],
             decoration: goodsInputDecoration('inventory.goods.ph_price'.tr(), invalid: priceInvalid),
             onChanged: (_) => setState(() {}),
           ),

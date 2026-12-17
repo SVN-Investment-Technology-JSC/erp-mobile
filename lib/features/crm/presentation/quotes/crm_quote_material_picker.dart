@@ -202,7 +202,6 @@ class _PickerSheetState extends State<_PickerSheet> {
       title: widget.beforeLineNo != null
           ? 'crm.quotes.picker.insert_title'.tr(args: {'no': widget.beforeLineNo})
           : 'crm.quotes.picker.title'.tr(),
-      subtitle: 'crm.quotes.picker.subtitle'.tr(),
       submitLabel: crmAddLinesLabel(_picked.length, _confirmingDuplicates),
       submitting: _saving,
       error: _error ?? _catalog.error,
@@ -356,6 +355,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                     child: CrmQuoteInput(
                       value: entry.overridePrice,
                       number: true,
+                      money: true,
                       hint: 'crm.quotes.picker.by_list'.tr(),
                       onChanged: (t) => _update(() => entry.overridePrice = t),
                     ),
@@ -373,14 +373,6 @@ class _PickerSheetState extends State<_PickerSheet> {
                     ),
                   ),
                 ],
-              ),
-            ),
-          if (entry != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-              child: Text(
-                'crm.quotes.picker.inputs_hint'.tr(),
-                style: const TextStyle(fontSize: 11, color: CrmColors.faint),
               ),
             ),
         ],

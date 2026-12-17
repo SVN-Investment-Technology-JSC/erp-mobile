@@ -15,6 +15,7 @@ import '../../../../workspace/presentation/widgets/searchable_dropdown_field.dar
 import '../../../data/models/inventory_models.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../utils/inventory_number.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 
 /// Phiếu nhập / xuất / chuyển kho đa vật tư — web movement-form.tsx (MovementForm, isDialog)
 /// + cách ghi sổ của inventory-screen.tsx (`runMovement`).
@@ -1201,6 +1202,7 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
                   controller: _costCtrls[l.id],
                   textAlign: TextAlign.right,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [MoneyInputFormatter(decimalDigits: 4)],
                   decoration: movementInputDecoration(hint: '0'),
                   onChanged: (v) => setState(() => l.unitCost = v.trim().isEmpty ? null : _parseVn(v)),
                 ),

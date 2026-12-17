@@ -14,6 +14,7 @@ import '../common/crm_state_views.dart';
 import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
 import 'crm_activity_form_sheets.dart';
+import '../../../../core/theme/text_scale.dart';
 
 /// Danh sách hoạt động gắn khách hàng hoặc dự án bán hàng (web `ActivityPanel`): thêm, sửa, ghi kết quả, hoàn tất.
 /// Dùng ở tab Hoạt động của khách, chi tiết dự án bán hàng và trang "Hoạt động".
@@ -173,7 +174,7 @@ class CrmActivityPanelState extends State<CrmActivityPanel> {
             children: [
               if (canWrite && widget.scope.hasTarget)
                 SizedBox(
-                  height: 36,
+                  height: scaledExtent(context, 36),
                   child: CrmButton(
                     label: 'crm.activities.add'.tr(),
                     icon: Icons.add_rounded,

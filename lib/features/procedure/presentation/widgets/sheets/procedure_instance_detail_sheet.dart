@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/utils/erp_share_link.dart';
 import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,12 @@ import '../tabs/procedure_instance_comments_tab.dart';
 import '../dialogs/procedure_admin_dialogs.dart';
 import '../dialogs/procedure_modals.dart';
 import '../components/procedure_step_extras.dart';
+import '../components/procedure_linked_panel.dart';
+import '../components/procedure_project_allocation_editor.dart';
+import '../components/procedure_linked_refs.dart';
+import '../components/procedure_wbs_section.dart';
+import '../components/procedure_material_status.dart';
+import '../../../../../core/lifecycle/polling_controller.dart';
 
 class ProcedureDetailSheetWidget extends StatefulWidget {
   final ProcedureInstance initialItem;
@@ -40,7 +47,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
   bool isExecutingAction = false;
   bool _isSavingDraft = false;
   bool _isUploadingFile = false;
-  Timer? _pollingTimer;
+  late final PollingController _poll;
 
   @override
   void initState() {
@@ -50,7 +57,14 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
     _loadOrgContext();
     _loadAttachments();
     // Tự động tải lại mỗi 5s để cập nhật trao đổi và trạng thái mới nhất
-    _pollingTimer = Timer.periodic(const Duration(seconds: 5), (_) => _pollLatestData());
+    _poll = PollingController(name: 'procedure_sheet', interval: const Duration(seconds: 5), onTick: _pollLatestData)..start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Màn hình bị che (route khác đè lên / tab ẩn) thì tạm dừng polling, hiện lại thì chạy bù một lần.
+    syncPollingVisibility(_poll, context);
   }
 
   void _showSnack(String message, {bool isError = false}) {
@@ -61,6 +75,26 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
         backgroundColor: isError ? const Color(0xFFDC2626) : const Color(0xFF16A34A),
         behavior: SnackBarBehavior.floating,
       ),
+    );
+  }
+
+  /// Mở hồ sơ liên quan (hồ sơ mẹ, nhánh rẽ, nối tiếp) trong một ngăn chi tiết mới.
+  /// Hồ sơ người xem đang thấy (bản nhớ tạm của workspace): dùng khi server chưa ghi quyền xem của liên kết nối tiếp.
+  Set<String>? _visibleInstanceIds() =>
+      ModuleBusinessService.cachedProcedureWorkspace?.instances.map((instance) => instance.id).toSet();
+
+  Future<void> _openLinkedInstance(String instanceId) async {
+    final instance = await widget.service.getProcedureInstance(instanceId);
+    if (!mounted) return;
+    if (instance == null) {
+      _showSnack('procedure.notification.open_failed'.tr(), isError: true);
+      return;
+    }
+    showProcedureDetailSheet(
+      context: context,
+      initialItem: instance,
+      service: widget.service,
+      onDataChanged: widget.onDataChanged,
     );
   }
 
@@ -282,7 +316,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
 
   @override
   void dispose() {
-    _pollingTimer?.cancel();
+    _poll.dispose();
     stepNoteController.dispose();
     chatController.dispose();
     super.dispose();
@@ -580,6 +614,10 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                               ),
                             ],
                             const SizedBox(width: 4),
+                            if (currentItem.id.isNotEmpty)
+                              ErpShareButton(
+                                targets: [ErpShareTarget(label: 'share_link.label_procedure'.tr(), url: ErpShareLink.procedureInstance(currentItem.id))],
+                              ),
                             IconButton(
                               icon: const Icon(Icons.close, size: 20, color: AppColors.slate500),
                               padding: EdgeInsets.zero,
@@ -635,15 +673,29 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                           ],
                         ),
                       ),
-                      RichText(
-                        text: TextSpan(
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                          children: [
-                            TextSpan(text: 'procedure.detail.meta_source'.tr()),
-                            TextSpan(text: 'procedure.detail.meta_source_manual'.tr(), style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
-                          ],
+                      // Hồ sơ nối tiếp: "Nối tiếp từ HS-xxx" (bấm mở khi có quyền xem), như hàng Nguồn của web.
+                      if (currentItem.isLinkedProcedure && currentItem.linkedFrom != null)
+                        ProcedureLinkedFromMeta(
+                          parent: currentItem.linkedFrom!,
+                          visibleIds: _visibleInstanceIds(),
+                          onOpen: _openLinkedInstance,
+                        )
+                      else
+                        RichText(
+                          text: TextSpan(
+                            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            children: [
+                              TextSpan(text: 'procedure.detail.meta_source'.tr()),
+                              TextSpan(text: 'procedure.detail.meta_source_manual'.tr(), style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
+                            ],
+                          ),
                         ),
-                      ),
+                      if (currentItem.linkedChildren.isNotEmpty)
+                        ProcedureLinkedChildrenMeta(
+                          children: currentItem.linkedChildren,
+                          visibleIds: _visibleInstanceIds(),
+                          onOpen: _openLinkedInstance,
+                        ),
                       RichText(
                         text: TextSpan(
                           style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
@@ -743,6 +795,21 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
+                        // Hồ sơ liên quan: hồ sơ mẹ, nhánh rẽ (đơn vật tư), nối tiếp
+                        ProcedureLinkedPanel(
+                          instance: currentItem,
+                          service: widget.service,
+                          onOpen: _openLinkedInstance,
+                        ),
+                        // Hồ sơ nhiều dự án: bảng phân bổ và phiếu của từng dự án (sửa phân bổ trên web).
+                        if (currentItem.projectAllocations.isNotEmpty)
+                          ProcedureProjectAllocationList(
+                            allocations: currentItem.projectAllocations,
+                            vouchers: currentItem.steps
+                                .where((step) => step.integration?.splitByProject == true)
+                                .expand((step) => step.financeVoucher?.vouchers ?? const <ProcedureStepFinanceVoucherItem>[])
+                                .toList(),
+                          ),
                         ...currentItem.steps.map((step) {
                         final isCurrent = step.id == currentItem.currentStepId;
                         final isDone = step.isCompleted;
@@ -834,33 +901,29 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                   if (step.isFinanceStep) buildFinanceVoucherCard(context, step),
                                   // Tiến độ từng pha/người trong bước
                                   ProcedureStepPeopleProgress(instance: currentItem, step: step),
-                                  // Phân rã công việc WBS / Subtasks cho vai E
-                                  ProcedureSubtasksInlinePanel(
+                                  // Phân rã công việc WBS cho vai E: nạp / sửa đầu việc, thiết bị, vật tư, bằng chứng
+                                  ProcedureWbsSection(
                                     instance: currentItem,
                                     step: step,
+                                    service: widget.service,
+                                    attachments: _attachments,
                                     busy: isExecutingAction,
-                                    onCompleteSubtask: (subtaskId) async {
-                                      setState(() => isExecutingAction = true);
-                                      final res = await ProcedureRuntimeApi.completeSubtask(
-                                        widget.service.dio,
-                                        instanceId: currentItem.id,
-                                        subtaskId: subtaskId,
-                                      );
-                                      if (!mounted) return;
-                                      setState(() => isExecutingAction = false);
-                                      if (res.isSuccess) {
-                                        setState(() => currentItem = res.instance!);
-                                        widget.onDataChanged();
-                                      } else {
-                                        _showSnack(res.errorMessage ?? 'procedure.action.failed'.tr(), isError: true);
-                                      }
+                                    onInstanceChanged: (updated) {
+                                      setState(() => currentItem = updated);
+                                      widget.onDataChanged();
                                     },
-                                    onCancelSubtask: (subtaskId) async {
+                                    onNotice: (message, {bool isError = false}) => _showSnack(message, isError: isError),
+                                    onAttachmentsChanged: _loadAttachments,
+                                  ),
+                                  // Vật tư cần cho bước này + Kiểm lại tồn kho (web MaterialStatus)
+                                  ProcedureMaterialStatusCard(
+                                    step: step,
+                                    busy: isExecutingAction,
+                                    onRecheck: () async {
                                       setState(() => isExecutingAction = true);
-                                      final res = await ProcedureRuntimeApi.cancelSubtask(
+                                      final res = await ProcedureRuntimeApi.recheckMaterials(
                                         widget.service.dio,
                                         instanceId: currentItem.id,
-                                        subtaskId: subtaskId,
                                       );
                                       if (!mounted) return;
                                       setState(() => isExecutingAction = false);
@@ -1261,6 +1324,8 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                   // TAB 2: TRAO ĐỔI (CHAT / COMMENTS)
                   // ==========================================
                   ProcedureInstanceCommentsTab(
+                    // Người chỉ xem nhờ phạm vi nhánh (`procedure.instance`) không gửi trao đổi.
+                    canComment: auth == null || auth.canComment,
                     dio: widget.service.dio,
                     instanceId: currentItem.id,
                     comments: comments,
@@ -1287,7 +1352,9 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                     dio: widget.service.dio,
                     instanceId: currentItem.id,
                     attachments: _attachments,
-                    canUpload: !currentItem.isOneOfficeHistory && (currentItem.isRunning || auth?.canSupplement == true),
+                    // Đang chạy: người trong hồ sơ (canComment) mới tải lên; người chỉ xem theo nhánh thì không.
+                    canUpload: !currentItem.isOneOfficeHistory &&
+                        ((currentItem.isRunning && (auth == null || auth.canComment)) || auth?.canSupplement == true),
                     isUploading: _isUploadingFile,
                     onUploadTap: () => _pickAndUploadFile(supplement: !currentItem.isRunning),
                     onAttachmentDeleted: () {

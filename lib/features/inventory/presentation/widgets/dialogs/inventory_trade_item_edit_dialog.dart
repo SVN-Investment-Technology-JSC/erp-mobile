@@ -6,6 +6,7 @@ import '../../goods/goods_format.dart';
 import '../../goods/goods_store.dart';
 import '../../goods/widgets/goods_form_fields.dart';
 import '../../utils/inventory_scope.dart';
+import '../../../../../core/utils/money_input_formatter.dart';
 
 /// Sửa thông tin chung của một mặt hàng (web: chế độ sửa trên `TradeItemDrawer`).
 /// Mã, nhóm, trạng thái và dấu vết khai báo không sửa được.
@@ -50,7 +51,9 @@ class _InventoryTradeItemEditDialogState extends State<InventoryTradeItemEditDia
     _name = TextEditingController(text: m.name);
     _barcode = TextEditingController(text: m.barcode ?? '');
     _unitText = TextEditingController(text: m.unit);
-    _price = TextEditingController(text: _numText(m.salePrice));
+    _price = TextEditingController(
+      text: m.salePrice == null ? '' : moneyInputText(m.salePrice, decimalDigits: 2, zeroAsEmpty: false),
+    );
     _vat = TextEditingController(text: _numText(m.vatRate));
     _description = TextEditingController(text: m.description ?? '');
     _category = m.tradeCategory ?? '';
@@ -192,6 +195,7 @@ class _InventoryTradeItemEditDialogState extends State<InventoryTradeItemEditDia
           child: TextField(
             controller: _price,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [MoneyInputFormatter(decimalDigits: 2)],
             decoration: goodsInputDecoration('inventory.goods.ph_price'.tr(), invalid: priceInvalid),
             onChanged: (_) => setState(() {}),
           ),

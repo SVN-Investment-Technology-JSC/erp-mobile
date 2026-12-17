@@ -1,7 +1,9 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/colors.dart';
 import '../goods_format.dart';
+import '../../../../../core/theme/text_scale.dart';
 
 const Color goodsPrimary = Color(0xFF2563EB);
 const Color goodsDanger = Color(0xFFDC2626);
@@ -49,7 +51,7 @@ class GoodsSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 42,
+      height: scaledExtent(context, 42),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -159,7 +161,7 @@ Future<GoodsPick?> showGoodsPicker(
   bool clearable = true,
   String? emptyText,
 }) {
-  return showModalBottomSheet<GoodsPick>(
+  return showAppModalBottomSheet<GoodsPick>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.white,

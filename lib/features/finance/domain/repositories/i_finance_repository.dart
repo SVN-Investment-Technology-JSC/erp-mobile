@@ -52,10 +52,19 @@ abstract class IFinanceRepository {
   Future<FinanceVoucher> submitVoucher(String id);
   Future<FinanceVoucher> approveVoucher(String id, {String? note});
   Future<FinanceVoucher> rejectVoucher(String id, {String? note});
-  Future<FinanceVoucher> cancelVoucher(String id, {String? note});
+  /// Huỷ phiếu (web: một nút Huỷ): chưa ghi sổ thì xoá hẳn, đã ghi sổ thì đảo bút toán rồi ẩn khỏi danh sách.
+  /// Server trả `{id, code, deleted}`, không trả phiếu.
+  Future<FinanceCancelVoucherResult> cancelVoucher(String id, {String? note});
 
   /// Huỷ phiếu đã ghi sổ (đảo bút toán).
   Future<FinanceVoucher> reverseVoucher(String id, {String? note});
+  /// Phiếu đã duyệt: liên kết/đổi dự án hạch toán nội bộ (số tiền và sổ cái không đổi; ghi vào lịch sử).
+  Future<FinanceVoucher> linkProject(String id, {required String projectId, String? note, required int revision});
+
+  /// Phiếu đã duyệt: người đã duyệt sửa nội dung, diễn giải các dòng (không đổi số tiền, tài khoản, ngày; ghi vào lịch sử).
+  Future<FinanceVoucher> editApproved(String id,
+      {required String content, required List<({String id, String description})> lines, String? note, required int revision});
+
   Future<FinanceBulkApproveResult> bulkApprove(List<String> ids, {String? note});
 
   /// Thao tác trên hồ sơ quy trình của phiếu: [action] = approve | reject | return.

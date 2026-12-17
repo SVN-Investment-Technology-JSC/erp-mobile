@@ -1,8 +1,12 @@
+import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/shared/utils/erp_share_link.dart';
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../hrm/requests/presentation/widgets/hrm_request_comments_section.dart';
 import '../../../../hrm/requests/presentation/widgets/hrm_multi_approver_section.dart';
 import '../../../../hrm/requests/presentation/widgets/hrm_request_formatters.dart';
 import '../../../../hrm/requests/presentation/widgets/hrm_request_revise_sheet.dart';
+import '../../../../hrm/requests/presentation/widgets/hrm_post_approval_history_section.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
 import 'package:provider/provider.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
@@ -138,6 +142,10 @@ void showCorrectionDetailDialog({
     kindIcon = Icons.account_balance_wallet_outlined;
     kindBoxColor = const Color(0xFFEEF2FF);
     kindColor = const Color(0xFF4F46E5);
+  } else if (c.kind == 'absence') {
+    kindIcon = Icons.person_off_outlined;
+    kindBoxColor = const Color(0xFFFFF1F2);
+    kindColor = const Color(0xFFE11D48);
   }
 
   // Status Meta
@@ -190,7 +198,7 @@ void showCorrectionDetailDialog({
         (c.rawDetails!['project'] is Map ? c.rawDetails!['project']['code']?.toString() : null);
   }
 
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -234,21 +242,30 @@ void showCorrectionDetailDialog({
                       color: Color(0xFF0F172A),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
-                    decoration: BoxDecoration(
-                      color: statusBg,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: statusBorder),
-                    ),
-                    child: Text(
-                      statusLabel,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: statusText,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (c.id.isNotEmpty)
+                        ErpShareButton(
+                        targets: [ErpShareTarget(label: 'share_link.label_request'.tr(), url: ErpShareLink.hrmRequest(c.id))],
                       ),
-                    ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                        decoration: BoxDecoration(
+                          color: statusBg,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: statusBorder),
+                        ),
+                        child: Text(
+                          statusLabel,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                            color: statusText,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -596,6 +613,12 @@ void showCorrectionDetailDialog({
                     ),
                     const SizedBox(height: 14),
 
+                    // Đã chỉnh sửa sau duyệt: chủ đơn chỉ xem lịch sử (không có nút sửa); không hiện khi chưa có lần nào.
+                    HrmPostApprovalHistorySection(
+                      kind: (c.kind ?? '').isNotEmpty ? c.kind! : 'correction',
+                      requestId: c.id,
+                    ),
+
                     // 4. Trao đổi và ý kiến — Mục 3.2: luôn mở, không khoá theo trạng thái.
                     HrmRequestCommentsSection(
                       hrmService: HrmService(),
@@ -618,11 +641,13 @@ void showCorrectionDetailDialog({
               child: Row(
                 children: [
                   if (c.status == 'PENDING') ...[
+                    // Đơn vắng mặt chưa có luồng sửa (huỷ rồi tạo lại).
+                    if (c.kind != 'absence') ...[
                     OutlinedButton(
                       onPressed: () {
                         final rootContext = context;
                         Navigator.pop(ctx);
-                        showModalBottomSheet(
+                        showAppModalBottomSheet(
                           context: rootContext,
                           isScrollControlled: true,
                           backgroundColor: Colors.transparent,
@@ -654,6 +679,7 @@ void showCorrectionDetailDialog({
                       ),
                     ),
                     const SizedBox(width: 8),
+                    ],
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () async {

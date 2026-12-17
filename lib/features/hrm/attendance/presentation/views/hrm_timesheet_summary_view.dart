@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -7,9 +8,16 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 import '../../../data/models/hrm_models.dart';
+import '../../../data/services/hrm_service.dart';
+import '../../../absence/domain/absence_logic.dart';
+import '../../../absence/domain/absence_models.dart';
+import '../../../absence/presentation/absence_day_section.dart';
+import '../../../absence/presentation/absence_request_sheet.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
+import '../../../widgets/hrm_unit_filter.dart';
 import 'hrm_attendance_data_tab.dart';
+import '../../../../../core/theme/text_scale.dart';
 part 'hrm_timesheet_summary_view_board.dart';
 part 'hrm_timesheet_summary_view_modals.dart';
 part 'hrm_timesheet_summary_view_export.dart';
@@ -39,6 +47,12 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
   String _timesheetMonthKey = '${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}';
   String _timesheetSearchQuery = '';
   String _timesheetFilterTab = 'ALL';
+
+  /// Đơn vị đang lọc (null: tất cả), theo `departmentName` của bảng công.
+  String? _timesheetUnitFilter;
+
+  /// Quyền xem rộng của bảng công: có một trong các quyền này (hoặc phạm vi xem theo nhánh) thì hiện ô lọc Đơn vị.
+  static const List<String> _timesheetWideViewActions = ['hrm.timesheet.read', 'hrm.attendance.read'];
   int _timesheetCurrentPage = 1;
   final int _timesheetPageSize = 10;
   int _timesheetSubTab = 0; // 0: Bảng công, 1: Dữ liệu chấm công
@@ -47,6 +61,9 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
   bool _isLoadingTimesheetBoard = false;
   bool _isCalculatingTimesheet = false;
   String _timesheetPeriodState = 'OPEN'; // 'OPEN' | 'REQUESTS_CLOSED' | 'LOCKED'
+
+  /// Người xem được tạo đơn vắng mặt hộ cho nhân viên (`/request-proxy/capabilities` có `absence`).
+  bool _canCreateAbsenceForOthers = false;
 
   @override
   void initState() {
@@ -58,6 +75,32 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
     if (_enterpriseTimesheetBoard == null) {
       _refreshTimesheetBoard();
     }
+    _loadAbsenceProxyCapability();
+  }
+
+  Future<void> _loadAbsenceProxyCapability() async {
+    try {
+      final kinds = await HrmService().getRequestProxyCapabilities();
+      if (mounted && kinds.contains('absence')) setState(() => _canCreateAbsenceForOthers = true);
+    } catch (_) {
+      // Không biết quyền: không hiện nút tạo hộ.
+    }
+  }
+
+  /// Nút "Tạo đơn vắng mặt" ở ngày của nhân viên khác: đơn tạo hộ (cần lý do tạo hộ), gửi xong nạp lại bảng công.
+  Future<void> _createAbsenceFor(HrmBoardEmployee emp, String dateStr, AbsenceSuggestion suggestion) async {
+    final created = await showAbsenceRequestSheet(
+      context,
+      preset: AbsencePreset.fromSuggestion(dateStr, suggestion),
+      proxy: AbsenceProxyTarget(
+        employeeId: emp.employeeId,
+        employeeName: emp.employeeName,
+        employeeCode: emp.employeeCode,
+      ),
+    );
+    if (created == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('hrm_absence.created'.tr())));
+    _shiftTimesheetMonth(0);
   }
 
   @override
@@ -247,8 +290,17 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
     }
   }
 
-  List<HrmBoardEmployee> get _effectiveTimesheetEmployees {
+  List<HrmBoardEmployee> get _allTimesheetEmployees {
     return _enterpriseTimesheetBoard?.employees ?? const [];
+  }
+
+  List<String> get _timesheetUnitOptions => hrmUnitOptions(_allTimesheetEmployees.map((e) => e.departmentName));
+
+  /// Nhân viên trong đơn vị đang lọc (các thẻ đếm và danh sách cùng tính trên tập này).
+  List<HrmBoardEmployee> get _effectiveTimesheetEmployees {
+    final all = _allTimesheetEmployees;
+    if (_timesheetUnitFilter == null) return all;
+    return all.where((e) => hrmMatchesUnit(e.departmentName, _timesheetUnitFilter)).toList();
   }
 
   List<HrmBoardEmployee> get _filteredTimesheetEmployees {

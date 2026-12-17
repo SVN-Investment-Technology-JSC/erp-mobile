@@ -8,12 +8,26 @@
 	<string>Savina cần vị trí của bạn để xác thực địa điểm chấm công.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
 	<string>Savina cần vị trí của bạn để xác thực địa điểm chấm công.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Ứng dụng cần đọc danh bạ để bạn chọn người gửi danh thiếp trong tin nhắn.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Ứng dụng cần camera để quét mã QR, bật hình trong cuộc gọi video và chụp ảnh đính kèm.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Ứng dụng cần micro để người khác nghe bạn nói trong cuộc gọi thoại/video nội bộ.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Ứng dụng cần quyền lưu ảnh vào thư viện ảnh khi bạn bấm tải ảnh trong tin nhắn.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Ứng dụng cần quyền truy cập tệp và thư viện ảnh để đính kèm chứng từ và tài liệu.</string>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INStartCallIntent</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
+		<string>audio</string>
 		<string>remote-notification</string>
+		<string>voip</string>
 	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
@@ -69,8 +83,6 @@
 					<string>flutter</string>
 					<key>UISceneDelegateClassName</key>
 					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
-					<key>UISceneStoryboardFile</key>
-					<string>Main</string>
 				</dict>
 			</array>
 		</dict>
@@ -79,8 +91,6 @@
 	<true/>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
-	<key>UIMainStoryboardFile</key>
-	<string>Main</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

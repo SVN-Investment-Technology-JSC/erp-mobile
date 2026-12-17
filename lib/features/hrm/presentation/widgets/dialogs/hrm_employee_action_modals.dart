@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_models.dart';
 import '../../../data/services/hrm_service.dart';
@@ -18,7 +19,7 @@ class HrmEmployeeActionModals {
     HrmEmployeeItem emp, {
     VoidCallback? onRefresh,
   }) {
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -142,7 +143,7 @@ class HrmEmployeeActionModals {
     final descController = TextEditingController();
     final effectiveDateController = TextEditingController(text: _formatDate(DateTime.now()));
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -241,7 +242,7 @@ class HrmEmployeeActionModals {
     final posController = TextEditingController(text: emp.position);
     final deptController = TextEditingController(text: emp.department);
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -369,7 +370,7 @@ class HrmEmployeeActionModals {
     final amountController = TextEditingController();
     bool isSubmitting = false;
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

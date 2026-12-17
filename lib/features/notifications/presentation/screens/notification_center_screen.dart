@@ -1,9 +1,12 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/notification_models.dart';
 import '../providers/notification_provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/services/notification_router.dart';
+import '../../../call/presentation/widgets/call_push_guide.dart';
+import '../../../../core/theme/text_scale.dart';
 
 class NotificationCenterScreen extends StatefulWidget {
   const NotificationCenterScreen({super.key});
@@ -130,7 +133,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     List<NotificationPreference> prefs,
   ) async {
     final options = _buildGroupOptions(serverGroups, notifications, prefs);
-    final chosen = await showModalBottomSheet<({String? key, String label})>(
+    final chosen = await showAppModalBottomSheet<({String? key, String label})>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -155,7 +158,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     final provider = context.read<NotificationProvider>();
     final prefs = List<NotificationPreference>.from(provider.preferences);
 
-    showModalBottomSheet(
+    showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -200,6 +203,8 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                     'notif.settings.subtitle'.tr(),
                     style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                   ),
+                  // Hướng dẫn nhận cuộc gọi khi tắt app (chỉ Android, thu gọn).
+                  const CallPushGuideCard(),
                   const SizedBox(height: 14),
                   const Divider(height: 1, color: Color(0xFFF1F5F9)),
                   const SizedBox(height: 10),
@@ -476,7 +481,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                       borderRadius: BorderRadius.circular(10),
                       onTap: () => _openGroupPicker(notiProvider.groups, allNotifications, notiProvider.preferences),
                       child: Container(
-                        height: 36,
+                        height: scaledExtent(context, 36),
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: BoxDecoration(
                           color: _selectedGroupKey != null ? const Color(0xFFEFF6FF) : Colors.white,

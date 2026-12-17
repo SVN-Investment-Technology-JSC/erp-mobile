@@ -1,6 +1,8 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../task_detail/workspace_procedure_steps_panel.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../data/datasources/workspace_related_objects_api.dart';
 import '../../../data/datasources/workspace_task_detail_api.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../data/services/workspace_service.dart';
@@ -17,8 +19,10 @@ import '../task_detail/workspace_checklist_access.dart';
 import '../task_detail/workspace_checklist_panel.dart';
 import '../task_detail/workspace_external_links_panel.dart';
 import '../task_detail/workspace_progress_panel.dart';
+import '../task_detail/workspace_standalone_documents_panel.dart';
 import '../components/workspace_task_actions_menu.dart';
 import 'workspace_task_chat_sheet.dart';
+import 'workspace_sheet_registry.dart';
 
 /// Hộp chi tiết công việc (bottom sheet), điều phối các khối con trong `task_detail/`.
 /// Việc dự án: web `projects-view.tsx` (WorkItemDialog + NodeHeader + ChildItems + Checklist + TabOverview,
@@ -29,7 +33,7 @@ void showWorkspaceStandaloneTaskDetailSheet(
   required WorkspaceService service,
   required VoidCallback onRefresh,
 }) {
-  showModalBottomSheet(
+  showAppModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -63,6 +67,7 @@ class _TaskDetailContentState extends State<_TaskDetailContent>
   int _linkCount = 0;
   int? _depCount;
   int? _docCount;
+  int? _relatedCount;
   List<Map<String, dynamic>> _tags = const [];
   TaskOverviewTab _tab = TaskOverviewTab.detail;
 
@@ -80,6 +85,24 @@ class _TaskDetailContentState extends State<_TaskDetailContent>
   @override
   void openTaskChat() => showWorkspaceTaskChatSheet(context, task: _task, service: widget.service);
 
+  VoidCallback? _unregister;
+
+  /// Đăng ký sheet này để bấm tiêu đề khung trao đổi của chính công việc quay lại đây, không chồng sheet mới.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (_unregister == null && route != null) {
+      _unregister = WorkspaceSheetRegistry.registerTask(() => _task.id, route);
+    }
+  }
+
+  @override
+  void dispose() {
+    _unregister?.call();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -88,6 +111,12 @@ class _TaskDetailContentState extends State<_TaskDetailContent>
     _fetchDetail();
     loadTaskContext();
     _loadTags();
+    // Biết công ty có loại hồ sơ liên quan nào không, để hiện/ẩn tab "Liên quan" (đệm theo phiên).
+    if (WorkspaceRelatedObjectsApi.cachedKinds == null && _isProject) {
+      WorkspaceRelatedObjectsApi().kinds().then((_) {
+        if (mounted) setState(() {});
+      });
+    }
   }
 
   Future<void> _loadTags() async {
@@ -157,6 +186,7 @@ class _TaskDetailContentState extends State<_TaskDetailContent>
       _linkCount = 0;
       _depCount = null;
       _docCount = null;
+      _relatedCount = null;
       _tab = TaskTabMemory.restore(next.id);
     });
     _fetchDetail();
@@ -384,6 +414,10 @@ class _TaskDetailContentState extends State<_TaskDetailContent>
         onChanged: _afterPanelChange,
         onOpenItem: _openProjectItem,
         onReportQuantity: _reportProgress,
+        relatedCount: _relatedCount,
+        onRelatedCount: (n) {
+          if (mounted && n != _relatedCount) setState(() => _relatedCount = n);
+        },
       ),
       _gap(),
       // Trao đổi của công việc hiện ngay trong màn chi tiết, trên "Lịch sử hoạt động".
@@ -501,6 +535,7 @@ class _TaskDetailContentState extends State<_TaskDetailContent>
         ),
       ),
       _gap(),
+      WorkspaceStandaloneDocumentsPanel(key: ValueKey('docs-${t.id}'), taskId: t.id),
       StandaloneChildItems(
         parent: t,
         children: children,

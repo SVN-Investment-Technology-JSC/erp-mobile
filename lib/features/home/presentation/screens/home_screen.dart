@@ -1,10 +1,16 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../providers/home_hero_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../auth/data/models/platform_models.dart';
 import '../../../hrm/data/models/hrm_models.dart';
 import '../../../hrm/data/services/hrm_service.dart';
+import '../../../hrm/requests/data/approval_hidden_store.dart';
+import '../../../hrm/requests/data/hrm_approval_progress_service.dart';
+import '../../../hrm/requests/domain/approval_need_action.dart';
+import '../../../hrm/requests/domain/approval_progress_logic.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/data/services/platform_service.dart';
 import '../../../../core/services/module_business_service.dart';
@@ -22,9 +28,7 @@ import '../../../role_permission/presentation/screens/role_permission_screen.dar
 import '../../../user_management/presentation/screens/user_management_screen.dart';
 import '../../../requests/presentation/screens/my_requests_screen.dart';
 import '../../../workspace/presentation/screens/workspace_screen.dart';
-import '../../../chat/presentation/screens/communication_hub_screen.dart';
 import '../../../assistant/presentation/screens/assistant_chat_screen.dart';
-import '../../../chat/presentation/providers/chat_provider.dart';
 import '../../../crm/presentation/crm_nav.dart';
 import '../../../crm/presentation/crm_routes.dart';
 import '../../../crm/presentation/utils/crm_scope.dart';
@@ -43,11 +47,17 @@ import '../widgets/components/home_organization_view.dart';
 import '../widgets/components/home_desktop_users_view.dart';
 import '../widgets/components/home_mobile_dashboard_view.dart';
 import '../widgets/components/home_desktop_dashboard_view.dart';
+import '../../../shared_docs/presentation/shared_documents_screen.dart';
+import '../../../shared_docs/presentation/shared_nas_screen.dart';
 import '../../../social/presentation/widgets/components/social_feed_view.dart';
 import '../../../calendar/presentation/screens/calendar_screen.dart';
+import '../../../report/presentation/screens/report_list_screen.dart';
+import '../../../mail/presentation/screens/mail_screen.dart';
 import '../../../organization/presentation/screens/org_chart_workspace_screen.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../shared/widgets/user_avatar.dart';
+import '../../../../core/app_update/app_update_service.dart';
+import '../../../../core/app_update/app_update_widgets.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -69,7 +79,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   OrganizationSnapshot? _orgSnapshot;
   bool _isLoadingData = false;
   HomeModuleStats? _moduleStats;
-  List<HrmRequestItem> _pendingHrmRequests = [];
+  List<HrmRequestItem> _pendingHrmRequestsRaw = [];
+  Map<String, DirectApprovalSummary> _directApprovals = const {};
+
+  /// Thẻ "Đơn từ": chỉ đơn thật sự cần tôi hành động (bỏ đơn tôi đã duyệt phần mình / vừa duyệt).
+  List<HrmRequestItem> get _pendingHrmRequests {
+    final c = HrmCapabilities.instance;
+    return requestsNeedingMyAction(
+      _pendingHrmRequestsRaw,
+      direct: _directApprovals,
+      hiddenKeys: ApprovalHiddenStore.instance.keys,
+      caps: (
+        userId: c.userId,
+        approveAll: c.can('hrm.request.approve.all'),
+        approve: c.can('hrm.request.approve'),
+        loaded: c.loaded,
+      ),
+    );
+  }
+
+  void _onApprovalHiddenChanged() {
+    if (mounted) setState(() {});
+  }
+
   final ModuleBusinessService _businessService = ModuleBusinessService();
   final HrmService _hrmService = HrmService();
   DateTime? _lastDataLoadTime;
@@ -82,6 +114,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    ApprovalHiddenStore.instance.addListener(_onApprovalHiddenChanged);
     _hydrateCachedCoreData();
     _loadAllPlatformData();
   }
@@ -118,6 +151,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    ApprovalHiddenStore.instance.removeListener(_onApprovalHiddenChanged);
     WidgetsBinding.instance.removeObserver(this);
     _attentionScrollController.dispose();
     _requestsScrollController.dispose();
@@ -193,6 +227,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _loadAllPlatformData({bool silent = false}) async {
+    // Tuỳ chỉnh khối chào của người dùng (không chặn việc tải Trang chủ; lỗi thì giữ giao diện cũ).
+    unawaited(HomeHeroController.instance.load());
     if (!silent && _modules.isEmpty) {
       setState(() => _isLoadingData = true);
     }
@@ -231,10 +267,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final isDesktop = MediaQuery.sizeOf(context).width >= 900;
 
     if (_hasModule('hrm')) {
-      HrmCapabilities.instance.load(force: true).catchError((_) {});
-      _hrmService.getRequests(status: 'pending').catchError((_) => <HrmRequestItem>[]).then((reqs) {
+      final capsFuture = HrmCapabilities.instance.load(force: true).catchError((_) {});
+      Future.wait<Object?>([
+        _hrmService.getRequests(status: 'pending').catchError((_) => <HrmRequestItem>[]),
+        HrmApprovalProgressService.instance.fetchDirectApprovals(),
+        capsFuture,
+      ]).then((res) {
         if (!mounted) return;
-        setState(() => _pendingHrmRequests = reqs);
+        setState(() {
+          _pendingHrmRequestsRaw = res[0] as List<HrmRequestItem>;
+          _directApprovals = res[1] as Map<String, DirectApprovalSummary>;
+        });
       });
     }
 
@@ -327,6 +370,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 2)));
     } else if (key == 'customers' || key == 'contracts' || key == 'khach-hang' || key == 'hop-dong') {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 3)));
+    } else if (key == 'shared' || key == 'tai-lieu-cong-ty' || key == 'company-documents') {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedDocumentsScreen()));
+    } else if (key == 'nas' || key == 'kho-nas' || key == 'nas-storage') {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedNasScreen()));
     } else if (key == 'documents' || key == 'tai-lieu') {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 4)));
     } else if (key == 'workspace-reports' || key == 'bao-cao-cong-viec') {
@@ -334,6 +381,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } else if (key == 'crm' || key == 'sales' || key == 'ban-hang' || key == 'khach-hang-crm') {
       // Web: vào `/modules/crm` không hash thì mở trang mặc định (Khách hàng).
       CrmRoutes.open(context, kCrmDefaultView);
+    } else if (key == 'report' || key == 'reports' || key == 'bao-cao') {
+      // Ứng dụng lõi Báo cáo tuỳ biến (web `/reports`): danh sách và xem báo cáo.
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportListScreen()));
+    } else if (key == 'mail' || key == 'thu' || key == 'email') {
+      // Ứng dụng lõi Mail (web `/mail`): hộp thư công ty qua IMAP/SMTP.
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const MailScreen()));
     } else if (key == 'calendar' || key == 'lich-bieu' || key == 'lb') {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarScreen()));
     } else if (key == 'assistant' || key == 'savina-agent' || key == 'ai' || key == 'tro-ly') {
@@ -390,65 +443,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             : _buildMobileBody(userName, userInitials, tenantDisplay),
       ),
       bottomNavigationBar: _buildMobileBottomBar(),
-      floatingActionButton: Builder(
-        builder: (context) {
-          final unreadCount = context.watch<ChatProvider>().unreadTotal;
-
-          return SizedBox(
-            width: 58,
-            height: 58,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                FloatingActionButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const CommunicationHubScreen(initialIndex: 0)),
-                  ),
-                  elevation: 4,
-                  backgroundColor: const Color(0xFFFBBF24), // Vibrant Yellow/Amber matching Web
-                  shape: const CircleBorder(),
-                  child: const Icon(
-                    Icons.chat_bubble_outline_rounded,
-                    size: 26,
-                    color: Color(0xFF1E293B),
-                  ),
-                ),
-                if (unreadCount > 0)
-                  Positioned(
-                    top: -2,
-                    right: -2,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFDC2626), // Crisp Red
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.white, width: 2),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.2),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-                      child: Text(
-                        unreadCount > 99 ? '99+' : '$unreadCount',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          );
-        },
-      ),
     );
   }
 
@@ -470,7 +464,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
         ],
       ),
-      child: SafeArea(
+      // Nhãn thanh dưới chỉ phóng tối đa 1.15x (còn lại tự co vừa ô) để 4 mục + nút giữa luôn vừa chiều ngang.
+      child: MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15)),
+        child: SafeArea(
         top: false,
         child: SizedBox(
           height: 66,
@@ -523,6 +520,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     label: 'home_shell.nav.account'.tr(),
                     isSelected: _mobileNavIndex == 3,
                     onTap: () => setState(() => _mobileNavIndex = 3),
+                    // Chấm đỏ khi có bản mới (mục Phiên bản nằm trong tab Tài khoản).
+                    updateDot: true,
                   ),
                 ],
               ),
@@ -582,6 +581,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -591,32 +591,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     required String label,
     required bool isSelected,
     required VoidCallback onTap,
+    bool updateDot = false,
   }) {
-    return InkWell(
-      onTap: onTap,
-      splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              isSelected ? activeIcon : icon,
-              size: 22,
-              color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+    final iconWidget = Icon(
+      isSelected ? activeIcon : icon,
+      size: 22,
+      color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+    );
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        splashColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              updateDot ? AppUpdateDot(controller: AppUpdateService.instance.controller, child: iconWidget) : iconWidget,
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                    color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -728,8 +736,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         Text(
                           userName,
                           style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.bold),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
                         Text(

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../shared/widgets/in_app_file_viewer_screen.dart';
@@ -27,7 +28,7 @@ class ArchiveDossierSheet extends StatelessWidget {
     required String today,
     VoidCallback? onRefresh,
   }) {
-    return showModalBottomSheet(
+    return showAppModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -347,7 +348,7 @@ class ArchiveDossierSheet extends StatelessWidget {
         context,
         fileName: file.fileName,
         url: ticket.downloadUrl,
-        contentType: file.contentType,
+        contentType: ticket.contentTypeOr(file.contentType),
       );
     } catch (e) {
       messenger.showSnackBar(

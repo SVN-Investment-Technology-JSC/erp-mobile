@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.2.6+20
+version: 1.4.2+34
 
 environment:
   sdk: ^3.11.0
@@ -40,6 +40,7 @@ dependencies:
   provider: ^6.1.5
   dio: ^5.8.0+1
   file_picker: ^13.3.0
+  image_picker: ^1.1.2
   excel: any
   archive: ^3.6.1
   xml: ^6.6.1
@@ -47,6 +48,9 @@ dependencies:
   flutter_screenutil: ^5.9.3
   path_provider: any
   shared_preferences: ^2.5.5
+  flutter_secure_storage: ^10.0.0
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^7.0.1
   pdf: ^3.11.1
   printing: ^5.13.3
   geolocator: ^14.1.2
@@ -59,11 +63,24 @@ dependencies:
   fleather: 1.26.0
   parchment: ">=1.25.0 <1.27.0"
   socket_io_client: ^3.1.6
+  # Mạng đổi (wifi ↔ 4G) thì nối lại socket realtime ngay (đã có sẵn qua livekit_client, khai thẳng để dùng).
+  connectivity_plus: ^7.3.1
   web_socket: ^1.0.1
   flutter_markdown_plus: ^1.0.12
   fl_chart: ^1.3.1
   markdown: ^7.3.1
   image: ^4.3.0
+  livekit_client: 2.13.2
+  # Mã Android nội bộ cho cuộc gọi đến (thông báo CallStyle + chuông hệ thống), chạy được cả ở isolate nền FCM.
+  ep_call_ring:
+    path: packages/ep_call_ring
+  flutter_contacts: ^2.1.0
+  lottie: ^3.3.0
+  in_app_update: ^4.2.5
+  package_info_plus: ^10.2.2
+  gal: ^3.0.1
+  # Dựng HTML thư (đã làm sạch ở máy chủ) bằng widget gốc: không WebView, không script (Mail).
+  html: ^0.15.6
 
 dev_dependencies:
   flutter_test:
@@ -93,6 +110,35 @@ flutter:
     - assets/translations/
     - assets/images/
     - assets/images/icons/
+    - assets/chat/
+
+  # Font cho phần Cá nhân hoá (giấy phép OFL, tách sẵn Latin + tiếng Việt; chạy được khi không có mạng).
+  fonts:
+    - family: BeVietnamPro
+      fonts:
+        - asset: assets/fonts/BeVietnamPro-Regular.ttf
+        - asset: assets/fonts/BeVietnamPro-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/BeVietnamPro-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BeVietnamPro-Bold.ttf
+          weight: 700
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: NotoSerif
+      fonts:
+        - asset: assets/fonts/NotoSerif-Regular.ttf
+        - asset: assets/fonts/NotoSerif-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSerif-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

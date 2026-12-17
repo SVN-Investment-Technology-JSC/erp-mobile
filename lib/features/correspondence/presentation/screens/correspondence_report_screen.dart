@@ -9,6 +9,7 @@ import '../widgets/report/report_data_table.dart';
 import '../widgets/report/report_ledger_tab_view.dart';
 import '../widgets/correspondence_outgoing_dialog.dart';
 import '../widgets/correspondence_intake_dialog.dart';
+import '../../../../core/theme/text_scale.dart';
 
 /// Màn hình "Báo cáo Văn thư" (Correspondence Reports) đồng bộ 1:1 với Savina ERP Web
 class CorrespondenceReportScreen extends StatefulWidget {
@@ -174,7 +175,7 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
                 children: [
                   // Year Selector
                   Container(
-                    height: 38,
+                    height: scaledExtent(context, 38),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
                       color: Colors.white,

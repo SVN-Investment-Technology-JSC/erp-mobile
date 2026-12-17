@@ -1,4 +1,9 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:gal/gal.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../data/models/chat_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
@@ -6,21 +11,44 @@ import '../../../data/services/chat_service.dart';
 import '../../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import 'chat_image_gallery_screen.dart';
+import 'chat_image_gallery_source.dart';
+
+export 'chat_image_gallery_screen.dart' show showChatImageGallery;
 
 /// Lấy đường dẫn tải/xem của một tệp đính kèm (chat nội bộ: `/attachments/:id/url`; chat công việc: tài liệu dự án).
 typedef ChatAttachmentUrlLoader = Future<String?> Function(ChatAttachment attachment);
 
+/// Xin bản PDF xem trước của tệp Office đời cũ (chat nội bộ: `/attachments/:id/preview`; công việc: `documents/:id/download?mode=pdf`).
+typedef ChatAttachmentPdfLoader = Future<({String? url, String? error})> Function(ChatAttachment attachment);
+
 Future<String?> _defaultAttachmentUrl(ChatAttachment attachment) => ChatService().getAttachmentUrl(attachment.id);
 Future<String?> _defaultDownloadAttachmentUrl(ChatAttachment attachment) =>
     ChatService().getAttachmentUrl(attachment.id, download: true);
+Future<({String? url, String? error})> _defaultPdfPreview(ChatAttachment attachment) =>
+    ChatService().getAttachmentPdfPreview(attachment.id);
 
-/// Mở xem tệp đính kèm trực tiếp ngay trong app (PDF, Excel, Ảnh, Văn bản + nút Tải về).
+/// Loại tệp để chọn biểu tượng / cách mở (quyết theo đuôi khi tệp lưu `octet-stream`).
+InAppFileKind chatAttachmentKind(ChatAttachment attachment) =>
+    InAppFileViewerScreen.detectKind(fileName: attachment.fileName, contentType: attachment.contentType);
+
+/// Bấm một tệp trong chat là XEM ngay trong app (ảnh, PDF, video, âm thanh, docx, xlsx, csv, chữ; Office đời cũ qua PDF
+/// của máy chủ), không tự tải về; chỉ tệp nén mới tải thẳng như web. Màn xem luôn có nút Tải về / Chia sẻ.
 Future<void> previewChatAttachment(
   BuildContext context,
   ChatAttachment attachment, {
   String? prefetchedUrl,
   ChatAttachmentUrlLoader? urlLoader,
+  ChatAttachmentUrlLoader? downloadUrlLoader,
+  ChatAttachmentPdfLoader? pdfLoader,
+  VoidCallback? onReply,
+  VoidCallback? onForward,
 }) async {
+  final kind = chatAttachmentKind(attachment);
+  if (kind == InAppFileKind.archive) {
+    await downloadAndShareChatAttachment(context, attachment, urlLoader: urlLoader, downloadUrlLoader: downloadUrlLoader);
+    return;
+  }
   final url = (prefetchedUrl != null && prefetchedUrl.isNotEmpty)
       ? prefetchedUrl
       : await (urlLoader ?? _defaultAttachmentUrl)(attachment);
@@ -31,11 +59,17 @@ Future<void> previewChatAttachment(
     ).showSnackBar(const SnackBar(content: Text('Không lấy được đường dẫn tệp'), behavior: SnackBarBehavior.floating));
     return;
   }
+  final loadPdf = pdfLoader ?? (urlLoader == null ? _defaultPdfPreview : null);
   await InAppFileViewerScreen.open(
     context,
     fileName: attachment.fileName,
     url: url,
     contentType: attachment.contentType,
+    officePdfLoader: loadPdf == null ? null : () => loadPdf(attachment),
+    actions: [
+      if (onReply != null) InAppFileAction(label: 'Trả lời', icon: Icons.reply_rounded, onSelected: onReply),
+      if (onForward != null) InAppFileAction(label: 'Chuyển tiếp', icon: Icons.forward_rounded, onSelected: onForward),
+    ],
   );
 }
 
@@ -45,9 +79,12 @@ Future<void> downloadAndShareChatAttachment(
   ChatAttachment attachment, {
   String? prefetchedUrl,
   ChatAttachmentUrlLoader? urlLoader,
+  ChatAttachmentUrlLoader? downloadUrlLoader,
 }) async {
   // Mục 1.2: nút "Tải về" của chat nội bộ luôn xin URL mới có `?download=1` (Content-Disposition: attachment).
-  final url = (urlLoader != null)
+  final url = downloadUrlLoader != null
+      ? await downloadUrlLoader(attachment)
+      : (urlLoader != null)
       ? ((prefetchedUrl != null && prefetchedUrl.isNotEmpty) ? prefetchedUrl : await urlLoader(attachment))
       : await _defaultDownloadAttachmentUrl(attachment);
   if (!context.mounted) return;
@@ -62,6 +99,163 @@ Future<void> downloadAndShareChatAttachment(
     fileName: attachment.fileName,
     url: url,
   );
+}
+
+/// Lưu VỀ MÁY các tệp của một tin (menu giữ-lâu tin: "Tải xuống" / "Tải xuống tất cả"), lần lượt từng tệp, đúng đường của nút Tải xuống ở màn xem
+/// tệp ([InAppFileViewerScreen.saveToDevice]): ảnh, video vào thư viện; tệp khác qua hộp "Lưu vào...". Tệp lỗi không chặn tệp sau. Trả số tệp đã lưu.
+Future<int> downloadChatAttachmentsToDevice(
+  BuildContext context,
+  List<ChatAttachment> attachments, {
+  ChatAttachmentUrlLoader? urlLoader,
+  ChatAttachmentUrlLoader? downloadUrlLoader,
+  Future<bool> Function(BuildContext context, {required String fileName, required String url, required InAppFileKind kind})? save,
+}) async {
+  if (attachments.isEmpty) return 0;
+  final messenger = ScaffoldMessenger.of(context);
+  void say(String text, {bool error = false}) {
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(content: Text(text), behavior: SnackBarBehavior.floating, backgroundColor: error ? const Color(0xFFB91C1C) : null),
+    );
+  }
+
+  say(attachments.length == 1 ? 'Đang tải xuống…' : 'Đang tải xuống ${attachments.length} tệp…');
+  var saved = 0;
+  for (final attachment in attachments) {
+    if (!context.mounted) break;
+    String? url;
+    try {
+      url = downloadUrlLoader != null
+          ? await downloadUrlLoader(attachment)
+          : (urlLoader != null)
+          ? await urlLoader(attachment)
+          : await _defaultDownloadAttachmentUrl(attachment);
+    } catch (error) {
+      debugPrint('[chat] xin đường dẫn tải lỗi: $error');
+    }
+    if (!context.mounted) break;
+    if (url == null || url.isEmpty) {
+      say('Không tải được "${attachment.fileName}". Hãy kiểm tra mạng rồi thử lại.', error: true);
+      continue;
+    }
+    final kind = chatAttachmentKind(attachment);
+    if (!context.mounted) break;
+    final bool ok;
+    if (save != null) {
+      ok = await save(context, fileName: attachment.fileName, url: url, kind: kind);
+    } else {
+      ok = await InAppFileViewerScreen.saveToDevice(context, fileName: attachment.fileName, url: url, kind: kind);
+    }
+    if (ok) saved += 1;
+  }
+  if (attachments.length > 1 && context.mounted) {
+    say(saved == attachments.length ? 'Đã lưu ${attachments.length} tệp' : 'Đã lưu $saved/${attachments.length} tệp', error: saved == 0);
+  }
+  return saved;
+}
+
+/// Tên tệp ảnh có đuôi ảnh hợp lệ (Android 10+ đòi đuôi ảnh đã biết khi lưu vào thư viện); thiếu đuôi thì thêm theo tên gốc hoặc `.jpg`.
+String chatImageSaveName(String fileName) {
+  final clean = fileName.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
+  final base = clean.isEmpty ? 'anh_${DateTime.now().millisecondsSinceEpoch}' : clean;
+  return RegExp(r'\.(jpe?g|png|gif|webp|heic|heif|bmp)$', caseSensitive: false).hasMatch(base) ? base : '$base.jpg';
+}
+
+/// Lý do (tiếng Việt) khi lưu ảnh vào thư viện thất bại.
+String chatImageSaveError(GalException error) {
+  switch (error.type) {
+    case GalExceptionType.permissionDenied:
+      return 'Chưa có quyền lưu ảnh. Hãy cấp quyền Ảnh cho ứng dụng trong Cài đặt của điện thoại.';
+    case GalExceptionType.notEnoughSpace:
+      return 'Điện thoại không đủ dung lượng để lưu ảnh.';
+    case GalExceptionType.notSupportedFormat:
+      return 'Định dạng ảnh này điện thoại không lưu được. Dùng Chia sẻ để lưu bằng ứng dụng khác.';
+    default:
+      return 'Không lưu được ảnh vào thư viện.';
+  }
+}
+
+/// Lưu ảnh đính kèm THẲNG vào thư viện ảnh của điện thoại (album "SVN ERP"), không qua bảng chia sẻ. Trả `true` khi đã lưu.
+Future<bool> saveChatImageToGallery(
+  BuildContext context,
+  ChatAttachment attachment, {
+  String? prefetchedUrl,
+  ChatAttachmentUrlLoader? urlLoader,
+  ChatAttachmentUrlLoader? downloadUrlLoader,
+  Future<void> Function(String path, {String? album})? putImage,
+  Future<Uint8List?> Function(String url)? fetchBytes,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  void say(String text, {bool error = false}) => messenger.showSnackBar(
+    SnackBar(content: Text(text), behavior: SnackBarBehavior.floating, backgroundColor: error ? const Color(0xFFB91C1C) : null),
+  );
+  try {
+    final url = downloadUrlLoader != null
+        ? await downloadUrlLoader(attachment)
+        : (urlLoader != null)
+        ? ((prefetchedUrl != null && prefetchedUrl.isNotEmpty) ? prefetchedUrl : await urlLoader(attachment))
+        : await _defaultDownloadAttachmentUrl(attachment);
+    if (url == null || url.isEmpty) {
+      say('Không lấy được đường dẫn ảnh', error: true);
+      return false;
+    }
+    final bytes = await (fetchBytes ?? InAppFileViewerScreen.fetchFileBytes)(url);
+    if (bytes == null || bytes.isEmpty) {
+      say('Không tải được ảnh', error: true);
+      return false;
+    }
+    Directory dir;
+    try {
+      dir = await getTemporaryDirectory();
+    } catch (_) {
+      dir = Directory.systemTemp;
+    }
+    final file = File('${dir.path}/${chatImageSaveName(attachment.fileName)}');
+    await file.writeAsBytes(bytes, flush: true);
+    try {
+      await (putImage ?? Gal.putImage)(file.path, album: 'SVN ERP');
+    } finally {
+      try {
+        await file.delete();
+      } catch (_) {}
+    }
+    say('Đã lưu ảnh vào thư viện');
+    return true;
+  } on GalException catch (error) {
+    debugPrint('[chat] lưu ảnh vào thư viện lỗi: ${error.type}');
+    say(chatImageSaveError(error), error: true);
+    return false;
+  } catch (error) {
+    debugPrint('[chat] lưu ảnh vào thư viện lỗi: $error');
+    say('Không lưu được ảnh vào thư viện', error: true);
+    return false;
+  }
+}
+
+/// Biểu tượng theo loại tệp (video, âm thanh, PDF, bảng tính, văn bản, tệp nén...).
+IconData chatAttachmentIcon(ChatAttachment attachment) {
+  switch (chatAttachmentKind(attachment)) {
+    case InAppFileKind.image:
+      return Icons.image_outlined;
+    case InAppFileKind.video:
+      return Icons.movie_outlined;
+    case InAppFileKind.audio:
+      return Icons.audiotrack_outlined;
+    case InAppFileKind.pdf:
+      return Icons.picture_as_pdf_outlined;
+    case InAppFileKind.excel:
+      return Icons.table_chart_outlined;
+    case InAppFileKind.docx:
+    case InAppFileKind.text:
+      return Icons.description_outlined;
+    case InAppFileKind.officeLegacy:
+      return Icons.article_outlined;
+    case InAppFileKind.zip:
+    case InAppFileKind.archive:
+      return Icons.folder_zip_outlined;
+    case InAppFileKind.other:
+      return Icons.insert_drive_file_outlined;
+  }
 }
 
 /// Format kích thước tệp dễ đọc (B, KB, MB).
@@ -161,6 +355,20 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
       );
     }
 
+    // Kênh khách (SVN Connect): chữ viết tắt trên nền tĩnh, không tải ảnh đại diện nào từ ERP.
+    if (conv.kind == 'connect') {
+      return Container(
+        width: widget.size,
+        height: widget.size,
+        decoration: const BoxDecoration(color: Color(0xFF0D9488), shape: BoxShape.circle),
+        alignment: Alignment.center,
+        child: Text(
+          userInitials(widget.displayName),
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: widget.size * 0.34),
+        ),
+      );
+    }
+
     // Kênh chat công việc / Trao đổi chung của dự án
     if (conv.kind == 'work') {
       return Container(
@@ -216,6 +424,21 @@ class ChatAttachmentBubbleList extends StatelessWidget {
   final bool isGroup;
   final ValueChanged<String>? onSetGroupAvatar;
   final ChatAttachmentUrlLoader? urlLoader;
+  final ChatAttachmentUrlLoader? downloadUrlLoader;
+  final ChatAttachmentPdfLoader? pdfLoader;
+
+  /// Trả lời / chuyển tiếp TIN chứa ảnh, ngay từ màn xem ảnh toàn màn hình (như Zalo).
+  final VoidCallback? onReply;
+  final VoidCallback? onForward;
+
+  /// Tạo nguồn ảnh cho màn xem ảnh khi bấm một ảnh: cả cuộc trò chuyện (ảnh trước/sau theo thời gian). Nhận ảnh của tin này (đã gắn mã
+  /// tin) làm điểm xuất phát. Bỏ trống thì chỉ lướt các ảnh của chính tin.
+  final ChatImageGallerySource Function(List<ChatGalleryImage> seed)? gallerySource;
+
+  /// Mã tin chứa các tệp này: "Trả lời"/"Chuyển tiếp" trong màn xem ảnh chỉ hiện với ảnh của tin này.
+  final String? messageId;
+  final String? senderId;
+  final String? createdAt;
 
   const ChatAttachmentBubbleList({
     super.key,
@@ -224,7 +447,22 @@ class ChatAttachmentBubbleList extends StatelessWidget {
     this.isGroup = false,
     this.onSetGroupAvatar,
     this.urlLoader,
+    this.downloadUrlLoader,
+    this.pdfLoader,
+    this.onReply,
+    this.onForward,
+    this.gallerySource,
+    this.messageId,
+    this.senderId,
+    this.createdAt,
   });
+
+  /// Ảnh của tin này, gắn mã tin/người gửi/giờ gửi để màn xem ảnh xếp đúng chỗ trong cả cuộc.
+  List<ChatGalleryImage> _seed() => [
+    for (var i = 0; i < attachments.length; i++)
+      if (attachments[i].isImage)
+        ChatGalleryImage(key: '${messageId ?? ''}:$i', attachment: attachments[i], messageId: messageId, senderId: senderId, createdAt: createdAt),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -244,183 +482,64 @@ class ChatAttachmentBubbleList extends StatelessWidget {
                 _ChatImageThumbnail(
                   attachment: images[i],
                   size: images.length == 1 ? 200 : 108,
+                  single: images.length == 1,
                   urlLoader: urlLoader,
                   onTap: () => showChatImageGallery(
                     context,
                     attachments: images,
                     initialIndex: i,
+                    source: (gallerySource != null && messageId != null) ? gallerySource!(_seed()) : null,
+                    initialId: images[i].id,
+                    actionsMessageId: messageId,
                     isGroup: isGroup,
                     onSetGroupAvatar: onSetGroupAvatar,
                     urlLoader: urlLoader,
+                    downloadUrlLoader: downloadUrlLoader,
+                    onReply: onReply,
+                    onForward: onForward,
                   ),
                 ),
             ],
           ),
         if (images.isNotEmpty && files.isNotEmpty) const SizedBox(height: 6),
-        ...files.map((att) => _ChatFileCard(attachment: att, isMe: isMe, urlLoader: urlLoader)),
+        ...files.map(
+          (att) => _ChatFileCard(
+            attachment: att,
+            isMe: isMe,
+            urlLoader: urlLoader,
+            downloadUrlLoader: downloadUrlLoader,
+            pdfLoader: pdfLoader,
+            onReply: onReply,
+            onForward: onForward,
+          ),
+        ),
       ],
     );
   }
 }
 
-/// Trình xem ảnh toàn màn hình hỗ trợ vuốt trái/phải qua lại nhiều ảnh, đặt ảnh nhóm và tải ảnh xuống điện thoại.
-Future<void> showChatImageGallery(
-  BuildContext context, {
-  required List<ChatAttachment> attachments,
-  int initialIndex = 0,
-  bool isGroup = false,
-  ValueChanged<String>? onSetGroupAvatar,
-  ChatAttachmentUrlLoader? urlLoader,
-}) {
-  if (attachments.isEmpty) return Future.value();
-  return Navigator.of(context).push<void>(
-    MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (_) => _ChatImageGalleryScreen(
-        attachments: attachments,
-        initialIndex: initialIndex.clamp(0, attachments.length - 1),
-        isGroup: isGroup,
-        onSetGroupAvatar: onSetGroupAvatar,
-        urlLoader: urlLoader,
-      ),
-    ),
-  );
-}
+/// Khung ảnh ĐƠN lớn nhất trong tin: ảnh hiện trọn theo tỉ lệ thật, không cắt (như Zalo). Nhiều ảnh vẫn xếp ô vuông vức.
+const double kChatSingleImageMaxWidth = 240;
+const double kChatSingleImageMaxHeight = 320;
 
-class _ChatImageGalleryScreen extends StatefulWidget {
-  final List<ChatAttachment> attachments;
-  final int initialIndex;
-  final bool isGroup;
-  final ValueChanged<String>? onSetGroupAvatar;
-  final ChatAttachmentUrlLoader? urlLoader;
+/// Tỉ lệ rộng/cao của ảnh đã tải, theo id tệp: cuộn lại không bị nhảy khung.
+final Map<String, double> _chatImageRatios = <String, double>{};
 
-  const _ChatImageGalleryScreen({
-    required this.attachments,
-    required this.initialIndex,
-    required this.isGroup,
-    this.onSetGroupAvatar,
-    this.urlLoader,
-  });
-
-  @override
-  State<_ChatImageGalleryScreen> createState() => _ChatImageGalleryScreenState();
-}
-
-class _ChatImageGalleryScreenState extends State<_ChatImageGalleryScreen> {
-  late final PageController _pageController;
-  late int _currentIndex;
-  final Map<String, String> _urls = {};
-  bool _downloading = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _currentIndex = widget.initialIndex;
-    _pageController = PageController(initialPage: widget.initialIndex);
-    for (final att in widget.attachments) {
-      _loadUrl(att);
-    }
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadUrl(ChatAttachment attachment) async {
-    final url = await (widget.urlLoader ?? _defaultAttachmentUrl)(attachment);
-    if (mounted && url != null && url.isNotEmpty) {
-      setState(() => _urls[attachment.id] = url);
-    }
-  }
-
-  Future<void> _downloadCurrentImage() async {
-    if (_downloading) return;
-    final att = widget.attachments[_currentIndex];
-    setState(() => _downloading = true);
-    await downloadAndShareChatAttachment(context, att, prefetchedUrl: _urls[att.id], urlLoader: widget.urlLoader);
-    if (mounted) setState(() => _downloading = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final currentAtt = widget.attachments[_currentIndex];
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black.withValues(alpha: 0.7),
-        foregroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: Colors.white),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: widget.attachments.length > 1
-            ? Text(
-                '${_currentIndex + 1} / ${widget.attachments.length}',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white),
-              )
-            : null,
-        centerTitle: true,
-        actions: [
-          if (widget.isGroup && widget.onSetGroupAvatar != null)
-            TextButton.icon(
-              onPressed: () {
-                Navigator.of(context).pop();
-                widget.onSetGroupAvatar!(currentAtt.id);
-              },
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
-              icon: const Icon(Icons.account_circle_outlined, size: 18),
-              label: const Text('Đặt ảnh nhóm', style: TextStyle(fontSize: 12.5)),
-            ),
-          IconButton(
-            tooltip: 'Tải ảnh xuống điện thoại',
-            onPressed: _downloading ? null : _downloadCurrentImage,
-            icon: _downloading
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                  )
-                : const Icon(Icons.download_rounded, color: Colors.white),
-          ),
-        ],
-      ),
-      body: PageView.builder(
-        controller: _pageController,
-        itemCount: widget.attachments.length,
-        onPageChanged: (idx) => setState(() => _currentIndex = idx),
-        itemBuilder: (_, index) {
-          final att = widget.attachments[index];
-          final url = _urls[att.id];
-          if (url == null || url.isEmpty) {
-            return const Center(child: CircularProgressIndicator(color: Colors.white));
-          }
-          return InteractiveViewer(
-            minScale: 0.8,
-            maxScale: 4.0,
-            child: Center(
-              child: Image.network(
-                url,
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, color: Colors.white54, size: 48),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
+/// Kích thước khung cho ảnh đơn theo tỉ lệ thật, vừa trong [maxWidth] x [maxHeight].
+Size chatSingleImageBox(double? ratio, {double maxWidth = kChatSingleImageMaxWidth, double maxHeight = kChatSingleImageMaxHeight}) {
+  final r = (ratio == null || !ratio.isFinite || ratio <= 0) ? 4 / 3 : ratio.clamp(0.2, 5.0);
+  final width = (maxHeight * r) < maxWidth ? maxHeight * r : maxWidth;
+  return Size(width, width / r);
 }
 
 class _ChatImageThumbnail extends StatefulWidget {
   final ChatAttachment attachment;
   final double size;
+  final bool single;
   final VoidCallback? onTap;
   final ChatAttachmentUrlLoader? urlLoader;
 
-  const _ChatImageThumbnail({required this.attachment, required this.size, this.onTap, this.urlLoader});
+  const _ChatImageThumbnail({required this.attachment, required this.size, this.single = false, this.onTap, this.urlLoader});
 
   @override
   State<_ChatImageThumbnail> createState() => _ChatImageThumbnailState();
@@ -429,6 +548,39 @@ class _ChatImageThumbnail extends StatefulWidget {
 class _ChatImageThumbnailState extends State<_ChatImageThumbnail> {
   String? _url;
   bool _loading = true;
+  late double? _ratio = _chatImageRatios[widget.attachment.id];
+  ImageStream? _stream;
+  ImageStreamListener? _listener;
+
+  /// Ảnh đơn: đo kích thước thật khi ảnh tải xong để vẽ khung đúng tỉ lệ (không cắt).
+  void _watchSize(ImageProvider provider) {
+    if (!widget.single || _ratio != null || _stream != null) return;
+    final stream = provider.resolve(const ImageConfiguration());
+    final listener = ImageStreamListener((info, _) {
+      final w = info.image.width, h = info.image.height;
+      if (w > 0 && h > 0) {
+        final ratio = w / h;
+        _chatImageRatios[widget.attachment.id] = ratio;
+        if (mounted) setState(() => _ratio = ratio);
+      }
+      _unwatch();
+    }, onError: (_, _) => _unwatch());
+    _stream = stream;
+    _listener = listener;
+    stream.addListener(listener);
+  }
+
+  void _unwatch() {
+    final listener = _listener;
+    if (listener != null) _stream?.removeListener(listener);
+    _listener = null;
+  }
+
+  @override
+  void dispose() {
+    _unwatch();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -448,25 +600,35 @@ class _ChatImageThumbnailState extends State<_ChatImageThumbnail> {
 
   @override
   Widget build(BuildContext context) {
+    final url = _url;
+    final provider = (url != null && url.isNotEmpty) ? ResizeImage.resizeIfNeeded(widget.single ? 720 : 480, null, NetworkImage(url)) : null;
+    if (provider != null) _watchSize(provider);
+    // Ảnh đơn: khung theo tỉ lệ thật, co theo bề rộng bong bóng; nhiều ảnh: ô cố định, cắt gọn như cũ.
+    final box = widget.single ? chatSingleImageBox(_ratio) : Size(widget.size, widget.size * 0.85);
     return GestureDetector(
       onTap: widget.onTap,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
-        child: Container(
-          width: widget.size,
-          height: widget.size * 0.85,
-          color: const Color(0xFFE2E8F0),
-          child: _loading
-              ? const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
-              : (_url != null && _url!.isNotEmpty)
-              ? Image.network(
-                  _url!,
-                  fit: BoxFit.cover,
-                  cacheWidth: 480,
-                  errorBuilder: (_, _, _) =>
-                      const Center(child: Icon(Icons.broken_image_outlined, color: Color(0xFF94A3B8))),
-                )
-              : const Center(child: Icon(Icons.image_not_supported_outlined, color: Color(0xFF94A3B8))),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: box.width),
+          child: AspectRatio(
+            aspectRatio: box.width / box.height,
+            child: Container(
+              key: widget.single ? const Key('chatSingleImage') : null,
+              width: box.width,
+              color: const Color(0xFFE2E8F0),
+              child: _loading
+                  ? const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
+                  : provider != null
+                  ? Image(
+                      image: provider,
+                      fit: widget.single ? BoxFit.contain : BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          const Center(child: Icon(Icons.broken_image_outlined, color: Color(0xFF94A3B8))),
+                    )
+                  : const Center(child: Icon(Icons.image_not_supported_outlined, color: Color(0xFF94A3B8))),
+            ),
+          ),
         ),
       ),
     );
@@ -477,8 +639,20 @@ class _ChatFileCard extends StatefulWidget {
   final ChatAttachment attachment;
   final bool isMe;
   final ChatAttachmentUrlLoader? urlLoader;
+  final ChatAttachmentUrlLoader? downloadUrlLoader;
+  final ChatAttachmentPdfLoader? pdfLoader;
+  final VoidCallback? onReply;
+  final VoidCallback? onForward;
 
-  const _ChatFileCard({required this.attachment, required this.isMe, this.urlLoader});
+  const _ChatFileCard({
+    required this.attachment,
+    required this.isMe,
+    this.urlLoader,
+    this.downloadUrlLoader,
+    this.pdfLoader,
+    this.onReply,
+    this.onForward,
+  });
 
   @override
   State<_ChatFileCard> createState() => _ChatFileCardState();
@@ -491,14 +665,27 @@ class _ChatFileCardState extends State<_ChatFileCard> {
   Future<void> _openFile() async {
     if (_opening) return;
     setState(() => _opening = true);
-    await previewChatAttachment(context, widget.attachment, urlLoader: widget.urlLoader);
+    await previewChatAttachment(
+      context,
+      widget.attachment,
+      urlLoader: widget.urlLoader,
+      downloadUrlLoader: widget.downloadUrlLoader,
+      pdfLoader: widget.pdfLoader,
+      onReply: widget.onReply,
+      onForward: widget.onForward,
+    );
     if (mounted) setState(() => _opening = false);
   }
 
   Future<void> _downloadFile() async {
     if (_downloading) return;
     setState(() => _downloading = true);
-    await downloadAndShareChatAttachment(context, widget.attachment, urlLoader: widget.urlLoader);
+    await downloadAndShareChatAttachment(
+      context,
+      widget.attachment,
+      urlLoader: widget.urlLoader,
+      downloadUrlLoader: widget.downloadUrlLoader,
+    );
     if (mounted) setState(() => _downloading = false);
   }
 
@@ -520,7 +707,7 @@ class _ChatFileCardState extends State<_ChatFileCard> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.insert_drive_file_outlined, size: 20, color: fg),
+            Icon(chatAttachmentIcon(widget.attachment), size: 20, color: fg),
             const SizedBox(width: 8),
             Flexible(
               child: Column(
@@ -649,11 +836,20 @@ class _ChatSharedMediaSectionState extends State<ChatSharedMediaSection> {
           )
         else if (_activeKind == 'media')
           () {
-            final mediaAtts = items.where((it) => it.attachment != null).map((it) => it.attachment!).toList();
+            // Video mở bằng trình phát trong app, ảnh mở bằng hộp xem ảnh.
+            final mediaAtts = items
+                .where((it) => it.attachment != null && !it.isVideo)
+                .map((it) => it.attachment!)
+                .toList();
+            final videoAtts = items
+                .where((it) => it.attachment != null && it.isVideo)
+                .map((it) => it.attachment!)
+                .toList();
             return Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
+                for (final v in videoAtts) _ChatFileCard(attachment: v, isMe: false),
                 for (int i = 0; i < mediaAtts.length; i++)
                   _ChatImageThumbnail(
                     attachment: mediaAtts[i],

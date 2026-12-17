@@ -8,13 +8,16 @@ import '../finance_routes.dart';
 import '../utils/finance_format.dart';
 import '../utils/finance_labels.dart';
 import '../utils/finance_scope.dart';
+import '../utils/finance_voucher_rules.dart';
 import '../widgets/common/finance_page_guard.dart';
 import '../widgets/common/finance_ui.dart';
 import '../widgets/voucher_detail/voucher_detail_action_bar.dart';
 import '../widgets/voucher_detail/voucher_detail_general_card.dart';
 import '../widgets/voucher_detail/voucher_detail_header.dart';
 import '../widgets/voucher_detail/voucher_detail_misc_cards.dart';
+import '../widgets/voucher_detail/voucher_detail_parts.dart';
 import '../widgets/voucher_detail/voucher_detail_process_panels.dart';
+import '../widgets/voucher_detail/voucher_post_approval_dialogs.dart';
 
 const _k = 'finance.voucher_detail';
 
@@ -188,14 +191,67 @@ class _FinanceVoucherDetailScreenState extends State<FinanceVoucherDetailScreen>
     );
   }
 
+  /// Huỷ phiếu (web `cancelVoucher`): chưa ghi sổ thì xoá hẳn, đã ghi sổ thì đảo bút toán rồi ẩn; xong thì rời trang
+  /// vì phiếu không còn trong danh sách. Lý do không bắt buộc (web không hỏi), nhập thì lưu vào lịch sử.
   Future<void> _cancel() async {
     final reason = await showFinanceReasonPrompt(context,
         title: '$_k.action.cancel'.tr(),
+        message: '$_k.action.cancel_message'.tr(),
         label: '$_k.action.cancel_label'.tr(),
         hint: '$_k.action.cancel_hint'.tr(),
-        confirmLabel: '$_k.action.cancel'.tr());
+        confirmLabel: '$_k.action.cancel'.tr(),
+        required: false,
+        danger: true);
     if (reason == null || !mounted) return;
-    await _act(() => _repo.cancelVoucher(widget.voucherId, note: reason), '$_k.action.cancel_success');
+    setState(() => _busy = true);
+    try {
+      final result = await _repo.cancelVoucher(widget.voucherId, note: reason);
+      if (!mounted) return;
+      final code = result.code.isNotEmpty ? result.code : (_voucher?.code ?? '');
+      AppToast.success(
+        context,
+        (result.deleted ? '$_k.action.cancel_deleted' : '$_k.action.cancel_reversed').tr(args: {'code': code}),
+      );
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      FinanceScope.instance.onError(e);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      AppToast.error(context, financeErrorMessage(e));
+    }
+  }
+
+  /// Phiếu đã duyệt: liên kết/đổi dự án hạch toán (hộp thoại tự gọi API; xong thì thay phiếu đang xem).
+  Future<void> _linkProject() async {
+    final v = _voucher;
+    if (v == null) return;
+    final saved = await showLinkProjectDialog(context, v);
+    if (saved == null || !mounted) return;
+    setState(() {
+      _voucher = saved;
+      _changed = true;
+    });
+    AppToast.success(context, '$_k.post_approval.link_success'.tr());
+  }
+
+  /// Phiếu đã duyệt: người đã duyệt sửa nội dung, diễn giải.
+  Future<void> _editApproved() async {
+    final v = _voucher;
+    if (v == null) return;
+    final saved = await showEditApprovedDialog(context, v);
+    if (saved == null || !mounted) return;
+    setState(() {
+      _voucher = saved;
+      _changed = true;
+    });
+    AppToast.success(context, '$_k.post_approval.edit_success'.tr());
+  }
+
+  /// Nhân bản (web `new?from=<id>`): phiếu mới điền sẵn như phiếu này nhưng là phiếu thường, không gắn hồ sơ Quy trình.
+  Future<void> _duplicate() async {
+    final v = _voucher;
+    if (v == null) return;
+    await FinanceRoutes.openVoucherForm(context, v.kind, fromVoucherId: v.id);
   }
 
   Future<void> _reverse() async {
@@ -255,47 +311,50 @@ class _FinanceVoucherDetailScreenState extends State<FinanceVoucherDetailScreen>
     }
   }
 
-  /// Thao tác theo đúng thứ tự nút của web, chỉ theo `voucher.permissions`.
-  List<VoucherDetailAction> _actions(FinanceVoucher v) {
-    final can = v.permissions;
-    final s = can.sourced;
+  /// Thao tác theo đúng thứ tự nút của web ([financeVoucherActions]), chỉ theo `voucher.permissions`.
+  List<VoucherDetailAction> _actions(FinanceVoucher v, FinanceCapabilities caps) {
     String t(String key) => '$_k.action.$key'.tr();
-    return [
-      if (s.canEditSourced) VoucherDetailAction(label: t('edit_sourced'), icon: Icons.edit_outlined, onPressed: _openForm),
-      if (s.canPost)
-        VoucherDetailAction(
-            label: t('post'), icon: Icons.library_add_check_outlined, style: VoucherActionStyle.primary, onPressed: _post),
-      if (s.canReturnSource)
-        VoucherDetailAction(
-            label: t('return_source'), icon: Icons.reply_rounded, style: VoucherActionStyle.danger, onPressed: _returnSource),
-      if (s.canTakeOver) VoucherDetailAction(label: t('take_over'), icon: Icons.how_to_reg_outlined, onPressed: _takeOver),
-      if (s.canUnpost)
-        VoucherDetailAction(
-            label: t('unpost_source'), icon: Icons.undo_rounded, style: VoucherActionStyle.danger, onPressed: _unpostSource),
-      if (s.canRetryReversal)
-        VoucherDetailAction(
-          label: t('retry_reversal'),
-          icon: Icons.refresh_rounded,
-          onPressed: () => _act(() => _repo.retrySourceReversal(v.id), '$_k.action.retry_reversal_success'),
-        ),
-      if (can.canEdit) VoucherDetailAction(label: t('edit'), icon: Icons.edit_outlined, onPressed: _openForm),
-      if (can.canSubmit)
-        VoucherDetailAction(label: t('submit'), icon: Icons.send_rounded, style: VoucherActionStyle.primary, onPressed: _submit),
-      if (can.canApprove)
-        VoucherDetailAction(label: t('approve'), icon: Icons.check_rounded, style: VoucherActionStyle.primary, onPressed: _approve),
-      if (can.canReject)
-        VoucherDetailAction(label: t('reject'), icon: Icons.close_rounded, style: VoucherActionStyle.danger, onPressed: _reject),
-      if (can.canRetryProcedure)
-        VoucherDetailAction(
-          label: v.procedure?.syncStatus == 'CONFLICT' ? t('reapply') : t('retry'),
-          icon: Icons.refresh_rounded,
-          onPressed: () => _act(() => _repo.retryProcedure(v.id), '$_k.action.retry_success'),
-        ),
-      if (can.canCancel) VoucherDetailAction(label: t('cancel'), icon: Icons.block_rounded, onPressed: _cancel),
-      if (can.canReverse)
-        VoucherDetailAction(label: t('reverse'), icon: Icons.undo_rounded, style: VoucherActionStyle.danger, onPressed: _reverse),
-      if (can.canDelete) VoucherDetailAction(label: t('delete'), icon: Icons.delete_outline_rounded, onPressed: _delete),
-    ];
+    VoucherDetailAction build(FinanceVoucherAction a) => switch (a) {
+          FinanceVoucherAction.editSourced =>
+            VoucherDetailAction(label: t('edit_sourced'), icon: Icons.edit_outlined, onPressed: _openForm),
+          FinanceVoucherAction.returnSource => VoucherDetailAction(
+              label: t('return_source'), icon: Icons.reply_rounded, style: VoucherActionStyle.danger, onPressed: _returnSource),
+          FinanceVoucherAction.post => VoucherDetailAction(
+              label: t('post'), icon: Icons.library_add_check_outlined, style: VoucherActionStyle.primary, onPressed: _post),
+          FinanceVoucherAction.takeOver =>
+            VoucherDetailAction(label: t('take_over'), icon: Icons.how_to_reg_outlined, onPressed: _takeOver),
+          FinanceVoucherAction.unpostSource => VoucherDetailAction(
+              label: t('unpost_source'), icon: Icons.undo_rounded, style: VoucherActionStyle.danger, onPressed: _unpostSource),
+          FinanceVoucherAction.retryReversal => VoucherDetailAction(
+              label: t('retry_reversal'),
+              icon: Icons.refresh_rounded,
+              onPressed: () => _act(() => _repo.retrySourceReversal(v.id), '$_k.action.retry_reversal_success'),
+            ),
+          FinanceVoucherAction.edit => VoucherDetailAction(label: t('edit'), icon: Icons.edit_outlined, onPressed: _openForm),
+          FinanceVoucherAction.submit => VoucherDetailAction(
+              label: t('submit'), icon: Icons.send_rounded, style: VoucherActionStyle.primary, onPressed: _submit),
+          FinanceVoucherAction.approve => VoucherDetailAction(
+              label: t('approve'), icon: Icons.check_rounded, style: VoucherActionStyle.primary, onPressed: _approve),
+          FinanceVoucherAction.reject => VoucherDetailAction(
+              label: t('reject'), icon: Icons.close_rounded, style: VoucherActionStyle.danger, onPressed: _reject),
+          FinanceVoucherAction.retryProcedure => VoucherDetailAction(
+              label: v.procedure?.syncStatus == 'CONFLICT' ? t('reapply') : t('retry'),
+              icon: Icons.refresh_rounded,
+              onPressed: () => _act(() => _repo.retryProcedure(v.id), '$_k.action.retry_success'),
+            ),
+          FinanceVoucherAction.linkProject =>
+            VoucherDetailAction(label: t('link_project'), icon: Icons.link_rounded, onPressed: _linkProject),
+          FinanceVoucherAction.editApproved =>
+            VoucherDetailAction(label: t('edit_approved'), icon: Icons.edit_outlined, onPressed: _editApproved),
+          FinanceVoucherAction.duplicate =>
+            VoucherDetailAction(label: t('duplicate'), icon: Icons.content_copy_rounded, onPressed: _duplicate),
+          FinanceVoucherAction.cancel => VoucherDetailAction(label: t('cancel'), icon: Icons.block_rounded, onPressed: _cancel),
+          FinanceVoucherAction.reverse => VoucherDetailAction(
+              label: t('reverse'), icon: Icons.undo_rounded, style: VoucherActionStyle.danger, onPressed: _reverse),
+          FinanceVoucherAction.delete =>
+            VoucherDetailAction(label: t('delete'), icon: Icons.delete_outline_rounded, onPressed: _delete),
+        };
+    return financeVoucherActions(v, canDuplicate: caps.of(v.kind).create).map(build).toList();
   }
 
   @override
@@ -324,7 +383,7 @@ class _FinanceVoucherDetailScreenState extends State<FinanceVoucherDetailScreen>
             : ValueListenableBuilder<FinanceCapabilities?>(
                 valueListenable: FinanceScope.instance.capabilities,
                 builder: (context, caps, _) => caps != null && caps.canOpenKind(v.kind)
-                    ? VoucherDetailActionBar(actions: _actions(v), busy: _busy)
+                    ? VoucherDetailActionBar(actions: _actions(v, caps), busy: _busy)
                     : const SizedBox.shrink(),
               ),
       ),
@@ -339,6 +398,54 @@ class _FinanceVoucherDetailScreenState extends State<FinanceVoucherDetailScreen>
     _load();
   }
 
+  /// Khung báo thiếu thông tin (web `missingMessage` + nút "Bổ sung thông tin") và lý do chưa duyệt ghi sổ được
+  /// (web: nút "Duyệt ghi sổ" mờ kèm giải thích; trên điện thoại không có tooltip nên hiện thành dòng thông báo).
+  List<Widget> _notices(FinanceVoucher v) {
+    final missing = financeMissingFieldsMessage(v.kind, v.missingFields);
+    final blocked = financeApproveBlockedReason(v);
+    return [
+      if (missing.isNotEmpty)
+        Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFBEB),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFFDE68A)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: '$_k.missing_title'.tr(), style: const TextStyle(fontWeight: FontWeight.w600)),
+                  TextSpan(text: ' $missing'),
+                ]),
+                style: const TextStyle(fontSize: 13, color: Color(0xFF78350F), height: 1.4),
+              ),
+              if (financeCanFillMissing(v))
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _busy ? null : _openForm,
+                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    label: Text('$_k.missing_fill'.tr()),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      if (blocked != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: VoucherDetailNotice(
+            tone: VoucherNoticeTone.neutral,
+            text: '$_k.approve_blocked'.tr(args: {'reason': blocked}),
+          ),
+        ),
+    ];
+  }
+
   Widget _body(FinanceVoucher v) {
     final source = v.approvalMode == FinanceApprovalMode.inherited ? v.source : null;
     final attachments = v.attachments.where((a) => !a.isNoteImage).toList();
@@ -350,6 +457,7 @@ class _FinanceVoucherDetailScreenState extends State<FinanceVoucherDetailScreen>
         children: [
           if (_busy) const LinearProgressIndicator(minHeight: 2, color: FinanceColors.primary),
           VoucherDetailHeader(voucher: v),
+          ..._notices(v),
           if (source != null) VoucherSourcePanel(source: source),
           VoucherGeneralCard(voucher: v, source: source),
           if (v.procedure != null) VoucherProcedurePanel(procedure: v.procedure!),

@@ -65,6 +65,26 @@ class CoreChatThreadBackend extends ChatThreadBackend {
   );
 
   @override
+  bool get supportsLocation => true;
+
+  @override
+  Future<ChatSendResult> sendLocation({
+    required double lat,
+    required double lng,
+    double? accuracy,
+    String? label,
+    int? liveMinutes,
+    required String clientId,
+  }) => _service.sendLocation(conversation.id, lat: lat, lng: lng, accuracy: accuracy, label: label, liveMinutes: liveMinutes, clientId: clientId);
+
+  @override
+  bool get supportsStickers => true;
+
+  @override
+  Future<ChatSendResult> sendSticker({required String sticker, String? replyToId, required String clientId}) =>
+      _service.sendSticker(conversation.id, sticker, replyToId: replyToId, clientId: clientId);
+
+  @override
   Future<ChatEditResult> edit(String messageId, String body, List<String> mentions) async {
     final updated = await _service.editMessage(messageId, body, mentions: mentions);
     return (message: updated, error: null);
@@ -109,10 +129,29 @@ class CoreChatThreadBackend extends ChatThreadBackend {
   }
 
   @override
-  void markRead(String lastMessageId) {
-    unawaited(_service.markRead(conversation.id, lastMessageId));
-    if (conversation.unreadCount > 0) _chat.decrementUnread(conversation.unreadCount);
+  Set<String> get pasteImageTypes => const {'image/png', 'image/jpeg', 'image/gif', 'image/webp'};
+
+  @override
+  Future<({ChatAttachment? attachment, String? error})> uploadPasted(List<int> bytes, String mimeType) async {
+    final attachment = await _service.uploadAttachment(
+      conversationId: conversation.id,
+      bytes: bytes,
+      fileName: pastedImageFileName(mimeType),
+      contentType: mimeType,
+    );
+    return (attachment: attachment, error: attachment == null ? 'Không tải được ảnh vừa dán.' : null);
   }
+
+  @override
+  void markRead(String lastMessageId) {
+    // Bớt ngay số chưa đọc của lần mở đầu (giao diện phản hồi tức thì), một lần thôi: tin mới đến khi đang mở chat không trừ lặp.
+    if (!_readOnce && conversation.unreadCount > 0) _chat.decrementUnread(conversation.unreadCount);
+    _readOnce = true;
+    // Máy chủ ghi "đã đọc" xong thì tải lại số chưa đọc và danh sách: dấu chưa đọc ở dòng hội thoại tắt ngay, không đợi lần làm mới sau.
+    unawaited(_service.markRead(conversation.id, lastMessageId).then((_) => _chat.refreshAfterRead()));
+  }
+
+  bool _readOnce = false;
 
   @override
   void afterSent() => unawaited(_chat.loadConversations(silent: true));
@@ -133,9 +172,31 @@ class CoreChatThreadBackend extends ChatThreadBackend {
       if (uid.isEmpty) return;
       listener.onTyping(uid, data['typing'] == true);
     });
+    // Cuộc gọi của hội thoại này kết thúc: máy chủ ghi thẻ cuộc gọi chậm một nhịp và người gọi KHÔNG nhận `core.chat.changed`
+    // cho tin đó, nên tải lại hai lần (sau 1,5 s và 4 s) để thẻ hiện ra mà không phải thoát ra vào lại.
+    final callTimers = <Timer>[];
+    final offCall = RealtimeService.instance.listen('call.state', (data) {
+      if (data['status']?.toString() != 'ended' || data['conversationId']?.toString() != conversation.id) return;
+      for (final timer in callTimers) {
+        timer.cancel();
+      }
+      callTimers
+        ..clear()
+        ..addAll([
+          for (final delay in const [1500, 4000])
+            Timer(Duration(milliseconds: delay), () {
+              listener.onChanged(const ChatThreadSignal(ChatThreadChange.reload));
+              unawaited(_chat.loadConversations(silent: true));
+            }),
+        ]);
+    });
     return () {
       offChanged();
       offTyping();
+      offCall();
+      for (final timer in callTimers) {
+        timer.cancel();
+      }
     };
   }
 
@@ -168,6 +229,14 @@ class CoreChatThreadBackend extends ChatThreadBackend {
 
   @override
   Future<String?> attachmentUrl(ChatAttachment attachment) => _service.getAttachmentUrl(attachment.id);
+
+  @override
+  Future<String?> attachmentDownloadUrl(ChatAttachment attachment) =>
+      _service.getAttachmentUrl(attachment.id, download: true);
+
+  @override
+  Future<({String? url, String? error})> attachmentPdfPreview(ChatAttachment attachment) =>
+      _service.getAttachmentPdfPreview(attachment.id);
 }
 
 /// Một số tệp không tải lên được (hiện thông báo kèm số lượng).
