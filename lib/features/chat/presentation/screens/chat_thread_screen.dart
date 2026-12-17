@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/realtime/realtime_service.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/models/chat_models.dart';
@@ -517,6 +518,51 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       if (!mounted) return;
       setState(() => _isUploadingAttachments = false);
       _snack('Lỗi chọn tệp: $e');
+    }
+  }
+
+  Future<void> _captureAndUploadPhoto() async {
+    if (_isUploadingAttachments) return;
+    XFile? photo;
+    try {
+      photo = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 85);
+    } catch (e) {
+      if (!mounted) return;
+      _snack('chat.composer.camera_error'.tr(args: {'error': '$e'}), error: true);
+      return;
+    }
+    if (photo == null || !mounted) return;
+    setState(() => _isUploadingAttachments = true);
+    try {
+      final bytes = await photo.readAsBytes();
+      if (bytes.isEmpty) {
+        if (!mounted) return;
+        setState(() => _isUploadingAttachments = false);
+        _snack('chat.composer.camera_upload_error'.tr(), error: true);
+        return;
+      }
+      final lower = photo.name.toLowerCase();
+      final mimeType = lower.endsWith('.png')
+          ? 'image/png'
+          : lower.endsWith('.webp')
+          ? 'image/webp'
+          : 'image/jpeg';
+      final result = await _backend.uploadPasted(bytes, mimeType);
+      if (!mounted) return;
+      final uploaded = result.attachment;
+      setState(() {
+        _isUploadingAttachments = false;
+        if (uploaded != null && !_pendingAttachments.any((x) => x.id == uploaded.id)) {
+          _pendingAttachments.add(uploaded);
+        }
+      });
+      if (uploaded == null) {
+        _snack(result.error ?? 'chat.composer.camera_upload_error'.tr(), error: true);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isUploadingAttachments = false);
+      _snack('chat.composer.camera_error'.tr(args: {'error': '$e'}), error: true);
     }
   }
 
@@ -1886,6 +1932,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     );
     if (!mounted || picked == null) return;
     switch (picked) {
+      case ChatComposerAction.camera:
+        await _captureAndUploadPhoto();
       case ChatComposerAction.image:
         await _pickAndUploadAttachments(imagesOnly: true);
       case ChatComposerAction.file:
