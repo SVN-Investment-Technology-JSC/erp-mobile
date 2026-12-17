@@ -932,7 +932,20 @@ class CallController extends ChangeNotifier {
     }
     final ack = await _api.end(call.callId);
     if (_call?.callId != call.callId || _phase == CallPhase.ended) return;
-    if (!ack.ok) {
+    if (callAckDone(ack)) {
+      // REST `end` trả "đã xong" không kèm trạng thái: tự tóm tắt (gọi đôi có thời lượng; nhóm vẫn tiếp tục thì "đã rời").
+      final others = call.participants.where((p) => p.userId.toLowerCase() != me.toLowerCase() && p.status == 'joined').length;
+      final answered = call.answeredAt != null ? DateTime.tryParse(call.answeredAt!) : null;
+      final String text;
+      if (others > 1 || call.isMeeting) {
+        text = 'Bạn đã rời cuộc gọi.';
+      } else if (answered != null) {
+        text = 'Cuộc gọi đã kết thúc · ${formatCallDuration(_now().difference(answered.toLocal()))}';
+      } else {
+        text = 'Cuộc gọi đã kết thúc.';
+      }
+      _endLocal(CallEndedView(text: text, reason: 'hangup'), call);
+    } else if (!ack.ok) {
       _endLocal(const CallEndedView(text: 'Cuộc gọi đã kết thúc.', reason: 'hangup'), call);
     } else if (ack.call!.isEnded) {
       // `call.state` có thể đến sau hoặc không đến: dọn ngay theo ack.
@@ -1343,13 +1356,25 @@ class CallController extends ChangeNotifier {
 
   void _startHeartbeat(String callId) {
     _heartbeatTimer?.cancel();
-    _heartbeatTimer = Timer.periodic(_timings.heartbeat, (_) async {
-      final ack = await _api.heartbeat(callId);
-      final call = _call;
-      if (!ack.ok && ack.error != 'unavailable' && call?.callId == callId && _phase == CallPhase.inCall) {
-        _endLocal(const CallEndedView(text: 'Cuộc gọi đã kết thúc.', reason: 'hangup'), call!);
-      }
-    });
+    _heartbeatTimer = Timer.periodic(_timings.heartbeat, (_) => unawaited(_beat(callId)));
+  }
+
+  /// Một nhịp tim (socket, hoặc REST khi socket chưa nối — xem `CallApiClient.heartbeat`). Máy chủ báo cuộc gọi không còn /
+  /// mình không thuộc cuộc thì dọn; "chưa kết nối" thì bỏ qua, nhịp sau thử lại.
+  Future<void> _beat(String callId) async {
+    final ack = await _api.heartbeat(callId);
+    final call = _call;
+    if (!ack.ok && ack.error != 'unavailable' && call?.callId == callId && _phase == CallPhase.inCall) {
+      _endLocal(const CallEndedView(text: 'Cuộc gọi đã kết thúc.', reason: 'hangup'), call!);
+    }
+  }
+
+  /// Socket realtime vừa nối lại giữa cuộc gọi: gửi nhịp tim NGAY (không chờ nhịp kế) để máy chủ gắn cuộc gọi vào socket mới
+  /// trước khi hết thời gian chờ nối lại (30 giây).
+  Future<void> heartbeatNow() async {
+    final call = _call;
+    if (call == null || (_phase != CallPhase.inCall && _phase != CallPhase.joining)) return;
+    await _beat(call.callId);
   }
 
   void _cleanupRoom() {

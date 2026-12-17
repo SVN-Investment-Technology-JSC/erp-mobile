@@ -108,13 +108,26 @@ class CallApiClient implements CallApi {
 
   /// Ack của REST decline: `{ok:true}` không kèm trạng thái cuộc gọi nên trả `fail('done')` (người gọi chỉ cần biết "đã gửi").
   @visibleForTesting
-  static CallAck declineAckOf(Object? body) {
-    if (body is Map && body['ok'] == true) {
-      final call = CallState.tryParse(body['call']);
-      return call != null ? CallAck.ok(call) : const CallAck.fail('done', '');
+  static CallAck declineAckOf(Object? body) => callSimpleAckOf(body);
+
+  static bool _restEndMissing = false;
+  static bool _restHeartbeatMissing = false;
+
+  /// POST REST `/calls/:id/<action>` (không cần socket). Trả (mã HTTP, thân); `null` mã = không tới được máy chủ.
+  Future<({int? status, Object? body})> _postRest(String callId, String action) async {
+    try {
+      final res = await _dio.post(
+        '$root/${Uri.encodeComponent(callId)}/$action',
+        data: const <String, dynamic>{},
+        options: Options(sendTimeout: const Duration(seconds: 8), receiveTimeout: const Duration(seconds: 8)),
+      );
+      return (status: res.statusCode, body: res.data);
+    } on DioException catch (e) {
+      return (status: e.response?.statusCode, body: e.response?.data);
+    } catch (e) {
+      debugPrint('[Call] REST $action failed: $e');
+      return (status: null, body: null);
     }
-    final ack = CallAck.parse(body);
-    return ack.ok || ack.error != 'unavailable' ? ack : const CallAck.fail('done', '');
   }
 
   /// Từ chối từ **isolate nền** (bấm "Từ chối" trên thông báo khi app tắt): REST bằng cookie đã lưu, KHÔNG qua interceptor làm
@@ -149,9 +162,18 @@ class CallApiClient implements CallApi {
     }
   }
 
+  /// Rời cuộc gọi: REST trước (không phụ thuộc socket), máy chủ cũ (404) / chưa gửi được thì socket `call.end`. "Kết thúc cho
+  /// tất cả" (chủ phòng) chỉ có trên socket.
   @override
-  Future<CallAck> end(String callId, {bool all = false}) =>
-      _send(kCallEndEvent, {'callId': callId, if (all) 'all': true});
+  Future<CallAck> end(String callId, {bool all = false}) async {
+    if (!all && !_restEndMissing) {
+      final res = await _postRest(callId, 'end');
+      final done = parseCallDeclineResponse(status: res.status, body: res.body);
+      if (done == null) _restEndMissing = true;
+      if (done == true) return callSimpleAckOf(res.body);
+    }
+    return _send(kCallEndEvent, {'callId': callId, if (all) 'all': true});
+  }
 
   @override
   Future<CallAck> add(String callId, List<String> userIds) => _send(kCallAddEvent, {'callId': callId, 'userIds': userIds});
@@ -160,8 +182,22 @@ class CallApiClient implements CallApi {
   Future<CallAck> moderate(String callId, String userId, String action) =>
       _send(kCallModerateEvent, {'callId': callId, 'userId': userId, 'action': action});
 
+  /// Nhịp tim: qua socket khi đang nối; socket chưa nối (vừa thức dậy, đổi mạng, máy chủ ngắt) thì qua REST để máy chủ không
+  /// cho rời cuộc (im lặng ~75 giây / socket mất 30 giây là bị rời). Máy chủ cũ (404) thì như trước (trả "chưa kết nối").
   @override
-  Future<CallAck> heartbeat(String callId) => _send(kCallHeartbeatEvent, {'callId': callId});
+  Future<CallAck> heartbeat(String callId) async {
+    if (_realtime.isConnected) {
+      final ack = await _send(kCallHeartbeatEvent, {'callId': callId});
+      if (ack.ok || ack.error != 'unavailable' || _restHeartbeatMissing) return ack;
+    } else if (_restHeartbeatMissing) {
+      return _send(kCallHeartbeatEvent, {'callId': callId});
+    }
+    final res = await _postRest(callId, 'heartbeat');
+    final ack = parseCallHeartbeatResponse(status: res.status, body: res.body);
+    if (ack != null) return ack;
+    _restHeartbeatMissing = true;
+    return _send(kCallHeartbeatEvent, {'callId': callId});
+  }
 
   @override
   Future<CallAck> joinMeeting(String code) => _send(kMeetingJoinEvent, {'code': code.trim()});

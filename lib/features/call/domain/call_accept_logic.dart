@@ -68,6 +68,28 @@ bool? parseCallDeclineResponse({required int? status, Object? body}) {
   return status >= 400;
 }
 
+/// Đọc `POST /calls/:id/heartbeat` (trả như `CallAck` của socket). `null` = máy chủ cũ chưa có route (404); không tới được
+/// máy chủ / 5xx / 401 → `CallAck.offline` (bộ điều khiển bỏ qua "unavailable", không cho rời cuộc).
+CallAck? parseCallHeartbeatResponse({required int? status, Object? body}) {
+  if (callRestRouteMissing(status)) return null;
+  if (status == null || status >= 500 || status == 401 || status == 403) return CallAck.offline;
+  return CallAck.parse(body);
+}
+
+/// Ack của REST `decline` / `end` (`{ ok: true }` không kèm trạng thái cuộc gọi) → `CallAck`: thành công không có `call` thì
+/// trả `fail('done')` (người gọi chỉ cần biết "đã xong"); lỗi nghiệp vụ giữ nguyên mã.
+CallAck callSimpleAckOf(Object? body) {
+  if (body is Map && body['ok'] == true) {
+    final call = CallState.tryParse(body['call']);
+    return call != null ? CallAck.ok(call) : const CallAck.fail('done', '');
+  }
+  final ack = CallAck.parse(body);
+  return ack.ok || ack.error != 'unavailable' ? ack : const CallAck.fail('done', '');
+}
+
+/// Ack "đã xong" của REST (không kèm trạng thái cuộc gọi).
+bool callAckDone(CallAck ack) => !ack.ok && ack.error == 'done';
+
 /// Câu báo khi nhận cuộc gọi thất bại, theo mã lỗi máy chủ.
 String callAcceptFailureText(CallAck ack) {
   switch (ack.error) {

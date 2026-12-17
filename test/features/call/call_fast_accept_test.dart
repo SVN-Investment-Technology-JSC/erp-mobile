@@ -227,6 +227,63 @@ void main() {
     });
   });
 
+  group('nhịp tim / rời cuộc qua REST (socket chưa nối không làm rớt cuộc gọi)', () {
+    test('REST heartbeat: 200 như CallAck, 404 = máy chủ cũ, mất mạng/5xx/401 = chưa kết nối', () {
+      final ok = parseCallHeartbeatResponse(status: 200, body: {'ok': true, 'call': _stateJson()})!;
+      expect(ok.ok, isTrue);
+      final gone = parseCallHeartbeatResponse(status: 200, body: {'ok': false, 'error': 'not_found', 'message': 'Hết.'})!;
+      expect(gone.error, 'not_found');
+      expect(parseCallHeartbeatResponse(status: 404), isNull);
+      expect(parseCallHeartbeatResponse(status: null)!.error, 'unavailable');
+      expect(parseCallHeartbeatResponse(status: 502, body: 'x')!.error, 'unavailable');
+      expect(parseCallHeartbeatResponse(status: 401)!.error, 'unavailable');
+    });
+
+    test('REST end/decline {ok:true} → "đã xong"; lỗi nghiệp vụ giữ mã', () {
+      expect(callAckDone(callSimpleAckOf({'ok': true})), isTrue);
+      expect(callSimpleAckOf({'ok': true, 'call': _stateJson()}).ok, isTrue);
+      expect(callSimpleAckOf({'ok': false, 'error': 'not_found', 'message': 'x'}).error, 'not_found');
+    });
+
+    test('chu kỳ nhịp tim < 30 giây (máy chủ chỉ chờ socket nối lại 30 giây)', () {
+      expect(kCallHeartbeatInterval, lessThan(const Duration(seconds: 30)));
+      expect(const CallTimings().heartbeat, lessThan(const Duration(seconds: 30)));
+    });
+
+    test('socket vừa nối lại giữa cuộc gọi: gửi nhịp tim ngay', () async {
+      final h = Harness();
+      await h.startCall(media: CallMedia.audio);
+      final before = h.api.heartbeats;
+      await h.controller.heartbeatNow();
+      expect(h.api.heartbeats, before + 1);
+    });
+
+    test('không trong cuộc gọi thì không gửi', () async {
+      final h = Harness();
+      await h.controller.heartbeatNow();
+      expect(h.api.heartbeats, 0);
+    });
+
+    test('nhịp tim báo cuộc gọi không còn: dọn ngay', () async {
+      final h = Harness();
+      await h.startCall(media: CallMedia.audio);
+      h.api.heartbeatAck = (_) => const CallAck.fail('not_found', 'Cuộc gọi không còn.');
+      await h.controller.heartbeatNow();
+      expect(h.controller.phase, CallPhase.ended);
+    });
+
+    test('cúp máy bằng REST (trả "đã xong", không kèm trạng thái): kết thúc kèm thời lượng', () async {
+      final h = Harness();
+      await h.startCall(media: CallMedia.audio);
+      h.controller.onState(state(initiator: me, people: {me: 'joined', bob: 'joined'}, media: CallMedia.audio));
+      h.api.endAck = const CallAck.fail('done', '');
+      await h.controller.hangup();
+      expect(h.controller.phase, CallPhase.ended);
+      expect(h.controller.ended!.text, startsWith('Cuộc gọi đã kết thúc'));
+      expect(h.room!.disconnected, isTrue);
+    });
+  });
+
   group('chỉ báo mạng yếu và cảm biến tiệm cận', () {
     test('mạng yếu: của mình, hoặc người kia trong cuộc gọi đôi', () {
       expect(callNetworkWeak(CallNetworkQuality.poor, const [], pair: true), isTrue);

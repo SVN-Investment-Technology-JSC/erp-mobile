@@ -186,6 +186,8 @@ class CallService with WidgetsBindingObserver {
 
   void _onSocketConnection() {
     if (!RealtimeService.instance.connection.value) return;
+    // Đang trong cuộc gọi: nhịp tim ngay để máy chủ gắn cuộc gọi vào socket mới (không thì sau 30 giây bị cho rời).
+    unawaited(controller.value?.heartbeatNow());
     unawaited(pickupRinging());
   }
 
