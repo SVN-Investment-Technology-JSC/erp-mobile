@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/chat_models.dart';
 import '../../thread/chat_composer_menu_logic.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
@@ -205,24 +206,33 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
   }
 }
 
-/// Bảng chọn của nút ba chấm ở ô soạn tin: ảnh, tệp, danh thiếp. Trả [ChatComposerAction] đã chọn.
+/// Bảng chọn của nút ba chấm ở ô soạn tin: chụp ảnh, ảnh, tệp, danh thiếp, vị trí. Trả [ChatComposerAction] đã chọn.
 class ChatComposerMenuSheet extends StatelessWidget {
   final List<ChatComposerAction> actions;
 
   const ChatComposerMenuSheet({super.key, required this.actions});
 
-  static const _meta = {
-    ChatComposerAction.image: (Icons.image_outlined, 'Hình ảnh'),
-    ChatComposerAction.file: (Icons.attach_file_rounded, 'Tệp'),
-    ChatComposerAction.contact: (Icons.contact_phone_outlined, 'Danh thiếp'),
-    ChatComposerAction.location: (Icons.location_on_outlined, 'Vị trí'),
+  static IconData _iconOf(ChatComposerAction action) => switch (action) {
+    ChatComposerAction.camera => Icons.photo_camera_outlined,
+    ChatComposerAction.image => Icons.image_outlined,
+    ChatComposerAction.file => Icons.attach_file_rounded,
+    ChatComposerAction.contact => Icons.contact_phone_outlined,
+    ChatComposerAction.location => Icons.location_on_outlined,
+  };
+
+  static String _labelOf(ChatComposerAction action) => switch (action) {
+    ChatComposerAction.camera => 'chat.composer.camera'.tr(),
+    ChatComposerAction.image => 'Hình ảnh',
+    ChatComposerAction.file => 'Tệp',
+    ChatComposerAction.contact => 'Danh thiếp',
+    ChatComposerAction.location => 'Vị trí',
   };
 
   @override
   Widget build(BuildContext context) {
     return Container(
       margin: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(context).padding.bottom + 16),
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -233,17 +243,23 @@ class ChatComposerMenuSheet extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => Navigator.pop(context, action),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       CircleAvatar(
-                        radius: 24,
+                        radius: 22,
                         backgroundColor: const Color(0xFFEFF6FF),
-                        child: Icon(_meta[action]!.$1, color: const Color(0xFF2563EB)),
+                        child: Icon(_iconOf(action), color: const Color(0xFF2563EB), size: 22),
                       ),
                       const SizedBox(height: 6),
-                      Text(_meta[action]!.$2, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                      Text(
+                        _labelOf(action),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                      ),
                     ],
                   ),
                 ),
