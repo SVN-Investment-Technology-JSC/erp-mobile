@@ -18,6 +18,10 @@
 	<string>Ứng dụng cần quyền lưu ảnh vào thư viện ảnh khi bạn bấm tải ảnh trong tin nhắn.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Ứng dụng cần quyền truy cập tệp và thư viện ảnh để đính kèm chứng từ và tài liệu.</string>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INStartCallIntent</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

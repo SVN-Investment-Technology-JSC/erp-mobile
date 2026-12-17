@@ -18,6 +18,16 @@ class SceneDelegate: FlutterSceneDelegate {
       self.window = window
       window.makeKeyAndVisible()
     }
+    // Mở app bằng cách bấm một cuộc gọi của app trong Nhật ký cuộc gọi (app đang tắt): gọi lại hội thoại đó.
+    for activity in connectionOptions.userActivities {
+      EpVoipCall.shared.handleUserActivity(activity)
+    }
     super.scene(scene, willConnectTo: session, options: connectionOptions)
+  }
+
+  /// Bấm một cuộc gọi của app trong Nhật ký cuộc gọi khi app đang chạy: gọi lại; hoạt động khác để Flutter xử lý như cũ.
+  override func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+    if EpVoipCall.shared.handleUserActivity(userActivity) { return }
+    super.scene(scene, continue: userActivity)
   }
 }
