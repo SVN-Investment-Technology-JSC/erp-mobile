@@ -614,14 +614,28 @@ class _InCallViewState extends State<_InCallView> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
-                      Text(
-                        c.isMeeting
-                            ? '${'meeting.label'.tr()} · ${_status()} · ${'meeting.people_count'.tr(args: {'n': c.participants.length})}'
-                            : '${call?.media == CallMedia.video ? 'Video' : 'Thoại'} · ${_status()}${invited > 0 ? ' · đang gọi $invited người' : ''}',
-                        style: TextStyle(
-                          color: c.connection == CallConnection.reconnecting ? const Color(0xFFFBBF24) : const Color(0xFFCBD5E1),
-                          fontSize: 12.5,
-                        ),
+                      Row(
+                        children: [
+                          if (c.networkWeak) ...[
+                            const Icon(Icons.signal_cellular_connected_no_internet_4_bar_rounded, size: 13, color: Color(0xFFFBBF24)),
+                            const SizedBox(width: 3),
+                          ],
+                          Flexible(
+                            child: Text(
+                              c.isMeeting
+                                  ? '${'meeting.label'.tr()} · ${_status()} · ${'meeting.people_count'.tr(args: {'n': c.participants.length})}'
+                                  : '${call?.media == CallMedia.video ? 'Video' : 'Thoại'} · ${_status()}${invited > 0 ? ' · đang gọi $invited người' : ''}${c.networkWeak ? ' · Mạng yếu' : ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: c.connection == CallConnection.reconnecting || c.networkWeak
+                                    ? const Color(0xFFFBBF24)
+                                    : const Color(0xFFCBD5E1),
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'call_accept_logic.dart';
 import 'call_audio_logic.dart';
 import 'call_models.dart';
 
@@ -23,6 +24,7 @@ class CallParticipantView {
     this.screenOn = false,
     this.cameraTrack,
     this.screenTrack,
+    this.quality = CallNetworkQuality.unknown,
   });
 
   final String identity;
@@ -36,6 +38,9 @@ class CallParticipantView {
   /// Luồng hình (kiểu `VideoTrack` của LiveKit) — để `Object?` cho tầng domain không phụ thuộc thư viện.
   final Object? cameraTrack;
   final Object? screenTrack;
+
+  /// Chất lượng kết nối của người này (LiveKit tự đo).
+  final CallNetworkQuality quality;
 }
 
 /// Thông tin một tệp đang tới (từ tiêu đề stream; chưa tin được, bộ điều khiển kiểm lại).
@@ -87,6 +92,7 @@ class CallJoinMedia {
     this.speakerOn = false,
     this.outputMuted = false,
     this.audioPick,
+    this.callKit = false,
   });
 
   final bool micOn;
@@ -101,6 +107,10 @@ class CallJoinMedia {
 
   /// Đường âm thanh đã chọn tay ở màn xem trước (`null` = mặc định).
   final CallAudioRoute? audioPick;
+
+  /// Nhận từ màn hình cuộc gọi của hệ thống (iOS CallKit): CallKit bật/tắt phiên âm thanh, LiveKit chỉ chạy âm thanh trong
+  /// khoảng đó (tránh "bắt máy mà không nghe tiếng").
+  final bool callKit;
 }
 
 abstract class CallRoom {

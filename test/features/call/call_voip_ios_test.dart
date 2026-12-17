@@ -27,7 +27,13 @@ void main() {
 
     test('bỏ gói hỏng: thiếu callId, thao tác lạ, không phải Map', () {
       expect(CallVoipAction.tryParse({'action': 'accept'}), isNull);
-      expect(CallVoipAction.tryParse({'callId': 'c1', 'action': 'mute'}), isNull);
+      expect(CallVoipAction.tryParse({'callId': 'c1', 'action': 'hold'}), isNull);
+      expect(CallVoipAction.tryParse({'callId': 'c1', 'action': 'mute'})!.action, 'mute', reason: 'nút tắt tiếng CallKit');
+      expect(CallVoipAction.tryParse({'action': 'unmute'}), isNull);
+      final back = CallVoipAction.tryParse({'action': 'callback', 'conversationId': 'conv9', 'video': true, 'caller': 'Bob'})!;
+      expect(back.conversationId, 'conv9');
+      expect(back.video, isTrue);
+      expect(CallVoipAction.tryParse({'action': 'callback'}), isNull, reason: 'gọi lại phải có hội thoại');
       expect(CallVoipAction.tryParse('c1'), isNull);
       expect(CallVoipAction.tryParse(null), isNull);
     });

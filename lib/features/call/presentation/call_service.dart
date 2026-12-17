@@ -16,6 +16,8 @@ import '../data/call_push_store.dart';
 import '../data/meeting_api_client.dart';
 import '../domain/meeting_api.dart';
 import '../data/livekit_call_room.dart';
+import '../domain/call_accept_logic.dart';
+import '../domain/call_audio_logic.dart';
 import '../domain/call_controller.dart';
 import '../domain/call_keep_awake.dart';
 import '../domain/call_incoming_logic.dart';
@@ -173,9 +175,48 @@ class CallService with WidgetsBindingObserver {
           Future<void>.delayed(const Duration(milliseconds: 4000), () => _chat?.loadConversations(silent: true));
         }
       }));
+    // Socket vừa nối (lần đầu hoặc nối lại): nhặt cuộc đang đổ chuông NGAY, không chờ nhịp rải 0–2 giây của onReconnected.
+    realtime.connection.addListener(_onSocketConnection);
+    _subscriptions.add(() => realtime.connection.removeListener(_onSocketConnection));
+    CallHeadsetWatcher.headset.addListener(_onHeadsetChanged);
+    _subscriptions.add(() => CallHeadsetWatcher.headset.removeListener(_onHeadsetChanged));
     unawaited(refreshConfig(force: true));
     unawaited(_afterStart(c));
   }
+
+  void _onSocketConnection() {
+    if (!RealtimeService.instance.connection.value) return;
+    unawaited(pickupRinging());
+  }
+
+  void _onHeadsetChanged() {
+    final c = controller.value;
+    if (c != null) _syncProximity(c);
+  }
+
+  /* ------------------------------------------------------------ cảm biến tiệm cận */
+
+  bool _proximityOn = false;
+
+  /// Gọi thoại nghe bằng loa trong: áp tai thì tắt màn hình (không bấm nhầm bằng má), như điện thoại / Zalo.
+  void _syncProximity(CallController c) {
+    final want = callWantsProximity(
+      inCall: c.phase == CallPhase.inCall,
+      cameraOn: c.cameraOn,
+      speakerOn: c.prefs.audioPick == CallAudioRoute.speaker || (c.prefs.audioPick == null && c.prefs.speakerOn),
+      headset: CallHeadsetWatcher.headset.value != CallHeadsetKind.none ||
+          c.prefs.audioPick == CallAudioRoute.bluetooth ||
+          c.prefs.audioPick == CallAudioRoute.wiredHeadset,
+      meeting: c.isMeeting,
+      foreground: _lifecycle == AppLifecycleState.resumed,
+    );
+    if (want == _proximityOn) return;
+    _proximityOn = want;
+    unawaited(CallNative.setProximity(want));
+  }
+
+  /// Kéo socket nối lại ngay (bỏ nhịp lùi dần) khi người dùng thao tác với cuộc gọi đến từ thông báo / CallKit.
+  void _kickRealtime() => unawaited(RealtimeService.instance.reconnectNow());
 
   /// Việc sau khi có bộ điều khiển: dọn cờ cũ, gửi bù từ chối chưa gửi được, mở cuộc gọi từ thông báo đang chờ, nhặt cuộc gọi
   /// đang đổ chuông do push.
@@ -184,10 +225,11 @@ class CallService with WidgetsBindingObserver {
       // Tiến trình mới: không còn cuộc gọi nào đang diễn ra từ lần chạy trước.
       _activeMarked = null;
       await _coordinator.setActiveCall(null);
-      await _flushPendingDeclines();
     } catch (e) {
       debugPrint('[Call] afterStart failed: $e');
     }
+    // Gửi bù từ chối chạy nền: không bắt cú bấm Nghe đang chờ (CallKit / thông báo) phải đợi các request này.
+    unawaited(_flushPendingDeclines().catchError((Object e) => debugPrint('[Call] flush declines failed: $e')));
     if (controller.value != c) return;
     unawaited(_promptFullScreenOnce());
     CallLaunchInbox.listen(_onLaunchIntent);
@@ -310,6 +352,11 @@ class CallService with WidgetsBindingObserver {
     }
     _missedShown.clear();
     _awake.releaseAll();
+    if (_proximityOn) {
+      _proximityOn = false;
+      unawaited(CallNative.setProximity(false));
+    }
+    _acceptViaCallKit.clear();
     if (_activeMarked != null) {
       _activeMarked = null;
       unawaited(_coordinator.setActiveCall(null));
@@ -501,7 +548,9 @@ class CallService with WidgetsBindingObserver {
       _onPhaseChanged(c, previous, phase);
     }
     _syncOngoing(c);
+    if (phase == CallPhase.joining) unawaited(_startOngoingEarly(c));
     _syncActive(c);
+    _syncProximity(c);
     _surfaceMessages(c);
   }
 
@@ -565,6 +614,27 @@ class CallService with WidgetsBindingObserver {
     _ongoingCallId = call.callId;
     _ongoingWithMic = withMic;
     unawaited(_notifications.showOngoing(callId: call.callId, title: titleFor(c), withMicService: withMic));
+  }
+
+  /// Android: bật dịch vụ nền loại micro NGAY lúc đang nối (app đang ở trước, đã có quyền micro), không đợi vào phòng xong —
+  /// tắt màn hình trong lúc nối thì micro vẫn được giữ (không có dịch vụ này Android chặn micro khi app ở nền → bên kia
+  /// không nghe tiếng).
+  bool _earlyOngoingBusy = false;
+
+  Future<void> _startOngoingEarly(CallController c) async {
+    if (_earlyOngoingBusy || _lifecycle != AppLifecycleState.resumed || _ongoingWithMic || c.isMeeting) return;
+    final callId = c.remoteCallId ?? c.call?.callId;
+    if (callId == null) return;
+    _earlyOngoingBusy = true;
+    try {
+      if (!await CallNative.hasMicPermission()) return;
+      if (controller.value != c || c.phase != CallPhase.joining || _lifecycle != AppLifecycleState.resumed || _ongoingWithMic) return;
+      _ongoingCallId = callId;
+      _ongoingWithMic = true;
+      await _notifications.showOngoing(callId: callId, title: titleFor(c), withMicService: true);
+    } finally {
+      _earlyOngoingBusy = false;
+    }
   }
 
   void _cancelOngoing() {
@@ -696,6 +766,8 @@ class CallService with WidgetsBindingObserver {
     }
     _lastLaunchCallId = intent.callId;
     _lastLaunchAt = now;
+    // Song song với REST nhận: ép socket nối lại ngay bằng cookie mới (để có `call.state`, nhịp tim, cuộc gọi sau).
+    _kickRealtime();
     unawaited(_notifications.cancelIncoming());
     unawaited(_coordinator.finishRinging(intent.callId));
     switch (intent.action) {
@@ -705,6 +777,7 @@ class CallService with WidgetsBindingObserver {
           withPreview: false,
           callerName: intent.caller,
           allowCamera: !_acceptInBackground.remove(intent.callId),
+          viaCallKit: _acceptViaCallKit.remove(intent.callId),
         ));
       case CallNotificationAction.open:
         unawaited(c.beginAcceptRemote(intent.callId, withPreview: true, callerName: intent.caller));
@@ -774,7 +847,7 @@ class CallService with WidgetsBindingObserver {
         final cancel = CallPushCancel.tryParse(data);
         if (cancel == null) return;
         c.dismissIncoming(cancel.callId);
-        unawaited(CallVoipIos.endCall(cancel.callId));
+        unawaited(CallVoipIos.endCall(cancel.callId, reason: 'missed'));
         await _coordinator.finishRinging(cancel.callId, cancelled: true);
       case CallPushKind.other:
         return;
@@ -808,6 +881,9 @@ class CallService with WidgetsBindingObserver {
   /// Cuộc nhận từ CallKit lúc app chưa mở (máy khoá / ở nền): vào phòng không camera.
   final Set<String> _acceptInBackground = {};
 
+  /// Cuộc nhận bằng nút Nghe của CallKit: âm thanh chỉ chạy khi CallKit đã bật phiên âm thanh.
+  final Set<String> _acceptViaCallKit = {};
+
   /// Lấy các thao tác bấm trên màn hình CallKit và xử lý như bấm thông báo cuộc gọi: Nghe → nhận và vào phòng ngay,
   /// Từ chối → từ chối (gửi bù khi socket chưa nối), Kết thúc → rời cuộc gọi đang diễn ra.
   Future<void> _drainVoip() async {
@@ -818,7 +894,19 @@ class CallService with WidgetsBindingObserver {
         if (c.call?.callId == action.callId || c.remoteCallId == action.callId) unawaited(c.hangup());
         continue;
       }
-      if (action.action == 'accept' && !await CallVoipIos.appActive()) _acceptInBackground.add(action.callId);
+      if (action.action == 'mute' || action.action == 'unmute') {
+        if (c.call?.callId == action.callId) unawaited(c.setMicOn(action.action == 'unmute'));
+        continue;
+      }
+      if (action.action == 'callback') {
+        // Bấm cuộc gọi của app trong Nhật ký cuộc gọi của iPhone: gọi lại đúng hội thoại.
+        if (!c.busy) startCallTo(action.conversationId, action.video ? CallMedia.video : CallMedia.audio, action.caller);
+        continue;
+      }
+      if (action.action == 'accept') {
+        _acceptViaCallKit.add(action.callId);
+        if (!await CallVoipIos.appActive()) _acceptInBackground.add(action.callId);
+      }
       CallLaunchInbox.put(CallLaunchIntent(
         callId: action.callId,
         action: action.action == 'accept' ? CallNotificationAction.accept : CallNotificationAction.decline,
@@ -855,7 +943,8 @@ class CallService with WidgetsBindingObserver {
     final mine = c != null && (c.call?.callId == state.callId || c.remoteCallId == state.callId);
     final status = c == null ? null : state.statusOf(c.me);
     if (state.isEnded || (!mine && status != null && status != 'invited')) {
-      unawaited(CallVoipIos.endCall(state.callId));
+      final missed = state.isEnded && status != 'joined' && (state.endReason == 'cancelled' || state.endReason == 'timeout');
+      unawaited(CallVoipIos.endCall(state.callId, reason: missed ? 'missed' : 'elsewhere'));
     }
   }
 
@@ -874,5 +963,6 @@ class CallService with WidgetsBindingObserver {
           .whenComplete(pickupRinging));
     }
     if (state == AppLifecycleState.resumed) _syncOngoing(c);
+    _syncProximity(c);
   }
 }

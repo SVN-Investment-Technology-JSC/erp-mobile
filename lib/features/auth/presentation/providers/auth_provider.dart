@@ -616,14 +616,38 @@ class AuthProvider extends ChangeNotifier {
 
   static String extractCsrf(String? cookies) => extractCookieValue(cookies, 'ep_csrf');
 
-  /// Parse `ep_access_expiry` (epoch milliseconds) from stored cookies.
+  /// Hạn của token truy cập (epoch ms). Máy chủ ghi cookie `ep_access_exp` (xem `platform-identity.controller.ts`); bản app
+  /// cũ đọc nhầm tên `ep_access_expiry` nên KHÔNG BAO GIỜ làm mới trước hạn: socket bắt tay bằng cookie đã hết hạn (400) và
+  /// lùi dần tới 30 giây, cuộc gọi đến hết chuông trước khi nối lại. Thứ tự: `ep_access_exp`, tên cũ, rồi `exp` trong JWT.
   static int? extractAccessExpiryMs(String? cookies) {
-    final raw = extractCookieValue(cookies, 'ep_access_expiry');
-    if (raw.isEmpty) return null;
-    return int.tryParse(raw);
+    for (final name in const ['ep_access_exp', 'ep_access_expiry']) {
+      final value = int.tryParse(extractCookieValue(cookies, name));
+      if (value != null && value > 0) return value;
+    }
+    return jwtExpiryMs(extractCookieValue(cookies, 'ep_access'));
   }
 
-  /// True when `ep_access_expiry` is present and within [leadMargin] (~5 min) of expiry.
+  /// `exp` (giây) trong phần thân JWT → epoch ms; không phải JWT / không đọc được thì `null`.
+  static int? jwtExpiryMs(String token) {
+    final parts = token.split('.');
+    if (parts.length != 3 || parts[1].isEmpty) return null;
+    try {
+      final body = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+      final exp = body is Map ? body['exp'] : null;
+      if (exp is num && exp > 0) return (exp * 1000).toInt();
+    } catch (_) {}
+    return null;
+  }
+
+  /// Bộ cookie [candidate] mang token truy cập hạn muộn hơn [than] (isolate khác đã làm mới phiên).
+  static bool isNewerSession(String candidate, {required String? than}) {
+    final next = extractAccessExpiryMs(candidate);
+    if (next == null) return false;
+    final current = extractAccessExpiryMs(than);
+    return current == null || next > current;
+  }
+
+  /// True when the access token expiry is known and within [leadMargin] (~5 min) of expiry.
   static bool isAccessTokenExpiringSoon(
     String? cookies, {
     Duration leadMargin = const Duration(minutes: 5),
@@ -716,7 +740,23 @@ class AuthProvider extends ChangeNotifier {
     _refreshCompleter = completer;
 
     try {
-      final cookies = await getStoredCookies();
+      var cookies = await getStoredCookies();
+      // Isolate khác (nền FCM / thông báo) có thể vừa xoay phiên và ghi vào kho: dùng bản đó thay vì gửi mã làm mới cũ (máy chủ
+      // coi là dùng lại mã → đăng xuất). Bản trong kho còn hạn thì khỏi làm mới.
+      try {
+        final vault = await SessionVault.readCookies();
+        if (vault != null && vault.isNotEmpty && vault != cookies && isNewerSession(vault, than: cookies)) {
+          _cachedCookies = vault;
+          if (instance != null) instance!._cookies = vault;
+          cookies = vault;
+          if (!isAccessTokenExpiringSoon(vault, leadMargin: const Duration(minutes: 1))) {
+            _lastRefreshTime = DateTime.now();
+            _lastRefreshSucceeded = true;
+            completer.complete(true);
+            return true;
+          }
+        }
+      } catch (_) {}
       if (cookies == null || cookies.isEmpty) {
         completer.complete(false);
         return false;

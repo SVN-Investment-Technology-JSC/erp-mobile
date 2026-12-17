@@ -1,10 +1,15 @@
+// API phiên âm thanh cho CallKit của livekit_client (externalCallSystem, setEngineAvailability) còn gắn nhãn thử nghiệm;
+// phiên bản được ghim cứng 2.13.2 trong pubspec nên không đổi ngầm.
+// ignore_for_file: experimental_member_use
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:livekit_client/livekit_client.dart';
 
+import '../domain/call_accept_logic.dart';
 import '../domain/call_files.dart';
 import '../domain/call_audio_logic.dart';
 import '../domain/call_models.dart';
@@ -16,6 +21,12 @@ import '../domain/call_room.dart';
 
 /// Trần bitrate giống web: camera ~1,2 Mb/s.
 const int kCallVideoMaxBitrate = 1200000;
+
+/// Lọc tiếng cho gọi thoại: khử vọng, lọc ồn, tự cân âm lượng (như web / Zalo).
+const AudioCaptureOptions kCallAudioCapture = AudioCaptureOptions(echoCancellation: true, noiseSuppression: true, autoGainControl: true);
+
+/// Gửi tiếng: DTX (im lặng thì không gửi gói) + RED (gói dư phòng mất gói khi mạng kém) — tiếng liền mạch hơn khi đổi mạng.
+const AudioPublishOptions kCallAudioPublish = AudioPublishOptions(dtx: true, red: true);
 
 /// Mẩu tệp ghi một lần (LiveKit tự cắt tiếp theo kích thước gói).
 const int _sendSliceBytes = 64 * 1024;
@@ -30,13 +41,13 @@ class LiveKitCallRoom implements CallRoom {
             adaptiveStream: true,
             dynacast: true,
             defaultCameraCaptureOptions: CameraCaptureOptions(params: VideoParametersPresets.h540_169),
-            defaultAudioCaptureOptions: AudioCaptureOptions(echoCancellation: true, noiseSuppression: true, autoGainControl: true),
+            defaultAudioCaptureOptions: kCallAudioCapture,
             defaultVideoPublishOptions: VideoPublishOptions(
               simulcast: true,
               videoEncoding: VideoEncoding(maxBitrate: kCallVideoMaxBitrate, maxFramerate: 24),
               videoSimulcastLayers: [VideoParametersPresets.h180_169, VideoParametersPresets.h360_169],
             ),
-            defaultAudioPublishOptions: AudioPublishOptions(dtx: true),
+            defaultAudioPublishOptions: kCallAudioPublish,
           ),
         ) {
     _listener = _room.createListener();
@@ -58,6 +69,7 @@ class LiveKitCallRoom implements CallRoom {
       })
       ..on<TrackUnsubscribedEvent>(change)
       ..on<ParticipantNameUpdatedEvent>(change)
+      ..on<ParticipantConnectionQualityUpdatedEvent>(change)
       ..on<ActiveSpeakersChangedEvent>((event) {
         _speakers = event.speakers.map((p) => p.identity).toList();
         _handlers.onChange();
@@ -92,19 +104,88 @@ class LiveKitCallRoom implements CallRoom {
   List<String> _speakers = const [];
   bool _closing = false;
   bool _outputMuted = false;
+  bool _callKit = false;
+
+  /// Lần thiết lập phiên âm thanh gần nhất (phòng mới khi vào lại): phòng cũ dọn muộn không được trả phiên đè lên phòng mới.
+  static int _audioEpoch = 0;
+  int _epoch = 0;
+
+  static bool get _ios => !kIsWeb && Platform.isIOS;
+
+  /// Phiên âm thanh iOS: nhận từ CallKit thì CallKit bật/tắt phiên (LiveKit chỉ cấu hình, không tự bật) và động cơ âm thanh
+  /// chỉ chạy trong khoảng `didActivate`…`didDeactivate` (native `AppDelegate` mở/khoá). Gọi trong app thì LiveKit tự lo và
+  /// động cơ luôn được chạy. Thiết lập TRƯỚC khi nối phòng.
+  static Future<void> _prepareAudioSession({required bool callKit}) async {
+    if (!_ios) return;
+    try {
+      if (callKit) {
+        await AudioManager.instance.setAudioSessionManagementMode(AudioSessionManagementMode.externalCallSystem);
+      } else {
+        await AudioManager.instance.setAudioSessionManagementMode(AudioSessionManagementMode.automatic);
+        await AudioManager.instance.setEngineAvailability(AudioEngineAvailability.defaultAvailability);
+      }
+    } catch (e) {
+      debugPrint('[Call] prepare audio session (callKit=$callKit) failed: $e');
+    }
+  }
+
+  /// Hết cuộc gọi qua CallKit: trả phiên âm thanh về LiveKit tự quản cho cuộc gọi trong app sau.
+  static Future<void> _releaseCallKitAudio() async {
+    if (!_ios) return;
+    try {
+      await AudioManager.instance.setAudioSessionManagementMode(AudioSessionManagementMode.automatic);
+      await AudioManager.instance.setEngineAvailability(AudioEngineAvailability.defaultAvailability);
+    } catch (e) {
+      debugPrint('[Call] release CallKit audio failed: $e');
+    }
+  }
 
   LocalParticipant? get _local => _room.localParticipant;
 
   @override
   Future<void> connect(String url, String token, CallJoinMedia media) async {
-    await _room.connect(url, token, connectOptions: const ConnectOptions(autoSubscribe: true));
+    _callKit = media.callKit;
+    _epoch = ++_audioEpoch;
+    await _prepareAudioSession(callKit: media.callKit);
+    // Loa đặt TRƯỚC khi nối: gọi thoại không bị "phụt" ra loa ngoài một nhịp rồi mới về loa trong.
     await setSpeaker(media.speakerOn).catchError((Object _) {});
+    // Android: chế độ gọi (MODE_IN_COMMUNICATION + audio focus) phải có TRƯỚC khi micro mở để khử vọng phần cứng ăn đúng — như
+    // khi bật micro sau khi nối (LiveKit gọi lại hàm này trong `connect`, không có tác dụng phụ).
+    if (media.micOn && !kIsWeb && Platform.isAndroid) {
+      try {
+        // ignore: invalid_use_of_internal_member
+        await AudioManager.instance.applyOptionsForConnect();
+      } catch (e) {
+        debugPrint('[Call] apply audio session before mic failed: $e');
+      }
+    }
+    // Mở micro SONG SONG với bắt tay/ICE (thay vì đợi nối xong mới mở): người gọi nghe tiếng mình sớm hơn.
+    final Future<LocalAudioTrack?> micTrack = media.micOn
+        ? LocalAudioTrack.create(kCallAudioCapture).then<LocalAudioTrack?>((t) => t, onError: (Object error) {
+            _handlers.onDeviceError(error, 'mic');
+            return null;
+          })
+        : Future<LocalAudioTrack?>.value(null);
+    try {
+      await _room.connect(url, token, connectOptions: const ConnectOptions(autoSubscribe: true));
+    } catch (_) {
+      final track = await micTrack;
+      if (track != null) unawaited(track.stop().then((_) {}, onError: (Object _) {}));
+      rethrow;
+    }
     final pick = media.audioPick;
     if (pick != null) await routeAudio(pick).catchError((Object _) {});
     if (media.outputMuted) await setOutputMuted(true).catchError((Object _) {});
     // Mic/camera có thể thất bại (bị từ chối quyền, thiết bị bận): vẫn vào phòng được, giao diện báo lý do.
-    if (media.micOn) {
-      await setMic(true).catchError((Object error) => _handlers.onDeviceError(error, 'mic'));
+    final track = await micTrack;
+    if (track != null) {
+      try {
+        await _local?.publishAudioTrack(track, publishOptions: kCallAudioPublish);
+      } catch (_) {
+        unawaited(track.stop().then((_) {}, onError: (Object _) {}));
+        // Đăng sẵn thất bại: thử đường thường một lần (tự tạo lại track).
+        await setMic(true).catchError((Object error) => _handlers.onDeviceError(error, 'mic'));
+      }
     }
     if (media.cameraOn) {
       await setCamera(true, frontCamera: media.frontCamera).catchError((Object error) => _handlers.onDeviceError(error, 'camera'));
@@ -124,6 +205,7 @@ class LiveKitCallRoom implements CallRoom {
       }
       await _listener.dispose();
       await _room.dispose();
+      if (_callKit && _epoch == _audioEpoch) await _releaseCallKitAudio();
     }());
   }
 
@@ -337,6 +419,13 @@ class LiveKitCallRoom implements CallRoom {
       screenOn: screenTrack is VideoTrack,
       cameraTrack: cameraTrack is VideoTrack ? cameraTrack : null,
       screenTrack: screenTrack is VideoTrack ? screenTrack : null,
+      quality: switch (participant.connectionQuality) {
+        ConnectionQuality.excellent => CallNetworkQuality.excellent,
+        ConnectionQuality.good => CallNetworkQuality.good,
+        ConnectionQuality.poor => CallNetworkQuality.poor,
+        ConnectionQuality.lost => CallNetworkQuality.lost,
+        ConnectionQuality.unknown => CallNetworkQuality.unknown,
+      },
     );
   }
 

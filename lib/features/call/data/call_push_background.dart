@@ -29,7 +29,7 @@ Future<bool> handleCallPushInBackground(RemoteMessage message) async {
     // iOS: chuông do CallKit (push VoIP) hiện; người gọi huỷ thì tắt màn CallKit. Kênh native có thể không có ở isolate nền:
     // khi đó mốc hết giờ đổ chuông của native và sự kiện socket vẫn tắt nó.
     final cancel = classifyCallPush(data) == CallPushKind.cancelled ? CallPushCancel.tryParse(data) : null;
-    if (cancel != null) await CallVoipIos.endCall(cancel.callId);
+    if (cancel != null) await CallVoipIos.endCall(cancel.callId, reason: 'missed');
     return true;
   }
   if (kIsWeb || !Platform.isAndroid) return true;
@@ -88,17 +88,24 @@ Future<void> callNotificationBackgroundResponse(NotificationResponse response) a
 /// Gửi `call.decline` bằng cookie phiên đã lưu (không gia hạn phiên). `true` nếu máy chủ đã trả lời (kể cả "cuộc gọi không
 /// còn"); `false` nếu chưa gửi được (không phiên, phiên hết hạn, không nối được socket).
 Future<bool> declineCallWithStoredSession(String callId) async {
+  String cookies;
   try {
-    final cookies = await SessionVault.readCookies();
-    if (cookies == null || cookies.isEmpty) return false;
-    if (AuthProvider.isAccessTokenExpiringSoon(cookies, leadMargin: Duration.zero)) return false;
+    final stored = await SessionVault.readCookies();
+    if (stored == null || stored.isEmpty) return false;
+    if (AuthProvider.isAccessTokenExpiringSoon(stored, leadMargin: Duration.zero)) return false;
+    cookies = stored;
   } catch (_) {
     return false;
   }
+  // REST trước: một request, không chờ bắt tay socket. Máy chủ cũ (404) / chưa gửi được thì thử socket như trước.
+  final rest = await CallApiClient.declineWithCookies(callId, cookies);
+  if (rest == true) return true;
+  // Isolate nền không được làm mới phiên (xoay mã làm mới tranh chấp với isolate chính).
+  RealtimeService.allowSessionRefresh = false;
   // Giữ socket mở trong lúc gửi (socket nối lười theo người nghe).
   final release = RealtimeService.instance.listen(kCallStateEvent, (_) {});
   try {
-    final ack = await CallApiClient().decline(callId);
+    final ack = CallAck.parse(await RealtimeService.instance.request(kCallDeclineEvent, {'callId': callId}));
     return ack.ok || ack.error != 'unavailable';
   } catch (e) {
     debugPrint('[CallPush] decline failed: $e');
