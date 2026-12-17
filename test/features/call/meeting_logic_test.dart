@@ -11,18 +11,17 @@ MeetingInfo meeting({
   DateTime? expiresAt,
   String createdBy = 'u1',
   bool? canManage,
-}) =>
-    MeetingInfo(
-      id: id,
-      code: code,
-      title: 'Họp giao ban',
-      createdBy: createdBy,
-      scheduledAt: scheduledAt,
-      createdAt: createdAt,
-      revokedAt: revokedAt,
-      expiresAt: expiresAt,
-      canManage: canManage,
-    );
+}) => MeetingInfo(
+  id: id,
+  code: code,
+  title: 'Họp giao ban',
+  createdBy: createdBy,
+  scheduledAt: scheduledAt,
+  createdAt: createdAt,
+  revokedAt: revokedAt,
+  expiresAt: expiresAt,
+  canManage: canManage,
+);
 
 void main() {
   group('parseMeetingCode', () {
@@ -161,7 +160,7 @@ void main() {
       'media': 'video',
       'meeting': {'id': 'm1', 'code': 'k3m9x2tq7d4h', 'title': 'Họp tuần', 'ownerId': 'u1'},
       'participants': [
-        {'userId': 'u1', 'status': 'joined'}
+        {'userId': 'u1', 'status': 'joined'},
       ],
     })!;
     expect(s.isMeeting, isTrue);
@@ -195,17 +194,57 @@ void main() {
   });
 
   test('CallState cuộc gọi thường không phải họp', () {
-    final s = CallState.tryParse({
-      'callId': 'c1',
-      'meetingId': 'm1',
-      'meetingCode': 'abc123XYZ9',
-      'meetingTitle': 'Họp tuần',
-      'status': 'active',
-    })!;
+    final s = CallState.tryParse({'callId': 'c1', 'meetingId': 'm1', 'meetingCode': 'abc123XYZ9', 'meetingTitle': 'Họp tuần', 'status': 'active'})!;
     expect(s.isMeeting, isTrue);
     expect(s.meetingCode, 'abc123XYZ9');
     expect(s.meetingTitle, 'Họp tuần');
     expect(CallState.tryParse({'callId': 'c2'})!.isMeeting, isFalse);
     expect(CallState.tryParse({'callId': 'c2', 'meetingId': ' '})!.meetingId, isNull);
+  });
+
+  group('người tham gia, vai (không có giờ kết thúc)', () {
+    test('đọc role, participants của máy chủ; endAt cũ của máy chủ bị bỏ qua', () {
+      final m = MeetingInfo.tryParse({
+        'id': 'm1',
+        'code': 'abc123XYZ9',
+        'title': 'Giao ban',
+        'createdBy': 'u9',
+        'createdByName': 'Trần Văn Bình',
+        'scheduledAt': '2030-01-02T02:00:00.000Z',
+        'endAt': '2030-01-02T03:30:00.000Z',
+        'isOwner': false,
+        'role': 'invited',
+        'participants': [
+          {'userId': 'u1', 'name': 'Lê Thị A', 'positionName': 'Kế toán', 'unitName': 'Phòng Tài chính'},
+          {'userId': 'u2', 'name': 'Phạm B', 'positionName': null, 'unitName': null},
+          {'name': 'thiếu id'},
+        ],
+      })!;
+      expect(m.role, MeetingRole.invited);
+      expect(m.isMine('u1'), isFalse);
+      expect(m.roleFor('u1'), MeetingRole.invited);
+      expect(m.participants.map((p) => p.userId), ['u1', 'u2']);
+      expect(m.participants.first.detail, 'Kế toán · Phòng Tài chính');
+      expect(m.participants.last.detail, '');
+    });
+
+    test('máy chủ cũ không có role: suy từ isOwner/canManage, thiếu cả hai thì theo người tạo', () {
+      expect(MeetingInfo.tryParse({'id': 'a', 'code': 'abc123XYZ9', 'isOwner': true})!.role, MeetingRole.owner);
+      expect(MeetingInfo.tryParse({'id': 'a', 'code': 'abc123XYZ9', 'canManage': false})!.role, MeetingRole.invited);
+      final legacy = MeetingInfo.tryParse({'id': 'a', 'code': 'abc123XYZ9', 'createdBy': 'me'})!;
+      expect(legacy.role, isNull);
+      expect(legacy.participants, isEmpty);
+      expect(legacy.roleFor('me'), MeetingRole.owner);
+      expect(legacy.roleFor('other'), MeetingRole.invited);
+    });
+
+    test('chỉ giờ bắt đầu: "đang diễn ra" tính từ giờ bắt đầu (3 giờ), lời mời chỉ ghi giờ bắt đầu', () {
+      final start = DateTime(2030, 1, 2, 9);
+      final m = MeetingInfo(id: 'x', code: 'abc123XYZ9', title: 't', createdBy: 'u', scheduledAt: start);
+      expect(m.statusAt(DateTime(2030, 1, 2, 11)), MeetingStatus.now);
+      expect(m.statusAt(DateTime(2030, 1, 2, 12, 1)), MeetingStatus.open);
+      expect(meetingShareText(m), contains('Thời gian: 09:00 02/01/2030'));
+      expect(meetingShareText(m), isNot(contains('–')));
+    });
   });
 }

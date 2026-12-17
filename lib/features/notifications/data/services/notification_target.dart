@@ -35,6 +35,12 @@ enum NotificationTargetKind {
   /// Màn Kho NAS hỏi máy chủ (kiểm quyền) rồi vào đúng thư mục chia sẻ, thư mục, tệp.
   sharedNas,
 
+  /// Khách hàng (SVN Connect, `/customers?conversation=<id>&view=customers|invite|settings`): id = hội thoại, view = màn.
+  connectCustomers,
+
+  /// Mail (`/mail?account=<hộp thư>&uid=<thư>`, `core.mail.received`): mở ứng dụng Mail.
+  mail,
+
   /// Lịch biểu (`/calendar?event=<id>&at=`): id = eventId, at.
   calendarEvent,
 
@@ -370,6 +376,22 @@ class NotificationTargetResolver {
     if (webLink.contains('/modules/shared') || module == 'shared' || rawDeepLink.contains('/modules/shared')) {
       final link = webLink.contains('/modules/shared') ? webLink : rawDeepLink;
       return NotificationTarget(NotificationTargetKind.sharedLibrary, link: link);
+    }
+
+    // Khách hàng (SVN Connect): `/customers?conversation=` (thông báo chuông) hoặc `?view=` (điểm vào tìm nhanh).
+    for (final candidate in [webLink, rawDeepLink]) {
+      if (RegExp(r'^/customers/?(?:[?#]|$)').hasMatch(candidate)) {
+        final q = _query(candidate);
+        return NotificationTarget(NotificationTargetKind.connectCustomers, id: _nonEmpty(q['conversation']), view: _nonEmpty(q['view']));
+      }
+    }
+
+    // Mail (core): thư mới trong hộp thư của người dùng.
+    if (type == 'core.mail.received' || module == 'mail' || sourceType == 'mail_message' || webLink.startsWith('/mail') || rawDeepLink.startsWith('/mail')) {
+      final link = webLink.startsWith('/mail') ? webLink : (rawDeepLink.startsWith('/mail') ? rawDeepLink : '');
+      final query = _query(link);
+      final uid = int.tryParse(query['uid'] ?? data['uid']?.toString() ?? '');
+      return NotificationTarget(NotificationTargetKind.mail, id: _nonEmpty(query['account']) ?? _nonEmpty(data['accountId']?.toString()), view: _nonEmpty(query['folder']), at: uid?.toString());
     }
 
     // Lịch biểu (`/calendar?event=<id>&at=`), điều xe (`/calendar?dispatch=<id>&at=`).

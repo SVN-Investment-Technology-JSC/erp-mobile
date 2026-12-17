@@ -37,6 +37,8 @@ class PeopleAvatarDirectory extends ChangeNotifier {
   String? nameOf(String userId) => _names[userId.toLowerCase()];
 
   Future<void> ensure({bool force = false}) {
+    // Phiên khách (SVN Connect): không tải danh bạ nhân viên ERP.
+    if (AuthProvider.instance?.isCustomerSession == true) return Future.value();
     final at = _loadedAt;
     if (!force && at != null && DateTime.now().difference(at) < _refresh) return Future.value();
     return _loading ??= _load().whenComplete(() => _loading = null);

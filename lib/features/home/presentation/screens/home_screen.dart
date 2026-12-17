@@ -52,9 +52,12 @@ import '../../../shared_docs/presentation/shared_nas_screen.dart';
 import '../../../social/presentation/widgets/components/social_feed_view.dart';
 import '../../../calendar/presentation/screens/calendar_screen.dart';
 import '../../../report/presentation/screens/report_list_screen.dart';
+import '../../../mail/presentation/screens/mail_screen.dart';
 import '../../../organization/presentation/screens/org_chart_workspace_screen.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../shared/widgets/user_avatar.dart';
+import '../../../../core/app_update/app_update_service.dart';
+import '../../../../core/app_update/app_update_widgets.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -381,6 +384,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } else if (key == 'report' || key == 'reports' || key == 'bao-cao') {
       // Ứng dụng lõi Báo cáo tuỳ biến (web `/reports`): danh sách và xem báo cáo.
       Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportListScreen()));
+    } else if (key == 'mail' || key == 'thu' || key == 'email') {
+      // Ứng dụng lõi Mail (web `/mail`): hộp thư công ty qua IMAP/SMTP.
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const MailScreen()));
     } else if (key == 'calendar' || key == 'lich-bieu' || key == 'lb') {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarScreen()));
     } else if (key == 'assistant' || key == 'savina-agent' || key == 'ai' || key == 'tro-ly') {
@@ -514,6 +520,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     label: 'home_shell.nav.account'.tr(),
                     isSelected: _mobileNavIndex == 3,
                     onTap: () => setState(() => _mobileNavIndex = 3),
+                    // Chấm đỏ khi có bản mới (mục Phiên bản nằm trong tab Tài khoản).
+                    updateDot: true,
                   ),
                 ],
               ),
@@ -583,7 +591,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     required String label,
     required bool isSelected,
     required VoidCallback onTap,
+    bool updateDot = false,
   }) {
+    final iconWidget = Icon(
+      isSelected ? activeIcon : icon,
+      size: 22,
+      color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+    );
     return Expanded(
       child: InkWell(
         onTap: onTap,
@@ -595,11 +609,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                isSelected ? activeIcon : icon,
-                size: 22,
-                color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
-              ),
+              updateDot ? AppUpdateDot(controller: AppUpdateService.instance.controller, child: iconWidget) : iconWidget,
               const SizedBox(height: 3),
               FittedBox(
                 fit: BoxFit.scaleDown,

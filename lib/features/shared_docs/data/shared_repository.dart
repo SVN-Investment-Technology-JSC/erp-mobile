@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../../../core/network/api_client_helper.dart';
@@ -19,18 +20,22 @@ class SharedApiException implements Exception {
 
 /// Gọi `/api/shared/v1` — cùng đường dẫn và tham số như web `shared-api.ts`.
 class SharedRepository {
-  SharedRepository._() {
+  SharedRepository._() : _dio = Dio(BaseOptions(
+    baseUrl: AuthProvider.authBaseUrl,
+    connectTimeout: const Duration(seconds: 10),
+    receiveTimeout: const Duration(seconds: 30),
+  )) {
     ApiClientHelper.configureDio(_dio);
   }
+
+  /// Chỉ cho thử nghiệm: dùng Dio có sẵn (máy chủ giả), không cấu hình phiên.
+  @visibleForTesting
+  SharedRepository.forTest(Dio dio) : _dio = dio;
   static final SharedRepository instance = SharedRepository._();
 
   static const _root = '/api/shared/v1';
 
-  final Dio _dio = Dio(BaseOptions(
-    baseUrl: AuthProvider.authBaseUrl,
-    connectTimeout: const Duration(seconds: 10),
-    receiveTimeout: const Duration(seconds: 30),
-  ));
+  final Dio _dio;
 
   /// Dio trần để PUT tệp tới URL đã ký (không kèm cookie hay Authorization của phiên).
   final Dio _plain = Dio(BaseOptions(connectTimeout: const Duration(seconds: 20), sendTimeout: const Duration(minutes: 10), receiveTimeout: const Duration(minutes: 2)));

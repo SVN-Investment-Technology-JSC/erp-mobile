@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import 'call_accept_logic.dart';
 import 'call_api.dart';
 import 'call_audio_logic.dart';
 import 'call_files.dart';
@@ -139,13 +140,14 @@ class CallPrefs {
     return copyWith(speakerOn: choice.speakerOn, outputMuted: choice.muted, audioPick: choice.pick, clearAudioPick: choice.pick == null);
   }
 
-  CallJoinMedia toJoin() => CallJoinMedia(
+  CallJoinMedia toJoin({bool callKit = false}) => CallJoinMedia(
         micOn: micOn,
         cameraOn: cameraOn,
         frontCamera: frontCamera,
         speakerOn: speakerOn,
         outputMuted: outputMuted,
         audioPick: audioPick,
+        callKit: callKit,
       );
 }
 
@@ -169,6 +171,7 @@ class CallTimings {
     this.remoteConnectWait = const Duration(seconds: 10),
     this.remoteRetryDelay = const Duration(milliseconds: 400),
     this.meetingConnectWait = const Duration(seconds: 12),
+    this.acceptWait = const Duration(seconds: 12),
   });
 
   final Duration incomingGrace;
@@ -182,6 +185,9 @@ class CallTimings {
 
   /// Vào họp khi socket chưa nối: thử lại tối đa chừng này.
   final Duration meetingConnectWait;
+
+  /// Nhận cuộc gọi qua REST mà mạng chập chờn: thử lại tối đa chừng này rồi báo "Không kết nối được".
+  final Duration acceptWait;
 }
 
 /// Lời nhắn khi mic/camera lỗi (quyền bị từ chối, thiết bị bận...).
@@ -262,6 +268,12 @@ class CallController extends ChangeNotifier {
   String? _meetingCode;
   String? _meetingTitle;
 
+  /// Cuộc đang vào được nhận từ màn hình cuộc gọi của hệ thống (iOS CallKit): âm thanh do CallKit bật/tắt.
+  bool _viaCallKit = false;
+
+  /// Đo thời gian từ lúc bấm nghe tới lúc có tiếng (nhật ký chẩn đoán).
+  Stopwatch? _joinClock;
+
   /// Cuộc đến đã xử lý ở máy này (nhận / từ chối / tắt / kết thúc): danh sách `calls/ringing` đến muộn không được dựng lại hộp.
   final List<String> _resolvedIncoming = [];
 
@@ -289,6 +301,24 @@ class CallController extends ChangeNotifier {
   Map<String, CallChatFileState> get chatFiles => _chatFiles;
   int get unreadChat => _unreadChat;
   bool get isHost => _isHost;
+
+  /// Nhận từ CallKit (iOS): âm thanh do màn hình cuộc gọi của hệ thống điều khiển.
+  bool get viaCallKit => _viaCallKit;
+
+  /// Mạng của mình (hoặc người kia trong cuộc gọi đôi) đang yếu: hiện chỉ báo "Mạng yếu".
+  bool get networkWeak {
+    if (_phase != CallPhase.inCall) return false;
+    CallNetworkQuality local = CallNetworkQuality.unknown;
+    final remotes = <CallNetworkQuality>[];
+    for (final p in _participants) {
+      if (p.isLocal) {
+        local = p.quality;
+      } else {
+        remotes.add(p.quality);
+      }
+    }
+    return callNetworkWeak(local, remotes, pair: remotes.length <= 1);
+  }
 
   /// Đang nhận một cuộc gọi từ thông báo và chờ socket nối / máy chủ xác nhận (màn "Đang kết nối...").
   bool get isConnectingRemote => _remoteCallId != null && _phase == CallPhase.joining && _call == null;
@@ -376,9 +406,11 @@ class CallController extends ChangeNotifier {
 
   /// Nhận cuộc gọi đến. [withPreview]: qua màn xem trước; không thì vào ngay với mic theo lần trước, camera chỉ khi là
   /// cuộc gọi video VÀ lần trước đang bật.
-  Future<void> beginAccept({bool withPreview = false}) async {
+  Future<void> beginAccept({bool withPreview = false, bool viaCallKit = false}) async {
     final incoming = _incoming;
     if (incoming == null || _phase != CallPhase.idle) return;
+    _viaCallKit = viaCallKit;
+    _joinClock = Stopwatch()..start();
     _clearIncomingTimer();
     _incoming = null;
     _markResolved(incoming.call.callId);
@@ -396,31 +428,85 @@ class CallController extends ChangeNotifier {
     );
   }
 
-  /// Nhận cuộc gọi từ **thông báo** (bấm Nhận / bấm thân thông báo, kể cả khi app vừa được mở từ trạng thái tắt hẳn nên chưa
-  /// có `call.incoming` trên socket). Hiện "Đang kết nối...", hỏi máy chủ trạng thái cuộc gọi bằng nhịp tim (trả cả cho người
-  /// đang được mời) và chờ socket nối tối đa [CallTimings.remoteConnectWait]; rồi vào xem trước ([withPreview]) hoặc nhận
-  /// ngay theo lựa chọn mic/camera đã nhớ. Cuộc gọi đã hết hạn / đã nhận ở nơi khác thì báo bằng câu rõ ràng; chưa nối kịp
-  /// mạng thì báo lỗi mạng, KHÔNG báo "đã kết thúc".
+  /// Nhận cuộc gọi từ **thông báo / CallKit** (bấm Nghe / bấm thân thông báo, kể cả khi app vừa được mở từ trạng thái tắt hẳn
+  /// nên chưa có `call.incoming` trên socket). Hiện "Đang kết nối...".
+  ///
+  /// Nhận ngay ([withPreview] = `false`): gọi REST `POST /calls/:id/accept` — nhận + thẻ vào phòng trong MỘT lượt, KHÔNG chờ
+  /// socket (socket được [CallService] ép nối lại song song) — rồi vào phòng LiveKit ngay. Máy chủ cũ (404) thì lùi về đường
+  /// cũ: chờ socket nối tối đa [CallTimings.remoteConnectWait], nhận qua socket, lấy thẻ. Mạng chập chờn thì thử lại tối đa
+  /// [CallTimings.acceptWait] rồi báo câu rõ ràng (không xoay mãi).
+  ///
+  /// Xem trước ([withPreview] = `true`): lấy trạng thái cuộc gọi (HTTP `calls/ringing`, không có thì nhịp tim socket) rồi
+  /// mở màn xem trước; chỉ nhận khi người dùng bấm.
+  ///
   /// [allowCamera] = `false`: nhận từ màn hình cuộc gọi của hệ thống khi app ở nền / máy khoá (iOS không cho mở camera lúc
-  /// đó), vào phòng chỉ với micro; bật camera sau trong cuộc gọi.
-  Future<void> beginAcceptRemote(String callId, {bool withPreview = true, String callerName = '', bool allowCamera = true}) async {
+  /// đó), vào phòng chỉ với micro; bật camera sau trong cuộc gọi. [viaCallKit]: nhận từ CallKit — âm thanh chỉ chạy trong
+  /// khoảng CallKit bật phiên âm thanh (xem `LiveKitCallRoom`).
+  Future<void> beginAcceptRemote(
+    String callId, {
+    bool withPreview = true,
+    String callerName = '',
+    bool allowCamera = true,
+    bool viaCallKit = false,
+  }) async {
     if (callId.isEmpty || _disposed) return;
     final incoming = _incoming;
     if (incoming != null) {
       // Socket đã báo cuộc gọi này: dùng luôn hộp đang hiện.
-      if (incoming.call.callId == callId && _phase == CallPhase.idle) await beginAccept(withPreview: withPreview);
+      if (incoming.call.callId == callId && _phase == CallPhase.idle) {
+        await beginAccept(withPreview: withPreview, viaCallKit: viaCallKit);
+      }
       return;
     }
     if (_phase != CallPhase.idle) return;
     _phase = CallPhase.joining;
     _remoteCallId = callId;
     _remoteCaller = callerName;
+    _viaCallKit = viaCallKit;
+    _joinClock = Stopwatch()..start();
     _call = null;
     _error = null;
     _ended = null;
     _emit();
+    bool stale() => _disposed || _remoteCallId != callId || _phase != CallPhase.joining || _call != null;
+
+    if (!withPreview) {
+      final rest = await _acceptViaRest(callId);
+      if (stale()) {
+        // Người dùng đã bấm huỷ trong lúc đang nhận: máy chủ có thể đã tính là nhận → rời luôn.
+        if (rest.ack.ok && !_disposed && _call == null) unawaited(_api.end(callId));
+        return;
+      }
+      if (!rest.unsupported) {
+        _remoteCallId = null;
+        if (!rest.ack.ok) {
+          _showRemoteEnded(callAcceptFailureText(rest.ack));
+          return;
+        }
+        final call = rest.ack.call!;
+        final video = call.media == CallMedia.video;
+        final prefs = _prefs.copyWith(cameraOn: video && _prefs.cameraOn && allowCamera, speakerOn: _defaultSpeakerFor(call));
+        await _enterCall(call, prefs, token: rest.token);
+        return;
+      }
+    } else {
+      // Xem trước: trạng thái thật qua HTTP trước (không chờ socket).
+      final call = await _ringingStateOf(callId);
+      if (stale()) return;
+      if (call != null) {
+        _remoteCallId = null;
+        final video = call.media == CallMedia.video;
+        _openPreview(
+          CallPreviewIntent.accept(call),
+          _prefs.copyWith(cameraOn: video && _prefs.cameraOn && allowCamera, speakerOn: _defaultSpeakerFor(call)),
+        );
+        return;
+      }
+    }
+
+    // Máy chủ cũ / không tìm thấy qua HTTP: đường socket như trước.
     final ack = await _heartbeatWhenConnected(callId);
-    if (_disposed || _remoteCallId != callId || _phase != CallPhase.joining || _call != null) return;
+    if (stale()) return;
     _remoteCallId = null;
     if (!ack.ok && ack.error == 'unavailable') {
       _showRemoteEnded(ack.message);
@@ -439,6 +525,52 @@ class CallController extends ChangeNotifier {
       return;
     }
     await confirmPreview(prefs, forced: CallPreviewIntent.accept(call));
+  }
+
+  /// Nhận qua REST, thử lại khi mạng chập chờn (tối đa [CallTimings.acceptWait]).
+  Future<CallAcceptResult> _acceptViaRest(String callId) async {
+    final clock = Stopwatch()..start();
+    var result = await _api.acceptWithToken(callId);
+    while (!_disposed && result.retryable && clock.elapsed < _timings.acceptWait) {
+      await Future<void>.delayed(_timings.remoteRetryDelay);
+      if (_disposed) break;
+      result = await _api.acceptWithToken(callId);
+    }
+    return result;
+  }
+
+  /// Nhận: REST một lượt (kèm thẻ), máy chủ cũ thì socket `call.accept`.
+  Future<({CallAck ack, CallTokenResponse? token})> _accept(String callId) async {
+    final rest = await _acceptViaRest(callId);
+    if (!rest.unsupported) return (ack: rest.ack, token: rest.token);
+    return (ack: await _api.accept(callId), token: null);
+  }
+
+  /// Trạng thái cuộc gọi [callId] đang đổ chuông cho mình theo HTTP `calls/ringing` (`null` nếu không thấy / lỗi).
+  Future<CallState?> _ringingStateOf(String callId) async {
+    try {
+      for (final item in await _api.ringing()) {
+        final call = item.call;
+        if (call.callId == callId && !call.isEnded && call.statusOf(me) == 'invited') return call;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Đã nhận xong (máy chủ trả trạng thái): lưu lựa chọn và vào phòng ngay.
+  Future<void> _enterCall(CallState call, CallPrefs choice, {CallTokenResponse? token}) async {
+    _prefs = choice;
+    _savePrefs?.call(choice);
+    _preview = null;
+    _meetingCode = null;
+    _meetingTitle = null;
+    _clearChat();
+    _call = call;
+    _isHost = call.hostId.toLowerCase() == me.toLowerCase();
+    _pinned = null;
+    _emit();
+    _joinChoice = choice.toJoin(callKit: _viaCallKit);
+    await _joinRoom(call, _joinChoice!, token: token);
   }
 
   /// Chờ socket nối (vừa mở app): nhịp tim trả "chưa kết nối" thì thử lại, tối đa [CallTimings.remoteConnectWait].
@@ -537,11 +669,20 @@ class CallController extends ChangeNotifier {
       _meetingCode = null;
       _meetingTitle = null;
     }
-    final ack = intent.isMeeting
-        ? await _joinMeetingWhenConnected(intent.meetingCode!)
-        : intent.isAccept
-            ? await _api.accept(intent.call!.callId)
-            : await _api.invite(intent.conversationId!, intent.media);
+    CallTokenResponse? token;
+    final CallAck ack;
+    if (intent.isMeeting) {
+      _viaCallKit = false;
+      ack = await _joinMeetingWhenConnected(intent.meetingCode!);
+    } else if (intent.isAccept) {
+      _joinClock ??= Stopwatch()..start();
+      final accepted = await _accept(intent.call!.callId);
+      ack = accepted.ack;
+      token = accepted.token;
+    } else {
+      _viaCallKit = false;
+      ack = await _api.invite(intent.conversationId!, intent.media);
+    }
     if (_disposed) return;
     if (!ack.ok) {
       // Gọi đi mà máy bận: hiện màn "máy bận" như điện thoại (máy chủ đã ghi thẻ cuộc gọi và báo nhỡ cho người bận), không tắt lặng lẽ.
@@ -553,17 +694,26 @@ class CallController extends ChangeNotifier {
         _emit();
         return;
       }
+      // Nhận mà cuộc gọi đã kết thúc: hiện màn "đã kết thúc" rõ ràng thay vì đóng lặng lẽ.
+      if (intent.isAccept && callAcceptGone(ack)) {
+        _showRemoteEnded(callAcceptFailureText(ack));
+        return;
+      }
       _phase = CallPhase.idle;
       _emit();
-      return _fail(intent.isMeeting ? meetingErrorText(ack.error, serverMessage: ack.message) : ack.message);
+      return _fail(intent.isMeeting
+          ? meetingErrorText(ack.error, serverMessage: ack.message)
+          : intent.isAccept
+              ? callAcceptFailureText(ack)
+              : ack.message);
     }
     _clearChat();
     _call = ack.call;
     _isHost = ack.call!.hostId.toLowerCase() == me.toLowerCase();
     _pinned = null;
     _emit();
-    _joinChoice = choice.toJoin();
-    await _joinRoom(ack.call!, _joinChoice!);
+    _joinChoice = choice.toJoin(callKit: intent.isAccept && _viaCallKit);
+    await _joinRoom(ack.call!, _joinChoice!, token: token);
   }
 
   /// Vào họp bằng socket: app vừa mở thì socket thường chưa nối, thử lại tối đa [CallTimings.remoteConnectWait] (~12 giây)
@@ -578,26 +728,36 @@ class CallController extends ChangeNotifier {
     return ack;
   }
 
-  Future<void> _joinRoom(CallState call, CallJoinMedia media) async {
+  Future<void> _joinRoom(CallState call, CallJoinMedia media, {CallTokenResponse? token}) async {
     _cleanupRoom();
-    CallTokenResponse token;
-    try {
-      token = await _api.token(call.callId);
-    } catch (error) {
-      final message = error is CallApiException ? error.message : 'Không vào được phòng cuộc gọi.';
-      await _abortJoin(call, message);
-      return;
+    final clock = _joinClock;
+    final tokenAt = clock?.elapsedMilliseconds;
+    var ticket = token;
+    if (ticket == null) {
+      try {
+        ticket = await _api.token(call.callId);
+      } catch (error) {
+        final message = error is CallApiException ? error.message : 'Không vào được phòng cuộc gọi.';
+        await _abortJoin(call, message);
+        return;
+      }
     }
     if (_disposed || _call?.callId != call.callId) return;
     final room = _createRoom(_roomHandlers());
     _room = room;
+    final roomAt = clock?.elapsedMilliseconds;
     try {
-      await room.connect(token.url, token.token, media);
+      await room.connect(ticket.url, ticket.token, media);
     } catch (_) {
       if (_room == room) await _abortJoin(call, 'Không nối được tới máy chủ cuộc gọi. Kiểm tra mạng rồi thử lại.');
       return;
     }
     if (_disposed || _room != room) return;
+    if (clock != null) {
+      debugPrint('[Call] join ${call.callId}: accept ${tokenAt}ms, token ${roomAt}ms, room ${clock.elapsedMilliseconds}ms'
+          '${token != null ? ' (REST accept+token)' : ''}${media.callKit ? ' [CallKit]' : ''}');
+      _joinClock = null;
+    }
     _phase = CallPhase.inCall;
     _connection = CallConnection.connected;
     _emit();
@@ -772,7 +932,20 @@ class CallController extends ChangeNotifier {
     }
     final ack = await _api.end(call.callId);
     if (_call?.callId != call.callId || _phase == CallPhase.ended) return;
-    if (!ack.ok) {
+    if (callAckDone(ack)) {
+      // REST `end` trả "đã xong" không kèm trạng thái: tự tóm tắt (gọi đôi có thời lượng; nhóm vẫn tiếp tục thì "đã rời").
+      final others = call.participants.where((p) => p.userId.toLowerCase() != me.toLowerCase() && p.status == 'joined').length;
+      final answered = call.answeredAt != null ? DateTime.tryParse(call.answeredAt!) : null;
+      final String text;
+      if (others > 1 || call.isMeeting) {
+        text = 'Bạn đã rời cuộc gọi.';
+      } else if (answered != null) {
+        text = 'Cuộc gọi đã kết thúc · ${formatCallDuration(_now().difference(answered.toLocal()))}';
+      } else {
+        text = 'Cuộc gọi đã kết thúc.';
+      }
+      _endLocal(CallEndedView(text: text, reason: 'hangup'), call);
+    } else if (!ack.ok) {
       _endLocal(const CallEndedView(text: 'Cuộc gọi đã kết thúc.', reason: 'hangup'), call);
     } else if (ack.call!.isEnded) {
       // `call.state` có thể đến sau hoặc không đến: dọn ngay theo ack.
@@ -824,6 +997,13 @@ class CallController extends ChangeNotifier {
     }
     _keepSpeaker(room);
     _syncRoom();
+  }
+
+  /// Bật/tắt micro theo yêu cầu bên ngoài (nút tắt tiếng trên màn hình CallKit). Đã đúng trạng thái thì thôi.
+  Future<void> setMicOn(bool on) async {
+    final room = _room;
+    if (room == null || room.micEnabled == on) return;
+    await toggleMic();
   }
 
   Future<void> toggleCamera() async {
@@ -1176,13 +1356,25 @@ class CallController extends ChangeNotifier {
 
   void _startHeartbeat(String callId) {
     _heartbeatTimer?.cancel();
-    _heartbeatTimer = Timer.periodic(_timings.heartbeat, (_) async {
-      final ack = await _api.heartbeat(callId);
-      final call = _call;
-      if (!ack.ok && ack.error != 'unavailable' && call?.callId == callId && _phase == CallPhase.inCall) {
-        _endLocal(const CallEndedView(text: 'Cuộc gọi đã kết thúc.', reason: 'hangup'), call!);
-      }
-    });
+    _heartbeatTimer = Timer.periodic(_timings.heartbeat, (_) => unawaited(_beat(callId)));
+  }
+
+  /// Một nhịp tim (socket, hoặc REST khi socket chưa nối — xem `CallApiClient.heartbeat`). Máy chủ báo cuộc gọi không còn /
+  /// mình không thuộc cuộc thì dọn; "chưa kết nối" thì bỏ qua, nhịp sau thử lại.
+  Future<void> _beat(String callId) async {
+    final ack = await _api.heartbeat(callId);
+    final call = _call;
+    if (!ack.ok && ack.error != 'unavailable' && call?.callId == callId && _phase == CallPhase.inCall) {
+      _endLocal(const CallEndedView(text: 'Cuộc gọi đã kết thúc.', reason: 'hangup'), call!);
+    }
+  }
+
+  /// Socket realtime vừa nối lại giữa cuộc gọi: gửi nhịp tim NGAY (không chờ nhịp kế) để máy chủ gắn cuộc gọi vào socket mới
+  /// trước khi hết thời gian chờ nối lại (30 giây).
+  Future<void> heartbeatNow() async {
+    final call = _call;
+    if (call == null || (_phase != CallPhase.inCall && _phase != CallPhase.joining)) return;
+    await _beat(call.callId);
   }
 
   void _cleanupRoom() {
@@ -1196,6 +1388,8 @@ class CallController extends ChangeNotifier {
 
   void _cleanup() {
     _cleanupRoom();
+    _viaCallKit = false;
+    _joinClock = null;
     _chatOpen = false;
     // Không lưu lịch sử: hết cuộc là mất hết (tin, tệp), cuộc sau bắt đầu trống.
     _clearChat();

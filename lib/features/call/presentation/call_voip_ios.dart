@@ -6,26 +6,49 @@ import 'package:flutter/services.dart';
 
 /// Một thao tác người dùng bấm trên màn hình cuộc gọi của hệ thống (CallKit) khi app ở nền / đã tắt hẳn.
 class CallVoipAction {
-  const CallVoipAction({required this.callId, required this.action, this.caller = '', this.expiresAtMs = 0});
+  const CallVoipAction({
+    required this.callId,
+    required this.action,
+    this.caller = '',
+    this.expiresAtMs = 0,
+    this.conversationId = '',
+    this.video = false,
+  });
 
   final String callId;
 
-  /// `accept` (Nghe), `decline` (Từ chối khi chưa nghe) hoặc `end` (Kết thúc sau khi đã nghe).
+  /// `accept` (Nghe), `decline` (Từ chối khi chưa nghe), `end` (Kết thúc sau khi đã nghe), `mute` / `unmute` (nút tắt tiếng
+  /// của CallKit), `callback` (bấm một cuộc của app trong Nhật ký cuộc gọi của iPhone → gọi lại hội thoại [conversationId]).
   final String action;
   final String caller;
   final int expiresAtMs;
+
+  /// Hội thoại để gọi lại (chỉ với `callback`).
+  final String conversationId;
+
+  /// Gọi lại bằng video (chỉ với `callback`).
+  final bool video;
+
+  static const Set<String> _callActions = {'accept', 'decline', 'end', 'mute', 'unmute'};
 
   static CallVoipAction? tryParse(Object? raw) {
     if (raw is! Map) return null;
     final callId = raw['callId']?.toString() ?? '';
     final action = raw['action']?.toString() ?? '';
-    if (callId.isEmpty || !const {'accept', 'decline', 'end'}.contains(action)) return null;
+    final conversationId = raw['conversationId']?.toString() ?? '';
+    if (action == 'callback') {
+      if (conversationId.isEmpty) return null;
+    } else if (callId.isEmpty || !_callActions.contains(action)) {
+      return null;
+    }
     final expires = raw['expiresAtMs'];
     return CallVoipAction(
       callId: callId,
       action: action,
       caller: raw['caller']?.toString() ?? '',
       expiresAtMs: expires is num ? expires.toInt() : int.tryParse('$expires') ?? 0,
+      conversationId: conversationId,
+      video: raw['video'] == true || raw['video']?.toString() == 'true',
     );
   }
 }
@@ -127,10 +150,12 @@ class CallVoipIos {
 
   /// Cuộc [callId] đã kết thúc / bị huỷ / được nhận hay từ chối ở nơi khác: tắt màn hình CallKit của cuộc đó (nếu có) và nhớ
   /// lại để gói VoIP đến muộn không đổ chuông nữa.
-  static Future<void> endCall(String callId) async {
+  /// [reason]: `missed` (người gọi huỷ / hết giờ → Nhật ký cuộc gọi của iPhone ghi "nhỡ"), `elsewhere` (đã nhận / từ chối ở
+  /// máy khác hoặc trong app), `null` = mặc định.
+  static Future<void> endCall(String callId, {String? reason}) async {
     if (!supported || callId.isEmpty) return;
     try {
-      await _channel.invokeMethod<void>('endCall', {'callId': callId});
+      await _channel.invokeMethod<void>('endCall', {'callId': callId, 'reason': ?reason});
     } catch (e) {
       debugPrint('[CallVoip] endCall failed: $e');
     }

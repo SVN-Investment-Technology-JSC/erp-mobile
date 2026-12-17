@@ -62,6 +62,27 @@ abstract class ChatThreadBackend {
   /// Có "Nhắc về tin này" trong menu tin nhắn.
   bool get hasMessageReminder => true;
 
+  // ---- Điểm tiêm phụ thuộc cho nguồn KHÔNG thuộc ERP (kênh khách SVN Connect). Mặc định giữ nguyên hành vi chat nội bộ.
+
+  /// Dùng danh bạ nhân viên của ERP (`ChatProvider.people`, biệt danh, hiện diện). Nguồn kênh khách đặt `false`:
+  /// khung chat không gọi API ERP nào để tải danh bạ/biệt danh.
+  bool get usesStaffDirectory => true;
+
+  /// Mã người dùng hiện tại trong hội thoại này; null là lấy từ `AuthProvider.userId` (nhân viên ERP).
+  String? get selfParticipantId => null;
+
+  /// Danh sách người tham gia để tra tên người gửi; null là dùng danh bạ công ty của `ChatProvider`.
+  List<ChatPerson>? get participantDirectory => null;
+
+  /// Phản ứng cảm xúc, ghim, chuyển tiếp, trả lời, sửa/xoá tin, tìm tin, nhắc hẹn trên thanh tiêu đề.
+  bool get supportsReactions => true;
+  bool get supportsReply => true;
+  bool get supportsPins => true;
+  bool get supportsForward => true;
+  bool get supportsEditAndRemove => true;
+  bool get supportsSearch => true;
+  bool get supportsReminders => true;
+
   /// Có chia sẻ vị trí / hành trình (chat nội bộ).
   bool get supportsLocation => false;
 

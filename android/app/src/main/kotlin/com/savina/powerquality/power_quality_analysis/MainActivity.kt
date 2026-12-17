@@ -1,9 +1,11 @@
 package com.savina.powerquality.power_quality_analysis
 
+import android.Manifest
 import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -28,6 +30,8 @@ class MainActivity : FlutterActivity() {
     }
 
     private var lockScreenOpened = false
+    /** Tắt màn hình khi áp tai trong cuộc gọi thoại (cảm biến tiệm cận), xem `setProximity`. */
+    private var proximityLock: PowerManager.WakeLock? = null
     private var dismissKeyguardPending = false
     /** Ghi âm cuộc gọi (kênh `ep_call/recording`, xem `CallRecording.kt`). */
     private var callRecording: CallRecording? = null
@@ -58,6 +62,31 @@ class MainActivity : FlutterActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (callRecording?.onActivityResult(requestCode, resultCode, data) == true) return
         super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    /** Bật/tắt khoá cảm biến tiệm cận: áp tai thì màn hình tắt, bỏ ra thì sáng lại (như ứng dụng Điện thoại). */
+    private fun setProximity(on: Boolean) {
+        try {
+            if (on) {
+                if (proximityLock?.isHeld == true) return
+                val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                if (!pm.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) return
+                val lock = pm.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "svnerp:call-proximity")
+                lock.setReferenceCounted(false)
+                // Chốt an toàn: tối đa 4 giờ dù Dart quên tắt.
+                lock.acquire(4 * 60 * 60 * 1000L)
+                proximityLock = lock
+            } else {
+                proximityLock?.let { if (it.isHeld) it.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY) }
+                proximityLock = null
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun onDestroy() {
+        setProximity(false)
+        super.onDestroy()
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -164,6 +193,14 @@ class MainActivity : FlutterActivity() {
                         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     }
                     result.success(null)
+                }
+                "setProximity" -> {
+                    val on = call.argument<Boolean>("on") ?: false
+                    runOnUiThread { setProximity(on) }
+                    result.success(null)
+                }
+                "hasMicPermission" -> {
+                    result.success(checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
                 }
                 "canUseFullScreenIntent" -> {
                     val ok = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

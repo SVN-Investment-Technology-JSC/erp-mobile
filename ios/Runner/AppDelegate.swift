@@ -3,9 +3,13 @@ import UIKit
 import UserNotifications
 import PushKit
 import CallKit
+import Intents
 import AVFoundation
 #if canImport(WebRTC)
 import WebRTC
+#endif
+#if canImport(livekit_client)
+import livekit_client
 #endif
 
 @main
@@ -41,6 +45,11 @@ import WebRTC
         if call.method == "setKeepScreenOn" {
           let on = (call.arguments as? [String: Any])?["on"] as? Bool ?? false
           DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = on }
+          result(nil)
+        } else if call.method == "setProximity" {
+          // Gọi thoại nghe bằng loa trong: áp tai thì tắt màn hình (CallKit tự lo khi đang ở màn hình của hệ thống).
+          let on = (call.arguments as? [String: Any])?["on"] as? Bool ?? false
+          DispatchQueue.main.async { UIDevice.current.isProximityMonitoringEnabled = on }
           result(nil)
         } else {
           result(FlutterMethodNotImplemented)
@@ -413,6 +422,8 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
     let caller: String
     let expiresAtMs: Int64
     var answered: Bool
+    var conversationId: String = ""
+    var video: Bool = false
   }
 
   private static let pendingKey = "ep_voip_pending_actions"
@@ -428,10 +439,22 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
     config.maximumCallGroups = 1
     config.maximumCallsPerCallGroup = 1
     config.supportedHandleTypes = [.generic]
-    config.includesCallsInRecents = false
+    // Hiện cuộc gọi của app trong Nhật ký cuộc gọi (Điện thoại → Gần đây) như Zalo; bấm vào → gọi lại đúng hội thoại
+    // (handle = id hội thoại, xem `callBackRequest`).
+    config.includesCallsInRecents = true
     let provider = CXProvider(configuration: config)
     provider.setDelegate(self, queue: nil)
     return provider
+  }()
+  /// Bộ báo cho gói VoIP không cần đổ chuông (app đang mở, cuộc đã xong...): không ghi vào Nhật ký cuộc gọi.
+  private lazy var staleProvider: CXProvider = {
+    let config = CXProviderConfiguration()
+    config.supportsVideo = true
+    config.maximumCallGroups = 1
+    config.maximumCallsPerCallGroup = 1
+    config.supportedHandleTypes = [.generic]
+    config.includesCallsInRecents = false
+    return CXProvider(configuration: config)
   }()
   private var channel: FlutterMethodChannel?
   private var calls: [UUID: Ringing] = [:]
@@ -460,13 +483,14 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
         UserDefaults.standard.removeObject(forKey: Self.pendingKey)
         result(pending)
       case "endCall":
-        DispatchQueue.main.async { self.endCall(callId: args?["callId"] as? String ?? "") }
+        let reason = args?["reason"] as? String
+        DispatchQueue.main.async { self.endCall(callId: args?["callId"] as? String ?? "", reason: reason) }
         result(nil)
       case "ringingInApp":
         // Màn trong app đổ chuông: chỉ tắt CallKit khi app thật sự đang mở (engine chạy ở nền thì CallKit lo chuông).
         DispatchQueue.main.async {
           if UIApplication.shared.applicationState == .active {
-            self.endCall(callId: args?["callId"] as? String ?? "")
+            self.endCall(callId: args?["callId"] as? String ?? "", reason: "elsewhere")
           }
         }
         result(nil)
@@ -530,9 +554,13 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
     let expiresAtMs = Self.parseIsoMs(data["expiresAt"] as? String)
       ?? nowMs + (ringMs > 0 ? ringMs : Self.defaultRingMs)
 
-    let uuid = uuidFor(callId)
+    let conversationId = (data["conversationId"] as? String) ?? ""
     let update = CXCallUpdate()
-    update.remoteHandle = CXHandle(type: .generic, value: callId.isEmpty ? uuid.uuidString : callId)
+    // Handle = id hội thoại: mục trong Nhật ký cuộc gọi bấm lại sẽ mang id này về để gọi lại (thiếu thì dùng id cuộc gọi).
+    update.remoteHandle = CXHandle(
+      type: .generic,
+      value: !conversationId.isEmpty ? conversationId : (callId.isEmpty ? UUID().uuidString : callId)
+    )
     let caller = fromName.isEmpty ? "Có người" : fromName
     update.localizedCallerName = groupName.isEmpty ? caller : "\(caller) · \(groupName)"
     update.hasVideo = isVideo
@@ -548,6 +576,18 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
       || calls.values.contains(where: { $0.callId == callId })
       || UIApplication.shared.applicationState == .active
 
+    if stale {
+      // Vẫn PHẢI báo CallKit (luật PushKit) nhưng qua bộ báo riêng không ghi Nhật ký cuộc gọi, với UUID riêng (không đụng cuộc
+      // đang đổ chuông cùng id): cuộc đang đổ chuông trong app không hiện thành "cuộc gọi nhỡ" trong ứng dụng Điện thoại.
+      let staleId = UUID()
+      staleProvider.reportNewIncomingCall(with: staleId, update: update) { [weak self] _ in
+        defer { completion() }
+        self?.staleProvider.reportCall(with: staleId, endedAt: nil, reason: .remoteEnded)
+      }
+      return
+    }
+
+    let uuid = uuidFor(callId)
     provider.reportNewIncomingCall(with: uuid, update: update) { [weak self] error in
       defer { completion() }
       guard let self = self else { return }
@@ -555,12 +595,14 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
         self.forget(uuid)
         return
       }
-      if stale {
-        self.provider.reportCall(with: uuid, endedAt: nil, reason: .remoteEnded)
-        self.forget(uuid)
-        return
-      }
-      self.calls[uuid] = Ringing(callId: callId, caller: caller, expiresAtMs: expiresAtMs, answered: false)
+      self.calls[uuid] = Ringing(
+        callId: callId,
+        caller: caller,
+        expiresAtMs: expiresAtMs,
+        answered: false,
+        conversationId: conversationId,
+        video: isVideo
+      )
       self.scheduleTimeout(uuid, afterMs: expiresAtMs - nowMs)
     }
   }
@@ -579,6 +621,10 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
     call.answered = true
     calls[action.callUUID] = call
     cancelTimeout(action.callUUID)
+    // Âm thanh TRƯỚC khi fulfill: CallKit bật phiên âm thanh ngay sau fulfill theo đúng category đã đặt (playAndRecord +
+    // voiceChat), và động cơ âm thanh WebRTC bị khoá tới `didActivate` — tránh "bắt máy mà không nghe tiếng" do WebRTC tự bật
+    // phiên lúc app còn ở nền (bị iOS từ chối) hoặc tranh với CallKit.
+    Self.prepareCallAudio(sessionActive: audioActive)
     action.fulfill()
     deliver(action: "accept", call: call)
   }
@@ -595,36 +641,129 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
 
   func provider(_ provider: CXProvider, perform action: CXSetMutedCallAction) {
     action.fulfill()
+    // Nút tắt tiếng trên màn hình CallKit / tai nghe: báo Dart bật/tắt micro thật.
+    if let call = calls[action.callUUID], call.answered {
+      deliver(action: action.isMuted ? "mute" : "unmute", call: call)
+    }
   }
 
   func provider(_ provider: CXProvider, perform action: CXSetHeldCallAction) {
     action.fulfill()
   }
 
-  // CallKit bật / tắt phiên âm thanh của cuộc gọi: báo WebRTC (LiveKit) để micro và loa chạy cả khi máy khoá.
-  func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
-    #if canImport(WebRTC)
-    RTCAudioSession.sharedInstance().audioSessionDidActivate(audioSession)
+  /// CallKit đã bật phiên âm thanh của cuộc gọi (sau `didActivate`, tới `didDeactivate`).
+  private var audioActive = false
+
+  /// Mở/khoá động cơ âm thanh có thể dừng/chạy audio unit (tốn vài chục ms): làm trên một hàng đợi TUẦN TỰ ngoài luồng chính
+  /// để giữ đúng thứ tự khoá → mở → khoá.
+  private static let engineQueue = DispatchQueue(label: "ep.voip.audio-engine")
+
+  private static func setEngine(available: Bool) {
+    #if canImport(livekit_client)
+    engineQueue.async {
+      LiveKitPlugin.setEngineAvailability(isInputAvailable: available, isOutputAvailable: available)
+    }
     #endif
   }
 
+  // CallKit bật / tắt phiên âm thanh của cuộc gọi: báo WebRTC rồi MỞ khoá động cơ âm thanh của LiveKit (Dart đặt chế độ
+  // `externalCallSystem` cho cuộc nhận từ CallKit nên LiveKit không tự bật/tắt phiên). Micro và loa chạy cả khi máy khoá.
+  func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
+    audioActive = true
+    #if canImport(WebRTC)
+    RTCAudioSession.sharedInstance().audioSessionDidActivate(audioSession)
+    #endif
+    Self.setEngine(available: true)
+  }
+
   func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
+    audioActive = false
+    // Còn cuộc gọi CallKit (bị cuộc gọi thường chen ngang): khoá động cơ tới lần `didActivate` sau. Hết cuộc thì để Dart trả
+    // phiên về chế độ tự quản (cuộc gọi trong app sau không bị khoá).
+    if calls.values.contains(where: { $0.answered }) {
+      Self.setEngine(available: false)
+    }
     #if canImport(WebRTC)
     RTCAudioSession.sharedInstance().audioSessionDidDeactivate(audioSession)
     #endif
   }
 
+  /// Đặt category cho cuộc gọi thoại (không tự bật phiên — CallKit bật) và khoá động cơ âm thanh tới `didActivate`.
+  private static func prepareCallAudio(sessionActive: Bool) {
+    #if canImport(WebRTC)
+    // Bản sao (không sửa cấu hình dùng chung `webRTC()`); `setConfiguration(_:)` chỉ cấu hình, KHÔNG bật phiên.
+    let config = RTCAudioSessionConfiguration()
+    config.category = AVAudioSession.Category.playAndRecord.rawValue
+    config.categoryOptions = [.allowBluetooth]
+    config.mode = AVAudioSession.Mode.voiceChat.rawValue
+    let rtc = RTCAudioSession.sharedInstance()
+    rtc.lockForConfiguration()
+    do {
+      try rtc.setConfiguration(config)
+    } catch {
+      NSLog("[EpVoipCall] audio configuration failed: \(error)")
+    }
+    rtc.unlockForConfiguration()
+    #else
+    try? AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth])
+    #endif
+    if !sessionActive {
+      // Engine chưa tạo (app vừa được đánh thức) thì giá trị được giữ và áp khi plugin LiveKit đăng ký.
+      setEngine(available: false)
+    }
+  }
+
+  // MARK: Gọi lại từ Nhật ký cuộc gọi
+
+  /// Bấm một cuộc gọi của app trong Nhật ký cuộc gọi của iPhone (`INStartCallIntent`): giao Dart gọi lại đúng hội thoại.
+  /// Trả `true` nếu đã xử lý.
+  @discardableResult
+  func handleUserActivity(_ activity: NSUserActivity) -> Bool {
+    guard let request = Self.callBackRequest(from: activity) else { return false }
+    var pending = UserDefaults.standard.array(forKey: Self.pendingKey) as? [[String: Any]] ?? []
+    pending.append([
+      "callId": "",
+      "action": "callback",
+      "conversationId": request.conversationId,
+      "video": request.video,
+      "caller": request.caller,
+      "atMs": NSNumber(value: Int64(Date().timeIntervalSince1970 * 1000)),
+    ])
+    UserDefaults.standard.set(Array(pending.suffix(10)), forKey: Self.pendingKey)
+    channel?.invokeMethod("onPending", arguments: nil)
+    return true
+  }
+
+  private static func callBackRequest(from activity: NSUserActivity) -> (conversationId: String, video: Bool, caller: String)? {
+    guard let intent = activity.interaction?.intent as? INStartCallIntent,
+          let person = intent.contacts?.first,
+          let handle = person.personHandle?.value,
+          !handle.isEmpty
+    else { return nil }
+    return (handle, intent.callCapability == .videoCall, person.displayName)
+  }
+
   // MARK: Nội bộ
 
   /// Dart báo cuộc gọi đã kết thúc / bị huỷ / được xử lý ở nơi khác: tắt màn CallKit (không phát lại hành động về Dart).
-  private func endCall(callId: String) {
+  /// [reason] từ Dart: `missed` (người gọi huỷ / hết giờ → Nhật ký ghi "nhỡ"), `elsewhere` (nhận/từ chối ở máy khác hoặc
+  /// trong app), `null` như cũ.
+  private func endCall(callId: String, reason: String? = nil) {
     guard !callId.isEmpty else { return }
     rememberEnded(callId)
     guard let uuid = uuidByCallId[callId] else { return }
     let answered = calls[uuid]?.answered ?? false
     cancelTimeout(uuid)
     forget(uuid)
-    provider.reportCall(with: uuid, endedAt: Date(), reason: answered ? .remoteEnded : .answeredElsewhere)
+    let ended: CXCallEndedReason
+    if answered {
+      ended = .remoteEnded
+    } else if reason == "missed" {
+      ended = .unanswered
+    } else {
+      ended = .answeredElsewhere
+    }
+    provider.reportCall(with: uuid, endedAt: Date(), reason: ended)
   }
 
   private func scheduleTimeout(_ uuid: UUID, afterMs: Int64) {

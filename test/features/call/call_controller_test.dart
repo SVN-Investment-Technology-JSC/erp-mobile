@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:power_quality_analysis/features/call/domain/call_accept_logic.dart';
 import 'package:power_quality_analysis/features/call/domain/call_api.dart';
 import 'package:power_quality_analysis/features/call/domain/call_audio_logic.dart';
 import 'package:power_quality_analysis/features/call/domain/call_controller.dart';
@@ -59,6 +60,21 @@ class FakeApi implements CallApi {
     return acceptAck?.call() ?? CallAck.ok(state(initiator: bob));
   }
 
+  /// `null` = máy chủ cũ (404, chưa có REST accept): bộ điều khiển phải lùi về socket như trước.
+  CallAcceptResult Function(int attempt)? restAccept;
+  int restAccepts = 0;
+  List<CallIncoming> ringingItems = const [];
+  int ringingPolls = 0;
+
+  @override
+  Future<CallAcceptResult> acceptWithToken(String callId) async {
+    restAccepts++;
+    final build = restAccept;
+    if (build == null) return const CallAcceptResult.unsupported();
+    calls.add('rest-accept:$callId');
+    return build(restAccepts);
+  }
+
   @override
   Future<CallAck> decline(String callId) async {
     calls.add('decline:$callId');
@@ -99,7 +115,10 @@ class FakeApi implements CallApi {
   Future<CallConfig?> config() async => const CallConfig(enabled: true, maxParticipants: 25);
 
   @override
-  Future<List<CallIncoming>> ringing() async => const [];
+  Future<List<CallIncoming>> ringing() async {
+    ringingPolls++;
+    return ringingItems;
+  }
 
   @override
   Future<CallAck> joinMeeting(String code) async => CallAck.offline;

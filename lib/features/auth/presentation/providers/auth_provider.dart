@@ -12,9 +12,16 @@ import '../../../finance/presentation/utils/finance_scope.dart';
 import '../../../inventory/presentation/utils/inventory_scope.dart';
 import '../../../crm/presentation/utils/crm_scope.dart';
 import '../../../report/presentation/report_scope.dart';
+import '../../../mail/presentation/mail_scope.dart';
 import '../../../social/data/services/social_service.dart';
 import '../../../workspace/presentation/controllers/workspace_controller.dart';
 import '../../../../core/config/app_environment.dart';
+import '../../../../core/security/tls_policy.dart';
+import '../../../../core/storage/session_vault.dart';
+import '../../../connect/data/connect_session_hooks.dart';
+import '../../../connect/domain/connect_models.dart';
+import '../../domain/session_kind.dart';
+import 'dart:convert';
 import '../../../../core/realtime/realtime_service.dart';
 import '../../../dev_tools/data/dev_toolkit_controller.dart';
 import '../../../../shared/widgets/user_avatar.dart';
@@ -23,6 +30,11 @@ class AuthProvider extends ChangeNotifier {
   static AuthProvider? instance;
 
   bool _isLoggedIn = false;
+  // Phiên KHÁCH (SVN Connect): "ví phiên" các thẻ theo doanh nghiệp + doanh nghiệp đang mở + (tuỳ chọn) danh tính đã xác minh số.
+  List<CustomerSession> _wallet = [];
+  String? _activeTenant;
+  CustomerIdentity? _verifiedIdentity;
+  Map<String, int> _unread = {};
   String? _kind; // 'tenant-user' | 'platform-admin'
   String? _userId;
   String? _tenantSlug;
@@ -35,7 +47,31 @@ class AuthProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
 
+  /// Đã đăng nhập bằng tài khoản NHÂN VIÊN (ERP). Phiên khách KHÔNG làm cờ này thành true: mọi cổng kiểm `isLoggedIn`
+  /// của ERP (khởi động, push, realtime, mở màn) vì thế tự đóng khi máy đang là phiên khách. Dùng [hasSession] để biết "có phiên nào".
   bool get isLoggedIn => _isLoggedIn;
+
+  /// Loại phiên hiện tại. Một máy một phiên ở MVP.
+  SessionKind get sessionKind => isCustomerSession ? SessionKind.customer : SessionKind.staff;
+  bool get isCustomerSession => _wallet.isNotEmpty;
+
+  /// Các thẻ theo doanh nghiệp trong ví của máy.
+  List<CustomerSession> get customerWallet => List.unmodifiable(_wallet);
+
+  /// Thẻ THEO DOANH NGHIỆP đang mở (null khi đang ở màn danh sách doanh nghiệp).
+  CustomerSession? get customerSession {
+    for (final s in _wallet) {
+      if (s.tenantCode == _activeTenant) return s;
+    }
+    return null;
+  }
+
+  /// Thẻ danh tính đã xác minh số điện thoại (tuỳ chọn); null nếu khách chưa xác minh.
+  CustomerIdentity? get customerVerifiedIdentity => _verifiedIdentity;
+
+  /// Số tin chưa đọc của từng doanh nghiệp trong ví.
+  Map<String, int> get customerUnread => Map.unmodifiable(_unread);
+  bool get hasSession => _isLoggedIn || isCustomerSession;
   String? get kind => _kind;
   String? get userId => _userId;
   bool get isPlatformAdmin => _kind == 'platform-admin' || _roles.contains('platform-admin');
@@ -112,17 +148,28 @@ class AuthProvider extends ChangeNotifier {
 
   AuthProvider() {
     instance = this;
-    // Ignore SSL certificate errors for dev server
-    (_dio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () {
-      final client = HttpClient();
-      client.badCertificateCallback = (X509Certificate cert, String host, int port) => true;
-      return client;
-    };
+    // Chứng chỉ tự ký chỉ được chấp nhận ở dev/staging (xem TlsPolicy); production kiểm chứng chỉ chuẩn.
+    (_dio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () => TlsPolicy.apply(HttpClient());
     init();
   }
 
+  final Completer<void> _ready = Completer<void>();
+
+  /// Hoàn tất khi đã đọc xong phiên đã lưu (nhân viên hoặc khách). Bấm thông báo lúc app tắt hẳn phải chờ mốc này trước khi định tuyến.
+  Future<void> get ready => _ready.future;
+
   // Load persisted session
   Future<void> init() async {
+    try {
+      await _initImpl();
+    } finally {
+      if (!_ready.isCompleted) _ready.complete();
+    }
+  }
+
+  Future<void> _initImpl() async {
+    // Chuyển cookie phiên cũ (SharedPreferences) sang kho an toàn và xoá mật khẩu đã lưu thô.
+    await SessionVault.migrateLegacy();
     final prefs = await SharedPreferences.getInstance();
     _isLoggedIn = prefs.getBool('is_logged_in') ?? false;
     _kind = prefs.getString('user_kind') ?? 'tenant-user';
@@ -133,15 +180,154 @@ class AuthProvider extends ChangeNotifier {
     _tenantId = prefs.getString('tenant_id');
     _roles = prefs.getStringList('roles') ?? [];
     _permissions = prefs.getStringList('permissions') ?? [];
-    _cookies = prefs.getString('session_cookies');
+    _cookies = await SessionVault.readCookies();
+    _cachedCookies = _cookies;
+    if (_isLoggedIn) {
+      // Một máy một phiên: nếu còn sót phiên khách thì bỏ (nhân viên được ưu tiên).
+      await SessionVault.clearAllCustomer();
+    } else {
+      await _restoreCustomerSession();
+    }
     notifyListeners();
 
+    // Phiên khách: KHÔNG chạy khởi động ERP (đăng ký push ERP, làm mới cookie nhân viên...).
     // If logged in, register push token & proactively refresh access token if expiring soon
     if (_isLoggedIn) {
       unawaited(PushNotificationService.instance.registerDeviceToken());
       unawaited(refreshIfExpiringSoon());
     }
   }
+
+  Future<void> _restoreCustomerSession() async {
+    try {
+      final raw = await SessionVault.readCustomerWallet();
+      if (raw == null) return;
+      final map = jsonDecode(raw);
+      if (map is! Map) throw const FormatException('wallet');
+      _wallet = [for (final s in (map['sessions'] is List ? map['sessions'] as List : const [])) ?CustomerSession.tryParse(s)];
+      _verifiedIdentity = CustomerIdentity.tryParse(map['identity']);
+      final active = map['active']?.toString();
+      _activeTenant = _wallet.any((s) => s.tenantCode == active) ? active : null;
+      if (_wallet.isEmpty) {
+        await SessionVault.clearAllCustomer();
+        return;
+      }
+      _kind = null;
+    } catch (e) {
+      debugPrint('[AuthProvider] restore customer wallet failed: $e');
+      await SessionVault.clearAllCustomer();
+      _wallet = [];
+      _activeTenant = null;
+      _verifiedIdentity = null;
+    }
+  }
+
+  Future<void> _persistWallet() async {
+    if (_wallet.isEmpty) {
+      await SessionVault.clearAllCustomer();
+      return;
+    }
+    final saved = await SessionVault.writeCustomerWallet(jsonEncode({
+      'sessions': [for (final s in _wallet) s.toJson()],
+      'active': _activeTenant,
+      if (_verifiedIdentity != null) 'identity': _verifiedIdentity!.toJson(),
+    }));
+    if (!saved) debugPrint('[AuthProvider] customer wallet kept in memory only');
+  }
+
+  /// Thêm (hoặc thay) thẻ THEO DOANH NGHIỆP vào "ví phiên" của máy (mỗi lần mở lời mời của một doanh nghiệp). Trả `false` nếu máy đang có
+  /// phiên nhân viên (phải đăng xuất trước). Không tải quyền, phạm vi ERP hay đăng ký push ERP; chỉ giữ thông tin tối thiểu.
+  Future<bool> addWalletSession(CustomerSession session, {bool activate = true}) async {
+    if (isLoggedIn) return false;
+    _wallet = [..._wallet.where((s) => s.tenantCode != session.tenantCode), session];
+    if (activate) _activeTenant = session.tenantCode;
+    _errorMessage = null;
+    await _persistWallet();
+    if (activate) await _rememberTenant(session.tenantCode);
+    notifyListeners();
+    return true;
+  }
+
+  Future<void> _rememberTenant(String code) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(kConnectLastTenantKey, code);
+    } catch (_) {}
+  }
+
+  /// Chuyển sang doanh nghiệp [tenantCode] đã có thẻ trong ví. Màn hình/bộ nhớ đệm của doanh nghiệp trước bị bỏ (CustomerShell dựng lại
+  /// theo mã doanh nghiệp), không lẫn dữ liệu.
+  Future<bool> setActiveWorkspace(String tenantCode) async {
+    if (!_wallet.any((s) => s.tenantCode == tenantCode)) return false;
+    _activeTenant = tenantCode;
+    await _persistWallet();
+    await _rememberTenant(tenantCode);
+    notifyListeners();
+    return true;
+  }
+
+  /// Về màn danh sách doanh nghiệp (không doanh nghiệp nào đang mở).
+  Future<void> clearActiveWorkspace() async {
+    if (_activeTenant == null) return;
+    _activeTenant = null;
+    await _persistWallet();
+    notifyListeners();
+  }
+
+  /// Bỏ một doanh nghiệp khỏi ví (rời doanh nghiệp / thẻ hết hạn). Hết thẻ thì coi như đăng xuất khách.
+  Future<void> removeWalletSession(String tenantCode) async {
+    _wallet = [..._wallet.where((s) => s.tenantCode != tenantCode)];
+    if (_activeTenant == tenantCode) _activeTenant = null;
+    _unread.remove(tenantCode);
+    await _persistWallet();
+    notifyListeners();
+  }
+
+  /// Ghi thẻ danh tính đã xác minh số (OTP Zalo) và/hoặc số tin chưa đọc từng doanh nghiệp.
+  Future<void> updateCustomerWallet({CustomerIdentity? verifiedIdentity, Map<String, int>? unread}) async {
+    if (_wallet.isEmpty) return;
+    if (verifiedIdentity != null) {
+      _verifiedIdentity = verifiedIdentity;
+      await _persistWallet();
+    }
+    if (unread != null) _unread = Map.of(unread);
+    notifyListeners();
+  }
+
+  /// Phiên khách hết hạn / bị thu hồi: xoá sạch cục bộ (không gọi máy chủ), quay về màn đầu.
+  Future<void> expireCustomerSession() async {
+    if (_wallet.isEmpty) return;
+    _wallet = [];
+    _activeTenant = null;
+    _verifiedIdentity = null;
+    _unread = {};
+    await SessionVault.clearAllCustomer();
+    notifyListeners();
+  }
+
+  Future<void> _logoutCustomer() async {
+    final wallet = List<CustomerSession>.of(_wallet);
+    final identity = _verifiedIdentity;
+    _isLoading = true;
+    notifyListeners();
+    try {
+      await ConnectSessionHooks.onCustomerLogout(wallet, identity);
+    } catch (_) {}
+    try {
+      await ChatDraftStore.instance.clearForCurrentUser();
+    } catch (_) {}
+    _wallet = [];
+    _activeTenant = null;
+    _verifiedIdentity = null;
+    _unread = {};
+    await SessionVault.clearAllCustomer();
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  /// Khoá SharedPreferences nhớ doanh nghiệp khách đã vào (chỉ là mã công khai, không phải bí mật).
+  static const String kConnectLastTenantKey = 'connect_last_tenant_code';
 
   // Set tenant slug optionally
   Future<bool> setTenant(String inputUrl) async {
@@ -186,6 +372,8 @@ class AuthProvider extends ChangeNotifier {
     String? tenantSlug,
   }) async {
     if (_isLoading) return false;
+    // Một máy một phiên: đang là khách thì phải đăng xuất khách trước khi đăng nhập nhân viên.
+    if (isCustomerSession) return false;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -272,13 +460,9 @@ class AuthProvider extends ChangeNotifier {
         await prefs.setStringList('permissions', _permissions);
         if (_cookies != null) {
           _cachedCookies = _cookies;
-          await prefs.setString('session_cookies', _cookies!);
+          await SessionVault.writeCookies(_cookies!);
         }
-        
-        // Save login credentials for seamless silent background renewal
-        await prefs.setString('saved_login_email', email);
-        await prefs.setString('saved_login_password', password);
-        await prefs.setString('saved_login_portal', portal);
+        // Mật khẩu KHÔNG được lưu trên máy: phiên được giữ bằng refresh token trong cookie (kho an toàn).
 
         // Register FCM device token with Backend on successful login
         unawaited(PushNotificationService.instance.registerDeviceToken());
@@ -319,6 +503,7 @@ class AuthProvider extends ChangeNotifier {
     InventoryScope.instance.reset();
     CrmScope.instance.reset();
     ReportScope.instance.reset();
+    MailScope.instance.reset();
     WorkspaceController.clearCache();
     SocialService().clearDirectoryCache();
     RealtimeService.instance.reset();
@@ -333,6 +518,10 @@ class AuthProvider extends ChangeNotifier {
 
   // Perform logout
   Future<void> logout() async {
+    if (isCustomerSession) {
+      await _logoutCustomer();
+      return;
+    }
     _isLoading = true;
     notifyListeners();
 
@@ -366,6 +555,7 @@ class AuthProvider extends ChangeNotifier {
     InventoryScope.instance.reset();
     CrmScope.instance.reset();
     ReportScope.instance.reset();
+    MailScope.instance.reset();
     WorkspaceController.clearCache();
     SocialService().clearDirectoryCache();
     RealtimeService.instance.reset();
@@ -395,14 +585,14 @@ class AuthProvider extends ChangeNotifier {
     _cachedCookies = null;
     _lastRefreshTime = null;
     _lastRefreshSucceeded = false;
-    await prefs.remove('session_cookies');
+    await SessionVault.clearCookies();
 
     final rememberMe = prefs.getBool('saved_remember_me') ?? true;
     if (!rememberMe) {
       await prefs.remove('saved_login_email');
-      await prefs.remove('saved_login_password');
-      await prefs.remove('saved_login_portal');
     }
+    await prefs.remove('saved_login_password');
+    await prefs.remove('saved_login_portal');
     
     notifyListeners();
   }
@@ -426,14 +616,38 @@ class AuthProvider extends ChangeNotifier {
 
   static String extractCsrf(String? cookies) => extractCookieValue(cookies, 'ep_csrf');
 
-  /// Parse `ep_access_expiry` (epoch milliseconds) from stored cookies.
+  /// Hạn của token truy cập (epoch ms). Máy chủ ghi cookie `ep_access_exp` (xem `platform-identity.controller.ts`); bản app
+  /// cũ đọc nhầm tên `ep_access_expiry` nên KHÔNG BAO GIỜ làm mới trước hạn: socket bắt tay bằng cookie đã hết hạn (400) và
+  /// lùi dần tới 30 giây, cuộc gọi đến hết chuông trước khi nối lại. Thứ tự: `ep_access_exp`, tên cũ, rồi `exp` trong JWT.
   static int? extractAccessExpiryMs(String? cookies) {
-    final raw = extractCookieValue(cookies, 'ep_access_expiry');
-    if (raw.isEmpty) return null;
-    return int.tryParse(raw);
+    for (final name in const ['ep_access_exp', 'ep_access_expiry']) {
+      final value = int.tryParse(extractCookieValue(cookies, name));
+      if (value != null && value > 0) return value;
+    }
+    return jwtExpiryMs(extractCookieValue(cookies, 'ep_access'));
   }
 
-  /// True when `ep_access_expiry` is present and within [leadMargin] (~5 min) of expiry.
+  /// `exp` (giây) trong phần thân JWT → epoch ms; không phải JWT / không đọc được thì `null`.
+  static int? jwtExpiryMs(String token) {
+    final parts = token.split('.');
+    if (parts.length != 3 || parts[1].isEmpty) return null;
+    try {
+      final body = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+      final exp = body is Map ? body['exp'] : null;
+      if (exp is num && exp > 0) return (exp * 1000).toInt();
+    } catch (_) {}
+    return null;
+  }
+
+  /// Bộ cookie [candidate] mang token truy cập hạn muộn hơn [than] (isolate khác đã làm mới phiên).
+  static bool isNewerSession(String candidate, {required String? than}) {
+    final next = extractAccessExpiryMs(candidate);
+    if (next == null) return false;
+    final current = extractAccessExpiryMs(than);
+    return current == null || next > current;
+  }
+
+  /// True when the access token expiry is known and within [leadMargin] (~5 min) of expiry.
   static bool isAccessTokenExpiringSoon(
     String? cookies, {
     Duration leadMargin = const Duration(minutes: 5),
@@ -453,8 +667,7 @@ class AuthProvider extends ChangeNotifier {
       _cachedCookies = instance!._cookies;
       return _cachedCookies;
     }
-    final prefs = await SharedPreferences.getInstance();
-    _cachedCookies = prefs.getString('session_cookies');
+    _cachedCookies = await SessionVault.readCookies();
     return _cachedCookies;
   }
 
@@ -488,8 +701,7 @@ class AuthProvider extends ChangeNotifier {
       if (instance != null) {
         instance!._cookies = merged;
       }
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('session_cookies', merged);
+      await SessionVault.writeCookies(merged);
     } catch (e) {
       debugPrint('[AuthProvider] Error updating cookies: $e');
     }
@@ -528,7 +740,23 @@ class AuthProvider extends ChangeNotifier {
     _refreshCompleter = completer;
 
     try {
-      final cookies = await getStoredCookies();
+      var cookies = await getStoredCookies();
+      // Isolate khác (nền FCM / thông báo) có thể vừa xoay phiên và ghi vào kho: dùng bản đó thay vì gửi mã làm mới cũ (máy chủ
+      // coi là dùng lại mã → đăng xuất). Bản trong kho còn hạn thì khỏi làm mới.
+      try {
+        final vault = await SessionVault.readCookies();
+        if (vault != null && vault.isNotEmpty && vault != cookies && isNewerSession(vault, than: cookies)) {
+          _cachedCookies = vault;
+          if (instance != null) instance!._cookies = vault;
+          cookies = vault;
+          if (!isAccessTokenExpiringSoon(vault, leadMargin: const Duration(minutes: 1))) {
+            _lastRefreshTime = DateTime.now();
+            _lastRefreshSucceeded = true;
+            completer.complete(true);
+            return true;
+          }
+        }
+      } catch (_) {}
       if (cookies == null || cookies.isEmpty) {
         completer.complete(false);
         return false;
@@ -541,11 +769,7 @@ class AuthProvider extends ChangeNotifier {
         receiveTimeout: const Duration(seconds: 15),
         validateStatus: (status) => status != null && status < 500,
       ));
-      (standaloneDio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () {
-        final client = HttpClient();
-        client.badCertificateCallback = (X509Certificate cert, String host, int port) => true;
-        return client;
-      };
+      (standaloneDio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () => TlsPolicy.apply(HttpClient());
 
       final headers = <String, dynamic>{
         'cookie': cookies,
@@ -632,7 +856,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('is_logged_in');
-      await prefs.remove('session_cookies');
+      await SessionVault.clearCookies();
     } catch (_) {}
     if (instance != null) {
       instance!._cookies = null;

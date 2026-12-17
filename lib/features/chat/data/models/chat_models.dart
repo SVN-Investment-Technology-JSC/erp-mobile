@@ -687,10 +687,14 @@ class ChatSharedPage {
   final bool hasMore;
   final String? nextBefore;
 
+  /// Chỉ khi hỏi bằng `after` (trang cũ đến mới): mốc của trang mới hơn kế tiếp; null khi hết.
+  final String? nextAfter;
+
   ChatSharedPage({
     required this.items,
     this.hasMore = false,
     this.nextBefore,
+    this.nextAfter,
   });
 
   factory ChatSharedPage.fromJson(Map<String, dynamic> json) {
@@ -702,6 +706,7 @@ class ChatSharedPage {
       items: items,
       hasMore: json['hasMore'] == true || json['has_more'] == true,
       nextBefore: json['nextBefore']?.toString() ?? json['next_before']?.toString(),
+      nextAfter: json['nextAfter']?.toString() ?? json['next_after']?.toString(),
     );
   }
 }

@@ -13,6 +13,7 @@ import '../dialogs/procedure_admin_dialogs.dart';
 import '../dialogs/procedure_modals.dart';
 import '../components/procedure_step_extras.dart';
 import '../components/procedure_linked_panel.dart';
+import '../components/procedure_project_allocation_editor.dart';
 import '../components/procedure_linked_refs.dart';
 import '../components/procedure_wbs_section.dart';
 import '../components/procedure_material_status.dart';
@@ -800,6 +801,15 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                           service: widget.service,
                           onOpen: _openLinkedInstance,
                         ),
+                        // Hồ sơ nhiều dự án: bảng phân bổ và phiếu của từng dự án (sửa phân bổ trên web).
+                        if (currentItem.projectAllocations.isNotEmpty)
+                          ProcedureProjectAllocationList(
+                            allocations: currentItem.projectAllocations,
+                            vouchers: currentItem.steps
+                                .where((step) => step.integration?.splitByProject == true)
+                                .expand((step) => step.financeVoucher?.vouchers ?? const <ProcedureStepFinanceVoucherItem>[])
+                                .toList(),
+                          ),
                         ...currentItem.steps.map((step) {
                         final isCurrent = step.id == currentItem.currentStepId;
                         final isDone = step.isCompleted;

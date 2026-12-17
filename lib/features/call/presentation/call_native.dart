@@ -23,6 +23,21 @@ class CallNative {
     }
   }
 
+  /// Tắt màn hình khi áp tai (cảm biến tiệm cận) trong cuộc gọi thoại nghe bằng loa trong. Android: khoá đánh thức
+  /// `PROXIMITY_SCREEN_OFF_WAKE_LOCK`; iOS: `isProximityMonitoringEnabled`.
+  static Future<void> setProximity(bool on) async {
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+    try {
+      await _channel.invokeMethod<void>('setProximity', {'on': on});
+    } catch (e) {
+      debugPrint('[CallNative] setProximity failed: $e');
+    }
+  }
+
+  /// Android: đã có quyền micro chưa (để bật dịch vụ nền loại micro ngay lúc đang nối — sai quyền thì Android 14 dừng app).
+  /// Không rõ / không phải Android: `false`.
+  static Future<bool> hasMicPermission() async => await _invoke<bool>('hasMicPermission') ?? false;
+
   static Future<T?> _invoke<T>(String method) async {
     if (!_android) return null;
     try {

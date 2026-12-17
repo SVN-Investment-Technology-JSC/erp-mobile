@@ -1,9 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../features/auth/presentation/providers/auth_provider.dart';
 import '../features/call/domain/meeting_logic.dart';
+import '../features/connect/data/connect_link_router.dart';
+import '../features/connect/domain/connect_links.dart';
 import '../features/notifications/data/services/notification_router.dart';
+import '../features/shared_docs/google/google_drive_return.dart';
+import '../features/shared_docs/google/google_drive_screen.dart';
 
 /// Quản lý liên kết mở thẳng vào app (Universal Links `https://erp.svndts.com/...`
 /// và Custom URL Scheme `savinaerp://...`), định tuyến trực tiếp qua [NotificationRouter].
@@ -27,6 +33,7 @@ class DeepLinkService {
   /// Trả về `null` nếu chỉ là root `/` hoặc link không hợp lệ.
   static String? normalizeToWebPath(String rawLink) {
     final trimmed = rawLink.trim();
+    if (ConnectLink.tryParse(trimmed) != null) return null; // link kênh khách không phải đường dẫn ERP
     if (trimmed.isEmpty || trimmed == '/') return null;
 
     // 1. Đường dẫn tương đối đã sẵn `/modules/...`, `/chat/...`, `/calendar...`
@@ -81,6 +88,23 @@ class DeepLinkService {
 
   /// Tiếp nhận URL đến từ hệ điều hành (Cold Start hoặc Warm Start).
   void handleIncomingLink(String rawLink, {required bool isLoggedIn}) {
+    // Link của kênh khách (SVN Connect) đi riêng, không vào bộ định tuyến ERP.
+    if (ConnectLinkRouter.handleIncomingLink(rawLink, auth: AuthProvider.instance)) return;
+    // Quay về từ kết nối Google Drive (OAuth mở bằng trình duyệt trong app): giữ kết quả; chưa mở màn Google Drive thì mở.
+    final gd = GoogleDriveReturn.tryParse(rawLink);
+    if (gd != null) {
+      if (AuthProvider.instance?.isCustomerSession == true) return;
+      GoogleDriveReturn.pending.value = gd;
+      if (isLoggedIn) {
+        unawaited(closeInAppWebView().catchError((_) {}));
+        if (GoogleDriveReturn.openScreens == 0) {
+          NotificationRouter.navigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => const GoogleDriveScreen()));
+        }
+      }
+      return;
+    }
+    // Máy đang là phiên khách: mọi link còn lại là link ERP, bỏ (không mở màn ERP, không giữ chờ đăng nhập nhân viên).
+    if (AuthProvider.instance?.isCustomerSession == true) return;
     final webPath = normalizeToWebPath(rawLink);
     if (webPath == null || webPath.isEmpty) return;
 

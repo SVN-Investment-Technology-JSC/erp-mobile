@@ -1,9 +1,14 @@
+import 'call_accept_logic.dart';
 import 'call_models.dart';
 
 /// Cổng nói chuyện với máy chủ cho cuộc gọi (giống `CallApi` của web; tách ra để thử nghiệm dùng bản giả).
 abstract class CallApi {
   Future<CallAck> invite(String conversationId, CallMedia media);
   Future<CallAck> accept(String callId);
+
+  /// Nhận cuộc gọi qua REST (`POST /calls/:id/accept`): nhận + thẻ vào phòng trong một lượt, KHÔNG cần socket (app vừa thức
+  /// dậy từ CallKit/thông báo). Máy chủ cũ (404) → [CallAcceptResult.unsupported] để lùi về [accept] qua socket.
+  Future<CallAcceptResult> acceptWithToken(String callId) async => const CallAcceptResult.unsupported();
   Future<CallAck> decline(String callId);
   Future<CallAck> end(String callId, {bool all = false});
   Future<CallAck> add(String callId, List<String> userIds);

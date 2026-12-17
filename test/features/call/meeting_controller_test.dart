@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:power_quality_analysis/features/call/domain/call_accept_logic.dart';
 import 'package:power_quality_analysis/features/call/domain/call_api.dart';
 import 'package:power_quality_analysis/features/call/domain/call_controller.dart';
 import 'package:power_quality_analysis/features/call/domain/call_launch_inbox.dart';
@@ -58,6 +59,8 @@ class _Api implements CallApi {
   Future<CallAck> invite(String conversationId, CallMedia media) async => throw UnimplementedError('invite');
   @override
   Future<CallAck> accept(String callId) async => throw UnimplementedError('accept');
+  @override
+  Future<CallAcceptResult> acceptWithToken(String callId) async => throw UnimplementedError('acceptWithToken');
   @override
   Future<CallAck> decline(String callId) async => throw UnimplementedError('decline');
   @override

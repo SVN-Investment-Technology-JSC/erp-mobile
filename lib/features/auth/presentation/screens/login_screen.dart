@@ -6,6 +6,9 @@ import '../../../chat/presentation/providers/chat_provider.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../home/presentation/screens/home_screen.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../../core/config/app_environment.dart';
+import '../../../connect/presentation/auth/customer_entry_screen.dart';
+import '../../../../core/app_update/app_update_service.dart';
 
 class LoginScreen extends StatefulWidget {
   final String initialPortal; // retained for backwards compatibility
@@ -37,7 +40,9 @@ class _LoginScreenState extends State<LoginScreen> {
       final prefs = await SharedPreferences.getInstance();
       final rememberMe = prefs.getBool('saved_remember_me') ?? true;
       final savedEmail = prefs.getString('saved_login_email') ?? '';
-      final savedPassword = prefs.getString('saved_login_password') ?? '';
+      // Mật khẩu không bao giờ được lưu trên máy; dọn bản cũ nếu còn sót.
+      await prefs.remove('saved_login_password');
+      await prefs.remove('saved_login_portal');
 
       if (mounted) {
         setState(() {
@@ -45,9 +50,6 @@ class _LoginScreenState extends State<LoginScreen> {
           if (_rememberMe) {
             if (savedEmail.isNotEmpty) {
               _emailController.text = savedEmail;
-            }
-            if (savedPassword.isNotEmpty) {
-              _passwordController.text = savedPassword;
             }
           }
         });
@@ -76,11 +78,8 @@ class _LoginScreenState extends State<LoginScreen> {
           await prefs.setBool('saved_remember_me', _rememberMe);
           if (_rememberMe) {
             await prefs.setString('saved_login_email', _emailController.text.trim());
-            await prefs.setString('saved_login_password', _passwordController.text);
           } else {
             await prefs.remove('saved_login_email');
-            await prefs.remove('saved_login_password');
-            await prefs.remove('saved_login_portal');
           }
         } catch (_) {}
 
@@ -231,9 +230,17 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
               ),
               const SizedBox(height: 6),
-              Text(
-                '© 2026 SVN Technology · Phiên bản 1.0.0',
-                style: TextStyle(color: AppColors.slate600, fontSize: 11),
+              // Phiên bản thật (PackageInfo), không ghi cứng.
+              ListenableBuilder(
+                listenable: AppUpdateService.instance.controller,
+                builder: (context, _) {
+                  final current = AppUpdateService.instance.controller.current;
+                  return Text(
+                    current == null ? '© 2026 SVN Technology' : '© 2026 SVN Technology · ${current.label}',
+                    key: const Key('login.app_version'),
+                    style: TextStyle(color: AppColors.slate600, fontSize: 11),
+                  );
+                },
               ),
             ],
           ),
@@ -813,6 +820,18 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
               ),
             ),
+            // Lối Khách hàng (SVN Connect): chỉ hiện khi kênh khách được bật; luồng nhân viên ở trên không đổi.
+            if (AppEnvironment.connectEnabled) ...[
+              const SizedBox(height: 6),
+              Center(
+                child: TextButton(
+                  key: const Key('loginCustomerLink'),
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFF94A3B8)),
+                  onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const CustomerEntryScreen())),
+                  child: Text('connect.entry.i_am_customer'.tr(), textAlign: TextAlign.center),
+                ),
+              ),
+            ],
           ],
         ),
       ),

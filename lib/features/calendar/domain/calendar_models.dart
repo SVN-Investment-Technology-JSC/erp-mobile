@@ -97,7 +97,8 @@ class CalendarPeopleTreePerson {
     return CalendarPeopleTreePerson(
       userId: (json['userId'] ?? json['user_id'] ?? json['id'] ?? '').toString(),
       fullName: (json['fullName'] ?? json['full_name'] ?? json['name'] ?? '').toString(),
-      jobTitle: (json['jobTitle'] ?? json['job_title'])?.toString(),
+      // Máy chủ (contract `CalendarPeopleTree`) gửi chức danh là `positionName`.
+      jobTitle: (json['jobTitle'] ?? json['job_title'] ?? json['positionName'])?.toString(),
       unitId: (json['unitId'] ?? json['unit_id'] ?? json['departmentId'])?.toString(),
     );
   }

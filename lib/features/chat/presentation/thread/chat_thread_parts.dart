@@ -573,6 +573,12 @@ void showChatMessageActionSheet(
   required bool isPinned,
   required bool hasMessageReminder,
   required bool tombstoneOnRecall,
+  // Nguồn không hỗ trợ (kênh khách) ẩn các mục tương ứng; mặc định hiện đủ như chat nội bộ.
+  bool showReactions = true,
+  bool showReply = true,
+  bool showPin = true,
+  bool showForward = true,
+  bool showRemove = true,
   required void Function(String reaction) onReact,
   required VoidCallback onReply,
   required VoidCallback onCopy,
@@ -604,6 +610,7 @@ void showChatMessageActionSheet(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (showReactions) ...[
             // 1. Floating Reaction Bar (iOS/Messenger style)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -666,6 +673,7 @@ void showChatMessageActionSheet(
               ),
             ),
             const SizedBox(height: 12),
+            ],
 
             // 2. Message preview snippet
             Container(
@@ -712,15 +720,17 @@ void showChatMessageActionSheet(
               ),
               child: Column(
                 children: [
-                  _ActionMenuItem(
-                    icon: Icons.reply_rounded,
-                    title: 'Trả lời',
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      onReply();
-                    },
-                  ),
-                  const Divider(height: 1, indent: 48),
+                  if (showReply) ...[
+                    _ActionMenuItem(
+                      icon: Icons.reply_rounded,
+                      title: 'Trả lời',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onReply();
+                      },
+                    ),
+                    const Divider(height: 1, indent: 48),
+                  ],
                   if (msg.sticker == null) ...[
                     _ActionMenuItem(
                       icon: Icons.copy_rounded,
@@ -730,25 +740,28 @@ void showChatMessageActionSheet(
                         onCopy();
                       },
                     ),
+                    if (showPin || showForward) const Divider(height: 1, indent: 48),
+                  ],
+                  if (showPin) ...[
+                    _ActionMenuItem(
+                      icon: isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                      title: isPinned ? 'Bỏ ghim tin' : 'Ghim tin',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onTogglePin();
+                      },
+                    ),
                     const Divider(height: 1, indent: 48),
                   ],
-                  _ActionMenuItem(
-                    icon: isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                    title: isPinned ? 'Bỏ ghim tin' : 'Ghim tin',
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      onTogglePin();
-                    },
-                  ),
-                  const Divider(height: 1, indent: 48),
-                  _ActionMenuItem(
-                    icon: Icons.forward_rounded,
-                    title: 'Chuyển tiếp',
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      onForward();
-                    },
-                  ),
+                  if (showForward)
+                    _ActionMenuItem(
+                      icon: Icons.forward_rounded,
+                      title: 'Chuyển tiếp',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onForward();
+                      },
+                    ),
                   if (downloadLabel != null) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
@@ -760,7 +773,7 @@ void showChatMessageActionSheet(
                       },
                     ),
                   ],
-                  if (showShareAction(msg)) ...[
+                  if (showForward && showShareAction(msg)) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
                       icon: Icons.ios_share_rounded,
@@ -793,7 +806,7 @@ void showChatMessageActionSheet(
                       },
                     ),
                   ],
-                  if (isMe) ...[
+                  if (isMe && showRemove) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
                       icon: Icons.delete_outline_rounded,

@@ -76,3 +76,24 @@ Mobile đã có sẵn `firebaseMessagingBackgroundHandler` đọc gói FCM nền
 ## 4. Phía Mobile sẽ thực hiện ngay sau khi BE chốt xong mục 2
 - Bật `Background Modes -> Voice over IP` trên Xcode (`Runner`).
 - Tích hợp **PushKit (`PKPushRegistry`) + CallKit (`CXProvider`)** trên iOS để lấy `voipToken` gửi lên `/api/platform/v1/push/devices` và bật màn hình cuộc gọi gốc của iPhone khi có VoIP push.
+
+---
+
+## 5. Bắt máy nhanh, không phụ thuộc socket (17/12/2026)
+
+**Nguyên nhân cũ (đã sửa ở mobile):** app đọc nhầm cookie hạn token `ep_access_expiry` (máy chủ ghi `ep_access_exp`) nên không bao giờ làm mới phiên trước hạn → app thức dậy từ CallKit/thông báo thì bắt tay socket bị 400, socket lùi dần 2 → 30 giây, trong khi đường bắt máy lại chờ socket tối đa 10 giây → hết chuông mà chưa vào phòng.
+
+**Đường mới khi bấm Nghe (CallKit / thông báo / hộp trong app):**
+1. `POST /api/realtime/v1/calls/:callId/accept` (REST, nhận + thẻ LiveKit một lượt). Phiên hết hạn thì interceptor làm mới MỘT lần (dùng chung với mọi request 401 khác) rồi gửi lại.
+2. Có thẻ → nối LiveKit ngay; micro được mở song song với bắt tay.
+3. Song song: ép socket nối lại ngay bằng cookie mới (bỏ nhịp lùi), nối xong thì hỏi `GET /calls/ringing`.
+4. Máy chủ cũ trả 404 → lùi về socket `call.accept` + `POST /calls/:id/token` như trước. Từ chối: `POST .../decline`, 404 thì socket `call.decline`.
+5. Mạng chập chờn: thử lại tối đa 12 giây rồi báo "Không kết nối được cuộc gọi. Kiểm tra mạng rồi thử lại." (không xoay mãi).
+
+Nhật ký chẩn đoán trên máy: `[Call] REST accept <id>: ok in N ms`, `[Call] join <id>: accept …ms, token …ms, room …ms`.
+
+**Socket realtime:** nhịp lùi 1 → 8 giây; nối lại NGAY khi app trở lại phía trước, mạng đổi (wifi ↔ 4G), hoặc bắt tay bị 400/401/403 (làm mới phiên một lần, tối đa mỗi 30 giây).
+
+**iOS CallKit — âm thanh:** khi bấm Nghe, native đặt `playAndRecord` + `voiceChat` (chưa bật phiên) và khoá động cơ âm thanh LiveKit; `provider(_:didActivate:)` mới mở khoá (`LiveKitPlugin.setEngineAvailability`). Dart đặt LiveKit ở chế độ `externalCallSystem` cho cuộc nhận từ CallKit (LiveKit không tự bật/tắt phiên), hết cuộc trả về tự quản. Nút tắt tiếng của CallKit bật/tắt micro thật. Cuộc gọi hiện trong Nhật ký cuộc gọi của iPhone (handle = id hội thoại), bấm vào → gọi lại hội thoại đó (`INStartCallIntent`). Gói VoIP không cần đổ chuông (app đang mở, cuộc đã xong) báo qua bộ báo riêng không ghi Nhật ký.
+
+**Android:** dịch vụ nền loại micro được bật ngay lúc đang nối (app ở trước, đã có quyền micro) để tắt màn hình không mất micro; gọi thoại loa trong thì áp tai tắt màn hình (cảm biến tiệm cận).

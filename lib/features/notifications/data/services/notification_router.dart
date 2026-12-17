@@ -6,6 +6,10 @@ import '../../../../core/utils/app_toast.dart';
 import '../../../workspace/data/datasources/workspace_links_api.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../connect/data/connect_link_router.dart';
+import '../../../connect/domain/connect_links.dart';
+import '../../../connect/presentation/inbox/connect_inbox_entry.dart';
+import '../../../connect/presentation/inbox/connect_inbox_view.dart' show ConnectStaffView;
 import '../../../chat/data/models/chat_group_models.dart' show chatInviteTokenFromLink;
 import '../../../chat/data/models/chat_models.dart';
 import '../../../chat/presentation/widgets/sheets/chat_join_dialog.dart';
@@ -44,6 +48,7 @@ import '../../../social/presentation/screens/social_pending_screen.dart';
 import '../../../profile_income/presentation/screens/profile_income_screen.dart';
 import '../../../workspace/presentation/screens/workspace_screen.dart';
 import '../../../calendar/presentation/screens/calendar_screen.dart';
+import '../../../mail/presentation/screens/mail_screen.dart';
 import '../../../crm/presentation/crm_nav.dart';
 import '../../../crm/presentation/crm_routes.dart';
 import '../../../correspondence/presentation/screens/correspondence_letter_detail_screen.dart';
@@ -88,7 +93,29 @@ class NotificationRouter {
   /// Xử lý sự kiện nhấn thông báo khi app đang chạy hoặc mở từ nền/terminated
   static void handleAppNotificationTap(Map<String, dynamic> data) {
     debugPrint('[NotificationRouter] Handling notification tap: $data');
+    // Phiên khách: chỉ nhận thông báo của kênh khách (mở hội thoại trong vỏ khách), TUYỆT ĐỐI không mở màn ERP.
+    final auth = AuthProvider.instance;
+    // Thông báo kênh khách (`connect.*`): chờ app đọc xong phiên (mở từ trạng thái tắt hẳn) rồi chuyển doanh nghiệp + mở hội thoại.
+    if (ConnectLink.fromPushData(data) != null) {
+      unawaited(_routeConnectPush(data));
+      return;
+    }
+    if (auth?.isCustomerSession == true) {
+      ConnectLinkRouter.handlePushData(data, auth: auth);
+      return;
+    }
     unawaited(_navigateWhenReady(data));
+  }
+
+  static Future<void> _routeConnectPush(Map<String, dynamic> data) async {
+    final auth = AuthProvider.instance;
+    // Đã có phiên thì định tuyến ngay; chưa có (app vừa mở) thì chờ đọc xong phiên đã lưu.
+    if (auth != null && !auth.isCustomerSession && !auth.isLoggedIn) {
+      try {
+        await auth.ready.timeout(const Duration(seconds: 5));
+      } catch (_) {}
+    }
+    ConnectLinkRouter.handlePushData(data, auth: AuthProvider.instance);
   }
 
   /// Mở thông báo đang chờ (nếu có) khi người dùng đã đăng nhập. Gọi từ [DeepLinkService.flushPendingIfLoggedIn].
@@ -160,7 +187,21 @@ class NotificationRouter {
   }
 
   static Future<void> navigateFromPayload(BuildContext context, Map<String, dynamic> data) async {
-    // Link họp: vào màn xem trước mic/camera (nếu chưa có bộ điều khiển cuộc gọi thì giữ tới khi có).
+    // Tự động đánh dấu đã đọc nếu có notificationId (kể cả thông báo mời họp / tin khách, đi nhánh riêng bên dưới).
+    final notificationId = data['notificationId'] ?? data['notification_id'];
+    if (notificationId != null && notificationId.toString().isNotEmpty) {
+      try {
+        Provider.of<NotificationProvider>(context, listen: false).markAsRead(notificationId.toString());
+      } catch (_) {}
+    }
+    // Tin khách nhắn (push `connect.inbox.*`) gửi cho nhân viên: mở tab "Khách hàng" đúng hội thoại.
+    final inboxConversation = ConnectLink.staffInboxConversationId(data);
+    if (inboxConversation != null) {
+      openConnectInboxConversation(context, inboxConversation);
+      return;
+    }
+    // Link họp (kể cả thông báo "mời bạn họp trực tuyến", deepLink `/meet/<mã>`): vào màn xem trước mic/camera
+    // (nếu chưa có bộ điều khiển cuộc gọi thì giữ tới khi có).
     final meetingCode = meetingCodeOf(data);
     if (meetingCode != null) {
       CallLaunchInbox.putMeeting(meetingCode);
@@ -176,14 +217,6 @@ class NotificationRouter {
     }
     final target = NotificationTargetResolver.resolve(data);
     debugPrint('[NotificationRouter] $target');
-
-    // Tự động đánh dấu đã đọc nếu có notificationId
-    final notificationId = data['notificationId'] ?? data['notification_id'];
-    if (notificationId != null && notificationId.toString().isNotEmpty) {
-      try {
-        Provider.of<NotificationProvider>(context, listen: false).markAsRead(notificationId.toString());
-      } catch (_) {}
-    }
 
     final nav = Navigator.of(context);
     void push(Widget screen) => nav.push(MaterialPageRoute(builder: (_) => screen));
@@ -212,6 +245,20 @@ class NotificationRouter {
         push(nas == null ? const SharedNasScreen() : SharedNasScreen(initialLink: nas));
       case NotificationTargetKind.sharedLibrary:
         push(SharedDocumentsScreen(initialFolderId: sharedFolderIdOfLink(target.link ?? '')));
+      case NotificationTargetKind.connectCustomers:
+        final convId = target.id;
+        if (convId != null) {
+          openConnectInboxConversation(context, convId);
+        } else {
+          openConnectStaffArea(context, view: switch (target.view) {
+            'customers' => ConnectStaffView.customers,
+            'invite' => ConnectStaffView.invite,
+            'settings' => ConnectStaffView.settings,
+            _ => ConnectStaffView.inbox,
+          });
+        }
+      case NotificationTargetKind.mail:
+        push(MailScreen(initialAccountId: target.id, initialFolder: target.view, initialUid: int.tryParse(target.at ?? '')));
       case NotificationTargetKind.calendarEvent:
         push(CalendarScreen(initialEventId: target.id, initialAt: target.at));
       case NotificationTargetKind.calendarDispatch:

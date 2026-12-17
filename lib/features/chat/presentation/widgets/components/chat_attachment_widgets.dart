@@ -11,6 +11,10 @@ import '../../../data/services/chat_service.dart';
 import '../../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import 'chat_image_gallery_screen.dart';
+import 'chat_image_gallery_source.dart';
+
+export 'chat_image_gallery_screen.dart' show showChatImageGallery;
 
 /// Lấy đường dẫn tải/xem của một tệp đính kèm (chat nội bộ: `/attachments/:id/url`; chat công việc: tài liệu dự án).
 typedef ChatAttachmentUrlLoader = Future<String?> Function(ChatAttachment attachment);
@@ -351,6 +355,20 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
       );
     }
 
+    // Kênh khách (SVN Connect): chữ viết tắt trên nền tĩnh, không tải ảnh đại diện nào từ ERP.
+    if (conv.kind == 'connect') {
+      return Container(
+        width: widget.size,
+        height: widget.size,
+        decoration: const BoxDecoration(color: Color(0xFF0D9488), shape: BoxShape.circle),
+        alignment: Alignment.center,
+        child: Text(
+          userInitials(widget.displayName),
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: widget.size * 0.34),
+        ),
+      );
+    }
+
     // Kênh chat công việc / Trao đổi chung của dự án
     if (conv.kind == 'work') {
       return Container(
@@ -413,6 +431,15 @@ class ChatAttachmentBubbleList extends StatelessWidget {
   final VoidCallback? onReply;
   final VoidCallback? onForward;
 
+  /// Tạo nguồn ảnh cho màn xem ảnh khi bấm một ảnh: cả cuộc trò chuyện (ảnh trước/sau theo thời gian). Nhận ảnh của tin này (đã gắn mã
+  /// tin) làm điểm xuất phát. Bỏ trống thì chỉ lướt các ảnh của chính tin.
+  final ChatImageGallerySource Function(List<ChatGalleryImage> seed)? gallerySource;
+
+  /// Mã tin chứa các tệp này: "Trả lời"/"Chuyển tiếp" trong màn xem ảnh chỉ hiện với ảnh của tin này.
+  final String? messageId;
+  final String? senderId;
+  final String? createdAt;
+
   const ChatAttachmentBubbleList({
     super.key,
     required this.attachments,
@@ -424,7 +451,18 @@ class ChatAttachmentBubbleList extends StatelessWidget {
     this.pdfLoader,
     this.onReply,
     this.onForward,
+    this.gallerySource,
+    this.messageId,
+    this.senderId,
+    this.createdAt,
   });
+
+  /// Ảnh của tin này, gắn mã tin/người gửi/giờ gửi để màn xem ảnh xếp đúng chỗ trong cả cuộc.
+  List<ChatGalleryImage> _seed() => [
+    for (var i = 0; i < attachments.length; i++)
+      if (attachments[i].isImage)
+        ChatGalleryImage(key: '${messageId ?? ''}:$i', attachment: attachments[i], messageId: messageId, senderId: senderId, createdAt: createdAt),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -450,6 +488,9 @@ class ChatAttachmentBubbleList extends StatelessWidget {
                     context,
                     attachments: images,
                     initialIndex: i,
+                    source: (gallerySource != null && messageId != null) ? gallerySource!(_seed()) : null,
+                    initialId: images[i].id,
+                    actionsMessageId: messageId,
                     isGroup: isGroup,
                     onSetGroupAvatar: onSetGroupAvatar,
                     urlLoader: urlLoader,
@@ -473,237 +514,6 @@ class ChatAttachmentBubbleList extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Trình xem ảnh toàn màn hình hỗ trợ vuốt trái/phải qua lại nhiều ảnh, đặt ảnh nhóm và tải ảnh xuống điện thoại.
-Future<void> showChatImageGallery(
-  BuildContext context, {
-  required List<ChatAttachment> attachments,
-  int initialIndex = 0,
-  bool isGroup = false,
-  ValueChanged<String>? onSetGroupAvatar,
-  ChatAttachmentUrlLoader? urlLoader,
-  ChatAttachmentUrlLoader? downloadUrlLoader,
-  VoidCallback? onReply,
-  VoidCallback? onForward,
-}) {
-  if (attachments.isEmpty) return Future.value();
-  return Navigator.of(context).push<void>(
-    MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (_) => _ChatImageGalleryScreen(
-        attachments: attachments,
-        initialIndex: initialIndex.clamp(0, attachments.length - 1),
-        isGroup: isGroup,
-        onSetGroupAvatar: onSetGroupAvatar,
-        urlLoader: urlLoader,
-        downloadUrlLoader: downloadUrlLoader,
-        onReply: onReply,
-        onForward: onForward,
-      ),
-    ),
-  );
-}
-
-class _ChatImageGalleryScreen extends StatefulWidget {
-  final List<ChatAttachment> attachments;
-  final int initialIndex;
-  final bool isGroup;
-  final ValueChanged<String>? onSetGroupAvatar;
-  final ChatAttachmentUrlLoader? urlLoader;
-  final ChatAttachmentUrlLoader? downloadUrlLoader;
-  final VoidCallback? onReply;
-  final VoidCallback? onForward;
-
-  const _ChatImageGalleryScreen({
-    required this.attachments,
-    required this.initialIndex,
-    required this.isGroup,
-    this.onSetGroupAvatar,
-    this.urlLoader,
-    this.downloadUrlLoader,
-    this.onReply,
-    this.onForward,
-  });
-
-  @override
-  State<_ChatImageGalleryScreen> createState() => _ChatImageGalleryScreenState();
-}
-
-class _ChatImageGalleryScreenState extends State<_ChatImageGalleryScreen> {
-  late final PageController _pageController;
-  late int _currentIndex;
-  final Map<String, String> _urls = {};
-  bool _downloading = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _currentIndex = widget.initialIndex;
-    _pageController = PageController(initialPage: widget.initialIndex);
-    for (final att in widget.attachments) {
-      _loadUrl(att);
-    }
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadUrl(ChatAttachment attachment) async {
-    final url = await (widget.urlLoader ?? _defaultAttachmentUrl)(attachment);
-    if (mounted && url != null && url.isNotEmpty) {
-      setState(() => _urls[attachment.id] = url);
-    }
-  }
-
-  /// Nút Chia sẻ: tải ảnh rồi mở bảng chia sẻ của điện thoại.
-  Future<void> _shareCurrentImage() async {
-    if (_downloading) return;
-    final att = widget.attachments[_currentIndex];
-    setState(() => _downloading = true);
-    await downloadAndShareChatAttachment(
-      context,
-      att,
-      prefetchedUrl: _urls[att.id],
-      urlLoader: widget.urlLoader,
-      downloadUrlLoader: widget.downloadUrlLoader,
-    );
-    if (mounted) setState(() => _downloading = false);
-  }
-
-  /// Nút Tải xuống (mũi tên xuống ở góc trên và ở thanh dưới): lưu ảnh thẳng vào thư viện ảnh của điện thoại.
-  Future<void> _saveCurrentImage() async {
-    if (_downloading) return;
-    final att = widget.attachments[_currentIndex];
-    setState(() => _downloading = true);
-    await saveChatImageToGallery(
-      context,
-      att,
-      prefetchedUrl: _urls[att.id],
-      urlLoader: widget.urlLoader,
-      downloadUrlLoader: widget.downloadUrlLoader,
-    );
-    if (mounted) setState(() => _downloading = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final currentAtt = widget.attachments[_currentIndex];
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black.withValues(alpha: 0.7),
-        foregroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: Colors.white),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: widget.attachments.length > 1
-            ? Text(
-                '${_currentIndex + 1} / ${widget.attachments.length}',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white),
-              )
-            : null,
-        centerTitle: true,
-        actions: [
-          if (widget.isGroup && widget.onSetGroupAvatar != null)
-            TextButton.icon(
-              onPressed: () {
-                Navigator.of(context).pop();
-                widget.onSetGroupAvatar!(currentAtt.id);
-              },
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
-              icon: const Icon(Icons.account_circle_outlined, size: 18),
-              label: const Text('Đặt ảnh nhóm', style: TextStyle(fontSize: 12.5)),
-            ),
-          IconButton(
-            key: const Key('galleryDownloadTop'),
-            tooltip: 'Tải ảnh xuống điện thoại',
-            onPressed: _downloading ? null : _saveCurrentImage,
-            icon: _downloading
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                  )
-                : const Icon(Icons.download_rounded, color: Colors.white),
-          ),
-        ],
-      ),
-      // Thanh thao tác ngay trong màn xem ảnh (như Zalo): trả lời, chuyển tiếp tin chứa ảnh, chia sẻ ảnh ra ứng dụng khác.
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          color: Colors.black.withValues(alpha: 0.7),
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              if (widget.onReply != null)
-                _GalleryAction(
-                  key: const Key('galleryReply'),
-                  icon: Icons.reply_rounded,
-                  label: 'Trả lời',
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    widget.onReply!();
-                  },
-                ),
-              if (widget.onForward != null)
-                _GalleryAction(
-                  key: const Key('galleryForward'),
-                  icon: Icons.forward_rounded,
-                  label: 'Chuyển tiếp',
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    widget.onForward!();
-                  },
-                ),
-              _GalleryAction(
-                key: const Key('galleryDownload'),
-                icon: Icons.download_rounded,
-                label: 'Tải xuống',
-                onTap: _downloading ? null : _saveCurrentImage,
-              ),
-              _GalleryAction(
-                key: const Key('galleryShare'),
-                icon: Icons.ios_share_rounded,
-                label: 'Chia sẻ',
-                onTap: _downloading ? null : _shareCurrentImage,
-              ),
-            ],
-          ),
-        ),
-      ),
-      body: PageView.builder(
-        controller: _pageController,
-        itemCount: widget.attachments.length,
-        onPageChanged: (idx) => setState(() => _currentIndex = idx),
-        itemBuilder: (_, index) {
-          final att = widget.attachments[index];
-          final url = _urls[att.id];
-          if (url == null || url.isEmpty) {
-            return const Center(child: CircularProgressIndicator(color: Colors.white));
-          }
-          return InteractiveViewer(
-            minScale: 0.8,
-            maxScale: 4.0,
-            child: Center(
-              child: Image.network(
-                url,
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, color: Colors.white54, size: 48),
-              ),
-            ),
-          );
-        },
-      ),
     );
   }
 }
@@ -1124,34 +934,6 @@ class _ChatSharedMediaSectionState extends State<ChatSharedMediaSection> {
               color: active ? AppColors.emerald : const Color(0xFF64748B),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Một nút trong thanh thao tác của màn xem ảnh.
-class _GalleryAction extends StatelessWidget {
-  const _GalleryAction({super.key, required this.icon, required this.label, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: onTap == null ? Colors.white38 : Colors.white, size: 22),
-            const SizedBox(height: 2),
-            Text(label, style: TextStyle(color: onTap == null ? Colors.white38 : Colors.white, fontSize: 12)),
-          ],
         ),
       ),
     );

@@ -6,6 +6,11 @@ import '../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../auth/presentation/providers/auth_provider.dart';
 import '../data/shared_repository.dart';
 import '../domain/shared_models.dart';
+import '../google/google_drive_actions.dart';
+import '../google/google_drive_models.dart';
+import '../google/google_drive_repository.dart';
+import '../google/google_drive_screen.dart';
+import '../google/google_shortcut_widgets.dart';
 import 'shared_forms.dart';
 import 'shared_widgets.dart';
 
@@ -15,7 +20,9 @@ class SharedDocumentDetailScreen extends StatefulWidget {
   final String documentId;
   final SharedCapabilities caps;
   final FolderRights rights;
-  const SharedDocumentDetailScreen({super.key, required this.documentId, required this.caps, required this.rights});
+  /// Thay được khi test.
+  final GoogleDriveRepository? googleRepo;
+  const SharedDocumentDetailScreen({super.key, required this.documentId, required this.caps, required this.rights, this.googleRepo});
 
   @override
   State<SharedDocumentDetailScreen> createState() => _SharedDocumentDetailScreenState();
@@ -27,6 +34,8 @@ class _SharedDocumentDetailScreenState extends State<SharedDocumentDetailScreen>
   String? _error;
   bool _busy = false;
   bool _changed = false;
+  late final GoogleDriveRepository _google = widget.googleRepo ?? GoogleDriveRepository.instance;
+  GoogleDriveStatus _gStatus = GoogleDriveStatus.off;
 
   static const _previewable = {'application/pdf', 'image/jpeg', 'image/png', 'image/gif', 'image/webp'};
 
@@ -34,6 +43,27 @@ class _SharedDocumentDetailScreenState extends State<SharedDocumentDetailScreen>
   void initState() {
     super.initState();
     _load();
+    _google.status().then((st) {
+      if (mounted) setState(() => _gStatus = st);
+    });
+  }
+
+  /// "Xuất lên Drive": máy chủ chép bản sao sang Google Drive của người dùng (nền, có tiến độ + thử lại). Chưa kết nối thì mời kết nối.
+  Future<void> _exportToDrive() async {
+    final d = _doc;
+    if (d == null) return;
+    if (!_gStatus.connected) {
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => GoogleDriveScreen(repo: _google)));
+      final st = await _google.status();
+      if (mounted) setState(() => _gStatus = st);
+      return;
+    }
+    try {
+      final batch = await _google.exportDocuments([d.id]);
+      if (mounted) await showGoogleTransfers(context, _google, batchId: batch.isEmpty ? null : batch.first.batchId);
+    } on GoogleDriveException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
   Future<void> _load() async {
@@ -167,6 +197,7 @@ class _SharedDocumentDetailScreenState extends State<SharedDocumentDetailScreen>
       Wrap(spacing: 8, runSpacing: 8, children: [
         if (previewable) FilledButton.icon(onPressed: _busy ? null : () => _open(download: false), icon: const Icon(Icons.visibility_outlined, size: 18), label: Text('shared.action.view'.tr())),
         if (rights.download) OutlinedButton.icon(onPressed: _busy || !uploaded ? null : () => _open(download: true), icon: const Icon(Icons.download_outlined, size: 18), label: Text('shared.action.download'.tr())),
+        if (rights.download && _gStatus.enabled) OutlinedButton.icon(key: const Key('gdriveExport'), onPressed: _busy || !uploaded ? null : _exportToDrive, icon: const Icon(kGoogleDriveIcon, size: 18), label: Text('gdrive.export'.tr())),
         if (canEdit) OutlinedButton.icon(onPressed: _busy ? null : () async {
           final ok = await SharedVersionSheet.show(context, documentId: d.id, documentName: d.name);
           if (ok == true) {

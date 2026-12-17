@@ -1,3 +1,4 @@
+import '../security/tls_policy.dart';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
@@ -9,6 +10,10 @@ class ApiClientHelper {
   /// Dùng chung 1 HttpClient Keep-Alive cho toàn bộ 27+ Dio instance để tái sử dụng kết nối TCP/TLS tới máy chủ.
   static HttpClient? _sharedHttpClient;
 
+  /// Các đường dẫn ERP bị chặn vì máy đang là phiên khách (test kiểm tra).
+  @visibleForTesting
+  static final List<String> blockedForCustomer = [];
+
   static HttpClient _getSharedHttpClient() {
     final existing = _sharedHttpClient;
     if (existing != null) return existing;
@@ -17,7 +22,7 @@ class ApiClientHelper {
       ..connectionTimeout = const Duration(seconds: 10)
       ..maxConnectionsPerHost = 12
       ..autoUncompress = true
-      ..badCertificateCallback = (X509Certificate cert, String host, int port) => true;
+      ..badCertificateCallback = TlsPolicy.callback;
     _sharedHttpClient = client;
     return client;
   }
@@ -53,6 +58,15 @@ class ApiClientHelper {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          // Phiên KHÁCH (SVN Connect) tuyệt đối không gọi API ERP: mọi Dio cấu hình qua đây là API ERP, chặn từ gốc
+          // (kênh khách có máy khách HTTP riêng, không đi qua đây).
+          if (AuthProvider.instance?.isCustomerSession == true) {
+            blockedForCustomer.add(options.path);
+            return handler.reject(
+              DioException(requestOptions: options, type: DioExceptionType.cancel, error: 'ERP API bị chặn: phiên khách'),
+              true,
+            );
+          }
           // Normalize options.path to always have /api/ so domain root resolution preserves the /api gateway prefix
           if (!options.path.startsWith('http')) {
             if (!options.path.startsWith('/api/') && options.path != '/api') {

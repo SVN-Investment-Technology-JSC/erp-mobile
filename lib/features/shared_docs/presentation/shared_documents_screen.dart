@@ -11,20 +11,31 @@ import 'shared_nas_screen.dart';
 import 'shared_trash_screen.dart';
 import 'shared_widgets.dart';
 import '../../../core/theme/text_scale.dart';
+import '../google/google_drive_actions.dart';
+import '../google/google_drive_models.dart';
+import '../google/google_drive_repository.dart';
+import '../google/google_drive_screen.dart';
+import '../google/google_shortcut_widgets.dart';
 
 /// Tài liệu công ty (phân hệ Hệ dùng chung, web `LibraryView`): cây thư mục nhiều cấp, tìm theo tên/số hiệu/đối tác,
 /// lọc loại và hiệu lực, xem trước và tải tệp, tải lên, Thùng rác. Quyền theo máy chủ (`/status`) và theo từng thư mục.
 class SharedDocumentsScreen extends StatefulWidget {
   /// Mở thẳng một thư mục (liên kết từ thông báo).
   final String? initialFolderId;
-  const SharedDocumentsScreen({super.key, this.initialFolderId});
+  /// Thay được khi test.
+  final GoogleDriveRepository? googleRepo;
+  final SharedRepository? sharedRepo;
+  const SharedDocumentsScreen({super.key, this.initialFolderId, this.googleRepo, this.sharedRepo});
 
   @override
   State<SharedDocumentsScreen> createState() => _SharedDocumentsScreenState();
 }
 
 class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
-  final _repo = SharedRepository.instance;
+  late final SharedRepository _repo = widget.sharedRepo ?? SharedRepository.instance;
+  late final GoogleDriveRepository _google = widget.googleRepo ?? GoogleDriveRepository.instance;
+  GoogleDriveStatus _gStatus = GoogleDriveStatus.off;
+  List<GoogleDriveShortcut> _shortcuts = const [];
   static const _expiringDays = 60;
 
   SharedCapabilities _caps = SharedCapabilities.none;
@@ -74,6 +85,7 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
         if (_folderId != null && !_folders.any((f) => f.id == _folderId)) _folderId = null;
       });
       _probeNas();
+      _probeDrive();
       await _loadDocs();
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
@@ -92,6 +104,33 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
     }
   }
 
+  /// "Google Drive của tôi" chỉ hiện khi tính năng + ứng dụng Google đã bật (theo `/status`); lỗi coi như tắt.
+  Future<void> _probeDrive() async {
+    final st = await _google.status();
+    if (!mounted) return;
+    setState(() => _gStatus = st);
+    await _loadShortcuts();
+  }
+
+  Future<void> _loadShortcuts() async {
+    if (!_gStatus.enabled || !_gStatus.connected || _flat || _folderId == null) {
+      if (mounted && _shortcuts.isNotEmpty) setState(() => _shortcuts = const []);
+      return;
+    }
+    try {
+      final items = await _google.shortcuts(folderId: _folderId);
+      if (mounted) setState(() => _shortcuts = items);
+    } catch (_) {
+      if (mounted && _shortcuts.isNotEmpty) setState(() => _shortcuts = const []);
+    }
+  }
+
+  Future<void> _openDrive({bool add = false}) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => GoogleDriveScreen(repo: _google, addToFolderId: add ? _folderId : null, startInAdd: add)));
+    if (!mounted) return;
+    await _probeDrive();
+  }
+
   Future<void> _reloadFolders() async {
     try {
       final f = await _repo.folders();
@@ -106,6 +145,7 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
       setState(() => _docs = const []);
       return;
     }
+    unawaited(_loadShortcuts());
     final seq = ++_docSeq;
     setState(() => _loadingDocs = true);
     try {
@@ -230,6 +270,7 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
     final rights = _rights(_folderId);
     final canCreateFolder = cur != null ? rights.write : _caps.canManage;
     final canUpload = cur != null && rights.write;
+    final canAddShortcut = canUpload && _gStatus.enabled;
     final canOpenTrash = _caps.canDeleteDocuments || _caps.isTenantAdmin;
     final folderRows = _folderRows;
 
@@ -250,15 +291,17 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
           ]),
           actions: [
             if (_hasNas) IconButton(icon: const Icon(Icons.dns_outlined), tooltip: 'Kho NAS', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedNasScreen()))),
+            if (_gStatus.enabled) IconButton(key: const Key('gdriveEntry'), icon: const Icon(kGoogleDriveIcon), tooltip: 'gdrive.title'.tr(), onPressed: _openDrive),
             if (canOpenTrash) IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'shared.trash.title'.tr(), onPressed: _openTrash),
             IconButton(icon: const Icon(Icons.refresh), onPressed: _refresh),
           ],
         ),
-        floatingActionButton: (canCreateFolder || canUpload)
+        floatingActionButton: (canCreateFolder || canUpload || canAddShortcut)
             ? PopupMenuButton<String>(
-                onSelected: (v) => v == 'folder' ? _createFolder() : _upload(),
+                onSelected: (v) => v == 'folder' ? _createFolder() : (v == 'gdrive' ? _openDrive(add: true) : _upload()),
                 itemBuilder: (_) => [
                   if (canUpload) PopupMenuItem(value: 'upload', child: ListTile(dense: true, leading: const Icon(Icons.upload_file), title: Text('shared.upload.title'.tr()))),
+                  if (canAddShortcut) PopupMenuItem(value: 'gdrive', key: const Key('gdriveAddMenu'), child: ListTile(dense: true, leading: const Icon(kGoogleDriveIcon), title: Text('gdrive.add_shortcut'.tr()))),
                   if (canCreateFolder) PopupMenuItem(value: 'folder', child: ListTile(dense: true, leading: const Icon(Icons.create_new_folder_outlined), title: Text('shared.folder.create'.tr()))),
                 ],
                 child: Container(
@@ -366,7 +409,9 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
                             for (final f in folderRows) _folderTile(f),
                             if (_loadingDocs) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
                             for (final d in _docs) _docTile(d),
-                            if (!_loadingDocs && folderRows.isEmpty && _docs.isEmpty)
+                            for (final g in _shortcuts)
+                              GoogleShortcutTile(shortcut: g, onTap: () => openGoogleShortcut(context, _google, g)),
+                            if (!_loadingDocs && folderRows.isEmpty && _docs.isEmpty && _shortcuts.isEmpty)
                               Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 50),
                                 child: Center(child: Text(_flat ? 'shared.empty_filtered'.tr() : (_folderId == null ? 'shared.empty_root'.tr() : 'shared.empty_folder'.tr()), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.slate500))),
