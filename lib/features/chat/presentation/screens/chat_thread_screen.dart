@@ -57,6 +57,9 @@ class ChatThreadScreen extends StatefulWidget {
   /// Nút thêm riêng cho một lần mở (đặt trước các nút mặc định).
   final List<Widget> trailingActions;
 
+  /// Dải ngay dưới thanh tiêu đề (vd. trạng thái hội thoại khách + nút Nhận/Xong của nhân viên). Null = không có.
+  final Widget? topBanner;
+
   /// ĐIỂM MÓC cho phân hệ khác gắn nút vào thanh tiêu đề MỌI khung chat (vd. nút gọi thoại/video của `lib/features/call`):
   /// gán một lần lúc khởi động, khung chat tự gọi khi dựng thanh tiêu đề. Trả rỗng cho cuộc không cần nút.
   static ChatThreadHeaderActionsBuilder? headerActionsHook;
@@ -69,6 +72,7 @@ class ChatThreadScreen extends StatefulWidget {
     this.backend,
     this.initialMessageId,
     this.trailingActions = const [],
+    this.topBanner,
   });
 
   @override
@@ -1401,6 +1405,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       ),
       body: Column(
         children: [
+          ?widget.topBanner,
           if (_pins.isNotEmpty)
             ChatPinnedMessagesBar(pins: _pins, onTapMessage: _scrollToMessageById, onUnpin: _unpinById),
           // Message List
