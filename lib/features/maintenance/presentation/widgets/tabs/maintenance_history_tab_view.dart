@@ -162,23 +162,11 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
     final total = page?.stats.total ?? items.length;
     final f = _filter;
 
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        children: [
-          Text('maintenance.plan.hist_title'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-          const SizedBox(height: 4),
-          Text(
-            page == null
-                ? 'maintenance.plan.hist_sub'.tr()
-                : '${'maintenance.plan.hist_sub'.tr()} ${'maintenance.plan.hist_stats'.tr(args: {'total': page.stats.total, 'done': page.stats.completed})}'
-                    '${page.stats.completed > 0 ? ' ${'maintenance.plan.hist_ontime'.tr(args: {'rate': page.stats.onTimeRate})}' : ''}',
-            style: const TextStyle(fontSize: 12.5, color: AppColors.slate500, height: 1.4),
-          ),
-          const SizedBox(height: 14),
-          MaintSearchField(
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: MaintSearchField(
             controller: _searchCtrl,
             hint: 'maintenance.plan.hist_search'.tr(),
             onChanged: _onSearchChanged,
@@ -187,6 +175,23 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
               _commitSearch(v);
             },
           ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+              children: [
+                Text('maintenance.plan.hist_title'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                const SizedBox(height: 4),
+                Text(
+                  page == null
+                      ? 'maintenance.plan.hist_sub'.tr()
+                      : '${'maintenance.plan.hist_sub'.tr()} ${'maintenance.plan.hist_stats'.tr(args: {'total': page.stats.total, 'done': page.stats.completed})}'
+                          '${page.stats.completed > 0 ? ' ${'maintenance.plan.hist_ontime'.tr(args: {'rate': page.stats.onTimeRate})}' : ''}',
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.slate500, height: 1.4),
+                ),
           if ((f.assetCode ?? '').isNotEmpty) ...[
             const SizedBox(height: 8),
             Align(
@@ -278,6 +283,9 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
           ],
         ],
       ),
+    ),
+        ),
+      ],
     );
   }
 

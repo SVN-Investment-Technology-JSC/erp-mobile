@@ -139,13 +139,11 @@ class _FinanceAccountsScreenState extends State<FinanceAccountsScreen> {
     // Web: tổng số dư chỉ cộng các tài khoản đang hoạt động (tính trên các tài khoản đang hiện).
     final visible = _visible;
     final total = visible.where((a) => a.isActive).fold<double>(0, (s, a) => s + (a.balance ?? 0));
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-        children: [
-          TextField(
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: TextField(
             controller: _searchCtrl,
             onChanged: (v) => setState(() => _query = v),
             textInputAction: TextInputAction.search,
@@ -176,7 +174,14 @@ class _FinanceAccountsScreenState extends State<FinanceAccountsScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 4),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+              children: [
           Row(
             children: [
               Expanded(
@@ -230,6 +235,9 @@ class _FinanceAccountsScreenState extends State<FinanceAccountsScreen> {
               ),
         ],
       ),
+    ),
+        ),
+      ],
     );
   }
 }

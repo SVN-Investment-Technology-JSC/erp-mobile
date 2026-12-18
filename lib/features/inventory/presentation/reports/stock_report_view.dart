@@ -172,43 +172,46 @@ class _StockReportViewState extends State<StockReportView> {
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        children: [
-          _filters(),
-          const SizedBox(height: 12),
-          if (_error != null) ReportErrorBanner(_error!),
-          if (_report != null) _totals(_report!),
-          ..._rows(),
-        ],
-      ),
-    );
-  }
-
-  Widget _filters() {
     final searchHint = switch (_g) {
       StockReportGroupBy.serial => _t('stock.search_serial'),
       StockReportGroupBy.lot => _t('stock.search_lot'),
       StockReportGroupBy.warehouse => _t('stock.search_material'),
     };
     return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: TextField(
+            controller: _searchCtrl,
+            onChanged: _onSearch,
+            style: const TextStyle(fontSize: 13),
+            decoration: reportInputDecoration(hint: searchHint, icon: Icons.search),
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              children: [
+                _filters(),
+                const SizedBox(height: 12),
+                if (_error != null) ReportErrorBanner(_error!),
+                if (_report != null) _totals(_report!),
+                ..._rows(),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _filters() {
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          _t('filter.search'),
-          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppColors.slate600),
-        ),
-        const SizedBox(height: 4),
-        TextField(
-          controller: _searchCtrl,
-          onChanged: _onSearch,
-          style: const TextStyle(fontSize: 13),
-          decoration: reportInputDecoration(hint: searchHint, icon: Icons.search),
-        ),
-        const SizedBox(height: 10),
         ReportFilterGrid(
           children: [
             ReportSelectField(

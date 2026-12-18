@@ -75,6 +75,7 @@ class HomeMobileModulesView extends StatefulWidget {
 class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
   String _moduleSearchQuery = '';
   final TextEditingController _moduleSearchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   String _selectedCategory = 'APPS'; // 'APPS' (Grid), 'LIST'
 
   @override
@@ -161,6 +162,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     MailScope.instance.status.removeListener(_onReportCapsChanged);
     ConnectInboxAccess.unread.removeListener(_onReportCapsChanged);
     _moduleSearchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -243,104 +245,118 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     final canShowInventory = (auth.isTenantAdmin == true) || (auth.isPlatformAdmin == true) || _modInventory;
     final showApps = true;
 
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header Bar with Drawer button
-          Padding(
-            padding: const EdgeInsets.only(left: 2, right: 2, bottom: 12, top: 2),
-            child: Row(
-              children: [
-                Builder(
-                  builder: (ctx) => InkWell(
-                    onTap: () => Scaffold.of(ctx).openDrawer(),
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      margin: const EdgeInsets.only(right: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header Bar with Drawer button
+              Padding(
+                padding: const EdgeInsets.only(left: 2, right: 2, bottom: 12, top: 2),
+                child: Row(
+                  children: [
+                    Builder(
+                      builder: (ctx) => InkWell(
+                        onTap: () => Scaffold.of(ctx).openDrawer(),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          margin: const EdgeInsets.only(right: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: const Icon(Icons.menu_rounded, size: 20, color: Color(0xFF1E293B)),
+                        ),
                       ),
-                      child: const Icon(Icons.menu_rounded, size: 20, color: Color(0xFF1E293B)),
                     ),
-                  ),
+                    const Text(
+                      'Menu Phân hệ',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF0F172A),
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                  ],
                 ),
-                const Text(
-                  'Menu Phân hệ',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
-                    letterSpacing: -0.3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Search Bar
-          Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.02),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: TextField(
-              controller: _moduleSearchController,
-              onChanged: (val) => setState(() => _moduleSearchQuery = val),
-              style: const TextStyle(fontSize: 14, color: Color(0xFF0F172A)),
-              decoration: InputDecoration(
-                hintText: 'Tìm kiếm phân hệ, chức năng...',
-                hintStyle: const TextStyle(fontSize: 13.5, color: Color(0xFF94A3B8)),
-                prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF64748B), size: 21),
-                suffixIcon: _moduleSearchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear, color: Color(0xFF94A3B8), size: 18),
-                        onPressed: () {
-                          _moduleSearchController.clear();
-                          setState(() => _moduleSearchQuery = '');
-                        },
-                      )
-                    : null,
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
               ),
-            ),
-          ),
 
-          // View Mode Switcher: [Ứng dụng] [Danh sách]
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.only(bottom: 14),
-            child: Row(
-              children: [
-                _buildCategoryPill(
-                  id: 'APPS',
-                  label: 'modules_menu.apps'.tr(),
-                  icon: Icons.grid_view_rounded,
+              // Search Bar
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.02),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                _buildCategoryPill(
-                  id: 'LIST',
-                  label: 'modules_menu.list'.tr(),
-                  icon: Icons.view_list_rounded,
+                child: TextField(
+                  controller: _moduleSearchController,
+                  onChanged: (val) => setState(() => _moduleSearchQuery = val),
+                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                  style: const TextStyle(fontSize: 14, color: Color(0xFF0F172A)),
+                  decoration: InputDecoration(
+                    hintText: 'Tìm kiếm phân hệ, chức năng...',
+                    hintStyle: const TextStyle(fontSize: 13.5, color: Color(0xFF94A3B8)),
+                    prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF64748B), size: 21),
+                    suffixIcon: _moduleSearchQuery.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, color: Color(0xFF94A3B8), size: 18),
+                            onPressed: () {
+                              _moduleSearchController.clear();
+                              setState(() => _moduleSearchQuery = '');
+                            },
+                          )
+                        : null,
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                  ),
                 ),
-              ],
-            ),
+              ),
+
+              // View Mode Switcher: [Ứng dụng] [Danh sách]
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _buildCategoryPill(
+                      id: 'APPS',
+                      label: 'modules_menu.apps'.tr(),
+                      icon: Icons.grid_view_rounded,
+                    ),
+                    const SizedBox(width: 8),
+                    _buildCategoryPill(
+                      id: 'LIST',
+                      label: 'modules_menu.list'.tr(),
+                      icon: Icons.view_list_rounded,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            key: const PageStorageKey<String>('home_mobile_modules_scroll'),
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
 
           // ==========================================
           // MỤC LỚN 1: ỨNG DỤNG / DANH SÁCH
@@ -834,32 +850,32 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _connectVisible,
                   'dot': ConnectInboxAccess.unread.value > 0,
                   'icon': Icons.support_agent_rounded,
-                  'bg': const Color(0xFFF0FDFA),
-                  'iconColor': const Color(0xFF0D9488),
+                  'bg': const Color(0xFFF0F9FF),
+                  'iconColor': const Color(0xFF0284C7),
                   'onTap': () => openConnectStaffArea(context),
                 },
                 {
                   'title': 'home.modules.connect_customers'.tr(),
                   'visible': _connectVisible,
                   'icon': Icons.contacts_outlined,
-                  'bg': const Color(0xFFF0FDFA),
-                  'iconColor': const Color(0xFF0D9488),
+                  'bg': const Color(0xFFF0F9FF),
+                  'iconColor': const Color(0xFF0284C7),
                   'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.customers),
                 },
                 {
                   'title': 'home.modules.connect_invite'.tr(),
                   'visible': _connectVisible && ConnectInboxAccess.canInvite(auth),
                   'icon': Icons.qr_code_2_rounded,
-                  'bg': const Color(0xFFF0FDFA),
-                  'iconColor': const Color(0xFF0D9488),
+                  'bg': const Color(0xFFF0F9FF),
+                  'iconColor': const Color(0xFF0284C7),
                   'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.invite),
                 },
                 {
                   'title': 'home.modules.connect_settings'.tr(),
                   'visible': _connectVisible && _connectConfigure,
                   'icon': Icons.settings_outlined,
-                  'bg': const Color(0xFFF1F5F9),
-                  'iconColor': const Color(0xFF475569),
+                  'bg': const Color(0xFFF0F9FF),
+                  'iconColor': const Color(0xFF0284C7),
                   'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.settings),
                 },
               ],
@@ -905,16 +921,16 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'title': 'Kho NAS',
                   'visible': _mod('shared') && _nasEnabled,
                   'icon': Icons.dns_outlined,
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': const Color(0xFFF0F9FF),
+                  'iconColor': const Color(0xFF0284C7),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedNasScreen())),
                 },
                 {
                   // Cỡ chữ + font chữ của riêng mình (mọi tài khoản đều có), tìm được bằng "cá nhân".
                   'title': 'personal.title'.tr(),
                   'icon': Icons.text_fields_rounded,
-                  'bg': const Color(0xFFF5F3FF),
-                  'iconColor': const Color(0xFF7C3AED),
+                  'bg': const Color(0xFFF0F9FF),
+                  'iconColor': const Color(0xFF0284C7),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PersonalizationScreen())),
                 },
                 {
@@ -949,8 +965,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'title': 'Mail',
                   'visible': MailScope.instance.status.value != null,
                   'icon': Icons.mail_outline_rounded,
-                  'bg': const Color(0xFFEFF6FF),
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': const Color(0xFFF0F9FF),
+                  'iconColor': const Color(0xFF0284C7),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MailScreen())),
                 },
                 {
@@ -958,8 +974,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'title': 'Báo cáo',
                   'visible': ReportScope.instance.capabilities.value != null,
                   'icon': Icons.insert_chart_outlined_rounded,
-                  'bg': const Color(0xFFF5F3FF), // Violet 50
-                  'iconColor': const Color(0xFF7C3AED),
+                  'bg': const Color(0xFFF0F9FF),
+                  'iconColor': const Color(0xFF0284C7),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportListScreen())),
                 },
                 {
@@ -1093,8 +1109,11 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
           ],
 
           const SizedBox(height: 16),
-        ],
-      ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 

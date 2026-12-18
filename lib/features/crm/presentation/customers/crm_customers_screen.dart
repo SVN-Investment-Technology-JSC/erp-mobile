@@ -108,35 +108,43 @@ class _CrmCustomersScreenState extends State<CrmCustomersScreen> {
   }
 
   Widget _body() {
-    return RefreshIndicator(
-      onRefresh: _list.reload,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-        children: [
-          CrmSearchField(
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: CrmSearchField(
             key: ValueKey('search$_searchReset'),
             initialValue: _q,
             hint: 'crm.customers.search_hint'.tr(),
             onChanged: (value) => _apply(() => _q = value),
           ),
-          const SizedBox(height: 10),
-          _filters(),
-          const SizedBox(height: 12),
-          if (_list.error != null) CrmBanner(message: _list.error!),
-          if (_list.loading && _list.items.isEmpty)
-            const CrmStateView(loading: true)
-          else if (_list.items.isEmpty)
-            CrmStateView(emptyIcon: Icons.people_outline_rounded, emptyText: 'crm.customers.empty'.tr())
-          else
-            ValueListenableBuilder<List<CrmPerson>>(
-              valueListenable: _scope.people,
-              builder: (context, _, _) => Column(
-                children: [for (final c in _list.items) _CustomerCard(customer: c, onTap: () => _open(c.id))],
-              ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _list.reload,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+              children: [
+                _filters(),
+                const SizedBox(height: 12),
+                if (_list.error != null) CrmBanner(message: _list.error!),
+                if (_list.loading && _list.items.isEmpty)
+                  const CrmStateView(loading: true)
+                else if (_list.items.isEmpty)
+                  CrmStateView(emptyIcon: Icons.people_outline_rounded, emptyText: 'crm.customers.empty'.tr())
+                else
+                  ValueListenableBuilder<List<CrmPerson>>(
+                    valueListenable: _scope.people,
+                    builder: (context, _, _) => Column(
+                      children: [for (final c in _list.items) _CustomerCard(customer: c, onTap: () => _open(c.id))],
+                    ),
+                  ),
+                CrmPagerBar.of(_list, noun: 'crm.customers.noun'.tr()),
+              ],
             ),
-          CrmPagerBar.of(_list, noun: 'crm.customers.noun'.tr()),
-        ],
-      ),
+          ),
+        ),
+      ],
     );
   }
 

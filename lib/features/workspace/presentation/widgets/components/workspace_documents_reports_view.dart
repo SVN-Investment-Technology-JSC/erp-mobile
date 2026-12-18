@@ -437,39 +437,51 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _goUp();
       },
-      child: RefreshIndicator(
-        onRefresh: _pullRefresh,
-        child: ListView(
-          controller: _scroll,
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          children: [
-            _breadcrumbBar(),
-            const SizedBox(height: 8),
-            _actionBar(),
-            const SizedBox(height: 10),
-            _searchBox(),
-            const SizedBox(height: 8),
-            _filterChips(),
-            const SizedBox(height: 8),
-            _sortRow(),
-            const SizedBox(height: 10),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 40),
-                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-              )
-            else if (_error != null)
-              _errorBox(_error!)
-            else ...[
-              if (showFolderLabel) _sectionLabel('workspace.docs.folders_label'.tr()),
-              ...rows,
-              if (_page.isEmpty) _emptyBox(),
-              _footer(),
-            ],
-            const SizedBox(height: 24),
-          ],
-        ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+            child: Column(
+              children: [
+                _breadcrumbBar(),
+                const SizedBox(height: 8),
+                _actionBar(),
+                const SizedBox(height: 10),
+                _searchBox(),
+              ],
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _pullRefresh,
+              child: ListView(
+                controller: _scroll,
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(14, 2, 14, 10),
+                children: [
+                  _filterChips(),
+                  const SizedBox(height: 8),
+                  _sortRow(),
+                  const SizedBox(height: 10),
+                  if (_loading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 40),
+                      child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                    )
+                  else if (_error != null)
+                    _errorBox(_error!)
+                  else ...[
+                    if (showFolderLabel) _sectionLabel('workspace.docs.folders_label'.tr()),
+                    ...rows,
+                    if (_page.isEmpty) _emptyBox(),
+                    _footer(),
+                  ],
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

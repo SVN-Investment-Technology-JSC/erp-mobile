@@ -181,20 +181,25 @@ class _AgingTabState extends State<_AgingTab> with AutomaticKeepAliveClientMixin
     final total = _rows.fold<double>(0, (sum, r) => sum + r.balance);
     final start = (_page - 1) * kCrmListPageSize;
     final visible = _rows.skip(start).take(kCrmListPageSize).toList();
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          CrmSearchField(
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: CrmSearchField(
             hint: 'crm.receivables.aging_search'.tr(),
             onChanged: (v) {
               _q = v.trim();
               _load();
             },
           ),
-          const SizedBox(height: 10),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
           ValueListenableBuilder<List<CrmPerson>>(
             valueListenable: CrmScope.instance.people,
             builder: (context, people, _) => Align(
@@ -244,6 +249,9 @@ class _AgingTabState extends State<_AgingTab> with AutomaticKeepAliveClientMixin
           ],
         ],
       ),
+    ),
+        ),
+      ],
     );
   }
 }

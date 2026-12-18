@@ -260,10 +260,17 @@ class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabVie
     final repickable = rows.where((r) => needsProcedureRepick(r.health)).length;
     final moduleOff = rows.where((r) => r.health == 'module_off').length;
 
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    return Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: MaintSearchField(hint: 'maintenance.plan.sched_search'.tr(), onChanged: (v) => setState(() => _query = v)),
+        ),
+        Expanded(
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+            children: [
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -304,8 +311,6 @@ class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabVie
                 Text('maintenance.plan.alert_module_off'.tr(args: {'n': moduleOff}), style: const TextStyle(fontSize: 12.5, color: Color(0xFF7F1D1D), height: 1.35)),
             ]),
           ),
-        MaintSearchField(hint: 'maintenance.plan.sched_search'.tr(), onChanged: (v) => setState(() => _query = v)),
-        const SizedBox(height: 10),
         MaintChoiceChips(
           options: [
             (value: 'all', label: '${'maintenance.plan.chip_all'.tr()} (${counts['all']})'),
@@ -347,6 +352,9 @@ class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabVie
         const SizedBox(height: 4),
         Text('maintenance.plan.sched_showing'.tr(args: {'n': visible.length, 'total': widget.schedules.length}),
             textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
+      ],
+    ),
+        ),
       ],
     );
   }

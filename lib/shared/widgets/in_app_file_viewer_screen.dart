@@ -17,6 +17,7 @@ import 'package:xml/xml.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../core/network/api_client_helper.dart';
 import 'in_app_media_player.dart';
+import 'zoomable_image.dart';
 import '../../core/theme/text_scale.dart';
 
 /// `officeLegacy`: Word/Excel/PowerPoint đời cũ và OpenDocument (`.doc .xls .ppt .pptx .odt .ods .odp .rtf`), xem qua bản PDF
@@ -969,10 +970,8 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
           color: const Color(0xFF0F172A),
           width: double.infinity,
           height: double.infinity,
-          child: InteractiveViewer(
-            minScale: 0.5,
-            maxScale: 5.0,
-            child: Center(child: Image.memory(_bytes!, fit: BoxFit.contain)),
+          child: ZoomableImage(
+            child: Image.memory(_bytes!, fit: BoxFit.contain),
           ),
         );
 

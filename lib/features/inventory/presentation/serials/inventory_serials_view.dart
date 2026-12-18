@@ -155,26 +155,11 @@ class _InventorySerialsViewState extends State<InventorySerialsView> {
       builder: (context, caps, _) {
         final filtered = _filtered;
         final filtering = _query.trim().isNotEmpty || _material.isNotEmpty || _state.isNotEmpty;
-        return RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-            children: [
-              Row(children: [
-                Expanded(
-                  child: Text('inventory.serial.title'.tr(),
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.slate900)),
-                ),
-                if (caps.canManage)
-                  FilledButton.icon(
-                    onPressed: _declare,
-                    icon: const Icon(Icons.add, size: 18),
-                    label: Text('inventory.serial.declare'.tr()),
-                  ),
-              ]),
-              const SizedBox(height: 10),
-              TextField(
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: TextField(
                 decoration: InputDecoration(
                   hintText: 'inventory.serial.search_hint'.tr(),
                   prefixIcon: const Icon(Icons.search, size: 20),
@@ -185,7 +170,27 @@ class _InventorySerialsViewState extends State<InventorySerialsView> {
                 ),
                 onChanged: (v) => setState(() => _query = v),
               ),
-              const SizedBox(height: 8),
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  children: [
+                    Row(children: [
+                      Expanded(
+                        child: Text('inventory.serial.title'.tr(),
+                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                      ),
+                      if (caps.canManage)
+                        FilledButton.icon(
+                          onPressed: _declare,
+                          icon: const Icon(Icons.add, size: 18),
+                          label: Text('inventory.serial.declare'.tr()),
+                        ),
+                    ]),
+                    const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 4, children: [
                 ActionChip(
                   avatar: const Icon(Icons.inventory_2_outlined, size: 16),
@@ -234,6 +239,9 @@ class _InventorySerialsViewState extends State<InventorySerialsView> {
               ],
             ],
           ),
+        ),
+            ),
+          ],
         );
       },
     );

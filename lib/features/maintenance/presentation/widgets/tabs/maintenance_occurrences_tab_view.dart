@@ -107,9 +107,34 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
     final totalCount = widget.incidents.length + widget.occurrences.length;
     final displayCount = filteredInc.length + filteredOcc.length;
 
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    return Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: TextField(
+            onChanged: (val) => setState(() => _searchQuery = val),
+            decoration: InputDecoration(
+              hintText: 'Tìm mã sự cố, thiết bị, tiêu đề, quy trình',
+              hintStyle: const TextStyle(fontSize: 13, color: AppColors.slate400),
+              prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate400),
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+            children: [
         // Title, Subtitle & Action Button matching Web ERP 1:1
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -148,28 +173,6 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 14),
-
-        // Search Bar matching Web ERP placeholder
-        TextField(
-          onChanged: (val) => setState(() => _searchQuery = val),
-          decoration: InputDecoration(
-            hintText: 'Tìm mã sự cố, thiết bị, tiêu đề, quy trình',
-            hintStyle: const TextStyle(fontSize: 13, color: AppColors.slate400),
-            prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate400),
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-            ),
-          ),
         ),
         const SizedBox(height: 10),
 
@@ -275,6 +278,9 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
               ),
             ],
           ),
+        ),
+      ],
+    ),
         ),
       ],
     );

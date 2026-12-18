@@ -80,93 +80,108 @@ class _ReportListScreenState extends State<ReportListScreen> {
         foregroundColor: const Color(0xFF0F172A),
         elevation: 0.5,
       ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          children: [
-            TextField(
-              controller: _searchCtrl,
-              onChanged: (v) => setState(() => _search = v),
-              decoration: InputDecoration(
-                hintText: 'Tìm báo cáo...',
-                prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                suffixIcon: _search.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Xoá',
-                        icon: const Icon(Icons.clear_rounded, size: 18),
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          setState(() => _search = '');
-                        },
-                      ),
-                isDense: true,
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      body: Column(
+        children: [
+          Container(
+            color: const Color(0xFFF8FAFC),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: _searchCtrl,
+                  onChanged: (v) => setState(() => _search = v),
+                  decoration: InputDecoration(
+                    hintText: 'Tìm báo cáo...',
+                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    suffixIcon: _search.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Xoá',
+                            icon: const Icon(Icons.clear_rounded, size: 18),
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              setState(() => _search = '');
+                            },
+                          ),
+                    isDense: true,
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    ),
+                  ),
                 ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                ),
+                if (groups.length > 1) ...[
+                  const SizedBox(height: 10),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final g in groups)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: () {
+                              final active = g.key == group;
+                              return ChoiceChip(
+                                label: Text('${g.label} (${g.count})'),
+                                selected: active,
+                                showCheckmark: false,
+                                labelStyle: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                                  color: active ? const Color(0xFF92400E) : const Color(0xFF334155),
+                                ),
+                                selectedColor: const Color(0xFFFEF3C7),
+                                backgroundColor: Colors.white,
+                                side: BorderSide(color: active ? const Color(0xFFFCD34D) : const Color(0xFFE2E8F0)),
+                                visualDensity: VisualDensity.compact,
+                                onSelected: (_) => setState(() => _group = g.key),
+                              );
+                            }(),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                children: [
+                  if (_loading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 48),
+                      child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                    )
+                  else if (_error.isNotEmpty && _reports.isEmpty)
+                    _Message(
+                      text: _error,
+                      color: const Color(0xFFB91C1C),
+                      action: TextButton(onPressed: _load, child: const Text('Thử lại')),
+                    )
+                  else if (visible.isEmpty)
+                    _Message(
+                      text: _search.trim().isEmpty ? 'Chưa có báo cáo nào.' : 'Không có báo cáo phù hợp.',
+                      color: const Color(0xFF94A3B8),
+                    )
+                  else
+                    for (final r in visible) _ReportCard(report: r, onTap: () => _open(r)),
+                ],
               ),
             ),
-            const SizedBox(height: 10),
-            if (groups.length > 1)
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final g in groups)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: () {
-                          final active = g.key == group;
-                          return ChoiceChip(
-                            label: Text('${g.label} (${g.count})'),
-                            selected: active,
-                            showCheckmark: false,
-                            labelStyle: TextStyle(
-                              fontSize: 12,
-                              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                              color: active ? const Color(0xFF92400E) : const Color(0xFF334155),
-                            ),
-                            selectedColor: const Color(0xFFFEF3C7),
-                            backgroundColor: Colors.white,
-                            side: BorderSide(color: active ? const Color(0xFFFCD34D) : const Color(0xFFE2E8F0)),
-                            visualDensity: VisualDensity.compact,
-                            onSelected: (_) => setState(() => _group = g.key),
-                          );
-                        }(),
-                      ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 12),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 48),
-                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-              )
-            else if (_error.isNotEmpty && _reports.isEmpty)
-              _Message(
-                text: _error,
-                color: const Color(0xFFB91C1C),
-                action: TextButton(onPressed: _load, child: const Text('Thử lại')),
-              )
-            else if (visible.isEmpty)
-              _Message(
-                text: _search.trim().isEmpty ? 'Chưa có báo cáo nào.' : 'Không có báo cáo phù hợp.',
-                color: const Color(0xFF94A3B8),
-              )
-            else
-              for (final r in visible) _ReportCard(report: r, onTap: () => _open(r)),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

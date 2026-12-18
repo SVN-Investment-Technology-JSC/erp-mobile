@@ -99,24 +99,29 @@ class _CrmQuotesScreenState extends State<CrmQuotesScreen> {
         onAllowed: _list.reload,
         builder: (context, status) {
           final caps = status.capabilities;
-          return RefreshIndicator(
-            onRefresh: () async {
-              setState(() => _awaitingRefresh++);
-              await _list.reload();
-            },
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
-              children: [
-                CrmPriceListSyncBanner(canManage: caps.isTenantAdmin || caps.canManage),
-                _AwaitingBlock(key: ValueKey('aw-$_awaitingRefresh'), onOpenQuote: _open, onChanged: _list.reload),
-                CrmSearchField(
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                child: CrmSearchField(
                   hint: 'crm.quotes.search_hint'.tr(),
                   onChanged: (v) {
                     _q = v;
                     _filter();
                   },
                 ),
-                const SizedBox(height: 8),
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    setState(() => _awaitingRefresh++);
+                    await _list.reload();
+                  },
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 88),
+                    children: [
+                      CrmPriceListSyncBanner(canManage: caps.isTenantAdmin || caps.canManage),
+                      _AwaitingBlock(key: ValueKey('aw-$_awaitingRefresh'), onOpenQuote: _open, onChanged: _list.reload),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -172,8 +177,11 @@ class _CrmQuotesScreenState extends State<CrmQuotesScreen> {
                 else
                   for (final q in _list.items) _QuoteCard(quote: q, onTap: () => _open(q.id)),
                 if (_list.loaded) CrmPagerBar.of(_list, noun: 'crm.quotes.noun'.tr()),
-              ],
-            ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           );
         },
       ),

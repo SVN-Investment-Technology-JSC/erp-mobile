@@ -94,53 +94,61 @@ class _CrmWarrantyScreenState extends State<CrmWarrantyScreen> {
 
   Widget _body(CrmCapabilities caps) {
     final canWrite = crmCanWriteWarranty(caps);
-    return RefreshIndicator(
-      onRefresh: _list.reload,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          _SerialLookup(canWrite: canWrite, onOpen: _open, onIntake: (serial) => _intake([serial])),
-          if (caps.isManager) ...[
-            CrmButton(
-              label: 'crm.warranty.settings_title'.tr(),
-              icon: Icons.settings_outlined,
-              outlined: true,
-              onPressed: () => showCrmSheet<void>(context, builder: (_) => const CrmWarrantySettingsSheet()),
-            ),
-            const SizedBox(height: 12),
-          ],
-          CrmSearchField(
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: CrmSearchField(
             hint: 'crm.warranty.search'.tr(),
             onChanged: (v) {
               _q = v.trim();
               _list.setKey('$_q|${_status ?? ''}');
             },
           ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: CrmFilterChip(
-              placeholder: 'crm.warranty.all_statuses'.tr(),
-              value: _status,
-              options: crmWarrantyOptions(kCrmWarrantyStatuses, crmWarrantyStatusLabel),
-              onChanged: (v) {
-                _status = v;
-                _list.setKey('$_q|${_status ?? ''}');
-              },
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _list.reload,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                _SerialLookup(canWrite: canWrite, onOpen: _open, onIntake: (serial) => _intake([serial])),
+                if (caps.isManager) ...[
+                  CrmButton(
+                    label: 'crm.warranty.settings_title'.tr(),
+                    icon: Icons.settings_outlined,
+                    outlined: true,
+                    onPressed: () => showCrmSheet<void>(context, builder: (_) => const CrmWarrantySettingsSheet()),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: CrmFilterChip(
+                    placeholder: 'crm.warranty.all_statuses'.tr(),
+                    value: _status,
+                    options: crmWarrantyOptions(kCrmWarrantyStatuses, crmWarrantyStatusLabel),
+                    onChanged: (v) {
+                      _status = v;
+                      _list.setKey('$_q|${_status ?? ''}');
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+                if (_list.error != null) CrmBanner(message: _list.error!),
+                if (_list.loading && _list.items.isEmpty)
+                  const CrmStateView(loading: true)
+                else if (_list.items.isEmpty)
+                  CrmStateView(emptyText: 'crm.warranty.empty'.tr())
+                else
+                  for (final c in _list.items) _CaseCard(item: c, onTap: () => _open(c.id)),
+                CrmPagerBar.of(_list, noun: 'crm.warranty.noun'.tr()),
+              ],
             ),
           ),
-          const SizedBox(height: 10),
-          if (_list.error != null) CrmBanner(message: _list.error!),
-          if (_list.loading && _list.items.isEmpty)
-            const CrmStateView(loading: true)
-          else if (_list.items.isEmpty)
-            CrmStateView(emptyText: 'crm.warranty.empty'.tr())
-          else
-            for (final c in _list.items) _CaseCard(item: c, onTap: () => _open(c.id)),
-          CrmPagerBar.of(_list, noun: 'crm.warranty.noun'.tr()),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

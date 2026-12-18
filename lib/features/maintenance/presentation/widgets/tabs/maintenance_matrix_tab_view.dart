@@ -288,10 +288,17 @@ class _MaintenanceMatrixTabViewState extends State<MaintenanceMatrixTabView> {
             if (leave && context.mounted) Navigator.of(context).pop();
           },
           child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: MaintSearchField(hint: 'maintenance.plan.mx_search'.tr(), onChanged: (v) => setState(() {
+                    _query = v;
+                    _shown = _pageStep;
+                  })),
+            ),
             Expanded(
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
                 children: [
                   Text('maintenance.plan.mx_title'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
                   const SizedBox(height: 4),
@@ -305,11 +312,6 @@ class _MaintenanceMatrixTabViewState extends State<MaintenanceMatrixTabView> {
                       decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFFDE68A))),
                       child: Text('maintenance.plan.mx_no_directory'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E), height: 1.35)),
                     ),
-                  MaintSearchField(hint: 'maintenance.plan.mx_search'.tr(), onChanged: (v) => setState(() {
-                        _query = v;
-                        _shown = _pageStep;
-                      })),
-                  const SizedBox(height: 10),
                   MaintChoiceChips(
                     options: [
                       (value: 'all', label: 'maintenance.plan.mx_filter_all'.tr()),

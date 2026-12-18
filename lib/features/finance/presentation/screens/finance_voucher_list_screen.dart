@@ -532,45 +532,54 @@ class _FinanceVoucherListScreenState extends State<FinanceVoucherListScreen> {
     final scopes = VoucherListScope.values
         .where((s) => s.visibleFor(_kind, canApprove, canProcessSource: caps.canProcessVoucherSource))
         .toList();
-    return RefreshIndicator(
-      color: FinanceColors.primary,
-      onRefresh: _load,
-      child: CustomScrollView(
-        controller: _scrollCtrl,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            sliver: SliverList.list(children: [
-              FinanceCard(
-                child: VoucherListPeriodBar(
-                  month: _month,
-                  from: _from,
-                  to: _to,
-                  onMonthChanged: (m) => _apply(() => _month = m),
-                  onFromChanged: (d) => _apply(() => _from = d),
-                  onToChanged: (d) => _apply(() => _to = d),
-                ),
-              ),
-              if (data != null) VoucherListSummary(data: data),
-              VoucherListFilters(
-                searchController: _searchCtrl,
-                onSearchChanged: _onSearchChanged,
-                status: _status,
-                statusCounts: data?.statusCounts ?? const {},
-                onStatusChanged: (s) => _apply(() => _status = s),
-                scopes: scopes,
-                scope: _listScope,
-                onScopeChanged: (s) => _apply(() => _listScope = s),
-                activeFilterCount: _activeFilterCount,
-                onOpenFilters: _openFilters,
-              ),
-              const SizedBox(height: 12),
-            ]),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: VoucherListFilters(
+            searchController: _searchCtrl,
+            onSearchChanged: _onSearchChanged,
+            status: _status,
+            statusCounts: data?.statusCounts ?? const {},
+            onStatusChanged: (s) => _apply(() => _status = s),
+            scopes: scopes,
+            scope: _listScope,
+            onScopeChanged: (s) => _apply(() => _listScope = s),
+            activeFilterCount: _activeFilterCount,
+            onOpenFilters: _openFilters,
           ),
-          ..._listSlivers(selecting),
-        ],
-      ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            color: FinanceColors.primary,
+            onRefresh: _load,
+            child: CustomScrollView(
+              controller: _scrollCtrl,
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  sliver: SliverList.list(children: [
+                    FinanceCard(
+                      child: VoucherListPeriodBar(
+                        month: _month,
+                        from: _from,
+                        to: _to,
+                        onMonthChanged: (m) => _apply(() => _month = m),
+                        onFromChanged: (d) => _apply(() => _from = d),
+                        onToChanged: (d) => _apply(() => _to = d),
+                      ),
+                    ),
+                    if (data != null) VoucherListSummary(data: data),
+                    const SizedBox(height: 8),
+                  ]),
+                ),
+                ..._listSlivers(selecting),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 

@@ -197,7 +197,13 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           theme: buildAppTheme(font: personal.font),
           // Mở nguội bằng link (App Links / Universal Links): chỉ MỘT màn gốc; link được xử lý ở initState (không xếp chồng
           // màn gốc theo từng đoạn đường dẫn như mặc định của Navigator).
-          onGenerateInitialRoutes: (_) => [MaterialPageRoute<void>(builder: (_) => rootScreenFor(authProvider))],
+          onGenerateInitialRoutes: (_) => [
+            MaterialPageRoute<void>(
+              builder: (_) => Consumer<AuthProvider>(
+                builder: (_, auth, _) => rootScreenFor(auth),
+              ),
+            ),
+          ],
           onGenerateRoute: (settings) {
             final name = settings.name ?? '';
             if (name.isNotEmpty && name != '/') {
@@ -205,9 +211,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                 DeepLinkService.instance.handleIncomingLink(name, isLoggedIn: authProvider.isLoggedIn);
               });
             }
-            return MaterialPageRoute(builder: (_) => rootScreenFor(authProvider));
+            return MaterialPageRoute<void>(
+              builder: (_) => Consumer<AuthProvider>(
+                builder: (_, auth, _) => rootScreenFor(auth),
+              ),
+            );
           },
-          home: rootScreenFor(authProvider),
         );
       },
     );
