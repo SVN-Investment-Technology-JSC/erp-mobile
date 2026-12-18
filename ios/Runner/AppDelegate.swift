@@ -72,6 +72,10 @@ import livekit_client
       let channel = FlutterMethodChannel(name: "ep_watch/dev_punch", binaryMessenger: registrar.messenger())
       EpWatchPunchBridge.shared.activate(channel: channel)
     }
+    // Nhận tệp / văn bản chia sẻ từ Share Extension iOS (kênh `ep_share/incoming`).
+    if let registrar = registry.registrar(forPlugin: "EpIncomingShare") {
+      EpIncomingShareBridge.shared.attach(messenger: registrar.messenger())
+    }
   }
 }
 
@@ -834,5 +838,59 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
     let plain = ISO8601DateFormatter()
     guard let date = withFraction.date(from: value) ?? plain.date(from: value) else { return nil }
     return Int64(date.timeIntervalSince1970 * 1000)
+  }
+}
+
+/// Đọc gói tệp / văn bản do Share Extension lưu trong App Group container (`group.com.savina.enterprise.platform`)
+/// và chuyển sang Flutter qua kênh `ep_share/incoming` (khớp hợp đồng 1:1 với Android).
+final class EpIncomingShareBridge {
+  static let shared = EpIncomingShareBridge()
+  private static let appGroupId = "group.com.savina.enterprise.platform"
+
+  private var channel: FlutterMethodChannel?
+
+  func attach(messenger: FlutterBinaryMessenger) {
+    let ch = FlutterMethodChannel(name: "ep_share/incoming", binaryMessenger: messenger)
+    ch.setMethodCallHandler { [weak self] call, result in
+      switch call.method {
+      case "consumeInitialShare":
+        result(self?.consumeManifestFromAppGroup())
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    channel = ch
+  }
+
+  /// Trả `true` nếu URL là `savinaerp://share-incoming` (đã xử lý, không chuyển tiếp sang deep link khác).
+  func handleIncomingUrl(_ url: URL) -> Bool {
+    guard url.scheme?.lowercased() == "savinaerp", url.host?.lowercased() == "share-incoming" else {
+      return false
+    }
+    deliverPendingIfAny()
+    return true
+  }
+
+  func deliverPendingIfAny() {
+    guard let channel = channel, let payload = consumeManifestFromAppGroup() else { return }
+    DispatchQueue.main.async {
+      channel.invokeMethod("onIncomingShare", arguments: payload)
+    }
+  }
+
+  private func consumeManifestFromAppGroup() -> [String: Any]? {
+    guard let containerUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Self.appGroupId) else {
+      return nil
+    }
+    let manifestUrl = containerUrl
+      .appendingPathComponent("incoming_share", isDirectory: true)
+      .appendingPathComponent("pending_share.json")
+    guard FileManager.default.fileExists(atPath: manifestUrl.path),
+          let data = try? Data(contentsOf: manifestUrl),
+          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+      return nil
+    }
+    try? FileManager.default.removeItem(at: manifestUrl)
+    return obj
   }
 }

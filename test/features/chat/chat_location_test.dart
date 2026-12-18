@@ -148,7 +148,7 @@ void main() {
     });
 
     test('menu ba chấm có mục Vị trí khi kênh hỗ trợ; không khi đang sửa tin', () {
-      expect(composerMenuActions(hasImageButton: true, editing: false, hasLocation: true), [ChatComposerAction.image, ChatComposerAction.file, ChatComposerAction.contact, ChatComposerAction.location]);
+      expect(composerMenuActions(hasImageButton: true, editing: false, hasLocation: true), [ChatComposerAction.camera, ChatComposerAction.image, ChatComposerAction.file, ChatComposerAction.contact, ChatComposerAction.location]);
       expect(composerMenuActions(hasImageButton: true, editing: false), isNot(contains(ChatComposerAction.location)));
       expect(composerMenuActions(hasImageButton: true, editing: true, hasLocation: true), isEmpty);
     });

@@ -1,6 +1,8 @@
 /// Đoán loại MIME từ đuôi tệp (dùng khi xin URL tải lên của chat nội bộ).
 String guessChatMimeType(String fileName) {
-  final ext = fileName.contains('.') ? fileName.split('.').last.toLowerCase() : '';
+  final ext = fileName.contains('.')
+      ? fileName.split('.').last.toLowerCase()
+      : '';
   switch (ext) {
     case 'jpg':
     case 'jpeg':
@@ -76,7 +78,8 @@ String guessChatMimeType(String fileName) {
 String pastedImageFileName(String mimeType, {DateTime? at}) {
   final t = at ?? DateTime.now();
   String two(int v) => v.toString().padLeft(2, '0');
-  final stamp = '${t.year}${two(t.month)}${two(t.day)}-${two(t.hour)}${two(t.minute)}${two(t.second)}';
+  final stamp =
+      '${t.year}${two(t.month)}${two(t.day)}-${two(t.hour)}${two(t.minute)}${two(t.second)}';
   final ext = switch (mimeType.toLowerCase()) {
     'image/jpeg' || 'image/jpg' => 'jpg',
     'image/gif' => 'gif',
@@ -85,3 +88,27 @@ String pastedImageFileName(String mimeType, {DateTime? at}) {
   };
   return 'anh-dan-$stamp.$ext';
 }
+
+/// Loại tệp máy chủ Chat cho phép (web `CHAT_ALLOWED_CONTENT_TYPES`); loại khác bị từ chối ngay khi khởi tạo tải lên.
+const Set<String> kChatAllowedContentTypes = {
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/zip',
+  'application/x-zip-compressed',
+  'application/x-7z-compressed',
+  'application/vnd.rar',
+  'text/plain',
+  'text/csv',
+};
+
+bool isChatAllowedContentType(String contentType) => kChatAllowedContentTypes
+    .contains(contentType.split(';').first.trim().toLowerCase());

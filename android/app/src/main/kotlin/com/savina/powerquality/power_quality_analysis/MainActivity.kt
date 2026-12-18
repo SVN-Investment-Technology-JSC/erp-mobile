@@ -35,15 +35,23 @@ class MainActivity : FlutterActivity() {
     private var dismissKeyguardPending = false
     /** Ghi âm cuộc gọi (kênh `ep_call/recording`, xem `CallRecording.kt`). */
     private var callRecording: CallRecording? = null
+    /** Nhận tệp / văn bản chia sẻ từ ứng dụng khác (kênh `ep_share/incoming`, xem `IncomingShareBridge.kt`). */
+    private var incomingShareBridge: IncomingShareBridge? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         applyCallLockScreen(intent)
         super.onCreate(savedInstanceState)
+        if (incomingShareBridge == null) {
+            incomingShareBridge = IncomingShareBridge(applicationContext)
+        }
+        incomingShareBridge?.handleIntent(intent, notifyFlutter = false)
     }
 
     override fun onNewIntent(intent: Intent) {
         applyCallLockScreen(intent)
         super.onNewIntent(intent)
+        setIntent(intent)
+        incomingShareBridge?.handleIntent(intent, notifyFlutter = true)
     }
 
     override fun onResume() {
@@ -92,6 +100,7 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         callRecording?.dispose()
         callRecording = null
+        incomingShareBridge?.detach()
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -184,6 +193,10 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         callRecording?.dispose()
         callRecording = CallRecording(this, flutterEngine.dartExecutor.binaryMessenger)
+        if (incomingShareBridge == null) {
+            incomingShareBridge = IncomingShareBridge(applicationContext)
+        }
+        incomingShareBridge?.attach(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ep_call/native").setMethodCallHandler { call, result ->
             when (call.method) {
                 "setKeepScreenOn" -> {

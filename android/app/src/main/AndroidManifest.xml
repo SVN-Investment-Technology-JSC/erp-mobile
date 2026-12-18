@@ -101,6 +101,17 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="savinaerp"/>
             </intent-filter>
+            <!-- Nhận tệp / ảnh / văn bản chia sẻ từ ứng dụng khác (Share Sheet) -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="*/*"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="*/*"/>
+            </intent-filter>
         </activity>
         <!-- Nút thông báo không mở app (Từ chối cuộc gọi) của flutter_local_notifications: thiếu khai báo này thì bấm
              "Từ chối" trên thông báo cuộc gọi không có tác dụng (không tắt chuông, không báo máy chủ). -->

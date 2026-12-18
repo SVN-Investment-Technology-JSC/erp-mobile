@@ -9,5 +9,9 @@
 		<string>applinks:erp.svndts.com</string>
 		<string>applinks:connect.svndts.com</string>
 	</array>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.savina.enterprise.platform</string>
+	</array>
 </dict>
 </plist>
