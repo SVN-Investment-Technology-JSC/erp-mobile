@@ -16,8 +16,19 @@ class MailComposeScreen extends StatefulWidget {
   final MailSeed seed;
   final MailStatus status;
   final MailApi? api;
+  final List<MailUpload> initialAttachments;
+  final String initialBody;
 
-  const MailComposeScreen({super.key, required this.accounts, required this.initialAccountId, this.seed = const MailSeed(), required this.status, this.api});
+  const MailComposeScreen({
+    super.key,
+    required this.accounts,
+    required this.initialAccountId,
+    this.seed = const MailSeed(),
+    required this.status,
+    this.api,
+    this.initialAttachments = const [],
+    this.initialBody = '',
+  });
 
   @override
   State<MailComposeScreen> createState() => _MailComposeScreenState();
@@ -30,8 +41,8 @@ class _MailComposeScreenState extends State<MailComposeScreen> {
   late final TextEditingController _cc = TextEditingController(text: widget.seed.cc.join(', '));
   final TextEditingController _bcc = TextEditingController();
   late final TextEditingController _subject = TextEditingController(text: widget.seed.subject);
-  final TextEditingController _body = TextEditingController();
-  final List<MailUpload> _files = [];
+  late final TextEditingController _body = TextEditingController(text: widget.initialBody);
+  late final List<MailUpload> _files = [...widget.initialAttachments];
   bool _showCc = false;
   bool _sending = false;
   bool _dirty = false;

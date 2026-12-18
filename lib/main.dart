@@ -29,6 +29,7 @@ import 'core/app_update/app_update_service.dart';
 import 'core/app_update/app_update_widgets.dart';
 import 'features/call/domain/call_controller.dart';
 import 'app_root.dart';
+import 'core/share/incoming_share_service.dart';
 import 'features/connect/domain/connect_links.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKey;
@@ -68,6 +69,8 @@ Future<void> main() async {
   installCallChatHooks();
   // Cầu nối Apple Watch cục bộ (chỉ hoạt động ở bản Debug).
   DevWatchBridge.instance.init();
+  // Nhận tệp / văn bản chia sẻ từ ứng dụng khác (Android Share Sheet).
+  unawaited(IncomingShareService.instance.init());
   // Báo / bắt buộc cập nhật: kiểm ngay khi mở app và mỗi lần quay lại từ nền, cả khi chưa đăng nhập.
   AppUpdateService.instance.start();
 
@@ -148,7 +151,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             PersonalizationController.instance.bindUser(uid);
             DeepLinkService.instance.flushPendingIfLoggedIn(isLoggedIn: true);
+            IncomingShareService.instance.flushPendingIfLoggedIn(isLoggedIn: true);
           });
+        } else {
+          IncomingShareService.instance.flushPendingIfLoggedIn(isLoggedIn: false);
         }
         // Phiên khách kết thúc (đăng xuất / hết hạn): bỏ mọi màn đang chồng lên (hội thoại...) để về màn gốc.
         if (_hadCustomerSession && !authProvider.isCustomerSession) {

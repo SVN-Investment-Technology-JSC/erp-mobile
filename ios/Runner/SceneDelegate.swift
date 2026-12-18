@@ -22,7 +22,27 @@ class SceneDelegate: FlutterSceneDelegate {
     for activity in connectionOptions.userActivities {
       EpVoipCall.shared.handleUserActivity(activity)
     }
+    for urlContext in connectionOptions.urlContexts {
+      _ = EpIncomingShareBridge.shared.handleIncomingUrl(urlContext.url)
+    }
     super.scene(scene, willConnectTo: session, options: connectionOptions)
+  }
+
+  override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    var remaining: Set<UIOpenURLContext> = []
+    for ctx in URLContexts {
+      if !EpIncomingShareBridge.shared.handleIncomingUrl(ctx.url) {
+        remaining.insert(ctx)
+      }
+    }
+    if !remaining.isEmpty {
+      super.scene(scene, openURLContexts: remaining)
+    }
+  }
+
+  override func sceneDidBecomeActive(_ scene: UIScene) {
+    super.sceneDidBecomeActive(scene)
+    EpIncomingShareBridge.shared.deliverPendingIfAny()
   }
 
   /// Bấm một cuộc gọi của app trong Nhật ký cuộc gọi khi app đang chạy: gọi lại; hoạt động khác để Flutter xử lý như cũ.
