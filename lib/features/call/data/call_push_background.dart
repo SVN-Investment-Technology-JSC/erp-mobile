@@ -29,7 +29,9 @@ Future<bool> handleCallPushInBackground(RemoteMessage message) async {
     // iOS: chuông do CallKit (push VoIP) hiện; người gọi huỷ thì tắt màn CallKit. Kênh native có thể không có ở isolate nền:
     // khi đó mốc hết giờ đổ chuông của native và sự kiện socket vẫn tắt nó.
     final cancel = classifyCallPush(data) == CallPushKind.cancelled ? CallPushCancel.tryParse(data) : null;
-    if (cancel != null) await CallVoipIos.endCall(cancel.callId, reason: 'missed');
+    // Gói "tắt chuông" đến cả máy VỪA NHẬN cuộc này (app ở nền sau khi bấm Nghe trên CallKit): `cancel` chỉ tắt chuông, native
+    // không kết thúc cuộc đã nhận — kết thúc nó là cắt tiếng rồi iOS cho app ngủ giữa cuộc gọi.
+    if (cancel != null) await CallVoipIos.endCall(cancel.callId, reason: 'cancel');
     return true;
   }
   if (kIsWeb || !Platform.isAndroid) return true;

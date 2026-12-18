@@ -54,6 +54,12 @@ class CallNative {
   /// Mở trang cài đặt "Thông báo toàn màn hình" của app (Android 14+).
   static Future<void> openFullScreenIntentSettings() => _invoke<void>('openFullScreenIntentSettings');
 
+  /// Đã cấp "Hiển thị trên ứng dụng khác" chưa (để tự mở màn cuộc gọi đến khi đang dùng app khác)? `true` nếu không rõ.
+  static Future<bool> canDrawOverlays() async => await _invoke<bool>('canDrawOverlays') ?? true;
+
+  /// Mở trang cài đặt "Hiển thị trên ứng dụng khác" của app.
+  static Future<void> openOverlaySettings() => _invoke<void>('openOverlaySettings');
+
   /// App đã được miễn tối ưu pin chưa? `true` nếu không rõ (không nhắc oan).
   static Future<bool> isIgnoringBatteryOptimizations() async => await _invoke<bool>('isIgnoringBatteryOptimizations') ?? true;
 

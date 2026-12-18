@@ -746,17 +746,24 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
   // MARK: Nội bộ
 
   /// Dart báo cuộc gọi đã kết thúc / bị huỷ / được xử lý ở nơi khác: tắt màn CallKit (không phát lại hành động về Dart).
-  /// [reason] từ Dart: `missed` (người gọi huỷ / hết giờ → Nhật ký ghi "nhỡ"), `elsewhere` (nhận/từ chối ở máy khác hoặc
-  /// trong app), `null` như cũ.
+  /// [reason] từ Dart: `missed` (người gọi huỷ / hết giờ → Nhật ký ghi "nhỡ"), `ended` (cuộc đã kết thúc thật), `null` (máy này
+  /// rời cuộc) — các lý do này tắt màn CallKit kể cả cuộc đã bấm Nghe.
+  /// `cancel` (gói push "tắt chuông": máy chủ gửi cho MỌI máy của người vừa nhận, kể cả chính máy đã nhận) và `elsewhere` (đã
+  /// nhận/từ chối ở máy khác, hoặc màn trong app đang đổ chuông) CHỈ để tắt chuông: cuộc máy này đã bấm Nghe thì GIỮ NGUYÊN —
+  /// kết thúc nó là cắt tiếng giữa cuộc (iOS tắt phiên âm thanh rồi cho app ngủ, đứt cả socket lẫn phòng LiveKit: "bấm nghe
+  /// xong bị out, mất kết nối").
   private func endCall(callId: String, reason: String? = nil) {
     guard !callId.isEmpty else { return }
+    if let uuid = uuidByCallId[callId], calls[uuid]?.answered == true, reason == "cancel" || reason == "elsewhere" {
+      return
+    }
     rememberEnded(callId)
     guard let uuid = uuidByCallId[callId] else { return }
     let answered = calls[uuid]?.answered ?? false
     cancelTimeout(uuid)
     forget(uuid)
     let ended: CXCallEndedReason
-    if answered {
+    if answered || reason == "ended" {
       ended = .remoteEnded
     } else if reason == "missed" {
       ended = .unanswered

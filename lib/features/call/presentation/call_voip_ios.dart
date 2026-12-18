@@ -150,8 +150,9 @@ class CallVoipIos {
 
   /// Cuộc [callId] đã kết thúc / bị huỷ / được nhận hay từ chối ở nơi khác: tắt màn hình CallKit của cuộc đó (nếu có) và nhớ
   /// lại để gói VoIP đến muộn không đổ chuông nữa.
-  /// [reason]: `missed` (người gọi huỷ / hết giờ → Nhật ký cuộc gọi của iPhone ghi "nhỡ"), `elsewhere` (đã nhận / từ chối ở
-  /// máy khác hoặc trong app), `null` = mặc định.
+  /// [reason]: `missed` (người gọi huỷ / hết giờ → Nhật ký cuộc gọi của iPhone ghi "nhỡ"), `ended` (cuộc đã kết thúc thật),
+  /// `null` (máy này rời cuộc) — tắt cả cuộc đã bấm Nghe. `cancel` (gói push "tắt chuông") và `elsewhere` (đã nhận / từ chối ở
+  /// máy khác hoặc màn trong app đổ chuông) CHỈ tắt chuông: cuộc máy này đã bấm Nghe trên CallKit được giữ nguyên.
   static Future<void> endCall(String callId, {String? reason}) async {
     if (!supported || callId.isEmpty) return;
     try {

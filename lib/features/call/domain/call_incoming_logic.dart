@@ -31,6 +31,10 @@ enum CallSetupIssue {
   /// Android 14+: chưa cấp "Thông báo toàn màn hình".
   fullScreen,
 
+  /// Chưa cấp "Hiển thị trên ứng dụng khác": đang dùng app khác mà máy tắt "thông báo nổi" (Vivo, Oppo, Xiaomi...) thì cuộc gọi
+  /// đến chỉ RUNG, không hiện gì; có quyền này app tự mở màn cuộc gọi đến lên trên như Zalo.
+  overlay,
+
   /// App đang bị tối ưu pin (máy có thể không giao push khi app tắt).
   battery,
 
@@ -55,10 +59,12 @@ List<CallSetupIssue> callSetupIssues({
   required bool canUseFullScreenIntent,
   required bool ignoringBatteryOptimizations,
   required String manufacturer,
+  bool canDrawOverlays = true,
 }) {
   return [
     if (!notificationsEnabled || (channelImportance >= 0 && channelImportance < kAndroidImportanceHigh)) CallSetupIssue.notifications,
     if (!canUseFullScreenIntent) CallSetupIssue.fullScreen,
+    if (!canDrawOverlays) CallSetupIssue.overlay,
     if (!ignoringBatteryOptimizations) CallSetupIssue.battery,
     if (isRestrictiveOem(manufacturer)) CallSetupIssue.oemRestrictions,
   ];

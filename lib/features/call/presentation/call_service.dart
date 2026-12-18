@@ -24,6 +24,7 @@ import '../domain/call_controller.dart';
 import '../domain/call_keep_awake.dart';
 import '../domain/call_incoming_logic.dart';
 import '../domain/call_ringing_logic.dart';
+import '../domain/call_state_merge.dart';
 import '../domain/call_launch_inbox.dart';
 import '../domain/call_models.dart';
 import '../domain/call_push_coordinator.dart';
@@ -272,8 +273,11 @@ class CallService with WidgetsBindingObserver {
   /// Việc sau khi có bộ điều khiển: dọn cờ cũ, gửi bù từ chối chưa gửi được, mở cuộc gọi từ thông báo đang chờ, nhặt cuộc gọi
   /// đang đổ chuông do push.
   Future<void> _afterStart(CallController c) async {
+    String? resume;
     try {
-      // Tiến trình mới: không còn cuộc gọi nào đang diễn ra từ lần chạy trước.
+      // Cuộc gọi máy này đang ở trong lúc lần chạy trước bị tắt / văng (cờ lưu trên máy): thử vào lại ở dưới.
+      resume = await _coordinator.activeCall();
+      // Tiến trình mới: chưa ở cuộc gọi nào (vào lại thì cờ được ghi lại theo bộ điều khiển).
       _activeMarked = null;
       await _coordinator.setActiveCall(null);
     } catch (e) {
@@ -301,8 +305,14 @@ class CallService with WidgetsBindingObserver {
       // Ý định quá cũ (đã hết hạn hơn 10 phút trước): bỏ. Còn lại cứ hỏi máy chủ để báo đúng "đã kết thúc / nhận ở nơi khác".
       if (!pending.isExpired(DateTime.now().subtract(const Duration(minutes: 10)))) _onLaunchIntent(pending);
     } else {
-      // Vừa đăng nhập / khởi động: cuộc gọi có thể đang đổ chuông mà socket chưa kịp báo.
-      unawaited(_adoptRingingFromPush().whenComplete(pickupRinging));
+      final previous = resume;
+      unawaited(() async {
+        // App bị tắt / văng giữa cuộc gọi rồi mở lại: máy chủ còn giữ mình trong cuộc thì vào lại ngay.
+        if (previous != null && previous != 'pending' && await c.resumeActive(previous)) return;
+        // Vừa đăng nhập / khởi động: cuộc gọi có thể đang đổ chuông mà socket chưa kịp báo.
+        await _adoptRingingFromPush();
+        await pickupRinging();
+      }());
     }
   }
 
@@ -940,7 +950,8 @@ class CallService with WidgetsBindingObserver {
         final cancel = CallPushCancel.tryParse(data);
         if (cancel == null) return;
         c.dismissIncoming(cancel.callId);
-        unawaited(CallVoipIos.endCall(cancel.callId, reason: 'missed'));
+        // Gói "tắt chuông" đến cả máy VỪA NHẬN cuộc này: native chỉ tắt chuông, không kết thúc cuộc đã bấm Nghe trên CallKit.
+        unawaited(CallVoipIos.endCall(cancel.callId, reason: 'cancel'));
         await _coordinator.finishRinging(cancel.callId, cancelled: true);
       case CallPushKind.other:
         return;
@@ -1033,12 +1044,10 @@ class CallService with WidgetsBindingObserver {
   void _endCallKitIfSettled(CallState state) {
     if (!CallVoipIos.supported) return;
     final c = controller.value;
-    final mine = c != null && (c.call?.callId == state.callId || c.remoteCallId == state.callId);
-    final status = c == null ? null : state.statusOf(c.me);
-    if (state.isEnded || (!mine && status != null && status != 'invited')) {
-      final missed = state.isEnded && status != 'joined' && (state.endReason == 'cancelled' || state.endReason == 'timeout');
-      unawaited(CallVoipIos.endCall(state.callId, reason: missed ? 'missed' : 'elsewhere'));
-    }
+    if (c == null) return;
+    final mine = c.call?.callId == state.callId || c.remoteCallId == state.callId;
+    final reason = callKitEndReasonFor(state, me: c.me, mine: mine);
+    if (reason != null) unawaited(CallVoipIos.endCall(state.callId, reason: reason));
   }
 
   @override
