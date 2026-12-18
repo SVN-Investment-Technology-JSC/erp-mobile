@@ -425,23 +425,40 @@ class _StocktakeDetailSheetState extends State<StocktakeDetailSheet> {
           ),
         ],
       ),
-      child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
-        itemCount: 1 + filtered.length + tail,
-        itemBuilder: (context, index) {
-          if (index == 0) return _buildHeader();
-          final i = index - 1;
-          if (i < filtered.length) return _buildLineCard(filtered[i]);
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 28),
-            child: Center(
-              child: Text(
-                _loadingLines ? 'inventory.stocktake.lines_loading'.tr() : 'inventory.stocktake.lines_empty'.tr(),
-                style: const TextStyle(fontSize: 13, color: AppColors.slate400),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+            child: TextField(
+              onChanged: (v) => setState(() => _gridSearch = v),
+              style: const TextStyle(fontSize: 13),
+              decoration: StocktakeUi.input(
+                hint: 'inventory.stocktake.grid_search'.tr(),
+                prefix: const Icon(Icons.search, size: 18, color: AppColors.slate400),
               ),
             ),
-          );
-        },
+          ),
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+              itemCount: 1 + filtered.length + tail,
+              itemBuilder: (context, index) {
+                if (index == 0) return _buildHeader();
+                final i = index - 1;
+                if (i < filtered.length) return _buildLineCard(filtered[i]);
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 28),
+                  child: Center(
+                    child: Text(
+                      _loadingLines ? 'inventory.stocktake.lines_loading'.tr() : 'inventory.stocktake.lines_empty'.tr(),
+                      style: const TextStyle(fontSize: 13, color: AppColors.slate400),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -455,15 +472,6 @@ class _StocktakeDetailSheetState extends State<StocktakeDetailSheet> {
         _buildKpis(),
         const SizedBox(height: 12),
         _buildGridFilters(),
-        const SizedBox(height: 8),
-        TextField(
-          onChanged: (v) => setState(() => _gridSearch = v),
-          style: const TextStyle(fontSize: 13),
-          decoration: StocktakeUi.input(
-            hint: 'inventory.stocktake.grid_search'.tr(),
-            prefix: const Icon(Icons.search, size: 18, color: AppColors.slate400),
-          ),
-        ),
         const SizedBox(height: 10),
       ],
     );

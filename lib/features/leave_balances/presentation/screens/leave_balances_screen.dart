@@ -533,48 +533,52 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
       'CODE': 'leave.sort.code_short'.tr(),
     }[_sortBy] ?? 'leave.sort.label'.tr();
 
-    return ListView(
-      controller: _scrollController,
-      padding: const EdgeInsets.all(14),
+    return Column(
       children: [
-        // Search Bar
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: TextField(
-            controller: _searchCtrl,
-            onChanged: (val) {
-              setState(() {
-                _searchQuery = val;
-                _currentPage = 1;
-              });
-            },
-            style: const TextStyle(fontSize: 13),
-            decoration: InputDecoration(
-              hintText: 'leave.search_hint'.tr(),
-              hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-              prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
-              suffixIcon: _searchQuery.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.clear, size: 16),
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        setState(() {
-                          _searchQuery = '';
-                          _currentPage = 1;
-                        });
-                      },
-                    )
-                  : null,
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: TextField(
+              controller: _searchCtrl,
+              onChanged: (val) {
+                setState(() {
+                  _searchQuery = val;
+                  _currentPage = 1;
+                });
+              },
+              style: const TextStyle(fontSize: 13),
+              decoration: InputDecoration(
+                hintText: 'leave.search_hint'.tr(),
+                hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, size: 16),
+                        onPressed: () {
+                          _searchCtrl.clear();
+                          setState(() {
+                            _searchQuery = '';
+                            _currentPage = 1;
+                          });
+                        },
+                      )
+                    : null,
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        Expanded(
+          child: ListView(
+            controller: _scrollController,
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+            children: [
 
         // Department Picker Button & Sort Button
         Row(
@@ -756,6 +760,9 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
               ),
             ),
         ],
+      ],
+    ),
+        ),
       ],
     );
   }
@@ -1166,82 +1173,85 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
     final depletedCount = _compOffBalances.where((e) => e.available == 0).length;
     final expiringCount = _compOffBalances.where((e) => e.nextExpiry != null).length;
 
-    return ListView(
-      controller: _scrollController,
-      padding: const EdgeInsets.all(14),
+    return Column(
       children: [
-        // Description banner (Khớp 1:1 với Web)
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: const Color(0xFFEFF6FF),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFBFDBFE)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: TextField(
+              controller: _compOffSearchCtrl,
+              onChanged: (val) {
+                setState(() {
+                  _compOffSearchQuery = val;
+                  _compOffCurrentPage = 1;
+                });
+              },
+              style: const TextStyle(fontSize: 13),
+              decoration: InputDecoration(
+                hintText: 'Tìm theo mã hoặc tên nhân viên',
+                hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                suffixIcon: _compOffSearchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, size: 16),
+                        onPressed: () {
+                          _compOffSearchCtrl.clear();
+                          setState(() {
+                            _compOffSearchQuery = '';
+                            _compOffCurrentPage = 1;
+                          });
+                        },
+                      )
+                    : null,
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              ),
+            ),
           ),
-          child: const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+        Expanded(
+          child: ListView(
+            controller: _scrollController,
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
             children: [
-              Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFF2563EB)),
-              SizedBox(width: 8),
-              Expanded(
-                child: Column(
+              // Description banner (Khớp 1:1 với Web)
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                ),
+                child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Quỹ nghỉ bù',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A)),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Giờ làm thêm vượt trần của tháng đã chốt công được quy đổi thành ngày nghỉ bù. Nghỉ bù được dùng theo bước nửa ngày, lấy từ lô gần hết hạn trước.',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF1E40AF), height: 1.35),
+                    Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFF2563EB)),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Quỹ nghỉ bù',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A)),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Giờ làm thêm vượt trần của tháng đã chốt công được quy đổi thành ngày nghỉ bù. Nghỉ bù được dùng theo bước nửa ngày, lấy từ lô gần hết hạn trước.',
+                            style: TextStyle(fontSize: 11.5, color: Color(0xFF1E40AF), height: 1.35),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // Search Bar (Khớp 1:1 với Web placeholder "Tìm theo mã hoặc tên nhân viên")
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: TextField(
-            controller: _compOffSearchCtrl,
-            onChanged: (val) {
-              setState(() {
-                _compOffSearchQuery = val;
-                _compOffCurrentPage = 1;
-              });
-            },
-            style: const TextStyle(fontSize: 13),
-            decoration: InputDecoration(
-              hintText: 'Tìm theo mã hoặc tên nhân viên',
-              hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-              prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
-              suffixIcon: _compOffSearchQuery.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.clear, size: 16),
-                      onPressed: () {
-                        _compOffSearchCtrl.clear();
-                        setState(() {
-                          _compOffSearchQuery = '';
-                          _compOffCurrentPage = 1;
-                        });
-                      },
-                    )
-                  : null,
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
+              const SizedBox(height: 12),
 
         // Action Buttons Toolbar (Xuất Excel, Import Excel, Chạy hết hạn lô, Điều chỉnh quỹ)
         CompOffActionBar(
@@ -1424,6 +1434,9 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
               ),
             );
           }(),
+      ],
+    ),
+        ),
       ],
     );
   }

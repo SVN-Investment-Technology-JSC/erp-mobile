@@ -179,54 +179,58 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
           ),
         ],
       ),
-      body: RefreshIndicator(
-        color: const Color(0xFF0284C7),
-        onRefresh: _loadData,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 1. Search Box
-              Container(
-                height: scaledExtent(context, 40),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  focusNode: _searchFocusNode,
-                  onChanged: (val) {
-                    setState(() {
-                      _searchQuery = val.trim();
-                    });
-                  },
-                  style: const TextStyle(fontSize: 13),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: 'correspondence.archive.search_hint'.tr(),
-                    hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                    prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? InkWell(
-                            onTap: () {
-                              _searchController.clear();
-                              setState(() {
-                                _searchQuery = '';
-                              });
-                            },
-                            child: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
-                          )
-                        : null,
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                  ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+            child: Container(
+              height: scaledExtent(context, 40),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFCBD5E1)),
+              ),
+              child: TextField(
+                controller: _searchController,
+                focusNode: _searchFocusNode,
+                onChanged: (val) {
+                  setState(() {
+                    _searchQuery = val.trim();
+                  });
+                },
+                style: const TextStyle(fontSize: 13),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: 'correspondence.archive.search_hint'.tr(),
+                  hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                  prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? InkWell(
+                          onTap: () {
+                            _searchController.clear();
+                            setState(() {
+                              _searchQuery = '';
+                            });
+                          },
+                          child: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
                 ),
               ),
-              const SizedBox(height: 8),
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              color: const Color(0xFF0284C7),
+              onRefresh: _loadData,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
 
               // 2. Checkbox: Chỉ hồ sơ đã lưu trữ (matching Web 1:1)
               InkWell(
@@ -318,6 +322,9 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
             ],
           ),
         ),
+      ),
+          ),
+        ],
       ),
     );
   }

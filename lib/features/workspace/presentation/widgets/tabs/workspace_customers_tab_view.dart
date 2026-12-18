@@ -29,29 +29,33 @@ class WorkspaceCustomersTabView extends StatelessWidget {
       return true;
     }).toList();
 
-    return ListView(
-      padding: const EdgeInsets.all(14),
+    return Column(
       children: [
-        // Search bar
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: TextField(
-            onChanged: controller.setCustomerSearch,
-            style: const TextStyle(fontSize: 13),
-            decoration: InputDecoration(
-              hintText: 'workspace.customer.search_hint'.tr(),
-              hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-              prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: TextField(
+              onChanged: controller.setCustomerSearch,
+              style: const TextStyle(fontSize: 13),
+              decoration: InputDecoration(
+                hintText: 'workspace.customer.search_hint'.tr(),
+                hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+            children: [
 
         if (filtered.isEmpty)
           Container(
@@ -70,6 +74,9 @@ class WorkspaceCustomersTabView extends StatelessWidget {
             _buildCustomerCard(c),
             const SizedBox(height: 10),
           ],
+            ],
+          ),
+        ),
       ],
     );
   }

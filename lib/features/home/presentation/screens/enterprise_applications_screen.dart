@@ -650,18 +650,11 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _loadCatalog,
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                children: [
-                  const Text(
-                    'Khám phá, quản trị và khởi tạo các module phân hệ nghiệp vụ vận hành cho tổ chức của bạn.',
-                    style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.4),
-                  ),
-                  const SizedBox(height: 14),
-
-                  Container(
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
@@ -688,7 +681,18 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                ),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: _loadCatalog,
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                      children: [
+                        const Text(
+                          'Khám phá, quản trị và khởi tạo các module phân hệ nghiệp vụ vận hành cho tổ chức của bạn.',
+                          style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.4),
+                        ),
+                        const SizedBox(height: 12),
 
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
@@ -778,6 +782,9 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                 ],
               ),
             ),
+          ),
+        ],
+      ),
     );
   }
 

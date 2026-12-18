@@ -531,48 +531,11 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
   Widget _buildRolesScreen(bool canManage, int systemRoleCount, int customRoleCount) {
     final filtered = _filteredRoles;
 
-    return RefreshIndicator(
-      onRefresh: _loadData,
-      color: const Color(0xFF2563EB),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        children: [
-          // Banner giới thiệu
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(Icons.verified_user_outlined, color: Color(0xFF2563EB), size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'roles.intro'.tr(),
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569), height: 1.35),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // 4 Stat Cards Grid (2x2)
-          _buildStatCards(systemRoleCount, customRoleCount),
-          const SizedBox(height: 16),
-
-          // Search & Filter Box
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child:
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -759,7 +722,48 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
               ],
             ),
           ),
-          const SizedBox(height: 14),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _loadData,
+            color: const Color(0xFF2563EB),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              children: [
+                // Banner giới thiệu
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(Icons.verified_user_outlined, color: Color(0xFF2563EB), size: 20),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'roles.intro'.tr(),
+                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569), height: 1.35),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // 4 Stat Cards Grid (2x2)
+                _buildStatCards(systemRoleCount, customRoleCount),
+                const SizedBox(height: 14),
 
           // Danh sách các vai trò (Cuộn tự do, không bị bó cứng)
           if (filtered.isEmpty)
@@ -786,6 +790,9 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
             }),
         ],
       ),
+    ),
+        ),
+      ],
     );
   }
 
@@ -913,55 +920,11 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
       return matchName || matchKey || matchDesc || matchAction;
     }).toList();
 
-    return RefreshIndicator(
-      onRefresh: _loadData,
-      color: const Color(0xFF2563EB),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        children: [
-          // Banner Permission Info
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFAF5FF),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(Icons.vpn_key_outlined, color: Color(0xFF9333EA), size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Danh mục Permission Tiêu chuẩn',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Hệ thống gồm ${_permissions.length} quyền tiêu chuẩn quản lý các hành động cốt lõi và module.',
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Search Box Permission
-          Container(
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -993,6 +956,54 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
               onChanged: (val) => setState(() => _permissionSearchQuery = val.trim()),
             ),
           ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _loadData,
+            color: const Color(0xFF2563EB),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              children: [
+                // Banner Permission Info
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFAF5FF),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(Icons.vpn_key_outlined, color: Color(0xFF9333EA), size: 20),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Danh mục Permission Tiêu chuẩn',
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Hệ thống gồm ${_permissions.length} quyền tiêu chuẩn quản lý các hành động cốt lõi và module.',
+                              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
           const SizedBox(height: 14),
 
           // Danh sách Permission Cards
@@ -1104,6 +1115,9 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
             }),
         ],
       ),
+    ),
+        ),
+      ],
     );
   }
 

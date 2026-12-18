@@ -218,6 +218,7 @@ void main() {
       expect(position(tester), startsWith('2 / 3'));
       final area = find.byType(GalleryZoomableImage);
       expect(area, findsOneWidget);
+      expect(tester.widget<InteractiveViewer>(find.byType(InteractiveViewer)).panEnabled, isFalse);
       // Bấm đúp: phóng to.
       await tester.tap(area);
       await tester.pump(const Duration(milliseconds: 50));
@@ -225,6 +226,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50)); // khung đầu: hiệu ứng bắt đầu
       await tester.pump(const Duration(milliseconds: 400)); // chạy hết hiệu ứng
       await tester.pump(); // khung kế tiếp: màn cha dựng lại sau khi nhận báo đang phóng
+      expect(tester.widget<InteractiveViewer>(find.byType(InteractiveViewer)).panEnabled, isTrue);
       expect(tester.widget<PageView>(find.byType(PageView)).physics, isA<NeverScrollableScrollPhysics>());
       expect(find.byKey(const Key('galleryNext')), findsNothing, reason: 'đang phóng to thì ẩn mũi tên');
       // Kéo ngang khi đã phóng: vẫn ở ảnh 2.
@@ -238,8 +240,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump();
+      expect(tester.widget<InteractiveViewer>(find.byType(InteractiveViewer)).panEnabled, isFalse);
       expect(tester.widget<PageView>(find.byType(PageView)).physics, isA<PageScrollPhysics>());
-      await tester.drag(find.byType(PageView), const Offset(-500, 0));
+      await tester.drag(area, const Offset(-500, 0));
       await _settle(tester);
       expect(position(tester), startsWith('3 / 3'));
     });

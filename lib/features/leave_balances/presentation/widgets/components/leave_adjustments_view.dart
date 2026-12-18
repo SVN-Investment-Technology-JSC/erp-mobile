@@ -256,68 +256,71 @@ class LeaveAdjustmentsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(14),
+    return Column(
       children: [
-        // 1. Header Banner matching Web
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFCBD5E1)),
+            ),
+            child: TextField(
+              controller: searchCtrl,
+              onChanged: onSearchChanged,
+              style: const TextStyle(fontSize: 13),
+              decoration: InputDecoration(
+                hintText: 'leave.adj.search_hint'.tr(),
+                hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                suffixIcon: searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, size: 16),
+                        onPressed: onClearSearch,
+                      )
+                    : null,
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
             children: [
-              Row(
-                children: [
-                  Icon(Icons.history_rounded, size: 20, color: Color(0xFF0F172A)),
-                  SizedBox(width: 8),
-                  Text(
-                    'leave.adj.title'.tr(),
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'leave.adj.subtitle'.tr(),
-                style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.3),
-              ),
-              const SizedBox(height: 12),
-
-              // Search Bar
+              // 1. Header Banner matching Web
               Container(
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
-                child: TextField(
-                  controller: searchCtrl,
-                  onChanged: onSearchChanged,
-                  style: const TextStyle(fontSize: 13),
-                  decoration: InputDecoration(
-                    hintText: 'leave.adj.search_hint'.tr(),
-                    hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                    prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
-                    suffixIcon: searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, size: 16),
-                            onPressed: onClearSearch,
-                          )
-                        : null,
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.history_rounded, size: 20, color: Color(0xFF0F172A)),
+                        SizedBox(width: 8),
+                        Text(
+                          'leave.adj.title'.tr(),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'leave.adj.subtitle'.tr(),
+                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.3),
+                    ),
+                    const SizedBox(height: 10),
 
               // Filter Row: Year & Type Dropdowns matching Web
               Row(
@@ -453,6 +456,9 @@ class LeaveAdjustmentsView extends StatelessWidget {
           )
         else
           ...adjustments.map((tx) => LeaveAdjustmentCard(tx: tx, formatDateTime: formatDateTime)),
+            ],
+          ),
+        ),
       ],
     );
   }

@@ -1,6 +1,7 @@
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../shared/widgets/in_app_file_viewer_screen.dart';
+import '../../../../../shared/widgets/zoomable_image.dart';
 import '../../../data/models/social_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../data/services/social_service.dart';
@@ -1247,6 +1248,7 @@ class _SocialImageGalleryScreenState extends State<_SocialImageGalleryScreen> {
   late final PageController _pageController;
   late int _currentIndex;
   bool _downloading = false;
+  bool _zoomed = false;
 
   @override
   void initState() {
@@ -1259,6 +1261,11 @@ class _SocialImageGalleryScreenState extends State<_SocialImageGalleryScreen> {
   void dispose() {
     _pageController.dispose();
     super.dispose();
+  }
+
+  void _onZoomChanged(bool zoomed) {
+    if (!mounted || zoomed == _zoomed) return;
+    setState(() => _zoomed = zoomed);
   }
 
   Future<void> _downloadCurrent() async {
@@ -1301,20 +1308,22 @@ class _SocialImageGalleryScreenState extends State<_SocialImageGalleryScreen> {
       ),
       body: PageView.builder(
         controller: _pageController,
+        physics: _zoomed ? const NeverScrollableScrollPhysics() : const PageScrollPhysics(),
         itemCount: widget.images.length,
-        onPageChanged: (i) => setState(() => _currentIndex = i),
+        onPageChanged: (i) => setState(() {
+          _currentIndex = i;
+          _zoomed = false;
+        }),
         itemBuilder: (_, idx) {
           final imgUrl = widget.resolveUrl(widget.images[idx].url);
-          return InteractiveViewer(
-            minScale: 0.5,
-            maxScale: 5.0,
-            child: Center(
-              child: Image.network(
-                imgUrl,
-                fit: BoxFit.contain,
-                headers: widget.headers,
-                errorBuilder: (_, _, _) => const Icon(Icons.broken_image, color: Color(0xFF94A3B8), size: 48),
-              ),
+          return ZoomableImage(
+            key: ValueKey('social-gallery-${widget.images[idx].url}-$idx'),
+            onZoomChanged: idx == _currentIndex ? _onZoomChanged : null,
+            child: Image.network(
+              imgUrl,
+              fit: BoxFit.contain,
+              headers: widget.headers,
+              errorBuilder: (_, _, _) => const Icon(Icons.broken_image, color: Color(0xFF94A3B8), size: 48),
             ),
           );
         },

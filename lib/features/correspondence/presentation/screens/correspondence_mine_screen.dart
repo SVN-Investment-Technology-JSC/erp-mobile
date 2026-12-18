@@ -138,29 +138,35 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        color: const Color(0xFF0284C7),
-        onRefresh: _loadData,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Top Action Buttons
-              _buildTopActions(),
-              const SizedBox(height: 12),
-
-              // Search Bar matching Web: "Tìm theo số, trích yếu, cơ quan gửi"
-              _buildSearchBar(),
-              const SizedBox(height: 14),
-
-              // Content Area: Loading / Error / Empty / List
-              _buildContent(),
-              const SizedBox(height: 24),
-            ],
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+            child: _buildSearchBar(),
           ),
-        ),
+          Expanded(
+            child: RefreshIndicator(
+              color: const Color(0xFF0284C7),
+              onRefresh: _loadData,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Top Action Buttons
+                    _buildTopActions(),
+                    const SizedBox(height: 12),
+
+                    // Content Area: Loading / Error / Empty / List
+                    _buildContent(),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

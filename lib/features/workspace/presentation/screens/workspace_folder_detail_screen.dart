@@ -340,13 +340,43 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: Color(0xFFD9AB00)))
-          : RefreshIndicator(
-              onRefresh: _reload,
-              color: const Color(0xFFD9AB00),
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                children: [
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: TextField(
+                      onChanged: (val) => setState(() => _searchQuery = val),
+                      style: const TextStyle(fontSize: 13),
+                      decoration: InputDecoration(
+                        hintText: 'Tìm tài liệu trong thư mục này...',
+                        hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                        prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                        suffixIcon: _searchQuery.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear, size: 16),
+                                onPressed: () => setState(() => _searchQuery = ''),
+                              )
+                            : null,
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: _reload,
+                    color: const Color(0xFFD9AB00),
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+                      children: [
                   // Breadcrumbs Path (Dễ dàng bấm để nhảy nhanh)
                   // Breadcrumbs Path (Bấm để nhảy nhanh về thư mục cha hoặc gốc)
                   Container(
@@ -491,34 +521,6 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
 
                   const SizedBox(height: 12),
 
-                  // Thanh tìm kiếm tài liệu trong thư mục
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: TextField(
-                      onChanged: (val) => setState(() => _searchQuery = val),
-                      style: const TextStyle(fontSize: 13),
-                      decoration: InputDecoration(
-                        hintText: 'Tìm tài liệu trong thư mục này...',
-                        hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-                        prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
-                        suffixIcon: _searchQuery.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear, size: 16),
-                                onPressed: () => setState(() => _searchQuery = ''),
-                              )
-                            : null,
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 8),
-
                   // Lọc loại tệp tin
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
@@ -585,6 +587,9 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                   const SizedBox(height: 24),
                 ],
               ),
+            ),
+                ),
+              ],
             ),
       ),
     );

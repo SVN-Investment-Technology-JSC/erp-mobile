@@ -151,31 +151,39 @@ class _InventoryStocktakesViewState extends State<InventoryStocktakesView> {
       valueListenable: InventoryScope.instance.capabilities,
       builder: (context, caps, _) {
         final filtered = _filtered;
-        return RefreshIndicator(
-          onRefresh: _refresh,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 12),
-              _buildToolbar(caps),
-              const SizedBox(height: 10),
-              _buildFilters(),
-              const SizedBox(height: 14),
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (_error != null)
-                _buildError()
-              else if (filtered.isEmpty)
-                _buildEmpty()
-              else
-                ...filtered.map(_buildSessionCard),
-            ],
-          ),
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+              child: _buildToolbar(caps),
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _refresh,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  children: [
+                    _buildHeader(),
+                    const SizedBox(height: 10),
+                    _buildFilters(),
+                    const SizedBox(height: 14),
+                    if (_loading)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 40),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (_error != null)
+                      _buildError()
+                    else if (filtered.isEmpty)
+                      _buildEmpty()
+                    else
+                      ...filtered.map(_buildSessionCard),
+                  ],
+                ),
+              ),
+            ),
+          ],
         );
       },
     );

@@ -149,61 +149,11 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _loadUsers,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Summary Stats Card (matching React web: Tổng số, Hoạt động, Vô hiệu hóa)
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.02),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _buildStatItem(
-                              label: 'users.stat_total'.tr(),
-                              val: '${_users.length}',
-                              icon: Icons.people_outline,
-                              color: const Color(0xFF2563EB),
-                            ),
-                          ),
-                          Container(width: 1, height: 32, color: const Color(0xFFE2E8F0)),
-                          Expanded(
-                            child: _buildStatItem(
-                              label: 'users.status_active'.tr(),
-                              val: '$_activeCount',
-                              icon: Icons.check_circle_outline,
-                              color: const Color(0xFF059669),
-                            ),
-                          ),
-                          Container(width: 1, height: 32, color: const Color(0xFFE2E8F0)),
-                          Expanded(
-                            child: _buildStatItem(
-                              label: 'users.status_disabled'.tr(),
-                              val: '$_disabledCount',
-                              icon: Icons.block_outlined,
-                              color: const Color(0xFFDC2626),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child:
 
                     // Controls Box (Search, Filters, and Add Button)
                     Container(
@@ -417,7 +367,63 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 14),
+                ),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: _loadUsers,
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Summary Stats Card (matching React web: Tổng số, Hoạt động, Vô hiệu hóa)
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.02),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _buildStatItem(
+                                    label: 'users.stat_total'.tr(),
+                                    val: '${_users.length}',
+                                    icon: Icons.people_outline,
+                                    color: const Color(0xFF2563EB),
+                                  ),
+                                ),
+                                Container(width: 1, height: 32, color: const Color(0xFFE2E8F0)),
+                                Expanded(
+                                  child: _buildStatItem(
+                                    label: 'users.status_active'.tr(),
+                                    val: '$_activeCount',
+                                    icon: Icons.check_circle_outline,
+                                    color: const Color(0xFF059669),
+                                  ),
+                                ),
+                                Container(width: 1, height: 32, color: const Color(0xFFE2E8F0)),
+                                Expanded(
+                                  child: _buildStatItem(
+                                    label: 'users.status_disabled'.tr(),
+                                    val: '$_disabledCount',
+                                    icon: Icons.block_outlined,
+                                    color: const Color(0xFFDC2626),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
 
                     // User list
                     if (filtered.isEmpty)
@@ -797,9 +803,12 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         },
                       ),
                     const SizedBox(height: 20),
-                  ],
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
     );
   }

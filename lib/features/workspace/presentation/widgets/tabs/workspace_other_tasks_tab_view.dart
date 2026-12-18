@@ -72,87 +72,99 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
 
     return ListenableBuilder(
       listenable: UserResolver.changeNotifier,
-      builder: (context, _) => ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      builder: (context, _) => Column(
         children: [
-        // 1. Scope Selector Matching Web (Giao cho tôi | Tôi giao | Tôi theo dõi)
-        Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          padding: const EdgeInsets.all(3),
-          child: Row(
-            children: [
-              Expanded(
-                child: _buildScopeItem('assigned_to_me', 'Giao cho tôi'),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: _buildScopeItem('assigned_by_me', 'Tôi giao'),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: _buildScopeItem('following', 'Tôi theo dõi'),
-              ),
-              // Phạm vi xem theo nhánh (`workspace.task`): việc của người trong nhánh, chỉ xem.
-              if (controller.taskBranchAvailable) ...[
-                const SizedBox(width: 4),
-                Expanded(child: _buildScopeItem('branch', 'Trong nhánh')),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+            child: Column(
+              children: [
+                // 1. Scope Selector Matching Web (Giao cho tôi | Tôi giao | Tôi theo dõi)
+                Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  padding: const EdgeInsets.all(3),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _buildScopeItem('assigned_to_me', 'Giao cho tôi'),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: _buildScopeItem('assigned_by_me', 'Tôi giao'),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: _buildScopeItem('following', 'Tôi theo dõi'),
+                      ),
+                      // Phạm vi xem theo nhánh (`workspace.task`): việc của người trong nhánh, chỉ xem.
+                      if (controller.taskBranchAvailable) ...[
+                        const SizedBox(width: 4),
+                        Expanded(child: _buildScopeItem('branch', 'Trong nhánh')),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
 
-        // 2. Search Bar Matching Web: 🔍 Tìm theo mã hoặc tên
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: TextField(
-            onChanged: controller.setTaskSearch,
-            style: const TextStyle(fontSize: 13),
-            decoration: InputDecoration(
-              hintText: 'Tìm theo mã hoặc tên',
-              hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-              prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
-              suffixIcon: controller.taskSearch.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
-                      onPressed: () => controller.setTaskSearch(''),
-                    )
-                  : null,
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                // 2. Search Bar Matching Web: 🔍 Tìm theo mã hoặc tên
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: TextField(
+                    onChanged: controller.setTaskSearch,
+                    style: const TextStyle(fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: 'Tìm theo mã hoặc tên',
+                      hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                      prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                      suffixIcon: controller.taskSearch.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
+                              onPressed: () => controller.setTaskSearch(''),
+                            )
+                          : null,
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // 3. Filter Bar Matching Web: Trạng thái [Đang mở ✕ ▾] · Sắp xếp: Cập nhật gần nhất ▾
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        // Dropdown Trạng thái
+                        _buildStatusDropdown(
+                          activeStatus: controller.taskStatusFilter,
+                          onSelected: controller.setTaskStatusFilter,
+                        ),
+                        const SizedBox(width: 8),
+
+                        // Dropdown Sắp xếp
+                        _buildSortDropdown(
+                          activeSort: controller.taskSort,
+                          onSelected: controller.setTaskSort,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-        const SizedBox(height: 10),
-
-        // 3. Filter Bar Matching Web: Trạng thái [Đang mở ✕ ▾] · Sắp xếp: Cập nhật gần nhất ▾
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              // Dropdown Trạng thái
-              _buildStatusDropdown(
-                activeStatus: controller.taskStatusFilter,
-                onSelected: controller.setTaskStatusFilter,
-              ),
-              const SizedBox(width: 8),
-
-              // Dropdown Sắp xếp
-              _buildSortDropdown(
-                activeSort: controller.taskSort,
-                onSelected: controller.setTaskSort,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
+              children: [
 
         // 4. Content / Empty State Matching Web 1:1
         if (filtered.isEmpty)
@@ -196,9 +208,12 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
             const SizedBox(height: 10),
           ],
         const SizedBox(height: 24),
-      ],
-    ),
-  );
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildScopeItem(String scopeKey, String label) {

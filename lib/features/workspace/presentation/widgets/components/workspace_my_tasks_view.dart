@@ -143,9 +143,33 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
       return true;
     }).toList();
 
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    return Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: TextField(
+              onChanged: (val) => setState(() => _searchQuery = val),
+              style: const TextStyle(fontSize: 13),
+              decoration: InputDecoration(
+                hintText: 'workspace.task.search_hint'.tr(),
+                hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+            children: [
         // 1. Web Notice Banner (Matching 1:1)
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -236,27 +260,6 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
           const LinearProgressIndicator(minHeight: 2),
         ],
         const SizedBox(height: 12),
-
-        // 3. Search Bar
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: TextField(
-            onChanged: (val) => setState(() => _searchQuery = val),
-            style: const TextStyle(fontSize: 13),
-            decoration: InputDecoration(
-              hintText: 'workspace.task.search_hint'.tr(),
-              hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-              prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
 
         // 4. Quick Filter Dropdowns matching Web: Sắp xếp · Trạng thái · Ưu tiên · Dự án
         SingleChildScrollView(
@@ -373,6 +376,9 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
           ],
         ],
         const SizedBox(height: 24),
+            ],
+          ),
+        ),
       ],
     );
   }

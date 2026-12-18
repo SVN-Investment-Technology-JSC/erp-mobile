@@ -136,114 +136,123 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
 
     final isArchived = controller.archivedFilter == 'only';
 
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    return Column(
       children: [
-        // 1. Top Sub-Tabs: [Dự án] • [Khách hàng] (Matching Web)
-        Row(
-          children: [
-            _buildSubTab(
-              label: 'Dự án',
-              isSelected: true,
-              onTap: () {},
-            ),
-            const SizedBox(width: 8),
-            _buildSubTab(
-              label: 'Khách hàng',
-              isSelected: false,
-              onTap: () => controller.setTab(3),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        // 2. Segmented Tabs & Summary Badges (Matching Web: Đang làm | Lưu trữ 486 • 194 dự án · Đang chạy 124 · Hoàn thành 0)
-        Row(
-          children: [
-            // Segment [Đang làm] | [Lưu trữ]
-            Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              padding: const EdgeInsets.all(2.5),
-              child: Row(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+          child: Column(
+            children: [
+              // 1. Top Sub-Tabs: [Dự án] • [Khách hàng] (Matching Web)
+              Row(
                 children: [
-                  _buildSegmentButton(
-                    label: 'Đang làm',
-                    isActive: !isArchived,
-                    onTap: () => controller.setArchivedFilter('exclude'),
+                  _buildSubTab(
+                    label: 'Dự án',
+                    isSelected: true,
+                    onTap: () {},
                   ),
-                  _buildSegmentButton(
-                    label: 'Lưu trữ 486',
-                    isActive: isArchived,
-                    onTap: () => controller.setArchivedFilter('only'),
+                  const SizedBox(width: 8),
+                  _buildSubTab(
+                    label: 'Khách hàng',
+                    isSelected: false,
+                    onTap: () => controller.setTab(3),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(width: 8),
+              const SizedBox(height: 10),
 
-            // Top Stats (matching Web: 194 dự án · Đang chạy 124 · Hoàn thành 0)
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '$totalProjects dự án',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+              // 2. Segmented Tabs & Summary Badges (Matching Web: Đang làm | Lưu trữ 486 • 194 dự án · Đang chạy 124 · Hoàn thành 0)
+              Row(
+                children: [
+                  // Segment [Đang làm] | [Lưu trữ]
+                  Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Đang chạy $runningProjects',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF059669)),
+                    padding: const EdgeInsets.all(2.5),
+                    child: Row(
+                      children: [
+                        _buildSegmentButton(
+                          label: 'Đang làm',
+                          isActive: !isArchived,
+                          onTap: () => controller.setArchivedFilter('exclude'),
+                        ),
+                        _buildSegmentButton(
+                          label: 'Lưu trữ 486',
+                          isActive: isArchived,
+                          onTap: () => controller.setArchivedFilter('only'),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Hoàn thành $completedProjects',
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  ),
+                  const SizedBox(width: 8),
+
+                  // Top Stats (matching Web: 194 dự án · Đang chạy 124 · Hoàn thành 0)
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$totalProjects dự án',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Đang chạy $runningProjects',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF059669)),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Hoàn thành $completedProjects',
+                            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+
+              // 3. Search Bar
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: TextField(
+                  controller: _searchCtrl,
+                  onChanged: controller.setProjectSearch,
+                  style: const TextStyle(fontSize: 13),
+                  decoration: InputDecoration(
+                    hintText: 'Tìm dự án hoặc mã số...',
+                    hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                    prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                    suffixIcon: controller.projectSearch.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              controller.setProjectSearch('');
+                            },
+                          )
+                        : null,
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        // 3. Search Bar
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: TextField(
-            controller: _searchCtrl,
-            onChanged: controller.setProjectSearch,
-            style: const TextStyle(fontSize: 13),
-            decoration: InputDecoration(
-              hintText: 'Tìm dự án hoặc mã số...',
-              hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-              prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
-              suffixIcon: controller.projectSearch.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        controller.setProjectSearch('');
-                      },
-                    )
-                  : null,
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            ),
+            ],
           ),
         ),
-        const SizedBox(height: 10),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
+            children: [
 
         // 4. Quick Filters Matching Web: Sắp xếp · Trạng thái · Nhóm
         SingleChildScrollView(
@@ -391,6 +400,9 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
             return _buildGroupAccordionCard(groupName, projectsInGroup);
           }),
         const SizedBox(height: 24),
+            ],
+          ),
+        ),
       ],
     );
   }

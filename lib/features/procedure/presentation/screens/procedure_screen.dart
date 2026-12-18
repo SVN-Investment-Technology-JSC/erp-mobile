@@ -493,14 +493,33 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
           : null,
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _loadData,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: _activeTab == 0 ? _buildOverviewContent() : _buildInstancesContent(),
-              ),
-            ),
+          : _activeTab == 0
+              ? RefreshIndicator(
+                  onRefresh: _loadData,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: _buildOverviewContent(),
+                  ),
+                )
+              : Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                      child: _buildInstancesControls(),
+                    ),
+                    Expanded(
+                      child: RefreshIndicator(
+                        onRefresh: _loadData,
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          child: _buildInstancesContent(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
     );
   }
 
@@ -600,6 +619,51 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
   // ==========================================
   // TAB 1: DANH SÁCH HỒ SƠ XỬ LÝ (INSTANCES)
   // ==========================================
+  Widget _buildInstancesControls() {
+    return ProcedureSearchFilterControls(
+      searchQuery: _searchQuery,
+      onSearchChanged: (val) {
+        setState(() {
+          _searchQuery = val;
+          _nativePage = 0;
+          _historyPage = 0;
+        });
+        if (_historyStatusParam != null) {
+          _historySearchDebounce?.cancel();
+          _historySearchDebounce = Timer(const Duration(milliseconds: 300), () {
+            if (mounted) _loadHistoryPage(resetPage: true);
+          });
+        }
+      },
+      selectedStatusFilter: _selectedStatusFilter,
+      onStatusFilterChanged: (filter) {
+        setState(() {
+          _selectedStatusFilter = filter;
+          _selectedIds.clear();
+          _nativePage = 0;
+          _historyPage = 0;
+        });
+        if (_historyStatusParam != null) {
+          _loadHistoryPage(resetPage: true);
+        }
+      },
+      selectedSlaFilter: _selectedSlaFilter,
+      onSlaFilterChanged: (filter) => setState(() {
+        _selectedSlaFilter = filter;
+        _nativePage = 0;
+      }),
+      selectedSourceFilter: _selectedSourceFilter,
+      onSourceFilterChanged: (filter) => setState(() {
+        _selectedSourceFilter = filter;
+        _nativePage = 0;
+      }),
+      instances: _instances,
+      historyCompletedCount: _historyCounts.completed,
+      historyCancelledCount: _historyCounts.cancelled,
+      historyTotalCount: _historyCounts.total,
+    );
+  }
+
   Widget _buildInstancesContent() {
     final items = _filteredList;
     final totalNativePages = (items.length / _pageSize).ceil();
@@ -615,51 +679,6 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Controls (Tìm kiếm + Bộ lọc Tabs & Dropdowns đồng bộ Web)
-        ProcedureSearchFilterControls(
-          searchQuery: _searchQuery,
-          onSearchChanged: (val) {
-            setState(() {
-              _searchQuery = val;
-              _nativePage = 0;
-              _historyPage = 0;
-            });
-            if (_historyStatusParam != null) {
-              _historySearchDebounce?.cancel();
-              _historySearchDebounce = Timer(const Duration(milliseconds: 300), () {
-                if (mounted) _loadHistoryPage(resetPage: true);
-              });
-            }
-          },
-          selectedStatusFilter: _selectedStatusFilter,
-          onStatusFilterChanged: (filter) {
-            setState(() {
-              _selectedStatusFilter = filter;
-              _selectedIds.clear();
-              _nativePage = 0;
-              _historyPage = 0;
-            });
-            if (_historyStatusParam != null) {
-              _loadHistoryPage(resetPage: true);
-            }
-          },
-          selectedSlaFilter: _selectedSlaFilter,
-          onSlaFilterChanged: (filter) => setState(() {
-            _selectedSlaFilter = filter;
-            _nativePage = 0;
-          }),
-          selectedSourceFilter: _selectedSourceFilter,
-          onSourceFilterChanged: (filter) => setState(() {
-            _selectedSourceFilter = filter;
-            _nativePage = 0;
-          }),
-          instances: _instances,
-          historyCompletedCount: _historyCounts.completed,
-          historyCancelledCount: _historyCounts.cancelled,
-          historyTotalCount: _historyCounts.total,
-        ),
-        const SizedBox(height: 10),
-
         // Thanh công cụ phụ: Gom nhóm Dự án + Chọn hàng loạt (đồng bộ Web)
         Row(
           children: [

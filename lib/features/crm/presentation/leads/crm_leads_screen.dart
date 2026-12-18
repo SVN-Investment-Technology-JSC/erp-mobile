@@ -100,53 +100,61 @@ class _CrmLeadsScreenState extends State<CrmLeadsScreen> {
 
   Widget _body(bool canWrite) {
     final statusOptions = [for (final s in CrmLeadStatus.all) CrmSelectOption(value: s, label: crmLeadStatusLabel(s))];
-    return RefreshIndicator(
-      onRefresh: _list.reload,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-        children: [
-          CrmSearchField(
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: CrmSearchField(
             hint: 'crm.leads.search_hint'.tr(),
             debounce: const Duration(milliseconds: 350),
             onChanged: (value) => _apply(() => _q = value),
           ),
-          const SizedBox(height: 10),
-          ValueListenableBuilder<List<CrmPerson>>(
-            valueListenable: _scope.people,
-            builder: (context, people, _) => Wrap(
-              spacing: 8,
-              runSpacing: 8,
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _list.reload,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
               children: [
-                CrmFilterChip(
-                  placeholder: 'crm.leads.all_statuses'.tr(),
-                  value: _status,
-                  options: statusOptions,
-                  searchable: false,
-                  onChanged: (v) => _apply(() => _status = v),
+                ValueListenableBuilder<List<CrmPerson>>(
+                  valueListenable: _scope.people,
+                  builder: (context, people, _) => Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      CrmFilterChip(
+                        placeholder: 'crm.leads.all_statuses'.tr(),
+                        value: _status,
+                        options: statusOptions,
+                        searchable: false,
+                        onChanged: (v) => _apply(() => _status = v),
+                      ),
+                      CrmFilterChip(
+                        placeholder: 'crm.leads.all_owners'.tr(),
+                        value: _ownerUserId,
+                        options: crmPeopleOptions(people),
+                        onChanged: (v) => _apply(() => _ownerUserId = v),
+                      ),
+                    ],
+                  ),
                 ),
-                CrmFilterChip(
-                  placeholder: 'crm.leads.all_owners'.tr(),
-                  value: _ownerUserId,
-                  options: crmPeopleOptions(people),
-                  onChanged: (v) => _apply(() => _ownerUserId = v),
-                ),
+                const SizedBox(height: 12),
+                if (_list.error != null) CrmBanner(message: _list.error!),
+                if (_list.loading && _list.items.isEmpty)
+                  const CrmStateView(loading: true)
+                else if (_list.items.isEmpty)
+                  CrmStateView(emptyIcon: Icons.person_add_alt_outlined, emptyText: 'crm.leads.empty'.tr())
+                else
+                  ValueListenableBuilder<List<CrmPerson>>(
+                    valueListenable: _scope.people,
+                    builder: (context, _, _) => Column(children: [for (final lead in _list.items) _leadCard(lead, canWrite)]),
+                  ),
+                CrmPagerBar.of(_list, noun: 'crm.leads.noun'.tr()),
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          if (_list.error != null) CrmBanner(message: _list.error!),
-          if (_list.loading && _list.items.isEmpty)
-            const CrmStateView(loading: true)
-          else if (_list.items.isEmpty)
-            CrmStateView(emptyIcon: Icons.person_add_alt_outlined, emptyText: 'crm.leads.empty'.tr())
-          else
-            ValueListenableBuilder<List<CrmPerson>>(
-              valueListenable: _scope.people,
-              builder: (context, _, _) => Column(children: [for (final lead in _list.items) _leadCard(lead, canWrite)]),
-            ),
-          CrmPagerBar.of(_list, noun: 'crm.leads.noun'.tr()),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

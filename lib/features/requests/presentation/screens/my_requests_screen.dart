@@ -415,17 +415,36 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
 
   Widget _buildRequestsContent() {
     final scoped = _monthScopedCorrections;
-    final pendingCount = scoped.where((c) => c.status == 'PENDING').length;
-    final approvedCount = scoped.where((c) => c.status == 'APPROVED').length;
-    final rejectedCount = scoped.where((c) => c.status == 'REJECTED' || c.status == 'CANCELLED').length;
+    final pendingList = scoped.where((c) => c.status == 'PENDING').toList();
+    final approvedList = scoped.where((c) => c.status == 'APPROVED').toList();
+    final rejectedList = scoped.where((c) => c.status == 'REJECTED' || c.status == 'CANCELLED').toList();
+    final pendingCount = pendingList.length;
+    final approvedCount = approvedList.length;
+    final rejectedCount = rejectedList.length;
     final allCount = scoped.length;
+    final activeList = switch (_requestsSubTab) {
+      1 => scoped,
+      2 => pendingList,
+      3 => approvedList,
+      4 => rejectedList,
+      _ => const <dynamic>[],
+    };
+    final activeFiltered = _requestsSubTab == 0 ? const <dynamic>[] : _filterCorrectionsList(activeList.cast());
 
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 88),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    return Column(
+      children: [
+        if (_requestsSubTab != 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+            child: _buildRequestFilterBar(activeList.length, activeFiltered.length),
+          ),
+        Expanded(
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 88),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
           // 1. Header
           Text(
             'my_requests.header_title'.tr(),
@@ -563,8 +582,6 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildRequestFilterBar(allList.length, filtered.length),
-                  const SizedBox(height: 12),
                   if (filtered.isEmpty)
                     _buildEmptyState(
                       icon: Icons.folder_open_outlined,
@@ -587,8 +604,6 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildRequestFilterBar(pendingList.length, filtered.length),
-                  const SizedBox(height: 12),
                   if (filtered.isEmpty)
                     _buildEmptyState(
                       icon: Icons.inbox_outlined,
@@ -611,8 +626,6 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildRequestFilterBar(approvedList.length, filtered.length),
-                  const SizedBox(height: 12),
                   if (filtered.isEmpty)
                     _buildEmptyState(
                       icon: Icons.check_circle_outline_rounded,
@@ -635,8 +648,6 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildRequestFilterBar(rejectedList.length, filtered.length),
-                  const SizedBox(height: 12),
                   if (filtered.isEmpty)
                     _buildEmptyState(
                       icon: Icons.cancel_outlined,
@@ -652,6 +663,9 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
           const SizedBox(height: 80),
         ],
       ),
+    ),
+        ),
+      ],
     );
   }
 

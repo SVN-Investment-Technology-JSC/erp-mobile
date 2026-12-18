@@ -82,6 +82,7 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
   String _tab = 'work';
   String _view = 'table';
   WorkFilter _filter = WorkFilter.none;
+  bool _headerCollapsed = false;
 
   String? get _currentUserId => AuthProvider.instance?.userId;
 
@@ -427,9 +428,24 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
 
   /* ------------------------------------------------------------------ Dựng */
 
+  bool _onContentScroll(ScrollNotification notification) {
+    if (_tab == _kChatsTab || notification.metrics.axis != Axis.vertical) return false;
+    if (notification is ScrollUpdateNotification) {
+      final pixels = notification.metrics.pixels;
+      final delta = notification.scrollDelta ?? 0;
+      if (!_headerCollapsed && pixels > 28 && delta > 2) {
+        setState(() => _headerCollapsed = true);
+      } else if (_headerCollapsed && pixels <= 2) {
+        setState(() => _headerCollapsed = false);
+      }
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final access = _project.access;
+    final compact = _tab == _kChatsTab || _headerCollapsed;
     return Container(
       height: MediaQuery.of(context).size.height * 0.92,
       decoration: const BoxDecoration(
@@ -441,10 +457,13 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
         child: Column(
           children: [
             _topBar(),
-            if (_tab == _kChatsTab)
-              _compactChatHeader()
-            else
-              ProjectHeader(
+            AnimatedCrossFade(
+              duration: const Duration(milliseconds: 200),
+              firstCurve: Curves.easeOutCubic,
+              secondCurve: Curves.easeOutCubic,
+              sizeCurve: Curves.easeOutCubic,
+              crossFadeState: compact ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+              firstChild: ProjectHeader(
                 project: _project,
                 members: _members,
                 documentCount: _documentCount ?? 0,
@@ -454,17 +473,24 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
                 // Web: ai mở được chi tiết dự án đều đổi được nhóm báo cáo (kể cả dự án đã lưu trữ); máy chủ vẫn kiểm lại.
                 onChangeReportGroup: _changeReportGroup,
               ),
+              secondChild: _compactHeader(showExpand: _tab != _kChatsTab),
+            ),
             if (_project.isArchived)
               ProjectArchivedBanner(canUnarchive: access.canUnarchive, onUnarchive: _unarchive),
             _tabsBar(),
-            Expanded(child: _tabContent()),
+            Expanded(
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _onContentScroll,
+                child: _tabContent(),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _compactChatHeader() {
+  Widget _compactHeader({required bool showExpand}) {
     final initials = _project.name
         .trim()
         .split(RegExp(r'\s+'))
@@ -472,52 +498,61 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
         .take(2)
         .map((w) => w[0].toUpperCase())
         .join();
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(14, 0, 10, 8),
-      child: Row(
-        children: [
-          Container(
-            width: 30,
-            height: 30,
-            decoration: const BoxDecoration(
-              color: Color(0xFF7C3AED),
-              shape: BoxShape.circle,
+    return InkWell(
+      onTap: showExpand ? () => setState(() => _headerCollapsed = false) : null,
+      child: Container(
+        color: Colors.white,
+        padding: const EdgeInsets.fromLTRB(14, 0, 10, 8),
+        child: Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: const BoxDecoration(
+                color: Color(0xFF7C3AED),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                initials.isNotEmpty ? initials : 'DA',
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
+              ),
             ),
-            alignment: Alignment.center,
-            child: Text(
-              initials.isNotEmpty ? initials : 'DA',
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _project.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                  ),
+                  Text(
+                    '# ${_project.code} • ${_members.length} thành viên',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  _project.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
-                ),
-                Text(
-                  '# ${_project.code} • ${_members.length} thành viên',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                ),
-              ],
+            IconButton(
+              onPressed: _openMembers,
+              icon: const Icon(Icons.group_outlined, size: 18, color: Color(0xFF475569)),
+              tooltip: 'Thành viên',
+              visualDensity: VisualDensity.compact,
             ),
-          ),
-          IconButton(
-            onPressed: _openMembers,
-            icon: const Icon(Icons.group_outlined, size: 18, color: Color(0xFF475569)),
-            tooltip: 'Thành viên',
-            visualDensity: VisualDensity.compact,
-          ),
-        ],
+            if (showExpand)
+              IconButton(
+                onPressed: () => setState(() => _headerCollapsed = false),
+                icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 22, color: Color(0xFF64748B)),
+                visualDensity: VisualDensity.compact,
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -542,6 +577,12 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (_tab != _kChatsTab && !_headerCollapsed)
+                  IconButton(
+                    icon: const Icon(Icons.keyboard_arrow_up_rounded, size: 22, color: Color(0xFF64748B)),
+                    onPressed: () => setState(() => _headerCollapsed = true),
+                    visualDensity: VisualDensity.compact,
+                  ),
                 IconButton(
                   icon: const Icon(Icons.more_horiz, size: 20, color: Color(0xFF64748B)),
                   tooltip: 'workspace.project_menu.title'.tr(),
@@ -647,7 +688,12 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
         ),
       ),
     );
-    if (picked != null && mounted) setState(() => _tab = picked);
+    if (picked != null && mounted) {
+      setState(() {
+        _tab = picked;
+        _headerCollapsed = false;
+      });
+    }
   }
 
   Widget _tabChip(String id) {
@@ -657,7 +703,10 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
       label: _tabLabel(id),
       selected: _tab == id,
       count: count,
-      onTap: () => setState(() => _tab = id),
+      onTap: () => setState(() {
+        _tab = id;
+        _headerCollapsed = false;
+      }),
     );
   }
 

@@ -551,17 +551,97 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
       ),
     );
 
-    return RefreshIndicator(
-      onRefresh: _loadAllHrmData,
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: _approvalSearchCtrl,
+                  decoration: InputDecoration(
+                    hintText: 'hrm_requests.search_hint'.tr(),
+                    hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                    prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF64748B)),
+                    suffixIcon: _approvalSearchQuery.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, size: 16),
+                            onPressed: () {
+                              _approvalSearchCtrl.clear();
+                              setState(() => _approvalSearchQuery = '');
+                            },
+                          )
+                        : null,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                  ),
+                  onChanged: (v) => setState(() => _approvalSearchQuery = v),
+                ),
+                const SizedBox(height: 10),
+
+                // Horizontal Web Dropdown Selectors
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildDropdownFilterBox(
+                        label: 'hrm_requests.filter_type'.tr(),
+                        valueDisplay: _getTypeFilterLabel(_approvalTypeFilter),
+                        onTap: _showTypeFilterPicker,
+                        hasActiveValue: _approvalTypeFilter != 'ALL',
+                      ),
+                      const SizedBox(width: 8),
+                      _buildDropdownFilterBox(
+                        label: 'hrm_requests.filter_dept'.tr(),
+                        valueDisplay: _approvalDeptFilter == 'ALL' ? 'common.all'.tr() : _approvalDeptFilter,
+                        onTap: _showDeptFilterPicker,
+                        hasActiveValue: _approvalDeptFilter != 'ALL',
+                      ),
+                      const SizedBox(width: 8),
+                      _buildDropdownFilterBox(
+                        label: 'hrm_requests.filter_step'.tr(),
+                        valueDisplay: _approvalStepFilter == 'ALL' ? 'common.all'.tr() : _approvalStepFilter,
+                        onTap: _showStepFilterPicker,
+                        hasActiveValue: _approvalStepFilter != 'ALL',
+                      ),
+                      const SizedBox(width: 8),
+                      _buildDropdownFilterBox(
+                        label: 'common.status'.tr(),
+                        valueDisplay: _getStatusFilterLabel(_approvalStatusFilter),
+                        onTap: _showStatusFilterPicker,
+                        hasActiveValue: _approvalStatusFilter != 'ALL',
+                      ),
+                      const SizedBox(width: 8),
+                      _buildDateRangeFilterBox(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _loadAllHrmData,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
             // Breadcrumbs
             Row(
               children: [
@@ -667,83 +747,6 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
               ],
             ),
             const SizedBox(height: 14),
-
-            // Web-matching Search & Filter Bar (Screenshot 2: Search + Loại đơn + Phòng ban + Bước duyệt + Trạng thái + Date)
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextField(
-                    controller: _approvalSearchCtrl,
-                    decoration: InputDecoration(
-                      hintText: 'hrm_requests.search_hint'.tr(),
-                      hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                      prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF64748B)),
-                      suffixIcon: _approvalSearchQuery.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear, size: 16),
-                              onPressed: () {
-                                _approvalSearchCtrl.clear();
-                                setState(() => _approvalSearchQuery = '');
-                              },
-                            )
-                          : null,
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                    ),
-                    onChanged: (v) => setState(() => _approvalSearchQuery = v),
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Horizontal Web Dropdown Selectors
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _buildDropdownFilterBox(
-                          label: 'hrm_requests.filter_type'.tr(),
-                          valueDisplay: _getTypeFilterLabel(_approvalTypeFilter),
-                          onTap: _showTypeFilterPicker,
-                          hasActiveValue: _approvalTypeFilter != 'ALL',
-                        ),
-                        const SizedBox(width: 8),
-                        _buildDropdownFilterBox(
-                          label: 'hrm_requests.filter_dept'.tr(),
-                          valueDisplay: _approvalDeptFilter == 'ALL' ? 'common.all'.tr() : _approvalDeptFilter,
-                          onTap: _showDeptFilterPicker,
-                          hasActiveValue: _approvalDeptFilter != 'ALL',
-                        ),
-                        const SizedBox(width: 8),
-                        _buildDropdownFilterBox(
-                          label: 'hrm_requests.filter_step'.tr(),
-                          valueDisplay: _approvalStepFilter == 'ALL' ? 'common.all'.tr() : _approvalStepFilter,
-                          onTap: _showStepFilterPicker,
-                          hasActiveValue: _approvalStepFilter != 'ALL',
-                        ),
-                        const SizedBox(width: 8),
-                        _buildDropdownFilterBox(
-                          label: 'common.status'.tr(),
-                          valueDisplay: _getStatusFilterLabel(_approvalStatusFilter),
-                          onTap: _showStatusFilterPicker,
-                          hasActiveValue: _approvalStatusFilter != 'ALL',
-                        ),
-                        const SizedBox(width: 8),
-                        _buildDateRangeFilterBox(),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
 
             // Danh sách theo thẻ đang chọn ở trên (không còn hàng tab riêng). Duyệt hàng loạt chỉ ở "Chờ tôi duyệt",
             // nằm cùng dòng chọn tháng; màn không có chọn tháng thì đứng riêng một dòng.
@@ -1014,6 +1017,9 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
             ),
         ],
       ),
+    ),
+        ),
+      ],
     );
   }
 
