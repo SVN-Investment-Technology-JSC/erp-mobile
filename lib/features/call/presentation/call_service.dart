@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../core/realtime/realtime_service.dart';
 import '../../../core/utils/app_toast.dart';
 import '../../chat/data/models/chat_models.dart';
 import '../../chat/presentation/providers/chat_provider.dart';
@@ -13,15 +12,19 @@ import '../../chat/presentation/thread/chat_thread_parts.dart' show chatSenderNa
 import '../../notifications/data/services/push_notification_service.dart';
 import '../data/call_api_client.dart';
 import '../data/call_push_store.dart';
+import '../data/staff_call_binding.dart';
 import '../data/meeting_api_client.dart';
 import '../domain/meeting_api.dart';
 import '../data/livekit_call_room.dart';
 import '../domain/call_accept_logic.dart';
+import '../domain/call_api.dart';
 import '../domain/call_audio_logic.dart';
+import '../domain/call_binding.dart';
 import '../domain/call_controller.dart';
 import '../domain/call_keep_awake.dart';
 import '../domain/call_incoming_logic.dart';
 import '../domain/call_ringing_logic.dart';
+import '../domain/call_state_merge.dart';
 import '../domain/call_launch_inbox.dart';
 import '../domain/call_models.dart';
 import '../domain/call_push_coordinator.dart';
@@ -110,8 +113,51 @@ class CallService with WidgetsBindingObserver {
     if (key == _sessionKey) return;
     _sessionKey = key;
     _stop();
-    if (key != null) _start(userId!);
+    if (key != null) _start(StaffCallBinding(userId!, key));
   }
+
+  /// Gắn với phiên KHÁCH (SVN Connect) của doanh nghiệp đang mở; [binding] null = không còn phiên khách. Cùng khoá thì không làm gì.
+  /// Không gắn khi đang có phiên nhân viên.
+  void attachCustomer(CallBinding? binding, {required GlobalKey<NavigatorState> navigatorKey}) {
+    _navigatorKey = navigatorKey;
+    _chat = null;
+    final key = binding == null ? null : 'customer|${binding.key}';
+    if (key == _sessionKey) {
+      binding?.dispose();
+      return;
+    }
+    // Đang gọi thì không đổi doanh nghiệp giữa chừng (đổi sau khi xong).
+    final c = controller.value;
+    if (key != null && _binding?.isCustomer == true && c != null && c.phase != CallPhase.idle && c.phase != CallPhase.ended) {
+      binding?.dispose();
+      return;
+    }
+    _sessionKey = key;
+    _stop();
+    if (binding != null) _start(binding);
+  }
+
+  /// Dựng phiên khách cho doanh nghiệp đang mở (gắn ở `main.dart`, tránh phân hệ call phụ thuộc phân hệ connect).
+  static CallBinding? Function()? customerBindingFactory;
+
+  CallBinding? _binding;
+
+  /// Phiên đang gắn là của KHÁCH.
+  bool get isCustomer => _debugCustomer ?? (_binding?.isCustomer == true);
+
+  bool? _debugCustomer;
+
+  /// Test / ảnh chụp: gắn sẵn một bộ điều khiển (không socket, không push) cho phía khách hoặc nhân viên. `null` để gỡ.
+  @visibleForTesting
+  void debugUseController(CallController? c, {bool customer = false}) {
+    controller.value = c;
+    _debugCustomer = c == null ? null : customer;
+  }
+
+  CallApi get _api => _binding?.api ?? CallApiClient();
+
+  /// Ý định mở từ thông báo / CallKit của doanh nghiệp khác: giữ lại, làm sau khi phiên khách của doanh nghiệp đó sẵn sàng.
+  CallLaunchIntent? _afterRebind;
 
   /// Giữ màn hình sáng suốt cuộc gọi/họp (đếm tham chiếu, an toàn khi đổi pha nhanh).
   final ScreenAwakeHolder _awake = ScreenAwakeHolder(CallNative.setKeepScreenOn);
@@ -124,7 +170,9 @@ class CallService with WidgetsBindingObserver {
     }
   }
 
-  void _start(String userId) {
+  void _start(CallBinding binding) {
+    _binding = binding;
+    final userId = binding.me;
     if (!_observing) {
       _observing = true;
       WidgetsBinding.instance.addObserver(this);
@@ -139,7 +187,7 @@ class CallService with WidgetsBindingObserver {
     CallVoipIos.onPending = () => unawaited(_drainVoip());
     final c = CallController(
       me: userId,
-      api: CallApiClient(),
+      api: binding.api,
       createRoom: LiveKitCallRoom.new,
       nameOf: _nameOf,
       savePrefs: _savePrefs,
@@ -149,7 +197,7 @@ class CallService with WidgetsBindingObserver {
     controller.value = c;
     _lastPhase = CallPhase.idle;
     unawaited(_loadPrefs(c));
-    final realtime = RealtimeService.instance;
+    final realtime = binding;
     _subscriptions
       ..add(realtime.listen(kCallIncomingEvent, (data) {
         final incoming = CallIncoming.tryParse(data);
@@ -158,6 +206,7 @@ class CallService with WidgetsBindingObserver {
           _chat?.loadPeople();
           // Ghi nhớ đã xử lý để gói push của cùng cuộc gọi (đến sau) không đổ chuông lần hai.
           unawaited(_coordinator.markSeen(incoming.call.callId));
+          _rememberConnectNames(incoming.call);
           controller.value?.onIncoming(incoming);
         }
       }, onReconnected: () {
@@ -167,6 +216,7 @@ class CallService with WidgetsBindingObserver {
       }))
       ..add(realtime.listen(kCallStateEvent, (data) {
         final state = CallState.tryParse(data);
+        if (state != null) _rememberConnectNames(state);
         if (state != null) controller.value?.onState(state);
         if (state != null) _endCallKitIfSettled(state);
         // Thẻ cuộc gọi do máy chủ ghi chậm một nhịp: làm mới danh sách hội thoại để dòng cuối hiện "Cuộc gọi nhỡ"/"Cuộc gọi video".
@@ -185,7 +235,7 @@ class CallService with WidgetsBindingObserver {
   }
 
   void _onSocketConnection() {
-    if (!RealtimeService.instance.connection.value) return;
+    if (_binding?.connection.value != true) return;
     // Đang trong cuộc gọi: nhịp tim ngay để máy chủ gắn cuộc gọi vào socket mới (không thì sau 30 giây bị cho rời).
     unawaited(controller.value?.heartbeatNow());
     unawaited(pickupRinging());
@@ -218,13 +268,16 @@ class CallService with WidgetsBindingObserver {
   }
 
   /// Kéo socket nối lại ngay (bỏ nhịp lùi dần) khi người dùng thao tác với cuộc gọi đến từ thông báo / CallKit.
-  void _kickRealtime() => unawaited(RealtimeService.instance.reconnectNow());
+  void _kickRealtime() => _binding?.reconnectNow();
 
   /// Việc sau khi có bộ điều khiển: dọn cờ cũ, gửi bù từ chối chưa gửi được, mở cuộc gọi từ thông báo đang chờ, nhặt cuộc gọi
   /// đang đổ chuông do push.
   Future<void> _afterStart(CallController c) async {
+    String? resume;
     try {
-      // Tiến trình mới: không còn cuộc gọi nào đang diễn ra từ lần chạy trước.
+      // Cuộc gọi máy này đang ở trong lúc lần chạy trước bị tắt / văng (cờ lưu trên máy): thử vào lại ở dưới.
+      resume = await _coordinator.activeCall();
+      // Tiến trình mới: chưa ở cuộc gọi nào (vào lại thì cờ được ghi lại theo bộ điều khiển).
       _activeMarked = null;
       await _coordinator.setActiveCall(null);
     } catch (e) {
@@ -234,6 +287,9 @@ class CallService with WidgetsBindingObserver {
     unawaited(_flushPendingDeclines().catchError((Object e) => debugPrint('[Call] flush declines failed: $e')));
     if (controller.value != c) return;
     unawaited(_promptFullScreenOnce());
+    final redirected = _afterRebind;
+    _afterRebind = null;
+    if (redirected != null) CallLaunchInbox.put(redirected);
     CallLaunchInbox.listen(_onLaunchIntent);
     CallLaunchInbox.listenMeeting((code) => unawaited(openMeeting(code)));
     // Nghe / Từ chối bấm trên màn hình CallKit lúc app còn tắt hoặc chưa đăng nhập xong.
@@ -249,8 +305,14 @@ class CallService with WidgetsBindingObserver {
       // Ý định quá cũ (đã hết hạn hơn 10 phút trước): bỏ. Còn lại cứ hỏi máy chủ để báo đúng "đã kết thúc / nhận ở nơi khác".
       if (!pending.isExpired(DateTime.now().subtract(const Duration(minutes: 10)))) _onLaunchIntent(pending);
     } else {
-      // Vừa đăng nhập / khởi động: cuộc gọi có thể đang đổ chuông mà socket chưa kịp báo.
-      unawaited(_adoptRingingFromPush().whenComplete(pickupRinging));
+      final previous = resume;
+      unawaited(() async {
+        // App bị tắt / văng giữa cuộc gọi rồi mở lại: máy chủ còn giữ mình trong cuộc thì vào lại ngay.
+        if (previous != null && previous != 'pending' && await c.resumeActive(previous)) return;
+        // Vừa đăng nhập / khởi động: cuộc gọi có thể đang đổ chuông mà socket chưa kịp báo.
+        await _adoptRingingFromPush();
+        await pickupRinging();
+      }());
     }
   }
 
@@ -273,7 +335,7 @@ class CallService with WidgetsBindingObserver {
     _pickupBusy = true;
     _pickupAt = now;
     try {
-      final items = await CallApiClient().ringing();
+      final items = await _api.ringing();
       if (controller.value != c || items.isEmpty) return;
       final state = await SharedPrefsCallPushStore.instance.transact((s) => s.prune(DateTime.now()));
       final skip = <String>{...state.pendingDeclines.keys, ...state.cancelled.keys};
@@ -314,7 +376,7 @@ class CallService with WidgetsBindingObserver {
   Future<void> _flushPendingDeclines() async {
     final state = await SharedPrefsCallPushStore.instance.transact((s) => s.prune(DateTime.now()));
     for (final callId in state.duePendingDeclines(DateTime.now())) {
-      final ack = await CallApiClient().decline(callId);
+      final ack = await _api.decline(callId);
       if (ack.ok || ack.error != 'unavailable') {
         await SharedPrefsCallPushStore.instance.transact((s) => s.removePendingDecline(callId));
       }
@@ -329,7 +391,7 @@ class CallService with WidgetsBindingObserver {
     final state = await SharedPrefsCallPushStore.instance.transact((s) => s.prune(DateTime.now()));
     final callId = state.ringingCallId;
     if (callId == null || !state.isRinging(DateTime.now())) return;
-    final ack = await CallApiClient().heartbeat(callId);
+    final ack = await _api.heartbeat(callId);
     final call = ack.call;
     if (controller.value != c || c.incoming != null || c.phase != CallPhase.idle) return;
     // Chưa hỏi được máy chủ (socket chưa nối): để nguyên thông báo, không đoán.
@@ -379,6 +441,8 @@ class CallService with WidgetsBindingObserver {
     minimized.value = false;
     _releaseSocket?.call();
     _releaseSocket = null;
+    _binding?.dispose();
+    _binding = null;
     _ringingCallId = null;
     unawaited(_ringer.stop());
     unawaited(_ringback.stop());
@@ -395,16 +459,29 @@ class CallService with WidgetsBindingObserver {
     final last = _configLoadedAt;
     if (!force && last != null && DateTime.now().difference(last) < const Duration(minutes: 5)) return;
     _configLoadedAt = DateTime.now();
-    final config = await CallApiClient().config();
+    final config = await _api.config();
     if (controller.value == c) c.setConfig(config);
   }
 
   String _nameOf(String userId) {
-    final pushed = _pushNames[userId];
+    final pushed = _pushNames[userId] ?? _binding?.nameOf(userId);
     final chat = _chat;
     final name = chat == null ? 'Người dùng' : chatSenderName(userId, chat.people);
     // Danh bạ chat chưa tải kịp (vừa mở app từ thông báo): dùng tên máy chủ gửi kèm gói push.
     return name == 'Người dùng' && pushed != null && pushed.isNotEmpty ? pushed : name;
+  }
+
+  /// Cuộc gọi khách ↔ nhân viên: khách không có trong danh bạ nhân viên, nhân viên không có trong "danh bạ" của khách: lấy tên
+  /// từ khối `connect` của máy chủ.
+  void _rememberConnectNames(CallState state) {
+    final info = state.connect;
+    if (info == null) return;
+    if (info.customerName.isNotEmpty) _pushNames[info.customerId] = info.customerName;
+    if (info.staffName.isNotEmpty) {
+      for (final p in state.participants) {
+        if (p.userId.toLowerCase() != info.customerId.toLowerCase()) _pushNames[p.userId] = info.staffName;
+      }
+    }
   }
 
   Future<void> _loadPrefs(CallController c) async {
@@ -432,8 +509,14 @@ class CallService with WidgetsBindingObserver {
     if (preview != null && !preview.isAccept && preview.title.isNotEmpty) return preview.title;
     final call = c.call ?? preview?.call;
     if (call == null) return 'Cuộc gọi';
-    final saved = _titles[call.conversationId];
+    final saved = _titles[call.conversationId] ?? _titles['$kConnectCallPrefix${call.conversationId}'];
     if (saved != null && saved.isNotEmpty) return saved;
+    final info = call.connect;
+    if (info != null) {
+      final customerSide = info.customerId.toLowerCase() == c.me.toLowerCase();
+      if (customerSide) return info.staffName.isNotEmpty ? info.staffName : (info.businessName.isNotEmpty ? info.businessName : 'Cuộc gọi');
+      return info.customerName.isNotEmpty ? info.customerName : 'Khách hàng';
+    }
     final others = call.participants.where((p) => p.userId.toLowerCase() != c.me.toLowerCase()).toList();
     if (others.length == 1) return c.nameOf(others.first.userId);
     if (call.initiatorId.toLowerCase() != c.me.toLowerCase()) {
@@ -573,7 +656,7 @@ class CallService with WidgetsBindingObserver {
       if (!minimized.value) _pushRoute();
     }
     if (phase == CallPhase.joining || phase == CallPhase.inCall) {
-      _releaseSocket ??= RealtimeService.instance.holdInBackground();
+      _releaseSocket ??= _binding?.holdInBackground();
     } else {
       _releaseSocket?.call();
       _releaseSocket = null;
@@ -755,6 +838,22 @@ class CallService with WidgetsBindingObserver {
   void _onLaunchIntent(CallLaunchIntent intent) {
     final c = controller.value;
     if (c == null) return;
+    final binding = _binding;
+    if (binding != null && binding.isCustomer && c.phase == CallPhase.idle && intent.action != CallNotificationAction.show) {
+      // Khách nhiều doanh nghiệp: cuộc gọi của doanh nghiệp khác -> chuyển doanh nghiệp trước, làm tiếp ở phiên mới.
+      // Giữ sẵn TRƯỚC khi chuyển: phiên mới có thể dựng xong trước khi lời hỏi này trả về.
+      _afterRebind = intent;
+      unawaited(binding.redirectIfForeign(callId: intent.callId).then((moved) {
+        if (moved) return;
+        if (_afterRebind == intent) _afterRebind = null;
+        if (controller.value == c) _handleLaunchIntent(c, intent);
+      }));
+      return;
+    }
+    _handleLaunchIntent(c, intent);
+  }
+
+  void _handleLaunchIntent(CallController c, CallLaunchIntent intent) {
     // Thông báo cuộc gọi kiểu điện thoại: thân thông báo / màn toàn màn hình khi máy khoá → hiện màn cuộc gọi đến đang đổ
     // chuông (không tự nhận, không tắt chuông, không ghi chống trùng để nút Nghe/Từ chối bấm sau vẫn chạy).
     if (!callLaunchStopsRinging(intent.action)) {
@@ -803,7 +902,7 @@ class CallService with WidgetsBindingObserver {
     if (c.incoming?.call.callId == callId) {
       await c.decline();
     } else {
-      await CallApiClient().decline(callId);
+      await _api.decline(callId);
     }
   }
 
@@ -817,6 +916,8 @@ class CallService with WidgetsBindingObserver {
         final push = CallPushIncoming.tryParse(data, sentAt: sentAt);
         final now = DateTime.now();
         if (push == null || c.incoming != null || c.phase != CallPhase.idle) return;
+        // Khách: chuông của doanh nghiệp khác -> chuyển doanh nghiệp; phiên mới tự nhặt cuộc đang đổ chuông (`calls/ringing`).
+        if (await (_binding?.redirectIfForeign(tenantCode: push.tenantCode) ?? Future.value(false))) return;
         final state = await SharedPrefsCallPushStore.instance.transact((s) => s.prune(now));
         if (decideIncoming(push, state, now) != CallPushVerdict.ring || controller.value != c || c.incoming != null) return;
         await _coordinator.markSeen(push.callId);
@@ -841,7 +942,7 @@ class CallService with WidgetsBindingObserver {
           ringTimeout: push.ringFor(now),
         ));
         // Trạng thái thật (đủ người, có thể đã được nhận ở nơi khác) thay bản dựng từ gói push.
-        unawaited(CallApiClient().heartbeat(push.callId).then((ack) {
+        unawaited(_api.heartbeat(push.callId).then((ack) {
           final call = ack.call;
           if (ack.ok && call != null && controller.value == c) c.onState(call);
         }));
@@ -849,7 +950,8 @@ class CallService with WidgetsBindingObserver {
         final cancel = CallPushCancel.tryParse(data);
         if (cancel == null) return;
         c.dismissIncoming(cancel.callId);
-        unawaited(CallVoipIos.endCall(cancel.callId, reason: 'missed'));
+        // Gói "tắt chuông" đến cả máy VỪA NHẬN cuộc này: native chỉ tắt chuông, không kết thúc cuộc đã bấm Nghe trên CallKit.
+        unawaited(CallVoipIos.endCall(cancel.callId, reason: 'cancel'));
         await _coordinator.finishRinging(cancel.callId, cancelled: true);
       case CallPushKind.other:
         return;
@@ -942,12 +1044,10 @@ class CallService with WidgetsBindingObserver {
   void _endCallKitIfSettled(CallState state) {
     if (!CallVoipIos.supported) return;
     final c = controller.value;
-    final mine = c != null && (c.call?.callId == state.callId || c.remoteCallId == state.callId);
-    final status = c == null ? null : state.statusOf(c.me);
-    if (state.isEnded || (!mine && status != null && status != 'invited')) {
-      final missed = state.isEnded && status != 'joined' && (state.endReason == 'cancelled' || state.endReason == 'timeout');
-      unawaited(CallVoipIos.endCall(state.callId, reason: missed ? 'missed' : 'elsewhere'));
-    }
+    if (c == null) return;
+    final mine = c.call?.callId == state.callId || c.remoteCallId == state.callId;
+    final reason = callKitEndReasonFor(state, me: c.me, mine: mine);
+    if (reason != null) unawaited(CallVoipIos.endCall(state.callId, reason: reason));
   }
 
   @override

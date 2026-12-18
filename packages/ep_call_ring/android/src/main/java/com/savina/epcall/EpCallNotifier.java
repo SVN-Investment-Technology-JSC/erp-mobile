@@ -1,5 +1,6 @@
 package com.savina.epcall;
 
+import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -10,6 +11,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.media.AudioManager;
 import android.os.Build;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Log;
 
@@ -76,7 +78,7 @@ public final class EpCallNotifier {
     return PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
   }
 
-  private PendingIntent activityIntent(String action, String actionId, String payload, boolean cancel, int requestCode) {
+  private Intent launchIntent(String action, String actionId, String payload, boolean cancel) {
     Intent intent = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
     if (intent == null) return null;
     intent.setAction(action);
@@ -84,7 +86,39 @@ public final class EpCallNotifier {
     intent.putExtra(EXTRA_ACTION_ID, actionId);
     intent.putExtra(EXTRA_PAYLOAD, payload);
     intent.putExtra(EXTRA_CANCEL, cancel);
+    return intent;
+  }
+
+  private PendingIntent activityIntent(String action, String actionId, String payload, boolean cancel, int requestCode) {
+    Intent intent = launchIntent(action, actionId, payload, cancel);
+    if (intent == null) return null;
     return PendingIntent.getActivity(context, requestCode, intent, immutable());
+  }
+
+  /**
+   * Hiện màn cuộc gọi đến của app LÊN TRÊN ứng dụng đang dùng, như Zalo. Lý do: máy đang mở khoá và sáng màn hình thì Android chỉ
+   * hiện thông báo nổi (heads-up) chứ không mở toàn màn hình; nhiều máy (Vivo, Oppo, Xiaomi...) tắt "thông báo nổi" sẵn nên chỉ
+   * thấy RUNG mà không thấy gì. Android 10+ chỉ cho app ở nền mở màn hình khi người dùng đã cấp "Hiển thị trên ứng dụng khác"
+   * (app nhắc bật trong hướng dẫn nhận cuộc gọi); chưa cấp thì giữ như cũ (thông báo + toàn màn hình khi khoá).
+   * Bỏ qua khi: app đang mở (màn trong app đã đổ chuông), màn hình tắt / máy khoá mà toàn màn hình được phép (hệ thống tự mở).
+   */
+  private void showOverOtherApps(Args a) {
+    try {
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || !Settings.canDrawOverlays(context)) return;
+      if (EpCallPushHandler.isApplicationForeground(context)) return;
+      PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+      KeyguardManager km = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
+      boolean screenOn = pm == null || pm.isInteractive();
+      boolean locked = km != null && km.isKeyguardLocked();
+      boolean fullScreenAllowed = Build.VERSION.SDK_INT < 34 || manager().canUseFullScreenIntent();
+      if ((!screenOn || locked) && fullScreenAllowed) return;
+      Intent intent = launchIntent(FLN_SELECT_NOTIFICATION, a.showActionId, a.payload, false);
+      if (intent == null) return;
+      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+      context.startActivity(intent);
+    } catch (Exception e) {
+      Log.w(TAG, "show over other apps failed", e);
+    }
   }
 
   private PendingIntent declineIntent(String actionId, String payload, int requestCode) {
@@ -162,6 +196,7 @@ public final class EpCallNotifier {
     // Chuông + rung lặp tới khi thông báo bị huỷ (nghe / từ chối / người gọi huỷ / hết giờ).
     notification.flags |= Notification.FLAG_INSISTENT;
     nm.notify(NOTIFICATION_ID, notification);
+    showOverOtherApps(a);
     return true;
   }
 

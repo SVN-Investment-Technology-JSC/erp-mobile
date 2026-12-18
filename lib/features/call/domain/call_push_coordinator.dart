@@ -137,6 +137,18 @@ class CallPushCoordinator {
     if (wasRinging) await presenter.dismiss(callId);
   }
 
+  /// Cuộc gọi máy này đang ở trong theo cờ đã lưu (còn hạn), kể cả từ lần chạy app trước (app bị hệ điều hành tắt / văng giữa
+  /// cuộc gọi). `null` nếu không có.
+  Future<String?> activeCall() async {
+    final now = _now();
+    String? id;
+    await store.transact((s) {
+      id = s.isActive(now) ? s.activeCallId : null;
+      return s;
+    });
+    return id;
+  }
+
   /// Cờ "đang trong cuộc gọi": gói đến lúc này bị bỏ qua (bận). `null` = hết cuộc gọi.
   Future<void> setActiveCall(String? callId) => store.transact((s) {
         final now = _now();

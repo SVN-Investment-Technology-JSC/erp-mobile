@@ -9,6 +9,7 @@ import 'call_audio_logic.dart';
 import 'call_files.dart';
 import 'call_ringing_logic.dart';
 import 'call_models.dart';
+import 'call_state_merge.dart';
 import 'call_room.dart';
 import 'meeting_logic.dart';
 
@@ -172,6 +173,7 @@ class CallTimings {
     this.remoteRetryDelay = const Duration(milliseconds: 400),
     this.meetingConnectWait = const Duration(seconds: 12),
     this.acceptWait = const Duration(seconds: 12),
+    this.answerPoll = const Duration(seconds: 3),
   });
 
   final Duration incomingGrace;
@@ -188,6 +190,12 @@ class CallTimings {
 
   /// Nhận cuộc gọi qua REST mà mạng chập chờn: thử lại tối đa chừng này rồi báo "Không kết nối được".
   final Duration acceptWait;
+
+  /// Gọi đi mà chưa ai bắt máy: hỏi lại máy chủ dày cỡ này (thay vì nhịp tim thường) — lỡ gói `call.state` "đã nhận" qua socket thì
+  /// tối đa chừng này giây là hết "Đang gọi..." và nhạc chờ. Không bao giờ thưa hơn [heartbeat].
+  final Duration answerPoll;
+
+  Duration get _tick => answerPoll < heartbeat ? answerPoll : heartbeat;
 }
 
 /// Lời nhắn khi mic/camera lỗi (quyền bị từ chối, thiết bị bận...).
@@ -527,6 +535,25 @@ class CallController extends ChangeNotifier {
     await confirmPreview(prefs, forced: CallPreviewIntent.accept(call));
   }
 
+  /// App vừa khởi động lại (bị hệ điều hành tắt / văng) giữa một cuộc gọi MÀ MÁY NÀY đang ở trong ([callId] lấy từ cờ đã lưu
+  /// trên máy): máy chủ còn giữ mình trong cuộc (chờ nối lại / chờ nhịp tim) thì vào lại phòng ngay, như Zalo — không để bên kia
+  /// nói vào khoảng không. Camera tắt khi vào lại. Trả `true` nếu đang vào lại.
+  Future<bool> resumeActive(String callId) async {
+    if (_disposed || callId.isEmpty || _phase != CallPhase.idle || _incoming != null) return false;
+    final ack = await _api.heartbeat(callId);
+    final call = ack.ok ? ack.call : null;
+    if (_disposed || _phase != CallPhase.idle || _incoming != null) return false;
+    if (call == null || call.isEnded || call.statusOf(me) != 'joined') return false;
+    _joinClock = Stopwatch()..start();
+    _viaCallKit = false;
+    _phase = CallPhase.joining;
+    _error = null;
+    _ended = null;
+    _emit();
+    await _enterCall(call, _prefs.copyWith(cameraOn: false, speakerOn: _defaultSpeakerFor(call)));
+    return true;
+  }
+
   /// Nhận qua REST, thử lại khi mạng chập chờn (tối đa [CallTimings.acceptWait]).
   Future<CallAcceptResult> _acceptViaRest(String callId) async {
     final clock = Stopwatch()..start();
@@ -846,6 +873,9 @@ class CallController extends ChangeNotifier {
       return;
     }
     if (_call == null || _phase == CallPhase.ended) return;
+    // Đã biết bên kia bắt máy (gói trước, hoặc thấy họ trong phòng LiveKit) mà gói này chưa có `answeredAt`: gói cũ đến muộn —
+    // bỏ, không quay lại "Đang gọi...". Máy chủ không bao giờ xoá `answeredAt` của một cuộc chưa kết thúc.
+    if (!call.isEnded && call.answeredAt == null && _call!.callId == call.callId && _call!.answeredAt != null) return;
     _call = call;
     _isHost = call.hostId.toLowerCase() == me.toLowerCase();
     _emit();
@@ -1317,6 +1347,18 @@ class CallController extends ChangeNotifier {
     final room = _room;
     if (room == null) return;
     _participants = room.participants();
+    // Người được mời đã vào phòng (nghe/nói được rồi) mà chưa có gói "đã nhận" của máy chủ: coi như đã bắt máy ngay — tắt nhạc chờ,
+    // bắt đầu tính giờ. Gói thật của máy chủ (socket / nhịp tim) đến sau thay bản này.
+    final current = _call;
+    if (current != null && _phase == CallPhase.inCall) {
+      final answered = callAnsweredByMedia(
+        current,
+        [for (final p in _participants) if (!p.isLocal) p.identity],
+        me: me,
+        now: _now(),
+      );
+      if (answered != null) _call = answered;
+    }
     _activeSpeakers = room.activeSpeakers();
     _micOn = room.micEnabled;
     _cameraOn = room.cameraEnabled;
@@ -1356,7 +1398,17 @@ class CallController extends ChangeNotifier {
 
   void _startHeartbeat(String callId) {
     _heartbeatTimer?.cancel();
-    _heartbeatTimer = Timer.periodic(_timings.heartbeat, (_) => unawaited(_beat(callId)));
+    final tick = _timings._tick;
+    final perBeat = max(1, _timings.heartbeat.inMilliseconds ~/ max(1, tick.inMilliseconds));
+    var ticks = 0;
+    _heartbeatTimer = Timer.periodic(tick, (_) {
+      ticks++;
+      // Nhịp tim thường mỗi [CallTimings.heartbeat]; gọi đi chưa ai bắt máy thì hỏi mỗi nhịp ngắn (lưới an toàn khi lỡ `call.state`).
+      if (ticks >= perBeat || callAwaitingAnswer(_call)) {
+        ticks = 0;
+        unawaited(_beat(callId));
+      }
+    });
   }
 
   /// Một nhịp tim (socket, hoặc REST khi socket chưa nối — xem `CallApiClient.heartbeat`). Máy chủ báo cuộc gọi không còn /
@@ -1366,6 +1418,13 @@ class CallController extends ChangeNotifier {
     final call = _call;
     if (!ack.ok && ack.error != 'unavailable' && call?.callId == callId && _phase == CallPhase.inCall) {
       _endLocal(const CallEndedView(text: 'Cuộc gọi đã kết thúc.', reason: 'hangup'), call!);
+      return;
+    }
+    // Nhịp tim trả trạng thái thật: trong lúc socket đứt / vừa dựng lại có thể đã lỡ `call.state` (bên kia bắt máy, có người rời,
+    // cuộc đã kết thúc). Chỉ áp khi MỚI hơn bản đang giữ — gói cũ không đè gói mới đã tới qua socket.
+    final server = ack.ok ? ack.call : null;
+    if (server != null && call != null && call.callId == callId && _call == call && callStateAdvances(call, server)) {
+      onState(server);
     }
   }
 

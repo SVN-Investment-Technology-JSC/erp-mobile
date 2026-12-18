@@ -34,6 +34,7 @@ class CallPushGuide {
       canUseFullScreenIntent: await CallNative.canUseFullScreenIntent(),
       ignoringBatteryOptimizations: await CallNative.isIgnoringBatteryOptimizations(),
       manufacturer: status?['manufacturer']?.toString() ?? '',
+      canDrawOverlays: await CallNative.canDrawOverlays(),
     );
   }
 
@@ -126,6 +127,14 @@ Widget _issueRow(CallSetupIssue issue, {required bool ok}) {
         hint: 'Hiện cuộc gọi trên màn hình khoá (Android 14 trở lên có thể cần bật tay).',
         action: 'Mở cài đặt',
         onTap: () => unawaited(CallNative.openFullScreenIntentSettings()),
+      );
+    case CallSetupIssue.overlay:
+      return _GuideRow(
+        ok: ok,
+        title: 'Hiển thị trên ứng dụng khác',
+        hint: 'Bật để cuộc gọi đến hiện ngay lên màn hình khi đang dùng app khác (không bật thì có máy chỉ rung mà không hiện).',
+        action: 'Mở cài đặt',
+        onTap: () => unawaited(CallNative.openOverlaySettings()),
       );
     case CallSetupIssue.battery:
       return _GuideRow(

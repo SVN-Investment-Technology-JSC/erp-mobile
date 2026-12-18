@@ -342,6 +342,14 @@ void main() {
       expect(realtimeNetworkChanged({'wifi'}, {'wifi', 'vpn'}), isTrue);
     });
 
+    test('wifi + 4G: 4G chập chờn trong lúc wifi vẫn giữ thì KHÔNG dựng lại socket (khỏi rơi tín hiệu cuộc gọi)', () {
+      expect(realtimeNetworkChanged({'wifi'}, {'wifi', 'mobile'}), isFalse);
+      expect(realtimeNetworkChanged({'wifi', 'mobile'}, {'wifi'}), isFalse);
+      // Wifi vừa có (máy chuyển đường mặc định sang wifi) hoặc vừa mất: socket cũ có thể đã chết → nối lại.
+      expect(realtimeNetworkChanged({'mobile'}, {'wifi', 'mobile'}), isTrue);
+      expect(realtimeNetworkChanged({'wifi', 'mobile'}, {'mobile'}), isTrue);
+    });
+
     test('nhịp nối lại ngắn (trần 8 giây thay vì 30)', () {
       expect(kRealtimeReconnectDelayMax, lessThanOrEqualTo(const Duration(seconds: 8)));
     });

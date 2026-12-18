@@ -234,6 +234,20 @@ class MainActivity : FlutterActivity() {
                     }
                     result.success(null)
                 }
+                "canDrawOverlays" -> {
+                    result.success(Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this))
+                }
+                "openOverlaySettings" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        openSettings(
+                            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")),
+                            appDetailsIntent(),
+                        )
+                    } else {
+                        openSettings(appDetailsIntent(), appDetailsIntent())
+                    }
+                    result.success(null)
+                }
                 "isIgnoringBatteryOptimizations" -> {
                     val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
                     result.success(pm.isIgnoringBatteryOptimizations(packageName))

@@ -57,6 +57,12 @@ class ChatThreadScreen extends StatefulWidget {
   /// Nút thêm riêng cho một lần mở (đặt trước các nút mặc định).
   final List<Widget> trailingActions;
 
+  /// Gom "Tìm tin" và "Nhắc hẹn" vào menu "⋯" để thanh tiêu đề còn chỗ cho nút gọi (khung chat SVN Connect). Mặc định như cũ.
+  final bool toolsInMenu;
+
+  /// Dải ngay dưới thanh tiêu đề (vd. trạng thái hội thoại khách + nút Nhận/Xong của nhân viên). Null = không có.
+  final Widget? topBanner;
+
   /// ĐIỂM MÓC cho phân hệ khác gắn nút vào thanh tiêu đề MỌI khung chat (vd. nút gọi thoại/video của `lib/features/call`):
   /// gán một lần lúc khởi động, khung chat tự gọi khi dựng thanh tiêu đề. Trả rỗng cho cuộc không cần nút.
   static ChatThreadHeaderActionsBuilder? headerActionsHook;
@@ -69,6 +75,8 @@ class ChatThreadScreen extends StatefulWidget {
     this.backend,
     this.initialMessageId,
     this.trailingActions = const [],
+    this.topBanner,
+    this.toolsInMenu = false,
   });
 
   @override
@@ -1325,7 +1333,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         actions: [
           ...widget.trailingActions,
           ...?ChatThreadScreen.headerActionsHook?.call(context, _conv),
-          if (_backend.supportsSearch)
+          if (_backend.supportsSearch && !widget.toolsInMenu)
             IconButton(
               icon: const Icon(Icons.search_rounded, size: 22, color: Color(0xFF475569)),
               tooltip: 'Tìm tin nhắn',
@@ -1334,7 +1342,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                 if (hitId != null && mounted) unawaited(_scrollToMessageById(hitId));
               },
             ),
-          if (_backend.supportsReminders)
+          if (_backend.supportsReminders && !widget.toolsInMenu)
             IconButton(
               icon: const Icon(Icons.alarm_rounded, size: 21, color: Color(0xFF475569)),
               tooltip: 'Nhắc hẹn',
@@ -1347,6 +1355,34 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
               onPressed: () => _openGroupInfo(myUserId),
             ),
           ..._backend.headerActions(context),
+          if (widget.toolsInMenu && (_backend.supportsSearch || _backend.supportsReminders))
+            PopupMenuButton<String>(
+              key: const Key('chatToolsMenu'),
+              tooltip: 'Thêm',
+              icon: const Icon(Icons.more_horiz_rounded, size: 24, color: Color(0xFF475569)),
+              onSelected: (v) async {
+                if (v == 'search') {
+                  final hitId = await _backend.openSearch(context);
+                  if (hitId != null && mounted) unawaited(_scrollToMessageById(hitId));
+                } else if (v == 'reminders' && mounted) {
+                  await _backend.openReminders(context);
+                }
+              },
+              itemBuilder: (_) => [
+                if (_backend.supportsSearch)
+                  const PopupMenuItem(
+                    key: Key('chatToolsSearch'),
+                    value: 'search',
+                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(Icons.search_rounded), title: Text('Tìm tin nhắn')),
+                  ),
+                if (_backend.supportsReminders)
+                  const PopupMenuItem(
+                    key: Key('chatToolsReminders'),
+                    value: 'reminders',
+                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(Icons.alarm_rounded), title: Text('Nhắc hẹn')),
+                  ),
+              ],
+            ),
         ],
         title: InkWell(
           key: const Key('chatThreadHeader'),
@@ -1401,6 +1437,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       ),
       body: Column(
         children: [
+          ?widget.topBanner,
           if (_pins.isNotEmpty)
             ChatPinnedMessagesBar(pins: _pins, onTapMessage: _scrollToMessageById, onUnpin: _unpinById),
           // Message List
