@@ -81,6 +81,7 @@ dependencies:
   gal: ^3.0.1
   # Dựng HTML thư (đã làm sạch ở máy chủ) bằng widget gốc: không WebView, không script (Mail).
   html: ^0.15.6
+  flutter_svg: ^2.3.4
 
 dev_dependencies:
   flutter_test:

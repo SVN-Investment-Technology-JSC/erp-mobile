@@ -50,6 +50,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../../auth/data/models/platform_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../../core/theme/web_theme/brand_slot_icons.dart';
 
 class HomeMobileModulesView extends StatefulWidget {
   /// Modules of the signed-in user (the server filters the catalog by the user's roles).
@@ -1291,14 +1292,11 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(14),
                           child: item['imageAsset'] != null
-                              ? Image.asset(
-                                  item['imageAsset'] as String,
-                                  width: 54,
-                                  height: 54,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) => Center(
-                                    child: Icon(icon, color: iconColor, size: 26),
-                                  ),
+                              // Ô ảnh đóng gói; web gán icon cho vị trí đó (Vị trí sử dụng icon) thì vẽ icon web.
+                              ? BrandAssetTile(
+                                  asset: item['imageAsset'] as String,
+                                  size: 54,
+                                  fallback: Center(child: Icon(icon, color: iconColor, size: 26)),
                                 )
                               : Center(
                                   child: Icon(icon, color: iconColor, size: 26),
@@ -1370,14 +1368,10 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(10),
                             child: item['imageAsset'] != null
-                                ? Image.asset(
-                                    item['imageAsset'] as String,
-                                    width: 38,
-                                    height: 38,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) => Center(
-                                      child: Icon(icon, color: iconColor, size: 20),
-                                    ),
+                                ? BrandAssetTile(
+                                    asset: item['imageAsset'] as String,
+                                    size: 38,
+                                    fallback: Center(child: Icon(icon, color: iconColor, size: 20)),
                                   )
                                 : Center(
                                     child: Icon(icon, color: iconColor, size: 20),

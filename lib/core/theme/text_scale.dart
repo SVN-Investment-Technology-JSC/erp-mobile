@@ -2,7 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-/// Hệ số cỡ chữ đang áp dụng (>= 1 khi người dùng chọn chữ to). Dùng cho bố cục có chiều cao cố định.
+/// Hệ số cỡ chữ đang áp dụng (>= 1 khi chữ to hơn mặc định: người dùng chọn chữ to hoặc công ty tăng thang chữ trên web).
+/// Dùng cho bố cục có chiều cao cố định.
 double textScaleOf(BuildContext context) => math.max(1.0, MediaQuery.textScalerOf(context).scale(14) / 14);
 
 /// `childAspectRatio` cho lưới thẻ có chữ: ô cao thêm theo cỡ chữ để chữ to không bị cắt/tràn.

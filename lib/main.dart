@@ -7,6 +7,8 @@ import 'firebase_options.dart';
 import 'core/i18n/app_i18n.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/personalization.dart';
+import 'core/theme/web_theme/brand_slot_icons.dart';
+import 'core/theme/web_theme/web_theme_controller.dart';
 import 'core/permissions/hrm_permissions.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -39,6 +41,9 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppI18n.instance.init();
   await PersonalizationController.instance.init();
+  // Giao diện công ty (màu, font, cỡ chữ) đã lưu lần trước: áp trước màn đầu tiên, rồi hỏi máy chủ khi đăng nhập.
+  await WebThemeController.instance.init();
+  await BrandSlotService.instance.init();
 
   // 1. Initialize Firebase Core safely
   try {
@@ -86,6 +91,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => ChatProvider()),
         ChangeNotifierProvider<AppI18n>.value(value: AppI18n.instance),
         ChangeNotifierProvider<PersonalizationController>.value(value: PersonalizationController.instance),
+        ChangeNotifierProvider<WebThemeController>.value(value: WebThemeController.instance),
         ChangeNotifierProvider<HrmCapabilities>.value(value: HrmCapabilities.instance),
       ],
       child: const MyApp(),
@@ -148,11 +154,15 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         final authProvider = context.watch<AuthProvider>();
         final i18n = context.watch<AppI18n>();
         final personal = context.watch<PersonalizationController>().settings;
+        // Giao diện theo cấu hình của công ty trên web (Quản trị → Giao diện): web đổi gì, app đổi theo.
+        final web = context.watch<WebThemeController>().data;
         if (authProvider.isLoggedIn) {
           // Cỡ chữ/font là của từng người dùng: nạp theo tài khoản đang đăng nhập (đã nạp rồi thì bỏ qua).
           final uid = authProvider.userId;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             PersonalizationController.instance.bindUser(uid);
+            WebThemeController.instance.bindTenant(authProvider.tenantId);
+            BrandSlotService.instance.refresh();
             DeepLinkService.instance.flushPendingIfLoggedIn(isLoggedIn: true);
             IncomingShareService.instance.flushPendingIfLoggedIn(isLoggedIn: true);
           });
@@ -171,6 +181,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           // và thanh nổi khi thu nhỏ) để không che cuộc gọi.
           builder: (context, child) => PersonalTextScale(
             level: personal.sizeLevel,
+            web: web,
             child: KeyboardDismisser(
               // Báo cập nhật: thẻ "Có bản mới" / màn chặn "Cần cập nhật" (chờ hết cuộc gọi mới chặn).
               child: AppUpdateHost(
@@ -194,7 +205,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           ],
           title: 'SVN ERP',
           debugShowCheckedModeBanner: false,
-          theme: buildAppTheme(font: personal.font),
+          theme: buildAppTheme(font: personal.font, web: web),
           // Mở nguội bằng link (App Links / Universal Links): chỉ MỘT màn gốc; link được xử lý ở initState (không xếp chồng
           // màn gốc theo từng đoạn đường dẫn như mặc định của Navigator).
           onGenerateInitialRoutes: (_) => [

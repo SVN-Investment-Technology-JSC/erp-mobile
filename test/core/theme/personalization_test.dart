@@ -109,15 +109,18 @@ void main() {
     test('theme dùng đúng họ font đã chọn (kể cả menu)', () {
       for (final f in AppFont.values) {
         final t = buildAppTheme(font: f);
-        expect(t.textTheme.bodyMedium?.fontFamily, f.family);
-        expect(t.popupMenuTheme.textStyle?.fontFamily, f.family);
+        // "Theo công ty" (mặc định): font công ty đặt trên web, mặc định web là Be Vietnam Pro.
+        final want = f.family ?? 'BeVietnamPro';
+        expect(t.textTheme.bodyMedium?.fontFamily, want, reason: f.id);
+        expect(t.popupMenuTheme.textStyle?.fontFamily, want, reason: f.id);
       }
-      expect(AppFont.system.family, 'Roboto');
+      expect(AppFont.system.family, isNull);
+      expect(AppFont.device.family, 'Roboto');
     });
 
     test('mọi font đóng gói đều khai báo trong pubspec và có tệp .ttf', () {
       final pubspec = File('pubspec.yaml').readAsStringSync();
-      for (final f in AppFont.values.where((f) => f != AppFont.system)) {
+      for (final f in AppFont.values.where((f) => f.family != null && f != AppFont.device)) {
         expect(pubspec, contains('family: ${f.family}'), reason: f.id);
         final regular = File('assets/fonts/${f.family}-Regular.ttf');
         expect(regular.existsSync(), isTrue, reason: f.id);

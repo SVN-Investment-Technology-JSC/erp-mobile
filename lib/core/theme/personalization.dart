@@ -4,12 +4,15 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Họ font người dùng chọn. Các font có sẵn trong gói ứng dụng (`assets/fonts`, giấy phép OFL), đủ dấu tiếng Việt,
-/// chạy được khi không có mạng. `system` là font hệ thống như trước nay.
+/// chạy được khi không có mạng.
+/// `system` (mặc định, giữ mã cũ để bản đã lưu vẫn đọc được) là THEO CÔNG TY: font quản trị đặt ở trang Giao diện trên web
+/// (mặc định web là Be Vietnam Pro). `device` là font của máy (Roboto / San Francisco).
 enum AppFont {
-  system('system', 'personal.font.system', 'Roboto'),
+  system('system', 'personal.font.system', null),
   beVietnamPro('be_vietnam_pro', 'personal.font.be_vietnam_pro', 'BeVietnamPro'),
   inter('inter', 'personal.font.inter', 'Inter'),
-  notoSerif('noto_serif', 'personal.font.noto_serif', 'NotoSerif');
+  notoSerif('noto_serif', 'personal.font.noto_serif', 'NotoSerif'),
+  device('device', 'personal.font.device', 'Roboto');
 
   const AppFont(this.id, this.labelKey, this.family);
 
@@ -17,7 +20,8 @@ enum AppFont {
   final String labelKey;
 
   /// Tên họ font trong `ThemeData.fontFamily` (khai báo ở `pubspec.yaml`; `Roboto` là font hệ thống).
-  final String family;
+  /// `null`: theo font công ty cấu hình trên web.
+  final String? family;
 
   static AppFont fromId(String? id) =>
       AppFont.values.firstWhere((f) => f.id == id, orElse: () => AppFont.system);
