@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../data/calendar_service.dart';
 import '../../domain/calendar_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class CalendarEventDetailSheet extends StatefulWidget {
   final CalendarEvent event;
@@ -75,7 +76,7 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Huỷ')),
             OutlinedButton(onPressed: () => Navigator.pop(ctx, 'single'), child: const Text('Chỉ lần này')),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
               onPressed: () => Navigator.pop(ctx, 'all'),
               child: const Text('Cả chuỗi'),
             ),
@@ -93,7 +94,7 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Xoá'),
             ),
@@ -157,13 +158,13 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
   Color _responseColor(String resp) {
     switch (resp.toUpperCase()) {
       case 'ACCEPTED':
-        return const Color(0xFF059669);
+        return WebPalette.success600X059669;
       case 'DECLINED':
-        return const Color(0xFFDC2626);
+        return WebPalette.danger500;
       case 'TENTATIVE':
-        return const Color(0xFFD97706);
+        return WebPalette.warning600Xd97706;
       default:
-        return const Color(0xFF64748B);
+        return WebPalette.neutral500;
     }
   }
 
@@ -186,7 +187,7 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
         child: Column(
           children: [
             const SizedBox(height: 10),
-            Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2))),
+            Container(width: 40, height: 4, decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2))),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
               child: Row(
@@ -196,18 +197,18 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
                   Expanded(
                     child: Text(
                       _event.title,
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                     ),
                   ),
                   if (widget.canEdit || _event.canEdit)
                     IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 20, color: Color(0xFF2563EB)),
+                      icon: const Icon(Icons.edit_outlined, size: 20, color: WebPalette.info500),
                       tooltip: 'Chỉnh sửa',
                       onPressed: _submitting ? null : widget.onEdit,
                     ),
                   if (widget.canDelete || _event.canDelete)
                     IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded, size: 20, color: Color(0xFFDC2626)),
+                      icon: const Icon(Icons.delete_outline_rounded, size: 20, color: WebPalette.danger500),
                       tooltip: 'Xoá',
                       onPressed: _submitting ? null : _confirmDelete,
                     ),
@@ -240,11 +241,11 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
-                      child: Text(_event.description!, style: const TextStyle(fontSize: 13.5, color: Color(0xFF334155), height: 1.4)),
+                      child: Text(_event.description!, style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral700, height: 1.4)),
                     ),
                   ],
                   const SizedBox(height: 14),
@@ -258,16 +259,16 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
             Container(
               padding: EdgeInsets.fromLTRB(16, 10, 16, MediaQuery.of(context).padding.bottom + 12),
               decoration: const BoxDecoration(
-                color: Color(0xFFF8FAFC),
-                border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                color: WebPalette.neutral50,
+                border: Border(top: BorderSide(color: WebPalette.neutral200)),
               ),
               child: Row(
                 children: [
-                  Expanded(child: _rsvpButton('ACCEPTED', 'Tham gia', const Color(0xFF059669))),
+                  Expanded(child: _rsvpButton('ACCEPTED', 'Tham gia', WebPalette.success600X059669)),
                   const SizedBox(width: 8),
-                  Expanded(child: _rsvpButton('TENTATIVE', 'Có thể', const Color(0xFFD97706))),
+                  Expanded(child: _rsvpButton('TENTATIVE', 'Có thể', WebPalette.warning600Xd97706)),
                   const SizedBox(width: 8),
-                  Expanded(child: _rsvpButton('DECLINED', 'Từ chối', const Color(0xFFDC2626))),
+                  Expanded(child: _rsvpButton('DECLINED', 'Từ chối', WebPalette.danger500)),
                 ],
               ),
             ),
@@ -283,15 +284,15 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: const Color(0xFF64748B)),
+          Icon(icon, size: 18, color: WebPalette.neutral500),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                Text(label, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                 const SizedBox(height: 2),
-                Text(value, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+                Text(value, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900)),
               ],
             ),
           ),
@@ -306,7 +307,7 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$title (${list.length})', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+          Text('$title (${list.length})', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
           const SizedBox(height: 6),
           ...list.map((p) => Padding(
                 padding: const EdgeInsets.only(bottom: 6),
@@ -314,14 +315,14 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
                   children: [
                     CircleAvatar(
                       radius: 13,
-                      backgroundColor: const Color(0xFFE2E8F0),
+                      backgroundColor: WebPalette.neutral200,
                       child: Text(
                         p.fullName.isNotEmpty ? p.fullName[0].toUpperCase() : '?',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: WebPalette.neutral700),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(p.fullName, style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)))),
+                    Expanded(child: Text(p.fullName, style: const TextStyle(fontSize: 13, color: WebPalette.neutral900))),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(

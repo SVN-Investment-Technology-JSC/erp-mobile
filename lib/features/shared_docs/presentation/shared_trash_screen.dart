@@ -5,6 +5,7 @@ import '../../../core/theme/colors.dart';
 import '../data/shared_repository.dart';
 import '../domain/shared_models.dart';
 import 'shared_widgets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Thùng rác tài liệu công ty (web `TrashPanel`): khôi phục (về chỗ cũ hoặc chọn thư mục khác khi chỗ cũ không còn),
 /// xoá vĩnh viễn và dọn sạch khi có quyền. Trả `true` khi có thay đổi.
@@ -47,7 +48,7 @@ class _SharedTrashScreenState extends State<SharedTrashScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(m), backgroundColor: error ? const Color(0xFFDC2626) : null, behavior: SnackBarBehavior.floating));
+      ..showSnackBar(SnackBar(content: Text(m), backgroundColor: error ? WebPalette.danger500 : null, behavior: SnackBarBehavior.floating));
   }
 
   Future<void> _run(Future<void> Function() action, String done) async {
@@ -124,7 +125,7 @@ class _SharedTrashScreenState extends State<SharedTrashScreen> {
           actions: [if (canPurge && (items?.isNotEmpty ?? false)) TextButton(onPressed: _busy ? null : _empty, child: Text('shared.trash.empty'.tr(), style: const TextStyle(color: Colors.white)))],
         ),
         body: items == null
-            ? Center(child: _error != null ? Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C))) : const CircularProgressIndicator())
+            ? Center(child: _error != null ? Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c)) : const CircularProgressIndicator())
             : items.isEmpty
                 ? Center(child: Text('shared.trash.none'.tr(), style: const TextStyle(color: AppColors.slate500)))
                 : RefreshIndicator(
@@ -139,7 +140,7 @@ class _SharedTrashScreenState extends State<SharedTrashScreen> {
                             padding: const EdgeInsets.all(12),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Row(children: [
-                                Icon(it.isFolder ? Icons.folder_rounded : Icons.description_outlined, color: it.isFolder ? const Color(0xFFF59E0B) : AppColors.slate500),
+                                Icon(it.isFolder ? Icons.folder_rounded : Icons.description_outlined, color: it.isFolder ? WebPalette.warning500 : AppColors.slate500),
                                 const SizedBox(width: 8),
                                 Expanded(child: Text(it.name, style: const TextStyle(fontWeight: FontWeight.w700))),
                               ]),
@@ -150,12 +151,12 @@ class _SharedTrashScreenState extends State<SharedTrashScreen> {
                                 formatBytes(it.totalBytes),
                               ].join(' · '), style: const TextStyle(fontSize: 12, color: AppColors.slate600)),
                               Text('shared.trash.deleted_by'.tr(args: {'who': it.deletedByName ?? '—', 'time': formatSharedDateTime(it.deletedAt)}), style: const TextStyle(fontSize: 11.5, color: AppColors.slate500)),
-                              if (!it.locationAvailable) Padding(padding: const EdgeInsets.only(top: 2), child: Text('shared.trash.location_gone'.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFFB45309)))),
+                              if (!it.locationAvailable) Padding(padding: const EdgeInsets.only(top: 2), child: Text('shared.trash.location_gone'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.warning700Xb45309))),
                               const SizedBox(height: 6),
                               Row(children: [
                                 OutlinedButton(onPressed: _busy ? null : () => _restore(it), child: Text('shared.action.restore'.tr())),
                                 const SizedBox(width: 8),
-                                if (canPurge) OutlinedButton(style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFB91C1C)), onPressed: _busy ? null : () => _purge(it), child: Text('shared.trash.purge'.tr())),
+                                if (canPurge) OutlinedButton(style: OutlinedButton.styleFrom(foregroundColor: WebPalette.danger600Xb91c1c), onPressed: _busy ? null : () => _purge(it), child: Text('shared.trash.purge'.tr())),
                               ]),
                             ]),
                           ),

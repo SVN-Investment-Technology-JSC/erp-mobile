@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../thread/chat_contact_card.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Thẻ danh thiếp trong bong bóng chat: tên, số điện thoại, nút Gọi và Sao chép.
 class ChatContactCardView extends StatelessWidget {
@@ -34,8 +35,8 @@ class ChatContactCardView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = isMe ? Colors.white : const Color(0xFF1E293B);
-    final sub = isMe ? Colors.white70 : const Color(0xFF64748B);
+    final fg = isMe ? Colors.white : WebPalette.neutral800;
+    final sub = isMe ? Colors.white70 : WebPalette.neutral500;
     final initial = card.name.trim().isEmpty ? '#' : card.name.trim().characters.first.toUpperCase();
     return Container(
       constraints: const BoxConstraints(minWidth: 210),
@@ -47,8 +48,8 @@ class ChatContactCardView extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: isMe ? Colors.white24 : const Color(0xFFDBEAFE),
-                foregroundColor: isMe ? Colors.white : const Color(0xFF1D4ED8),
+                backgroundColor: isMe ? Colors.white24 : WebPalette.info100Xdbeafe,
+                foregroundColor: isMe ? Colors.white : WebPalette.info600X1d4ed8,
                 child: Text(initial, style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
               const SizedBox(width: 10),
@@ -70,7 +71,7 @@ class ChatContactCardView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Divider(height: 1, color: isMe ? Colors.white24 : const Color(0xFFE2E8F0)),
+          Divider(height: 1, color: isMe ? Colors.white24 : WebPalette.neutral200),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -78,13 +79,13 @@ class ChatContactCardView extends StatelessWidget {
                 onPressed: () => _call(context),
                 icon: const Icon(Icons.call_rounded, size: 16),
                 label: const Text('Gọi'),
-                style: TextButton.styleFrom(foregroundColor: isMe ? Colors.white : const Color(0xFF2563EB)),
+                style: TextButton.styleFrom(foregroundColor: isMe ? Colors.white : WebPalette.info500),
               ),
               TextButton.icon(
                 onPressed: () => _copy(context),
                 icon: const Icon(Icons.copy_rounded, size: 16),
                 label: const Text('Sao chép'),
-                style: TextButton.styleFrom(foregroundColor: isMe ? Colors.white : const Color(0xFF2563EB)),
+                style: TextButton.styleFrom(foregroundColor: isMe ? Colors.white : WebPalette.info500),
               ),
             ],
           ),

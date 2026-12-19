@@ -15,6 +15,7 @@ import '../tabs/asset_documents_tab_view.dart';
 import '../tabs/asset_history_tab_view.dart';
 import '../tabs/asset_maintenance_plan_tab_view.dart';
 import '../tabs/asset_overview_tab_view.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hồ sơ một thiết bị trên cây (web `AssetDetail`): đầu trang + 5 tab con.
 /// Đọc thiết bị từ [workspace] (nạp lại sau mỗi lần lưu); thiết bị biến mất (đã tháo về kho) thì tự đóng.
@@ -255,7 +256,7 @@ class _InventoryAssetDetailSheetState extends State<InventoryAssetDetailSheet> w
     return Container(
       height: MediaQuery.of(context).size.height * 0.92,
       decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
       child: Column(
@@ -281,11 +282,11 @@ class _InventoryAssetDetailSheetState extends State<InventoryAssetDetailSheet> w
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
+                      color: WebPalette.danger50Xfef2f2,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFFECACA)),
+                      border: Border.all(color: WebPalette.danger100Xfecaca),
                     ),
-                    child: Text(error, style: const TextStyle(color: Color(0xFF991B1B), fontSize: 13)),
+                    child: Text(error, style: const TextStyle(color: WebPalette.danger700X991b1b, fontSize: 13)),
                   )
                 : Padding(
                     padding: const EdgeInsets.symmetric(vertical: 24),
@@ -321,7 +322,7 @@ class _InventoryAssetDetailSheetState extends State<InventoryAssetDetailSheet> w
     return Container(
       height: mq.size.height * 0.92,
       decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
       child: Column(
@@ -399,7 +400,7 @@ class _InventoryAssetDetailSheetState extends State<InventoryAssetDetailSheet> w
                       if (widget.onRetire != null) ...[
                         const SizedBox(width: 8),
                         OutlinedButton.icon(
-                          style: invOutlineStyle(color: const Color(0xFFDC2626)),
+                          style: invOutlineStyle(color: WebPalette.danger500),
                           icon: const Icon(Icons.remove_circle_outline, size: 16),
                           label: Text('inventory.assets.retire'.tr()),
                           onPressed: () async {
@@ -423,9 +424,9 @@ class _InventoryAssetDetailSheetState extends State<InventoryAssetDetailSheet> w
                   controller: _tabs,
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
-                  labelColor: const Color(0xFF1D4ED8),
+                  labelColor: WebPalette.info600X1d4ed8,
                   unselectedLabelColor: AppColors.slate600,
-                  indicatorColor: const Color(0xFF1D4ED8),
+                  indicatorColor: WebPalette.info600X1d4ed8,
                   labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                   tabs: tabLabels.map((t) => Tab(text: t)).toList(),
                 ),

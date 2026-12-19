@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/formatters.dart';
 import '../../../data/models/self_service_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Một mốc trong "Lịch sử bổ nhiệm và công tác" (web `career-timeline.tsx` `EventCard`): quyết định, hợp đồng hoặc mốc
 /// thay đổi lương, kèm ngày ban hành, hiệu lực từ/đến và nhãn "Chờ hiệu lực" / "Đã hết hiệu lực" / "Đã áp dụng".
@@ -46,24 +47,24 @@ class CareerEventTimelineItem extends StatelessWidget {
     final (tagText, tagFg, tagBg, tagBorder) = switch (ev.source) {
       CareerEventSource.decision => (
           'profile.work.tag_decision'.tr(),
-          const Color(0xFF1E40AF),
-          const Color(0xFFEFF6FF),
-          const Color(0xFF93C5FD),
+          WebPalette.info700X1e40af,
+          WebPalette.neutral100Xeff6ff,
+          WebPalette.info300X93c5fd,
         ),
       CareerEventSource.salary => (
           'profile.work.tag_salary'.tr(),
           const Color(0xFF5B21B6),
-          const Color(0xFFF5F3FF),
-          const Color(0xFFC4B5FD),
+          WebPalette.neutral100Xf5f3ff,
+          WebPalette.info200Xc4b5fd,
         ),
       CareerEventSource.contract => (
           'profile.work.tag_contract'.tr(),
-          const Color(0xFF475569),
-          const Color(0xFFF1F5F9),
-          const Color(0xFFCBD5E1),
+          WebPalette.neutral600,
+          WebPalette.neutral100,
+          WebPalette.neutral300,
         ),
     };
-    final dotColor = isFirst ? const Color(0xFF021E73) : const Color(0xFF94A3B8);
+    final dotColor = isFirst ? WebPalette.info900X021e73 : WebPalette.neutral400;
     final note = ev.note;
 
     return Row(
@@ -85,9 +86,9 @@ class CareerEventTimelineItem extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: ev.pending ? const Color(0xFFFFFBEB) : const Color(0xFFF8FAFC),
+              color: ev.pending ? WebPalette.primary50 : WebPalette.neutral50,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: ev.pending ? const Color(0xFFFDE68A) : const Color(0xFFE2E8F0)),
+              border: Border.all(color: ev.pending ? WebPalette.primary300Xfde68a : WebPalette.neutral200),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,7 +101,7 @@ class CareerEventTimelineItem extends StatelessWidget {
                       child: Icon(
                         ev.isSalary ? Icons.payments_outlined : Icons.work_outline_rounded,
                         size: 14,
-                        color: ev.isSalary ? const Color(0xFF6D28D9) : const Color(0xFF021E73),
+                        color: ev.isSalary ? const Color(0xFF6D28D9) : WebPalette.info900X021e73,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -112,14 +113,14 @@ class CareerEventTimelineItem extends StatelessWidget {
                         children: [
                           Text(
                             _heading(),
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                           ),
                           _Chip(text: tagText, fg: tagFg, bg: tagBg, border: tagBorder),
                           for (final badge in ev.badges) _badgeChip(badge),
                           if (ev.reference != null)
                             Text(
                               ev.reference!,
-                              style: const TextStyle(fontSize: 10.5, fontFamily: 'monospace', color: Color(0xFF64748B)),
+                              style: const TextStyle(fontSize: 10.5, fontFamily: 'monospace', color: WebPalette.neutral500),
                             ),
                         ],
                       ),
@@ -129,12 +130,12 @@ class CareerEventTimelineItem extends StatelessWidget {
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    const Icon(Icons.calendar_today_outlined, size: 11, color: Color(0xFF94A3B8)),
+                    const Icon(Icons.calendar_today_outlined, size: 11, color: WebPalette.neutral400),
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
                         _dateRange(),
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF1D4ED8)),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.info600X1d4ed8),
                       ),
                     ),
                   ],
@@ -143,19 +144,19 @@ class CareerEventTimelineItem extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     'profile.work.issue_date'.tr(args: {'date': formatDate(ev.issueDate)}),
-                    style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500),
                   ),
                 ],
                 if (ev.unitName != null) ...[
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.apartment_rounded, size: 11, color: Color(0xFF94A3B8)),
+                      const Icon(Icons.apartment_rounded, size: 11, color: WebPalette.neutral400),
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
                           'profile.work.unit_label'.tr(args: {'unit': ev.unitName}),
-                          style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569), fontWeight: FontWeight.w500),
+                          style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral600, fontWeight: FontWeight.w500),
                         ),
                       ),
                     ],
@@ -169,9 +170,9 @@ class CareerEventTimelineItem extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
-                    child: Text(note, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                    child: Text(note, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                   ),
                 ],
               ],
@@ -185,21 +186,21 @@ class CareerEventTimelineItem extends StatelessWidget {
   Widget _badgeChip(CareerEventBadge badge) => switch (badge) {
         CareerEventBadge.pending => _Chip(
             text: 'profile.work.badge_pending'.tr(),
-            fg: const Color(0xFF92400E),
-            bg: const Color(0xFFFFFBEB),
-            border: const Color(0xFFFCD34D),
+            fg: WebPalette.warning800X92400e,
+            bg: WebPalette.primary50,
+            border: WebPalette.primary400Xfcd34d,
           ),
         CareerEventBadge.expired => _Chip(
             text: 'profile.work.badge_expired'.tr(),
-            fg: const Color(0xFF475569),
-            bg: const Color(0xFFF1F5F9),
-            border: const Color(0xFFCBD5E1),
+            fg: WebPalette.neutral600,
+            bg: WebPalette.neutral100,
+            border: WebPalette.neutral300,
           ),
         CareerEventBadge.applied => _Chip(
             text: 'profile.work.badge_applied'.tr(),
-            fg: const Color(0xFF166534),
-            bg: const Color(0xFFF0FDF4),
-            border: const Color(0xFF86EFAC),
+            fg: WebPalette.success700X166534,
+            bg: WebPalette.neutral100Xf0fdf4,
+            border: WebPalette.success300X86efac,
           ),
       };
 }

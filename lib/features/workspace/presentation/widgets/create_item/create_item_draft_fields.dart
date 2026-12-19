@@ -5,6 +5,7 @@ import '../components/workspace_create_item_helpers.dart';
 import 'create_item_draft.dart';
 import 'create_item_draft_editor.dart';
 import 'create_item_form_widgets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// "Cách tính tiến độ" và các trường đi kèm của một việc (web `ProgressMethodFields`, `creating`).
 class CreateItemProgressFields extends StatelessWidget {
@@ -51,7 +52,7 @@ class CreateItemProgressFields extends StatelessWidget {
                   height: 22,
                   child: Checkbox(
                     value: d.equalChildWeight,
-                    activeColor: const Color(0xFF2563EB),
+                    activeColor: WebPalette.info500,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                     onChanged: (val) {
                       d.equalChildWeight = val ?? true;
@@ -139,9 +140,9 @@ class CreateItemParticipantsField extends StatelessWidget {
           ...d.participantUserIds.map((uId) => Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF9C3),
+                  color: WebPalette.primary200Xfef9c3,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFFDE047)),
+                  border: Border.all(color: WebPalette.primary400Xfde047),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -186,7 +187,7 @@ class CreateItemParticipantsField extends StatelessWidget {
                   PopupMenuItem<String>(
                     enabled: false,
                     child: Text('workspace.create_item.participants_empty'.tr(),
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8))),
+                        style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400)),
                   ),
                 ];
               }
@@ -212,9 +213,9 @@ class CreateItemParticipantsField extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/finance_models.dart';
 import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tỷ lệ % như web: làm tròn 1 chữ số lẻ, total ≤ 0 → '-'.
 String _share(double amount, double total) {
@@ -93,7 +94,7 @@ class FinanceReportBreakdown extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: ratio,
                     minHeight: 5,
-                    backgroundColor: const Color(0xFFF1F5F9),
+                    backgroundColor: WebPalette.neutral100,
                     valueColor: AlwaysStoppedAnimation(color),
                   ),
                 ),
@@ -167,7 +168,7 @@ class FinanceAccountMovementCard extends StatelessWidget {
         Row(children: [
           cell('finance.reports.opening_balance'.tr(), a.openingBalance),
           cell('finance.reports.receipts'.tr(), a.receipts, color: FinanceColors.income),
-          cell('finance.reports.payments'.tr(), a.payments, color: const Color(0xFFDC2626)),
+          cell('finance.reports.payments'.tr(), a.payments, color: WebPalette.danger500),
         ]),
         const SizedBox(height: 8),
         Row(children: [

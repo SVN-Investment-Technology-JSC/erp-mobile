@@ -13,6 +13,7 @@ import '../google/google_drive_screen.dart';
 import '../google/google_shortcut_widgets.dart';
 import 'shared_forms.dart';
 import 'shared_widgets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Chi tiết một tài liệu công ty (web `DocumentDetail`): thông tin hồ sơ, phiên bản, nhật ký truy cập, xem trước, tải xuống,
 /// phiên bản mới, khoá, lưu trữ, nhân bản, chuyển vào Thùng rác. Trả `true` khi dữ liệu đã đổi.
@@ -83,7 +84,7 @@ class _SharedDocumentDetailScreenState extends State<SharedDocumentDetailScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(m), backgroundColor: error ? const Color(0xFFDC2626) : null, behavior: SnackBarBehavior.floating));
+      ..showSnackBar(SnackBar(content: Text(m), backgroundColor: error ? WebPalette.danger500 : null, behavior: SnackBarBehavior.floating));
   }
 
   Future<void> _run(Future<void> Function() action, {String? done, bool close = false}) async {
@@ -141,7 +142,7 @@ class _SharedDocumentDetailScreenState extends State<SharedDocumentDetailScreen>
           leading: BackButton(onPressed: () => Navigator.pop(context, _changed)),
         ),
         body: d == null
-            ? Center(child: _error != null ? Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C))), TextButton(onPressed: _load, child: Text('common.retry'.tr()))]) : const CircularProgressIndicator())
+            ? Center(child: _error != null ? Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c)), TextButton(onPressed: _load, child: Text('common.retry'.tr()))]) : const CircularProgressIndicator())
             : _body(d, rights, myId),
       ),
     );
@@ -169,12 +170,12 @@ class _SharedDocumentDetailScreenState extends State<SharedDocumentDetailScreen>
 
     return ListView(padding: const EdgeInsets.all(14), children: [
       Wrap(spacing: 6, children: [
-        if (d.docKind != null) SharedBadge(text: sharedDocumentKinds[d.docKind] ?? d.docKind!, color: const Color(0xFF2563EB)),
+        if (d.docKind != null) SharedBadge(text: sharedDocumentKinds[d.docKind] ?? d.docKind!, color: WebPalette.info500),
         SharedBadge(text: sharedConfidentialityLabels[d.confidentiality] ?? d.confidentiality, color: const Color(0xFF7C3AED)),
         if (d.archived) SharedBadge(text: 'shared.status.archived'.tr(), color: AppColors.slate500),
-        if (d.lockedByUserId != null) SharedBadge(text: lockedByOther ? 'shared.locked_other'.tr() : 'shared.locked_me'.tr(), color: const Color(0xFFB45309)),
-        if (tone == 'expired') SharedBadge(text: 'shared.expired'.tr(), color: const Color(0xFFB91C1C)),
-        if (tone == 'soon') SharedBadge(text: 'shared.expiring_soon'.tr(), color: const Color(0xFFB45309)),
+        if (d.lockedByUserId != null) SharedBadge(text: lockedByOther ? 'shared.locked_other'.tr() : 'shared.locked_me'.tr(), color: WebPalette.warning700Xb45309),
+        if (tone == 'expired') SharedBadge(text: 'shared.expired'.tr(), color: WebPalette.danger600Xb91c1c),
+        if (tone == 'soon') SharedBadge(text: 'shared.expiring_soon'.tr(), color: WebPalette.warning700Xb45309),
       ]),
       const SizedBox(height: 8),
       Container(
@@ -229,7 +230,7 @@ class _SharedDocumentDetailScreenState extends State<SharedDocumentDetailScreen>
         if (rights.remove && !active) OutlinedButton.icon(onPressed: _busy ? null : () => _run(() => _repo.restore(d.id), done: 'shared.restored'.tr()), icon: const Icon(Icons.unarchive_outlined, size: 18), label: Text('shared.action.restore'.tr())),
         if (rights.remove)
           OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFB91C1C)),
+            style: OutlinedButton.styleFrom(foregroundColor: WebPalette.danger600Xb91c1c),
             onPressed: _busy || lockedByOther ? null : () async {
               final ok = await confirmDialog(context, title: 'shared.delete_title'.tr(args: {'name': d.name}), body: 'shared.delete_body'.tr(), okLabel: 'shared.to_trash'.tr(), danger: true);
               if (ok == true) await _run(() => _repo.deleteDocument(d.id), done: 'shared.deleted'.tr(), close: true);
@@ -253,8 +254,8 @@ class _SharedDocumentDetailScreenState extends State<SharedDocumentDetailScreen>
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text((v.changeNote ?? '').isNotEmpty ? v.changeNote! : v.fileName, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                 Text([v.uploadedByName, formatSharedDateTime(v.createdAt), if (!v.incomplete) formatBytes(v.sizeBytes!)].whereType<String>().where((e) => e.isNotEmpty).join(' · '), style: const TextStyle(fontSize: 11.5, color: AppColors.slate500)),
-                if (v.incomplete) SharedBadge(text: 'shared.version.incomplete'.tr(), color: const Color(0xFFB45309)),
-                if (!v.incomplete && v.id == d.currentVersionId) SharedBadge(text: 'shared.version.current'.tr(), color: const Color(0xFF047857)),
+                if (v.incomplete) SharedBadge(text: 'shared.version.incomplete'.tr(), color: WebPalette.warning700Xb45309),
+                if (!v.incomplete && v.id == d.currentVersionId) SharedBadge(text: 'shared.version.current'.tr(), color: WebPalette.success700X047857),
               ]),
             ),
             if (rights.download) IconButton(onPressed: v.incomplete ? null : () => _open(versionId: v.id, download: true), icon: const Icon(Icons.download_outlined, size: 20)),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import 'crm_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Trạng thái tải / lỗi (kèm "Thử lại") / rỗng, đặt giữa vùng nội dung.
 class CrmStateView extends StatelessWidget {
@@ -39,7 +40,7 @@ class CrmStateView extends StatelessWidget {
             Icon(
               isError ? Icons.error_outline_rounded : emptyIcon,
               size: 44,
-              color: isError ? const Color(0xFFF87171) : CrmColors.faint,
+              color: isError ? WebPalette.danger300Xf87171 : CrmColors.faint,
             ),
             const SizedBox(height: 10),
             Text(
@@ -83,10 +84,10 @@ class CrmBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, border, fg) = switch (kind) {
-      CrmBannerKind.error => (const Color(0xFFFEF2F2), const Color(0xFFFECACA), const Color(0xFFB91C1C)),
-      CrmBannerKind.warning => (const Color(0xFFFFFBEB), const Color(0xFFFDE68A), const Color(0xFF92400E)),
-      CrmBannerKind.info => (const Color(0xFFEFF6FF), const Color(0xFFBFDBFE), const Color(0xFF1E40AF)),
-      CrmBannerKind.success => (const Color(0xFFECFDF5), const Color(0xFFA7F3D0), const Color(0xFF065F46)),
+      CrmBannerKind.error => (WebPalette.danger50Xfef2f2, WebPalette.danger100Xfecaca, WebPalette.danger600Xb91c1c),
+      CrmBannerKind.warning => (WebPalette.primary50, WebPalette.primary300Xfde68a, WebPalette.warning800X92400e),
+      CrmBannerKind.info => (WebPalette.neutral100Xeff6ff, WebPalette.info200Xbfdbfe, WebPalette.info700X1e40af),
+      CrmBannerKind.success => (WebPalette.success50Xecfdf5, WebPalette.success200Xa7f3d0, WebPalette.success800X065f46),
     };
     return Container(
       width: double.infinity,
@@ -120,9 +121,9 @@ class CrmNoticeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = danger ? const Color(0xFFFEF2F2) : const Color(0xFFFFFBEB);
-    final border = danger ? const Color(0xFFFECACA) : const Color(0xFFFDE68A);
-    final fg = danger ? const Color(0xFFB91C1C) : const Color(0xFF92400E);
+    final bg = danger ? WebPalette.danger50Xfef2f2 : WebPalette.primary50;
+    final border = danger ? WebPalette.danger100Xfecaca : WebPalette.primary300Xfde68a;
+    final fg = danger ? WebPalette.danger600Xb91c1c : WebPalette.warning800X92400e;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [

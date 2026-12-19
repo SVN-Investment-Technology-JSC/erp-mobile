@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../requests/presentation/widgets/hrm_request_formatters.dart';
 import '../../data/my_leave_service.dart';
 import '../../domain/my_leave_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Mục 3.10: Màn hình "Phép của tôi" — xem phép năm và quỹ nghỉ bù của chính mình (`hrm.self.leave`).
 class MyLeaveScreen extends StatefulWidget {
@@ -117,9 +118,9 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: WebPalette.neutral900,
         foregroundColor: Colors.white,
         elevation: 0,
         title: const Text('Phép của tôi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
@@ -134,9 +135,9 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
         ],
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: const Color(0xFF38BDF8),
+          indicatorColor: WebPalette.info400X38bdf8,
           labelColor: Colors.white,
-          unselectedLabelColor: const Color(0xFF94A3B8),
+          unselectedLabelColor: WebPalette.neutral400,
           tabs: const [
             Tab(text: 'Phép năm'),
             Tab(text: 'Quỹ nghỉ bù'),
@@ -170,7 +171,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
           // Year selector bar
           Row(
             children: [
-              const Text('Năm tính phép', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+              const Text('Năm tính phép', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
               const Spacer(),
               IconButton(
                 icon: const Icon(Icons.chevron_left_rounded),
@@ -186,7 +187,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: Text('$_selectedYear', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
               ),
@@ -203,18 +204,18 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
           ),
           const SizedBox(height: 10),
           if (summary != null) ...[
-            const Text('Phép năm', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+            const Text('Phép năm', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
             const SizedBox(height: 2),
             const Text(
               'Số ngày phép của riêng bạn theo năm: tồn từ năm trước, phát sinh trong năm, đã dùng và còn lại.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 12, color: WebPalette.neutral500),
             ),
             const SizedBox(height: 12),
             // Tổng phép năm cả năm theo chính sách, GỒM phép thâm niên (như web): người có thâm niên thấy 13, không phải 12.
             _kpiCard(
               'Tổng phép năm',
               formatViDecimal(_leaveData!.annualTotalEntitlement),
-              const Color(0xFF2563EB),
+              WebPalette.info500,
               subtitle: _leaveData!.annualSeniority > 0
                   ? 'Định mức ${formatViDecimal(_leaveData!.annualBase)} + thâm niên ${formatViDecimal(_leaveData!.annualSeniority)}'
                   : 'Theo chính sách của công ty',
@@ -226,7 +227,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                   child: _kpiCard(
                     'Tồn đầu năm',
                     formatViDecimal(summary.openingBalance),
-                    const Color(0xFF0F172A),
+                    WebPalette.neutral900,
                     subtitle: 'Phép chuyển từ năm trước',
                   ),
                 ),
@@ -235,7 +236,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                   child: _kpiCard(
                     'Phát sinh trong năm',
                     formatViDecimal(summary.accrued),
-                    const Color(0xFF0F172A),
+                    WebPalette.neutral900,
                     subtitle: 'Điều chỉnh: ${formatViDecimal(summary.adjusted)}',
                   ),
                 ),
@@ -248,7 +249,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                   child: _kpiCard(
                     'Đã dùng',
                     formatViDecimal(summary.used),
-                    const Color(0xFF0F172A),
+                    WebPalette.neutral900,
                     subtitle: 'Tổng phép năm: ${formatViDecimal(_leaveData!.annualTotalEntitlement)}',
                   ),
                 ),
@@ -257,7 +258,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                   child: _kpiCard(
                     'Đang chờ duyệt',
                     formatViDecimal(summary.pending),
-                    const Color(0xFF0F172A),
+                    WebPalette.neutral900,
                     subtitle: 'Đơn nghỉ đã gửi, chưa duyệt',
                   ),
                 ),
@@ -270,7 +271,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                   child: _kpiCard(
                     'Còn lại',
                     formatViDecimal(summary.remaining < 0 ? 0 : summary.remaining),
-                    summary.remaining > 0 ? const Color(0xFF059669) : const Color(0xFF64748B),
+                    summary.remaining > 0 ? WebPalette.success600X059669 : WebPalette.neutral500,
                     subtitle: 'Dùng ngay được ${formatViDecimal(summary.available < 0 ? 0 : summary.available)} ngày',
                   ),
                 ),
@@ -279,7 +280,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                   child: _kpiCard(
                     'Phép bảo lưu',
                     formatViDecimal(summary.carryoverRemaining ?? 0),
-                    const Color(0xFF0F172A),
+                    WebPalette.neutral900,
                     subtitle: (summary.carryoverRemaining ?? 0) > 0 && summary.carryoverExpiryDate != null
                         ? 'Hạn: ${formatYmdToDmy(summary.carryoverExpiryDate)}'
                         : 'Không có phép bảo lưu',
@@ -289,12 +290,12 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
             ),
             const SizedBox(height: 16),
           ],
-          const Text('Chi tiết quỹ từng loại phép', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+          const Text('Chi tiết quỹ từng loại phép', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
           const SizedBox(height: 8),
           if (balances.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 24),
-              child: Center(child: Text('Chưa có quỹ phép nào trong năm này', style: TextStyle(color: Color(0xFF64748B)))),
+              child: Center(child: Text('Chưa có quỹ phép nào trong năm này', style: TextStyle(color: WebPalette.neutral500))),
             )
           else
             ...balances.map((b) => Container(
@@ -303,7 +304,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -311,13 +312,13 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                       Row(
                         children: [
                           Expanded(
-                            child: Text(b.leaveTypeName, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+                            child: Text(b.leaveTypeName, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
                           ),
                           if (b.isAnnual)
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(10)),
-                              child: const Text('Phép năm', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF2563EB))),
+                              decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(10)),
+                              child: const Text('Phép năm', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: WebPalette.info500)),
                             ),
                         ],
                       ),
@@ -338,7 +339,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                               child: _miniMetric(
                                 'Trong đó thâm niên',
                                 b.seniorityTotal > 0 ? '+${formatViDecimal(b.seniorityTotal)}' : '0',
-                                valueColor: b.seniorityTotal > 0 ? const Color(0xFF059669) : const Color(0xFF0F172A),
+                                valueColor: b.seniorityTotal > 0 ? WebPalette.success600X059669 : WebPalette.neutral900,
                               ),
                             ),
                             const Expanded(child: SizedBox.shrink()),
@@ -354,7 +355,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                             child: _miniMetric(
                               'Còn lại',
                               formatLeaveDuration(b.remaining < 0 ? 0 : b.remaining, b.unit),
-                              valueColor: b.remaining > 0 ? const Color(0xFF059669) : const Color(0xFF64748B),
+                              valueColor: b.remaining > 0 ? WebPalette.success600X059669 : WebPalette.neutral500,
                             ),
                           ),
                         ],
@@ -379,12 +380,12 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
         child: ListView(
           children: const [
             SizedBox(height: 120),
-            Icon(Icons.hourglass_disabled_outlined, size: 44, color: Color(0xFF94A3B8)),
+            Icon(Icons.hourglass_disabled_outlined, size: 44, color: WebPalette.neutral400),
             SizedBox(height: 10),
             Center(
               child: Text(
                 'Công ty chưa bật quỹ nghỉ bù',
-                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
               ),
             ),
           ],
@@ -399,11 +400,11 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('Quỹ nghỉ bù', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+          const Text('Quỹ nghỉ bù', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
           const SizedBox(height: 2),
           const Text(
             'Số ngày nghỉ bù bạn đang có, hạn dùng từng lô và lịch sử cộng, dùng quỹ của riêng bạn.',
-            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            style: TextStyle(fontSize: 12, color: WebPalette.neutral500),
           ),
           const SizedBox(height: 12),
           Row(
@@ -412,7 +413,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                 child: _kpiCard(
                   'Còn dùng được',
                   formatViDecimal(data.available),
-                  const Color(0xFF059669),
+                  WebPalette.success600X059669,
                   subtitle: 'Ngày nghỉ bù có thể xin nghỉ ngay',
                 ),
               ),
@@ -421,7 +422,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                 child: _kpiCard(
                   'Đang giữ chỗ',
                   formatViDecimal(data.reserved),
-                  const Color(0xFF0F172A),
+                  WebPalette.neutral900,
                   subtitle: 'Đơn nghỉ bù chờ duyệt',
                 ),
               ),
@@ -431,13 +432,13 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
           _kpiCard(
             'Sắp hết hạn',
             data.nextExpiry != null && data.nextExpiry!.isNotEmpty ? formatYmdToDmy(data.nextExpiry) : '—',
-            const Color(0xFF0F172A),
+            WebPalette.neutral900,
             subtitle: data.nextExpiry != null && data.nextExpiry!.isNotEmpty
                 ? 'Hạn dùng gần nhất của lô nghỉ bù'
                 : 'Không có lô nào có hạn',
           ),
           const SizedBox(height: 16),
-          const Text('Các lô nghỉ bù còn số dư', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+          const Text('Các lô nghỉ bù còn số dư', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
           const SizedBox(height: 8),
           if (data.lots.isEmpty)
             Container(
@@ -446,10 +447,10 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: const Center(
-                child: Text('Bạn chưa có lô nghỉ bù nào còn số dư.', style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+                child: Text('Bạn chưa có lô nghỉ bù nào còn số dư.', style: TextStyle(fontSize: 13, color: WebPalette.neutral500)),
               ),
             )
           else
@@ -459,7 +460,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -470,7 +471,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                           Text('Ngày nhận: ${formatYmdToDmy(l.openedOn)}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                           Text(
                             l.expiresOn != null ? 'Hạn dùng: ${formatYmdToDmy(l.expiresOn)}' : 'Không có hạn dùng',
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                           ),
                         ],
                       ),
@@ -482,12 +483,12 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
-                              color: l.expired ? const Color(0xFFDC2626) : const Color(0xFF059669),
+                              color: l.expired ? WebPalette.danger500 : WebPalette.success600X059669,
                             ),
                           ),
                           Text(
                             l.expired ? 'Đã hết hạn' : 'Còn hiệu lực',
-                            style: TextStyle(fontSize: 11, color: l.expired ? const Color(0xFFDC2626) : const Color(0xFF64748B)),
+                            style: TextStyle(fontSize: 11, color: l.expired ? WebPalette.danger500 : WebPalette.neutral500),
                           ),
                         ],
                       ),
@@ -497,9 +498,9 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
           const SizedBox(height: 16),
           Row(
             children: [
-              const Text('Lịch sử giao dịch', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+              const Text('Lịch sử giao dịch', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
               const Spacer(),
-              Text('${data.total} giao dịch', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              Text('${data.total} giao dịch', style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
             ],
           ),
           const SizedBox(height: 8),
@@ -510,10 +511,10 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: const Center(
-                child: Text('Chưa có giao dịch nghỉ bù nào.', style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+                child: Text('Chưa có giao dịch nghỉ bù nào.', style: TextStyle(fontSize: 13, color: WebPalette.neutral500)),
               ),
             )
           else
@@ -525,7 +526,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Row(
                   children: [
@@ -533,13 +534,13 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(_entryKindLabel(e.kind), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+                          Text(_entryKindLabel(e.kind), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
                           const SizedBox(height: 2),
                           Text(
                             'Ngày: ${formatYmdToDmy(e.occurredOn)}'
                             '${e.expiresOn != null && e.expiresOn!.isNotEmpty ? ' • Hạn lô: ${formatYmdToDmy(e.expiresOn)}' : ''}'
                             '${e.reason != null && e.reason!.isNotEmpty ? ' • ${e.reason}' : ''}',
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                           ),
                         ],
                       ),
@@ -549,7 +550,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: isPositive ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                        color: isPositive ? WebPalette.success600X059669 : WebPalette.danger500,
                       ),
                     ),
                   ],
@@ -586,28 +587,28 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
+          Text(label, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500, fontWeight: FontWeight.w500)),
           const SizedBox(height: 4),
           Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: valueColor)),
           if (subtitle != null && subtitle.isNotEmpty) ...[
             const SizedBox(height: 3),
-            Text(subtitle, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+            Text(subtitle, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
           ],
         ],
       ),
     );
   }
 
-  Widget _miniMetric(String label, String value, {Color valueColor = const Color(0xFF0F172A)}) {
+  Widget _miniMetric(String label, String value, {Color valueColor = WebPalette.neutral900}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+        Text(label, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
         const SizedBox(height: 2),
         Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: valueColor)),
       ],
@@ -621,9 +622,9 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.info_outline_rounded, size: 40, color: Color(0xFF64748B)),
+            const Icon(Icons.info_outline_rounded, size: 40, color: WebPalette.neutral500),
             const SizedBox(height: 10),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF334155))),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.neutral700)),
             const SizedBox(height: 12),
             ElevatedButton(onPressed: onRetry, child: const Text('Thử lại')),
           ],

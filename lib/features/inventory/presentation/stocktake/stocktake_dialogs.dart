@@ -3,6 +3,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import '../../domain/stocktake/stocktake_models.dart';
 import 'stocktake_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Các hộp thoại của hub kiểm kê (web stocktake-hub: xác nhận gửi duyệt, đếm lại, huỷ đợt, duyệt, lịch sử dòng).
 class StocktakeDialogs {
@@ -22,7 +23,7 @@ class StocktakeDialogs {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: _title(Icons.warning_amber_rounded, const Color(0xFFD97706), 'inventory.stocktake.submit_confirm_title'.tr()),
+        title: _title(Icons.warning_amber_rounded, WebPalette.warning600Xd97706, 'inventory.stocktake.submit_confirm_title'.tr()),
         content: Text.rich(TextSpan(
           style: const TextStyle(fontSize: 14, color: AppColors.slate700, height: 1.45),
           children: [

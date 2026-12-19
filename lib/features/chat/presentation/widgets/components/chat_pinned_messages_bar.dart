@@ -3,6 +3,7 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/chat_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Thanh tin nhắn đã ghim ở đầu luồng chat (tối đa 5 tin/hội thoại, mới ghim trước — 1:1 Web).
 class ChatPinnedMessagesBar extends StatelessWidget {
@@ -32,28 +33,28 @@ class ChatPinnedMessagesBar extends StatelessWidget {
               Container(
                 width: 38,
                 height: 4,
-                decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
                 child: Row(
                   children: [
-                    const Icon(Icons.push_pin_rounded, size: 17, color: Color(0xFF2563EB)),
+                    const Icon(Icons.push_pin_rounded, size: 17, color: WebPalette.info500),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Tin nhắn đã ghim (${pins.length}/5)',
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                      icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
                 ),
               ),
-              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              const Divider(height: 1, color: WebPalette.neutral200),
               Flexible(
                 child: ListView.separated(
                   shrinkWrap: true,
@@ -77,9 +78,9 @@ class ChatPinnedMessagesBar extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: WebPalette.neutral50,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,7 +94,7 @@ class ChatPinnedMessagesBar extends StatelessWidget {
                                     style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFF0F172A),
+                                      color: WebPalette.neutral900,
                                     ),
                                   ),
                                   const SizedBox(height: 3),
@@ -101,7 +102,7 @@ class ChatPinnedMessagesBar extends StatelessWidget {
                                     preview,
                                     maxLines: 3,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155), height: 1.35),
+                                    style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700, height: 1.35),
                                   ),
                                 ],
                               ),
@@ -112,7 +113,7 @@ class ChatPinnedMessagesBar extends StatelessWidget {
                                 await onUnpin(pin.message.id);
                               },
                               style: TextButton.styleFrom(
-                                foregroundColor: const Color(0xFFDC2626),
+                                foregroundColor: WebPalette.danger500,
                                 visualDensity: VisualDensity.compact,
                               ),
                               child: const Text(
@@ -142,17 +143,17 @@ class ChatPinnedMessagesBar extends StatelessWidget {
     final text = top.message.body.trim().isNotEmpty ? chatStickerSafeText(top.message.body.trim(), sticker: top.message.sticker) : '[Tệp đính kèm]';
 
     return Material(
-      color: const Color(0xFFEFF6FF),
+      color: WebPalette.neutral100Xeff6ff,
       child: InkWell(
         onTap: () => pins.length > 1 ? _openAllPinsSheet(context) : onTapMessage(top.message.id),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: Color(0xFFBFDBFE))),
+            border: Border(bottom: BorderSide(color: WebPalette.info200Xbfdbfe)),
           ),
           child: Row(
             children: [
-              const Icon(Icons.push_pin_rounded, size: 15, color: Color(0xFF2563EB)),
+              const Icon(Icons.push_pin_rounded, size: 15, color: WebPalette.info500),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -163,13 +164,13 @@ class ChatPinnedMessagesBar extends StatelessWidget {
                       'Tin ghim · $sender',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8)),
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: WebPalette.info600X1d4ed8),
                     ),
                     Text(
                       text,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),
+                      style: const TextStyle(fontSize: 12, color: WebPalette.neutral700),
                     ),
                   ],
                 ),
@@ -183,11 +184,11 @@ class ChatPinnedMessagesBar extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFBFDBFE)),
+                    border: Border.all(color: WebPalette.info200Xbfdbfe),
                   ),
                   child: Text(
                     '${pins.length}/5',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: WebPalette.info500),
                   ),
                 ),
               ),

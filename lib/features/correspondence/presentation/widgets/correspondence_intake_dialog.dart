@@ -6,6 +6,7 @@ import '../../domain/models/correspondence_models.dart';
 import '../../domain/repositories/i_correspondence_repository.dart';
 import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class CorrespondenceIntakeDialog extends StatefulWidget {
   final VoidCallback? onCreated;
@@ -198,7 +199,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text('common.cancel'.tr())),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7)),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info700X0284c7),
             onPressed: () => Navigator.pop(ctx, textController.text.trim()),
             child: Text('correspondence.intake_dialog.add'.tr(), style: const TextStyle(color: Colors.white)),
           ),
@@ -294,7 +295,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(fullMsg),
-          backgroundColor: uploadFailed ? const Color(0xFFD97706) : const Color(0xFF059669),
+          backgroundColor: uploadFailed ? WebPalette.warning600Xd97706 : WebPalette.success600X059669,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -314,18 +315,18 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+      hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+        borderSide: const BorderSide(color: WebPalette.neutral300),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+        borderSide: const BorderSide(color: WebPalette.neutral300),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: Color(0xFF0284C7), width: 1.5),
+        borderSide: const BorderSide(color: WebPalette.info700X0284c7, width: 1.5),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       isDense: true,
@@ -341,13 +342,13 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
           style: const TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF1E293B),
+            color: WebPalette.neutral800,
           ),
         ),
         if (isRequired)
           const Text(
             ' *',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.danger500),
           ),
       ],
     );
@@ -373,7 +374,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFCBD5E1)),
+              border: Border.all(color: WebPalette.neutral300),
             ),
             child: Row(
               children: [
@@ -382,11 +383,11 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                     display,
                     style: TextStyle(
                       fontSize: 13,
-                      color: value.isNotEmpty ? const Color(0xFF1E293B) : const Color(0xFF94A3B8),
+                      color: value.isNotEmpty ? WebPalette.neutral800 : WebPalette.neutral400,
                     ),
                   ),
                 ),
-                const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF64748B)),
+                const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
               ],
             ),
           ),
@@ -421,9 +422,9 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.add, size: 14, color: Color(0xFF0284C7)),
+                      const Icon(Icons.add, size: 14, color: WebPalette.info700X0284c7),
                       const SizedBox(width: 2),
-                      Text('correspondence.intake_dialog.add'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF0284C7), fontWeight: FontWeight.bold)),
+                      Text('correspondence.intake_dialog.add'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.info700X0284c7, fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ),
@@ -456,7 +457,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
             width: 6,
             height: 6,
             decoration: const BoxDecoration(
-              color: Color(0xFF0284C7),
+              color: WebPalette.info700X0284c7,
               shape: BoxShape.circle,
             ),
           ),
@@ -467,13 +468,13 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                 ),
                 if (subtitle != null && subtitle.isNotEmpty) ...[
                   const SizedBox(height: 1),
                   Text(
                     subtitle,
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                   ),
                 ],
               ],
@@ -522,7 +523,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
               width: 38,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: WebPalette.neutral300,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -543,7 +544,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -551,7 +552,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                         'correspondence.intake_dialog.subtitle'.tr(),
                         style: const TextStyle(
                           fontSize: 11.5,
-                          color: Color(0xFF64748B),
+                          color: WebPalette.neutral500,
                           height: 1.35,
                         ),
                       ),
@@ -559,20 +560,20 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
             ),
           ),
 
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // Scrollable Form Content
           Expanded(
             child: _isLoadingConfig
                 ? const Center(
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0284C7)),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.info700X0284c7),
                   )
                 : SingleChildScrollView(
                     padding: const EdgeInsets.all(18),
@@ -585,18 +586,18 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                             margin: const EdgeInsets.only(bottom: 14),
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFEF2F2),
+                              color: WebPalette.danger50Xfef2f2,
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFFFECDD3)),
+                              border: Border.all(color: WebPalette.danger100Xfecdd3),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.error_outline, size: 18, color: Color(0xFFDC2626)),
+                                const Icon(Icons.error_outline, size: 18, color: WebPalette.danger500),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     _errorMessage!,
-                                    style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C)),
+                                    style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c),
                                   ),
                                 ),
                               ],
@@ -814,9 +815,9 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: WebPalette.neutral50,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: WebPalette.neutral200),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -826,7 +827,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                                 style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF0F172A),
+                                  color: WebPalette.neutral900,
                                 ),
                               ),
                               const SizedBox(height: 12),
@@ -954,13 +955,13 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                                     Checkbox(
                                       value: _sealed,
                                       onChanged: (val) => setState(() => _sealed = val ?? false),
-                                      activeColor: const Color(0xFF0284C7),
+                                      activeColor: WebPalette.info700X0284c7,
                                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
                                       'correspondence.intake_dialog.sealed'.tr(),
-                                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF1E293B)),
+                                      style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral800),
                                     ),
                                   ],
                                 ),
@@ -1005,7 +1006,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                               const SizedBox(height: 4),
                               Text(
                                 'correspondence.intake_dialog.addressed_user_note'.tr(),
-                                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                               ),
 
                               // Thư riêng checkbox (khi có người nhận đích danh)
@@ -1014,9 +1015,9 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                                 Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF0FDF4),
+                                    color: WebPalette.neutral100Xf0fdf4,
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: const Color(0xFFBBF7D0)),
+                                    border: Border.all(color: WebPalette.success100Xbbf7d0),
                                   ),
                                   child: Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1024,14 +1025,14 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                                       Checkbox(
                                         value: _personal,
                                         onChanged: (val) => setState(() => _personal = val ?? false),
-                                        activeColor: const Color(0xFF059669),
+                                        activeColor: WebPalette.success600X059669,
                                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                       ),
                                       const SizedBox(width: 4),
                                       Expanded(
                                         child: Text(
                                           'correspondence.intake_dialog.personal'.tr(),
-                                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF065F46), height: 1.35),
+                                          style: const TextStyle(fontSize: 11.5, color: WebPalette.success800X065f46, height: 1.35),
                                         ),
                                       ),
                                     ],
@@ -1060,7 +1061,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                           const SizedBox(height: 4),
                           Text(
                             'correspondence.intake_dialog.register_note'.tr(),
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                           ),
                           const SizedBox(height: 14),
                         ],
@@ -1085,15 +1086,15 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                                   const SizedBox(height: 5),
                                   OutlinedButton.icon(
                                     onPressed: _pickFile,
-                                    icon: const Icon(Icons.attach_file, size: 16, color: Color(0xFF0284C7)),
+                                    icon: const Icon(Icons.attach_file, size: 16, color: WebPalette.info700X0284c7),
                                     label: Text(
                                       _selectedFile != null ? _selectedFile!.name : 'correspondence.intake_dialog.pick_file'.tr(),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12, color: Color(0xFF0284C7)),
+                                      style: const TextStyle(fontSize: 12, color: WebPalette.info700X0284c7),
                                     ),
                                     style: OutlinedButton.styleFrom(
-                                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                                      side: const BorderSide(color: WebPalette.neutral300),
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                     ),
@@ -1101,7 +1102,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                                   const SizedBox(height: 4),
                                   Text(
                                     'correspondence.intake_dialog.scan_note'.tr(),
-                                    style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                                    style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500),
                                   ),
                                 ],
                               ),
@@ -1127,7 +1128,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                           const SizedBox(height: 4),
                           Text(
                             'correspondence.intake_dialog.workflow_note'.tr(),
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                           ),
                           const SizedBox(height: 8),
 
@@ -1136,9 +1137,9 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
+                                color: WebPalette.neutral50,
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                                border: Border.all(color: WebPalette.neutral200),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1159,7 +1160,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                   ),
           ),
 
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // Footer Actions
           Padding(
@@ -1170,17 +1171,17 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                 OutlinedButton(
                   onPressed: () => Navigator.pop(context),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    side: const BorderSide(color: WebPalette.neutral300),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                   ),
-                  child: Text('common.cancel'.tr(), style: const TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+                  child: Text('common.cancel'.tr(), style: const TextStyle(color: WebPalette.neutral500, fontWeight: FontWeight.w600)),
                 ),
                 const SizedBox(width: 10),
                 ElevatedButton(
                   onPressed: _isSubmitting ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0284C7),
+                    backgroundColor: WebPalette.info700X0284c7,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),

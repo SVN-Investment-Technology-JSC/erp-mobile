@@ -12,6 +12,7 @@ import '../sheets/workspace_standalone_task_detail_sheet.dart';
 import '../dialogs/workspace_complete_work_item_dialog.dart';
 import '../dialogs/workspace_cancel_work_item_dialog.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Chế độ xem bảng Kanban cho công việc dự án, đồng bộ 1:1 với Web React
 /// Hỗ trợ kéo thả (Drag and Drop) thẻ công việc giữa các cột trạng thái
@@ -57,44 +58,44 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
     {
       'id': 'todo',
       'title': 'Chưa làm',
-      'color': Color(0xFF64748B),
-      'bgColor': Color(0xFFF8FAFC),
-      'headerBg': Color(0xFFE2E8F0),
+      'color': WebPalette.neutral500,
+      'bgColor': WebPalette.neutral50,
+      'headerBg': WebPalette.neutral200,
     },
     {
       'id': 'in_progress',
       'title': 'Đang làm',
-      'color': Color(0xFF2563EB),
-      'bgColor': Color(0xFFEFF6FF),
-      'headerBg': Color(0xFFDBEAFE),
+      'color': WebPalette.info500,
+      'bgColor': WebPalette.neutral100Xeff6ff,
+      'headerBg': WebPalette.info100Xdbeafe,
     },
     {
       'id': 'blocked',
       'title': 'Vướng mắc',
-      'color': Color(0xFFDC2626),
-      'bgColor': Color(0xFFFEF2F2),
-      'headerBg': Color(0xFFFEE2E2),
+      'color': WebPalette.danger500,
+      'bgColor': WebPalette.danger50Xfef2f2,
+      'headerBg': WebPalette.danger50Xfee2e2,
     },
     {
       'id': 'review',
       'title': 'Chờ duyệt',
-      'color': Color(0xFFD97706),
-      'bgColor': Color(0xFFFFFBEB),
-      'headerBg': Color(0xFFFEF3C7),
+      'color': WebPalette.warning600Xd97706,
+      'bgColor': WebPalette.primary50,
+      'headerBg': WebPalette.primary100Xfef3c7,
     },
     {
       'id': 'done',
       'title': 'Hoàn thành',
-      'color': Color(0xFF059669),
-      'bgColor': Color(0xFFECFDF5),
-      'headerBg': Color(0xFFD1FAE5),
+      'color': WebPalette.success600X059669,
+      'bgColor': WebPalette.success50Xecfdf5,
+      'headerBg': WebPalette.success100Xd1fae5,
     },
     {
       'id': 'cancelled',
       'title': 'Đã huỷ',
-      'color': Color(0xFF475569),
-      'bgColor': Color(0xFFF1F5F9),
-      'headerBg': Color(0xFFE2E8F0),
+      'color': WebPalette.neutral600,
+      'bgColor': WebPalette.neutral100,
+      'headerBg': WebPalette.neutral200,
     },
   ];
 
@@ -384,10 +385,10 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
           width: 270,
           margin: const EdgeInsets.only(right: 12),
           decoration: BoxDecoration(
-            color: isHovered ? color.withValues(alpha: 0.08) : const Color(0xFFF8FAFC),
+            color: isHovered ? color.withValues(alpha: 0.08) : WebPalette.neutral50,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isHovered ? color : const Color(0xFFE2E8F0),
+              color: isHovered ? color : WebPalette.neutral200,
               width: isHovered ? 2.0 : 1.0,
             ),
             boxShadow: isHovered
@@ -410,7 +411,7 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
                 decoration: BoxDecoration(
                   color: isHovered ? color.withValues(alpha: 0.2) : headerBg.withValues(alpha: 0.5),
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
-                  border: const Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                  border: const Border(bottom: BorderSide(color: WebPalette.neutral200)),
                 ),
                 child: Row(
                   children: [
@@ -425,7 +426,7 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
                       style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                       ),
                     ),
                     const Spacer(),
@@ -434,7 +435,7 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                        border: Border.all(color: WebPalette.neutral300),
                       ),
                       child: Text(
                         '${colTasks.length}',
@@ -540,7 +541,7 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFF2563EB), width: 1.5),
+                border: Border.all(color: WebPalette.info500, width: 1.5),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.2),
@@ -583,7 +584,7 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isCancelled ? const Color(0xFFE2E8F0) : const Color(0xFFCBD5E1),
+            color: isCancelled ? WebPalette.neutral200 : WebPalette.neutral300,
           ),
           boxShadow: [
             BoxShadow(
@@ -614,7 +615,7 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: WebPalette.neutral100,
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
@@ -622,7 +623,7 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
                 style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF64748B),
+                  color: WebPalette.neutral500,
                 ),
               ),
             ),
@@ -633,7 +634,7 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: isCancelled ? const Color(0xFF64748B) : const Color(0xFF0F172A),
+                  color: isCancelled ? WebPalette.neutral500 : WebPalette.neutral900,
                   decoration: isCancelled ? TextDecoration.lineThrough : null,
                 ),
                 maxLines: 2,
@@ -654,7 +655,7 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
                 userId: task.assigneeUserId,
                 name: assigneeName,
                 size: 16,
-                background: const Color(0xFFEAB308),
+                background: WebPalette.primary600Xeab308,
                 foreground: Colors.white,
                 fontSize: 7,
               ),
@@ -662,7 +663,7 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
               Flexible(
                 child: Text(
                   assigneeName,
-                  style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569)),
+                  style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral600),
                 ),
               ),
             ],
@@ -674,23 +675,23 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
           const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(Icons.calendar_today_outlined, size: 10.5, color: Color(0xFF94A3B8)),
+              const Icon(Icons.calendar_today_outlined, size: 10.5, color: WebPalette.neutral400),
               const SizedBox(width: 4),
               Text(
                 _formatDate(task.dueDate ?? task.plannedStart),
-                style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 10, color: WebPalette.neutral500),
               ),
               const Spacer(),
               if (isCancelled)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: WebPalette.neutral100,
                     borderRadius: BorderRadius.circular(3),
                   ),
                   child: Text(
                     _statusLabel(task),
-                    style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: WebPalette.neutral500),
                   ),
                 )
               else ...[
@@ -701,9 +702,9 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
                     child: LinearProgressIndicator(
                       value: (task.progressPercent / 100).clamp(0.0, 1.0),
                       minHeight: 4,
-                      backgroundColor: const Color(0xFFE2E8F0),
+                      backgroundColor: WebPalette.neutral200,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        task.progressPercent >= 100 ? const Color(0xFF10B981) : const Color(0xFF3B82F6),
+                        task.progressPercent >= 100 ? WebPalette.success500X10b981 : WebPalette.info400X3b82f6,
                       ),
                     ),
                   ),
@@ -714,7 +715,7 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
                   style: TextStyle(
                     fontSize: 9.5,
                     fontWeight: FontWeight.bold,
-                    color: task.progressPercent >= 100 ? const Color(0xFF047857) : const Color(0xFF3B82F6),
+                    color: task.progressPercent >= 100 ? WebPalette.success700X047857 : WebPalette.info400X3b82f6,
                   ),
                 ),
               ],
@@ -731,24 +732,24 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
     String label;
     switch (p.toLowerCase()) {
       case 'urgent':
-        bg = const Color(0xFFFEF2F2);
-        text = const Color(0xFFDC2626);
+        bg = WebPalette.danger50Xfef2f2;
+        text = WebPalette.danger500;
         label = 'Khẩn cấp';
         break;
       case 'high':
-        bg = const Color(0xFFFFF7ED);
-        text = const Color(0xFFEA580C);
+        bg = WebPalette.warning50Xfff7ed;
+        text = WebPalette.warning500Xea580c;
         label = 'Cao';
         break;
       case 'low':
-        bg = const Color(0xFFF1F5F9);
-        text = const Color(0xFF64748B);
+        bg = WebPalette.neutral100;
+        text = WebPalette.neutral500;
         label = 'Thấp';
         break;
       case 'normal':
       default:
-        bg = const Color(0xFFEFF6FF);
-        text = const Color(0xFF2563EB);
+        bg = WebPalette.neutral100Xeff6ff;
+        text = WebPalette.info500;
         label = 'Bình thường';
         break;
     }

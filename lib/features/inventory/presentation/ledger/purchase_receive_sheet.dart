@@ -11,6 +11,7 @@ import '../../data/ledger/ledger_repository.dart';
 import '../../domain/ledger/ledger_models.dart';
 import '../../domain/ledger/purchase_receipt_models.dart';
 import '../utils/inventory_scope.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 const _k = 'inventory.purchase';
 
@@ -146,7 +147,7 @@ class _PurchaseReceiveSheetState extends State<PurchaseReceiveSheet> {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: error ? Colors.red : const Color(0xFFCBD5E1)),
+          borderSide: BorderSide(color: error ? Colors.red : WebPalette.neutral300),
         ),
       );
 
@@ -161,9 +162,9 @@ class _PurchaseReceiveSheetState extends State<PurchaseReceiveSheet> {
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: line.over ? const Color(0xFFFFF1F2) : Colors.white,
+        color: line.over ? WebPalette.danger50Xfff1f2 : Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(line.materialCode, style: const TextStyle(fontWeight: FontWeight.w700, fontFamily: 'monospace', color: AppColors.slate900)),
@@ -197,7 +198,7 @@ class _PurchaseReceiveSheetState extends State<PurchaseReceiveSheet> {
         if (line.over)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text('$_k.over'.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C))),
+            child: Text('$_k.over'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.danger600Xb91c1c)),
           ),
         if (line.trackingMode == 'SERIAL') ...[
           const SizedBox(height: 8),
@@ -209,7 +210,7 @@ class _PurchaseReceiveSheetState extends State<PurchaseReceiveSheet> {
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: Text('$_k.serial_count'.tr(args: {'n': line.serials.length, 'total': _qty(line.quantity)}),
-                style: TextStyle(fontSize: 11.5, color: line.serialsMissing ? const Color(0xFFB91C1C) : AppColors.slate500)),
+                style: TextStyle(fontSize: 11.5, color: line.serialsMissing ? WebPalette.danger600Xb91c1c : AppColors.slate500)),
           ),
         ],
         if (line.trackingMode == 'LOT') ...[
@@ -249,7 +250,7 @@ class _PurchaseReceiveSheetState extends State<PurchaseReceiveSheet> {
       child: Container(
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.92),
         decoration: const BoxDecoration(
-          color: Color(0xFFF8FAFC),
+          color: WebPalette.neutral50,
           borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
         ),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -258,8 +259,8 @@ class _PurchaseReceiveSheetState extends State<PurchaseReceiveSheet> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(
                 padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(8)),
-                child: const Icon(Icons.add_box_outlined, size: 18, color: Color(0xFF059669)),
+                decoration: BoxDecoration(color: WebPalette.success50Xecfdf5, borderRadius: BorderRadius.circular(8)),
+                child: const Icon(Icons.add_box_outlined, size: 18, color: WebPalette.success600X059669),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -280,16 +281,16 @@ class _PurchaseReceiveSheetState extends State<PurchaseReceiveSheet> {
                 if (_error != null)
                   Container(
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(8)),
-                    child: Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13)),
+                    decoration: BoxDecoration(color: WebPalette.danger50Xfef2f2, borderRadius: BorderRadius.circular(8)),
+                    child: Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c, fontSize: 13)),
                   ),
                 if (!order.approvalsComplete)
                   Container(
                     margin: const EdgeInsets.only(top: 8),
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(color: WebPalette.primary50, borderRadius: BorderRadius.circular(8)),
                     child: Text('$_k.not_approved'.tr(args: {'code': order.orderCode}),
-                        style: const TextStyle(color: Color(0xFF92400E), fontSize: 13)),
+                        style: const TextStyle(color: WebPalette.warning800X92400e, fontSize: 13)),
                   ),
                 _label('$_k.warehouse'.tr()),
                 SearchableDropdownField<LedgerWarehouse>(
@@ -329,7 +330,7 @@ class _PurchaseReceiveSheetState extends State<PurchaseReceiveSheet> {
             top: false,
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFE2E8F0)))),
+              decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: WebPalette.neutral200))),
               child: Row(children: [
                 Expanded(
                   child: Text('$_k.total'.tr(args: {'amount': formatMoney(_total)}),
@@ -338,7 +339,7 @@ class _PurchaseReceiveSheetState extends State<PurchaseReceiveSheet> {
                 FilledButton(
                   key: const Key('purchase_submit'),
                   onPressed: _invalid || _submitting ? null : _submit,
-                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFF059669)),
+                  style: FilledButton.styleFrom(backgroundColor: WebPalette.success600X059669),
                   child: Text(_submitting ? '$_k.submitting'.tr() : '$_k.submit'.tr()),
                 ),
               ]),

@@ -12,6 +12,7 @@ import '../../../../shared/widgets/language_selector_tile.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../../../core/utils/avatar_image.dart';
 import '../../../../shared/widgets/avatar_crop_screen.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
@@ -76,7 +77,7 @@ class _AccountScreenState extends State<AccountScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: const Color(0xFFDC2626),
+        backgroundColor: WebPalette.danger500,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -93,7 +94,7 @@ class _AccountScreenState extends State<AccountScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('account.avatar.size_error'.tr()),
-            backgroundColor: const Color(0xFFDC2626),
+            backgroundColor: WebPalette.danger500,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -107,7 +108,7 @@ class _AccountScreenState extends State<AccountScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('account.avatar.type_error'.tr()),
-            backgroundColor: const Color(0xFFDC2626),
+            backgroundColor: WebPalette.danger500,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -158,7 +159,7 @@ class _AccountScreenState extends State<AccountScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('account.avatar.success'.tr()),
-            backgroundColor: const Color(0xFF059669),
+            backgroundColor: WebPalette.success600X059669,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -172,7 +173,7 @@ class _AccountScreenState extends State<AccountScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('account.avatar.failed'.tr()),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -202,7 +203,7 @@ class _AccountScreenState extends State<AccountScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('account.avatar.remove_success'.tr()),
-            backgroundColor: const Color(0xFF059669),
+            backgroundColor: WebPalette.success600X059669,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -210,7 +211,7 @@ class _AccountScreenState extends State<AccountScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('account.avatar.remove_failed'.tr()),
-            backgroundColor: const Color(0xFFDC2626),
+            backgroundColor: WebPalette.danger500,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -220,7 +221,7 @@ class _AccountScreenState extends State<AccountScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('account.avatar.remove_failed'.tr()),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -282,7 +283,7 @@ class _AccountScreenState extends State<AccountScreen> {
       return {'label': '', 'bars': 0, 'color': Colors.transparent, 'textColor': Colors.transparent};
     }
     if (password.length < 8) {
-      return {'label': 'account.strength.weak'.tr(), 'bars': 1, 'color': const Color(0xFFEF4444), 'textColor': const Color(0xFFDC2626)};
+      return {'label': 'account.strength.weak'.tr(), 'bars': 1, 'color': WebPalette.danger400Xef4444, 'textColor': WebPalette.danger500};
     }
     int classes = 0;
     if (RegExp(r'[a-z]').hasMatch(password)) classes++;
@@ -291,12 +292,12 @@ class _AccountScreenState extends State<AccountScreen> {
     if (RegExp(r'[^A-Za-z0-9]').hasMatch(password)) classes++;
 
     if ((classes >= 4 && password.length >= 12) || (classes >= 3 && password.length >= 16)) {
-      return {'label': 'account.strength.strong'.tr(), 'bars': 3, 'color': const Color(0xFF10B981), 'textColor': const Color(0xFF059669)};
+      return {'label': 'account.strength.strong'.tr(), 'bars': 3, 'color': WebPalette.success500X10b981, 'textColor': WebPalette.success600X059669};
     }
     if (classes >= 2) {
-      return {'label': 'account.strength.medium'.tr(), 'bars': 2, 'color': const Color(0xFFF59E0B), 'textColor': const Color(0xFFD97706)};
+      return {'label': 'account.strength.medium'.tr(), 'bars': 2, 'color': WebPalette.warning500, 'textColor': WebPalette.warning600Xd97706};
     }
-    return {'label': 'account.strength.weak'.tr(), 'bars': 1, 'color': const Color(0xFFEF4444), 'textColor': const Color(0xFFDC2626)};
+    return {'label': 'account.strength.weak'.tr(), 'bars': 1, 'color': WebPalette.danger400Xef4444, 'textColor': WebPalette.danger500};
   }
 
   bool _canSubmit() {
@@ -332,7 +333,7 @@ class _AccountScreenState extends State<AccountScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('account.password_changed'.tr()),
-            backgroundColor: Color(0xFF059669),
+            backgroundColor: WebPalette.success600X059669,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -360,22 +361,22 @@ class _AccountScreenState extends State<AccountScreen> {
     final canSubmit = _canSubmit();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         title: Text(
           'account.title'.tr(),
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
         ),
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: Color(0xFF0F172A)),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: WebPalette.neutral900),
           onPressed: () => Navigator.pop(context),
         ),
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: Color(0xFFE2E8F0)),
+          child: Divider(height: 1, color: WebPalette.neutral200),
         ),
       ),
       body: SingleChildScrollView(
@@ -392,7 +393,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 children: [
                   Text(
                     'account.subtitle'.tr(),
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.4),
+                    style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500, height: 1.4),
                   ),
                 ],
               ),
@@ -414,9 +415,9 @@ class _AccountScreenState extends State<AccountScreen> {
                   key: const Key('account.personal'),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: Color(0xFFE2E8F0)),
+                    side: const BorderSide(color: WebPalette.neutral200),
                   ),
-                  leading: const Icon(Icons.text_fields_rounded, color: Color(0xFF2563EB)),
+                  leading: const Icon(Icons.text_fields_rounded, color: WebPalette.info500),
                   title: Text('account.personal'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                   subtitle: Text('account.personal_desc'.tr(), style: const TextStyle(fontSize: 12)),
                   trailing: const Icon(Icons.chevron_right),
@@ -434,9 +435,9 @@ class _AccountScreenState extends State<AccountScreen> {
                 child: ListTile(
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: Color(0xFFE2E8F0)),
+                    side: const BorderSide(color: WebPalette.neutral200),
                   ),
-                  leading: const Icon(Icons.palette_outlined, color: Color(0xFF2563EB)),
+                  leading: const Icon(Icons.palette_outlined, color: WebPalette.info500),
                   title: Text('account.home_hero'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                   subtitle: Text('account.home_hero_desc'.tr(), style: const TextStyle(fontSize: 12)),
                   trailing: const Icon(Icons.chevron_right),
@@ -450,7 +451,7 @@ class _AccountScreenState extends State<AccountScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.02),
@@ -468,14 +469,14 @@ class _AccountScreenState extends State<AccountScreen> {
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          const Color(0xFFFFF8DC).withValues(alpha: 0.6),
+                          WebPalette.primary100Xfff8dc.withValues(alpha: 0.6),
                           Colors.white,
                         ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                       ),
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
-                      border: const Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+                      border: const Border(bottom: BorderSide(color: WebPalette.neutral100)),
                     ),
                     child: Column(
                       children: [
@@ -488,7 +489,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                   shape: BoxShape.circle,
                                   boxShadow: [
                                     BoxShadow(
-                                      color: const Color(0xFFFFC90A).withValues(alpha: 0.22),
+                                      color: WebPalette.primary500.withValues(alpha: 0.22),
                                       spreadRadius: 5,
                                       blurRadius: 0,
                                     ),
@@ -524,9 +525,9 @@ class _AccountScreenState extends State<AccountScreen> {
                                           ? const SizedBox(
                                               width: 14,
                                               height: 14,
-                                              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2563EB)),
+                                              child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.info500),
                                             )
-                                          : const Icon(Icons.camera_alt_rounded, size: 16, color: Color(0xFF2563EB)),
+                                          : const Icon(Icons.camera_alt_rounded, size: 16, color: WebPalette.info500),
                                     ),
                                   ),
                                 ),
@@ -545,8 +546,8 @@ class _AccountScreenState extends State<AccountScreen> {
                               icon: const Icon(Icons.camera_alt_outlined, size: 16),
                               label: Text('account.avatar.update_btn'.tr()),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF1D4ED8),
-                                side: const BorderSide(color: Color(0xFFBFD3FB)),
+                                foregroundColor: WebPalette.info600X1d4ed8,
+                                side: const BorderSide(color: WebPalette.info200Xbfd3fb),
                                 backgroundColor: Colors.white,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -559,8 +560,8 @@ class _AccountScreenState extends State<AccountScreen> {
                                 icon: const Icon(Icons.delete_outline_rounded, size: 16),
                                 label: Text('account.avatar.remove_btn'.tr()),
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFF475569),
-                                  side: const BorderSide(color: Color(0xFFE2E8F0)),
+                                  foregroundColor: WebPalette.neutral600,
+                                  side: const BorderSide(color: WebPalette.neutral200),
                                   backgroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -572,7 +573,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         const SizedBox(height: 8),
                         Text(
                           'account.avatar.hint'.tr(),
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                         ),
                       ],
                     ),
@@ -584,13 +585,13 @@ class _AccountScreenState extends State<AccountScreen> {
                     child: Column(
                       children: [
                         _buildProfileRow(Icons.person_outline_rounded, 'account.profile.full_name'.tr(), displayName),
-                        const Divider(height: 16, color: Color(0xFFF1F5F9)),
+                        const Divider(height: 16, color: WebPalette.neutral100),
                         _buildProfileRow(Icons.email_outlined, 'account.profile.login_email'.tr(), email),
                         if (tenantSlug.isNotEmpty) ...[
-                          const Divider(height: 16, color: Color(0xFFF1F5F9)),
+                          const Divider(height: 16, color: WebPalette.neutral100),
                           _buildProfileRow(Icons.business_outlined, 'account.profile.enterprise'.tr(), tenantSlug.toUpperCase()),
                         ],
-                        const Divider(height: 16, color: Color(0xFFF1F5F9)),
+                        const Divider(height: 16, color: WebPalette.neutral100),
                         _buildProfileRow(
                           Icons.shield_outlined,
                           'account.profile.account_type'.tr(),
@@ -605,16 +606,16 @@ class _AccountScreenState extends State<AccountScreen> {
                     margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF5F9FF),
+                      color: WebPalette.neutral50Xf5f9ff,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFDBEAFE)),
+                      border: Border.all(color: WebPalette.info100Xdbeafe),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Padding(
                           padding: EdgeInsets.only(top: 2),
-                          child: Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFF2563EB)),
+                          child: Icon(Icons.info_outline_rounded, size: 16, color: WebPalette.info500),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -622,7 +623,7 @@ class _AccountScreenState extends State<AccountScreen> {
                             isPlatformAdmin
                                 ? 'account.profile.platform_note'.tr()
                                 : 'account.profile.manage_note'.tr(),
-                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569), height: 1.4),
+                            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600, height: 1.4),
                           ),
                         ),
                       ],
@@ -640,7 +641,7 @@ class _AccountScreenState extends State<AccountScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.02),
@@ -657,22 +658,22 @@ class _AccountScreenState extends State<AccountScreen> {
                       Container(
                         padding: const EdgeInsets.all(7),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
+                          color: WebPalette.neutral100Xeff6ff,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(Icons.key_rounded, size: 18, color: Color(0xFF2563EB)),
+                        child: const Icon(Icons.key_rounded, size: 18, color: WebPalette.info500),
                       ),
                       const SizedBox(width: 10),
                       Text(
                         'account.change_password.title'.tr(),
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'account.change_password.hint'.tr(),
-                    style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.35),
+                    style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500, height: 1.35),
                   ),
                   const SizedBox(height: 16),
 
@@ -680,18 +681,18 @@ class _AccountScreenState extends State<AccountScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                        color: WebPalette.danger50Xfef2f2,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFFECACA)),
+                        border: Border.all(color: WebPalette.danger100Xfecaca),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.error_outline_rounded, size: 16, color: Color(0xFFDC2626)),
+                          const Icon(Icons.error_outline_rounded, size: 16, color: WebPalette.danger500),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               _inlineError!,
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF991B1B), fontWeight: FontWeight.w600),
+                              style: const TextStyle(fontSize: 12, color: WebPalette.danger700X991b1b, fontWeight: FontWeight.w600),
                             ),
                           ),
                         ],
@@ -733,7 +734,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                   height: 4,
                                   margin: EdgeInsets.only(right: idx < 2 ? 4 : 0),
                                   decoration: BoxDecoration(
-                                    color: active ? strength['color'] as Color : const Color(0xFFE2E8F0),
+                                    color: active ? strength['color'] as Color : WebPalette.neutral200,
                                     borderRadius: BorderRadius.circular(2),
                                   ),
                                 ),
@@ -769,16 +770,16 @@ class _AccountScreenState extends State<AccountScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'account.rules_title'.tr(),
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                         ),
                         const SizedBox(height: 8),
                         ...rules.map((rule) {
@@ -793,8 +794,8 @@ class _AccountScreenState extends State<AccountScreen> {
                                   passed ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
                                   size: 14,
                                   color: passed
-                                      ? const Color(0xFF059669)
-                                      : (required ? const Color(0xFF94A3B8) : const Color(0xFFCBD5E1)),
+                                      ? WebPalette.success600X059669
+                                      : (required ? WebPalette.neutral400 : WebPalette.neutral300),
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
@@ -803,8 +804,8 @@ class _AccountScreenState extends State<AccountScreen> {
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: passed
-                                          ? const Color(0xFF065F46)
-                                          : (required ? const Color(0xFF64748B) : const Color(0xFF94A3B8)),
+                                          ? WebPalette.success800X065f46
+                                          : (required ? WebPalette.neutral500 : WebPalette.neutral400),
                                       fontWeight: passed ? FontWeight.bold : FontWeight.normal,
                                     ),
                                   ),
@@ -825,10 +826,10 @@ class _AccountScreenState extends State<AccountScreen> {
                     child: ElevatedButton(
                       onPressed: canSubmit && !_isSaving ? _handleSubmit : null,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB),
+                        backgroundColor: WebPalette.info500,
                         foregroundColor: Colors.white,
-                        disabledBackgroundColor: const Color(0xFFE2E8F0),
-                        disabledForegroundColor: const Color(0xFF94A3B8),
+                        disabledBackgroundColor: WebPalette.neutral200,
+                        disabledForegroundColor: WebPalette.neutral400,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         elevation: 0,
                       ),
@@ -853,11 +854,11 @@ class _AccountScreenState extends State<AccountScreen> {
   Widget _buildProfileRow(IconData icon, String label, String value) {
     return Row(
       children: [
-        Icon(icon, size: 16, color: const Color(0xFF94A3B8)),
+        Icon(icon, size: 16, color: WebPalette.neutral400),
         const SizedBox(width: 10),
         Text(
           label,
-          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -865,7 +866,7 @@ class _AccountScreenState extends State<AccountScreen> {
             value,
             textAlign: TextAlign.right,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
           ),
         ),
       ],
@@ -884,30 +885,30 @@ class _AccountScreenState extends State<AccountScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
         ),
         const SizedBox(height: 5),
         TextField(
           controller: controller,
           obscureText: obscure,
           onChanged: onChanged,
-          style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+          style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
           decoration: InputDecoration(
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-            fillColor: const Color(0xFFF8FAFC),
+            fillColor: WebPalette.neutral50,
             filled: true,
             suffixIcon: IconButton(
               icon: Icon(
                 obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                 size: 18,
-                color: const Color(0xFF94A3B8),
+                color: WebPalette.neutral400,
               ),
               onPressed: onToggleObscure,
             ),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF2563EB))),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral200)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral200)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.info500)),
           ),
         ),
       ],

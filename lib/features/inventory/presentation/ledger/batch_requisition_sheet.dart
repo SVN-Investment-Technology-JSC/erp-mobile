@@ -10,6 +10,7 @@ import '../../domain/ledger/ledger_models.dart';
 import '../utils/inventory_scope.dart';
 import 'ledger_format.dart';
 import '../utils/inventory_number.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tách ô serial thành danh sách (web `parseSerialText`).
 List<String> parseSerialText(String value) =>
@@ -260,10 +261,10 @@ class _BatchRequisitionSheetState extends State<BatchRequisitionSheet> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                 children: [
-                  if (_error != null) _banner(_error!, const Color(0xFFFEF2F2), const Color(0xFFB91C1C), Icons.error_outline),
+                  if (_error != null) _banner(_error!, WebPalette.danger50Xfef2f2, WebPalette.danger600Xb91c1c, Icons.error_outline),
                   if (!_req.isApproved)
                     _banner('inventory.ledger.batch_not_approved'.tr(args: {'code': _req.code}),
-                        const Color(0xFFFFFBEB), const Color(0xFF92400E), Icons.warning_amber_rounded),
+                        WebPalette.primary50, WebPalette.warning800X92400e, Icons.warning_amber_rounded),
                   _label('inventory.ledger.batch_warehouse'.tr()),
                   SearchableDropdownField<LedgerWarehouse>(
                     value: _ws.warehouseByCode(_warehouseCode),
@@ -308,8 +309,8 @@ class _BatchRequisitionSheetState extends State<BatchRequisitionSheet> {
           children: [
             Container(
               padding: const EdgeInsets.all(7),
-              decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(8)),
-              child: const Icon(Icons.layers_outlined, size: 18, color: Color(0xFF2563EB)),
+              decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(8)),
+              child: const Icon(Icons.layers_outlined, size: 18, color: WebPalette.info500),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -368,19 +369,19 @@ class _BatchRequisitionSheetState extends State<BatchRequisitionSheet> {
   Widget _summary(bool allReady, int single, int transfer, int shortage) => Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: allReady ? const Color(0xFFF0FDF4) : AppColors.slate50,
+          color: allReady ? WebPalette.neutral100Xf0fdf4 : AppColors.slate50,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: allReady ? const Color(0xFF86EFAC) : AppColors.slate200),
+          border: Border.all(color: allReady ? WebPalette.success300X86efac : AppColors.slate200),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Icon(Icons.inventory_outlined, size: 20, color: allReady ? const Color(0xFF16A34A) : const Color(0xFF2563EB)),
+            Icon(Icons.inventory_outlined, size: 20, color: allReady ? WebPalette.success500 : WebPalette.info500),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 allReady ? 'inventory.ledger.batch_all_ready'.tr() : 'inventory.ledger.batch_status_heading'.tr(),
                 style: TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w700, color: allReady ? const Color(0xFF15803D) : AppColors.slate900),
+                    fontSize: 13, fontWeight: FontWeight.w700, color: allReady ? WebPalette.success600X15803d : AppColors.slate900),
               ),
             ),
           ]),
@@ -389,11 +390,11 @@ class _BatchRequisitionSheetState extends State<BatchRequisitionSheet> {
           const SizedBox(height: 6),
           Wrap(spacing: 6, runSpacing: 4, children: [
             if (single > 0)
-              _chip('inventory.ledger.req_tier_single'.tr(args: {'n': single}), const Color(0xFFECFDF5), const Color(0xFF047857)),
+              _chip('inventory.ledger.req_tier_single'.tr(args: {'n': single}), WebPalette.success50Xecfdf5, WebPalette.success700X047857),
             if (transfer > 0)
-              _chip('inventory.ledger.req_tier_transfer'.tr(args: {'n': transfer}), const Color(0xFFFFFBEB), const Color(0xFFB45309)),
+              _chip('inventory.ledger.req_tier_transfer'.tr(args: {'n': transfer}), WebPalette.primary50, WebPalette.warning700Xb45309),
             if (shortage > 0)
-              _chip('inventory.ledger.req_tier_shortage'.tr(args: {'n': shortage}), const Color(0xFFFEF2F2), const Color(0xFFB91C1C)),
+              _chip('inventory.ledger.req_tier_shortage'.tr(args: {'n': shortage}), WebPalette.danger50Xfef2f2, WebPalette.danger600Xb91c1c),
           ]),
         ]),
       );
@@ -401,13 +402,13 @@ class _BatchRequisitionSheetState extends State<BatchRequisitionSheet> {
   Widget _purpose() => Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFFF0FDF4),
+          color: WebPalette.neutral100Xf0fdf4,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFBBF7D0)),
+          border: Border.all(color: WebPalette.success100Xbbf7d0),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('inventory.ledger.batch_purpose'.tr(),
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF166534))),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: WebPalette.success700X166534)),
           RadioGroup<bool>(
             groupValue: _assignToAsset,
             onChanged: (v) => setState(() => _assignToAsset = v ?? true),
@@ -442,7 +443,7 @@ class _BatchRequisitionSheetState extends State<BatchRequisitionSheet> {
               onClear: () => setState(() => _selectedAssetCode = ''),
             ),
             const SizedBox(height: 4),
-            Text('inventory.ledger.batch_asset_hint'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF15803D))),
+            Text('inventory.ledger.batch_asset_hint'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.success600X15803d)),
           ],
         ]),
       );
@@ -465,28 +466,28 @@ class _BatchRequisitionSheetState extends State<BatchRequisitionSheet> {
     final (badgeText, bg, fg) = switch (st.tier) {
       'single_ready' => (
           'inventory.ledger.batch_tier_single'.tr(args: {'n': LedgerFormat.number(st.onHand)}),
-          const Color(0xFFECFDF5),
-          const Color(0xFF047857)
+          WebPalette.success50Xecfdf5,
+          WebPalette.success700X047857
         ),
       'transfer_needed' => (
           'inventory.ledger.batch_tier_transfer'
               .tr(args: {'wh': LedgerFormat.number(st.onHand), 'total': LedgerFormat.number(st.totalAvail)}),
-          const Color(0xFFFFFBEB),
-          const Color(0xFFB45309)
+          WebPalette.primary50,
+          WebPalette.warning700Xb45309
         ),
       _ => (
           'inventory.ledger.batch_tier_shortage'.tr(args: {'n': LedgerFormat.number(st.totalAvail)}),
-          const Color(0xFFFEF2F2),
-          const Color(0xFFB91C1C)
+          WebPalette.danger50Xfef2f2,
+          WebPalette.danger600Xb91c1c
         ),
     };
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: st.overdraw ? const Color(0xFFFFF1F2) : Colors.white,
+        color: st.overdraw ? WebPalette.danger50Xfff1f2 : Colors.white,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: st.overdraw ? const Color(0xFFFECDD3) : AppColors.slate200),
+        border: Border.all(color: st.overdraw ? WebPalette.danger100Xfecdd3 : AppColors.slate200),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -494,7 +495,7 @@ class _BatchRequisitionSheetState extends State<BatchRequisitionSheet> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(item.materialCode,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF2563EB))),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.info500)),
               Text(item.materialName, style: const TextStyle(fontSize: 12, color: AppColors.slate600)),
             ]),
           ),
@@ -568,7 +569,7 @@ class _BatchRequisitionSheetState extends State<BatchRequisitionSheet> {
       decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.slate200))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const Icon(Icons.check_circle_outline, size: 15, color: Color(0xFF16A34A)),
+          const Icon(Icons.check_circle_outline, size: 15, color: WebPalette.success500),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
@@ -593,7 +594,7 @@ class _BatchRequisitionSheetState extends State<BatchRequisitionSheet> {
             child: ElevatedButton(
               onPressed: disabled ? null : _submit,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2563EB),
+                backgroundColor: WebPalette.info500,
                 foregroundColor: Colors.white,
                 elevation: 0,
               ),

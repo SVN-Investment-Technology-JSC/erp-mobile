@@ -8,6 +8,7 @@ import '../reports/stock_report_view.dart';
 import '../utils/inventory_scope.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 enum _ReportView { warehouse, lot, serial, movements, approvals }
 
@@ -111,9 +112,9 @@ class _InventoryReportsScreenState extends State<InventoryReportsScreen> {
                       fontWeight: FontWeight.w600,
                       color: active ? Colors.white : AppColors.slate600,
                     ),
-                    selectedColor: const Color(0xFF021E73),
+                    selectedColor: WebPalette.info900X021e73,
                     backgroundColor: Colors.white,
-                    side: BorderSide(color: active ? const Color(0xFF021E73) : AppColors.slate200),
+                    side: BorderSide(color: active ? WebPalette.info900X021e73 : AppColors.slate200),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                 );

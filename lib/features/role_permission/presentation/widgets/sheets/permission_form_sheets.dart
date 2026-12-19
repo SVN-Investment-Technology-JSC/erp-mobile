@@ -1,4 +1,4 @@
-﻿part of '../../screens/role_permission_screen.dart';
+part of '../../screens/role_permission_screen.dart';
 
 extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
 
@@ -63,7 +63,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                             width: 36,
                             height: 4,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFCBD5E1),
+                              color: WebPalette.neutral300,
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
@@ -74,10 +74,10 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFEF3C7),
+                                color: WebPalette.primary100Xfef3c7,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(Icons.vpn_key_outlined, color: Color(0xFFD97706), size: 20),
+                              child: const Icon(Icons.vpn_key_outlined, color: WebPalette.warning600Xd97706, size: 20),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -86,7 +86,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                 children: [
                                   const Text(
                                     'Chỉnh sửa permission',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
@@ -97,7 +97,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                              icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
                               onPressed: () => Navigator.pop(ctx),
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(),
@@ -107,7 +107,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                  const Divider(height: 1, color: WebPalette.neutral200),
 
                   // Form
                   Expanded(
@@ -119,7 +119,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                           children: [
                             const Text(
                               '1. THÔNG TIN ĐỊNH DANH',
-                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A), letterSpacing: 0.3),
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: WebPalette.neutral900, letterSpacing: 0.3),
                             ),
                             Text('Mục có dấu (*) là bắt buộc', style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
                           ],
@@ -133,9 +133,9 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                             filled: true,
                             fillColor: Colors.white,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFD97706), width: 1.5)),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.warning600Xd97706, width: 1.5)),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -148,9 +148,9 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                             filled: true,
                             fillColor: Colors.white,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFD97706), width: 1.5)),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.warning600Xd97706, width: 1.5)),
                           ),
                         ),
 
@@ -160,19 +160,19 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                           children: [
                             const Text(
                               '2. HÀNH ĐỘNG ĐƯỢC CẤP',
-                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A), letterSpacing: 0.3),
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: WebPalette.neutral900, letterSpacing: 0.3),
                             ),
                             const Spacer(),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFEF3C7),
+                                color: WebPalette.primary100Xfef3c7,
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: const Color(0xFFFDE68A)),
+                                border: Border.all(color: WebPalette.primary300Xfde68a),
                               ),
                               child: Text(
                                 'Action  ${selectedActions.length} / ${allActions.length}',
-                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
+                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.warning800X92400e),
                               ),
                             ),
                           ],
@@ -199,12 +199,12 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                     Icon(
                                       selectedActions.length == allActions.length ? Icons.check_box : Icons.check_box_outline_blank,
                                       size: 16,
-                                      color: const Color(0xFFD97706),
+                                      color: WebPalette.warning600Xd97706,
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
                                       selectedActions.length == allActions.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả (${allActions.length})',
-                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFD97706)),
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.warning600Xd97706),
                                     ),
                                   ],
                                 ),
@@ -222,10 +222,10 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             isDense: true,
                             filled: true,
-                            fillColor: const Color(0xFFF8FAFC),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFD97706))),
+                            fillColor: WebPalette.neutral50,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral200)),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral200)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.warning600Xd97706)),
                           ),
                           onChanged: (val) => setSheetState(() => actionSearch = val.trim()),
                         ),
@@ -239,10 +239,10 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                           return Container(
                             margin: const EdgeInsets.only(bottom: 8),
                             decoration: BoxDecoration(
-                              color: isSelected ? const Color(0xFFFFFBEB) : Colors.white,
+                              color: isSelected ? WebPalette.primary50 : Colors.white,
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
-                                color: isSelected ? const Color(0xFFFDE68A) : const Color(0xFFE2E8F0),
+                                color: isSelected ? WebPalette.primary300Xfde68a : WebPalette.neutral200,
                                 width: isSelected ? 1.5 : 1,
                               ),
                             ),
@@ -257,7 +257,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                   }
                                 });
                               },
-                              activeColor: const Color(0xFFD97706),
+                              activeColor: WebPalette.warning600Xd97706,
                               controlAffinity: ListTileControlAffinity.leading,
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                               title: Row(
@@ -268,26 +268,26 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                       style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                                        color: const Color(0xFF0F172A),
+                                        color: WebPalette.neutral900,
                                       ),
                                     ),
                                   ),
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF1F5F9),
+                                      color: WebPalette.neutral100,
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text(
                                       actGroup,
-                                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
                                     ),
                                   ),
                                 ],
                               ),
                               subtitle: Text(
                                 actKey,
-                                style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontFamily: 'monospace'),
+                                style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500, fontFamily: 'monospace'),
                               ),
                             ),
                           );
@@ -301,7 +301,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     decoration: const BoxDecoration(
                       color: Colors.white,
-                      border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                      border: Border(top: BorderSide(color: WebPalette.neutral200)),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,
@@ -309,8 +309,8 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                         OutlinedButton(
                           onPressed: () => Navigator.pop(ctx),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF475569),
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            foregroundColor: WebPalette.neutral600,
+                            side: const BorderSide(color: WebPalette.neutral300),
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
@@ -323,7 +323,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                               ScaffoldMessenger.of(sheetContext).showSnackBar(
                                 const SnackBar(
                                   content: Text('Vui lòng nhập tên permission'),
-                                  backgroundColor: Color(0xFFDC2626),
+                                  backgroundColor: WebPalette.danger500,
                                   behavior: SnackBarBehavior.floating,
                                 ),
                               );
@@ -354,7 +354,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                       Text('Cập nhật permission thành công!'),
                                     ],
                                   ),
-                                  backgroundColor: Color(0xFF16A34A),
+                                  backgroundColor: WebPalette.success500,
                                   behavior: SnackBarBehavior.floating,
                                   duration: Duration(seconds: 3),
                                 ),
@@ -364,14 +364,14 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                               messenger.showSnackBar(
                                 const SnackBar(
                                   content: Text('Cập nhật permission thất bại. Vui lòng thử lại.'),
-                                  backgroundColor: Color(0xFFDC2626),
+                                  backgroundColor: WebPalette.danger500,
                                   behavior: SnackBarBehavior.floating,
                                 ),
                               );
                             }
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF0F172A),
+                            backgroundColor: WebPalette.neutral900,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -457,7 +457,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                             width: 36,
                             height: 4,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFCBD5E1),
+                              color: WebPalette.neutral300,
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
@@ -468,10 +468,10 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFEF3C7),
+                                color: WebPalette.primary100Xfef3c7,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(Icons.vpn_key_outlined, color: Color(0xFFD97706), size: 20),
+                              child: const Icon(Icons.vpn_key_outlined, color: WebPalette.warning600Xd97706, size: 20),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -480,7 +480,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                 children: [
                                   const Text(
                                     'Tạo permission mới',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
@@ -491,7 +491,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                              icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
                               onPressed: () => Navigator.pop(ctx),
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(),
@@ -501,7 +501,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                  const Divider(height: 1, color: WebPalette.neutral200),
 
                   // Form
                   Expanded(
@@ -513,7 +513,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                           children: [
                             const Text(
                               '1. THÔNG TIN ĐỊNH DANH',
-                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A), letterSpacing: 0.3),
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: WebPalette.neutral900, letterSpacing: 0.3),
                             ),
                             Text('Mục có dấu (*) là bắt buộc', style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
                           ],
@@ -527,9 +527,9 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                             filled: true,
                             fillColor: Colors.white,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFD97706), width: 1.5)),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.warning600Xd97706, width: 1.5)),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -542,9 +542,9 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                             filled: true,
                             fillColor: Colors.white,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFD97706), width: 1.5)),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.warning600Xd97706, width: 1.5)),
                           ),
                         ),
 
@@ -554,19 +554,19 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                           children: [
                             const Text(
                               '2. HÀNH ĐỘNG ĐƯỢC CẤP',
-                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A), letterSpacing: 0.3),
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: WebPalette.neutral900, letterSpacing: 0.3),
                             ),
                             const Spacer(),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFEF3C7),
+                                color: WebPalette.primary100Xfef3c7,
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: const Color(0xFFFDE68A)),
+                                border: Border.all(color: WebPalette.primary300Xfde68a),
                               ),
                               child: Text(
                                 'Action  ${selectedActions.length} / ${allActions.length}',
-                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
+                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.warning800X92400e),
                               ),
                             ),
                           ],
@@ -593,12 +593,12 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                     Icon(
                                       selectedActions.length == allActions.length ? Icons.check_box : Icons.check_box_outline_blank,
                                       size: 16,
-                                      color: const Color(0xFFD97706),
+                                      color: WebPalette.warning600Xd97706,
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
                                       selectedActions.length == allActions.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả (${allActions.length})',
-                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFD97706)),
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.warning600Xd97706),
                                     ),
                                   ],
                                 ),
@@ -616,10 +616,10 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             isDense: true,
                             filled: true,
-                            fillColor: const Color(0xFFF8FAFC),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFD97706))),
+                            fillColor: WebPalette.neutral50,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral200)),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral200)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.warning600Xd97706)),
                           ),
                           onChanged: (val) => setSheetState(() => actionSearch = val.trim()),
                         ),
@@ -633,10 +633,10 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                           return Container(
                             margin: const EdgeInsets.only(bottom: 8),
                             decoration: BoxDecoration(
-                              color: isSelected ? const Color(0xFFFFFBEB) : Colors.white,
+                              color: isSelected ? WebPalette.primary50 : Colors.white,
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
-                                color: isSelected ? const Color(0xFFFDE68A) : const Color(0xFFE2E8F0),
+                                color: isSelected ? WebPalette.primary300Xfde68a : WebPalette.neutral200,
                                 width: isSelected ? 1.5 : 1,
                               ),
                             ),
@@ -651,7 +651,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                   }
                                 });
                               },
-                              activeColor: const Color(0xFFD97706),
+                              activeColor: WebPalette.warning600Xd97706,
                               controlAffinity: ListTileControlAffinity.leading,
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                               title: Row(
@@ -662,26 +662,26 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                       style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                                        color: const Color(0xFF0F172A),
+                                        color: WebPalette.neutral900,
                                       ),
                                     ),
                                   ),
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF1F5F9),
+                                      color: WebPalette.neutral100,
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text(
                                       actGroup,
-                                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
                                     ),
                                   ),
                                 ],
                               ),
                               subtitle: Text(
                                 actKey,
-                                style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontFamily: 'monospace'),
+                                style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500, fontFamily: 'monospace'),
                               ),
                             ),
                           );
@@ -695,7 +695,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     decoration: const BoxDecoration(
                       color: Colors.white,
-                      border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                      border: Border(top: BorderSide(color: WebPalette.neutral200)),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,
@@ -703,8 +703,8 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                         OutlinedButton(
                           onPressed: () => Navigator.pop(ctx),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF475569),
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            foregroundColor: WebPalette.neutral600,
+                            side: const BorderSide(color: WebPalette.neutral300),
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
@@ -717,7 +717,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                               ScaffoldMessenger.of(sheetContext).showSnackBar(
                                 const SnackBar(
                                   content: Text('Vui lòng nhập tên permission'),
-                                  backgroundColor: Color(0xFFDC2626),
+                                  backgroundColor: WebPalette.danger500,
                                   behavior: SnackBarBehavior.floating,
                                 ),
                               );
@@ -749,7 +749,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                       Text('Tạo permission thành công!'),
                                     ],
                                   ),
-                                  backgroundColor: Color(0xFF16A34A),
+                                  backgroundColor: WebPalette.success500,
                                   behavior: SnackBarBehavior.floating,
                                   duration: Duration(seconds: 3),
                                 ),
@@ -759,14 +759,14 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                               messenger.showSnackBar(
                                 const SnackBar(
                                   content: Text('Tạo permission thất bại. Vui lòng thử lại.'),
-                                  backgroundColor: Color(0xFFDC2626),
+                                  backgroundColor: WebPalette.danger500,
                                   behavior: SnackBarBehavior.floating,
                                 ),
                               );
                             }
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF0F172A),
+                            backgroundColor: WebPalette.neutral900,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

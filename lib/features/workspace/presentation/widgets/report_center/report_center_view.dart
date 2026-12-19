@@ -9,6 +9,7 @@ import '../../../domain/models/report_center_models.dart';
 import 'report_center_settings_sheet.dart';
 import 'report_runner_screen.dart';
 import 'report_tone_colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Thư viện báo cáo của Trung tâm báo cáo: nhóm theo đối tượng (Nhân viên, Quản lý, Lãnh đạo), chỉ những báo cáo
 /// người dùng được xem (máy chủ đã lọc trong `catalog`). Bấm một thẻ để mở báo cáo.
@@ -138,7 +139,7 @@ class ReportCenterView extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 5),
                       child: Text('workspace.report_center.no_money_tag'.tr(),
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFFB45309))),
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.warning700Xb45309)),
                     ),
                 ]),
               ),
@@ -154,9 +155,9 @@ class ReportCenterView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(isError ? Icons.error_outline : Icons.info_outline, size: 36, color: const Color(0xFFDC2626)),
+            Icon(isError ? Icons.error_outline : Icons.info_outline, size: 36, color: WebPalette.danger500),
             const SizedBox(height: 8),
-            Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB91C1C))),
+            Text(text, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger600Xb91c1c)),
             if (retry != null) TextButton(onPressed: retry, child: Text('workspace.report_center.retry'.tr())),
           ]),
         ),

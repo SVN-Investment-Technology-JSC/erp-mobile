@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/workspace_report_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hàng chọn nhanh kỳ báo cáo (Tuần này | Tháng này | Quý này | Năm nay | Tuỳ chọn)
 /// Đồng bộ 1:1 với Web React `reports-view.tsx`
@@ -62,10 +63,10 @@ class WorkspaceReportFilterBar extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF2563EB) : Colors.white,
+          color: isSelected ? WebPalette.info500 : Colors.white,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+            color: isSelected ? WebPalette.info500 : WebPalette.neutral300,
           ),
         ),
         child: Text(
@@ -73,7 +74,7 @@ class WorkspaceReportFilterBar extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : const Color(0xFF334155),
+            color: isSelected ? Colors.white : WebPalette.neutral700,
           ),
         ),
       ),
@@ -122,8 +123,8 @@ class WorkspaceReportFilterBar extends StatelessWidget {
                         Icons.calendar_month_outlined,
                         size: 14,
                         color: selectedPreset == ReportPeriodPreset.custom
-                            ? const Color(0xFF2563EB)
-                            : const Color(0xFF64748B),
+                            ? WebPalette.info500
+                            : WebPalette.neutral500,
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -132,13 +133,13 @@ class WorkspaceReportFilterBar extends StatelessWidget {
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: selectedPreset == ReportPeriodPreset.custom
-                              ? const Color(0xFF2563EB)
-                              : const Color(0xFF475569),
+                              ? WebPalette.info500
+                              : WebPalette.neutral600,
                         ),
                       ),
                       if (selectedPreset == ReportPeriodPreset.custom) ...[
                         const SizedBox(width: 4),
-                        const Icon(Icons.edit_calendar_outlined, size: 13, color: Color(0xFF2563EB)),
+                        const Icon(Icons.edit_calendar_outlined, size: 13, color: WebPalette.info500),
                       ],
                     ],
                   ),
@@ -149,11 +150,11 @@ class WorkspaceReportFilterBar extends StatelessWidget {
                 const SizedBox(
                   width: 14,
                   height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2563EB)),
+                  child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.info500),
                 ),
               const SizedBox(width: 8),
               IconButton(
-                icon: const Icon(Icons.refresh, size: 20, color: Color(0xFF475569)),
+                icon: const Icon(Icons.refresh, size: 20, color: WebPalette.neutral600),
                 tooltip: 'Tải lại',
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),

@@ -10,6 +10,7 @@ import '../../../domain/maintenance_occurrence.dart';
 import '../../../domain/maintenance_plan.dart';
 import '../maintenance_ui.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Ngừng gõ chừng này thì gửi ô tìm lên máy chủ (Enter gửi ngay), như web `SEARCH_DEBOUNCE_MS`.
 const Duration maintenanceSearchDebounce = Duration(milliseconds: 400);
@@ -149,7 +150,7 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
   static Color _statusColor(String status) => switch (status) {
         'completed' => maintGreen,
         'in_progress' => maintBlue,
-        'planned' => const Color(0xFF6366F1),
+        'planned' => WebPalette.info400X6366f1,
         'dispatch_pending' || 'generated' => maintAmber,
         'failed' || 'blocked' => maintRed,
         _ => AppColors.slate500,
@@ -183,7 +184,7 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
               children: [
-                Text('maintenance.plan.hist_title'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                Text('maintenance.plan.hist_title'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                 const SizedBox(height: 4),
                 Text(
                   page == null
@@ -240,7 +241,7 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
                 child: Container(
                   height: scaledExtent(context, 40),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFFECACA))),
+                  decoration: BoxDecoration(color: WebPalette.danger50Xfef2f2, borderRadius: BorderRadius.circular(8), border: Border.all(color: WebPalette.danger100Xfecaca)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.filter_alt_off_outlined, size: 14, color: maintRed),
                     const SizedBox(width: 4),
@@ -302,7 +303,7 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: has ? maintBlue : const Color(0xFFCBD5E1)),
+          border: Border.all(color: has ? maintBlue : WebPalette.neutral300),
         ),
         child: Row(children: [
           Icon(Icons.calendar_today_outlined, size: 13, color: has ? maintBlue : AppColors.slate500),
@@ -311,7 +312,7 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
             child: Text(text,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11.5, fontWeight: has ? FontWeight.w600 : FontWeight.normal, color: has ? const Color(0xFF1E293B) : AppColors.slate500)),
+                style: TextStyle(fontSize: 11.5, fontWeight: has ? FontWeight.w600 : FontWeight.normal, color: has ? WebPalette.neutral800 : AppColors.slate500)),
           ),
           if (has)
             InkWell(onTap: onClear, child: const Padding(padding: EdgeInsets.only(left: 2), child: Icon(Icons.close, size: 14, color: AppColors.slate400))),
@@ -340,7 +341,7 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
         ]),
         const SizedBox(height: 8),
         Text(o.title.isEmpty ? 'maintenance.plan.hist_untitled'.tr() : o.title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
         const SizedBox(height: 6),
         Wrap(spacing: 14, runSpacing: 4, children: [
           _meta(Icons.event, 'maintenance.plan.mx_due_on'.tr(args: {'date': formatMaintenanceDate(o.dueAt, withTime: false)})),

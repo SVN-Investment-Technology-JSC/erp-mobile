@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class SharedBadge extends StatelessWidget {
   final String text;
@@ -21,12 +22,12 @@ class FileBadgeBox extends StatelessWidget {
   const FileBadgeBox({super.key, required this.label});
 
   Color get _color => switch (label) {
-        'PDF' => const Color(0xFFDC2626),
-        'DOC' => const Color(0xFF2563EB),
-        'XLS' => const Color(0xFF059669),
-        'PPT' => const Color(0xFFEA580C),
+        'PDF' => WebPalette.danger500,
+        'DOC' => WebPalette.info500,
+        'XLS' => WebPalette.success600X059669,
+        'PPT' => WebPalette.warning500Xea580c,
         'IMG' => const Color(0xFF7C3AED),
-        _ => const Color(0xFF64748B),
+        _ => WebPalette.neutral500,
       };
 
   @override
@@ -47,7 +48,7 @@ Future<bool?> confirmDialog(BuildContext context, {required String title, requir
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.cancel'.tr())),
           FilledButton(
-            style: danger ? FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)) : null,
+            style: danger ? FilledButton.styleFrom(backgroundColor: WebPalette.danger500) : null,
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(okLabel),
           ),

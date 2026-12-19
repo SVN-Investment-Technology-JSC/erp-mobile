@@ -19,6 +19,7 @@ import '../../../../../shared/widgets/comment_thread_view.dart';
 import '../../../../chat/presentation/thread/work_chat_thread_backend.dart' show WorkChatChannel;
 import '../../../../chat/presentation/widgets/components/work_chat_thread_launcher.dart';
 import '../dialogs/workspace_upload_document_dialog.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Mở trao đổi của công việc hoặc dự án (`entityType`: `'work_item'` | `'project'`) bằng khung chat kiểu Messenger
 /// dùng chung với chat nội bộ (trả lời, biểu cảm, ghim, tìm tin, chuyển tiếp, đã xem, đang nhập...), giống web.
@@ -61,7 +62,7 @@ class WorkspaceTaskChatPanel extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         child: WorkspaceTaskChatThread(task: task, service: service),
       );
@@ -399,17 +400,17 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
                     ? InkWell(
                         onTap: _pickExisting,
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(Icons.add_link_rounded, size: 15, color: Color(0xFF2563EB)),
+                          const Icon(Icons.add_link_rounded, size: 15, color: WebPalette.info500),
                           const SizedBox(width: 4),
                           Text(
                             (_attachmentIds.isEmpty ? 'workspace.task_chat.attach_existing' : 'workspace.task_chat.attach_more')
                                 .tr(),
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF2563EB), fontWeight: FontWeight.w600),
+                            style: const TextStyle(fontSize: 12, color: WebPalette.info500, fontWeight: FontWeight.w600),
                           ),
                         ]),
                       )
                     : Text('workspace.task_chat.no_documents'.tr(),
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                        style: const TextStyle(fontSize: 11, color: WebPalette.neutral400)),
               ),
               InkWell(
                 borderRadius: BorderRadius.circular(6),
@@ -419,9 +420,9 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.search_rounded, size: 14, color: Color(0xFF64748B)),
+                      Icon(Icons.search_rounded, size: 14, color: WebPalette.neutral500),
                       SizedBox(width: 3),
-                      Text('Tìm tin', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+                      Text('Tìm tin', style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500, fontWeight: FontWeight.w600)),
                     ],
                   ),
                 ),
@@ -433,9 +434,9 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
               margin: const EdgeInsets.only(top: 6),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: WebPalette.neutral100,
                 borderRadius: BorderRadius.circular(8),
-                border: const Border(left: BorderSide(color: Color(0xFF2563EB), width: 3)),
+                border: const Border(left: BorderSide(color: WebPalette.info500, width: 3)),
               ),
               child: Row(
                 children: [
@@ -444,12 +445,12 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
                       'Trả lời ${UserResolver.resolveName(_replyTo!.createdBy)}: ${_replyTo!.body}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
+                      style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700),
                     ),
                   ),
                   InkWell(
                     onTap: () => setState(() => _replyTo = null),
-                    child: const Icon(Icons.close_rounded, size: 15, color: Color(0xFF64748B)),
+                    child: const Icon(Icons.close_rounded, size: 15, color: WebPalette.neutral500),
                   ),
                 ],
               ),
@@ -568,7 +569,7 @@ class _WorkspaceThreadSearchSheetState extends State<_WorkspaceThreadSearchSheet
               suffixIcon: IconButton(icon: const Icon(Icons.arrow_forward_rounded, size: 18), onPressed: _runSearch),
               isDense: true,
               filled: true,
-              fillColor: const Color(0xFFF1F5F9),
+              fillColor: WebPalette.neutral100,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
             ),
           ),
@@ -577,7 +578,7 @@ class _WorkspaceThreadSearchSheetState extends State<_WorkspaceThreadSearchSheet
             child: _searching
                 ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
                 : _hits.isEmpty
-                    ? const Center(child: Text('Không có kết quả.', style: TextStyle(color: Color(0xFF94A3B8))))
+                    ? const Center(child: Text('Không có kết quả.', style: TextStyle(color: WebPalette.neutral400)))
                     : ListView.separated(
                         itemCount: _hits.length,
                         separatorBuilder: (_, _) => const Divider(height: 12),

@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hiển thị HTML thư ĐÃ LÀM SẠCH ở máy chủ bằng widget gốc (không WebView, không chạy script, không tải gì từ mạng):
 /// đoạn văn, đậm/nghiêng/gạch chân, liên kết (mở khi chạm), danh sách, trích dẫn, bảng (dòng ghép bằng " | "), ảnh nhúng `data:`.
@@ -37,7 +38,7 @@ class _MailHtmlViewState extends State<MailHtmlView> {
     _recognizers.clear();
     final fragment = html_parser.parseFragment(widget.html);
     final blocks = <Widget>[];
-    final base = DefaultTextStyle.of(context).style.copyWith(fontSize: 14, height: 1.45, color: const Color(0xFF1E293B));
+    final base = DefaultTextStyle.of(context).style.copyWith(fontSize: 14, height: 1.45, color: WebPalette.neutral800);
     _blocks(fragment.nodes, base, blocks, 0);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: blocks);
   }
@@ -85,12 +86,12 @@ class _MailHtmlViewState extends State<MailHtmlView> {
       case 'hr':
         out.add(const Divider(height: 12));
       case 'blockquote':
-        _blocks(e.nodes, style.copyWith(color: const Color(0xFF475569)), inner, depth + 1);
+        _blocks(e.nodes, style.copyWith(color: WebPalette.neutral600), inner, depth + 1);
         out.add(
           Container(
             margin: const EdgeInsets.only(bottom: 6, left: 2),
             padding: const EdgeInsets.only(left: 10),
-            decoration: const BoxDecoration(border: Border(left: BorderSide(color: Color(0xFFCBD5E1), width: 3))),
+            decoration: const BoxDecoration(border: Border(left: BorderSide(color: WebPalette.neutral300, width: 3))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: inner),
           ),
         );
@@ -152,7 +153,7 @@ class _MailHtmlViewState extends State<MailHtmlView> {
         final href = (n.attributes['href'] ?? '').trim();
         final recognizer = href.isEmpty ? null : (TapGestureRecognizer()..onTap = () => widget.onLink(href));
         if (recognizer != null) _recognizers.add(recognizer);
-        out.add(TextSpan(style: const TextStyle(color: Color(0xFF2563EB), decoration: TextDecoration.underline), recognizer: recognizer, children: _children(n, style)));
+        out.add(TextSpan(style: const TextStyle(color: WebPalette.info500, decoration: TextDecoration.underline), recognizer: recognizer, children: _children(n, style)));
       case 'img':
         final src = n.attributes['src'] ?? '';
         final data = RegExp(r'^data:image/(?:png|jpe?g|gif|webp|bmp);base64,(.+)$', caseSensitive: false).firstMatch(src);
@@ -163,7 +164,7 @@ class _MailHtmlViewState extends State<MailHtmlView> {
           } catch (_) {}
         }
         final alt = (n.attributes['alt'] ?? '').trim();
-        out.add(TextSpan(text: alt.isEmpty ? '[ảnh]' : '[ảnh: $alt]', style: const TextStyle(color: Color(0xFF64748B), fontStyle: FontStyle.italic)));
+        out.add(TextSpan(text: alt.isEmpty ? '[ảnh]' : '[ảnh: $alt]', style: const TextStyle(color: WebPalette.neutral500, fontStyle: FontStyle.italic)));
       default:
         out.addAll(_children(n, style));
     }

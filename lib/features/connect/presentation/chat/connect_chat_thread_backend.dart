@@ -15,6 +15,7 @@ import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import 'connect_chat_sheets.dart';
 import 'connect_group_info_screen.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Chọn tệp để đính kèm (thay được khi test). Trả (tên, nội dung).
 typedef ConnectFilePicker = Future<List<({String name, List<int> bytes})>> Function({required bool imagesOnly});
@@ -358,7 +359,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
             key: const Key('callButton'),
             tooltip: 'connect.chat.call'.tr(),
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            icon: const Icon(Icons.videocam_outlined, size: 22, color: Color(0xFF475569)),
+            icon: const Icon(Icons.videocam_outlined, size: 22, color: WebPalette.neutral600),
             onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
               try {

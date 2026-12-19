@@ -4,6 +4,7 @@ import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'task_detail_format.dart';
 import 'task_detail_notices.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Người tạo dòng nhật ký khi hồ sơ quy trình tự đổi trạng thái (contract `STANDALONE_TASK_SYSTEM_ACTOR_ID`).
 const kStandaloneSystemActorId = '00000000-0000-4000-8000-000000000004';
@@ -75,10 +76,10 @@ class StandaloneTaskNotices extends StatelessWidget {
                       UserResolver.resolveName(reversal['reversedBy']?.toString()),
                   'reason': reversal['reason']?.toString() ?? '',
                 }),
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B)),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.danger700X991b1b),
               ),
               if (adjustments.isNotEmpty) ...[
-                Text(' · ${_k('adjustments')} ', style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B))),
+                Text(' · ${_k('adjustments')} ', style: const TextStyle(fontSize: 12.5, color: WebPalette.danger700X991b1b)),
                 for (var i = 0; i < adjustments.length; i++) ...[
                   if (i > 0) const Text(', ', style: TextStyle(fontSize: 12.5)),
                   TaskInlineLink(adjustments[i]['code']?.toString() ?? '', onTap: () => onOpenRef(adjustments[i])),
@@ -86,7 +87,7 @@ class StandaloneTaskNotices extends StatelessWidget {
                     Text(' ${_k('adjustment_cancelled')}', style: const TextStyle(fontSize: 12.5)),
                 ],
               ] else if (reversal['adjustmentRequested'] == true)
-                Text(' · ${_k('adjustment_needed')}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B))),
+                Text(' · ${_k('adjustment_needed')}', style: const TextStyle(fontSize: 12.5, color: WebPalette.danger700X991b1b)),
               if (canCreateAdjustment) ...[
                 const SizedBox(width: 6),
                 OutlinedButton.icon(

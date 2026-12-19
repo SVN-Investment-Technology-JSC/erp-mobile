@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../utils/correspondence_flow_logic.dart';
 import 'units_picker_view.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Trạng thái phần "chọn cho bước kế tiếp" của một ô thao tác (web `useNextStep`): phòng ban xử lý (cả phòng hay
 /// một người xử lý), phòng giao cố định theo quy trình, thời hạn. Dùng cho ô gửi văn thư và ô văn thư kiểm tra;
@@ -116,7 +117,7 @@ class NextStepUnitsSection extends StatelessWidget {
                   'correspondence.panel.locked_units'.tr(args: {
                     'units': plan.upcoming!.units.map((u) => '${byId[u.unitId] ?? 'correspondence.panel.unit_fallback'.tr()} (${roleName(u.role)})').join(', '),
                   }),
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)),
+                  style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700),
                 ),
               ),
             if (!plan.directs && plan.needsUnits && directive != null && directive.units.isNotEmpty)
@@ -128,7 +129,7 @@ class NextStepUnitsSection extends StatelessWidget {
                     'units': directive.units.map((u) => '${u.unitName} (${roleName(u.role)})').join(', '),
                     'due': (directive.dueOn ?? '').isEmpty ? '' : '; ${'correspondence.panel.due_short'.tr(args: {'date': CorrespondenceDateUtils.formatDay(directive.dueOn)})}',
                   }),
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)),
+                  style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700),
                 ),
               ),
             if (plan.needsUnits) ...[
@@ -139,7 +140,7 @@ class NextStepUnitsSection extends StatelessWidget {
               ),
               if (showDue) ...[
                 const SizedBox(height: 10),
-                Text('correspondence.panel.due_date_label'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                Text('correspondence.panel.due_date_label'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                 const SizedBox(height: 6),
                 InkWell(
                   borderRadius: BorderRadius.circular(8),
@@ -157,16 +158,16 @@ class NextStepUnitsSection extends StatelessWidget {
                         },
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                    decoration: BoxDecoration(border: Border.all(color: const Color(0xFFCBD5E1)), borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(border: Border.all(color: WebPalette.neutral300), borderRadius: BorderRadius.circular(8)),
                     child: Row(
                       children: [
                         Expanded(
                           child: Text(
                             controller.dueOn.isEmpty ? 'correspondence.panel.approve.pick_due_date'.tr() : CorrespondenceDateUtils.formatDay(controller.dueOn),
-                            style: TextStyle(fontSize: 13, color: controller.dueOn.isEmpty ? const Color(0xFF94A3B8) : const Color(0xFF1E293B)),
+                            style: TextStyle(fontSize: 13, color: controller.dueOn.isEmpty ? WebPalette.neutral400 : WebPalette.neutral800),
                           ),
                         ),
-                        const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF64748B)),
+                        const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
                       ],
                     ),
                   ),

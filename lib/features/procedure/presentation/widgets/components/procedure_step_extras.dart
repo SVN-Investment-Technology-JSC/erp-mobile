@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/procedure_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tiến độ từng pha/người trong một bước (đồng bộ Web `StepPeopleProgress`).
 class ProcedureStepPeopleProgress extends StatelessWidget {
@@ -35,9 +36,9 @@ class ProcedureStepPeopleProgress extends StatelessWidget {
       margin: const EdgeInsets.only(top: 6, bottom: 4),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Wrap(
         spacing: 8,
@@ -70,20 +71,20 @@ class ProcedureStepPeopleProgress extends StatelessWidget {
             status = 'rejected';
           }
 
-          Color dotColor = const Color(0xFF94A3B8);
+          Color dotColor = WebPalette.neutral400;
           Color bgColor = Colors.white;
           IconData? icon;
           if (status == 'done') {
-            dotColor = const Color(0xFF10B981);
-            bgColor = const Color(0xFFECFDF5);
+            dotColor = WebPalette.success500X10b981;
+            bgColor = WebPalette.success50Xecfdf5;
             icon = Icons.check;
           } else if (status == 'waiting') {
-            dotColor = const Color(0xFFF59E0B);
-            bgColor = const Color(0xFFFFFBEB);
+            dotColor = WebPalette.warning500;
+            bgColor = WebPalette.primary50;
             icon = Icons.schedule;
           } else if (status == 'rejected') {
-            dotColor = const Color(0xFFEF4444);
-            bgColor = const Color(0xFFFEF2F2);
+            dotColor = WebPalette.danger400Xef4444;
+            bgColor = WebPalette.danger50Xfef2f2;
             icon = Icons.close;
           }
 
@@ -108,7 +109,7 @@ class ProcedureStepPeopleProgress extends StatelessWidget {
                 const SizedBox(width: 4),
                 Text(
                   '$role · $labelText',
-                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                 ),
               ],
             ),
@@ -131,14 +132,14 @@ class ProcedureDecisionCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
+        color: WebPalette.neutral100Xeff6ff,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
+        border: Border.all(color: WebPalette.info200Xbfdbfe),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.alt_route_rounded, size: 16, color: Color(0xFF2563EB)),
+          const Icon(Icons.alt_route_rounded, size: 16, color: WebPalette.info500),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -148,20 +149,20 @@ class ProcedureDecisionCard extends StatelessWidget {
                   decision.gatewayName.isNotEmpty
                       ? decision.gatewayName
                       : 'procedure.detail.decision_title'.tr(),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A)),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.info800X1e3a8a),
                 ),
                 if (decision.chosenBranchLabel.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(
                     '→ ${decision.chosenBranchLabel}',
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF1D4ED8)),
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.info600X1d4ed8),
                   ),
                 ],
                 if (decision.reason != null && decision.reason!.trim().isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(
                     decision.reason!.trim(),
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
+                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral600),
                   ),
                 ],
               ],

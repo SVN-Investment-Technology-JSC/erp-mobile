@@ -9,10 +9,11 @@ import '../widgets/components/social_post_card.dart';
 import '../widgets/components/social_report_queue.dart';
 import '../widgets/sheets/social_comments_sheet.dart';
 import '../widgets/sheets/social_create_post_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
-const _kPrimary = Color(0xFF2563EB);
-const _kMuted = Color(0xFF64748B);
-const _kBg = Color(0xFFF1F5F9);
+const _kPrimary = WebPalette.info500;
+const _kMuted = WebPalette.neutral500;
+const _kBg = WebPalette.neutral100;
 
 /// Trang "Chờ duyệt" của Mạng nội bộ (web `/modules/social/pending`, `pending-view.tsx`).
 ///
@@ -454,7 +455,7 @@ class _ReviewActions extends StatelessWidget {
             onPressed: busy ? null : onReject,
             icon: const Icon(Icons.close_rounded, size: 16),
             label: const Text('Từ chối'),
-            style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
+            style: OutlinedButton.styleFrom(foregroundColor: WebPalette.danger500),
           ),
           const SizedBox(width: 6),
           FilledButton.icon(
@@ -519,7 +520,7 @@ class _ApprovalSettingState extends State<_ApprovalSetting> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Row(
         children: [
@@ -529,7 +530,7 @@ class _ApprovalSettingState extends State<_ApprovalSetting> {
               children: [
                 const Text(
                   'Bài trên Tường công ty cần duyệt',
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                 ),
                 const SizedBox(height: 2),
                 const Text(
@@ -539,7 +540,7 @@ class _ApprovalSettingState extends State<_ApprovalSetting> {
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(_error!, style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626))),
+                    child: Text(_error!, style: const TextStyle(fontSize: 12, color: WebPalette.danger500)),
                   ),
               ],
             ),

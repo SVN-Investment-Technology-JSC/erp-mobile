@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hiển thị cây thư mục Kho lưu trữ (Năm › Công văn đến/đi › Hồ sơ) đồng bộ 1:1 với Web
 class ArchiveTreeView extends StatelessWidget {
@@ -74,13 +75,13 @@ class ArchiveTreeView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.folder_off_outlined, size: 40, color: Color(0xFF94A3B8)),
+              const Icon(Icons.folder_off_outlined, size: 40, color: WebPalette.neutral400),
               const SizedBox(height: 12),
               Text(
                 searching
                     ? 'correspondence.archive.no_search_results'.tr()
                     : 'correspondence.archive.empty'.tr(),
-                style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 13, color: WebPalette.neutral500),
               ),
             ],
           ),
@@ -95,19 +96,19 @@ class ArchiveTreeView extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
+            color: WebPalette.neutral100,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
             children: [
-              const Icon(Icons.folder_open_rounded, size: 18, color: Color(0xFF0284C7)),
+              const Icon(Icons.folder_open_rounded, size: 18, color: WebPalette.info700X0284c7),
               const SizedBox(width: 8),
               Text(
                 tree.rootName,
                 style: const TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
               ),
               const Spacer(),
@@ -116,14 +117,14 @@ class ArchiveTreeView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: Text(
                   'correspondence.archive.dossier_count'.tr(args: {'count': totalDossiers}),
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF475569),
+                    color: WebPalette.neutral600,
                   ),
                 ),
               ),
@@ -145,7 +146,7 @@ class ArchiveTreeView extends StatelessWidget {
                 // Year Row
                 _buildTreeNodeRow(
                   icon: isYearOpen ? Icons.folder_open_rounded : Icons.folder_rounded,
-                  iconColor: const Color(0xFFF59E0B),
+                  iconColor: WebPalette.warning500,
                   label: '${year.year}',
                   isOpen: isYearOpen,
                   isExpandable: true,
@@ -171,8 +172,8 @@ class ArchiveTreeView extends StatelessWidget {
                                   ? Icons.folder_open_rounded
                                   : Icons.folder_rounded,
                               iconColor: group.direction == 'incoming'
-                                  ? const Color(0xFF0284C7)
-                                  : const Color(0xFF059669),
+                                  ? WebPalette.info700X0284c7
+                                  : WebPalette.success600X059669,
                               label: group.label,
                               count: group.dossiers.length,
                               isOpen: isGroupOpen,
@@ -228,7 +229,7 @@ class ArchiveTreeView extends StatelessWidget {
               Icon(
                 isOpen ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_right_rounded,
                 size: 16,
-                color: const Color(0xFF64748B),
+                color: WebPalette.neutral500,
               )
             else
               const SizedBox(width: 16),
@@ -240,7 +241,7 @@ class ArchiveTreeView extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1E293B),
+                color: WebPalette.neutral800,
               ),
             ),
             if (count != null) ...[
@@ -248,7 +249,7 @@ class ArchiveTreeView extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -256,7 +257,7 @@ class ArchiveTreeView extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF64748B),
+                    color: WebPalette.neutral500,
                   ),
                 ),
               ),
@@ -281,14 +282,14 @@ class ArchiveTreeView extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFE2E8F0), width: 0.8),
+          border: Border.all(color: WebPalette.neutral200, width: 0.8),
         ),
         child: Row(
           children: [
             Icon(
               Icons.folder_rounded,
               size: 18,
-              color: isArchived ? const Color(0xFF10B981) : const Color(0xFF94A3B8),
+              color: isArchived ? WebPalette.success500X10b981 : WebPalette.neutral400,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -299,7 +300,7 @@ class ArchiveTreeView extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
               ),
             ),
@@ -308,19 +309,19 @@ class ArchiveTreeView extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: WebPalette.neutral100Xeff6ff,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.attach_file_rounded, size: 10, color: Color(0xFF0284C7)),
+                    const Icon(Icons.attach_file_rounded, size: 10, color: WebPalette.info700X0284c7),
                     Text(
                       '${dossier.files.length}',
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF0284C7),
+                        color: WebPalette.info700X0284c7,
                       ),
                     ),
                   ],
@@ -328,7 +329,7 @@ class ArchiveTreeView extends StatelessWidget {
               ),
             ],
             const SizedBox(width: 4),
-            const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF94A3B8)),
+            const Icon(Icons.chevron_right_rounded, size: 16, color: WebPalette.neutral400),
           ],
         ),
       ),

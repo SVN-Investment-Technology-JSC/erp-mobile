@@ -23,8 +23,9 @@ import '../widgets/call_record_button.dart';
 import '../widgets/call_tile.dart';
 import '../widgets/meeting_share.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
-const Color _bg = Color(0xFF0B1220);
+const Color _bg = WebPalette.info950X0b1220;
 
 /// Màn cuộc gọi (một route duy nhất, đổi nội dung theo giai đoạn): xem trước → đang vào → trong cuộc gọi → đã kết thúc.
 /// Bấm Quay lại khi đang gọi thì hỏi: thu nhỏ (thanh nổi, vẫn gọi tiếp) hay rời cuộc gọi.
@@ -100,7 +101,7 @@ class _CallScreenState extends State<CallScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, 'stay'), child: const Text('Ở lại')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, 'leave'),
-            child: const Text('Rời cuộc gọi', style: TextStyle(color: Color(0xFFDC2626))),
+            child: const Text('Rời cuộc gọi', style: TextStyle(color: WebPalette.danger500)),
           ),
           FilledButton(onPressed: () => Navigator.pop(ctx, 'minimize'), child: const Text('Thu nhỏ')),
         ],
@@ -128,7 +129,7 @@ class _ErrorBanner extends StatelessWidget {
       right: 12,
       top: MediaQuery.of(context).padding.top + 64,
       child: Material(
-        color: info ? const Color(0xFF1E3A8A) : const Color(0xFF7F1D1D),
+        color: info ? WebPalette.info800X1e3a8a : WebPalette.danger800X7f1d1d,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
@@ -312,7 +313,7 @@ class _PreviewViewState extends State<_PreviewView> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
                 child: Container(
-                  color: const Color(0xFF1E293B),
+                  color: WebPalette.neutral800,
                   width: double.infinity,
                   child: _previewContent(prefs),
                 ),
@@ -322,7 +323,7 @@ class _PreviewViewState extends State<_PreviewView> {
           if (_problem != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(_problem!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 13)),
+              child: Text(_problem!, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger200Xfca5a5, fontSize: 13)),
             ),
           const SizedBox(height: 8),
           Wrap(
@@ -360,7 +361,7 @@ class _PreviewViewState extends State<_PreviewView> {
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.white,
-                      side: const BorderSide(color: Color(0xFF475569)),
+                      side: const BorderSide(color: WebPalette.neutral600),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     onPressed: c.cancelPreview,
@@ -372,7 +373,7 @@ class _PreviewViewState extends State<_PreviewView> {
                   flex: 2,
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF10B981),
+                      backgroundColor: WebPalette.success500X10b981,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     onPressed: _starting ? null : () => _join(prefs),
@@ -385,7 +386,7 @@ class _PreviewViewState extends State<_PreviewView> {
           ),
           TextButton(
             onPressed: _starting ? null : () => _join(prefs.copyWith(micOn: false, cameraOn: false)),
-            child: const Text('Vào không dùng micro/camera', style: TextStyle(color: Color(0xFF93C5FD))),
+            child: const Text('Vào không dùng micro/camera', style: TextStyle(color: WebPalette.info300X93c5fd)),
           ),
           const SizedBox(height: 6),
         ],
@@ -401,7 +402,7 @@ class _PreviewViewState extends State<_PreviewView> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.perm_camera_mic_rounded, color: Color(0xFF93C5FD), size: 54),
+            const Icon(Icons.perm_camera_mic_rounded, color: WebPalette.info300X93c5fd, size: 54),
             const SizedBox(height: 14),
             const Text(
               'Cho phép micro và camera',
@@ -433,7 +434,7 @@ class _PreviewViewState extends State<_PreviewView> {
         children: [
           UserAvatar(userId: c.me, name: null, size: 88),
           const SizedBox(height: 12),
-          Text(prefs.cameraOn ? 'Chưa mở được camera' : 'Camera đang tắt', style: const TextStyle(color: Color(0xFFCBD5E1))),
+          Text(prefs.cameraOn ? 'Chưa mở được camera' : 'Camera đang tắt', style: const TextStyle(color: WebPalette.neutral300)),
         ],
       ),
     );
@@ -464,7 +465,7 @@ class _JoiningView extends StatelessWidget {
               style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
-            Text(controller.isConnectingRemote ? 'Đang kết nối...' : (controller.isMeeting ? 'meeting.joining'.tr() : 'Đang vào cuộc gọi...'), style: const TextStyle(color: Color(0xFFCBD5E1))),
+            Text(controller.isConnectingRemote ? 'Đang kết nối...' : (controller.isMeeting ? 'meeting.joining'.tr() : 'Đang vào cuộc gọi...'), style: const TextStyle(color: WebPalette.neutral300)),
             const SizedBox(height: 30),
             _ControlButton(icon: Icons.call_end_rounded, label: controller.isMeeting ? 'meeting.leave'.tr() : 'Rời cuộc gọi', danger: true, onTap: () => unawaited(controller.hangup())),
           ],
@@ -488,7 +489,7 @@ class _EndedView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.call_end_rounded, color: Color(0xFFF87171), size: 52),
+            const Icon(Icons.call_end_rounded, color: WebPalette.danger300Xf87171, size: 52),
             const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -617,7 +618,7 @@ class _InCallViewState extends State<_InCallView> {
                       Row(
                         children: [
                           if (c.networkWeak) ...[
-                            const Icon(Icons.signal_cellular_connected_no_internet_4_bar_rounded, size: 13, color: Color(0xFFFBBF24)),
+                            const Icon(Icons.signal_cellular_connected_no_internet_4_bar_rounded, size: 13, color: WebPalette.primary500Xfbbf24),
                             const SizedBox(width: 3),
                           ],
                           Flexible(
@@ -629,8 +630,8 @@ class _InCallViewState extends State<_InCallView> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: c.connection == CallConnection.reconnecting || c.networkWeak
-                                    ? const Color(0xFFFBBF24)
-                                    : const Color(0xFFCBD5E1),
+                                    ? WebPalette.primary500Xfbbf24
+                                    : WebPalette.neutral300,
                                 fontSize: 12.5,
                               ),
                             ),
@@ -838,7 +839,7 @@ class _InCallViewState extends State<_InCallView> {
               actions: [
                 TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
                 FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+                  style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
                   onPressed: () => Navigator.pop(ctx, true),
                   child: const Text('Kết thúc'),
                 ),
@@ -903,11 +904,11 @@ class _ControlButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = danger
-        ? const Color(0xFFEF4444)
+        ? WebPalette.danger400Xef4444
         : active
-            ? const Color(0xFF334155)
-            : const Color(0xFFF1F5F9);
-    final fg = danger || active ? Colors.white : const Color(0xFF0F172A);
+            ? WebPalette.neutral700
+            : WebPalette.neutral100;
+    final fg = danger || active ? Colors.white : WebPalette.neutral900;
     final button = Opacity(
       opacity: onTap == null && !danger && label != 'Quyền chủ phòng' ? 0.45 : 1,
       child: Material(

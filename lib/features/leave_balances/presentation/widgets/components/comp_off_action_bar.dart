@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Thanh chuyển tab phụ cho Quỹ nghỉ bù: Số dư | Chuyển đổi tháng | Phân loại làm thêm
 class CompOffSubTabBar extends StatelessWidget {
@@ -19,7 +20,7 @@ class CompOffSubTabBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+        border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
       ),
       child: Row(
         children: List.generate(tabs.length, (idx) {
@@ -31,7 +32,7 @@ class CompOffSubTabBar extends StatelessWidget {
               decoration: BoxDecoration(
                 border: Border(
                   bottom: BorderSide(
-                    color: isSelected ? const Color(0xFFEAB308) : Colors.transparent,
+                    color: isSelected ? WebPalette.primary600Xeab308 : Colors.transparent,
                     width: 2.5,
                   ),
                 ),
@@ -41,7 +42,7 @@ class CompOffSubTabBar extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                  color: isSelected ? WebPalette.neutral900 : WebPalette.neutral500,
                 ),
               ),
             ),
@@ -84,11 +85,11 @@ class CompOffActionBar extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
             decoration: BoxDecoration(
-              color: const Color(0xFFEAB308),
+              color: WebPalette.primary600Xeab308,
               borderRadius: BorderRadius.circular(10),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFEAB308).withValues(alpha: 0.25),
+                  color: WebPalette.primary600Xeab308.withValues(alpha: 0.25),
                   blurRadius: 6,
                   offset: const Offset(0, 2),
                 ),
@@ -97,14 +98,14 @@ class CompOffActionBar extends StatelessWidget {
             child: const Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.tune_rounded, size: 17, color: Color(0xFF0F172A)),
+                Icon(Icons.tune_rounded, size: 17, color: WebPalette.neutral900),
                 SizedBox(width: 8),
                 Text(
                   'Điều chỉnh quỹ nghỉ bù',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
+                    color: WebPalette.neutral900,
                   ),
                 ),
               ],
@@ -138,7 +139,7 @@ class CompOffActionBar extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.02),
@@ -155,10 +156,10 @@ class CompOffActionBar extends StatelessWidget {
               const SizedBox(
                 width: 13,
                 height: 13,
-                child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2563EB)),
+                child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.info500),
               )
             else
-              Icon(icon, size: 15, color: const Color(0xFF475569)),
+              Icon(icon, size: 15, color: WebPalette.neutral600),
             const SizedBox(width: 5),
             Flexible(
               child: Text(
@@ -168,7 +169,7 @@ class CompOffActionBar extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF334155),
+                  color: WebPalette.neutral700,
                 ),
               ),
             ),

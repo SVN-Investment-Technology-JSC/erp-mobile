@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/i18n/app_i18n.dart';
 import '../../../core/theme/colors.dart';
 import 'google_drive_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Biểu tượng Google Drive đơn sắc (dùng chung cho mục lối vào và lối tắt).
 const IconData kGoogleDriveIcon = Icons.add_to_drive_outlined;
@@ -27,8 +28,8 @@ class GoogleDriveBadge extends StatelessWidget {
     return Container(
       key: const Key('gdriveBadge'),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      decoration: BoxDecoration(color: const Color(0xFFE8F0FE), borderRadius: BorderRadius.circular(6)),
-      child: Text('gdrive.label'.tr(), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF1A56C4))),
+      decoration: BoxDecoration(color: WebPalette.info50Xe8f0fe, borderRadius: BorderRadius.circular(6)),
+      child: Text('gdrive.label'.tr(), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: WebPalette.info600X1a56c4)),
     );
   }
 }
@@ -52,11 +53,11 @@ class GoogleShortcutTile extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: AppColors.slate200)),
       child: ListTile(
         minTileHeight: 56,
-        leading: Icon(googleFileIcon(s.mimeType, folder: s.isFolder), color: const Color(0xFF1A56C4), size: 28),
+        leading: Icon(googleFileIcon(s.mimeType, folder: s.isFolder), color: WebPalette.info600X1a56c4, size: 28),
         title: Text(s.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
         subtitle: Wrap(spacing: 6, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
           const GoogleDriveBadge(),
-          if (bad) Text(s.status == GoogleShortcutStatus.missing ? 'gdrive.missing'.tr() : 'gdrive.no_access'.tr(), key: const Key('gshortcutBad'), style: const TextStyle(fontSize: 11.5, color: Color(0xFFB45309))),
+          if (bad) Text(s.status == GoogleShortcutStatus.missing ? 'gdrive.missing'.tr() : 'gdrive.no_access'.tr(), key: const Key('gshortcutBad'), style: const TextStyle(fontSize: 11.5, color: WebPalette.warning700Xb45309)),
           if (!s.mine && s.ownerName.isNotEmpty) Text(s.ownerName, style: const TextStyle(fontSize: 11.5, color: AppColors.slate500)),
         ]),
         trailing: menuItems.isEmpty ? null : PopupMenuButton<String>(key: Key('gshortcutMenu_${s.id}'), onSelected: onMenu, itemBuilder: (_) => menuItems),

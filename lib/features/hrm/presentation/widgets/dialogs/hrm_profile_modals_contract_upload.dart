@@ -71,16 +71,16 @@ void _showCreateContractModal(
                   children: [
                     Text(
                       'hrm_modals.profile.tao_hop_dong_nhap'.tr(),
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                      icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
                 ),
                 if (defaultEmpName != null) ...[
-                  Text('hrm_modals.profile.nhan_su_default_emp_name_default'.tr(args: {'default_emp_name': defaultEmpName, 'default_emp_code': defaultEmpCode}), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                  Text('hrm_modals.profile.nhan_su_default_emp_name_default'.tr(args: {'default_emp_name': defaultEmpName, 'default_emp_code': defaultEmpCode}), style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                   const SizedBox(height: 10),
                 ] else
                   const SizedBox(height: 8),
@@ -91,19 +91,19 @@ void _showCreateContractModal(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
+                      color: WebPalette.danger50Xfef2f2,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFFECACA)),
+                      border: Border.all(color: WebPalette.danger100Xfecaca),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.error_outline, color: Color(0xFFDC2626), size: 18),
+                        const Icon(Icons.error_outline, color: WebPalette.danger500, size: 18),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             formError!,
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF991B1B), fontWeight: FontWeight.w600),
+                            style: const TextStyle(fontSize: 12, color: WebPalette.danger700X991b1b, fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],
@@ -123,7 +123,7 @@ void _showCreateContractModal(
                           RichText(
                             text: TextSpan(
                               text: 'hrm_modals.profile.so_hop_dong_phu_luc'.tr(),
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                               children: [TextSpan(text: '*', style: TextStyle(color: Colors.red))],
                             ),
                           ),
@@ -134,8 +134,8 @@ void _showCreateContractModal(
                             decoration: InputDecoration(
                               hintText: 'hrm_modals.profile.nhap_so_hop_dong'.tr(),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                             ),
                           ),
                         ],
@@ -149,7 +149,7 @@ void _showCreateContractModal(
                           RichText(
                             text: TextSpan(
                               text: 'hrm_modals.profile.loai_3'.tr(),
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                               children: [TextSpan(text: '*', style: TextStyle(color: Colors.red))],
                             ),
                           ),
@@ -158,13 +158,13 @@ void _showCreateContractModal(
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFFCBD5E1)),
+                              border: Border.all(color: WebPalette.neutral300),
                             ),
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<String>(
                                 value: selectedType,
                                 isExpanded: true,
-                                style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A), fontWeight: FontWeight.w500),
+                                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900, fontWeight: FontWeight.w500),
                                 items: contractTypeOptions.entries
                                     .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
                                     .toList(),
@@ -192,7 +192,7 @@ void _showCreateContractModal(
                           RichText(
                             text: TextSpan(
                               text: 'hrm_modals.profile.hieu_luc_tu_2'.tr(),
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                               children: [TextSpan(text: '*', style: TextStyle(color: Colors.red))],
                             ),
                           ),
@@ -208,10 +208,10 @@ void _showCreateContractModal(
                                 style: const TextStyle(fontSize: 13),
                                 decoration: InputDecoration(
                                   hintText: 'dd/mm/yyyy',
-                                  suffixIcon: const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF64748B)),
+                                  suffixIcon: const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                                 ),
                               ),
                             ),
@@ -224,7 +224,7 @@ void _showCreateContractModal(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('hrm_modals.profile.hieu_luc_den'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+                          Text('hrm_modals.profile.hieu_luc_den'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
                           const SizedBox(height: 5),
                           InkWell(
                             onTap: () async {
@@ -237,10 +237,10 @@ void _showCreateContractModal(
                                 style: const TextStyle(fontSize: 13),
                                 decoration: InputDecoration(
                                   hintText: 'dd/mm/yyyy',
-                                  suffixIcon: const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF64748B)),
+                                  suffixIcon: const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                                 ),
                               ),
                             ),
@@ -260,7 +260,7 @@ void _showCreateContractModal(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('hrm_modals.profile.ngay_ky'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+                          Text('hrm_modals.profile.ngay_ky'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
                           const SizedBox(height: 5),
                           InkWell(
                             onTap: () async {
@@ -273,10 +273,10 @@ void _showCreateContractModal(
                                 style: const TextStyle(fontSize: 13),
                                 decoration: InputDecoration(
                                   hintText: 'dd/mm/yyyy',
-                                  suffixIcon: const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF64748B)),
+                                  suffixIcon: const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                                 ),
                               ),
                             ),
@@ -289,7 +289,7 @@ void _showCreateContractModal(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('hrm_modals.profile.muc_luong_thoa_thuan'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+                          Text('hrm_modals.profile.muc_luong_thoa_thuan'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
                           const SizedBox(height: 5),
                           TextField(
                             controller: salaryCtrl,
@@ -299,8 +299,8 @@ void _showCreateContractModal(
                             decoration: InputDecoration(
                               hintText: 'hrm_modals.profile.vi_du_15_000_000'.tr(),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                             ),
                           ),
                         ],
@@ -318,7 +318,7 @@ void _showCreateContractModal(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('hrm_modals.profile.duong_dan_chung_tu'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+                          Text('hrm_modals.profile.duong_dan_chung_tu'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
                           const SizedBox(height: 5),
                           TextField(
                             controller: fileUrlCtrl,
@@ -326,8 +326,8 @@ void _showCreateContractModal(
                             decoration: InputDecoration(
                               hintText: 'hrm_modals.profile.url_duong_dan_chung_tu'.tr(),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                             ),
                           ),
                         ],
@@ -338,7 +338,7 @@ void _showCreateContractModal(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('common.note'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+                          Text('common.note'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
                           const SizedBox(height: 5),
                           TextField(
                             controller: noteCtrl,
@@ -346,8 +346,8 @@ void _showCreateContractModal(
                             decoration: InputDecoration(
                               hintText: 'hrm_modals.profile.ghi_chu'.tr(),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                             ),
                           ),
                         ],
@@ -365,10 +365,10 @@ void _showCreateContractModal(
                       onPressed: () => Navigator.pop(ctx),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        side: const BorderSide(color: WebPalette.neutral300),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
-                      child: Text('common.cancel'.tr(), style: TextStyle(color: Color(0xFF475569), fontWeight: FontWeight.bold, fontSize: 13)),
+                      child: Text('common.cancel'.tr(), style: TextStyle(color: WebPalette.neutral600, fontWeight: FontWeight.bold, fontSize: 13)),
                     ),
                     const SizedBox(width: 12),
                     ElevatedButton(
@@ -445,7 +445,7 @@ void _showCreateContractModal(
                               }
                             },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB),
+                        backgroundColor: WebPalette.info500,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -492,7 +492,7 @@ void _showUploadDocumentModal(
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('hrm_modals.profile.tai_len_title'.tr(args: {'title': title}), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                  Text('hrm_modals.profile.tai_len_title'.tr(args: {'title': title}), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                   IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
                 ],
               ),
@@ -521,21 +521,21 @@ void _showUploadDocumentModal(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: WebPalette.neutral50,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFF94A3B8), style: BorderStyle.solid),
+                    border: Border.all(color: WebPalette.neutral400, style: BorderStyle.solid),
                   ),
                   child: Column(
                     children: [
-                      Icon(pickedName != null ? Icons.check_circle_outline : Icons.cloud_upload_outlined, size: 36, color: pickedName != null ? const Color(0xFF059669) : const Color(0xFF2563EB)),
+                      Icon(pickedName != null ? Icons.check_circle_outline : Icons.cloud_upload_outlined, size: 36, color: pickedName != null ? WebPalette.success600X059669 : WebPalette.info500),
                       const SizedBox(height: 8),
                       Text(
                         pickedName != null ? 'hrm_modals.profile.da_chon_tep_picked_name'.tr(args: {'picked_name': pickedName}) : 'hrm_modals.profile.cham_de_chon_anh_tep_pdf'.tr(),
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: pickedName != null ? const Color(0xFF059669) : const Color(0xFF334155)),
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: pickedName != null ? WebPalette.success600X059669 : WebPalette.neutral700),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 4),
-                      Text('hrm_modals.profile.dinh_dang_ho_tro_jpg_png'.tr(), style: TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8))),
+                      Text('hrm_modals.profile.dinh_dang_ho_tro_jpg_png'.tr(), style: TextStyle(fontSize: 10.5, color: WebPalette.neutral400)),
                     ],
                   ),
                 ),
@@ -563,12 +563,12 @@ void _showUploadDocumentModal(
                         messenger.showSnackBar(
                           SnackBar(
                             content: Text('hrm_modals.profile.da_tai_len_file_name_cho'.tr(args: {'file_name': fileName, 'title': title})),
-                            backgroundColor: const Color(0xFF059669),
+                            backgroundColor: WebPalette.success600X059669,
                           ),
                         );
                       },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F172A),
+                  backgroundColor: WebPalette.neutral900,
                   foregroundColor: Colors.white,
                   minimumSize: const Size(double.infinity, 44),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

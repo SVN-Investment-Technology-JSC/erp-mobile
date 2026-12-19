@@ -6,6 +6,7 @@ import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
 import 'connect_inbox_view.dart' show connectStatusLabel;
 import 'connect_staff_widgets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Bảng thông tin hội thoại khách cho NHÂN VIÊN: thông tin khách, trạng thái, người phụ trách, nhãn, ghi chú nội bộ.
 /// Ghi chú nội bộ CHỈ có ở màn này (không bao giờ nằm trong DTO tin nhắn của khách).
@@ -207,7 +208,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
                   key: Key('status_${s.name}'),
                   label: Text(connectStatusLabel(s)),
                   selected: _item.status == s,
-                  selectedColor: const Color(0xFFCCFBF1),
+                  selectedColor: WebPalette.success100Xccfbf1,
                   materialTapTargetSize: MaterialTapTargetSize.padded,
                   onSelected: enabled && _item.status != s ? (_) => _run(() => widget.inbox.setStatus(_id, s), () => _item.copyWith(status: s)) : null,
                 ),
@@ -243,7 +244,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
                 FilterChip(
                   label: Text(l),
                   selected: _item.labels.contains(l),
-                  selectedColor: const Color(0xFFCCFBF1),
+                  selectedColor: WebPalette.success100Xccfbf1,
                   materialTapTargetSize: MaterialTapTargetSize.padded,
                   onSelected: enabled
                       ? (on) {
@@ -267,7 +268,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
             Container(
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: const Color(0xFFFEFCE8), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFFDE68A))),
+              decoration: BoxDecoration(color: WebPalette.primary50Xfefce8, borderRadius: BorderRadius.circular(10), border: Border.all(color: WebPalette.primary300Xfde68a)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

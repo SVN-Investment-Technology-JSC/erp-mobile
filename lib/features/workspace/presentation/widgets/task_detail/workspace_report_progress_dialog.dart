@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_progress_api.dart';
 import '../../../data/models/workspace_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Giới hạn từ contract `PROGRESS_REPORT_DESCRIPTION_MAX_LENGTH`.
 const int progressReportDescriptionMaxLength = 2000;
@@ -134,7 +135,7 @@ class _WorkspaceReportProgressDialogState extends State<WorkspaceReportProgressD
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('${item.code} · ${item.title}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+            Text('${item.code} · ${item.title}', style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
             const SizedBox(height: 16),
             _label('workspace.progress.field_reported_on'.tr()),
             InkWell(
@@ -191,7 +192,7 @@ class _WorkspaceReportProgressDialogState extends State<WorkspaceReportProgressD
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626))),
+              Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
             ],
           ],
         ),
@@ -210,7 +211,7 @@ class _WorkspaceReportProgressDialogState extends State<WorkspaceReportProgressD
 
   Widget _label(String text) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
-        child: Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+        child: Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
       );
 
   InputDecoration _decoration() => InputDecoration(

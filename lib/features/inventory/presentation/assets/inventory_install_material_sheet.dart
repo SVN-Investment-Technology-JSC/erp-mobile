@@ -6,6 +6,7 @@ import '../utils/inventory_scope.dart';
 import 'inventory_asset_ui.dart';
 import 'inventory_serial_lot_pickers.dart';
 import '../utils/inventory_number.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Lắp vật tư từ kho vào một thiết bị — một lệnh XUẤT (web `InstallMaterialDialog`).
 /// [parent] trống = xuất làm thiết bị / cụm gốc. [onConfirm] ném lỗi để form hiện lý do, giữ dữ liệu.
@@ -227,7 +228,7 @@ class _InventoryInstallMaterialSheetState extends State<InventoryInstallMaterial
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: short ? const Color(0xFFDC2626) : const Color(0xFF166534),
+                        color: short ? WebPalette.danger500 : WebPalette.success700X166534,
                       ),
                     )
                   : null,
@@ -287,7 +288,7 @@ class _InventoryInstallMaterialSheetState extends State<InventoryInstallMaterial
                     : (_lots.isNotEmpty
                         ? _lots.map((l) => '${l.lotNo}: ${invFormatQty(l.quantity)}').join('; ')
                         : 'inventory.assets.install_lot_hint'.tr()),
-                style: TextStyle(fontSize: 12.5, color: serialsMissing ? const Color(0xFFB91C1C) : AppColors.slate600),
+                style: TextStyle(fontSize: 12.5, color: serialsMissing ? WebPalette.danger600Xb91c1c : AppColors.slate600),
               ),
             ],
             if (short) ...[

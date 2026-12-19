@@ -8,6 +8,7 @@ import '../widgets/accounts/finance_ledger_entry_tile.dart';
 import '../widgets/common/finance_page_guard.dart';
 import '../widgets/common/finance_ui.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// "Sổ tài khoản" (web `LedgerDrawer`): lọc từ/đến ngày, số dư đầu kỳ, bút toán kèm số dư sau, 20 dòng/trang.
 /// Cần quyền xem số dư (server `canSeeBalances`) — cùng điều kiện mở trang Tài khoản.
@@ -158,7 +159,7 @@ class _FinanceAccountLedgerScreenState extends State<FinanceAccountLedgerScreen>
                 children: [
                   Expanded(
                     child: Text('finance.accounts.ledger_opening'.tr(),
-                        style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+                        style: const TextStyle(fontSize: 13, color: WebPalette.neutral600)),
                   ),
                   Flexible(
                     child: FittedBox(
@@ -215,7 +216,7 @@ class _FinanceAccountLedgerScreenState extends State<FinanceAccountLedgerScreen>
                     child: TextButton(onPressed: _loadMore, child: Text('finance.accounts.load_more'.tr())),
                   ),
                 if (_error != null && _items.isNotEmpty)
-                  Text(_error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C))),
+                  Text(_error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c)),
               ],
             ),
     );
@@ -240,8 +241,8 @@ class _DateChip extends StatelessWidget {
         padding: const EdgeInsets.only(left: 10),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: has ? const Color(0xFFBFDBFE) : FinanceColors.border),
-          color: has ? const Color(0xFFEFF6FF) : Colors.white,
+          border: Border.all(color: has ? WebPalette.info200Xbfdbfe : FinanceColors.border),
+          color: has ? WebPalette.neutral100Xeff6ff : Colors.white,
         ),
         child: Row(
           children: [

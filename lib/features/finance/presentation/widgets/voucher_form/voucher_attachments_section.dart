@@ -5,6 +5,7 @@ import '../../../domain/models/finance_models.dart';
 import '../common/finance_ui.dart';
 import 'voucher_form_data.dart';
 import 'voucher_form_fields.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Khối "Đính kèm" (web `ui/attachments-field.tsx`): tệp đã lưu (mở/gỡ) và tệp vừa chọn chờ tải lên khi lưu.
 class VoucherAttachmentsSection extends StatelessWidget {
@@ -35,9 +36,9 @@ class VoucherAttachmentsSection extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: WebPalette.neutral50,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -111,7 +112,7 @@ class _FileRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFF1F5F9)))),
+      decoration: const BoxDecoration(border: Border(top: BorderSide(color: WebPalette.neutral100))),
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
@@ -136,7 +137,7 @@ class _FileRow extends StatelessWidget {
                   Text.rich(
                     TextSpan(children: [
                       if (pendingNote != null)
-                        TextSpan(text: '$pendingNote · ', style: const TextStyle(color: Color(0xFFB45309))),
+                        TextSpan(text: '$pendingNote · ', style: const TextStyle(color: WebPalette.warning700Xb45309)),
                       TextSpan(text: formatVoucherBytes(size)),
                     ]),
                     style: const TextStyle(fontSize: 11.5, color: FinanceColors.muted),
@@ -149,7 +150,7 @@ class _FileRow extends StatelessWidget {
             tooltip: removeTooltip,
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.delete_outline_rounded, size: 20),
-            color: const Color(0xFFDC2626),
+            color: WebPalette.danger500,
             onPressed: disabled ? null : onRemove,
           ),
         ],

@@ -10,6 +10,7 @@ import '../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../auth/presentation/providers/auth_provider.dart';
 import 'google_drive_models.dart';
 import 'google_drive_repository.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Mở một liên kết bằng trình duyệt trong app (thay được khi test).
 typedef GoogleUrlOpener = Future<bool> Function(Uri url);
@@ -223,7 +224,7 @@ class _GoogleTransfersSheetState extends State<GoogleTransfersSheet> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Align(alignment: Alignment.centerLeft, child: Text('gdrive.transfers'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)))),
-        if (_error != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Text(_error!, key: const Key('transfersError'), style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13))),
+        if (_error != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Text(_error!, key: const Key('transfersError'), style: const TextStyle(color: WebPalette.danger600Xb91c1c, fontSize: 13))),
         Flexible(
           child: !_loaded
               ? const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
@@ -238,7 +239,7 @@ class _GoogleTransfersSheetState extends State<GoogleTransfersSheet> {
                         minTileHeight: 56,
                         leading: _icon(t),
                         title: Text(t.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-                        subtitle: Text(_label(t), style: TextStyle(fontSize: 12.5, color: t.status == GoogleTransferStatus.failed ? const Color(0xFFB91C1C) : AppColors.slate500)),
+                        subtitle: Text(_label(t), style: TextStyle(fontSize: 12.5, color: t.status == GoogleTransferStatus.failed ? WebPalette.danger600Xb91c1c : AppColors.slate500)),
                         trailing: t.status == GoogleTransferStatus.failed
                             ? TextButton(key: Key('retry_${t.id}'), style: TextButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: () => _run(() => widget.repo.retryTransfer(t.id)), child: Text('common.retry'.tr()))
                             : (t.status == GoogleTransferStatus.done
@@ -254,8 +255,8 @@ class _GoogleTransfersSheetState extends State<GoogleTransfersSheet> {
   }
 
   Widget _icon(GoogleDriveTransfer t) => switch (t.status) {
-    GoogleTransferStatus.done => const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A)),
-    GoogleTransferStatus.failed => const Icon(Icons.error_outline_rounded, color: Color(0xFFB91C1C)),
+    GoogleTransferStatus.done => const Icon(Icons.check_circle_rounded, color: WebPalette.success500),
+    GoogleTransferStatus.failed => const Icon(Icons.error_outline_rounded, color: WebPalette.danger600Xb91c1c),
     _ => const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5)),
   };
 

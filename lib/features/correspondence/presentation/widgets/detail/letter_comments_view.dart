@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class _MentionQuery {
   final int start;
@@ -186,7 +187,7 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
     }
 
     if (namesSet.isEmpty) {
-      return Text(comment.body, style: const TextStyle(fontSize: 13, color: Color(0xFF334155), height: 1.35));
+      return Text(comment.body, style: const TextStyle(fontSize: 13, color: WebPalette.neutral700, height: 1.35));
     }
 
     // Sort descending by length so longer names match first (e.g. 'Nguyễn Đăng Khoa' before 'Nguyễn')
@@ -200,14 +201,14 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
       if (match.start > lastEnd) {
         spans.add(TextSpan(
           text: comment.body.substring(lastEnd, match.start),
-          style: const TextStyle(color: Color(0xFF334155)),
+          style: const TextStyle(color: WebPalette.neutral700),
         ));
       }
       spans.add(
         TextSpan(
           text: match.group(0),
           style: const TextStyle(
-            color: Color(0xFF2563EB),
+            color: WebPalette.info500,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -217,7 +218,7 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
     if (lastEnd < comment.body.length) {
       spans.add(TextSpan(
         text: comment.body.substring(lastEnd),
-        style: const TextStyle(color: Color(0xFF334155)),
+        style: const TextStyle(color: WebPalette.neutral700),
       ));
     }
 
@@ -237,7 +238,7 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -259,12 +260,12 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
                 style: const TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
               ),
               Text(
                 'correspondence.detail_view.comments_mention_hint'.tr(),
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
               ),
             ],
           ),
@@ -276,7 +277,7 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
                 'correspondence.detail_view.comments_empty'.tr(),
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
               ),
             )
           else
@@ -284,7 +285,7 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: widget.comments.length,
-              separatorBuilder: (context, index) => const Divider(height: 16, color: Color(0xFFF1F5F9)),
+              separatorBuilder: (context, index) => const Divider(height: 16, color: WebPalette.neutral100),
               itemBuilder: (context, index) {
                 final comment = widget.comments[index];
                 return Column(
@@ -295,12 +296,12 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
                       children: [
                         Text(
                           comment.authorName,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral800),
                         ),
                         if (comment.at.isNotEmpty)
                           Text(
                             CorrespondenceDateUtils.formatDateTime(comment.at),
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                            style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
                           ),
                       ],
                     ),
@@ -321,7 +322,7 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFCBD5E1)),
+                border: Border.all(color: WebPalette.neutral300),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.08),
@@ -336,7 +337,7 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
                   shrinkWrap: true,
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   itemCount: suggestions.length,
-                  separatorBuilder: (context, index) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  separatorBuilder: (context, index) => const Divider(height: 1, color: WebPalette.neutral100),
                   itemBuilder: (ctx, i) {
                     final person = suggestions[i];
                     return Material(
@@ -350,13 +351,13 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
                               Container(
                                 padding: const EdgeInsets.all(4),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEFF6FF),
+                                  color: WebPalette.neutral100Xeff6ff,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: const Icon(
                                   Icons.alternate_email_rounded,
                                   size: 13,
-                                  color: Color(0xFF2563EB),
+                                  color: WebPalette.info500,
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -366,7 +367,7 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
                                   style: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w500,
-                                    color: Color(0xFF1E293B),
+                                    color: WebPalette.neutral800,
                                   ),
                                 ),
                               ),
@@ -384,10 +385,10 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
           // Comment Input Box
           Container(
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: WebPalette.neutral50,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: _activeMention != null ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+                color: _activeMention != null ? WebPalette.info500 : WebPalette.neutral300,
               ),
             ),
             child: TextFieldTapRegion(child: Row(
@@ -404,7 +405,7 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
                     onTap: _checkMentionQuery,
                     decoration: InputDecoration(
                       hintText: 'correspondence.detail_view.comments_input_hint'.tr(),
-                      hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                      hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                       border: InputBorder.none,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
@@ -418,9 +419,9 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
                         ? const SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0284C7)),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.info700X0284c7),
                           )
-                        : const Icon(Icons.send_rounded, size: 18, color: Color(0xFF0284C7)),
+                        : const Icon(Icons.send_rounded, size: 18, color: WebPalette.info700X0284c7),
                   ),
                 ),
               ],

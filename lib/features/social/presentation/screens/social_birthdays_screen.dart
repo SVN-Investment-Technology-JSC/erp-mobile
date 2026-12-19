@@ -4,10 +4,11 @@ import '../../data/models/social_extra_models.dart';
 import '../../data/services/social_service.dart';
 import '../widgets/components/social_common_widgets.dart';
 import '../widgets/components/social_user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
-const _kMuted = Color(0xFF64748B);
-const _kText = Color(0xFF0F172A);
-const _kBg = Color(0xFFF1F5F9);
+const _kMuted = WebPalette.neutral500;
+const _kText = WebPalette.neutral900;
+const _kBg = WebPalette.neutral100;
 
 /// Sinh nhật sắp tới nhóm theo tháng (web trang `/birthday`, `birthday-view.tsx`; API `GET /birthdays/upcoming`).
 /// Lọc theo tên hoặc đơn vị, chọn số tháng tính từ tháng hiện tại.
@@ -152,9 +153,9 @@ class _BirthdayTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       decoration: BoxDecoration(
-        color: entry.isToday ? const Color(0xFFFFF7ED) : Colors.white,
+        color: entry.isToday ? WebPalette.warning50Xfff7ed : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: entry.isToday ? Border.all(color: const Color(0xFFFED7AA)) : null,
+        border: entry.isToday ? Border.all(color: WebPalette.warning200Xfed7aa) : null,
       ),
       child: ListTile(
         dense: true,
@@ -177,7 +178,7 @@ class _BirthdayTile extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: entry.isToday ? FontWeight.w700 : FontWeight.w400,
-                color: entry.isToday ? const Color(0xFFEA580C) : _kMuted,
+                color: entry.isToday ? WebPalette.warning500Xea580c : _kMuted,
               ),
             ),
           ],

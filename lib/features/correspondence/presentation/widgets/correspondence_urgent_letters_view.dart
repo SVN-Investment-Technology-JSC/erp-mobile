@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/models/correspondence_models.dart';
 import 'correspondence_letter_detail_bottom_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class CorrespondenceUrgentLettersView extends StatelessWidget {
   final List<LetterSummary> letters;
@@ -19,7 +20,7 @@ class CorrespondenceUrgentLettersView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -39,12 +40,12 @@ class CorrespondenceUrgentLettersView extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF0F172A),
+                color: WebPalette.neutral900,
               ),
             ),
           ),
 
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // Letter Items or Empty State
           if (letters.isEmpty)
@@ -55,7 +56,7 @@ class CorrespondenceUrgentLettersView extends StatelessWidget {
                   'correspondence.list.urgent_empty'.tr(),
                   style: const TextStyle(
                     fontSize: 13.5,
-                    color: Color(0xFF94A3B8),
+                    color: WebPalette.neutral400,
                   ),
                 ),
               ),
@@ -67,7 +68,7 @@ class CorrespondenceUrgentLettersView extends StatelessWidget {
               itemCount: letters.length,
               separatorBuilder: (_, index) => const Divider(
                 height: 1,
-                color: Color(0xFFF1F5F9),
+                color: WebPalette.neutral100,
               ),
               itemBuilder: (context, index) {
                 final letter = letters[index];
@@ -86,7 +87,7 @@ class CorrespondenceUrgentLettersView extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF64748B),
+                      color: WebPalette.neutral500,
                     ),
                   ),
                 ],
@@ -133,7 +134,7 @@ class CorrespondenceUrgentLettersView extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -141,7 +142,7 @@ class CorrespondenceUrgentLettersView extends StatelessWidget {
                         '${isIncoming ? 'correspondence.list.direction_in'.tr() : 'correspondence.list.direction_out'.tr()} · $dateStr',
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF64748B),
+                          color: WebPalette.neutral500,
                         ),
                       ),
                     ],
@@ -160,7 +161,7 @@ class CorrespondenceUrgentLettersView extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF1E293B),
+                color: WebPalette.neutral800,
                 height: 1.3,
               ),
             ),
@@ -174,7 +175,7 @@ class CorrespondenceUrgentLettersView extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 12,
-                  color: Color(0xFF64748B),
+                  color: WebPalette.neutral500,
                 ),
               ),
             const SizedBox(height: 10),
@@ -195,7 +196,7 @@ class CorrespondenceUrgentLettersView extends StatelessWidget {
                             letter.currentAssigneeNames.first,
                             style: const TextStyle(
                               fontSize: 11.5,
-                              color: Color(0xFF64748B),
+                              color: WebPalette.neutral500,
                             ),
                           ),
                         ),
@@ -237,7 +238,7 @@ class CorrespondenceUrgentLettersView extends StatelessWidget {
                     CorrespondenceDateUtils.formatDay(letter.dueOn),
                     style: const TextStyle(
                       fontSize: 11.5,
-                      color: Color(0xFF64748B),
+                      color: WebPalette.neutral500,
                     ),
                   ),
               ],
@@ -250,8 +251,8 @@ class CorrespondenceUrgentLettersView extends StatelessWidget {
 
   Widget _buildUrgencyChip(LetterSummary letter) {
     final isHighlight = letter.urgencyHighlight;
-    final color = isHighlight ? const Color(0xFFDC2626) : const Color(0xFF2563EB);
-    final bgColor = isHighlight ? const Color(0xFFFEE2E2) : const Color(0xFFEFF6FF);
+    final color = isHighlight ? WebPalette.danger500 : WebPalette.info500;
+    final bgColor = isHighlight ? WebPalette.danger50Xfee2e2 : WebPalette.neutral100Xeff6ff;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
@@ -285,15 +286,15 @@ class CorrespondenceUrgentLettersView extends StatelessWidget {
   }
 
   Widget _buildStageChip(LetterSummary letter) {
-    Color textColor = const Color(0xFF2563EB);
-    Color bgColor = const Color(0xFFEFF6FF);
+    Color textColor = WebPalette.info500;
+    Color bgColor = WebPalette.neutral100Xeff6ff;
 
     if (letter.stage == 'reviewing') {
-      textColor = const Color(0xFFD97706);
-      bgColor = const Color(0xFFFEF3C7);
+      textColor = WebPalette.warning600Xd97706;
+      bgColor = WebPalette.primary100Xfef3c7;
     } else if (letter.stage == 'archived') {
-      textColor = const Color(0xFF16A34A);
-      bgColor = const Color(0xFFF0FDF4);
+      textColor = WebPalette.success500;
+      bgColor = WebPalette.neutral100Xf0fdf4;
     }
 
     final label = letter.stageLabel.isNotEmpty

@@ -28,18 +28,18 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
               Flexible(
                 child: Row(
                   children: [
-                    Icon(Icons.home_outlined, size: 14, color: Color(0xFFD97706)),
+                    Icon(Icons.home_outlined, size: 14, color: WebPalette.warning600Xd97706),
                     SizedBox(width: 4),
-                    Text('›', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
+                    Text('›', style: TextStyle(fontSize: 12, color: WebPalette.neutral400)),
                     SizedBox(width: 4),
-                    Text('hrm_ops.timesheet.crumb.hr'.tr(), style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                    Text('hrm_ops.timesheet.crumb.hr'.tr(), style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                     SizedBox(width: 4),
-                    Text('›', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
+                    Text('›', style: TextStyle(fontSize: 12, color: WebPalette.neutral400)),
                     SizedBox(width: 4),
                     Flexible(
                       child: Text(
                         'hrm_ops.timesheet.title'.tr(),
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFFD97706)),
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.warning600Xd97706),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -51,13 +51,13 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
                 decoration: BoxDecoration(
                   color: _timesheetPeriodState == 'REQUESTS_CLOSED'
-                      ? const Color(0xFFEFF6FF)
-                      : (_timesheetPeriodState == 'LOCKED' ? const Color(0xFFF1F5F9) : const Color(0xFFFEF3C7)),
+                      ? WebPalette.neutral100Xeff6ff
+                      : (_timesheetPeriodState == 'LOCKED' ? WebPalette.neutral100 : WebPalette.primary100Xfef3c7),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: _timesheetPeriodState == 'REQUESTS_CLOSED'
-                        ? const Color(0xFFBFDBFE)
-                        : (_timesheetPeriodState == 'LOCKED' ? const Color(0xFFCBD5E1) : const Color(0xFFFDE68A)),
+                        ? WebPalette.info200Xbfdbfe
+                        : (_timesheetPeriodState == 'LOCKED' ? WebPalette.neutral300 : WebPalette.primary300Xfde68a),
                   ),
                 ),
                 child: Row(
@@ -67,8 +67,8 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                       Icons.fiber_manual_record,
                       size: 8,
                       color: _timesheetPeriodState == 'REQUESTS_CLOSED'
-                          ? const Color(0xFF2563EB)
-                          : (_timesheetPeriodState == 'LOCKED' ? const Color(0xFF64748B) : const Color(0xFFD97706)),
+                          ? WebPalette.info500
+                          : (_timesheetPeriodState == 'LOCKED' ? WebPalette.neutral500 : WebPalette.warning600Xd97706),
                     ),
                     const SizedBox(width: 5),
                     Text(
@@ -81,8 +81,8 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: _timesheetPeriodState == 'REQUESTS_CLOSED'
-                            ? const Color(0xFF1D4ED8)
-                            : (_timesheetPeriodState == 'LOCKED' ? const Color(0xFF475569) : const Color(0xFFB45309)),
+                            ? WebPalette.info600X1d4ed8
+                            : (_timesheetPeriodState == 'LOCKED' ? WebPalette.neutral600 : WebPalette.warning700Xb45309),
                       ),
                     ),
                   ],
@@ -93,17 +93,17 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
           if (_isLoadingTimesheetBoard)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 6),
-              child: LinearProgressIndicator(backgroundColor: Color(0xFFE2E8F0), color: Color(0xFFF59E0B)),
+              child: LinearProgressIndicator(backgroundColor: WebPalette.neutral200, color: WebPalette.warning500),
             ),
           const SizedBox(height: 8),
 
           // Title & Description
           Text(
             'hrm_ops.timesheet.title'.tr(),
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF0F172A), letterSpacing: -0.5),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: WebPalette.neutral900, letterSpacing: -0.5),
           ),
           const SizedBox(height: 2),
-          Text('hrm_ops.timesheet.subtitle'.tr(), style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+          Text('hrm_ops.timesheet.subtitle'.tr(), style: TextStyle(fontSize: 12, color: WebPalette.neutral500)),
           const SizedBox(height: 14),
 
           // 2. Subtabs: Bảng công | Dữ liệu chấm công
@@ -119,7 +119,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: _timesheetSubTab == 0 ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                        color: _timesheetSubTab == 0 ? WebPalette.neutral900 : WebPalette.neutral500,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -127,7 +127,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                       height: 2.5,
                       width: 70,
                       decoration: BoxDecoration(
-                        color: _timesheetSubTab == 0 ? const Color(0xFFF59E0B) : Colors.transparent,
+                        color: _timesheetSubTab == 0 ? WebPalette.warning500 : Colors.transparent,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -145,7 +145,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: _timesheetSubTab == 1 ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                        color: _timesheetSubTab == 1 ? WebPalette.neutral900 : WebPalette.neutral500,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -153,7 +153,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                       height: 2.5,
                       width: 120,
                       decoration: BoxDecoration(
-                        color: _timesheetSubTab == 1 ? const Color(0xFFF59E0B) : Colors.transparent,
+                        color: _timesheetSubTab == 1 ? WebPalette.warning500 : Colors.transparent,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -162,7 +162,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
               ),
             ],
           ),
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, color: WebPalette.neutral200),
           const SizedBox(height: 12),
 
           if (_timesheetSubTab == 1)
@@ -177,24 +177,24 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                    border: Border.all(color: WebPalette.neutral300),
                   ),
                   child: Row(
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.chevron_left_rounded, size: 18, color: Color(0xFF64748B)),
+                        icon: const Icon(Icons.chevron_left_rounded, size: 18, color: WebPalette.neutral500),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                         onPressed: () => _shiftTimesheetMonth(-1),
                       ),
-                      const Icon(Icons.calendar_month_outlined, size: 14, color: Color(0xFFD97706)),
+                      const Icon(Icons.calendar_month_outlined, size: 14, color: WebPalette.warning600Xd97706),
                       const SizedBox(width: 4),
                       Text(
                         _timesheetMonthLabel,
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF64748B)),
+                        icon: const Icon(Icons.chevron_right_rounded, size: 18, color: WebPalette.neutral500),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                         onPressed: () => _shiftTimesheetMonth(1),
@@ -213,24 +213,24 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                         _timesheetSearchQuery = v;
                         _timesheetCurrentPage = 1;
                       }),
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 12, color: WebPalette.neutral900),
                       decoration: InputDecoration(
                         hintText: 'hrm_ops.timesheet.search.hint'.tr(),
-                        hintStyle: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
-                        prefixIcon: const Icon(Icons.search, size: 16, color: Color(0xFF64748B)),
+                        hintStyle: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
+                        prefixIcon: const Icon(Icons.search, size: 16, color: WebPalette.neutral500),
                         filled: true,
                         fillColor: Colors.white,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                          borderSide: const BorderSide(color: WebPalette.neutral300),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                          borderSide: const BorderSide(color: WebPalette.neutral300),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFF59E0B)),
+                          borderSide: const BorderSide(color: WebPalette.warning500),
                         ),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
                       ),
@@ -299,11 +299,11 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF59E0B),
+                              color: WebPalette.warning500,
                               borderRadius: BorderRadius.circular(8),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFFF59E0B).withValues(alpha: 0.25),
+                                  color: WebPalette.warning500.withValues(alpha: 0.25),
                                   blurRadius: 6,
                                   offset: const Offset(0, 2),
                                 ),
@@ -366,25 +366,25 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                   _buildLightFilterTab(
                     'hrm_ops.timesheet.filter.late_early'.tr(args: {'count': _countTimesheetFilter('LATE_EARLY')}),
                     'LATE_EARLY',
-                    const Color(0xFFF59E0B),
+                    WebPalette.warning500,
                   ),
                   const SizedBox(width: 6),
                   _buildLightFilterTab(
                     'hrm_ops.timesheet.filter.abnormal'.tr(args: {'count': _countTimesheetFilter('ABNORMAL')}),
                     'ABNORMAL',
-                    const Color(0xFFEAB308),
+                    WebPalette.primary600Xeab308,
                   ),
                   const SizedBox(width: 6),
                   _buildLightFilterTab(
                     'hrm_ops.timesheet.filter.absent'.tr(args: {'count': _countTimesheetFilter('ABSENT')}),
                     'ABSENT',
-                    const Color(0xFFEF4444),
+                    WebPalette.danger400Xef4444,
                   ),
                   const SizedBox(width: 6),
                   _buildLightFilterTab(
                     'hrm_ops.timesheet.filter.pending'.tr(args: {'count': _countTimesheetFilter('PENDING')}),
                     'PENDING',
-                    const Color(0xFF3B82F6),
+                    WebPalette.info400X3b82f6,
                   ),
                 ],
               ),
@@ -397,11 +397,11 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.swipe_left_rounded, size: 15, color: Color(0xFFD97706)),
+                    Icon(Icons.swipe_left_rounded, size: 15, color: WebPalette.warning600Xd97706),
                     SizedBox(width: 5),
                     Text(
                       'hrm_ops.timesheet.swipe_hint'.tr(),
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFD97706)),
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.warning600Xd97706),
                     ),
                   ],
                 ),
@@ -409,7 +409,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                   onTap: () => _showTimesheetLegendBottomSheet(),
                   child: Text(
                     'hrm_ops.timesheet.legend_link'.tr(),
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.info500),
                   ),
                 ),
               ],
@@ -421,7 +421,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
                 boxShadow: [
                   BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 4, offset: const Offset(0, 1)),
                 ],
@@ -442,9 +442,9 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                               height: scaledExtent(context, 48),
                               padding: const EdgeInsets.symmetric(horizontal: 8),
                               decoration: const BoxDecoration(
-                                color: Color(0xFFF8FAFC),
+                                color: WebPalette.neutral50,
                                 borderRadius: BorderRadius.only(topLeft: Radius.circular(12)),
-                                border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                                border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
                               ),
                               child: Row(
                                 children: [
@@ -464,8 +464,8 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                           : Icons.check_box_outline_blank_rounded,
                                       size: 16,
                                       color: _selectedTimesheetEmpIds.isNotEmpty
-                                          ? const Color(0xFFF59E0B)
-                                          : const Color(0xFF94A3B8),
+                                          ? WebPalette.warning500
+                                          : WebPalette.neutral400,
                                     ),
                                   ),
                                   const SizedBox(width: 6),
@@ -479,12 +479,12 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                           style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.bold,
-                                            color: Color(0xFF0F172A),
+                                            color: WebPalette.neutral900,
                                           ),
                                         ),
                                         Text(
                                           'hrm_ops.timesheet.page_headcount'.tr(args: {'count': pagedList.length}),
-                                          style: const TextStyle(fontSize: 9, color: Color(0xFF64748B)),
+                                          style: const TextStyle(fontSize: 9, color: WebPalette.neutral500),
                                         ),
                                       ],
                                     ),
@@ -506,8 +506,8 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                 height: scaledExtent(context, 52),
                                 padding: const EdgeInsets.symmetric(horizontal: 8),
                                 decoration: BoxDecoration(
-                                  color: isEven ? Colors.white : const Color(0xFFF8FAFC),
-                                  border: const Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 0.8)),
+                                  color: isEven ? Colors.white : WebPalette.neutral50,
+                                  border: const Border(bottom: BorderSide(color: WebPalette.neutral200, width: 0.8)),
                                 ),
                                 child: Row(
                                   children: [
@@ -524,7 +524,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                       child: Icon(
                                         isSelected ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
                                         size: 15,
-                                        color: isSelected ? const Color(0xFFF59E0B) : const Color(0xFFCBD5E1),
+                                        color: isSelected ? WebPalette.warning500 : WebPalette.neutral300,
                                       ),
                                     ),
                                     const SizedBox(width: 6),
@@ -547,12 +547,12 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                             style: const TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.bold,
-                                              color: Color(0xFF0F172A),
+                                              color: WebPalette.neutral900,
                                             ),
                                           ),
                                           Text(
                                             '${emp.employeeCode} · ${emp.departmentName ?? ""}',
-                                            style: const TextStyle(fontSize: 8.5, color: Color(0xFF64748B)),
+                                            style: const TextStyle(fontSize: 8.5, color: WebPalette.neutral500),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                           ),
@@ -568,7 +568,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                       ),
 
                       // Divider
-                      Container(width: 1, color: const Color(0xFFE2E8F0)),
+                      Container(width: 1, color: WebPalette.neutral200),
 
                       // Scrollable Right Area (Days 1..31 + Summary Columns)
                       Expanded(
@@ -581,8 +581,8 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                               Container(
                                 height: scaledExtent(context, 48),
                                 decoration: const BoxDecoration(
-                                  color: Color(0xFFF8FAFC),
-                                  border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                                  color: WebPalette.neutral50,
+                                  border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
                                 ),
                                 child: Row(
                                   children: [
@@ -607,10 +607,10 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                         alignment: Alignment.center,
                                         decoration: BoxDecoration(
                                           color: isToday
-                                              ? const Color(0xFFFEF3C7).withValues(alpha: 0.5)
+                                              ? WebPalette.primary100Xfef3c7.withValues(alpha: 0.5)
                                               : Colors.transparent,
                                           border: isToday
-                                              ? const Border(bottom: BorderSide(color: Color(0xFFF59E0B), width: 2))
+                                              ? const Border(bottom: BorderSide(color: WebPalette.warning500, width: 2))
                                               : null,
                                         ),
                                         child: Column(
@@ -622,12 +622,12 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                                 fontSize: 9,
                                                 fontWeight: isSunday ? FontWeight.bold : FontWeight.w500,
                                                 color: isSunday
-                                                    ? (isFuture ? const Color(0xFFFDA4AF) : const Color(0xFFE11D48))
+                                                    ? (isFuture ? WebPalette.danger200Xfda4af : WebPalette.danger500Xe11d48)
                                                     : (isToday
-                                                          ? const Color(0xFFD97706)
+                                                          ? WebPalette.warning600Xd97706
                                                           : (isFuture
-                                                                ? const Color(0xFF94A3B8)
-                                                                : const Color(0xFF64748B))),
+                                                                ? WebPalette.neutral400
+                                                                : WebPalette.neutral500)),
                                               ),
                                             ),
                                             const SizedBox(height: 2),
@@ -637,12 +637,12 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                                 fontSize: 10.5,
                                                 fontWeight: FontWeight.bold,
                                                 color: isSunday
-                                                    ? (isFuture ? const Color(0xFFFDA4AF) : const Color(0xFFE11D48))
+                                                    ? (isFuture ? WebPalette.danger200Xfda4af : WebPalette.danger500Xe11d48)
                                                     : (isToday
-                                                          ? const Color(0xFFD97706)
+                                                          ? WebPalette.warning600Xd97706
                                                           : (isFuture
-                                                                ? const Color(0xFF94A3B8)
-                                                                : const Color(0xFF1E293B))),
+                                                                ? WebPalette.neutral400
+                                                                : WebPalette.neutral800)),
                                               ),
                                             ),
                                           ],
@@ -654,24 +654,24 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                     _buildSummaryHeaderCell(
                                       'hrm_ops.timesheet.col.work_short'.tr(),
                                       38,
-                                      const Color(0xFF0284C7),
+                                      WebPalette.info700X0284c7,
                                     ),
                                     _buildSummaryHeaderCell(
                                       'hrm_ops.timesheet.col.late_early_short'.tr(),
                                       34,
-                                      const Color(0xFFD97706),
+                                      WebPalette.warning600Xd97706,
                                     ),
-                                    _buildSummaryHeaderCell('P', 34, const Color(0xFF64748B)),
+                                    _buildSummaryHeaderCell('P', 34, WebPalette.neutral500),
                                     _buildSummaryHeaderCell(
                                       'hrm_ops.timesheet.col.absent_short'.tr(),
                                       34,
-                                      const Color(0xFFE11D48),
+                                      WebPalette.danger500Xe11d48,
                                     ),
-                                    _buildSummaryHeaderCell('!', 32, const Color(0xFFE11D48)),
+                                    _buildSummaryHeaderCell('!', 32, WebPalette.danger500Xe11d48),
                                     _buildSummaryHeaderCell(
                                       'hrm_ops.timesheet.col.ot_short'.tr(),
                                       36,
-                                      const Color(0xFF059669),
+                                      WebPalette.success600X059669,
                                     ),
                                   ],
                                 ),
@@ -686,8 +686,8 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                 return Container(
                                   height: scaledExtent(context, 52),
                                   decoration: BoxDecoration(
-                                    color: isEven ? Colors.white : const Color(0xFFF8FAFC),
-                                    border: const Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 0.8)),
+                                    color: isEven ? Colors.white : WebPalette.neutral50,
+                                    border: const Border(bottom: BorderSide(color: WebPalette.neutral200, width: 0.8)),
                                   ),
                                   child: Row(
                                     children: [
@@ -717,9 +717,9 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                             height: scaledExtent(context, 52),
                                             decoration: BoxDecoration(
                                               color: isToday
-                                                  ? const Color(0xFFFEF9C3).withValues(alpha: 0.6)
+                                                  ? WebPalette.primary200Xfef9c3.withValues(alpha: 0.6)
                                                   : (isFuture
-                                                        ? const Color(0xFFF8FAFC).withValues(alpha: 0.5)
+                                                        ? WebPalette.neutral50.withValues(alpha: 0.5)
                                                         : Colors.transparent),
                                             ),
                                             child: Stack(
@@ -734,7 +734,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                                       width: 6,
                                                       height: 6,
                                                       decoration: const BoxDecoration(
-                                                        color: Color(0xFFEF4444),
+                                                        color: WebPalette.danger400Xef4444,
                                                         shape: BoxShape.circle,
                                                       ),
                                                     ),
@@ -750,35 +750,35 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                         // Web `formatUnits`: 2 số lẻ (0.49), không làm tròn về 1 số lẻ.
                                         _fmtBoardUnits(emp.totals.workdayUnits),
                                         38,
-                                        const Color(0xFF0284C7),
+                                        WebPalette.info700X0284c7,
                                         isBold: true,
                                       ),
                                       _buildSummaryDataCell(
                                         '${emp.totals.lateDays + emp.totals.earlyLeaveDays}',
                                         34,
                                         (emp.totals.lateDays + emp.totals.earlyLeaveDays) > 0
-                                            ? const Color(0xFFD97706)
-                                            : const Color(0xFF94A3B8),
+                                            ? WebPalette.warning600Xd97706
+                                            : WebPalette.neutral400,
                                       ),
                                       _buildSummaryDataCell(
                                         '${emp.totals.annualLeaveDays + emp.totals.paidLeaveDays}',
                                         34,
-                                        const Color(0xFF94A3B8),
+                                        WebPalette.neutral400,
                                       ),
                                       _buildSummaryDataCell(
                                         '${emp.totals.absentDays}',
                                         34,
-                                        emp.totals.absentDays > 0 ? const Color(0xFFE11D48) : const Color(0xFF94A3B8),
+                                        emp.totals.absentDays > 0 ? WebPalette.danger500Xe11d48 : WebPalette.neutral400,
                                       ),
                                       _buildSummaryDataCell(
                                         '${emp.totals.abnormalDays}',
                                         32,
-                                        emp.totals.abnormalDays > 0 ? const Color(0xFFE11D48) : const Color(0xFF94A3B8),
+                                        emp.totals.abnormalDays > 0 ? WebPalette.danger500Xe11d48 : WebPalette.neutral400,
                                       ),
                                       _buildSummaryDataCell(
                                         (emp.totals.otMinutes / 60).toStringAsFixed(0),
                                         36,
-                                        (emp.totals.otMinutes > 0) ? const Color(0xFF059669) : const Color(0xFF94A3B8),
+                                        (emp.totals.otMinutes > 0) ? WebPalette.success600X059669 : WebPalette.neutral400,
                                       ),
                                     ],
                                   ),
@@ -796,12 +796,12 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                     height: scaledExtent(context, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: const BoxDecoration(
-                      color: Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.only(
                         bottomLeft: Radius.circular(12),
                         bottomRight: Radius.circular(12),
                       ),
-                      border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                      border: Border(top: BorderSide(color: WebPalette.neutral200)),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -814,7 +814,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                             style: const TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF64748B),
+                              color: WebPalette.neutral500,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -833,9 +833,9 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                                  border: Border.all(color: WebPalette.neutral300),
                                 ),
-                                child: const Icon(Icons.chevron_left_rounded, size: 15, color: Color(0xFF475569)),
+                                child: const Icon(Icons.chevron_left_rounded, size: 15, color: WebPalette.neutral600),
                               ),
                             ),
                             const SizedBox(width: 3),
@@ -850,10 +850,10 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                   height: 24,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
-                                    color: isActive ? const Color(0xFFF59E0B) : Colors.white,
+                                    color: isActive ? WebPalette.warning500 : Colors.white,
                                     borderRadius: BorderRadius.circular(4),
                                     border: Border.all(
-                                      color: isActive ? const Color(0xFFF59E0B) : const Color(0xFFCBD5E1),
+                                      color: isActive ? WebPalette.warning500 : WebPalette.neutral300,
                                     ),
                                   ),
                                   child: Text(
@@ -861,7 +861,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: isActive ? FontWeight.bold : FontWeight.w600,
-                                      color: isActive ? Colors.white : const Color(0xFF334155),
+                                      color: isActive ? Colors.white : WebPalette.neutral700,
                                     ),
                                   ),
                                 ),
@@ -879,9 +879,9 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                                  border: Border.all(color: WebPalette.neutral300),
                                 ),
-                                child: const Icon(Icons.chevron_right_rounded, size: 15, color: Color(0xFF475569)),
+                                child: const Icon(Icons.chevron_right_rounded, size: 15, color: WebPalette.neutral600),
                               ),
                             ),
                           ],
@@ -901,7 +901,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
                 boxShadow: [
                   BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 3, offset: const Offset(0, 1)),
                 ],
@@ -924,15 +924,15 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
         ),
         child: Row(
           children: [
-            Icon(icon, size: 13, color: const Color(0xFF475569)),
+            Icon(icon, size: 13, color: WebPalette.neutral600),
             const SizedBox(width: 4),
             Text(
               label,
-              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
             ),
           ],
         ),
@@ -951,9 +951,9 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isActive ? const Color(0xFFF59E0B) : Colors.white,
+          color: isActive ? WebPalette.warning500 : Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: isActive ? const Color(0xFFF59E0B) : const Color(0xFFE2E8F0)),
+          border: Border.all(color: isActive ? WebPalette.warning500 : WebPalette.neutral200),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -971,7 +971,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                color: isActive ? Colors.white : const Color(0xFF334155),
+                color: isActive ? Colors.white : WebPalette.neutral700,
               ),
             ),
           ],
@@ -1010,10 +1010,10 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
       return r.toString().replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
     }
 
-    const okColor = Color(0xFF047857); // emerald-700 giống Web
-    const badColor = Color(0xFFDC2626); // red-600 giống Web
-    const mutedColor = Color(0xFF64748B); // slate-500 giống Web
-    const remoteColor = Color(0xFF0284C7); // sky-600 (ON / ON/2)
+    const okColor = WebPalette.success700X047857; // emerald-700 giống Web
+    const badColor = WebPalette.danger500; // red-600 giống Web
+    const mutedColor = WebPalette.neutral500; // slate-500 giống Web
+    const remoteColor = WebPalette.info700X0284c7; // sky-600 (ON / ON/2)
 
     Widget cellText(String text, Color color, {double fontSize = 10.5, FontWeight weight = FontWeight.bold}) => Text(
       text,
@@ -1038,7 +1038,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
       if (kind == 'OFF' || st == 'OFF' || isSunday) {
         return cellText('OFF', mutedColor, fontSize: 9.5, weight: FontWeight.w600);
       }
-      return cellText('-', const Color(0xFFCBD5E1), fontSize: 11, weight: FontWeight.w500);
+      return cellText('-', WebPalette.neutral300, fontSize: 11, weight: FontWeight.w500);
     }
 
     // 2. Ngày đã qua / hôm nay -> đồng bộ 1:1 với Web monthCellNumber()
@@ -1097,18 +1097,18 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
   }
 
   List<Widget> _buildWebLegendPills() {
-    const okColor = Color(0xFF047857);
-    const badColor = Color(0xFFDC2626);
-    const remoteColor = Color(0xFF0284C7);
-    const mutedColor = Color(0xFF64748B);
+    const okColor = WebPalette.success700X047857;
+    const badColor = WebPalette.danger500;
+    const remoteColor = WebPalette.info700X0284c7;
+    const mutedColor = WebPalette.neutral500;
 
     Widget pill({required Widget leading, required String label}) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(
-          color: const Color(0xFFFAFAFA),
+          color: WebPalette.neutral50Xfafafa,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1116,7 +1116,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
             leading,
             const SizedBox(width: 6),
             Flexible(
-              child: Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF334155), height: 1.25)),
+              child: Text(label, style: const TextStyle(fontSize: 11, color: WebPalette.neutral700, height: 1.25)),
             ),
           ],
         ),
@@ -1142,7 +1142,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
         leading: Container(
           width: 7,
           height: 7,
-          decoration: const BoxDecoration(color: Color(0xFFEF4444), shape: BoxShape.circle),
+          decoration: const BoxDecoration(color: WebPalette.danger400Xef4444, shape: BoxShape.circle),
         ),
         label: 'Có đơn chờ duyệt (số công tính lại khi đơn được duyệt)',
       ),
@@ -1171,13 +1171,13 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                 child: Container(
                   width: 40,
                   height: 4,
-                  decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+                  decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
                 ),
               ),
               const SizedBox(height: 14),
               Text(
                 'hrm_ops.timesheet.legend.title'.tr(),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
               ),
               const SizedBox(height: 14),
               Wrap(spacing: 8, runSpacing: 8, children: _buildWebLegendPills()),

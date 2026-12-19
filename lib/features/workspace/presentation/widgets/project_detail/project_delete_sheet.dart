@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_project_delete_api.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hộp "Xoá dự án" cho dự án ĐÃ HUỶ (web `DeleteProjectDialog`): nêu hậu quả, hiện lý do bị chặn / cảnh báo,
 /// bắt buộc lý do và gõ lại đúng mã dự án. Trả `true` khi đã xoá.
@@ -162,17 +163,17 @@ class _ProjectDeleteSheetState extends State<ProjectDeleteSheet> {
               _issues(
                 'workspace.project_delete.blocked'.tr(),
                 blockers,
-                border: const Color(0xFFFECACA),
-                fill: const Color(0xFFFEF2F2),
-                ink: const Color(0xFF7F1D1D),
+                border: WebPalette.danger100Xfecaca,
+                fill: WebPalette.danger50Xfef2f2,
+                ink: WebPalette.danger800X7f1d1d,
               ),
             if (check != null && check.warnings.isNotEmpty)
               _issues(
                 'workspace.project_delete.warnings'.tr(),
                 check.warnings,
-                border: const Color(0xFFFED7AA),
-                fill: const Color(0xFFFFF7ED),
-                ink: const Color(0xFF7C2D12),
+                border: WebPalette.warning200Xfed7aa,
+                fill: WebPalette.warning50Xfff7ed,
+                ink: WebPalette.warning800X7c2d12,
               ),
             TextField(
               controller: _reason,
@@ -200,7 +201,7 @@ class _ProjectDeleteSheetState extends State<ProjectDeleteSheet> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C))),
+              Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c)),
             ],
             const SizedBox(height: 12),
             Row(
@@ -212,7 +213,7 @@ class _ProjectDeleteSheetState extends State<ProjectDeleteSheet> {
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+                  style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
                   onPressed: _ready ? _submit : null,
                   child: _busy
                       ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))

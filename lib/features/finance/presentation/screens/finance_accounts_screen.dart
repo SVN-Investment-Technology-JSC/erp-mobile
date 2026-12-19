@@ -12,6 +12,7 @@ import '../widgets/accounts/finance_account_card.dart';
 import '../widgets/accounts/finance_account_form_sheet.dart';
 import '../widgets/common/finance_page_guard.dart';
 import '../widgets/common/finance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// "Danh sách tài khoản" (web `AccountsScreen`): số dư, số phiếu, tổng thu/chi từng tài khoản;
 /// thêm/sửa khi có quyền quản lý tài khoản; mở "Sổ tài khoản".
@@ -186,7 +187,7 @@ class _FinanceAccountsScreenState extends State<FinanceAccountsScreen> {
             children: [
               Expanded(
                 child: Text('finance.accounts.show_inactive'.tr(),
-                    style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569))),
+                    style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral600)),
               ),
               Switch.adaptive(
                 value: _showInactive,
@@ -200,7 +201,7 @@ class _FinanceAccountsScreenState extends State<FinanceAccountsScreen> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C))),
+              child: Text(_error!, style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c)),
             ),
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -213,7 +214,7 @@ class _FinanceAccountsScreenState extends State<FinanceAccountsScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w700, color: FinanceColors.text),
                 ),
               ]),
-              style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+              style: const TextStyle(fontSize: 13, color: WebPalette.neutral600),
             ),
           ),
           if (_loading) const LinearProgressIndicator(minHeight: 2, color: FinanceColors.primary),

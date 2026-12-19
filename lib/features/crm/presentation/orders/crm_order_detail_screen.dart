@@ -20,6 +20,7 @@ import '../utils/crm_scope.dart';
 import 'crm_order_create_sheet.dart';
 import 'crm_order_receivable_panel.dart';
 import 'crm_order_sheets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Chi tiết đơn bán (web `orders/order-detail.tsx`, T4-16): thông tin, ghi chú thông tin đơn, công nợ / duyệt vượt
 /// hạn mức, dòng hàng (bảng giá, kho giữ hàng, đã giữ, đã lập đợt, đã giao, serial, giá vốn thực tế), kế hoạch giao
@@ -549,19 +550,19 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
+              color: WebPalette.danger50Xfef2f2,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFFECACA)),
+              border: Border.all(color: WebPalette.danger100Xfecaca),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFDC2626)),
+                const Icon(Icons.warning_amber_rounded, size: 18, color: WebPalette.danger500),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'crm.orders.material_missing_warning'.tr(args: {'count': missingLines.length}),
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B), fontWeight: FontWeight.w500),
+                    style: const TextStyle(fontSize: 12.5, color: WebPalette.danger700X991b1b, fontWeight: FontWeight.w500),
                   ),
                 ),
               ],
@@ -572,9 +573,9 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFFBEB),
+              color: WebPalette.primary50,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFFDE68A)),
+              border: Border.all(color: WebPalette.primary300Xfde68a),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -582,7 +583,7 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
                 for (final w in d.quantityWarnings)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 2),
-                    child: Text('• $w', style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E))),
+                    child: Text('• $w', style: const TextStyle(fontSize: 12.5, color: WebPalette.warning800X92400e)),
                   ),
               ],
             ),

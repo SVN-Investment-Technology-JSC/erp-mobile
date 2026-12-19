@@ -11,6 +11,7 @@ import 'calendar/calendar_event_form_sheet.dart';
 import 'calendar/calendar_grid_model.dart';
 import 'calendar/calendar_people_picker.dart';
 import 'calendar/calendar_views.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tab "Lịch" của dự án như web `tab-calendar.tsx`: sự kiện của dự án (`GET /calendar?projectId`) cộng hạn công việc
 /// ghép ở client. Chế độ tháng là lưới ô ngày + danh sách của ngày đang chọn; chế độ tuần là danh sách theo từng ngày.
@@ -198,11 +199,11 @@ class _WorkspaceProjectCalendarTabState extends State<WorkspaceProjectCalendarTa
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: const Color(0xFFFEF2F2),
+            color: WebPalette.danger50Xfef2f2,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFFECACA)),
+            border: Border.all(color: WebPalette.danger100Xfecaca),
           ),
-          child: Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13)),
+          child: Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c, fontSize: 13)),
         ),
     ];
 
@@ -258,7 +259,7 @@ class _WorkspaceProjectCalendarTabState extends State<WorkspaceProjectCalendarTa
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+        border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
       ),
       child: Column(
         children: [
@@ -317,7 +318,7 @@ class _WorkspaceProjectCalendarTabState extends State<WorkspaceProjectCalendarTa
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Text('workspace.calendar.loading'.tr(),
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                      style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                 ),
               if (canWrite)
                 FilledButton.icon(

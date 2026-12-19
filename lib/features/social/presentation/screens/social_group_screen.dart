@@ -14,11 +14,12 @@ import '../widgets/components/social_user_avatar.dart';
 import '../widgets/sheets/social_comments_sheet.dart';
 import '../widgets/sheets/social_create_post_sheet.dart';
 import '../widgets/sheets/social_report_dialog.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
-const _kPrimary = Color(0xFF2563EB);
-const _kMuted = Color(0xFF64748B);
-const _kText = Color(0xFF0F172A);
-const _kBg = Color(0xFFF1F5F9);
+const _kPrimary = WebPalette.info500;
+const _kMuted = WebPalette.neutral500;
+const _kText = WebPalette.neutral900;
+const _kBg = WebPalette.neutral100;
 
 /// Mục của trang nhóm (web `GROUP_SECTIONS`): đường dẫn `/groups/<id>/<mục>`.
 const socialGroupSections = ['feed', 'announcements', 'members', 'requests', 'topics', 'reports'];
@@ -256,7 +257,7 @@ class _SocialGroupScreenState extends State<SocialGroupScreen> with TickerProvid
           ),
           if ((group.description ?? '').isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(group.description!, style: const TextStyle(fontSize: 13, color: Color(0xFF475569), height: 1.35)),
+            Text(group.description!, style: const TextStyle(fontSize: 13, color: WebPalette.neutral600, height: 1.35)),
           ],
           if (caps.canJoin || caps.canRequestJoin || group.myJoinRequestId != null) ...[
             const SizedBox(height: 10),
@@ -265,7 +266,7 @@ class _SocialGroupScreenState extends State<SocialGroupScreen> with TickerProvid
                 children: [
                   const Expanded(
                     child: Text('Yêu cầu tham gia của bạn đang chờ duyệt.',
-                        style: TextStyle(fontSize: 12.5, color: Color(0xFFB45309))),
+                        style: TextStyle(fontSize: 12.5, color: WebPalette.warning700Xb45309)),
                   ),
                   OutlinedButton(onPressed: _busy ? null : _cancelRequest, child: const Text('Huỷ yêu cầu')),
                 ],
@@ -843,7 +844,7 @@ class _AddMembersDialogState extends State<_AddMembersDialog> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(_error!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12.5)),
+                child: Text(_error!, style: const TextStyle(color: WebPalette.danger500, fontSize: 12.5)),
               ),
           ],
         ),
@@ -993,7 +994,7 @@ class _GroupRequestsTabState extends State<_GroupRequestsTab> with AutomaticKeep
                   ),
                   if (request.message != null) ...[
                     const SizedBox(height: 8),
-                    Text(request.message!, style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+                    Text(request.message!, style: const TextStyle(fontSize: 13, color: WebPalette.neutral600)),
                   ],
                   const SizedBox(height: 8),
                   Row(

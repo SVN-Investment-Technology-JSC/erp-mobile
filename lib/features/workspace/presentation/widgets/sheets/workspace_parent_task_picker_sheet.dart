@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/project_access_extension.dart';
 import '../../../data/models/workspace_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Một mục chọn "Công việc cha" — đã theo thứ tự cây và kèm cấp để thụt lề.
 class ParentCandidate {
@@ -121,12 +122,12 @@ class _ParentTaskPickerSheetState extends State<ParentTaskPickerSheet> {
                 Expanded(
                   child: Text(
                     'workspace.create_item.pick_parent_title'.tr(),
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
                 ),
               ],
             ),
@@ -138,42 +139,42 @@ class _ParentTaskPickerSheetState extends State<ParentTaskPickerSheet> {
               controller: _searchCtrl,
               onChanged: (val) => setState(() => _query = val.trim()),
               decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
                 hintText: 'workspace.create_item.pick_parent_search'.tr(),
-                hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                  borderSide: const BorderSide(color: WebPalette.neutral300),
                 ),
                 filled: true,
-                fillColor: const Color(0xFFF8FAFC),
+                fillColor: WebPalette.neutral50,
               ),
             ),
           ),
           const SizedBox(height: 10),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // List
           Expanded(
             child: widget.isLoading
-                ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2563EB)))
+                ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.info500))
                 : ListView(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     children: [
                       // Option 1: Gốc dự án
                       ListTile(
-                        leading: const Icon(Icons.account_tree_outlined, size: 20, color: Color(0xFF2563EB)),
-                        title: Text(rootLabel, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+                        leading: const Icon(Icons.account_tree_outlined, size: 20, color: WebPalette.info500),
+                        title: Text(rootLabel, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900)),
                         trailing: widget.initialSelectedId.isEmpty
-                            ? const Icon(Icons.check, size: 18, color: Color(0xFF2563EB))
+                            ? const Icon(Icons.check, size: 18, color: WebPalette.info500)
                             : null,
                         onTap: () {
                           widget.onSelected('', rootLabel);
                           Navigator.pop(context);
                         },
                       ),
-                      const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFF1F5F9)),
+                      const Divider(height: 1, indent: 16, endIndent: 16, color: WebPalette.neutral100),
 
                       // Filtered candidates, thụt lề theo cấp như web
                       ...filtered.map((t) {
@@ -187,12 +188,12 @@ class _ParentTaskPickerSheetState extends State<ParentTaskPickerSheet> {
                               fontSize: 13,
                               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                               color: isSelected
-                                  ? const Color(0xFF2563EB)
-                                  : (t.done ? const Color(0xFF64748B) : const Color(0xFF0F172A)),
+                                  ? WebPalette.info500
+                                  : (t.done ? WebPalette.neutral500 : WebPalette.neutral900),
                             ),
                           ),
                           trailing: isSelected
-                              ? const Icon(Icons.check, size: 18, color: Color(0xFF2563EB))
+                              ? const Icon(Icons.check, size: 18, color: WebPalette.info500)
                               : null,
                           onTap: () {
                             widget.onSelected(t.id, t.label);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_attendance_monitor_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class MonitorEmployeeAttentionCard extends StatelessWidget {
   final HrmMonitorRow row;
@@ -22,7 +23,7 @@ class MonitorEmployeeAttentionCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.02),
@@ -39,13 +40,13 @@ class MonitorEmployeeAttentionCard extends StatelessWidget {
               width: 38,
               height: 38,
               decoration: const BoxDecoration(
-                color: Color(0xFFDBEAFE),
+                color: WebPalette.info100Xdbeafe,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               child: Text(
                 row.initials,
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8)),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8),
               ),
             ),
             const SizedBox(width: 10),
@@ -58,7 +59,7 @@ class MonitorEmployeeAttentionCard extends StatelessWidget {
                 children: [
                   Text(
                     row.employeeName,
-                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A), height: 1.25),
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900, height: 1.25),
                     softWrap: true,
                   ),
                   const SizedBox(height: 3),
@@ -69,7 +70,7 @@ class MonitorEmployeeAttentionCard extends StatelessWidget {
                       if (row.positionName != null && row.positionName!.isNotEmpty)
                         row.positionName!,
                     ].join(' · '),
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.25),
+                    style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500, height: 1.25),
                     softWrap: true,
                   ),
                   const SizedBox(height: 6),
@@ -96,10 +97,10 @@ class MonitorEmployeeAttentionCard extends StatelessWidget {
                         children: [
                           Text(
                             'common.view_detail'.tr(),
-                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: WebPalette.info500),
                           ),
                           const SizedBox(width: 1),
-                          const Icon(Icons.chevron_right, size: 13, color: Color(0xFF2563EB)),
+                          const Icon(Icons.chevron_right, size: 13, color: WebPalette.info500),
                         ],
                       ),
                     ],
@@ -172,9 +173,9 @@ class MonitorAttentionSection extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: const [
-          BoxShadow(color: Color(0x040F172A), blurRadius: 6, offset: Offset(0, 2)),
+          BoxShadow(color: WebPalette.neutral900A04, blurRadius: 6, offset: Offset(0, 2)),
         ],
       ),
       padding: const EdgeInsets.all(14),
@@ -193,7 +194,7 @@ class MonitorAttentionSection extends StatelessWidget {
                       : (selectedTab == 'ALL'
                           ? 'att_monitor.attention.title_all'.tr(args: {'count': totalItems})
                           : 'att_monitor.attention.title_attention'.tr(args: {'count': totalItems})),
-                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -203,13 +204,13 @@ class MonitorAttentionSection extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: WebPalette.neutral100,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                   ),
                   child: Text(
                     'att_monitor.attention.page_of'.tr(args: {'page': validCurrentPage, 'total': totalPages}),
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
                   ),
                 ),
               ],
@@ -222,7 +223,7 @@ class MonitorAttentionSection extends StatelessWidget {
                 : (selectedTab == 'ALL'
                     ? 'att_monitor.attention.desc_all'.tr()
                     : 'att_monitor.attention.desc_attention'.tr()),
-            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
           ),
           const SizedBox(height: 12),
 
@@ -232,8 +233,8 @@ class MonitorAttentionSection extends StatelessWidget {
             onChanged: onSearchChanged,
             decoration: InputDecoration(
               hintText: 'att_monitor.attention.search_hint'.tr(),
-              hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-              prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
+              hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
+              prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral400),
               suffixIcon: searchQuery.isNotEmpty
                   ? IconButton(
                       icon: const Icon(Icons.clear, size: 16),
@@ -241,10 +242,10 @@ class MonitorAttentionSection extends StatelessWidget {
                     )
                   : null,
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: WebPalette.neutral200)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: WebPalette.neutral200)),
               filled: true,
-              fillColor: const Color(0xFFF8FAFC),
+              fillColor: WebPalette.neutral50,
             ),
           ),
           const SizedBox(height: 8),
@@ -256,7 +257,7 @@ class MonitorAttentionSection extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                     borderRadius: BorderRadius.circular(8),
                     color: Colors.white,
                   ),
@@ -266,8 +267,8 @@ class MonitorAttentionSection extends StatelessWidget {
                       isExpanded: true,
                       menuMaxHeight: 260,
                       borderRadius: BorderRadius.circular(12),
-                      icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: Color(0xFF64748B)),
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF0F172A)),
+                      icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
+                      style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral900),
                       items: availableDepartments.map((dept) {
                         return DropdownMenuItem<String>(
                           value: dept,
@@ -286,7 +287,7 @@ class MonitorAttentionSection extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                     borderRadius: BorderRadius.circular(8),
                     color: Colors.white,
                   ),
@@ -296,8 +297,8 @@ class MonitorAttentionSection extends StatelessWidget {
                       isExpanded: true,
                       menuMaxHeight: 260,
                       borderRadius: BorderRadius.circular(12),
-                      icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: Color(0xFF64748B)),
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF0F172A)),
+                      icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
+                      style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral900),
                       items: [
                         DropdownMenuItem(value: 'ALL', child: Text('att_monitor.attention.all_statuses'.tr())),
                         DropdownMenuItem(value: 'CHECKED_IN', child: Text('att_monitor.attention.checked_in'.tr())),
@@ -323,17 +324,17 @@ class MonitorAttentionSection extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _buildTabPill('ALL', 'common.all'.tr(), countForTab('ALL'), const Color(0xFF2563EB), const Color(0xFFEFF6FF)),
+                _buildTabPill('ALL', 'common.all'.tr(), countForTab('ALL'), WebPalette.info500, WebPalette.neutral100Xeff6ff),
                 const SizedBox(width: 6),
-                _buildTabPill('CHECKED_IN', 'att_monitor.attention.checked_in'.tr(), countForTab('CHECKED_IN'), const Color(0xFF059669), const Color(0xFFECFDF5)),
+                _buildTabPill('CHECKED_IN', 'att_monitor.attention.checked_in'.tr(), countForTab('CHECKED_IN'), WebPalette.success600X059669, WebPalette.success50Xecfdf5),
                 const SizedBox(width: 6),
-                _buildTabPill('NOT_CHECKED_IN', 'att_monitor.attention.not_checked_in'.tr(), countForTab('NOT_CHECKED_IN'), const Color(0xFFDC2626), const Color(0xFFFEF2F2)),
+                _buildTabPill('NOT_CHECKED_IN', 'att_monitor.attention.not_checked_in'.tr(), countForTab('NOT_CHECKED_IN'), WebPalette.danger500, WebPalette.danger50Xfef2f2),
                 const SizedBox(width: 6),
-                _buildTabPill('LATE', 'att_monitor.kpi.late'.tr(), countForTab('LATE'), const Color(0xFFD97706), const Color(0xFFFFFBEB)),
+                _buildTabPill('LATE', 'att_monitor.kpi.late'.tr(), countForTab('LATE'), WebPalette.warning600Xd97706, WebPalette.primary50),
                 const SizedBox(width: 6),
-                _buildTabPill('EARLY_LEAVE', 'att_monitor.kpi.early_leave'.tr(), countForTab('EARLY_LEAVE'), const Color(0xFFEA580C), const Color(0xFFFFF7ED)),
+                _buildTabPill('EARLY_LEAVE', 'att_monitor.kpi.early_leave'.tr(), countForTab('EARLY_LEAVE'), WebPalette.warning500Xea580c, WebPalette.warning50Xfff7ed),
                 const SizedBox(width: 6),
-                _buildTabPill('MISSING_PUNCH', 'att_monitor.attention.missing_punch'.tr(), countForTab('MISSING_PUNCH'), const Color(0xFFDC2626), const Color(0xFFFEF2F2)),
+                _buildTabPill('MISSING_PUNCH', 'att_monitor.attention.missing_punch'.tr(), countForTab('MISSING_PUNCH'), WebPalette.danger500, WebPalette.danger50Xfef2f2),
               ],
             ),
           ),
@@ -346,16 +347,16 @@ class MonitorAttentionSection extends StatelessWidget {
               alignment: Alignment.center,
               child: Column(
                 children: [
-                  const Icon(Icons.check_circle_outline, size: 36, color: Color(0xFF10B981)),
+                  const Icon(Icons.check_circle_outline, size: 36, color: WebPalette.success500X10b981),
                   const SizedBox(height: 8),
                   Text(
                     'att_monitor.attention.empty_title'.tr(),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     'att_monitor.attention.empty_desc'.tr(),
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                    style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
                   ),
                 ],
               ),
@@ -363,9 +364,9 @@ class MonitorAttentionSection extends StatelessWidget {
           else ...[
             Container(
               decoration: BoxDecoration(
-                color: const Color(0xFFFAFAFA),
+                color: WebPalette.neutral50Xfafafa,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFF1F5F9)),
+                border: Border.all(color: WebPalette.neutral100),
               ),
               padding: const EdgeInsets.all(4),
               child: ConstrainedBox(
@@ -373,7 +374,7 @@ class MonitorAttentionSection extends StatelessWidget {
                 child: RawScrollbar(
                   controller: listScrollController,
                   thumbVisibility: true,
-                  thumbColor: const Color(0xFF94A3B8),
+                  thumbColor: WebPalette.neutral400,
                   radius: const Radius.circular(4),
                   thickness: 4,
                   child: ListView.separated(
@@ -421,14 +422,14 @@ class MonitorAttentionSection extends StatelessWidget {
         decoration: BoxDecoration(
           color: active ? activeBg : Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: active ? activeColor : const Color(0xFFCBD5E1)),
+          border: Border.all(color: active ? activeColor : WebPalette.neutral300),
         ),
         child: Text(
           '$label ($count)',
           style: TextStyle(
             fontSize: 11.5,
             fontWeight: active ? FontWeight.bold : FontWeight.w500,
-            color: active ? activeColor : const Color(0xFF475569),
+            color: active ? activeColor : WebPalette.neutral600,
           ),
         ),
       ),
@@ -445,7 +446,7 @@ class MonitorAttentionSection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.only(top: 14),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+        border: Border(top: BorderSide(color: WebPalette.neutral100)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -455,18 +456,18 @@ class MonitorAttentionSection extends StatelessWidget {
             children: [
               Text(
                 'att_monitor.attention.showing'.tr(args: {'from': startIndex + 1, 'to': endIndex, 'total': totalItems}),
-                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                style: const TextStyle(fontSize: 12, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: WebPalette.neutral50,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Text(
                   'att_monitor.attention.per_page'.tr(args: {'count': pageSize}),
-                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                  style: TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
                 ),
               ),
             ],
@@ -523,25 +524,25 @@ class MonitorAttentionSection extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: enabled ? const Color(0xFFF8FAFC) : const Color(0xFFF1F5F9),
+          color: enabled ? WebPalette.neutral50 : WebPalette.neutral100,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: enabled ? const Color(0xFFCBD5E1) : const Color(0xFFE2E8F0)),
+          border: Border.all(color: enabled ? WebPalette.neutral300 : WebPalette.neutral200),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (!iconAfter) Icon(icon, size: 16, color: enabled ? const Color(0xFF0F172A) : const Color(0xFF94A3B8)),
+            if (!iconAfter) Icon(icon, size: 16, color: enabled ? WebPalette.neutral900 : WebPalette.neutral400),
             if (!iconAfter) const SizedBox(width: 2),
             Text(
               label,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: enabled ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                color: enabled ? WebPalette.neutral900 : WebPalette.neutral400,
               ),
             ),
             if (iconAfter) const SizedBox(width: 2),
-            if (iconAfter) Icon(icon, size: 16, color: enabled ? const Color(0xFF0F172A) : const Color(0xFF94A3B8)),
+            if (iconAfter) Icon(icon, size: 16, color: enabled ? WebPalette.neutral900 : WebPalette.neutral400),
           ],
         ),
       ),
@@ -568,7 +569,7 @@ class MonitorAttentionSection extends StatelessWidget {
         pills.add(
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 4),
-            child: Text('...', style: TextStyle(color: Color(0xFF94A3B8), fontWeight: FontWeight.bold, fontSize: 12)),
+            child: Text('...', style: TextStyle(color: WebPalette.neutral400, fontWeight: FontWeight.bold, fontSize: 12)),
           ),
         );
       }
@@ -591,14 +592,14 @@ class MonitorAttentionSection extends StatelessWidget {
         height: 32,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isActive ? const Color(0xFF0F172A) : Colors.white,
+          color: isActive ? WebPalette.neutral900 : Colors.white,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isActive ? const Color(0xFF0F172A) : const Color(0xFFCBD5E1),
+            color: isActive ? WebPalette.neutral900 : WebPalette.neutral300,
             width: isActive ? 1.5 : 1.0,
           ),
           boxShadow: isActive
-              ? const [BoxShadow(color: Color(0x1A0F172A), blurRadius: 4, offset: Offset(0, 1))]
+              ? const [BoxShadow(color: WebPalette.neutral900A1a, blurRadius: 4, offset: Offset(0, 1))]
               : null,
         ),
         child: Text(
@@ -606,7 +607,7 @@ class MonitorAttentionSection extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-            color: isActive ? Colors.white : const Color(0xFF334155),
+            color: isActive ? Colors.white : WebPalette.neutral700,
           ),
         ),
       ),

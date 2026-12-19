@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../core/utils/app_toast.dart';
 import '../../../data/datasources/workspace_project_api.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Chip "Nhóm báo cáo: …" trong khối đầu dự án (web `ProjectReportGroupChip`). Nhóm báo cáo chỉ dùng khi xuất báo cáo doanh thu
 /// theo lĩnh vực. Người được sửa bấm vào chip để chọn nhóm khác (hoặc bỏ nhóm); id không còn trong danh mục (nhóm đã xoá)
@@ -63,7 +64,7 @@ class _ProjectReportGroupChipState extends State<ProjectReportGroupChip> {
               const Padding(
                 padding: EdgeInsets.all(16),
                 child: Text('Công ty chưa lập nhóm báo cáo nào. Quản trị viên lập ở Cài đặt trên bản web.',
-                    style: TextStyle(color: Color(0xFF64748B))),
+                    style: TextStyle(color: WebPalette.neutral500)),
               ),
             RadioGroup<String>(
               groupValue: current ?? '',
@@ -110,19 +111,19 @@ class _ProjectReportGroupChipState extends State<ProjectReportGroupChip> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: WebPalette.neutral100,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.pie_chart_outline, size: 13, color: Color(0xFF64748B)),
+              const Icon(Icons.pie_chart_outline, size: 13, color: WebPalette.neutral500),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(label,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569), fontWeight: FontWeight.w500)),
+                    style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600, fontWeight: FontWeight.w500)),
               ),
-              if (editable) const Icon(Icons.arrow_drop_down, size: 16, color: Color(0xFF64748B)),
+              if (editable) const Icon(Icons.arrow_drop_down, size: 16, color: WebPalette.neutral500),
             ]),
           ),
         ),

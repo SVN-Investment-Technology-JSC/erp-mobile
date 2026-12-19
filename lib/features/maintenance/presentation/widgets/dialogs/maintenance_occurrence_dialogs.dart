@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../data/services/maintenance_incident_api.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hộp ghi nội dung bắt buộc rồi gửi (web `ResubmitDialog`, `OverrideCompleteDialog`): [onSubmit] ném lỗi thì hộp giữ
 /// nguyên nội dung và hiện lời lỗi do [describeError] trả. Trả `true` khi gửi xong.
@@ -91,7 +92,7 @@ class _NoteDialogState extends State<_NoteDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.danger ? const Color(0xFFDC2626) : const Color(0xFF2563EB);
+    final color = widget.danger ? WebPalette.danger500 : WebPalette.info500;
     return AlertDialog(
       title: Text(widget.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
       content: SizedBox(
@@ -122,7 +123,7 @@ class _NoteDialogState extends State<_NoteDialog> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 4),
-              Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626))),
+              Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
             ],
           ],
         ),
@@ -208,14 +209,14 @@ class _AssigneeSheetState extends State<_AssigneeSheet> {
                   ListTile(
                     leading: const Icon(Icons.person_off_outlined, color: AppColors.slate500),
                     title: Text('maintenance.occ.unassigned'.tr()),
-                    trailing: widget.currentId == null ? const Icon(Icons.check, color: Color(0xFF2563EB)) : null,
+                    trailing: widget.currentId == null ? const Icon(Icons.check, color: WebPalette.info500) : null,
                     onTap: () => Navigator.of(context).pop(const MaintenanceMember(userId: '', displayName: '')),
                   ),
                   for (final m in list)
                     ListTile(
                       leading: const Icon(Icons.person_outline, color: AppColors.slate500),
                       title: Text(m.displayName.isEmpty ? m.userId : m.displayName),
-                      trailing: m.userId == widget.currentId ? const Icon(Icons.check, color: Color(0xFF2563EB)) : null,
+                      trailing: m.userId == widget.currentId ? const Icon(Icons.check, color: WebPalette.info500) : null,
                       onTap: () => Navigator.of(context).pop(m),
                     ),
                 ],

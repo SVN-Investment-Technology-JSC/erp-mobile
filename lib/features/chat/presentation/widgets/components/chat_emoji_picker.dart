@@ -9,6 +9,7 @@ import '../../../domain/chat_sticker_logic.dart';
 import 'chat_sticker_widgets.dart';
 
 export '../../../domain/chat_emoji_logic.dart' show kChatEmojiRecentLimit, rememberEmojiIn;
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Chèn [insert] vào [value] tại vị trí con trỏ (thay vùng đang chọn), con trỏ đứng sau phần vừa chèn.
 TextEditingValue insertAtCursor(TextEditingValue value, String insert) {
@@ -20,10 +21,10 @@ TextEditingValue insertAtCursor(TextEditingValue value, String insert) {
   return TextEditingValue(text: next, selection: TextSelection.collapsed(offset: start + insert.length));
 }
 
-const Color _ink = Color(0xFF0F172A);
-const Color _muted = Color(0xFF64748B);
-const Color _accent = Color(0xFF2563EB);
-const Color _line = Color(0xFFE2E8F0);
+const Color _ink = WebPalette.neutral900;
+const Color _muted = WebPalette.neutral500;
+const Color _accent = WebPalette.info500;
+const Color _line = WebPalette.neutral200;
 
 /// Tông da: 0 = mặc định (vàng), 1–5 nhạt → đậm.
 const List<String> _toneSwatch = ['\u{1F44B}', '\u{1F44B}\u{1F3FB}', '\u{1F44B}\u{1F3FC}', '\u{1F44B}\u{1F3FD}', '\u{1F44B}\u{1F3FE}', '\u{1F44B}\u{1F3FF}'];
@@ -296,7 +297,7 @@ class _ChatEmojiPickerState extends State<ChatEmojiPicker> {
         onTap: () => _setTab(index),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          decoration: BoxDecoration(color: active ? const Color(0xFFEFF6FF) : Colors.transparent, borderRadius: BorderRadius.circular(18)),
+          decoration: BoxDecoration(color: active ? WebPalette.neutral100Xeff6ff : Colors.transparent, borderRadius: BorderRadius.circular(18)),
           child: Text(
             label,
             maxLines: 1,
@@ -407,7 +408,7 @@ class _ChatEmojiPickerState extends State<ChatEmojiPicker> {
           width: 42,
           margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: active ? const Color(0xFFEFF6FF) : Colors.transparent, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: active ? WebPalette.neutral100Xeff6ff : Colors.transparent, borderRadius: BorderRadius.circular(10)),
           child: icon != null
               ? Icon(icon, size: 22, color: active ? _accent : _muted)
               : Text(emoji ?? '', style: const TextStyle(fontSize: 22, height: 1.1), textScaler: TextScaler.noScaling),
@@ -429,9 +430,9 @@ class _EmptyNote extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 26, color: const Color(0xFFCBD5E1)),
+          Icon(icon, size: 26, color: WebPalette.neutral300),
           const SizedBox(height: 6),
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8))),
+          Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400)),
         ],
       ),
     );
@@ -633,7 +634,7 @@ class _EmojiBrowserState extends State<_EmojiBrowser> {
         child: Container(
           width: 40,
           margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-          decoration: BoxDecoration(color: active ? const Color(0xFFEFF6FF) : Colors.transparent, borderRadius: BorderRadius.circular(8)),
+          decoration: BoxDecoration(color: active ? WebPalette.neutral100Xeff6ff : Colors.transparent, borderRadius: BorderRadius.circular(8)),
           child: Icon(s.icon, size: 20, color: active ? _accent : _muted),
         ),
       ),
@@ -677,7 +678,7 @@ class _StickerGrid extends StatelessWidget {
                   ),
                 ),
               ),
-              if (favorites.contains(id)) const Positioned(right: 2, top: 2, child: Icon(Icons.star_rounded, size: 14, color: Color(0xFFF59E0B))),
+              if (favorites.contains(id)) const Positioned(right: 2, top: 2, child: Icon(Icons.star_rounded, size: 14, color: WebPalette.warning500)),
             ],
           ),
         );
@@ -716,7 +717,7 @@ class _StickerPreviewDialog extends StatelessWidget {
                 IconButton(
                   key: const Key('previewFav'),
                   tooltip: favorite ? 'Bỏ yêu thích' : 'Yêu thích',
-                  icon: Icon(favorite ? Icons.star_rounded : Icons.star_border_rounded, size: 28, color: const Color(0xFFF59E0B)),
+                  icon: Icon(favorite ? Icons.star_rounded : Icons.star_border_rounded, size: 28, color: WebPalette.warning500),
                   onPressed: () => Navigator.pop(context, 'fav'),
                 ),
                 FilledButton(key: const Key('previewSend'), onPressed: () => Navigator.pop(context, 'send'), child: const Text('Gửi')),

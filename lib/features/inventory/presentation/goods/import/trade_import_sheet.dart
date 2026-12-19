@@ -10,6 +10,7 @@ import '../widgets/goods_form_fields.dart';
 import '../widgets/goods_ui.dart';
 import 'trade_import_model.dart';
 import 'trade_import_template.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Nhập hàng hóa, dịch vụ từ Excel (web `TradeItemImportDialog`): chọn tệp, kiểm tra việc ghép cột (tự đoán theo
 /// tiêu đề, sửa được), quyết định giá trị lạ và người tạo, xem số dòng hợp lệ rồi mới ghi. Dòng lỗi không chặn
@@ -443,7 +444,7 @@ class _TradeItemImportSheetState extends State<TradeItemImportSheet> {
         style: ElevatedButton.styleFrom(
           backgroundColor: goodsPrimary,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFF93C5FD),
+          disabledBackgroundColor: WebPalette.info300X93c5fd,
           disabledForegroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
@@ -504,9 +505,9 @@ class _TradeItemImportSheetState extends State<TradeItemImportSheet> {
         constraints: const BoxConstraints(maxHeight: 180),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: const Color(0xFFFEF2F2),
+          color: WebPalette.danger50Xfef2f2,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFFECACA)),
+          border: Border.all(color: WebPalette.danger100Xfecaca),
         ),
         child: ListView(
           shrinkWrap: true,
@@ -514,7 +515,7 @@ class _TradeItemImportSheetState extends State<TradeItemImportSheet> {
             for (final l in lines)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Text('• $l', style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C))),
+                child: Text('• $l', style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c)),
               ),
           ],
         ),

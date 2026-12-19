@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// 5 thẻ KPI thống kê Báo cáo Văn thư (khớp 1:1 với Web)
 class ReportKpiCards extends StatelessWidget {
@@ -21,32 +22,32 @@ class ReportKpiCards extends StatelessWidget {
       {
         'label': 'correspondence.report.kpi_incoming'.tr(),
         'value': totals.incoming,
-        'borderColor': const Color(0xFF2563EB),
-        'valueColor': const Color(0xFF0F172A),
+        'borderColor': WebPalette.info500,
+        'valueColor': WebPalette.neutral900,
       },
       {
         'label': 'correspondence.report.kpi_outgoing'.tr(),
         'value': totals.outgoing,
-        'borderColor': const Color(0xFF2563EB),
-        'valueColor': const Color(0xFF0F172A),
+        'borderColor': WebPalette.info500,
+        'valueColor': WebPalette.neutral900,
       },
       {
         'label': 'correspondence.report.kpi_completed'.tr(),
         'value': totals.completed,
-        'borderColor': const Color(0xFF16A34A),
-        'valueColor': const Color(0xFF0F172A),
+        'borderColor': WebPalette.success500,
+        'valueColor': WebPalette.neutral900,
       },
       {
         'label': 'correspondence.report.kpi_open'.tr(),
         'value': totals.open,
-        'borderColor': const Color(0xFF2563EB),
-        'valueColor': const Color(0xFF0F172A),
+        'borderColor': WebPalette.info500,
+        'valueColor': WebPalette.neutral900,
       },
       {
         'label': 'correspondence.report.kpi_late'.tr(),
         'value': totals.late,
-        'borderColor': const Color(0xFFDC2626),
-        'valueColor': const Color(0xFF0F172A),
+        'borderColor': WebPalette.danger500,
+        'valueColor': WebPalette.neutral900,
       },
     ];
 
@@ -65,7 +66,7 @@ class ReportKpiCards extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.02),
@@ -108,7 +109,7 @@ class ReportKpiCards extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w500,
-                                color: Color(0xFF64748B),
+                                color: WebPalette.neutral500,
                               ),
                             ),
                           ],

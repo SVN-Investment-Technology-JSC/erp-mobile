@@ -6,6 +6,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_links_api.dart';
 import '../../../domain/procedure_steps_model.dart';
 import '../../../../../core/lifecycle/polling_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Các bước hồ sơ quy trình gắn với một công việc (web `ProcedureStepsPanel` + `useProcedureSteps`).
 /// Không gắn hồ sơ thì không hiện gì; không đọc được module Quy trình thì báo tạm thời kèm nút thử lại.
@@ -147,8 +148,8 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
           child: LinearProgressIndicator(
             value: percent / 100,
             minHeight: 6,
-            backgroundColor: const Color(0xFFE5E7EB),
-            color: const Color(0xFF10B981),
+            backgroundColor: WebPalette.neutral200Xe5e7eb,
+            color: WebPalette.success500X10b981,
           ),
         ),
         const SizedBox(height: 10),
@@ -222,7 +223,7 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
     );
   }
 
-  static const TextStyle _muted = TextStyle(fontSize: 12.5, color: Color(0xFF6B7280));
+  static const TextStyle _muted = TextStyle(fontSize: 12.5, color: WebPalette.neutral500X6b7280);
 
   Widget _frame({String? count, required List<Widget> children}) => Padding(
         padding: const EdgeInsets.only(top: 12),
@@ -235,7 +236,7 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
                 const SizedBox(width: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                  decoration: BoxDecoration(color: const Color(0xFFF3F4F6), borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: WebPalette.neutral100Xf3f4f6, borderRadius: BorderRadius.circular(10)),
                   child: Text(count, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
                 ),
               ],
@@ -260,7 +261,7 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
 
   /// Một câu tóm tắt tình trạng hồ sơ (web `instanceSummary`).
   (String, Color) _summary(WorkItemProcedureSteps data) {
-    const ok = Color(0xFF047857), bad = Color(0xFFB91C1C), run = Color(0xFF1D4ED8), warn = Color(0xFF92400E);
+    const ok = WebPalette.success700X047857, bad = WebPalette.danger600Xb91c1c, run = WebPalette.info600X1d4ed8, warn = WebPalette.warning800X92400e;
     String? named(String status) {
       for (final s in data.steps) {
         if (s.status == status) return s.name;
@@ -301,12 +302,12 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
   }
 
   (Color, Color) _statusTone(String status) => switch (status) {
-        'active' => (const Color(0x263B82F6), const Color(0xFF1D4ED8)),
-        'ready' || 'returned' => (const Color(0x2EF59E0B), const Color(0xFF92400E)),
-        'completed' => (const Color(0x2610B981), const Color(0xFF047857)),
-        'rejected' => (const Color(0x26EF4444), const Color(0xFFB91C1C)),
-        'cancelled' || 'skipped' => (const Color(0xFFF3F4F6), const Color(0xFF6B7280)),
-        _ => (const Color(0x2E9CA3AF), const Color(0xFF4B5563)),
+        'active' => (WebPalette.info400X3b82f6A26, WebPalette.info600X1d4ed8),
+        'ready' || 'returned' => (WebPalette.warning500A2e, WebPalette.warning800X92400e),
+        'completed' => (WebPalette.success500X10b981A26, WebPalette.success700X047857),
+        'rejected' => (WebPalette.danger400Xef4444A26, WebPalette.danger600Xb91c1c),
+        'cancelled' || 'skipped' => (WebPalette.neutral100Xf3f4f6, WebPalette.neutral500X6b7280),
+        _ => (WebPalette.neutral400X9ca3afA2e, WebPalette.neutral600X4b5563),
       };
 
   String _roleStage(String? stage) {
@@ -348,11 +349,11 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
   }
 
   Color _stateColor(StepDisplayState s) => switch (s) {
-        StepDisplayState.done => const Color(0xFF10B981),
-        StepDisplayState.current => const Color(0xFF3B82F6),
-        StepDisplayState.returned => const Color(0xFFF59E0B),
-        StepDisplayState.rejected || StepDisplayState.cancelled => const Color(0xFFEF4444),
-        _ => const Color(0xFF9CA3AF),
+        StepDisplayState.done => WebPalette.success500X10b981,
+        StepDisplayState.current => WebPalette.info400X3b82f6,
+        StepDisplayState.returned => WebPalette.warning500,
+        StepDisplayState.rejected || StepDisplayState.cancelled => WebPalette.danger400Xef4444,
+        _ => WebPalette.neutral400X9ca3af,
       };
 
   Widget _dot(StepDisplayState state, int order) {
@@ -390,7 +391,7 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
         if (sla != null)
           Text(sla,
               style: _muted.copyWith(
-                  color: overdue ? const Color(0xFFB91C1C) : null, fontWeight: overdue ? FontWeight.w600 : null)),
+                  color: overdue ? WebPalette.danger600Xb91c1c : null, fontWeight: overdue ? FontWeight.w600 : null)),
         if (step.completedAt != null) Text(_k('completed_at', {'time': _dateTime(step.completedAt)}), style: _muted),
       ],
     );
@@ -406,9 +407,9 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
       width: 180,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: state == StepDisplayState.skipped ? const Color(0xFFF9FAFB) : Colors.white,
+        color: state == StepDisplayState.skipped ? WebPalette.neutral50Xf9fafb : Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: current ? color : const Color(0xFFE5E7EB), width: current ? 1.6 : 1),
+        border: Border.all(color: current ? color : WebPalette.neutral200Xe5e7eb, width: current ? 1.6 : 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -434,7 +435,7 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
 
   Widget _arrow(bool done) => Padding(
         padding: const EdgeInsets.only(top: 28),
-        child: Icon(Icons.arrow_forward, size: 18, color: done ? const Color(0xFF10B981) : const Color(0xFFD1D5DB)),
+        child: Icon(Icons.arrow_forward, size: 18, color: done ? WebPalette.success500X10b981 : WebPalette.neutral300Xd1d5db),
       );
 
   Widget _branchHeader(FlowBranch item) => Padding(
@@ -451,9 +452,9 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
 
   BoxDecoration _branchBox(BranchState state) => BoxDecoration(
         borderRadius: BorderRadius.circular(10),
-        color: state == BranchState.notChosen ? const Color(0xFFF9FAFB) : null,
+        color: state == BranchState.notChosen ? WebPalette.neutral50Xf9fafb : null,
         border: Border.all(
-          color: state == BranchState.chosen ? const Color(0xFF10B981) : const Color(0xFFE5E7EB),
+          color: state == BranchState.chosen ? WebPalette.success500X10b981 : WebPalette.neutral200Xe5e7eb,
           width: state == BranchState.chosen ? 1.4 : 1,
         ),
       );
@@ -471,7 +472,7 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
             Row(mainAxisSize: MainAxisSize.min, children: [
               Transform.rotate(
                 angle: 0.785398,
-                child: Container(width: 12, height: 12, color: const Color(0xFFF59E0B)),
+                child: Container(width: 12, height: 12, color: WebPalette.warning500),
               ),
               const SizedBox(width: 8),
               Text(g.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),

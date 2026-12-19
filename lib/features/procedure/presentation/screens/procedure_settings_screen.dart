@@ -5,6 +5,7 @@ import '../../../../core/theme/colors.dart';
 import '../../utils/procedure_settings_logic.dart';
 import '../services/procedure_extras_api.dart';
 import '../widgets/components/procedure_option_picker.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Cài đặt module Quy trình cho người quản trị (web: Quản trị → Cài đặt): danh mục nhóm quy trình và
 /// danh mục duyệt ngoại lệ. Mỗi mục lưu riêng với phiên bản đã đọc; máy chủ chặn xoá / tắt mục đang được dùng.
@@ -82,7 +83,7 @@ class _ProcedureSettingsScreenState extends State<ProcedureSettingsScreen> with 
   void _snack(String message, {bool error = false}) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(message),
-      backgroundColor: error ? const Color(0xFFDC2626) : const Color(0xFF16A34A),
+      backgroundColor: error ? WebPalette.danger500 : WebPalette.success500,
       behavior: SnackBarBehavior.floating,
     ));
   }
@@ -229,7 +230,7 @@ class _ProcedureSettingsScreenState extends State<ProcedureSettingsScreen> with 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         backgroundColor: AppColors.slate900,
         foregroundColor: Colors.white,
@@ -249,7 +250,7 @@ class _ProcedureSettingsScreenState extends State<ProcedureSettingsScreen> with 
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(_loadError!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFDC2626))),
+                      Text(_loadError!, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger500)),
                       const SizedBox(height: 8),
                       ElevatedButton(onPressed: _load, child: Text('common.retry'.tr())),
                     ],
@@ -262,7 +263,7 @@ class _ProcedureSettingsScreenState extends State<ProcedureSettingsScreen> with 
   Widget _saveBar({required bool dirty, required VoidCallback onSave, required VoidCallback onReset}) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFE2E8F0)))),
+      decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: WebPalette.neutral200))),
       child: SafeArea(
         top: false,
         child: Row(
@@ -296,7 +297,7 @@ class _ProcedureSettingsScreenState extends State<ProcedureSettingsScreen> with 
               if (_groups.options.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Center(child: Text('procedure.settings.groups_empty'.tr(), style: const TextStyle(color: Color(0xFF94A3B8)))),
+                  child: Center(child: Text('procedure.settings.groups_empty'.tr(), style: const TextStyle(color: WebPalette.neutral400))),
                 ),
               Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _addGroup, icon: const Icon(Icons.add), label: Text('procedure.settings.group_add'.tr()))),
             ],
@@ -327,15 +328,15 @@ class _ProcedureSettingsScreenState extends State<ProcedureSettingsScreen> with 
                     style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                     decoration: const InputDecoration(isDense: true, border: InputBorder.none),
                   ),
-                  Text(option.code, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                  Text(option.code, style: const TextStyle(fontSize: 11, color: WebPalette.neutral400)),
                 ],
               ),
             ),
             Switch(value: option.isActive, onChanged: (v) => setState(() => _groups = _groups.withActive(index, v))),
             if (inUse)
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Text('procedure.settings.in_use'.tr(), style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))))
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Text('procedure.settings.in_use'.tr(), style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500)))
             else
-              IconButton(icon: const Icon(Icons.delete_outline, size: 20, color: Color(0xFFDC2626)), onPressed: () => setState(() => _groups = _groups.withoutIndex(index))),
+              IconButton(icon: const Icon(Icons.delete_outline, size: 20, color: WebPalette.danger500), onPressed: () => setState(() => _groups = _groups.withoutIndex(index))),
           ],
         ),
       ),
@@ -349,13 +350,13 @@ class _ProcedureSettingsScreenState extends State<ProcedureSettingsScreen> with 
           child: ListView(
             padding: const EdgeInsets.all(12),
             children: [
-              Text('procedure.settings.exc_hint'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+              Text('procedure.settings.exc_hint'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
               const SizedBox(height: 8),
               for (var i = 0; i < _exceptions.items.length; i++) _exceptionTile(i),
               if (_exceptions.items.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Center(child: Text('procedure.settings.exc_empty'.tr(), style: const TextStyle(color: Color(0xFF94A3B8)))),
+                  child: Center(child: Text('procedure.settings.exc_empty'.tr(), style: const TextStyle(color: WebPalette.neutral400))),
                 ),
               Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _addException, icon: const Icon(Icons.add), label: Text('procedure.settings.exc_add'.tr()))),
             ],
@@ -388,7 +389,7 @@ class _ProcedureSettingsScreenState extends State<ProcedureSettingsScreen> with 
                 ),
                 IconButton(icon: const Icon(Icons.arrow_upward, size: 18), onPressed: index == 0 ? null : () => setState(() => _exceptions = _exceptions.moved(index, -1))),
                 IconButton(icon: const Icon(Icons.arrow_downward, size: 18), onPressed: index == _exceptions.items.length - 1 ? null : () => setState(() => _exceptions = _exceptions.moved(index, 1))),
-                IconButton(icon: const Icon(Icons.delete_outline, size: 20, color: Color(0xFFDC2626)), onPressed: () => setState(() => _exceptions = _exceptions.withoutIndex(index))),
+                IconButton(icon: const Icon(Icons.delete_outline, size: 20, color: WebPalette.danger500), onPressed: () => setState(() => _exceptions = _exceptions.withoutIndex(index))),
               ],
             ),
             Wrap(

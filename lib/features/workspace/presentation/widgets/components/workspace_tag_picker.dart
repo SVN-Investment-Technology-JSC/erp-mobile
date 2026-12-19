@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Bảng màu chuẩn từ Web (packages/features/workspace/src/lib/components/use-tags.ts)
 const List<Color> _tagPalette = [
-  Color(0xFF2563EB),
-  Color(0xFF0D9488),
+  WebPalette.info500,
+  WebPalette.info800X0d9488,
   Color(0xFF7C3AED),
   Color(0xFFDB2777),
-  Color(0xFFD97706),
-  Color(0xFF16A34A),
-  Color(0xFF475569),
+  WebPalette.warning600Xd97706,
+  WebPalette.success500,
+  WebPalette.neutral600,
 ];
 
 Color getTagColor(String name, [String? colorHex]) {
@@ -168,13 +169,13 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                     )
                   : BorderRadius.circular(8),
               border: Border.all(
-                color: _isOpen ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+                color: _isOpen ? WebPalette.info500 : WebPalette.neutral300,
                 width: _isOpen ? 1.5 : 1.0,
               ),
               boxShadow: _isOpen
                   ? [
                       BoxShadow(
-                        color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+                        color: WebPalette.info500.withValues(alpha: 0.1),
                         blurRadius: 4,
                         offset: const Offset(0, 1),
                       ),
@@ -188,7 +189,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                   child: widget.selectedTagIds.isEmpty
                       ? const Text(
                           'Chọn hoặc gõ để tìm nhãn',
-                          style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                          style: TextStyle(fontSize: 13, color: WebPalette.neutral400),
                         )
                       : Wrap(
                           spacing: 6,
@@ -250,7 +251,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                     borderRadius: BorderRadius.circular(12),
                     child: const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                      child: Icon(Icons.clear, size: 14, color: Color(0xFF94A3B8)),
+                      child: Icon(Icons.clear, size: 14, color: WebPalette.neutral400),
                     ),
                   ),
                   const SizedBox(width: 2),
@@ -258,7 +259,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                 Icon(
                   _isOpen ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
                   size: 18,
-                  color: _isOpen ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                  color: _isOpen ? WebPalette.info500 : WebPalette.neutral500,
                 ),
               ],
             ),
@@ -275,7 +276,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                 bottomLeft: Radius.circular(8),
                 bottomRight: Radius.circular(8),
               ),
-              border: Border.all(color: const Color(0xFF2563EB), width: 1.5),
+              border: Border.all(color: WebPalette.info500, width: 1.5),
               boxShadow: const [
                 BoxShadow(
                   color: Color(0x18000000),
@@ -291,14 +292,14 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: const BoxDecoration(
-                    color: Color(0xFFF8FAFC),
+                    color: WebPalette.neutral50,
                     border: Border(
-                      bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                      bottom: BorderSide(color: WebPalette.neutral200),
                     ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.search, size: 15, color: Color(0xFF94A3B8)),
+                      const Icon(Icons.search, size: 15, color: WebPalette.neutral400),
                       const SizedBox(width: 8),
                       Expanded(
                         child: TextField(
@@ -310,11 +311,11 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                               _handleCreateTag(val);
                             }
                           },
-                          style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
                           decoration: const InputDecoration(
                             isDense: true,
                             hintText: 'Gõ để tìm nhãn...',
-                            hintStyle: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                            hintStyle: TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                             border: InputBorder.none,
                             contentPadding: EdgeInsets.symmetric(vertical: 4),
                           ),
@@ -326,7 +327,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                             _searchCtrl.clear();
                             setState(() => _searchQuery = '');
                           },
-                          child: const Icon(Icons.close, size: 14, color: Color(0xFF94A3B8)),
+                          child: const Icon(Icons.close, size: 14, color: WebPalette.neutral400),
                         ),
                     ],
                   ),
@@ -344,7 +345,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                                 ? 'Không có nhãn nào khớp. Nhấn tạo ở dưới để thêm.'
                                 : 'Chưa có nhãn nào.',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                           ),
                         )
                       : Scrollbar(
@@ -352,7 +353,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                             shrinkWrap: true,
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             itemCount: filteredTags.length,
-                            separatorBuilder: (_, _) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                            separatorBuilder: (_, _) => const Divider(height: 1, color: WebPalette.neutral100),
                             itemBuilder: (context, index) {
                               final tag = filteredTags[index];
                               final id = tag['id']?.toString() ?? '';
@@ -362,7 +363,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
 
                               return InkWell(
                                 onTap: () => _toggleTag(id),
-                                hoverColor: const Color(0xFFF8FAFC),
+                                hoverColor: WebPalette.neutral50,
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                                   child: Row(
@@ -381,7 +382,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                                           name,
                                           style: TextStyle(
                                             fontSize: 13,
-                                            color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
+                                            color: isSelected ? WebPalette.info500 : WebPalette.neutral900,
                                             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                                           ),
                                         ),
@@ -390,7 +391,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                                         const Icon(
                                           Icons.check,
                                           size: 16,
-                                          color: Color(0xFF2563EB),
+                                          color: WebPalette.info500,
                                         ),
                                     ],
                                   ),
@@ -405,8 +406,8 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                   decoration: const BoxDecoration(
-                    color: Color(0xFFF8FAFC),
-                    border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                    color: WebPalette.neutral50,
+                    border: Border(top: BorderSide(color: WebPalette.neutral200)),
                   ),
                   child: Row(
                     children: [
@@ -417,7 +418,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                               : 'Đã chọn ${widget.selectedTagIds.length} nhãn',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                         ),
                       ),
                       if (_searchQuery.isNotEmpty && widget.createTagAction != null) ...[
@@ -435,7 +436,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             minimumSize: Size.zero,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            foregroundColor: const Color(0xFF2563EB),
+                            foregroundColor: WebPalette.info500,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -446,7 +447,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          foregroundColor: const Color(0xFF475569),
+                          foregroundColor: WebPalette.neutral600,
                         ),
                         child: const Text('Xong', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                       ),

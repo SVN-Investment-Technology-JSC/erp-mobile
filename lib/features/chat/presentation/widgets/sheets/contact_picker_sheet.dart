@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 
 import '../../thread/chat_contact_card.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Xin quyền danh bạ rồi cho chọn một người + một số điện thoại để gửi danh thiếp.
 /// Trả null nếu huỷ hoặc chưa được cấp quyền.
@@ -189,7 +190,7 @@ class _ContactPickerBodyState extends State<_ContactPickerBody> {
                   prefixIcon: const Icon(Icons.search_rounded),
                   isDense: true,
                   filled: true,
-                  fillColor: const Color(0xFFF1F5F9),
+                  fillColor: WebPalette.neutral100,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
                 ),
               ),
@@ -199,7 +200,7 @@ class _ContactPickerBodyState extends State<_ContactPickerBody> {
                   ? Center(
                       child: Text(
                         _contacts.isEmpty ? 'Danh bạ chưa có số điện thoại nào.' : 'Không tìm thấy liên hệ phù hợp.',
-                        style: const TextStyle(color: Color(0xFF64748B)),
+                        style: const TextStyle(color: WebPalette.neutral500),
                       ),
                     )
                   : ListView.builder(
@@ -211,8 +212,8 @@ class _ContactPickerBodyState extends State<_ContactPickerBody> {
                         final extra = c.phones.where((p) => p.number.trim().isNotEmpty).length - 1;
                         return ListTile(
                           leading: CircleAvatar(
-                            backgroundColor: const Color(0xFFDBEAFE),
-                            foregroundColor: const Color(0xFF1D4ED8),
+                            backgroundColor: WebPalette.info100Xdbeafe,
+                            foregroundColor: WebPalette.info600X1d4ed8,
                             child: Text(name.isEmpty ? '#' : name.characters.first.toUpperCase()),
                           ),
                           title: Text(name.isEmpty ? first : name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -234,9 +235,9 @@ class _ContactPickerBodyState extends State<_ContactPickerBody> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.contacts_outlined, size: 40, color: Color(0xFF94A3B8)),
+            const Icon(Icons.contacts_outlined, size: 40, color: WebPalette.neutral400),
             const SizedBox(height: 12),
-            Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF475569))),
+            Text(text, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.neutral600)),
             const SizedBox(height: 16),
             FilledButton(onPressed: onAction, child: Text(actionLabel)),
           ],

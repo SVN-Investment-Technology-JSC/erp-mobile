@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/workspace_report_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Thẻ gom Theo nhóm dự án, Theo nhãn dự án và Khối tài chính
 /// Đồng bộ 1:1 với Web React `reports-view.tsx`
@@ -25,7 +26,7 @@ class WorkspaceReportGroupsSection extends StatelessWidget {
 
   Widget _buildClickableCount(int count, VoidCallback? onTap, {bool isDanger = false}) {
     if (count <= 0) {
-      return const Text('0', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)));
+      return const Text('0', style: TextStyle(fontSize: 12, color: WebPalette.neutral400));
     }
     return InkWell(
       onTap: onTap,
@@ -37,7 +38,7 @@ class WorkspaceReportGroupsSection extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            color: isDanger ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
+            color: isDanger ? WebPalette.danger500 : WebPalette.info500,
             decoration: TextDecoration.underline,
           ),
         ),
@@ -54,7 +55,7 @@ class WorkspaceReportGroupsSection extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -68,7 +69,7 @@ class WorkspaceReportGroupsSection extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
           ),
           const SizedBox(height: 12),
           SingleChildScrollView(
@@ -79,14 +80,14 @@ class WorkspaceReportGroupsSection extends StatelessWidget {
               dataRowMaxHeight: 46,
               horizontalMargin: 8,
               columnSpacing: 16,
-              headingRowColor: WidgetStateProperty.all(const Color(0xFFF8FAFC)),
+              headingRowColor: WidgetStateProperty.all(WebPalette.neutral50),
               columns: [
-                DataColumn(label: Text(filterType == 'group' ? 'NHÓM DỰ ÁN' : 'NHÃN', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                const DataColumn(label: Text('DỰ ÁN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                const DataColumn(label: Text('TIẾN ĐỘ TB', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                const DataColumn(label: Text('ĐANG MỞ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                const DataColumn(label: Text('QUÁ HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                const DataColumn(label: Text('XONG TRONG KỲ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
+                DataColumn(label: Text(filterType == 'group' ? 'NHÓM DỰ ÁN' : 'NHÃN', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                const DataColumn(label: Text('DỰ ÁN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                const DataColumn(label: Text('TIẾN ĐỘ TB', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                const DataColumn(label: Text('ĐANG MỞ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                const DataColumn(label: Text('QUÁ HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                const DataColumn(label: Text('XONG TRONG KỲ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
               ],
               rows: rows.map((row) {
                 final extra = filterType == 'group'
@@ -114,14 +115,14 @@ class WorkspaceReportGroupsSection extends StatelessWidget {
                             constraints: const BoxConstraints(maxWidth: 130),
                             child: Text(
                               row.label,
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    DataCell(Text('${row.projectCount}', style: const TextStyle(fontSize: 12, color: Color(0xFF475569)))),
+                    DataCell(Text('${row.projectCount}', style: const TextStyle(fontSize: 12, color: WebPalette.neutral600))),
                     DataCell(
                       Row(
                         mainAxisSize: MainAxisSize.min,
@@ -133,15 +134,15 @@ class WorkspaceReportGroupsSection extends StatelessWidget {
                               child: LinearProgressIndicator(
                                 value: row.progressPercent / 100,
                                 minHeight: 6,
-                                backgroundColor: const Color(0xFFE2E8F0),
+                                backgroundColor: WebPalette.neutral200,
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  row.progressPercent >= 80 ? const Color(0xFF2563EB) : const Color(0xFFEA580C),
+                                  row.progressPercent >= 80 ? WebPalette.info500 : WebPalette.warning500Xea580c,
                                 ),
                               ),
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Text('${row.progressPercent}%', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+                          Text('${row.progressPercent}%', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
                         ],
                       ),
                     ),
@@ -168,7 +169,7 @@ class WorkspaceReportGroupsSection extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -182,22 +183,22 @@ class WorkspaceReportGroupsSection extends StatelessWidget {
         children: [
           const Text(
             'Tài chính các dự án trong phạm vi',
-            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
           ),
           const SizedBox(height: 12),
           Text(
             _formatVndCompact(fin.contractValue),
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
           ),
           const SizedBox(height: 2),
           const Text(
             'Tổng giá trị hợp đồng',
-            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            style: TextStyle(fontSize: 12, color: WebPalette.neutral500),
           ),
           const SizedBox(height: 8),
           const Text(
             'Thu chi thực tế xem ở tab Tài chính của từng dự án, và báo cáo thu chi theo dự án ở module Tài chính.',
-            style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8), height: 1.4),
+            style: TextStyle(fontSize: 11, color: WebPalette.neutral400, height: 1.4),
           ),
         ],
       ),

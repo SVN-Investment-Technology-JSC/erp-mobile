@@ -20,6 +20,7 @@ import '../../screens/social_directory_screen.dart';
 import '../../screens/social_group_screen.dart';
 import '../../screens/social_pending_screen.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class SocialFeedView extends StatefulWidget {
   /// Từ thông báo: mở sẵn bảng tin của nhóm này (web `/modules/social/groups/<id>`).
@@ -428,26 +429,26 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
       title = _activeGroupName ?? 'Nhóm thảo luận';
       desc = 'Bài viết và thảo luận thuộc nhóm này.';
       icon = Icons.groups_rounded;
-      color = const Color(0xFF2563EB);
+      color = WebPalette.info500;
     } else {
       switch (_activeSection) {
         case 'wall':
           title = 'Tường công ty';
           desc = 'Nơi cập nhật thông báo, sự kiện và tin tức chính thức toàn doanh nghiệp.';
           icon = Icons.apartment_rounded;
-          color = const Color(0xFF2563EB);
+          color = WebPalette.info500;
           break;
         case 'pending':
           title = 'Bài viết chờ duyệt';
           desc = 'Các bài viết bạn đã gửi đang chờ Người kiểm duyệt xem xét và phê duyệt.';
           icon = Icons.hourglass_top_rounded;
-          color = const Color(0xFFD97706);
+          color = WebPalette.warning600Xd97706;
           break;
         case 'scheduled':
           title = 'Bài viết hẹn giờ';
           desc = 'Bài viết của bạn sẽ tự động đăng lên Bảng tin đúng thời gian đã hẹn.';
           icon = Icons.schedule_rounded;
-          color = const Color(0xFF059669);
+          color = WebPalette.success600X059669;
           break;
         case 'saved':
           title = 'Bài viết đã lưu';
@@ -459,7 +460,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
           title = 'Trang cá nhân của bạn';
           desc = 'Xem và quản lý tất cả các bài viết do chính bạn đăng.';
           icon = Icons.person_pin_rounded;
-          color = const Color(0xFF0284C7);
+          color = WebPalette.info700X0284c7;
           break;
         default:
           return const SizedBox.shrink();
@@ -518,7 +519,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                           });
                           _loadFeedOnly();
                         },
-                        child: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF94A3B8)),
+                        child: const Icon(Icons.close_rounded, size: 18, color: WebPalette.neutral400),
                       ),
                   ],
                 ),
@@ -527,7 +528,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                   desc,
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF64748B),
+                    color: WebPalette.neutral500,
                     height: 1.35,
                   ),
                 ),
@@ -540,7 +541,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                       ),
                       child: const Text(
                         'Thành viên, yêu cầu tham gia, báo cáo',
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info500),
                       ),
                     ),
                   ),
@@ -589,7 +590,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06000000),
@@ -608,7 +609,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
               height: 52,
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0xFFDBEAFE), Color(0xFFEFF6FF)],
+                  colors: [WebPalette.info100Xdbeafe, WebPalette.neutral100Xeff6ff],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -647,7 +648,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+                            color: WebPalette.neutral900,
                             letterSpacing: -0.2,
                           ),
                         ),
@@ -657,13 +658,13 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                             subtitle,
                             style: const TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF64748B),
+                              color: WebPalette.neutral500,
                               height: 1.35,
                             ),
                           ),
                         ],
                         const SizedBox(height: 10),
-                        const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                        const Divider(height: 1, color: WebPalette.neutral100),
                         const SizedBox(height: 10),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -673,7 +674,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF0F172A),
+                                color: WebPalette.neutral900,
                               ),
                             ),
                             InkWell(
@@ -689,7 +690,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFF2563EB),
+                                    color: WebPalette.info500,
                                   ),
                                 ),
                               ),
@@ -745,7 +746,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       endDrawer: SocialNavDrawer(
         activeSection: _activeSection,
         selectedTopicId: _selectedTopicId,
@@ -796,12 +797,12 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                                 alignment: Alignment.center,
                                 child: Column(
                                   children: [
-                                    Icon(_sectionIcon, size: 48, color: const Color(0xFFCBD5E1)),
+                                    Icon(_sectionIcon, size: 48, color: WebPalette.neutral300),
                                     const SizedBox(height: 12),
                                     Text(
                                       _emptyText,
                                       textAlign: TextAlign.center,
-                                      style: const TextStyle(fontSize: 14, color: Color(0xFF94A3B8)),
+                                      style: const TextStyle(fontSize: 14, color: WebPalette.neutral400),
                                     ),
                                   ],
                                 ),
@@ -870,7 +871,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                     decoration: BoxDecoration(
                       color: Colors.white,
                       border: const Border(
-                        bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1),
+                        bottom: BorderSide(color: WebPalette.neutral200, width: 1),
                       ),
                       boxShadow: [
                         BoxShadow(
@@ -893,7 +894,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                                 children: [
                                   if (_activeSection != 'feed' || _activeGroupId != null) ...[
                                     IconButton(
-                                      icon: const Icon(Icons.arrow_back_rounded, size: 22, color: Color(0xFF1E293B)),
+                                      icon: const Icon(Icons.arrow_back_rounded, size: 22, color: WebPalette.neutral800),
                                       onPressed: () {
                                         setState(() {
                                           _activeSection = 'feed';
@@ -931,7 +932,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                                             style: const TextStyle(
                                               fontSize: 14.5,
                                               fontWeight: FontWeight.bold,
-                                              color: Color(0xFF0F172A),
+                                              color: WebPalette.neutral900,
                                               letterSpacing: -0.2,
                                             ),
                                             maxLines: 1,
@@ -942,14 +943,14 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                                             style: TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w500,
-                                              color: Color(0xFF64748B),
+                                              color: WebPalette.neutral500,
                                             ),
                                           ),
                                         ],
                                       ),
                                     ),
                                   ] else ...[
-                                    Icon(_sectionIcon, color: const Color(0xFF2563EB), size: 22),
+                                    Icon(_sectionIcon, color: WebPalette.info500, size: 22),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
@@ -957,7 +958,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                                         style: const TextStyle(
                                           fontSize: 16.5,
                                           fontWeight: FontWeight.bold,
-                                          color: Color(0xFF0F172A),
+                                          color: WebPalette.neutral900,
                                           letterSpacing: -0.3,
                                         ),
                                         maxLines: 1,
@@ -966,7 +967,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                                     ),
                                   ],
                                   IconButton(
-                                    icon: const Icon(Icons.refresh, size: 20, color: Color(0xFF64748B)),
+                                    icon: const Icon(Icons.refresh, size: 20, color: WebPalette.neutral500),
                                     onPressed: () {
                                       if (_activeSection == 'groups') {
                                         setState(() {});
@@ -981,7 +982,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                                   const SizedBox(width: 4),
                                   Builder(
                                     builder: (btnCtx) => IconButton(
-                                      icon: const Icon(Icons.menu_rounded, size: 24, color: Color(0xFF1E293B)),
+                                      icon: const Icon(Icons.menu_rounded, size: 24, color: WebPalette.neutral800),
                                       onPressed: () => Scaffold.of(btnCtx).openEndDrawer(),
                                       splashRadius: 20,
                                       padding: EdgeInsets.zero,
@@ -995,7 +996,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                               Container(
                                 height: scaledExtent(context, 38),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
+                                  color: WebPalette.neutral100,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: TextField(
@@ -1005,11 +1006,11 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                                   onSubmitted: _onSearchSubmitted,
                                   decoration: InputDecoration(
                                     hintText: 'Tìm bài viết, người, nhóm...',
-                                    hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                                    prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
+                                    hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
+                                    prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral400),
                                     suffixIcon: _searchController.text.isNotEmpty
                                         ? IconButton(
-                                            icon: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
+                                            icon: const Icon(Icons.clear, size: 16, color: WebPalette.neutral400),
                                             onPressed: () {
                                               _searchController.clear();
                                               _onSearchSubmitted('');
@@ -1041,12 +1042,12 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                                   label: const Text('Tất cả'),
                                   selected: isSelected,
                                   onSelected: (_) => _onTopicSelected(null),
-                                  selectedColor: const Color(0xFFEFF6FF),
-                                  backgroundColor: const Color(0xFFF8FAFC),
+                                  selectedColor: WebPalette.neutral100Xeff6ff,
+                                  backgroundColor: WebPalette.neutral50,
                                   labelStyle: TextStyle(
                                     fontSize: 12,
                                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                                    color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF475569),
+                                    color: isSelected ? WebPalette.info500 : WebPalette.neutral600,
                                   ),
                                   padding: const EdgeInsets.symmetric(horizontal: 4),
                                   visualDensity: VisualDensity.compact,
@@ -1058,12 +1059,12 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                                 label: Text(topic.name),
                                 selected: isSelected,
                                 onSelected: (_) => _onTopicSelected(topic.id),
-                                selectedColor: const Color(0xFFEFF6FF),
-                                backgroundColor: const Color(0xFFF8FAFC),
+                                selectedColor: WebPalette.neutral100Xeff6ff,
+                                backgroundColor: WebPalette.neutral50,
                                 labelStyle: TextStyle(
                                   fontSize: 12,
                                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                                  color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF475569),
+                                  color: isSelected ? WebPalette.info500 : WebPalette.neutral600,
                                 ),
                                 padding: const EdgeInsets.symmetric(horizontal: 4),
                                 visualDensity: VisualDensity.compact,

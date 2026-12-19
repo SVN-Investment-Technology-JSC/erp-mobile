@@ -5,6 +5,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Thông tin nhóm của kênh khách, có VAI TRÒ như nhóm chat nội bộ: trưởng nhóm / phó nhóm / thành viên.
 /// - Trưởng & phó: đổi tên, thêm/bớt thành viên, tạo/thu hồi link mời nhóm. Chỉ trưởng nhóm: bổ nhiệm/gỡ phó nhóm.
@@ -231,7 +232,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
                   key: const Key('leaveGroupButton'),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(ConnectStyle.touch), foregroundColor: ConnectStyle.danger, side: const BorderSide(color: Color(0xFFFECACA)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(ConnectStyle.touch), foregroundColor: ConnectStyle.danger, side: const BorderSide(color: WebPalette.danger100Xfecaca), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                   icon: const Icon(Icons.logout_rounded, size: 20),
                   label: Text('connect.chat.leave'.tr()),
                   onPressed: _leave,

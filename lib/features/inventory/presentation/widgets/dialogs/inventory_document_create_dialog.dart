@@ -11,6 +11,7 @@ import '../../utils/inventory_scope.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../utils/inventory_number.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class _LineCtrls {
   final TextEditingController quantity = TextEditingController();
@@ -433,9 +434,9 @@ class _InventoryDocumentCreateDialogState extends State<InventoryDocumentCreateD
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: hasError ? const Color(0xFFFEF2F2) : AppColors.slate50,
+        color: hasError ? WebPalette.danger50Xfef2f2 : AppColors.slate50,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: hasError ? const Color(0xFFFECACA) : kDocBorder),
+        border: Border.all(color: hasError ? WebPalette.danger100Xfecaca : kDocBorder),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -444,7 +445,7 @@ class _InventoryDocumentCreateDialogState extends State<InventoryDocumentCreateD
           IconButton(
             tooltip: 'inventory.documents.form.remove_line'.tr(),
             icon: const Icon(Icons.delete_outline, size: 18),
-            color: const Color(0xFFB91C1C),
+            color: WebPalette.danger600Xb91c1c,
             visualDensity: VisualDensity.compact,
             onPressed: _draft.lines.length <= 1 || reservedLocked
                 ? null

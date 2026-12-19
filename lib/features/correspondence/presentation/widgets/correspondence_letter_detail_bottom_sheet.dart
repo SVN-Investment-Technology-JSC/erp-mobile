@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/models/correspondence_models.dart';
 import '../screens/correspondence_letter_detail_screen.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class CorrespondenceLetterDetailBottomSheet extends StatelessWidget {
   final LetterSummary letter;
@@ -46,7 +47,7 @@ class CorrespondenceLetterDetailBottomSheet extends StatelessWidget {
               width: 38,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: WebPalette.neutral300,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -67,7 +68,7 @@ class CorrespondenceLetterDetailBottomSheet extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: isIncoming ? const Color(0xFFEFF6FF) : const Color(0xFFECFDF5),
+                              color: isIncoming ? WebPalette.neutral100Xeff6ff : WebPalette.success50Xecfdf5,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
@@ -75,7 +76,7 @@ class CorrespondenceLetterDetailBottomSheet extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: isIncoming ? const Color(0xFF2563EB) : const Color(0xFF059669),
+                                color: isIncoming ? WebPalette.info500 : WebPalette.success600X059669,
                               ),
                             ),
                           ),
@@ -85,7 +86,7 @@ class CorrespondenceLetterDetailBottomSheet extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF0F172A),
+                              color: WebPalette.neutral900,
                             ),
                           ),
                         ],
@@ -93,20 +94,20 @@ class CorrespondenceLetterDetailBottomSheet extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         'correspondence.sheet.entry_date'.tr(args: {'date': dateStr}),
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.close_rounded, color: WebPalette.neutral500),
                 ),
               ],
             ),
           ),
 
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // Body
           Flexible(
@@ -121,7 +122,7 @@ class CorrespondenceLetterDetailBottomSheet extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF64748B),
+                      color: WebPalette.neutral500,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -130,7 +131,7 @@ class CorrespondenceLetterDetailBottomSheet extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF1E293B),
+                      color: WebPalette.neutral800,
                       height: 1.35,
                     ),
                   ),
@@ -181,7 +182,7 @@ class CorrespondenceLetterDetailBottomSheet extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFF64748B),
+                color: WebPalette.neutral500,
               ),
             ),
           ),
@@ -191,7 +192,7 @@ class CorrespondenceLetterDetailBottomSheet extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF1E293B),
+                color: WebPalette.neutral800,
               ),
             ),
           ),

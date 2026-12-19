@@ -8,6 +8,7 @@ import '../../../domain/repositories/i_correspondence_repository.dart';
 import '../../../data/repositories/correspondence_repository_impl.dart';
 import '../correspondence_letter_detail_bottom_sheet.dart';
 import '../../utils/correspondence_error.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// BottomSheet hiển thị chi tiết hồ sơ lưu trữ và danh sách tệp đính kèm (matching Web DossierView 1:1)
 class ArchiveDossierSheet extends StatelessWidget {
@@ -63,7 +64,7 @@ class ArchiveDossierSheet extends StatelessWidget {
               height: 4,
               margin: const EdgeInsets.symmetric(vertical: 10),
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: WebPalette.neutral300,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -83,10 +84,10 @@ class ArchiveDossierSheet extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: isArchived ? const Color(0xFFECFDF5) : const Color(0xFFEFF6FF),
+                          color: isArchived ? WebPalette.success50Xecfdf5 : WebPalette.neutral100Xeff6ff,
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
-                            color: isArchived ? const Color(0xFFA7F3D0) : const Color(0xFFBFDBFE),
+                            color: isArchived ? WebPalette.success200Xa7f3d0 : WebPalette.info200Xbfdbfe,
                           ),
                         ),
                         child: Text(
@@ -96,7 +97,7 @@ class ArchiveDossierSheet extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: isArchived ? const Color(0xFF047857) : const Color(0xFF1D4ED8),
+                            color: isArchived ? WebPalette.success700X047857 : WebPalette.info600X1d4ed8,
                           ),
                         ),
                       ),
@@ -108,7 +109,7 @@ class ArchiveDossierSheet extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                           height: 1.3,
                         ),
                       ),
@@ -117,14 +118,14 @@ class ArchiveDossierSheet extends StatelessWidget {
                       // Meta info
                       Text(
                         '${(isIncoming ? 'correspondence.archive.dossier_meta_incoming' : 'correspondence.archive.dossier_meta_outgoing').tr(args: {'no': dossier.displayNo})}${dossier.partner != null && dossier.partner!.isNotEmpty ? " · ${dossier.partner}" : ""} · ${CorrespondenceDateUtils.formatDay(dossier.receivedOn)}',
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.close_rounded, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -138,17 +139,17 @@ class ArchiveDossierSheet extends StatelessWidget {
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: () => _openLetterDetail(context),
-                icon: const Icon(Icons.open_in_new_rounded, size: 16, color: Color(0xFF0284C7)),
+                icon: const Icon(Icons.open_in_new_rounded, size: 16, color: WebPalette.info700X0284c7),
                 label: Text(
                   'correspondence.archive.open_letter'.tr(),
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0284C7),
+                    color: WebPalette.info700X0284c7,
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFF0284C7)),
+                  side: const BorderSide(color: WebPalette.info700X0284c7),
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
@@ -156,7 +157,7 @@ class ArchiveDossierSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const Divider(height: 1, thickness: 0.6, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, thickness: 0.6, color: WebPalette.neutral200),
 
           // File List
           Flexible(
@@ -166,7 +167,7 @@ class ArchiveDossierSheet extends StatelessWidget {
                     child: Center(
                       child: Text(
                         'correspondence.archive.dossier_no_files'.tr(),
-                        style: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                        style: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                       ),
                     ),
                   )
@@ -194,9 +195,9 @@ class ArchiveDossierSheet extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,7 +210,7 @@ class ArchiveDossierSheet extends StatelessWidget {
                     ? Icons.picture_as_pdf_outlined
                     : (isWord ? Icons.description_outlined : Icons.insert_drive_file_outlined),
                 size: 24,
-                color: isPdf ? const Color(0xFFEF4444) : const Color(0xFF0284C7),
+                color: isPdf ? WebPalette.danger400Xef4444 : WebPalette.info700X0284c7,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -221,13 +222,13 @@ class ArchiveDossierSheet extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '${file.kindLabel}${file.unitName != null ? " · ${file.unitName}" : ""}${file.versionNo > 1 ? " · v${file.versionNo}" : ""} · ${file.formattedSize}',
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                     ),
                   ],
                 ),
@@ -249,19 +250,19 @@ class ArchiveDossierSheet extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                    border: Border.all(color: WebPalette.neutral300),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: const [
-                      Icon(Icons.visibility_outlined, size: 14, color: Color(0xFF475569)),
+                      Icon(Icons.visibility_outlined, size: 14, color: WebPalette.neutral600),
                       SizedBox(width: 4),
                       Text(
                         'Xem',
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF334155),
+                          color: WebPalette.neutral700,
                         ),
                       ),
                     ],
@@ -279,19 +280,19 @@ class ArchiveDossierSheet extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                    border: Border.all(color: WebPalette.neutral300),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.download_rounded, size: 14, color: Color(0xFF475569)),
+                      const Icon(Icons.download_rounded, size: 14, color: WebPalette.neutral600),
                       const SizedBox(width: 4),
                       Text(
                         'correspondence.archive.download'.tr(),
                         style: const TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF334155),
+                          color: WebPalette.neutral700,
                         ),
                       ),
                     ],
@@ -327,7 +328,7 @@ class ArchiveDossierSheet extends StatelessWidget {
       messenger.showSnackBar(
         SnackBar(
           content: Text('correspondence.archive.open_letter_failed'.tr(args: {'error': correspondenceErrorMessage(e, 'common.error_generic'.tr())})),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -354,7 +355,7 @@ class ArchiveDossierSheet extends StatelessWidget {
       messenger.showSnackBar(
         SnackBar(
           content: Text('correspondence.archive.preview_failed'.tr(args: {'error': correspondenceErrorMessage(e, 'common.error_generic'.tr())})),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );

@@ -8,6 +8,7 @@ import '../../../../core/theme/colors.dart';
 import '../../domain/assets/inventory_asset_models.dart';
 import 'inventory_asset_ui.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Ghi nhận sự cố thiết bị (web `IncidentRecordDialog`). Trả bản ghi nhật ký (chỉ giữ trong phiên như web).
 class InventoryIncidentRecordSheet extends StatefulWidget {
@@ -72,10 +73,10 @@ class _InventoryIncidentRecordSheetState extends State<InventoryIncidentRecordSh
     final valid = _title.text.trim().isNotEmpty && _desc.text.trim().isNotEmpty;
     final dirty = _snapshot != _initial;
     const levels = [
-      ('LOW', Color(0xFF64748B), Color(0xFFF8FAFC), Color(0xFFCBD5E1)),
-      ('MEDIUM', Color(0xFFD97706), Color(0xFFFFFBEB), Color(0xFFFDE68A)),
-      ('HIGH', Color(0xFFEA580C), Color(0xFFFFF7ED), Color(0xFFFED7AA)),
-      ('CRITICAL', Color(0xFFDC2626), Color(0xFFFEF2F2), Color(0xFFFECACA)),
+      ('LOW', WebPalette.neutral500, WebPalette.neutral50, WebPalette.neutral300),
+      ('MEDIUM', WebPalette.warning600Xd97706, WebPalette.primary50, WebPalette.primary300Xfde68a),
+      ('HIGH', WebPalette.warning500Xea580c, WebPalette.warning50Xfff7ed, WebPalette.warning200Xfed7aa),
+      ('CRITICAL', WebPalette.danger500, WebPalette.danger50Xfef2f2, WebPalette.danger100Xfecaca),
     ];
     return PopScope(
       canPop: false,
@@ -203,7 +204,7 @@ Future<void> showInvAssetQrLabel(BuildContext context, InvAsset asset) => showDi
         content: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFFAFAFA),
+            color: WebPalette.neutral50Xfafafa,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: AppColors.slate400, width: 1.5),
           ),
@@ -236,7 +237,7 @@ Future<void> showInvAssetQrLabel(BuildContext context, InvAsset asset) => showDi
                       Text('S/N: ${asset.serialNumber}', style: const TextStyle(fontSize: 11.5, color: AppColors.slate600)),
                     Text(
                       '${'inventory.assets.qr_type'.tr()}: ${asset.type.isEmpty ? 'inventory.assets.type_equipment'.tr() : asset.type} · ${asset.status}',
-                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.info500),
                     ),
                   ],
                 ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../../auth/data/services/platform_service.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 String _fold(String text) {
   return text
@@ -77,17 +78,17 @@ class WorkspaceAssigneePicker extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFCBD5E1), width: 1.0),
+          border: Border.all(color: WebPalette.neutral300, width: 1.0),
         ),
         child: Row(
           children: [
-            const Icon(Icons.search, size: 15, color: Color(0xFF94A3B8)),
+            const Icon(Icons.search, size: 15, color: WebPalette.neutral400),
             const SizedBox(width: 8),
             Expanded(
               child: selectedUserId.isEmpty
                   ? const Text(
                       'Chưa giao',
-                      style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 13, color: WebPalette.neutral500),
                     )
                   : Row(
                       children: [
@@ -98,7 +99,7 @@ class WorkspaceAssigneePicker extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 13,
-                              color: Color(0xFF0F172A),
+                              color: WebPalette.neutral900,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -107,17 +108,17 @@ class WorkspaceAssigneePicker extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                           decoration: BoxDecoration(
-                            color: isSelectedInProject ? const Color(0xFFEFF6FF) : const Color(0xFFFEF9C3),
+                            color: isSelectedInProject ? WebPalette.neutral100Xeff6ff : WebPalette.primary200Xfef9c3,
                             borderRadius: BorderRadius.circular(4),
                             border: Border.all(
-                              color: isSelectedInProject ? const Color(0xFFBFDBFE) : const Color(0xFFFDE047),
+                              color: isSelectedInProject ? WebPalette.info200Xbfdbfe : WebPalette.primary400Xfde047,
                             ),
                           ),
                           child: Text(
                             isSelectedInProject ? 'Trong dự án' : 'Ngoài dự án',
                             style: TextStyle(
                               fontSize: 10.5,
-                              color: isSelectedInProject ? const Color(0xFF1D4ED8) : const Color(0xFF854D0E),
+                              color: isSelectedInProject ? WebPalette.info600X1d4ed8 : WebPalette.warning800X854d0e,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -128,7 +129,7 @@ class WorkspaceAssigneePicker extends StatelessWidget {
             const Icon(
               Icons.keyboard_arrow_down,
               size: 18,
-              color: Color(0xFF64748B),
+              color: WebPalette.neutral500,
             ),
           ],
         ),
@@ -265,7 +266,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                     children: [
                       const Text(
                         'Người phụ trách',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -277,7 +278,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
                 ),
               ],
             ),
@@ -290,10 +291,10 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
               controller: _searchCtrl,
               onChanged: (val) => setState(() => _searchQuery = val.trim()),
               decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.close, size: 16, color: Color(0xFF94A3B8)),
+                        icon: const Icon(Icons.close, size: 16, color: WebPalette.neutral400),
                         onPressed: () {
                           _searchCtrl.clear();
                           setState(() => _searchQuery = '');
@@ -301,19 +302,19 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                       )
                     : null,
                 hintText: 'Tìm theo tên người phụ trách...',
-                hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                  borderSide: const BorderSide(color: WebPalette.neutral300),
                 ),
                 filled: true,
-                fillColor: const Color(0xFFF8FAFC),
+                fillColor: WebPalette.neutral50,
               ),
             ),
           ),
           const SizedBox(height: 8),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // Danh sách cuộn
           Expanded(
@@ -323,7 +324,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                 // Mục 1: Chưa giao
                 InkWell(
                   onTap: () => _selectUser(''),
-                  hoverColor: const Color(0xFFF8FAFC),
+                  hoverColor: WebPalette.neutral50,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                     child: Row(
@@ -334,19 +335,19 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                             style: TextStyle(
                               fontSize: 13.5,
                               color: widget.selectedUserId.isEmpty
-                                  ? const Color(0xFF2563EB)
-                                  : const Color(0xFF0F172A),
+                                  ? WebPalette.info500
+                                  : WebPalette.neutral900,
                               fontWeight: widget.selectedUserId.isEmpty ? FontWeight.w600 : FontWeight.normal,
                             ),
                           ),
                         ),
                         if (widget.selectedUserId.isEmpty)
-                          const Icon(Icons.check, size: 18, color: Color(0xFF2563EB)),
+                          const Icon(Icons.check, size: 18, color: WebPalette.info500),
                       ],
                     ),
                   ),
                 ),
-                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                const Divider(height: 1, color: WebPalette.neutral100),
 
                 // Mục 2: Trong dự án
                 if (insideMembers.isNotEmpty) ...[
@@ -357,7 +358,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF64748B),
+                        color: WebPalette.neutral500,
                       ),
                     ),
                   ),
@@ -369,7 +370,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
 
                     return InkWell(
                       onTap: () => _selectUser(m.userId),
-                      hoverColor: const Color(0xFFF8FAFC),
+                      hoverColor: WebPalette.neutral50,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                         child: Row(
@@ -386,7 +387,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                                           name,
                                           style: TextStyle(
                                             fontSize: 13.5,
-                                            color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
+                                            color: isSelected ? WebPalette.info500 : WebPalette.neutral900,
                                             fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                                           ),
                                         ),
@@ -395,15 +396,15 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFEFF6FF),
+                                          color: WebPalette.neutral100Xeff6ff,
                                           borderRadius: BorderRadius.circular(4),
-                                          border: Border.all(color: const Color(0xFFBFDBFE)),
+                                          border: Border.all(color: WebPalette.info200Xbfdbfe),
                                         ),
                                         child: const Text(
                                           'Trong dự án',
                                           style: TextStyle(
                                             fontSize: 10.5,
-                                            color: Color(0xFF1D4ED8),
+                                            color: WebPalette.info600X1d4ed8,
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
@@ -416,20 +417,20 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                                       sub,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                      style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                                     ),
                                   ],
                                 ],
                               ),
                             ),
                             if (isSelected)
-                              const Icon(Icons.check, size: 18, color: Color(0xFF2563EB)),
+                              const Icon(Icons.check, size: 18, color: WebPalette.info500),
                           ],
                         ),
                       ),
                     );
                   }),
-                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  const Divider(height: 1, color: WebPalette.neutral100),
                 ],
 
                 // Mục 3: Ngoài dự án (Gập mở có thể lọc)
@@ -438,7 +439,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                     onTap: () => setState(() => _isOutsideExpanded = !_isOutsideExpanded),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       child: Row(
                         children: [
                           Expanded(
@@ -447,14 +448,14 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF2563EB),
+                                color: WebPalette.info500,
                               ),
                             ),
                           ),
                           Icon(
                             showOutside ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
                             size: 18,
-                            color: const Color(0xFF2563EB),
+                            color: WebPalette.info500,
                           ),
                         ],
                       ),
@@ -474,7 +475,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: const Color(0xFFCBD5E1)),
+                                border: Border.all(color: WebPalette.neutral300),
                               ),
                               child: TextField(
                                 controller: _outsideNameCtrl,
@@ -482,7 +483,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                                 style: const TextStyle(fontSize: 12),
                                 decoration: const InputDecoration(
                                   hintText: 'Tên',
-                                  hintStyle: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                                  hintStyle: TextStyle(fontSize: 12, color: WebPalette.neutral400),
                                   border: InputBorder.none,
                                   isDense: true,
                                   contentPadding: EdgeInsets.symmetric(vertical: 9),
@@ -498,7 +499,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: const Color(0xFFCBD5E1)),
+                                border: Border.all(color: WebPalette.neutral300),
                               ),
                               child: TextField(
                                 controller: _outsideRoleCtrl,
@@ -506,7 +507,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                                 style: const TextStyle(fontSize: 12),
                                 decoration: const InputDecoration(
                                   hintText: 'Chức danh / bộ phận',
-                                  hintStyle: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                                  hintStyle: TextStyle(fontSize: 12, color: WebPalette.neutral400),
                                   border: InputBorder.none,
                                   isDense: true,
                                   contentPadding: EdgeInsets.symmetric(vertical: 9),
@@ -525,7 +526,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                         child: Center(
                           child: Text(
                             'Không tìm thấy nhân sự phù hợp',
-                            style: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                            style: TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                           ),
                         ),
                       )
@@ -536,7 +537,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
 
                         return InkWell(
                           onTap: () => _selectUser(p.userId),
-                          hoverColor: const Color(0xFFF8FAFC),
+                          hoverColor: WebPalette.neutral50,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                             child: Row(
@@ -553,7 +554,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                                               p.displayName,
                                               style: TextStyle(
                                                 fontSize: 13.5,
-                                                color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
+                                                color: isSelected ? WebPalette.info500 : WebPalette.neutral900,
                                                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                                               ),
                                             ),
@@ -562,15 +563,15 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                             decoration: BoxDecoration(
-                                              color: const Color(0xFFFEF9C3),
+                                              color: WebPalette.primary200Xfef9c3,
                                               borderRadius: BorderRadius.circular(4),
-                                              border: Border.all(color: const Color(0xFFFDE047)),
+                                              border: Border.all(color: WebPalette.primary400Xfde047),
                                             ),
                                             child: const Text(
                                               'Ngoài dự án',
                                               style: TextStyle(
                                                 fontSize: 10.5,
-                                                color: Color(0xFF854D0E),
+                                                color: WebPalette.warning800X854d0e,
                                                 fontWeight: FontWeight.w600,
                                               ),
                                             ),
@@ -583,14 +584,14 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                                           sub,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                          style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                                         ),
                                       ],
                                     ],
                                   ),
                                 ),
                                 if (isSelected)
-                                  const Icon(Icons.check, size: 18, color: Color(0xFF2563EB)),
+                                  const Icon(Icons.check, size: 18, color: WebPalette.info500),
                               ],
                             ),
                           ),

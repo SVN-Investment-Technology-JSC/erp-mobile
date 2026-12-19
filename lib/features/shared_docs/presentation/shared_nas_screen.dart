@@ -12,6 +12,7 @@ import '../domain/shared_nas_logic.dart';
 import '../domain/shared_nas_models.dart';
 import 'shared_widgets.dart';
 import '../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Kho NAS (web `NasView`): thư mục chia sẻ của NAS công ty hiện trong ERP. Quyền do máy chủ trả theo cấu hình NAS
 /// (tài khoản NAS ghép với người dùng, nhóm, luật từng thư mục); app không tự suy quyền.
@@ -82,7 +83,7 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(m), backgroundColor: error ? const Color(0xFFDC2626) : null, behavior: SnackBarBehavior.floating));
+      ..showSnackBar(SnackBar(content: Text(m), backgroundColor: error ? WebPalette.danger500 : null, behavior: SnackBarBehavior.floating));
   }
 
   String _msg(Object e, String fallback) {
@@ -556,8 +557,8 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
         ],
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          decoration: BoxDecoration(color: const Color(0xFFFBBF24), borderRadius: BorderRadius.circular(28), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 3))]),
-          child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, color: Color(0xFF1E293B)), SizedBox(width: 6), Text('Thêm', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF1E293B)))]),
+          decoration: BoxDecoration(color: WebPalette.primary500Xfbbf24, borderRadius: BorderRadius.circular(28), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 3))]),
+          child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, color: WebPalette.neutral800), SizedBox(width: 6), Text('Thêm', style: TextStyle(fontWeight: FontWeight.w800, color: WebPalette.neutral800))]),
         ),
       );
 
@@ -565,9 +566,9 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
         onRefresh: _boot,
         child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(24), children: [
           const SizedBox(height: 60),
-          Icon(error ? Icons.error_outline : Icons.folder_off_outlined, size: 42, color: error ? const Color(0xFFB91C1C) : AppColors.slate400),
+          Icon(error ? Icons.error_outline : Icons.folder_off_outlined, size: 42, color: error ? WebPalette.danger600Xb91c1c : AppColors.slate400),
           const SizedBox(height: 12),
-          Text(text, textAlign: TextAlign.center, style: TextStyle(color: error ? const Color(0xFFB91C1C) : AppColors.slate600, fontSize: 14, fontWeight: detail == null ? FontWeight.w400 : FontWeight.w700)),
+          Text(text, textAlign: TextAlign.center, style: TextStyle(color: error ? WebPalette.danger600Xb91c1c : AppColors.slate600, fontSize: 14, fontWeight: detail == null ? FontWeight.w400 : FontWeight.w700)),
           if (detail != null) ...[
             const SizedBox(height: 6),
             Text(detail, key: const Key('nasNoticeDetail'), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.slate500, fontSize: 13)),
@@ -600,7 +601,7 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: AppColors.slate200)),
               child: ListTile(
                 key: Key('nasShare_${s.name}'),
-                leading: Icon(s.personal ? Icons.home_rounded : Icons.dns_rounded, color: s.personal ? const Color(0xFF0D9488) : const Color(0xFF2563EB), size: 30),
+                leading: Icon(s.personal ? Icons.home_rounded : Icons.dns_rounded, color: s.personal ? WebPalette.info800X0d9488 : WebPalette.info500, size: 30),
                 title: Text(s.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                 subtitle: Text(s.access == 'write' ? 'Được ghi' : 'Chỉ đọc', style: const TextStyle(fontSize: 12)),
                 trailing: const Icon(Icons.chevron_right),
@@ -679,7 +680,7 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
       if (inSearch && !busyList && error == null && (_found?.truncated ?? false))
         const Padding(
           padding: EdgeInsets.fromLTRB(14, 2, 14, 4),
-          child: Text('Chưa tìm hết: gõ thêm từ khoá hoặc vào thư mục con rồi tìm lại.', style: TextStyle(fontSize: 12, color: Color(0xFFB45309))),
+          child: Text('Chưa tìm hết: gõ thêm từ khoá hoặc vào thư mục con rồi tìm lại.', style: TextStyle(fontSize: 12, color: WebPalette.warning700Xb45309)),
         ),
       Expanded(
         child: RefreshIndicator(
@@ -698,7 +699,7 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
                   ]),
                 )
               else if (error != null) ...[
-                Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(error, style: const TextStyle(color: Color(0xFFB91C1C)))),
+                Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(error, style: const TextStyle(color: WebPalette.danger600Xb91c1c))),
                 TextButton(onPressed: inSearch ? _runSearch : _load, child: const Text('Thử lại')),
               ] else if (busyList)
                 const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
@@ -727,8 +728,8 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
         margin: const EdgeInsets.fromLTRB(14, 2, 14, 6),
         padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
         decoration: BoxDecoration(
-          color: n.warn ? const Color(0xFFFFF8E6) : AppColors.slate100,
-          border: Border.all(color: n.warn ? const Color(0xFFF0C36D) : AppColors.slate200),
+          color: n.warn ? WebPalette.primary50Xfff8e6 : AppColors.slate100,
+          border: Border.all(color: n.warn ? WebPalette.primary400Xf0c36d : AppColors.slate200),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -751,7 +752,7 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
           borderRadius: BorderRadius.circular(6),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            child: Text(text, style: TextStyle(fontSize: 13, fontWeight: onTap == null ? FontWeight.w800 : FontWeight.w500, color: onTap == null ? AppColors.slate900 : const Color(0xFF2563EB))),
+            child: Text(text, style: TextStyle(fontSize: 13, fontWeight: onTap == null ? FontWeight.w800 : FontWeight.w500, color: onTap == null ? AppColors.slate900 : WebPalette.info500)),
           ),
         ),
       );
@@ -778,10 +779,10 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
       key: linked ? _highlightKey : null,
       margin: const EdgeInsets.only(bottom: 6),
       elevation: 0,
-      color: linked ? const Color(0xFFFEF3C7) : null,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: linked ? const Color(0xFFF59E0B) : AppColors.slate200, width: linked ? 1.5 : 1)),
+      color: linked ? WebPalette.primary100Xfef3c7 : null,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: linked ? WebPalette.warning500 : AppColors.slate200, width: linked ? 1.5 : 1)),
       child: ListTile(
-        leading: e.isDir ? const SizedBox(width: 40, height: 40, child: Icon(Icons.folder_rounded, color: Color(0xFFF59E0B), size: 32)) : FileBadgeBox(label: nasTypeLabel(e)),
+        leading: e.isDir ? const SizedBox(width: 40, height: 40, child: Icon(Icons.folder_rounded, color: WebPalette.warning500, size: 32)) : FileBadgeBox(label: nasTypeLabel(e)),
         title: Text(e.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (meta.isNotEmpty) Text(meta, style: const TextStyle(fontSize: 12)),
@@ -807,7 +808,7 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
             const PopupMenuItem(value: 'link', child: Text('Sao chép liên kết')),
             if (canDownload) const PopupMenuItem(value: 'download', child: Text('Tải về')),
             if (canWrite) const PopupMenuItem(value: 'rename', child: Text('Đổi tên')),
-            if (canDelete) const PopupMenuItem(value: 'delete', child: Text('Xoá', style: TextStyle(color: Color(0xFFDC2626)))),
+            if (canDelete) const PopupMenuItem(value: 'delete', child: Text('Xoá', style: TextStyle(color: WebPalette.danger500))),
           ],
         ),
         onTap: () => _openEntry(e),

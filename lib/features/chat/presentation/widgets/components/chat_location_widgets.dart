@@ -13,6 +13,7 @@ import '../../../data/services/chat_service.dart';
 import '../../../data/services/live_location_service.dart';
 import '../../../../../core/lifecycle/polling_controller.dart';
 import '../../../domain/chat_location_logic.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tiêu đề trình duyệt gửi kèm khi tải ô bản đồ (chính sách dùng OpenStreetMap cần nhận diện ứng dụng).
 const Map<String, String> kTileHeaders = {'User-Agent': 'SVN-ERP-Mobile/1.0 (chat location)'};
@@ -149,7 +150,7 @@ class _LocationMapViewState extends State<LocationMapView> {
               Positioned(
                 left: pin.x - 16,
                 top: pin.y - 32,
-                child: const Icon(Icons.location_on_rounded, size: 32, color: Color(0xFFDC2626), shadows: [Shadow(blurRadius: 3, color: Colors.black38)]),
+                child: const Icon(Icons.location_on_rounded, size: 32, color: WebPalette.danger500, shadows: [Shadow(blurRadius: 3, color: Colors.black38)]),
               ),
               Positioned(
                 right: 0,
@@ -157,7 +158,7 @@ class _LocationMapViewState extends State<LocationMapView> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                   color: Colors.white70,
-                  child: const Text(kMapAttribution, style: TextStyle(fontSize: 10, color: Color(0xFF475569))),
+                  child: const Text(kMapAttribution, style: TextStyle(fontSize: 10, color: WebPalette.neutral600)),
                 ),
               ),
             ],
@@ -191,13 +192,13 @@ class _TrackPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = const Color(0xFF2563EB)
+        ..color = WebPalette.info500
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
-    canvas.drawCircle(Offset(points.first.x, points.first.y), 5, Paint()..color = const Color(0xFF16A34A));
+    canvas.drawCircle(Offset(points.first.x, points.first.y), 5, Paint()..color = WebPalette.success500);
   }
 
   @override
@@ -274,8 +275,8 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
   Widget build(BuildContext context) {
     final location = widget.message.location!;
     final live = location.isLiveAt(_now);
-    final text = widget.isMe ? Colors.white : const Color(0xFF0F172A);
-    final muted = widget.isMe ? Colors.white70 : const Color(0xFF64748B);
+    final text = widget.isMe ? Colors.white : WebPalette.neutral900;
+    final muted = widget.isMe ? Colors.white70 : WebPalette.neutral500;
     return SizedBox(
       width: widget.width,
       child: Column(
@@ -295,7 +296,7 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
           ),
           Text(
             location.statusAt(_now),
-            style: TextStyle(fontSize: 12.5, fontWeight: live ? FontWeight.w700 : FontWeight.w400, color: live ? (widget.isMe ? Colors.white : const Color(0xFF15803D)) : muted),
+            style: TextStyle(fontSize: 12.5, fontWeight: live ? FontWeight.w700 : FontWeight.w400, color: live ? (widget.isMe ? Colors.white : WebPalette.success600X15803d) : muted),
           ),
           Text(
             '${coordinatesText(location.point)}${location.accuracy != null ? ' · sai số ${location.accuracy!.round()} m' : ''}${location.isLiveShare && location.distanceMeters > 0 ? ' · đã đi ${formatDistance(location.distanceMeters)}' : ''}',
@@ -353,7 +354,7 @@ class _CardAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isMe ? Colors.white : const Color(0xFF1D4ED8);
+    final color = isMe ? Colors.white : WebPalette.info600X1d4ed8;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
@@ -477,13 +478,13 @@ class _LocationTrailScreenState extends State<LocationTrailScreen> {
                 ),
                 const SizedBox(height: 12),
                 if (_loading) const LinearProgressIndicator(minHeight: 2),
-                if (_error != null) Text(_error!, style: const TextStyle(color: Color(0xFFDC2626))),
+                if (_error != null) Text(_error!, style: const TextStyle(color: WebPalette.danger500)),
                 _Stat(label: 'Trạng thái', value: _location.statusAt(now)),
                 _Stat(label: 'Quãng đường', value: formatDistance(_location.distanceMeters)),
                 _Stat(label: 'Thời gian', value: formatDuration(seconds)),
                 _Stat(label: 'Số điểm', value: '${_points.length}'),
                 const SizedBox(height: 8),
-                Text('Vị trí mới nhất: ${coordinatesText(_location.point)}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                Text('Vị trí mới nhất: ${coordinatesText(_location.point)}', style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(onPressed: () => _open(context, googleMapsLink(_location.point)), icon: const Icon(Icons.open_in_new_rounded, size: 18), label: const Text('Mở bản đồ')),
               ],
@@ -508,7 +509,7 @@ class _Stat extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(label, style: const TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+            child: Text(label, style: const TextStyle(color: WebPalette.neutral500, fontSize: 13)),
           ),
           Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
         ],
@@ -634,7 +635,7 @@ class _ShareLocationSheetState extends State<ShareLocationSheet> {
               Text(
                 locationFailureText(fix?.failure ?? 'failed'),
                 key: const Key('locError'),
-                style: const TextStyle(color: Color(0xFFDC2626)),
+                style: const TextStyle(color: WebPalette.danger500),
               ),
               const SizedBox(height: 8),
               Align(
@@ -655,7 +656,7 @@ class _ShareLocationSheetState extends State<ShareLocationSheet> {
               const SizedBox(height: 6),
               Text(
                 '${coordinatesText(LatLng(fix.lat!, fix.lng!))}${fix.accuracy != null ? ' · sai số khoảng ${fix.accuracy!.round()} m' : ''}',
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -692,7 +693,7 @@ class _ShareLocationSheetState extends State<ShareLocationSheet> {
                   ],
                 ),
                 const SizedBox(height: 4),
-                const Text('Giữ ứng dụng mở để vị trí cập nhật theo bạn.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                const Text('Giữ ứng dụng mở để vị trí cập nhật theo bạn.', style: TextStyle(fontSize: 12, color: WebPalette.neutral500)),
               ],
             ],
             const SizedBox(height: 12),
@@ -732,14 +733,14 @@ class _ModeTile extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: selected ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1)),
-            color: selected ? const Color(0xFFEFF6FF) : Colors.white,
+            border: Border.all(color: selected ? WebPalette.info500 : WebPalette.neutral300),
+            color: selected ? WebPalette.neutral100Xeff6ff : Colors.white,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-              Text(subtitle, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+              Text(subtitle, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
             ],
           ),
         ),

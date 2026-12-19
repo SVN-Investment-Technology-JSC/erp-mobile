@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/social_extra_models.dart';
 import '../../../data/models/social_models.dart';
 import '../../../data/services/social_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hộp soạn bài (đăng mới) hoặc sửa bài.
 ///
@@ -181,7 +182,7 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: const Color(0xFFCBD5E1),
+              color: WebPalette.neutral300,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -198,12 +199,12 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                     ),
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(context),
                   splashRadius: 20,
                   padding: EdgeInsets.zero,
@@ -212,7 +213,7 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           Expanded(
             child: SingleChildScrollView(
@@ -225,13 +226,13 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                        color: WebPalette.danger50Xfef2f2,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFFECACA)),
+                        border: Border.all(color: WebPalette.danger100Xfecaca),
                       ),
                       child: Text(
                         'Lý do từ chối: ${widget.editing!.rejectReason}',
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C)),
+                        style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -241,14 +242,14 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFFBEB),
+                        color: WebPalette.primary50,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFFDE68A)),
+                        border: Border.all(color: WebPalette.primary300Xfde68a),
                       ),
                       child: const Text(
                         'Bài có định dạng (liên kết, chữ đậm, danh sách...). Nếu sửa chữ ở đây, định dạng sẽ mất; '
                         'không sửa chữ thì giữ nguyên.',
-                        style: TextStyle(fontSize: 12.5, color: Color(0xFF92400E)),
+                        style: TextStyle(fontSize: 12.5, color: WebPalette.warning800X92400e),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -262,11 +263,11 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                         onSelected: (selected) {
                           if (selected) setState(() => _selectedKind = 'post');
                         },
-                        selectedColor: const Color(0xFFEFF6FF),
+                        selectedColor: WebPalette.neutral100Xeff6ff,
                         labelStyle: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: _selectedKind == 'post' ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                          color: _selectedKind == 'post' ? WebPalette.info500 : WebPalette.neutral500,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -276,11 +277,11 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                         onSelected: (selected) {
                           if (selected) setState(() => _selectedKind = 'announcement');
                         },
-                        selectedColor: const Color(0xFFFEF3C7),
+                        selectedColor: WebPalette.primary100Xfef3c7,
                         labelStyle: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: _selectedKind == 'announcement' ? const Color(0xFFD97706) : const Color(0xFF64748B),
+                          color: _selectedKind == 'announcement' ? WebPalette.warning600Xd97706 : WebPalette.neutral500,
                         ),
                       ),
                     ],
@@ -292,15 +293,15 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                   if (widget.topics.isNotEmpty && !_inGroup) ...[
                     const Text(
                       'Chuyên mục',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
                     ),
                     const SizedBox(height: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
@@ -326,23 +327,23 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                   // Title input (optional)
                   const Text(
                     'Tiêu đề (tuỳ chọn)',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: _titleController,
                     decoration: InputDecoration(
                       hintText: 'Nhập tiêu đề...',
-                      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                      hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                       filled: true,
-                      fillColor: const Color(0xFFF8FAFC),
+                      fillColor: WebPalette.neutral50,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                        borderSide: const BorderSide(color: WebPalette.neutral200),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                        borderSide: const BorderSide(color: WebPalette.neutral200),
                       ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       isDense: true,
@@ -355,7 +356,7 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                   // Content input (required)
                   const Text(
                     'Nội dung bài viết *',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
                   ),
                   const SizedBox(height: 6),
                   TextField(
@@ -363,16 +364,16 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                     maxLines: 7,
                     decoration: InputDecoration(
                       hintText: 'Bạn muốn chia sẻ điều gì với đồng nghiệp?...',
-                      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                      hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                       filled: true,
-                      fillColor: const Color(0xFFF8FAFC),
+                      fillColor: WebPalette.neutral50,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                        borderSide: const BorderSide(color: WebPalette.neutral200),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                        borderSide: const BorderSide(color: WebPalette.neutral200),
                       ),
                       contentPadding: const EdgeInsets.all(14),
                     ),
@@ -380,7 +381,7 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 10),
-                    Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626))),
+                    Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
                   ],
                 ],
               ),
@@ -392,7 +393,7 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
             decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+              border: Border(top: BorderSide(color: WebPalette.neutral100)),
             ),
             child: SafeArea(
               child: SizedBox(
@@ -401,7 +402,7 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                 child: ElevatedButton(
                   onPressed: _isSubmitting ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
+                    backgroundColor: WebPalette.info500,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     elevation: 0,

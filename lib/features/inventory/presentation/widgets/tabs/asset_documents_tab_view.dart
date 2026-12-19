@@ -7,6 +7,7 @@ import '../../../domain/assets/inventory_asset_models.dart';
 import '../../assets/inventory_asset_ui.dart';
 import '../../utils/inventory_scope.dart';
 import '../../../../../core/theme/colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 const Map<String, String> _kDocContentTypes = {
   'jpg': 'image/jpeg',
@@ -180,7 +181,7 @@ class _AssetDocumentsTabViewState extends State<AssetDocumentsTabView> {
                           if (widget.canManage)
                             IconButton(
                               tooltip: 'inventory.assets.delete'.tr(),
-                              icon: const Icon(Icons.delete_outline, size: 20, color: Color(0xFFDC2626)),
+                              icon: const Icon(Icons.delete_outline, size: 20, color: WebPalette.danger500),
                               onPressed: _working ? null : () => _remove(d),
                             ),
                         ],

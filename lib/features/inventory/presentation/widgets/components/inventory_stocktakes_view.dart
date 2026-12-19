@@ -9,6 +9,7 @@ import '../../utils/inventory_scope.dart';
 import '../../../data/models/inventory_models.dart';
 import '../../../../../core/theme/colors.dart';
 import '../sheets/stocktake_detail_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tab "Lịch sử kiểm đếm" của trang Kho hàng (danh sách đợt của web `stocktake-hub.tsx`).
 ///
@@ -197,7 +198,7 @@ class _InventoryStocktakesViewState extends State<InventoryStocktakesView> {
             decoration: BoxDecoration(
               color: StocktakeUi.blue50,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFDBEAFE)),
+              border: Border.all(color: WebPalette.info100Xdbeafe),
             ),
             child: Text('inventory.stocktake.hub_badge'.tr(),
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: StocktakeUi.blue600)),

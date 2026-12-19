@@ -11,6 +11,7 @@ import 'workflow_preview_view.dart';
 import '../../../utils/correspondence_flow_logic.dart';
 import '../../../utils/correspondence_letter_logic.dart';
 import '../dialogs/return_letter_dialog.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Panel "Phân loại và chuyển bước" của văn thư với công văn đến (web `DispatchForm`): chọn loại văn bản, độ khẩn,
 /// độ mật, quy trình; bước kế tiếp theo quy trình áp dụng quyết định có phải chọn phòng ban (cả phòng hay một người
@@ -224,7 +225,7 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
       padding: const EdgeInsets.only(bottom: 12),
       child: Text(
         'correspondence.panel.locked_units'.tr(args: {'units': text}),
-        style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)),
+        style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700),
       ),
     );
   }
@@ -235,7 +236,7 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 1.0),
+        border: Border.all(color: WebPalette.neutral300, width: 1.0),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -253,7 +254,7 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
             style: const TextStyle(
               fontSize: 15.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF2563EB),
+              color: WebPalette.info500,
             ),
           ),
           const SizedBox(height: 12),
@@ -309,7 +310,7 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
           _buildFixedUnitsNote(),
           Text(
             'correspondence.panel.dispatch_note_label'.tr(),
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
           ),
           const SizedBox(height: 6),
           TextField(
@@ -333,7 +334,7 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
           ],
           Text(
             'correspondence.panel.due_date_label'.tr(),
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
           ),
           const SizedBox(height: 6),
           InkWell(
@@ -354,16 +355,16 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFCBD5E1)),
+                border: Border.all(color: WebPalette.neutral300),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     _dueDate != null ? CorrespondenceDateUtils.formatDay(_dueDate) : 'correspondence.panel.dispatch.pick_due_date'.tr(),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF1E293B)),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: WebPalette.neutral800),
                   ),
-                  const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF64748B)),
+                  const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
                 ],
               ),
             ),
@@ -375,10 +376,10 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
             cancelButton: widget.letter.actions.cancel
                 ? OutlinedButton.icon(
                     onPressed: _isSubmitting ? null : _handleCancel,
-                    icon: const Icon(Icons.block_outlined, size: 15, color: Color(0xFFDC2626)),
-                    label: Text('correspondence.panel.cancel_letter'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626))),
+                    icon: const Icon(Icons.block_outlined, size: 15, color: WebPalette.danger500),
+                    label: Text('correspondence.panel.cancel_letter'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFFFCA5A5)),
+                      side: const BorderSide(color: WebPalette.danger200Xfca5a5),
                       backgroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     ),
@@ -387,10 +388,10 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
             returnButton: widget.letter.actions.returnTargets.isNotEmpty
                 ? OutlinedButton.icon(
                     onPressed: _isSubmitting ? null : _handleReturn,
-                    icon: const Icon(Icons.undo_rounded, size: 15, color: Color(0xFFD97706)),
-                    label: Text('correspondence.panel.return'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Color(0xFFD97706))),
+                    icon: const Icon(Icons.undo_rounded, size: 15, color: WebPalette.warning600Xd97706),
+                    label: Text('correspondence.panel.return'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: WebPalette.warning600Xd97706)),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFFF59E0B)),
+                      side: const BorderSide(color: WebPalette.warning500),
                       backgroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     ),
@@ -415,7 +416,7 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0284C7),
+                backgroundColor: WebPalette.info700X0284c7,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

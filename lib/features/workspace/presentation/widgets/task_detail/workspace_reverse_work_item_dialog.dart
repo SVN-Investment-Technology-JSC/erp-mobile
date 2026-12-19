@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_reverse_api.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../data/services/workspace_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hộp "Huỷ hiệu lực…" như web `reverse-work-item-dialog.tsx`: xác nhận huỷ hiệu lực công việc đã hoàn thành.
 ///
@@ -123,9 +124,9 @@ class _ReverseWorkItemDialogState extends State<_ReverseWorkItemDialog> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF7ED),
+        color: WebPalette.warning50Xfff7ed,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFFED7AA)),
+        border: Border.all(color: WebPalette.warning200Xfed7aa),
       ),
       child: Text(
         'workspace.reverse.dependents'.tr(args: {
@@ -133,7 +134,7 @@ class _ReverseWorkItemDialogState extends State<_ReverseWorkItemDialog> {
           'list': list,
           'more': _dependents.length > 5 ? '…' : '',
         }),
-        style: const TextStyle(fontSize: 13, color: Color(0xFF7C2D12)),
+        style: const TextStyle(fontSize: 13, color: WebPalette.warning800X7c2d12),
       ),
     );
   }
@@ -147,7 +148,7 @@ class _ReverseWorkItemDialogState extends State<_ReverseWorkItemDialog> {
     return AlertDialog(
       title: Text(
         'workspace.reverse.title'.tr(args: {'code': item.code, 'title': item.title}),
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
       ),
       content: SingleChildScrollView(
         child: Column(
@@ -157,9 +158,9 @@ class _ReverseWorkItemDialogState extends State<_ReverseWorkItemDialog> {
             Text.rich(
               TextSpan(
                 text: 'workspace.reverse.reason_label'.tr(),
-                children: const [TextSpan(text: ' *', style: TextStyle(color: Color(0xFFDC2626)))],
+                children: const [TextSpan(text: ' *', style: TextStyle(color: WebPalette.danger500))],
               ),
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
             ),
             const SizedBox(height: 6),
             TextField(
@@ -173,14 +174,14 @@ class _ReverseWorkItemDialogState extends State<_ReverseWorkItemDialog> {
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'workspace.reverse.reason_placeholder'.tr(),
-                hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 contentPadding: const EdgeInsets.all(10),
                 counterText: '',
               ),
             ),
             const SizedBox(height: 4),
-            Text(hint, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+            Text(hint, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
             const SizedBox(height: 12),
             if (_dependents.isNotEmpty) _dependentsNotice(),
             InkWell(
@@ -202,12 +203,12 @@ class _ReverseWorkItemDialogState extends State<_ReverseWorkItemDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('workspace.reverse.adjust_label'.tr(),
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                         Text(
                           linkedCode != null
                               ? 'workspace.reverse.adjust_hint_linked'.tr()
                               : 'workspace.reverse.adjust_hint'.tr(),
-                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                         ),
                       ],
                     ),
@@ -217,7 +218,7 @@ class _ReverseWorkItemDialogState extends State<_ReverseWorkItemDialog> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 10),
-              Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C))),
+              Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c)),
             ],
           ],
         ),
@@ -229,7 +230,7 @@ class _ReverseWorkItemDialogState extends State<_ReverseWorkItemDialog> {
         ),
         ElevatedButton(
           onPressed: (_submitting || !_reasonOk) ? null : _submit,
-          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
           child: _submitting
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
               : Text('workspace.reverse.confirm'.tr()),

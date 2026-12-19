@@ -1,3 +1,4 @@
+// web_theme_codemod: bỏ qua tệp (test so đúng mã màu gốc và màu công ty).
 import 'dart:convert';
 
 import 'package:flutter/material.dart';

@@ -5,6 +5,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../data/models/assistant_models.dart';
 import '../../data/services/assistant_service.dart';
 import '../../../../core/utils/app_toast.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Biểu tượng của phím tắt (web `bB`, lucide → Material).
 const Map<String, IconData> assistantShortcutIcons = {
@@ -140,7 +141,7 @@ class _AssistantShortcutBarState extends State<AssistantShortcutBar> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                     decoration: BoxDecoration(
-                      color: g == active ? const Color(0xFFFEF3C7) : null,
+                      color: g == active ? WebPalette.primary100Xfef3c7 : null,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Text(
@@ -148,7 +149,7 @@ class _AssistantShortcutBarState extends State<AssistantShortcutBar> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: g == active ? FontWeight.w600 : FontWeight.w500,
-                        color: g == active ? const Color(0xFF92400E) : const Color(0xFF6B7280),
+                        color: g == active ? WebPalette.warning800X92400e : WebPalette.neutral500X6b7280,
                       ),
                     ),
                   ),
@@ -160,7 +161,7 @@ class _AssistantShortcutBarState extends State<AssistantShortcutBar> {
                 visualDensity: VisualDensity.compact,
                 tooltip: 'assistant.shortcuts.settings'.tr(),
                 onPressed: _openSettings,
-                icon: const Icon(Icons.settings_outlined, size: 18, color: Color(0xFF6B7280)),
+                icon: const Icon(Icons.settings_outlined, size: 18, color: WebPalette.neutral500X6b7280),
               ),
           ]),
           const SizedBox(height: 6),
@@ -208,8 +209,8 @@ class _AssistantShortcutBarState extends State<AssistantShortcutBar> {
                         style: OutlinedButton.styleFrom(
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          side: const BorderSide(color: Color(0xFFE5E7EB)),
-                          foregroundColor: const Color(0xFF374151),
+                          side: const BorderSide(color: WebPalette.neutral200Xe5e7eb),
+                          foregroundColor: WebPalette.neutral700X374151,
                         ),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           if (assistantShortcutIcons[s.icon] != null) ...[
@@ -222,12 +223,12 @@ class _AssistantShortcutBarState extends State<AssistantShortcutBar> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFEF3C7),
+                                color: WebPalette.primary100Xfef3c7,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
                                 widget.counts[s.key]! > 99 ? '99+' : '${widget.counts[s.key]}',
-                                style: const TextStyle(fontSize: 11, color: Color(0xFF92400E), fontWeight: FontWeight.w600),
+                                style: const TextStyle(fontSize: 11, color: WebPalette.warning800X92400e, fontWeight: FontWeight.w600),
                               ),
                             ),
                           ],
@@ -319,7 +320,7 @@ class _ShortcutSettingsSheetState extends State<_ShortcutSettingsSheet> {
                         Padding(
                           padding: const EdgeInsets.only(top: 10, bottom: 6),
                           child: Text('assistant.shortcuts.group.$g'.tr(),
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF6B7280))),
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral500X6b7280)),
                         ),
                         Wrap(spacing: 8, runSpacing: 8, children: [
                           for (final s in all.where((s) => s.group == g))

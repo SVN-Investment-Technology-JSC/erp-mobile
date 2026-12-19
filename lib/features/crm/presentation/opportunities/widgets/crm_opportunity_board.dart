@@ -10,6 +10,7 @@ import '../../common/crm_ui.dart';
 import '../../utils/crm_scope.dart';
 import '../sheets/crm_stage_move_sheets.dart';
 import 'crm_opportunity_labels.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Kanban dự án (web `OpportunityKanban`): cột theo giai đoạn của luồng, cuộn ngang. Web kéo thả; điện thoại nhấn giữ
 /// thẻ (hoặc nút chuyển) để chọn giai đoạn đích — chỉ liệt kê giai đoạn là bước chuyển cấu hình của luồng
@@ -206,7 +207,7 @@ class _CrmOpportunityBoardViewState extends State<CrmOpportunityBoardView> {
     final more = column.total - column.items.length;
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: WebPalette.neutral100,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: CrmColors.border),
       ),

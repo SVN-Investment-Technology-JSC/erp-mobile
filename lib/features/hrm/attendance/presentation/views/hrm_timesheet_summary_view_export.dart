@@ -9,7 +9,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
     if (chosen.isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('hrm_ops.timesheet.csv.no_data'.tr()), backgroundColor: Color(0xFFEF4444)));
+      ).showSnackBar(SnackBar(content: Text('hrm_ops.timesheet.csv.no_data'.tr()), backgroundColor: WebPalette.danger400Xef4444));
       return;
     }
 
@@ -197,7 +197,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
               child: Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
               ),
             ),
             const SizedBox(height: 16),
@@ -205,8 +205,8 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
               children: [
                 Container(
                   padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 24),
+                  decoration: BoxDecoration(color: WebPalette.success50Xdcfce7, borderRadius: BorderRadius.circular(10)),
+                  child: const Icon(Icons.check_circle_rounded, color: WebPalette.success500, size: 24),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -215,14 +215,14 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                     children: [
                       Text(
                         'hrm_ops.timesheet.csv.done_title'.tr(),
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'hrm_ops.timesheet.csv.done_subtitle'.tr(
                           args: {'period': _timesheetMonthLabel, 'count': employeeCount},
                         ),
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
@@ -233,9 +233,9 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Column(
                 children: [
@@ -266,7 +266,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('hrm_ops.timesheet.csv.copied'.tr()),
-                          backgroundColor: Color(0xFF16A34A),
+                          backgroundColor: WebPalette.success500,
                           duration: Duration(seconds: 2),
                         ),
                       );
@@ -277,9 +277,9 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                     ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF334155),
+                      foregroundColor: WebPalette.neutral700,
                       backgroundColor: Colors.white,
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      side: const BorderSide(color: WebPalette.neutral300),
                       padding: const EdgeInsets.symmetric(vertical: 11),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -297,7 +297,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFF59E0B),
+                      backgroundColor: WebPalette.warning500,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 11),
@@ -312,7 +312,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
               width: double.infinity,
               child: TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: Text('common.close'.tr(), style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+                child: Text('common.close'.tr(), style: TextStyle(fontSize: 13, color: WebPalette.neutral500)),
               ),
             ),
           ],
@@ -329,7 +329,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
           width: 90,
           child: Text(
             label,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+            style: const TextStyle(fontSize: 12, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
           ),
         ),
         Expanded(
@@ -337,7 +337,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
             value,
             style: TextStyle(
               fontSize: isSmall ? 11 : 12,
-              color: const Color(0xFF0F172A),
+              color: WebPalette.neutral900,
               fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
             ),
           ),
@@ -372,7 +372,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
               child: Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
               ),
             ),
             const SizedBox(height: 14),
@@ -385,23 +385,23 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                     children: [
                       Text(
                         emp.employeeName,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         '${emp.employeeCode} · $dateStr',
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(ctx),
                 ),
               ],
             ),
-            const Divider(height: 20, color: Color(0xFFE2E8F0)),
+            const Divider(height: 20, color: WebPalette.neutral200),
 
             // Status Row
             Row(
@@ -409,23 +409,23 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
               children: [
                 Text(
                   'hrm_ops.timesheet.day.status_label'.tr(),
-                  style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 13, color: WebPalette.neutral500),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: isFuture
-                        ? const Color(0xFFF1F5F9)
+                        ? WebPalette.neutral100
                         : ((dayObj?.status == 'PRESENT' || dayObj?.status == 'HC')
-                              ? const Color(0xFFDCFCE7)
-                              : const Color(0xFFFEE2E2)),
+                              ? WebPalette.success50Xdcfce7
+                              : WebPalette.danger50Xfee2e2),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
                       color: isFuture
-                          ? const Color(0xFFCBD5E1)
+                          ? WebPalette.neutral300
                           : ((dayObj?.status == 'PRESENT' || dayObj?.status == 'HC')
-                                ? const Color(0xFF86EFAC)
-                                : const Color(0xFFFECACA)),
+                                ? WebPalette.success300X86efac
+                                : WebPalette.danger100Xfecaca),
                     ),
                   ),
                   child: Text(
@@ -444,10 +444,10 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: isFuture
-                          ? const Color(0xFF64748B)
+                          ? WebPalette.neutral500
                           : ((dayObj?.status == 'PRESENT' || dayObj?.status == 'HC')
-                                ? const Color(0xFF15803D)
-                                : const Color(0xFFDC2626)),
+                                ? WebPalette.success600X15803d
+                                : WebPalette.danger500),
                     ),
                   ),
                 ),
@@ -461,11 +461,11 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
               children: [
                 Text(
                   'hrm_ops.timesheet.day.shift_label'.tr(),
-                  style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 13, color: WebPalette.neutral500),
                 ),
                 Text(
                   dayObj?.shiftName ?? 'hrm_ops.timesheet.day.default_shift'.tr(),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                 ),
               ],
             ),
@@ -477,7 +477,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
               children: [
                 Text(
                   'hrm_ops.timesheet.day.punch_label'.tr(),
-                  style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 13, color: WebPalette.neutral500),
                 ),
                 Text(
                   dayObj?.checkIn != null
@@ -485,7 +485,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                           args: {'in': dayObj!.checkIn, 'out': dayObj.checkOut ?? '--:--'},
                         )
                       : 'hrm_ops.timesheet.day.no_punch'.tr(),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                 ),
               ],
             ),
@@ -496,11 +496,11 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                 children: [
                   Text(
                     'hrm_ops.timesheet.day.late_label'.tr(),
-                    style: TextStyle(fontSize: 13, color: Color(0xFFDC2626)),
+                    style: TextStyle(fontSize: 13, color: WebPalette.danger500),
                   ),
                   Text(
                     'hrm_ops.timesheet.day.late_minutes'.tr(args: {'minutes': dayObj.lateMinutes}),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.danger500),
                   ),
                 ],
               ),
@@ -532,7 +532,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                   icon: const Icon(Icons.edit_calendar_outlined, size: 16),
                   label: const Text('Điều chỉnh công thủ công', style: TextStyle(fontWeight: FontWeight.w700)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
+                    backgroundColor: WebPalette.info500,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -571,7 +571,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
             children: [
               Text(
                 '${emp.employeeName} (${emp.employeeCode})',
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -619,7 +619,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                       );
                       if (dialogCtx.mounted) Navigator.pop(dialogCtx, success);
                     },
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2563EB), foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info500, foregroundColor: Colors.white),
               child: submitting
                   ? const SizedBox(
                       width: 16,
@@ -639,7 +639,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Đã điều chỉnh công thành công'),
-          backgroundColor: Color(0xFF059669),
+          backgroundColor: WebPalette.success600X059669,
           behavior: SnackBarBehavior.floating,
         ),
       );

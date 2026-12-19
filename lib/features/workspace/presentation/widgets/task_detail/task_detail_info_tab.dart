@@ -4,6 +4,7 @@ import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'task_detail_format.dart';
 import 'task_detail_meta.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class _Definition extends StatelessWidget {
   final String label;
@@ -58,9 +59,9 @@ class TaskDetailInfoTab extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: WebPalette.neutral50,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Row(
               children: [
@@ -109,7 +110,7 @@ class TaskDetailInfoTab extends StatelessWidget {
         _Definition('workspace.task_detail.info.actual'.tr(), taskDateRange(m.actualStart, m.actualEnd)),
         if (description.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text(description, style: const TextStyle(fontSize: 13, height: 1.45, color: Color(0xFF334155))),
+          Text(description, style: const TextStyle(fontSize: 13, height: 1.45, color: WebPalette.neutral700)),
         ],
       ],
     );
@@ -181,7 +182,7 @@ class StandaloneInfoSection extends StatelessWidget {
           title: Text(k('description_title')),
           child: Text(
             description.isEmpty ? k('no_description') : description,
-            style: TextStyle(fontSize: 13, height: 1.45, color: description.isEmpty ? kTaskMuted : const Color(0xFF334155)),
+            style: TextStyle(fontSize: 13, height: 1.45, color: description.isEmpty ? kTaskMuted : WebPalette.neutral700),
           ),
         ),
       ],

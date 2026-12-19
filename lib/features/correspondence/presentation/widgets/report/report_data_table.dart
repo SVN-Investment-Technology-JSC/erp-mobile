@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Bảng dữ liệu phân tích Báo cáo (Theo loại văn bản / Theo phòng ban) khớp 1:1 với Web
 class ReportDataTable extends StatelessWidget {
@@ -21,7 +22,7 @@ class ReportDataTable extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -40,7 +41,7 @@ class ReportDataTable extends StatelessWidget {
             style: const TextStyle(
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF0F172A),
+              color: WebPalette.neutral900,
             ),
           ),
           const SizedBox(height: 12),
@@ -52,7 +53,7 @@ class ReportDataTable extends StatelessWidget {
               child: Center(
                 child: Text(
                   'correspondence.report.no_data'.tr(),
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                  style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                 ),
               ),
             )
@@ -67,7 +68,7 @@ class ReportDataTable extends StatelessWidget {
                   headingRowHeight: 38,
                   dataRowMinHeight: 40,
                   dataRowMaxHeight: 44,
-                  headingRowColor: WidgetStateProperty.all(const Color(0xFFF8FAFC)),
+                  headingRowColor: WidgetStateProperty.all(WebPalette.neutral50),
                   columns: [
                     DataColumn(
                       label: Text(
@@ -75,7 +76,7 @@ class ReportDataTable extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569),
+                          color: WebPalette.neutral600,
                         ),
                       ),
                     ),
@@ -86,7 +87,7 @@ class ReportDataTable extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569),
+                          color: WebPalette.neutral600,
                         ),
                       ),
                     ),
@@ -97,7 +98,7 @@ class ReportDataTable extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569),
+                          color: WebPalette.neutral600,
                         ),
                       ),
                     ),
@@ -108,7 +109,7 @@ class ReportDataTable extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569),
+                          color: WebPalette.neutral600,
                         ),
                       ),
                     ),
@@ -119,7 +120,7 @@ class ReportDataTable extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569),
+                          color: WebPalette.neutral600,
                         ),
                       ),
                     ),
@@ -134,26 +135,26 @@ class ReportDataTable extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF1E293B),
+                              color: WebPalette.neutral800,
                             ),
                           ),
                         ),
                         DataCell(
                           Text(
                             '${row.incoming}',
-                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)),
+                            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700),
                           ),
                         ),
                         DataCell(
                           Text(
                             '${row.outgoing}',
-                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)),
+                            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700),
                           ),
                         ),
                         DataCell(
                           Text(
                             '${row.completed}',
-                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)),
+                            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700),
                           ),
                         ),
                         DataCell(
@@ -161,7 +162,7 @@ class ReportDataTable extends StatelessWidget {
                               ? Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFEE2E2),
+                                    color: WebPalette.danger50Xfee2e2,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
@@ -169,13 +170,13 @@ class ReportDataTable extends StatelessWidget {
                                     style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFFDC2626),
+                                      color: WebPalette.danger500,
                                     ),
                                   ),
                                 )
                               : Text(
                                   '${row.late}',
-                                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                                  style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                                 ),
                         ),
                       ],

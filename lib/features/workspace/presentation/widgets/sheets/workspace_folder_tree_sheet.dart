@@ -1,6 +1,7 @@
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/workspace_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// BottomSheet duyệt Cây Thư Mục tài liệu, đồng bộ 1:1 với Web React
 Future<String?> showWorkspaceFolderTreeSheet(
@@ -90,7 +91,7 @@ class _FolderTreeSheetState extends State<_FolderTreeSheet> {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: const Color(0xFFCBD5E1),
+              color: WebPalette.neutral300,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -98,21 +99,21 @@ class _FolderTreeSheetState extends State<_FolderTreeSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               children: [
-                const Icon(Icons.account_tree_outlined, size: 20, color: Color(0xFF0F172A)),
+                const Icon(Icons.account_tree_outlined, size: 20, color: WebPalette.neutral900),
                 const SizedBox(width: 8),
                 const Text(
                   'Cây thư mục tài liệu',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
                 const Spacer(),
                 TextButton(
                   onPressed: () => Navigator.of(context).pop('ROOT'),
-                  child: const Text('Xem tất cả (Gốc)', style: TextStyle(fontSize: 13, color: Color(0xFF2563EB))),
+                  child: const Text('Xem tất cả (Gốc)', style: TextStyle(fontSize: 13, color: WebPalette.info500)),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, color: WebPalette.neutral200),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -122,7 +123,7 @@ class _FolderTreeSheetState extends State<_FolderTreeSheet> {
                   padding: EdgeInsets.only(bottom: 6, top: 4),
                   child: Text(
                     'KHO ĐƠN VỊ',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8), letterSpacing: 0.5),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral400, letterSpacing: 0.5),
                   ),
                 ),
                 ..._buildTreeLevel(unitFolders, null),
@@ -134,7 +135,7 @@ class _FolderTreeSheetState extends State<_FolderTreeSheet> {
                   padding: EdgeInsets.only(bottom: 6, top: 4),
                   child: Text(
                     'THEO DỰ ÁN',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8), letterSpacing: 0.5),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral400, letterSpacing: 0.5),
                   ),
                 ),
                 ...projectFolderMap.entries.map((entry) {
@@ -148,9 +149,9 @@ class _FolderTreeSheetState extends State<_FolderTreeSheet> {
                   return Container(
                     margin: const EdgeInsets.only(bottom: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
                     child: Theme(
                       data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -160,7 +161,7 @@ class _FolderTreeSheetState extends State<_FolderTreeSheet> {
                           width: 24,
                           height: 24,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0284C7),
+                            color: WebPalette.info700X0284c7,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: const Center(
@@ -169,7 +170,7 @@ class _FolderTreeSheetState extends State<_FolderTreeSheet> {
                         ),
                         title: Text(
                           proj.name,
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -209,7 +210,7 @@ class _FolderTreeSheetState extends State<_FolderTreeSheet> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               decoration: BoxDecoration(
-                color: isSelected ? const Color(0xFFEFF6FF) : Colors.transparent,
+                color: isSelected ? WebPalette.neutral100Xeff6ff : Colors.transparent,
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Row(
@@ -230,13 +231,13 @@ class _FolderTreeSheetState extends State<_FolderTreeSheet> {
                         child: Icon(
                           isExpanded ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_right,
                           size: 18,
-                          color: const Color(0xFF64748B),
+                          color: WebPalette.neutral500,
                         ),
                       ),
                     )
                   else
                     const SizedBox(width: 22),
-                  const Icon(Icons.folder, size: 18, color: Color(0xFFF59E0B)),
+                  const Icon(Icons.folder, size: 18, color: WebPalette.warning500),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -244,7 +245,7 @@ class _FolderTreeSheetState extends State<_FolderTreeSheet> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                        color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF1E293B),
+                        color: isSelected ? WebPalette.info500 : WebPalette.neutral800,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -254,12 +255,12 @@ class _FolderTreeSheetState extends State<_FolderTreeSheet> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE2E8F0),
+                        color: WebPalette.neutral200,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
                         '$count',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral600),
                       ),
                     ),
                 ],

@@ -9,6 +9,7 @@ import '../../../data/services/maintenance_occurrence_api.dart';
 import '../../../domain/maintenance_plan.dart';
 import '../dialogs/maintenance_schedule_sheets.dart';
 import '../maintenance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Lịch bảo trì (web `MaintenanceSchedulesTable`): danh sách lịch định kỳ theo thiết bị, tìm và lọc, tạo, sửa,
 /// tạm dừng / chạy lại, bỏ qua kỳ tới, bảo trì ngay, xoá lịch chưa sinh phiếu.
@@ -275,7 +276,7 @@ class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabVie
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('maintenance.plan.sched_title'.tr(),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
               const SizedBox(height: 2),
               Text(
                 widget.schedules.isEmpty
@@ -303,12 +304,12 @@ class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabVie
             width: double.infinity,
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFFECACA))),
+            decoration: BoxDecoration(color: WebPalette.danger50Xfef2f2, borderRadius: BorderRadius.circular(10), border: Border.all(color: WebPalette.danger100Xfecaca)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (repickable > 0)
-                Text('maintenance.plan.alert_repick'.tr(args: {'n': repickable}), style: const TextStyle(fontSize: 12.5, color: Color(0xFF7F1D1D), height: 1.35)),
+                Text('maintenance.plan.alert_repick'.tr(args: {'n': repickable}), style: const TextStyle(fontSize: 12.5, color: WebPalette.danger800X7f1d1d, height: 1.35)),
               if (moduleOff > 0)
-                Text('maintenance.plan.alert_module_off'.tr(args: {'n': moduleOff}), style: const TextStyle(fontSize: 12.5, color: Color(0xFF7F1D1D), height: 1.35)),
+                Text('maintenance.plan.alert_module_off'.tr(args: {'n': moduleOff}), style: const TextStyle(fontSize: 12.5, color: WebPalette.danger800X7f1d1d, height: 1.35)),
             ]),
           ),
         MaintChoiceChips(
@@ -364,7 +365,7 @@ class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabVie
     final status = describeScheduleStatus(s, health);
     final due = describeScheduleDue(s, DateTime.now());
     final statusColor = switch (status.tone) { 'running' => maintGreen, 'paused' => maintAmber, _ => AppColors.slate500 };
-    final dueColor = switch (due.tone) { 'late' => maintRed, 'soon' => maintAmber, 'muted' => AppColors.slate500, _ => const Color(0xFF334155) };
+    final dueColor = switch (due.tone) { 'late' => maintRed, 'soon' => maintAmber, 'muted' => AppColors.slate500, _ => WebPalette.neutral700 };
     final problem = describeProcedureProblem(health);
     final procName = s.procedureDefinitionName ?? s.procedureDefinitionCode;
 
@@ -374,7 +375,7 @@ class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabVie
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(assetName, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+              Text(assetName, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
               if (assetName != s.assetCode)
                 Text(s.assetCode, style: const TextStyle(fontSize: 11.5, color: AppColors.slate500, fontFamily: 'monospace')),
             ]),

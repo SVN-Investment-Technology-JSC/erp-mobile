@@ -7,6 +7,7 @@ import '../../../domain/ledger/ledger_models.dart';
 import '../../utils/inventory_scope.dart';
 import '../../ledger/ledger_format.dart';
 import '../../../../../core/theme/colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Chi tiết phiếu xuất nhập kho — web movement-detail-drawer.tsx (drawer → bottom sheet).
 class MovementDetailSheet extends StatefulWidget {
@@ -54,9 +55,9 @@ class _Tone {
   const _Tone(this.fg, this.bg, this.border);
 }
 
-const _toneIn = _Tone(Color(0xFF15803D), Color(0xFFDCFCE7), Color(0xFFBBF7D0));
-const _toneOut = _Tone(Color(0xFFB91C1C), Color(0xFFFEE2E2), Color(0xFFFECACA));
-const _toneAdjust = _Tone(Color(0xFFB45309), Color(0xFFFEF3C7), Color(0xFFFDE68A));
+const _toneIn = _Tone(WebPalette.success600X15803d, WebPalette.success50Xdcfce7, WebPalette.success100Xbbf7d0);
+const _toneOut = _Tone(WebPalette.danger600Xb91c1c, WebPalette.danger50Xfee2e2, WebPalette.danger100Xfecaca);
+const _toneAdjust = _Tone(WebPalette.warning700Xb45309, WebPalette.primary100Xfef3c7, WebPalette.primary300Xfde68a);
 
 class _MovementDetailSheetState extends State<MovementDetailSheet> {
   late LedgerRow _tx = widget.transaction;
@@ -150,12 +151,12 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(children: [
-                        const Icon(Icons.receipt_long_outlined, size: 14, color: Color(0xFF2563EB)),
+                        const Icon(Icons.receipt_long_outlined, size: 14, color: WebPalette.info500),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text('inventory.ledger.detail_eyebrow'.tr().toUpperCase(),
                               style: const TextStyle(
-                                  fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: Color(0xFF2563EB))),
+                                  fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: WebPalette.info500)),
                         ),
                       ]),
                       const SizedBox(height: 6),
@@ -181,13 +182,13 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                             Container(
                                 width: 6,
                                 height: 6,
-                                decoration: const BoxDecoration(color: Color(0xFF16A34A), shape: BoxShape.circle)),
+                                decoration: const BoxDecoration(color: WebPalette.success500, shape: BoxShape.circle)),
                             const SizedBox(width: 4),
                             Text(
                               tx.workflowStatus == 'APPROVED'
                                   ? 'inventory.ledger.detail_recorded'.tr()
                                   : 'inventory.ledger.detail_completed'.tr(),
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF15803D)),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.success600X15803d),
                             ),
                           ]),
                           const Text('·', style: TextStyle(color: AppColors.slate500)),
@@ -216,7 +217,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                 const SizedBox(height: 14),
                 _card(
                   icon: Icons.inventory_2_outlined,
-                  iconColor: const Color(0xFF2563EB),
+                  iconColor: WebPalette.info500,
                   title: 'inventory.ledger.detail_material_card'.tr(),
                   children: [
                     _grid([
@@ -225,7 +226,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                       _field(
                         'inventory.ledger.detail_material_code'.tr(),
                         Wrap(spacing: 6, runSpacing: 4, children: [
-                          _code(material?.code ?? tx.materialId, const Color(0xFF1E40AF), const Color(0xFFEFF6FF)),
+                          _code(material?.code ?? tx.materialId, WebPalette.info700X1e40af, WebPalette.neutral100Xeff6ff),
                           if (material != null && !material.isActive) _inactiveTag(),
                         ]),
                       ),
@@ -240,7 +241,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                     ]),
                     if (tx.serialNumber != null)
                       _field('inventory.ledger.detail_serial'.tr(),
-                          _code(tx.serialNumber!, const Color(0xFF7C3AED), const Color(0xFFF5F3FF))),
+                          _code(tx.serialNumber!, const Color(0xFF7C3AED), WebPalette.neutral100Xf5f3ff)),
                     const SizedBox(height: 4),
                     Text('inventory.ledger.detail_stock_heading'.tr(args: {'code': warehouse?.code ?? ''}),
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.slate600)),
@@ -258,9 +259,9 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                         _stat(
                             'inventory.ledger.detail_reserved'.tr(),
                             '${LedgerFormat.number(stock?.quantityReserved ?? 0)} $unit',
-                            (stock?.quantityReserved ?? 0) > 0 ? const Color(0xFFB45309) : AppColors.slate500),
+                            (stock?.quantityReserved ?? 0) > 0 ? WebPalette.warning700Xb45309 : AppColors.slate500),
                         _stat('inventory.ledger.detail_available'.tr(),
-                            '${LedgerFormat.number(stock?.available ?? 0)} $unit', const Color(0xFF15803D)),
+                            '${LedgerFormat.number(stock?.available ?? 0)} $unit', WebPalette.success600X15803d),
                       ]),
                     ),
                   ],
@@ -268,13 +269,13 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                 const SizedBox(height: 12),
                 _card(
                   icon: Icons.warehouse_outlined,
-                  iconColor: const Color(0xFF0284C7),
+                  iconColor: WebPalette.info700X0284c7,
                   title: 'inventory.ledger.detail_warehouse_card'.tr(),
                   children: [
                     _grid([
                       _field('inventory.ledger.detail_warehouse_name'.tr(), Text(warehouse?.name ?? '—', style: _valueStyle)),
                       _field('inventory.ledger.detail_warehouse_code'.tr(),
-                          _code(warehouse?.code ?? tx.warehouseId, const Color(0xFF0369A1), const Color(0xFFF0F9FF))),
+                          _code(warehouse?.code ?? tx.warehouseId, WebPalette.info800X0369a1, WebPalette.neutral100Xf0f9ff)),
                     ]),
                     _field(
                       'inventory.ledger.detail_bin'.tr(),
@@ -293,7 +294,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                 const SizedBox(height: 12),
                 _card(
                   icon: Icons.place_outlined,
-                  iconColor: const Color(0xFF059669),
+                  iconColor: WebPalette.success600X059669,
                   title: cpHeading,
                   children: hasCp
                       ? [
@@ -311,7 +312,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                                 'inventory.ledger.detail_cp_document'.tr(),
                                 Text(tx.documentNumber!,
                                     style: const TextStyle(
-                                        fontFamily: 'monospace', fontWeight: FontWeight.w700, color: Color(0xFF1E40AF)))),
+                                        fontFamily: 'monospace', fontWeight: FontWeight.w700, color: WebPalette.info700X1e40af))),
                         ]
                       : [_quote('inventory.ledger.detail_cp_none'.tr())],
                 ),
@@ -361,7 +362,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                                     fontFamily: 'monospace',
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFF2563EB))),
+                                    color: WebPalette.info500)),
                         ]),
                       ),
                     _field(
@@ -390,7 +391,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _copy,
-                  icon: Icon(_copied ? Icons.check : Icons.copy, size: 15, color: _copied ? const Color(0xFF16A34A) : null),
+                  icon: Icon(_copied ? Icons.check : Icons.copy, size: 15, color: _copied ? WebPalette.success500 : null),
                   label: Text(_copied ? 'inventory.ledger.detail_copied_code'.tr() : 'inventory.ledger.detail_copy_code'.tr()),
                 ),
               ),
@@ -399,7 +400,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(context),
                   style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB), foregroundColor: Colors.white, elevation: 0),
+                      backgroundColor: WebPalette.info500, foregroundColor: Colors.white, elevation: 0),
                   child: Text('inventory.ledger.close'.tr()),
                 ),
               ),
@@ -419,18 +420,18 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
           decoration: BoxDecoration(
-            color: _copied ? const Color(0xFFDCFCE7) : AppColors.slate100,
+            color: _copied ? WebPalette.success50Xdcfce7 : AppColors.slate100,
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: _copied ? const Color(0xFF86EFAC) : AppColors.slate200),
+            border: Border.all(color: _copied ? WebPalette.success300X86efac : AppColors.slate200),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(_copied ? Icons.check : Icons.copy, size: 12, color: _copied ? const Color(0xFF15803D) : AppColors.slate600),
+            Icon(_copied ? Icons.check : Icons.copy, size: 12, color: _copied ? WebPalette.success600X15803d : AppColors.slate600),
             const SizedBox(width: 4),
             Text(_copied ? 'inventory.ledger.detail_copied'.tr() : 'inventory.ledger.detail_copy'.tr(),
                 style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
-                    color: _copied ? const Color(0xFF15803D) : AppColors.slate600)),
+                    color: _copied ? WebPalette.success600X15803d : AppColors.slate600)),
           ]),
         ),
       );
@@ -570,7 +571,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: const BoxDecoration(
           color: AppColors.slate50,
-          border: Border(left: BorderSide(color: Color(0xFF2563EB), width: 3)),
+          border: Border(left: BorderSide(color: WebPalette.info500, width: 3)),
           borderRadius: BorderRadius.only(topRight: Radius.circular(6), bottomRight: Radius.circular(6)),
         ),
         child: Text(text, style: const TextStyle(fontSize: 13, color: AppColors.slate700, height: 1.5)),
@@ -579,7 +580,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
   Widget _recentRow(LedgerRow row) {
     final inRow = row.quantity > 0;
     final wh = _ws.warehouseById(row.warehouseId) ?? _ws.warehouseByCode(row.warehouseId);
-    final color = inRow ? const Color(0xFF15803D) : const Color(0xFFB91C1C);
+    final color = inRow ? WebPalette.success600X15803d : WebPalette.danger600Xb91c1c;
     return InkWell(
       onTap: () => _select(row),
       borderRadius: BorderRadius.circular(6),
@@ -591,13 +592,13 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(row.transactionCode,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF2563EB))),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info500)),
               const SizedBox(height: 3),
               Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                   decoration: BoxDecoration(
-                      color: inRow ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
+                      color: inRow ? WebPalette.success50Xdcfce7 : WebPalette.danger50Xfee2e2,
                       borderRadius: BorderRadius.circular(4)),
                   child: Text(LedgerFormat.kindLabel(row.type) ?? row.type,
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color)),

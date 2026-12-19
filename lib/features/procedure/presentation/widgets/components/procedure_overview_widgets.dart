@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/procedure_models.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 // 1. Thống kê 4 thẻ trên cùng
 class ProcedureTopMetrics extends StatelessWidget {
@@ -30,10 +31,10 @@ class ProcedureTopMetrics extends StatelessWidget {
                 title: 'procedure.overview.metric_awaiting_me'.tr(),
                 value: '$actionableCount',
                 icon: Icons.access_time_rounded,
-                bgColor: actionableCount > 0 ? const Color(0xFFFFFBEB) : Colors.white,
-                borderColor: actionableCount > 0 ? const Color(0xFFFDE68A) : const Color(0xFFE2E8F0),
-                iconColor: actionableCount > 0 ? const Color(0xFFD97706) : const Color(0xFF64748B),
-                textColor: actionableCount > 0 ? const Color(0xFFB45309) : const Color(0xFF0F172A),
+                bgColor: actionableCount > 0 ? WebPalette.primary50 : Colors.white,
+                borderColor: actionableCount > 0 ? WebPalette.primary300Xfde68a : WebPalette.neutral200,
+                iconColor: actionableCount > 0 ? WebPalette.warning600Xd97706 : WebPalette.neutral500,
+                textColor: actionableCount > 0 ? WebPalette.warning700Xb45309 : WebPalette.neutral900,
               ),
               const SizedBox(height: 10),
               _buildMetricBox(
@@ -41,9 +42,9 @@ class ProcedureTopMetrics extends StatelessWidget {
                 value: '$runningCount',
                 icon: Icons.play_circle_outline_rounded,
                 bgColor: Colors.white,
-                borderColor: const Color(0xFFE2E8F0),
-                iconColor: const Color(0xFF2563EB),
-                textColor: const Color(0xFF0F172A),
+                borderColor: WebPalette.neutral200,
+                iconColor: WebPalette.info500,
+                textColor: WebPalette.neutral900,
               ),
             ],
           ),
@@ -57,9 +58,9 @@ class ProcedureTopMetrics extends StatelessWidget {
                 value: '$completedCount',
                 icon: Icons.check_circle_outline_rounded,
                 bgColor: Colors.white,
-                borderColor: const Color(0xFFE2E8F0),
-                iconColor: const Color(0xFF059669),
-                textColor: const Color(0xFF0F172A),
+                borderColor: WebPalette.neutral200,
+                iconColor: WebPalette.success600X059669,
+                textColor: WebPalette.neutral900,
               ),
               const SizedBox(height: 10),
               _buildMetricBox(
@@ -67,9 +68,9 @@ class ProcedureTopMetrics extends StatelessWidget {
                 value: '$publishedCount',
                 icon: Icons.verified_outlined,
                 bgColor: Colors.white,
-                borderColor: const Color(0xFFE2E8F0),
-                iconColor: const Color(0xFF6366F1),
-                textColor: const Color(0xFF0F172A),
+                borderColor: WebPalette.neutral200,
+                iconColor: WebPalette.info400X6366f1,
+                textColor: WebPalette.neutral900,
               ),
             ],
           ),
@@ -170,7 +171,7 @@ class _ProcedureActionRequiredCardState extends State<ProcedureActionRequiredCar
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -198,16 +199,16 @@ class _ProcedureActionRequiredCardState extends State<ProcedureActionRequiredCar
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEF3C7),
+                    color: WebPalette.primary100Xfef3c7,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFFDE68A)),
+                    border: Border.all(color: WebPalette.primary300Xfde68a),
                   ),
                   child: Text(
                     'procedure.overview.todo_count'.tr(args: {'count': pendingTasks.length}),
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFFB45309),
+                      color: WebPalette.warning700Xb45309,
                     ),
                   ),
                 ),
@@ -260,7 +261,7 @@ class _ProcedureActionRequiredCardState extends State<ProcedureActionRequiredCar
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         child: Row(
           children: [
@@ -273,7 +274,7 @@ class _ProcedureActionRequiredCardState extends State<ProcedureActionRequiredCar
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -296,13 +297,13 @@ class _ProcedureActionRequiredCardState extends State<ProcedureActionRequiredCar
                 margin: const EdgeInsets.only(right: 6),
                 decoration: BoxDecoration(
                   color: task.isSlaBreached
-                      ? const Color(0xFFFEE2E2)
-                      : (task.isSlaWarning ? const Color(0xFFFEF3C7) : const Color(0xFFDCFCE7)),
+                      ? WebPalette.danger50Xfee2e2
+                      : (task.isSlaWarning ? WebPalette.primary100Xfef3c7 : WebPalette.success50Xdcfce7),
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(
                     color: task.isSlaBreached
-                        ? const Color(0xFFFCA5A5)
-                        : (task.isSlaWarning ? const Color(0xFFFDE68A) : const Color(0xFF86EFAC)),
+                        ? WebPalette.danger200Xfca5a5
+                        : (task.isSlaWarning ? WebPalette.primary300Xfde68a : WebPalette.success300X86efac),
                   ),
                 ),
                 child: Text(
@@ -311,8 +312,8 @@ class _ProcedureActionRequiredCardState extends State<ProcedureActionRequiredCar
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
                     color: task.isSlaBreached
-                        ? const Color(0xFFB91C1C)
-                        : (task.isSlaWarning ? const Color(0xFFB45309) : const Color(0xFF15803D)),
+                        ? WebPalette.danger600Xb91c1c
+                        : (task.isSlaWarning ? WebPalette.warning700Xb45309 : WebPalette.success600X15803d),
                   ),
                 ),
               )
@@ -327,16 +328,16 @@ class _ProcedureActionRequiredCardState extends State<ProcedureActionRequiredCar
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: WebPalette.neutral100Xeff6ff,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFDBEAFE)),
+                border: Border.all(color: WebPalette.info100Xdbeafe),
               ),
               child: Text(
                 'procedure.overview.role_prefix'.tr(args: {'role': task.currentRole}),
                 style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF2563EB),
+                  color: WebPalette.info500,
                 ),
               ),
             ),
@@ -407,12 +408,12 @@ class ProcedureStatusDonutCard extends StatelessWidget {
       'I': 'procedure.overview.stage_i'.tr(),
     };
     const stageColors = {
-      'S': Color(0xFF2563EB),
-      'R': Color(0xFF0D9488),
-      'E': Color(0xFF4F46E5),
+      'S': WebPalette.info500,
+      'R': WebPalette.info800X0d9488,
+      'E': WebPalette.info500X4f46e5,
       'C': Color(0xFF7C3AED),
-      'A': Color(0xFFD97706),
-      'I': Color(0xFF64748B),
+      'A': WebPalette.warning600Xd97706,
+      'I': WebPalette.neutral500,
     };
 
     final activeStages = stageOrder.where((s) => (byStage[s] ?? 0) > 0).toList();
@@ -424,7 +425,7 @@ class ProcedureStatusDonutCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -460,8 +461,8 @@ class ProcedureStatusDonutCard extends StatelessWidget {
                       child: CircularProgressIndicator(
                         value: total > 0 ? (running + completed) / total : 0,
                         strokeWidth: 9,
-                        valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF2563EB)),
-                        backgroundColor: const Color(0xFF059669),
+                        valueColor: const AlwaysStoppedAnimation<Color>(WebPalette.info500),
+                        backgroundColor: WebPalette.success600X059669,
                       ),
                     ),
                     Column(
@@ -469,7 +470,7 @@ class ProcedureStatusDonutCard extends StatelessWidget {
                       children: [
                         Text(
                           '$total',
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         Text(
                           'procedure.overview.cases_unit'.tr(),
@@ -484,15 +485,15 @@ class ProcedureStatusDonutCard extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    _buildStatusLegendRow('procedure.status.running'.tr(), running, const Color(0xFF2563EB), '$percentRunning%'),
+                    _buildStatusLegendRow('procedure.status.running'.tr(), running, WebPalette.info500, '$percentRunning%'),
                     const SizedBox(height: 6),
-                    _buildStatusLegendRow('procedure.status.completed'.tr(), completed, const Color(0xFF059669), '$percentCompleted%'),
+                    _buildStatusLegendRow('procedure.status.completed'.tr(), completed, WebPalette.success600X059669, '$percentCompleted%'),
                     const SizedBox(height: 6),
-                    _buildStatusLegendRow('procedure.status.rejected'.tr(), rejected, const Color(0xFFDC2626), '$percentRejected%'),
+                    _buildStatusLegendRow('procedure.status.rejected'.tr(), rejected, WebPalette.danger500, '$percentRejected%'),
                     const SizedBox(height: 6),
-                    _buildStatusLegendRow('procedure.status.cancelled'.tr(), cancelled, const Color(0xFFEA580C), '$percentCancelled%'),
+                    _buildStatusLegendRow('procedure.status.cancelled'.tr(), cancelled, WebPalette.warning500Xea580c, '$percentCancelled%'),
                     const SizedBox(height: 6),
-                    _buildStatusLegendRow('procedure.status.reversed'.tr(), 0, const Color(0xFF94A3B8), '0%'),
+                    _buildStatusLegendRow('procedure.status.reversed'.tr(), 0, WebPalette.neutral400, '0%'),
                   ],
                 ),
               ),
@@ -501,7 +502,7 @@ class ProcedureStatusDonutCard extends StatelessWidget {
 
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 14),
-            child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+            child: Divider(height: 1, color: WebPalette.neutral100),
           ),
 
           // Sub-section: 9 HỒ SƠ ĐANG XỬ LÝ - THEO HẠN SLA
@@ -526,17 +527,17 @@ class ProcedureStatusDonutCard extends StatelessWidget {
                   if (conHan > 0)
                     Expanded(
                       flex: conHan,
-                      child: Container(color: const Color(0xFF16845E)),
+                      child: Container(color: WebPalette.success600X16845e),
                     ),
                   if (sapHetHan > 0)
                     Expanded(
                       flex: sapHetHan,
-                      child: Container(color: const Color(0xFFE0A83A)),
+                      child: Container(color: WebPalette.primary500Xe0a83a),
                     ),
                   if (quaHan > 0)
                     Expanded(
                       flex: quaHan,
-                      child: Container(color: const Color(0xFFB23B3B)),
+                      child: Container(color: WebPalette.danger600Xb23b3b),
                     ),
                   if (khongCai > 0)
                     Expanded(
@@ -544,7 +545,7 @@ class ProcedureStatusDonutCard extends StatelessWidget {
                       child: Container(color: const Color(0xFF8494A8)),
                     ),
                   if (conHan == 0 && sapHetHan == 0 && quaHan == 0 && khongCai == 0)
-                    Expanded(child: Container(color: const Color(0xFFE2E8F0))),
+                    Expanded(child: Container(color: WebPalette.neutral200)),
                 ],
               ),
             ),
@@ -556,16 +557,16 @@ class ProcedureStatusDonutCard extends StatelessWidget {
             spacing: 12,
             runSpacing: 6,
             children: [
-              if (conHan > 0) _buildDotIndicator(const Color(0xFF16845E), 'procedure.overview.sla_on_time'.tr(args: {'count': conHan})),
-              if (sapHetHan > 0) _buildDotIndicator(const Color(0xFFE0A83A), 'procedure.overview.sla_warning'.tr(args: {'count': sapHetHan})),
-              if (quaHan > 0) _buildDotIndicator(const Color(0xFFB23B3B), 'procedure.overview.sla_breached'.tr(args: {'count': quaHan})),
+              if (conHan > 0) _buildDotIndicator(WebPalette.success600X16845e, 'procedure.overview.sla_on_time'.tr(args: {'count': conHan})),
+              if (sapHetHan > 0) _buildDotIndicator(WebPalette.primary500Xe0a83a, 'procedure.overview.sla_warning'.tr(args: {'count': sapHetHan})),
+              if (quaHan > 0) _buildDotIndicator(WebPalette.danger600Xb23b3b, 'procedure.overview.sla_breached'.tr(args: {'count': quaHan})),
               if (khongCai > 0) _buildDotIndicator(const Color(0xFF8494A8), 'procedure.overview.sla_none'.tr(args: {'count': khongCai})),
             ],
           ),
 
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 14),
-            child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+            child: Divider(height: 1, color: WebPalette.neutral100),
           ),
 
           // Sub-section: ĐANG CHỜ VAI NÀO
@@ -582,7 +583,7 @@ class ProcedureStatusDonutCard extends StatelessWidget {
           ...activeStages.map((stage) {
             final count = byStage[stage] ?? 0;
             final label = stageLabels[stage] ?? 'procedure.overview.stage_unknown'.tr(args: {'stage': stage});
-            final color = stageColors[stage] ?? const Color(0xFF2563EB);
+            final color = stageColors[stage] ?? WebPalette.info500;
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: _buildRoleBar(label, count, maxRoleCount, color),
@@ -628,7 +629,7 @@ class ProcedureStatusDonutCard extends StatelessWidget {
               Container(
                 height: 6,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
@@ -651,7 +652,7 @@ class ProcedureStatusDonutCard extends StatelessWidget {
           child: Text(
             '$count',
             textAlign: TextAlign.end,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
           ),
         ),
       ],
@@ -675,7 +676,7 @@ class ProcedureStatusDonutCard extends StatelessWidget {
         ),
         Text(
           '$count',
-          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
         ),
         const SizedBox(width: 6),
         Text(
@@ -707,12 +708,12 @@ class ProcedureByDefinitionCard extends StatelessWidget {
     final maxCount = displayEntries.isNotEmpty ? displayEntries.first.value : 1;
 
     final colors = [
-      const Color(0xFF2563EB),
-      const Color(0xFF0D9488),
-      const Color(0xFFEA580C),
+      WebPalette.info500,
+      WebPalette.info800X0d9488,
+      WebPalette.warning500Xea580c,
       const Color(0xFF7C3AED),
-      const Color(0xFFE11D48),
-      const Color(0xFF0284C7),
+      WebPalette.danger500Xe11d48,
+      WebPalette.info700X0284c7,
     ];
 
     return Container(
@@ -721,7 +722,7 @@ class ProcedureByDefinitionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -784,7 +785,7 @@ class ProcedureByDefinitionCard extends StatelessWidget {
               Container(
                 height: 7,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -804,7 +805,7 @@ class ProcedureByDefinitionCard extends StatelessWidget {
         const SizedBox(width: 12),
         Text(
           '$count',
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
         ),
       ],
     );

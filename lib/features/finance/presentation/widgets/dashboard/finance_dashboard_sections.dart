@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/finance_models.dart';
 import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Nút "Tạo phiếu thu / Tạo phiếu chi / Tạo phiếu chuyển tiền" (chỉ các loại được phép lập).
 class FinanceQuickCreateBar extends StatelessWidget {
@@ -81,7 +82,7 @@ class FinanceDashboardBalances extends StatelessWidget {
           : Column(
               children: [
                 for (var i = 0; i < accounts.length; i++) ...[
-                  if (i > 0) const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  if (i > 0) const Divider(height: 1, color: WebPalette.neutral100),
                   _BalanceRow(account: accounts[i]),
                 ],
               ],
@@ -122,12 +123,12 @@ class _BalanceRow extends StatelessWidget {
                       style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: (balance ?? 0) < 0 ? const Color(0xFFDC2626) : FinanceColors.text)),
+                          color: (balance ?? 0) < 0 ? WebPalette.danger500 : FinanceColors.text)),
                 ),
                 if ((account.pendingOut ?? 0) != 0)
                   Text('finance.dashboard.pending_out'.tr(args: {'amount': formatFinanceMoney(account.pendingOut!)}),
                       textAlign: TextAlign.right,
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFFB45309))),
+                      style: const TextStyle(fontSize: 11.5, color: WebPalette.warning700Xb45309)),
               ],
             ),
           ),
@@ -153,7 +154,7 @@ class FinanceDashboardRecent extends StatelessWidget {
           : Column(
               children: [
                 for (var i = 0; i < vouchers.length; i++) ...[
-                  if (i > 0) const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  if (i > 0) const Divider(height: 1, color: WebPalette.neutral100),
                   _RecentRow(voucher: vouchers[i], onTap: () => onOpen(vouchers[i])),
                 ],
               ],
@@ -190,7 +191,7 @@ class _RecentRow extends StatelessWidget {
                     Text(v.content,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
+                        style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600)),
                 ],
               ),
             ),

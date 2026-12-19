@@ -13,6 +13,7 @@ import '../utils/inventory_scope.dart';
 import '../../../../core/theme/colors.dart';
 import '../widgets/dialogs/inventory_document_create_dialog.dart';
 import '../widgets/sheets/inventory_document_detail_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tab "Xuất/nhập kho" — góc nhìn "Tất cả" (web `MovementList`: danh sách gộp chứng từ và bút toán cũ từ
 /// `GET /stock-movements`) và "Chờ duyệt" (web `StockDocumentApproval`, khi [initialStatus] = `PENDING`).
@@ -546,7 +547,7 @@ class _InventoryDocumentsScreenState extends State<InventoryDocumentsScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(row.code,
-                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.info500)),
                 if (row.isLegacy) Text('inventory.documents.movements.legacy'.tr(), style: _muted),
               ]),
             ),
@@ -593,7 +594,7 @@ class _InventoryDocumentsScreenState extends State<InventoryDocumentsScreen> {
           Row(children: [
             Expanded(
               child: Text(doc.code,
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.info500)),
             ),
             Text(warehousePairLabel(doc.warehouseCode, doc.targetWarehouseCode),
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.slate700)),

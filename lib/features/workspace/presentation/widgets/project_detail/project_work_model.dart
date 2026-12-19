@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Logic thuần của tab Công việc (web tab-work.tsx + project-tree.model.ts + workspace-labels.ts):
 /// bộ lọc, sắp xếp, dựng cây WBS, nhãn và màu trạng thái/ưu tiên.
@@ -260,22 +261,22 @@ class Tone {
 }
 
 const Map<String, Tone> _workStatusTone = {
-  'todo': Tone(Color(0x2E9CA3AF), Color(0xFF4B5563)),
-  'in_progress': Tone(Color(0x263B82F6), Color(0xFF1D4ED8)),
-  'blocked': Tone(Color(0x26EF4444), Color(0xFFB91C1C)),
-  'review': Tone(Color(0x2EF59E0B), Color(0xFF92400E)),
-  'done': Tone(Color(0x2610B981), Color(0xFF047857)),
-  'cancelled': Tone(Color(0xFFF3F4F6), Color(0xFF6B7280)),
+  'todo': Tone(WebPalette.neutral400X9ca3afA2e, WebPalette.neutral600X4b5563),
+  'in_progress': Tone(WebPalette.info400X3b82f6A26, WebPalette.info600X1d4ed8),
+  'blocked': Tone(WebPalette.danger400Xef4444A26, WebPalette.danger600Xb91c1c),
+  'review': Tone(WebPalette.warning500A2e, WebPalette.warning800X92400e),
+  'done': Tone(WebPalette.success500X10b981A26, WebPalette.success700X047857),
+  'cancelled': Tone(WebPalette.neutral100Xf3f4f6, WebPalette.neutral500X6b7280),
 };
 
 const Map<String, Tone> _priorityTone = {
-  'urgent': Tone(Color(0xFFFEE2E2), Color(0xFF991B1B)),
-  'high': Tone(Color(0xFFFFEDD5), Color(0xFF9A3412)),
-  'normal': Tone(Color(0xFFDBEAFE), Color(0xFF1D4ED8)),
-  'low': Tone(Color(0xFFF1F5F9), Color(0xFF475569)),
+  'urgent': Tone(WebPalette.danger50Xfee2e2, WebPalette.danger700X991b1b),
+  'high': Tone(WebPalette.warning100Xffedd5, WebPalette.warning700X9a3412),
+  'normal': Tone(WebPalette.info100Xdbeafe, WebPalette.info600X1d4ed8),
+  'low': Tone(WebPalette.neutral100, WebPalette.neutral600),
 };
 
-const Tone _greyTone = Tone(Color(0xFFF1F5F9), Color(0xFF475569));
+const Tone _greyTone = Tone(WebPalette.neutral100, WebPalette.neutral600);
 
 /// Màu trạng thái dự án dùng chung bảng với trạng thái công việc (web PROJECT_STATUS_TONE).
 Tone projectStatusTone(String status) {
@@ -313,7 +314,7 @@ String projectStatusLabel(String status) {
 }
 
 Tone workItemStatusTone(StandaloneTaskItem item) =>
-    item.isReversed ? const Tone(Color(0xFFFFF7ED), Color(0xFF9A3412)) : (_workStatusTone[item.status] ?? _greyTone);
+    item.isReversed ? const Tone(WebPalette.warning50Xfff7ed, WebPalette.warning700X9a3412) : (_workStatusTone[item.status] ?? _greyTone);
 
 String workStatusLabel(String status) =>
     kWorkItemStatuses.contains(status) ? 'workspace.work_tab.status_$status'.tr() : status;

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/hrm_attendance_monitor_models.dart';
 import '../../../../hrm/presentation/screens/hrm_hub_screen.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class MonitorMetricCard extends StatelessWidget {
   final String label;
@@ -21,7 +22,7 @@ class MonitorMetricCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -29,7 +30,7 @@ class MonitorMetricCard extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
           ),
           const SizedBox(height: 5),
           Text(
@@ -37,7 +38,7 @@ class MonitorMetricCard extends StatelessWidget {
             style: const TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF0F172A),
+              color: WebPalette.neutral900,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -76,7 +77,7 @@ void showMonitorDetailBottomSheet(
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
+                  color: WebPalette.neutral300,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -108,7 +109,7 @@ void showMonitorDetailBottomSheet(
                                 style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF0F172A),
+                                  color: WebPalette.neutral900,
                                   letterSpacing: -0.3,
                                 ),
                               ),
@@ -119,7 +120,7 @@ void showMonitorDetailBottomSheet(
                                     .join(' · '),
                                 style: const TextStyle(
                                   fontSize: 12.5,
-                                  color: Color(0xFF64748B),
+                                  color: WebPalette.neutral500,
                                 ),
                               ),
                             ],
@@ -130,13 +131,13 @@ void showMonitorDetailBottomSheet(
                           borderRadius: BorderRadius.circular(20),
                           child: const Padding(
                             padding: EdgeInsets.all(4),
-                            child: Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                            child: Icon(Icons.close, size: 20, color: WebPalette.neutral500),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
-                    const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+                    const Divider(height: 1, thickness: 1, color: WebPalette.neutral100),
                     const SizedBox(height: 14),
 
                     // Status Badge & Date Tag
@@ -161,7 +162,7 @@ void showMonitorDetailBottomSheet(
                         ),
                         Text(
                           formattedSelectedDate,
-                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                         ),
                       ],
                     ),
@@ -218,14 +219,14 @@ void showMonitorDetailBottomSheet(
                       style: const TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                       ),
                     ),
                     const SizedBox(height: 8),
                     if (row.requests.isEmpty)
                       Text(
                         'att_monitor.requests.empty'.tr(),
-                        style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                        style: TextStyle(fontSize: 13, color: WebPalette.neutral500),
                       )
                     else
                       ...row.requests.map((req) {
@@ -235,7 +236,7 @@ void showMonitorDetailBottomSheet(
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: WebPalette.neutral200),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -245,13 +246,13 @@ void showMonitorDetailBottomSheet(
                                 children: [
                                   Text(
                                     req.kindLabel,
-                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                                   ),
                                   if (req.reasonName != null || req.label != null) ...[
                                     const SizedBox(height: 2),
                                     Text(
                                       req.reasonName ?? req.label ?? '',
-                                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                      style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                                     ),
                                   ],
                                 ],
@@ -289,7 +290,7 @@ void showMonitorDetailBottomSheet(
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF2563EB),
+                          color: WebPalette.info500,
                         ),
                       ),
                     ),

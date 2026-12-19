@@ -1,6 +1,7 @@
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Một lựa chọn của ô chọn trong màn Cấu hình.
 class ConfigOption {
@@ -88,7 +89,7 @@ class _MultiPickerBodyState extends State<_MultiPickerBody> {
             ),
             Expanded(
               child: shown.isEmpty
-                  ? Center(child: Text('correspondence.config.no_options'.tr(), style: const TextStyle(color: Color(0xFF94A3B8))))
+                  ? Center(child: Text('correspondence.config.no_options'.tr(), style: const TextStyle(color: WebPalette.neutral400)))
                   : ListView(
                       children: [
                         for (final o in shown)
@@ -194,14 +195,14 @@ class _SinglePickerBodyState extends State<_SinglePickerBody> {
                     ListTile(
                       dense: true,
                       leading: const Icon(Icons.clear, size: 18),
-                      title: Text(widget.clearLabel!, style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+                      title: Text(widget.clearLabel!, style: const TextStyle(fontSize: 13, color: WebPalette.neutral500)),
                       onTap: () => Navigator.pop(context, const ConfigPick(null)),
                     ),
                   for (final o in shown)
                     ListTile(
                       dense: true,
                       selected: o.value == widget.selected,
-                      selectedTileColor: const Color(0xFFEFF6FF),
+                      selectedTileColor: WebPalette.neutral100Xeff6ff,
                       title: Text(o.label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                       subtitle: (o.description ?? '').isEmpty ? null : Text(o.description!, style: const TextStyle(fontSize: 11.5)),
                       onTap: () => Navigator.pop(context, ConfigPick(o.value)),
@@ -241,7 +242,7 @@ class ConfigMultiField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(required ? '$label *' : label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+        Text(required ? '$label *' : label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
         const SizedBox(height: 4),
         Wrap(
           spacing: 6,
@@ -300,7 +301,7 @@ class ConfigSelectField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(required ? '$label *' : label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+        Text(required ? '$label *' : label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
         const SizedBox(height: 4),
         OutlinedButton(
           style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12)),
@@ -317,10 +318,10 @@ class ConfigSelectField extends StatelessWidget {
                   current?.label ?? placeholder ?? 'correspondence.config.pick_one'.tr(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, color: current == null ? const Color(0xFF94A3B8) : const Color(0xFF0F172A)),
+                  style: TextStyle(fontSize: 13, color: current == null ? WebPalette.neutral400 : WebPalette.neutral900),
                 ),
               ),
-              const Icon(Icons.keyboard_arrow_down, size: 18, color: Color(0xFF64748B)),
+              const Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
             ],
           ),
         ),

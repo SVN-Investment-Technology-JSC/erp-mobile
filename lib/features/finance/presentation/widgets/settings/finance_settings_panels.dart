@@ -7,6 +7,7 @@ import '../../utils/finance_format.dart';
 import '../../utils/finance_labels.dart';
 import '../../utils/finance_scope.dart';
 import '../common/finance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 const _k = 'finance.settings';
 
@@ -166,7 +167,7 @@ class _ActiveBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFFECFDF5) : const Color(0xFFF1F5F9),
+          color: active ? WebPalette.success50Xecfdf5 : WebPalette.neutral100,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
@@ -174,7 +175,7 @@ class _ActiveBadge extends StatelessWidget {
           style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
-              color: active ? const Color(0xFF047857) : FinanceColors.muted),
+              color: active ? WebPalette.success700X047857 : FinanceColors.muted),
         ),
       );
 }
@@ -254,7 +255,7 @@ class _CatalogDialogState extends State<_CatalogDialog> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C))),
+                child: Text(_error!, style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c)),
               ),
             TextField(controller: _code, maxLength: 50, decoration: _decoration('$_k.field_code'.tr())),
             const SizedBox(height: 10),
@@ -442,14 +443,14 @@ class _FinanceApprovalPanelState extends State<FinanceApprovalPanel> {
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C))),
+            child: Text(_error!, style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c)),
           ),
         if (_definitionsError != null)
           Container(
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(8)),
-            child: Text(_definitionsError!, style: const TextStyle(fontSize: 13, color: Color(0xFF92400E))),
+            decoration: BoxDecoration(color: WebPalette.primary50, borderRadius: BorderRadius.circular(8)),
+            child: Text(_definitionsError!, style: const TextStyle(fontSize: 13, color: WebPalette.warning800X92400e)),
           ),
         for (final b in bindings) _bindingCard(b),
         Text('$_k.binding_hint'.tr(), style: const TextStyle(fontSize: 12, color: FinanceColors.muted, height: 1.4)),
@@ -515,7 +516,7 @@ class _FinanceApprovalPanelState extends State<FinanceApprovalPanel> {
             for (final w in warnings)
               Padding(
                 padding: const EdgeInsets.only(bottom: 2),
-                child: Text('- $w', style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E))),
+                child: Text('- $w', style: const TextStyle(fontSize: 12.5, color: WebPalette.warning800X92400e)),
               ),
           ],
           const SizedBox(height: 10),
@@ -622,7 +623,7 @@ class _FinanceBooksPanelState extends State<FinanceBooksPanel> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C))),
+              child: Text(_error!, style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c)),
             ),
           if (widget.canLock) ...[
             Text('$_k.lock_until'.tr(), style: const TextStyle(fontSize: 12.5, color: FinanceColors.muted)),

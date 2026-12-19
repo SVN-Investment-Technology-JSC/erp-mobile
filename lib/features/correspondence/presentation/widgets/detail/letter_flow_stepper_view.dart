@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Section 1: Tiến trình xử lý (FlowStepper matching Savina Web 1:1)
 class LetterFlowStepperView extends StatelessWidget {
@@ -21,7 +22,7 @@ class LetterFlowStepperView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -43,7 +44,7 @@ class LetterFlowStepperView extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
               ),
               if (workflowName != null && workflowName!.isNotEmpty)
@@ -52,7 +53,7 @@ class LetterFlowStepperView extends StatelessWidget {
                     'correspondence.detail_view.flow_workflow'.tr(args: {'name': workflowName}),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                   ),
                 ),
             ],
@@ -74,17 +75,17 @@ class LetterFlowStepperView extends StatelessWidget {
   }
 
   Widget _buildStepRow(int stepNo, FlowNode node, bool isLast) {
-    Color iconBg = const Color(0xFFF1F5F9);
+    Color iconBg = WebPalette.neutral100;
     Widget iconChild = Text(
       '$stepNo',
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
+      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral500),
     );
 
     if (node.state == 'done') {
-      iconBg = const Color(0xFF10B981); // Emerald
+      iconBg = WebPalette.success500X10b981; // Emerald
       iconChild = const Icon(Icons.check, size: 14, color: Colors.white);
     } else if (node.state == 'current') {
-      iconBg = const Color(0xFF2563EB); // Blue
+      iconBg = WebPalette.info500; // Blue
       iconChild = Text(
         '$stepNo',
         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
@@ -107,7 +108,7 @@ class LetterFlowStepperView extends StatelessWidget {
                   boxShadow: node.state == 'current'
                       ? [
                           BoxShadow(
-                            color: const Color(0xFF2563EB).withValues(alpha: 0.35),
+                            color: WebPalette.info500.withValues(alpha: 0.35),
                             blurRadius: 6,
                             offset: const Offset(0, 2),
                           ),
@@ -120,7 +121,7 @@ class LetterFlowStepperView extends StatelessWidget {
                 Expanded(
                   child: Container(
                     width: 2,
-                    color: node.state == 'done' ? const Color(0xFF10B981) : const Color(0xFFE2E8F0),
+                    color: node.state == 'done' ? WebPalette.success500X10b981 : WebPalette.neutral200,
                     margin: const EdgeInsets.symmetric(vertical: 4),
                   ),
                 ),
@@ -144,7 +145,7 @@ class LetterFlowStepperView extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: node.state == 'current' ? FontWeight.w700 : FontWeight.w600,
-                            color: node.state == 'current' ? const Color(0xFF1E293B) : const Color(0xFF475569),
+                            color: node.state == 'current' ? WebPalette.neutral800 : WebPalette.neutral600,
                           ),
                         ),
                       ),
@@ -152,7 +153,7 @@ class LetterFlowStepperView extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
+                            color: WebPalette.neutral100Xeff6ff,
                             borderRadius: BorderRadius.circular(5),
                           ),
                           child: Text(
@@ -160,7 +161,7 @@ class LetterFlowStepperView extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF2563EB),
+                              color: WebPalette.info500,
                             ),
                           ),
                         ),
@@ -170,14 +171,14 @@ class LetterFlowStepperView extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       node.people!,
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                     ),
                   ],
                   if (node.at != null && node.at!.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
                       CorrespondenceDateUtils.formatDateTime(node.at!),
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
                     ),
                   ],
                 ],

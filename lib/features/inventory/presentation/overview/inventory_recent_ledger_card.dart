@@ -4,6 +4,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import '../../domain/overview/inventory_overview_models.dart';
 import 'inventory_overview_format.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Nhãn "Loại giao dịch" của bảng Giao dịch Kho gần đây (web `TRANSACTION_TYPE_LABEL`).
 const Map<String, String> _typeKeys = {
@@ -106,8 +107,8 @@ class _InventoryRecentLedgerCardState extends State<InventoryRecentLedgerCard> {
   Widget _row(OverviewLedgerRow row) {
     final material = widget.materialById[row.materialId];
     final isReceipt = row.quantity > 0;
-    final fg = isReceipt ? const Color(0xFF15803D) : const Color(0xFFB91C1C);
-    final bg = isReceipt ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2);
+    final fg = isReceipt ? WebPalette.success600X15803d : WebPalette.danger600Xb91c1c;
+    final bg = isReceipt ? WebPalette.success50Xdcfce7 : WebPalette.danger50Xfee2e2;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Column(

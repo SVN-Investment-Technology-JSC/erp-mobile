@@ -4,6 +4,7 @@ import '../../../../core/theme/colors.dart';
 import '../../domain/assets/inventory_asset_models.dart';
 import 'inventory_asset_ui.dart';
 import 'inventory_bulk_return_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Danh mục thiết bị dạng bảng liệt kê đồng cấp (web `AssetListModal`): tìm, lọc loại/tình trạng/mức độ,
 /// sắp xếp, phân trang, chọn nhiều để gỡ hàng loạt. Trả id thiết bị được chọn xem (hoặc `null`).
@@ -123,8 +124,8 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
         label: Text(current,
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: active ? Colors.white : AppColors.slate700)),
         avatar: Icon(Icons.filter_list, size: 14, color: active ? Colors.white : AppColors.slate500),
-        backgroundColor: active ? const Color(0xFF1D4ED8) : Colors.white,
-        side: BorderSide(color: active ? const Color(0xFF1D4ED8) : AppColors.slate300),
+        backgroundColor: active ? WebPalette.info600X1d4ed8 : Colors.white,
+        side: BorderSide(color: active ? WebPalette.info600X1d4ed8 : AppColors.slate300),
         onPressed: () async {
           final v = await invPickOption(context, title: label, options: options, selected: value);
           if (v != null && mounted) {
@@ -163,7 +164,7 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
     return Container(
       height: mq.size.height * 0.94,
       decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
       child: Column(
@@ -279,10 +280,10 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.sort, size: 16, color: Color(0xFF2563EB)),
+                            const Icon(Icons.sort, size: 16, color: WebPalette.info500),
                             const SizedBox(width: 4),
                             Text('${_sortLabel(_sortField)} ${_sortAsc ? '▲' : '▼'}',
-                                style: const TextStyle(fontSize: 12.5, color: Color(0xFF2563EB), fontWeight: FontWeight.w600)),
+                                style: const TextStyle(fontSize: 12.5, color: WebPalette.info500, fontWeight: FontWeight.w600)),
                           ],
                         ),
                       ),
@@ -294,13 +295,13 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
           ),
           if (_checked.isNotEmpty)
             Container(
-              color: const Color(0xFFEFF6FF),
+              color: WebPalette.neutral100Xeff6ff,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: Row(
                 children: [
                   Expanded(
                     child: Text('inventory.assets.checked_count'.tr(args: {'n': _checked.length}),
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E40AF))),
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info700X1e40af)),
                   ),
                   TextButton(
                     onPressed: () => setState(_checked.clear),
@@ -308,7 +309,7 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
                   ),
                   if (widget.onBulkReturn != null)
                     ElevatedButton.icon(
-                      style: invPrimaryStyle(color: const Color(0xFFDC2626)),
+                      style: invPrimaryStyle(color: WebPalette.danger500),
                       icon: const Icon(Icons.delete_outline, size: 16),
                       label: Text('inventory.assets.bulk_remove'.tr(args: {'n': _checked.length})),
                       onPressed: _openBulk,
@@ -362,7 +363,7 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
                       .map((n) => PopupMenuItem(value: n, child: Text('inventory.assets.page_size'.tr(args: {'n': n}))))
                       .toList(),
                   child: Text('inventory.assets.page_size'.tr(args: {'n': _pageSize}),
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF2563EB), fontWeight: FontWeight.w600)),
+                      style: const TextStyle(fontSize: 12, color: WebPalette.info500, fontWeight: FontWeight.w600)),
                 ),
                 IconButton(
                   icon: const Icon(Icons.chevron_left),
@@ -389,11 +390,11 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(4, 8, 10, 8),
         decoration: BoxDecoration(
-          color: isChecked ? const Color(0xFFF0FDF4) : (isSel ? const Color(0xFFEFF6FF) : Colors.white),
+          color: isChecked ? WebPalette.neutral100Xf0fdf4 : (isSel ? WebPalette.neutral100Xeff6ff : Colors.white),
           borderRadius: BorderRadius.circular(10),
           border: Border(
             left: BorderSide(
-              color: isChecked ? const Color(0xFF16A34A) : (isSel ? const Color(0xFF2563EB) : AppColors.slate200),
+              color: isChecked ? WebPalette.success500 : (isSel ? WebPalette.info500 : AppColors.slate200),
               width: isChecked || isSel ? 4 : 1,
             ),
             top: const BorderSide(color: AppColors.slate200),
@@ -424,7 +425,7 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
                       const SizedBox(width: 6),
                       Text(a.code,
                           style: const TextStyle(
-                              fontSize: 12.5, fontFamily: 'monospace', fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                              fontSize: 12.5, fontFamily: 'monospace', fontWeight: FontWeight.bold, color: WebPalette.info500)),
                       const Spacer(),
                       InvPill(invAssetStatusLabel(a.status), tone: statusTone),
                     ],
@@ -432,7 +433,7 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
                   const SizedBox(height: 3),
                   Text(a.name,
                       style: TextStyle(
-                          fontSize: 13.5, fontWeight: FontWeight.w600, color: isSel ? const Color(0xFF1D4ED8) : AppColors.slate900)),
+                          fontSize: 13.5, fontWeight: FontWeight.w600, color: isSel ? WebPalette.info600X1d4ed8 : AppColors.slate900)),
                   if (a.serialNumber != null)
                     Text(
                       'S/N: ${a.serialNumber}${a.manufacturer != null ? ' · ${'inventory.assets.manufacturer_short'.tr()}: ${a.manufacturer}' : ''}',
@@ -463,7 +464,7 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
             Padding(
               padding: const EdgeInsets.only(left: 6, top: 2),
               child: isSel
-                  ? const Icon(Icons.check_circle, size: 18, color: Color(0xFF16A34A))
+                  ? const Icon(Icons.check_circle, size: 18, color: WebPalette.success500)
                   : const Icon(Icons.chevron_right, size: 20, color: AppColors.slate400),
             ),
           ],

@@ -7,6 +7,7 @@ import '../../domain/ledger/ledger_models.dart';
 import '../utils/inventory_csv_exporter.dart';
 import '../utils/inventory_scope.dart';
 import 'ledger_format.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// "Nhu cầu cấp phát vật tư từ Quy trình (Bảng kê CSV)" — web material-requisitions-card.tsx.
 class LedgerRequisitionsCard extends StatefulWidget {
@@ -36,7 +37,7 @@ class LedgerRequisitionsCard extends StatefulWidget {
 class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
   String? _expanded;
 
-  static const _blue = Color(0xFF2563EB);
+  static const _blue = WebPalette.info500;
 
   Future<void> _downloadCsv(ProcedureRequisition req) async {
     final rows = <List<Object?>>[
@@ -85,7 +86,7 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
             children: [
               Container(
                 padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(8)),
+                decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(8)),
                 child: const Icon(Icons.table_chart_outlined, size: 18, color: _blue),
               ),
               const SizedBox(width: 10),
@@ -106,8 +107,8 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
                 widget.loading
                     ? 'inventory.ledger.req_updating'.tr()
                     : 'inventory.ledger.req_count'.tr(args: {'n': reqs.length}),
-                bg: reqs.isNotEmpty ? const Color(0xFFDBEAFE) : AppColors.slate100,
-                fg: reqs.isNotEmpty ? const Color(0xFF1D4ED8) : AppColors.slate500,
+                bg: reqs.isNotEmpty ? WebPalette.info100Xdbeafe : AppColors.slate100,
+                fg: reqs.isNotEmpty ? WebPalette.info600X1d4ed8 : AppColors.slate500,
               ),
             ],
           ),
@@ -152,11 +153,11 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
   Widget _tierBadge(String tier, String text) {
     switch (tier) {
       case 'single_ready':
-        return _pill(text, bg: const Color(0xFFECFDF5), fg: const Color(0xFF047857), border: const Color(0xFFA7F3D0));
+        return _pill(text, bg: WebPalette.success50Xecfdf5, fg: WebPalette.success700X047857, border: WebPalette.success200Xa7f3d0);
       case 'transfer_needed':
-        return _pill(text, bg: const Color(0xFFFFFBEB), fg: const Color(0xFFB45309), border: const Color(0xFFFDE68A));
+        return _pill(text, bg: WebPalette.primary50, fg: WebPalette.warning700Xb45309, border: WebPalette.primary300Xfde68a);
       default:
-        return _pill(text, bg: const Color(0xFFFEF2F2), fg: const Color(0xFFB91C1C), border: const Color(0xFFFECACA));
+        return _pill(text, bg: WebPalette.danger50Xfef2f2, fg: WebPalette.danger600Xb91c1c, border: WebPalette.danger100Xfecaca);
     }
   }
 
@@ -178,10 +179,10 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
 
     final Widget status = req.fulfilmentStatus == 'PARTIAL'
         ? _pill('inventory.ledger.req_partial'.tr(),
-            bg: const Color(0xFFFFFBEB), fg: const Color(0xFFB45309), border: const Color(0xFFFDE68A))
+            bg: WebPalette.primary50, fg: WebPalette.warning700Xb45309, border: WebPalette.primary300Xfde68a)
         : approved
             ? _pill('inventory.ledger.req_approved'.tr(),
-                bg: const Color(0xFFECFDF5), fg: const Color(0xFF047857), border: const Color(0xFFA7F3D0))
+                bg: WebPalette.success50Xecfdf5, fg: WebPalette.success700X047857, border: WebPalette.success200Xa7f3d0)
             : _pill('inventory.ledger.req_pending'.tr(),
                 bg: AppColors.slate100, fg: AppColors.slate600, border: AppColors.slate200);
 
@@ -208,16 +209,16 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
+                          color: WebPalette.neutral100Xeff6ff,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFBFDBFE)),
+                          border: Border.all(color: WebPalette.info200Xbfdbfe),
                         ),
                         child: Text(req.code,
                             style: const TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w800,
                                 fontFamily: 'monospace',
-                                color: Color(0xFF1D4ED8))),
+                                color: WebPalette.info600X1d4ed8)),
                       ),
                       const Spacer(),
                       Icon(expanded ? Icons.expand_less : Icons.expand_more, size: 20, color: AppColors.slate500),
@@ -352,8 +353,8 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
       _ => 'inventory.ledger.req_action_shortage'.tr(),
     };
     final actionColor = switch (r.tier) {
-      'single_ready' => const Color(0xFF16A34A),
-      'transfer_needed' => const Color(0xFFD97706),
+      'single_ready' => WebPalette.success500,
+      'transfer_needed' => WebPalette.warning600Xd97706,
       _ => _blue,
     };
     // Tồn từng kho (web hiện ở tooltip).
@@ -427,7 +428,7 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
                 onPressed: () => widget.onOpenTransfer!(line.materialCode),
                 icon: const Icon(Icons.swap_horiz, size: 13),
                 label: Text('inventory.ledger.req_transfer'.tr()),
-                style: _small(const Color(0xFFB45309), const Color(0xFFFCD34D)),
+                style: _small(WebPalette.warning700Xb45309, WebPalette.primary400Xfcd34d),
               ),
             TextButton(
               onPressed: canIssue ? () => widget.onOpenIssue(req) : null,

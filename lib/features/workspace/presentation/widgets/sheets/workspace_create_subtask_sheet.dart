@@ -14,6 +14,7 @@ import '../create_item/create_item_draft.dart';
 import '../create_item/create_item_draft_editor.dart';
 import '../components/workspace_create_item_helpers.dart';
 import 'workspace_parent_task_picker_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Modal "Công việc mới" tạo một hay nhiều công việc trong một lần gửi.
 /// Đồng bộ 1:1 với Web React packages/features/workspace/src/lib/components/work-item-form.tsx (chế độ tạo)
@@ -514,7 +515,7 @@ class _CreateSubtaskSheetContentState extends State<_CreateSubtaskSheetContent> 
           children: [
             Expanded(
               child: Text('workspace.create_item.row_count'.tr(args: {'count': '${_rows.length}'}),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
             ),
             TextButton(
               onPressed: _rows.every((r) => _collapsed.contains(r.key))
@@ -540,14 +541,14 @@ class _CreateSubtaskSheetContentState extends State<_CreateSubtaskSheetContent> 
               icon: const Icon(Icons.add, size: 15),
               label: Text('workspace.create_item.add_row'.tr(), style: const TextStyle(fontSize: 12.5)),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF0F172A),
-                side: const BorderSide(color: Color(0xFFCBD5E1)),
+                foregroundColor: WebPalette.neutral900,
+                side: const BorderSide(color: WebPalette.neutral300),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               ),
             ),
             const SizedBox(height: 6),
             Text('workspace.create_item.add_row_hint'.tr(),
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
           ],
         ),
       );
@@ -585,7 +586,7 @@ class _CreateSubtaskSheetContentState extends State<_CreateSubtaskSheetContent> 
           Container(
             padding: const EdgeInsets.fromLTRB(20, 16, 16, 14),
             decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+              border: Border(bottom: BorderSide(color: WebPalette.neutral100)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -596,10 +597,10 @@ class _CreateSubtaskSheetContentState extends State<_CreateSubtaskSheetContent> 
                     children: [
                       Text(
                         _adjustmentOf != null ? 'workspace.adjustment.title'.tr() : 'workspace.create_item.title'.tr(),
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       const SizedBox(height: 3),
-                      Text(_subtitle(), style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                      Text(_subtitle(), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
                     ],
                   ),
                 ),
@@ -610,10 +611,10 @@ class _CreateSubtaskSheetContentState extends State<_CreateSubtaskSheetContent> 
                     width: 28,
                     height: 28,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEE2E2),
+                      color: WebPalette.danger50Xfee2e2,
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Icon(Icons.close, size: 16, color: Color(0xFFEF4444)),
+                    child: const Icon(Icons.close, size: 16, color: WebPalette.danger400Xef4444),
                   ),
                 ),
               ],
@@ -629,12 +630,12 @@ class _CreateSubtaskSheetContentState extends State<_CreateSubtaskSheetContent> 
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
+                      color: WebPalette.primary100Xfef3c7,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       'workspace.create_item.read_only'.tr(),
-                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E)),
+                      style: const TextStyle(fontSize: 12.5, color: WebPalette.warning800X92400e),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -667,16 +668,16 @@ class _CreateSubtaskSheetContentState extends State<_CreateSubtaskSheetContent> 
           if (_error != null)
             Container(
               width: double.infinity,
-              color: const Color(0xFFFEF2F2),
+              color: WebPalette.danger50Xfef2f2,
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-              child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C))),
+              child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c)),
             ),
           // Footer matching Web 1:1
           Container(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
             decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+              border: Border(top: BorderSide(color: WebPalette.neutral100)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -684,7 +685,7 @@ class _CreateSubtaskSheetContentState extends State<_CreateSubtaskSheetContent> 
                 TextButton(
                   onPressed: () => Navigator.pop(context),
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF64748B),
+                    foregroundColor: WebPalette.neutral500,
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   ),
                   child: Text('workspace.action.cancel'.tr(), style: const TextStyle(fontSize: 13)),
@@ -693,8 +694,8 @@ class _CreateSubtaskSheetContentState extends State<_CreateSubtaskSheetContent> 
                 ElevatedButton(
                   onPressed: (_isSubmitting || _readOnly) ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFEAB308),
-                    foregroundColor: const Color(0xFF0F172A),
+                    backgroundColor: WebPalette.primary600Xeab308,
+                    foregroundColor: WebPalette.neutral900,
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
@@ -703,13 +704,13 @@ class _CreateSubtaskSheetContentState extends State<_CreateSubtaskSheetContent> 
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0F172A)),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.neutral900),
                         )
                       : Text(
                           _inProject && filledCount > 1
                               ? 'workspace.create_item.submit_many'.tr(args: {'count': '$filledCount'})
                               : 'workspace.create_item.submit'.tr(),
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                 ),
               ],

@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../hrm/absence/domain/absence_logic.dart';
 import '../tabs/attendance_monthly_requests_tab.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 part 'attendance_history_matrix.dart';
 
@@ -181,7 +182,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
               boxShadow: [
                 BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 3)),
               ],
@@ -196,10 +197,10 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEEF2FF),
+                        color: WebPalette.neutral100Xeef2ff,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.grid_view_rounded, size: 20, color: Color(0xFF4F46E5)),
+                      child: const Icon(Icons.grid_view_rounded, size: 20, color: WebPalette.info500X4f46e5),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -208,12 +209,12 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                         children: [
                           Text(
                             'attendance.history.title'.tr(),
-                            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                           ),
                           const SizedBox(height: 3),
                           Text(
                             'attendance.history.subtitle'.tr(),
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.3),
+                            style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500, height: 1.3),
                           ),
                         ],
                       ),
@@ -225,13 +226,13 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: WebPalette.neutral50,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: widget.isLoadingTimesheet
                             ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                            : const Icon(Icons.refresh_rounded, size: 16, color: Color(0xFF4F46E5)),
+                            : const Icon(Icons.refresh_rounded, size: 16, color: WebPalette.info500X4f46e5),
                       ),
                     ),
                   ],
@@ -248,9 +249,9 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                         height: scaledExtent(context, 38),
                         padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: WebPalette.neutral100,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Row(
                           children: [
@@ -284,8 +285,8 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                                         Icons.grid_view_rounded,
                                         size: 13,
                                         color: _historyViewMode == 0
-                                            ? const Color(0xFF4F46E5)
-                                            : const Color(0xFF64748B),
+                                            ? WebPalette.info500X4f46e5
+                                            : WebPalette.neutral500,
                                       ),
                                       const SizedBox(width: 4),
                                       Flexible(
@@ -297,8 +298,8 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                                             fontSize: 12,
                                             fontWeight: _historyViewMode == 0 ? FontWeight.w700 : FontWeight.w500,
                                             color: _historyViewMode == 0
-                                                ? const Color(0xFF4F46E5)
-                                                : const Color(0xFF64748B),
+                                                ? WebPalette.info500X4f46e5
+                                                : WebPalette.neutral500,
                                           ),
                                         ),
                                       ),
@@ -334,8 +335,8 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                                         Icons.history_rounded,
                                         size: 13.5,
                                         color: _historyViewMode == 1
-                                            ? const Color(0xFF0F172A)
-                                            : const Color(0xFF64748B),
+                                            ? WebPalette.neutral900
+                                            : WebPalette.neutral500,
                                       ),
                                       const SizedBox(width: 4),
                                       Flexible(
@@ -347,8 +348,8 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                                             fontSize: 12,
                                             fontWeight: _historyViewMode == 1 ? FontWeight.w700 : FontWeight.w500,
                                             color: _historyViewMode == 1
-                                                ? const Color(0xFF0F172A)
-                                                : const Color(0xFF64748B),
+                                                ? WebPalette.neutral900
+                                                : WebPalette.neutral500,
                                           ),
                                         ),
                                       ),
@@ -372,7 +373,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                          border: Border.all(color: WebPalette.neutral300),
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
@@ -381,14 +382,14 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                             isDense: true,
                             menuMaxHeight: 280,
                             borderRadius: BorderRadius.circular(10),
-                            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: Color(0xFF64748B)),
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: WebPalette.neutral500),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                             items: widget.availableMonths.map((m) {
                               return DropdownMenuItem(
                                 value: m,
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.calendar_today_outlined, size: 12, color: Color(0xFF64748B)),
+                                    const Icon(Icons.calendar_today_outlined, size: 12, color: WebPalette.neutral500),
                                     const SizedBox(width: 5),
                                     Expanded(
                                       child: Text(
@@ -464,8 +465,8 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
             padding: EdgeInsets.only(bottom: 10),
             child: LinearProgressIndicator(
               minHeight: 3,
-              backgroundColor: Color(0xFFEEF2FF),
-              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF4F46E5)),
+              backgroundColor: WebPalette.neutral100Xeef2ff,
+              valueColor: AlwaysStoppedAnimation<Color>(WebPalette.info500X4f46e5),
             ),
           ),
 
@@ -473,7 +474,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
         Container(
           width: double.infinity,
           decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(width: 1.5, color: Color(0xFFE2E8F0))),
+            border: Border(bottom: BorderSide(width: 1.5, color: WebPalette.neutral200)),
           ),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -489,7 +490,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                     decoration: BoxDecoration(
                       border: Border(
                         bottom: BorderSide(
-                          color: _matrixSubTab == 0 ? const Color(0xFFDC2626) : Colors.transparent,
+                          color: _matrixSubTab == 0 ? WebPalette.danger500 : Colors.transparent,
                           width: 2.5,
                         ),
                       ),
@@ -499,7 +500,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                         Icon(
                           Icons.calendar_month_outlined,
                           size: 15,
-                          color: _matrixSubTab == 0 ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+                          color: _matrixSubTab == 0 ? WebPalette.danger500 : WebPalette.neutral500,
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -507,7 +508,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: _matrixSubTab == 0 ? FontWeight.bold : FontWeight.w500,
-                            color: _matrixSubTab == 0 ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+                            color: _matrixSubTab == 0 ? WebPalette.danger500 : WebPalette.neutral500,
                           ),
                         ),
                       ],
@@ -522,7 +523,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                     decoration: BoxDecoration(
                       border: Border(
                         bottom: BorderSide(
-                          color: _matrixSubTab == 1 ? const Color(0xFFDC2626) : Colors.transparent,
+                          color: _matrixSubTab == 1 ? WebPalette.danger500 : Colors.transparent,
                           width: 2.5,
                         ),
                       ),
@@ -532,7 +533,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                         Icon(
                           Icons.description_outlined,
                           size: 15,
-                          color: _matrixSubTab == 1 ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+                          color: _matrixSubTab == 1 ? WebPalette.danger500 : WebPalette.neutral500,
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -540,7 +541,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: _matrixSubTab == 1 ? FontWeight.bold : FontWeight.w500,
-                            color: _matrixSubTab == 1 ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+                            color: _matrixSubTab == 1 ? WebPalette.danger500 : WebPalette.neutral500,
                           ),
                         ),
                       ],
@@ -555,7 +556,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                     decoration: BoxDecoration(
                       border: Border(
                         bottom: BorderSide(
-                          color: _matrixSubTab == 2 ? const Color(0xFFDC2626) : Colors.transparent,
+                          color: _matrixSubTab == 2 ? WebPalette.danger500 : Colors.transparent,
                           width: 2.5,
                         ),
                       ),
@@ -565,7 +566,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                         Icon(
                           Icons.assignment_outlined,
                           size: 15,
-                          color: _matrixSubTab == 2 ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+                          color: _matrixSubTab == 2 ? WebPalette.danger500 : WebPalette.neutral500,
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -573,7 +574,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: _matrixSubTab == 2 ? FontWeight.bold : FontWeight.w500,
-                            color: _matrixSubTab == 2 ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+                            color: _matrixSubTab == 2 ? WebPalette.danger500 : WebPalette.neutral500,
                           ),
                         ),
                       ],
@@ -585,7 +586,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                   widget.timesheetBoard?.month != null
                       ? 'attendance.history.period'.tr(args: {'month': widget.timesheetBoard!.month.month})
                       : 'attendance.history.showing_one'.tr(),
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
                 ),
               ],
             ),
@@ -668,11 +669,11 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
         labelStyle: TextStyle(
           fontSize: 12,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-          color: isSelected ? Colors.white : const Color(0xFF334155),
+          color: isSelected ? Colors.white : WebPalette.neutral700,
         ),
         selected: isSelected,
-        selectedColor: const Color(0xFF0F172A),
-        backgroundColor: const Color(0xFFF1F5F9),
+        selectedColor: WebPalette.neutral900,
+        backgroundColor: WebPalette.neutral100,
         showCheckmark: false,
         onSelected: (_) => setState(() => _historyFilter = value),
       ),
@@ -680,17 +681,17 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
   }
 
   Widget _buildHistoryItemCard(AttendanceRecord item) {
-    Color statusBg = const Color(0xFFECFDF5);
-    Color statusColor = const Color(0xFF059669);
+    Color statusBg = WebPalette.success50Xecfdf5;
+    Color statusColor = WebPalette.success600X059669;
     String statusText = 'attendance.log.valid'.tr();
 
     if (item.status == 'LATE') {
-      statusBg = const Color(0xFFFEF3C7);
-      statusColor = const Color(0xFFD97706);
+      statusBg = WebPalette.primary100Xfef3c7;
+      statusColor = WebPalette.warning600Xd97706;
       statusText = 'attendance.log.late_minutes'.tr(args: {'minutes': item.lateMinutes});
     } else if (item.status == 'ABNORMAL') {
-      statusBg = const Color(0xFFFEE2E2);
-      statusColor = const Color(0xFFDC2626);
+      statusBg = WebPalette.danger50Xfee2e2;
+      statusColor = WebPalette.danger500;
       statusText = 'attendance.log.abnormal_missing'.tr();
     } else if (item.status == 'APPROVED_CORRECTION') {
       statusBg = const Color(0xFFF3E8FF);
@@ -705,7 +706,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -715,11 +716,11 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.calendar_today_outlined, size: 14, color: Color(0xFF64748B)),
+                  const Icon(Icons.calendar_today_outlined, size: 14, color: WebPalette.neutral500),
                   const SizedBox(width: 6),
                   Text(
                     _formatDate(item.workDate),
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                 ],
               ),
@@ -742,12 +743,12 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                   children: [
                     Text(
                       'attendance.log.check_in'.tr(),
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       _formatTime(item.firstCheckInAt),
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                     ),
                   ],
                 ),
@@ -758,12 +759,12 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                   children: [
                     Text(
                       'attendance.log.check_out'.tr(),
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       _formatTime(item.lastCheckOutAt),
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                     ),
                   ],
                 ),
@@ -772,13 +773,13 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('attendance.log.total'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                    Text('attendance.log.total'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral400)),
                     const SizedBox(height: 2),
                     Text(
                       item.workedMinutes > 0
                           ? 'attendance.log.hours'.tr(args: {'hours': (item.workedMinutes / 60).toStringAsFixed(1)})
                           : '--',
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.info500),
                     ),
                   ],
                 ),
@@ -789,21 +790,21 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
             const SizedBox(height: 8),
             Text(
               'attendance.log.note'.tr(args: {'note': item.note}),
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontStyle: FontStyle.italic),
+              style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500, fontStyle: FontStyle.italic),
             ),
           ],
           if (canExplain) ...[
             const SizedBox(height: 12),
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            const Divider(height: 1, color: WebPalette.neutral100),
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
                 onPressed: () => widget.onExplainItem(item),
-                icon: const Icon(Icons.edit_note_rounded, size: 16, color: Color(0xFF2563EB)),
+                icon: const Icon(Icons.edit_note_rounded, size: 16, color: WebPalette.info500),
                 label: Text(
                   'attendance.log.explain'.tr(),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.info500),
                 ),
               ),
             ),
@@ -830,7 +831,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 2))],
       ),
       child: Row(
@@ -850,7 +851,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral500),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -865,7 +866,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                         fontFamily: 'monospace',
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
-                        color: isAlert ? const Color(0xFFB91C1C) : const Color(0xFF0F172A),
+                        color: isAlert ? WebPalette.danger600Xb91c1c : WebPalette.neutral900,
                       ),
                     ),
                     if (unit.isNotEmpty) ...[
@@ -873,7 +874,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                       Expanded(
                         child: Text(
                           unit,
-                          style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -884,7 +885,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                 if (hint != null && hint.isNotEmpty)
                   Text(
                     hint,
-                    style: const TextStyle(fontSize: 9.5, color: Color(0xFF94A3B8)),
+                    style: const TextStyle(fontSize: 9.5, color: WebPalette.neutral400),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -895,8 +896,8 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                     child: LinearProgressIndicator(
                       value: (progress / 100).clamp(0.0, 1.0),
                       minHeight: 4,
-                      backgroundColor: const Color(0xFFF1F5F9),
-                      valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
+                      backgroundColor: WebPalette.neutral100,
+                      valueColor: const AlwaysStoppedAnimation<Color>(WebPalette.success500X10b981),
                     ),
                   ),
                 ],

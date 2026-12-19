@@ -13,6 +13,7 @@ import '../../../chat/presentation/widgets/components/chat_search_clear_button.d
 import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
 import '../../domain/call_room.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 const Map<String, String> _statusLabels = {
   'joined': 'Trong cuộc gọi',
@@ -99,7 +100,7 @@ class _ParticipantsPanel extends StatelessWidget {
                       Tooltip(
                         message: view.micOn ? 'Đang bật micro' : 'Đã tắt micro',
                         child: Icon(view.micOn ? Icons.mic_none_rounded : Icons.mic_off_rounded,
-                            size: 20, color: view.micOn ? const Color(0xFF64748B) : const Color(0xFFEF4444)),
+                            size: 20, color: view.micOn ? WebPalette.neutral500 : WebPalette.danger400Xef4444),
                       ),
                     if (controller.isHost && !me && p.status == 'joined') _HostMenu(controller: controller, userId: p.userId, name: name, view: view),
                   ],
@@ -251,12 +252,12 @@ class _AddPeoplePanelState extends State<_AddPeoplePanel> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Align(
             alignment: Alignment.centerLeft,
-            child: Text('Còn mời được ${room < 0 ? 0 : room} người.', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+            child: Text('Còn mời được ${room < 0 ? 0 : room} người.', style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
           ),
         ),
         Expanded(
           child: candidates.isEmpty
-              ? const Center(child: Text('Không có ai để mời.', style: TextStyle(color: Color(0xFF94A3B8))))
+              ? const Center(child: Text('Không có ai để mời.', style: TextStyle(color: WebPalette.neutral400)))
               : ListView.builder(
                   itemCount: candidates.length,
                   itemBuilder: (context, index) {

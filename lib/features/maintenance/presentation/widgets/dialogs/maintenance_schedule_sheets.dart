@@ -9,6 +9,7 @@ import '../../../domain/maintenance_occurrence.dart' show MaintText;
 import '../../../domain/maintenance_plan.dart';
 import '../maintenance_ui.dart';
 import 'maintenance_occurrence_dialogs.dart' show pickMaintenanceAssignee;
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Mở khung biểu mẫu kéo lên từ dưới màn hình, cao gần hết màn.
 Future<T?> _showFormSheet<T>(BuildContext context, WidgetBuilder builder) => showAppModalBottomSheet<T>(
@@ -73,7 +74,7 @@ Widget _sheetHeader(BuildContext context, String title, String? subtitle) => Pad
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+            Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
             if (subtitle != null)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
@@ -360,7 +361,7 @@ class _ScheduleCreateFormState extends State<_ScheduleCreateForm> {
               Container(
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFFECACA))),
+                decoration: BoxDecoration(color: WebPalette.danger50Xfef2f2, borderRadius: BorderRadius.circular(8), border: Border.all(color: WebPalette.danger100Xfecaca)),
                 child: Text(_serverError!, style: const TextStyle(fontSize: 12.5, color: maintRed)),
               ),
           ]),
@@ -503,7 +504,7 @@ class _ScheduleEditFormState extends State<_ScheduleEditForm> {
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFFECACA))),
+                decoration: BoxDecoration(color: WebPalette.danger50Xfef2f2, borderRadius: BorderRadius.circular(8), border: Border.all(color: WebPalette.danger100Xfecaca)),
                 child: Text(
                   health == 'archived' ? 'maintenance.plan.edit_repick_archived'.tr() : 'maintenance.plan.edit_repick_missing'.tr(),
                   style: const TextStyle(fontSize: 12.5, color: maintRed, height: 1.35),
@@ -546,7 +547,7 @@ class _ScheduleEditFormState extends State<_ScheduleEditForm> {
               Container(
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFFECACA))),
+                decoration: BoxDecoration(color: WebPalette.danger50Xfef2f2, borderRadius: BorderRadius.circular(8), border: Border.all(color: WebPalette.danger100Xfecaca)),
                 child: Text(_serverError!, style: const TextStyle(fontSize: 12.5, color: maintRed)),
               ),
           ]),
@@ -575,6 +576,6 @@ class _ScheduleEditFormState extends State<_ScheduleEditForm> {
 
   Widget _fixed(String k, String v) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SizedBox(width: 100, child: Text(k, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.slate500))),
-        Expanded(child: Text(v, style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)))),
+        Expanded(child: Text(v, style: const TextStyle(fontSize: 13, color: WebPalette.neutral900))),
       ]);
 }

@@ -23,6 +23,7 @@ import 'chat_conversation_actions.dart';
 import '../../screens/chat_thread_screen.dart';
 import '../dialogs/create_group_dialog.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class ChatInternalView extends StatefulWidget {
   const ChatInternalView({super.key});
@@ -179,7 +180,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
             child: Container(
               height: 40,
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: WebPalette.neutral100,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: TextField(
@@ -187,7 +188,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 focusNode: _searchFocus,
                 onChanged: (val) => setState(() => _searchQuery = val.trim()),
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search, size: 20, color: Color(0xFF94A3B8)),
+                  prefixIcon: const Icon(Icons.search, size: 20, color: WebPalette.neutral400),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? ChatSearchClearButton(
                           controller: _searchController,
@@ -196,7 +197,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                         )
                       : null,
                   hintText: 'Tìm người hoặc nhóm...',
-                  hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                  hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(vertical: 9),
                 ),
@@ -208,11 +209,11 @@ class _ChatInternalViewState extends State<ChatInternalView> {
             Container(
               height: 40,
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: WebPalette.neutral100,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: IconButton(
-                icon: const Icon(Icons.done_all_rounded, color: Color(0xFF0F172A), size: 20),
+                icon: const Icon(Icons.done_all_rounded, color: WebPalette.neutral900, size: 20),
                 tooltip: 'Đánh dấu đã đọc tất cả',
                 onPressed: () async {
                   final count = await chatProvider.markAllRead();
@@ -235,10 +236,10 @@ class _ChatInternalViewState extends State<ChatInternalView> {
           const SizedBox(width: 8),
           Container(
             height: 40,
-            decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(12)),
             child: IconButton(
               key: const Key('chatSettingsButton'),
-              icon: const Icon(Icons.settings_outlined, color: Color(0xFF0F172A), size: 20),
+              icon: const Icon(Icons.settings_outlined, color: WebPalette.neutral900, size: 20),
               tooltip: 'Cài đặt chat',
               onPressed: () => showChatSettingsSheet(context),
             ),
@@ -309,7 +310,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF64748B),
+                    color: WebPalette.neutral500,
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -333,7 +334,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                   child: const Text(
                     'Chưa có cuộc trò chuyện nào. Nhập tên đồng nghiệp ở trên để bắt đầu nhắn tin.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                    style: TextStyle(color: WebPalette.neutral400, fontSize: 13),
                   ),
                 ),
               ),
@@ -352,13 +353,13 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF64748B),
+                        color: WebPalette.neutral500,
                         letterSpacing: 0.5,
                       ),
                     ),
                     Text(
                       '${filteredPeople.length} nhân sự',
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                      style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
                     ),
                   ],
                 ),
@@ -374,7 +375,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                     alignment: Alignment.center,
                     child: const Text(
                       'Không tìm thấy nhân sự phù hợp',
-                      style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                      style: TextStyle(color: WebPalette.neutral400, fontSize: 13),
                     ),
                   ),
                 ),
@@ -405,9 +406,9 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFFEEF2FF).withValues(alpha: 0.85),
+          color: WebPalette.neutral100Xeef2ff.withValues(alpha: 0.85),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFC7D2FE), width: 1.2),
+          border: Border.all(color: WebPalette.info200Xc7d2fe, width: 1.2),
         ),
         child: Row(
           children: [
@@ -416,7 +417,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               height: 44,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF6366F1), Color(0xFF4F46E5)],
+                  colors: [WebPalette.info400X6366f1, WebPalette.info500X4f46e5],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -433,18 +434,18 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                     children: [
                       const Text(
                         'Trợ lý AI',
-                        style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                       ),
                       const SizedBox(width: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE0E7FF),
+                          color: WebPalette.info100Xe0e7ff,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: const Text(
                           'AI',
-                          style: TextStyle(fontSize: 10, color: Color(0xFF4338CA), fontWeight: FontWeight.bold),
+                          style: TextStyle(fontSize: 10, color: WebPalette.info500X4338ca, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],
@@ -454,12 +455,12 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                     'Hỏi đáp nhanh về công việc, nhân sự, quy trình...',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: const Color(0xFF3730A3).withValues(alpha: 0.8)),
+                    style: TextStyle(fontSize: 12, color: WebPalette.info700X3730a3.withValues(alpha: 0.8)),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: Color(0xFF818CF8), size: 20),
+            const Icon(Icons.chevron_right_rounded, color: WebPalette.info300X818cf8, size: 20),
           ],
         ),
       ),
@@ -501,7 +502,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                           companyTitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -769,7 +770,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: isPinned ? AppColors.emerald.withValues(alpha: 0.35) : const Color(0xFFF1F5F9)),
+          border: Border.all(color: isPinned ? AppColors.emerald.withValues(alpha: 0.35) : WebPalette.neutral100),
         ),
         child: ListTile(
           onTap: () {
@@ -794,7 +795,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: hasUnread ? FontWeight.w800 : FontWeight.w600,
-                    color: const Color(0xFF0F172A),
+                    color: WebPalette.neutral900,
                   ),
                 ),
               ),
@@ -806,7 +807,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               if (isMuted)
                 const Padding(
                   padding: EdgeInsets.only(left: 4),
-                  child: Icon(Icons.notifications_off_outlined, size: 13.5, color: Color(0xFF94A3B8)),
+                  child: Icon(Icons.notifications_off_outlined, size: 13.5, color: WebPalette.neutral400),
                 ),
             ],
           ),
@@ -846,10 +847,10 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               fontSize: 12,
               fontStyle: lastMsg?.isDeleted == true ? FontStyle.italic : FontStyle.normal,
               color: draftPreview != null
-                  ? const Color(0xFF64748B)
+                  ? WebPalette.neutral500
                   : (lastMsg == null && isOnline)
-                  ? const Color(0xFF10B981)
-                  : (hasUnread ? const Color(0xFF0F172A) : const Color(0xFF64748B)),
+                  ? WebPalette.success500X10b981
+                  : (hasUnread ? WebPalette.neutral900 : WebPalette.neutral500),
               fontWeight: draftPreview == null && ((lastMsg == null && isOnline) || hasUnread)
                   ? FontWeight.w600
                   : FontWeight.normal,
@@ -872,7 +873,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               : (conv.lastMessageAt != null
                     ? Text(
                         _formatTime(conv.lastMessageAt!),
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                        style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
                       )
                     : null),
         ),
@@ -887,7 +888,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFF1F5F9)),
+        border: Border.all(color: WebPalette.neutral100),
       ),
       child: ListTile(
         onTap: () => _startDirectChat(person),
@@ -900,7 +901,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               height: 38,
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0xFFFFC90A), Color(0xFFE8B400)],
+                  colors: [WebPalette.primary500, WebPalette.primary600Xe8b400],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -924,7 +925,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                   width: 11,
                   height: 11,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF10B981),
+                    color: WebPalette.success500X10b981,
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white, width: 2),
                   ),
@@ -934,7 +935,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
         ),
         title: Text(
           ChatNames.name(person.id, personName: person.fullName),
-          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
         ),
         subtitle: Row(
           children: [
@@ -943,11 +944,11 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 width: 7,
                 height: 7,
                 margin: const EdgeInsets.only(right: 5),
-                decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle),
+                decoration: const BoxDecoration(color: WebPalette.success500X10b981, shape: BoxShape.circle),
               ),
               const Text(
                 'Đang trực tuyến • ',
-                style: TextStyle(fontSize: 11.5, color: Color(0xFF10B981), fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 11.5, color: WebPalette.success500X10b981, fontWeight: FontWeight.w600),
               ),
             ],
             Expanded(
@@ -955,15 +956,15 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 person.email,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
               ),
             ),
           ],
         ),
         trailing: Container(
           padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(8)),
-          child: const Icon(Icons.chat_bubble_outline_rounded, size: 16, color: Color(0xFF64748B)),
+          decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(8)),
+          child: const Icon(Icons.chat_bubble_outline_rounded, size: 16, color: WebPalette.neutral500),
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Card cấu hình: Điều kiện hoàn thành & Hoàn tác sau khi hoàn thành
 /// Đồng bộ 1:1 với Web React packages/features/workspace/src/lib/components/completion-conditions-editor.tsx
@@ -67,12 +68,12 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 13,
-                color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
+                color: isSelected ? WebPalette.info500 : WebPalette.neutral900,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
               ),
             ),
           ),
-          if (isSelected) const Icon(Icons.check, size: 16, color: Color(0xFF2563EB)),
+          if (isSelected) const Icon(Icons.check, size: 16, color: WebPalette.info500),
         ],
       ),
     );
@@ -85,7 +86,7 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,10 +99,10 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF9C3),
+                  color: WebPalette.primary200Xfef9c3,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.checklist_rounded, size: 18, color: Color(0xFFCA8A04)),
+                child: const Icon(Icons.checklist_rounded, size: 18, color: WebPalette.primary700Xca8a04),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -115,7 +116,7 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                             'Điều kiện hoàn thành',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                           ),
                         ),
                         if (conditionControllers.isNotEmpty) ...[
@@ -123,12 +124,12 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
+                              color: WebPalette.neutral100,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               '${conditionControllers.length}',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral600),
                             ),
                           ),
                         ],
@@ -139,7 +140,7 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                       conditionControllers.isEmpty
                           ? 'Không bắt buộc. Có điều kiện thì người nhận việc phải xác nhận trước khi hoàn thành.'
                           : 'Người nhận việc xác nhận các mục này trước khi hoàn thành.',
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                     ),
                   ],
                 ),
@@ -153,16 +154,16 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFFCD34D)),
+                    border: Border.all(color: WebPalette.primary400Xfcd34d),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.add, size: 13, color: Color(0xFF0F172A)),
+                      Icon(Icons.add, size: 13, color: WebPalette.neutral900),
                       SizedBox(width: 3),
                       Text(
                         'Thêm điều kiện',
-                        style: TextStyle(fontSize: 11.5, color: Color(0xFF0F172A), fontWeight: FontWeight.w600),
+                        style: TextStyle(fontSize: 11.5, color: WebPalette.neutral900, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
@@ -187,7 +188,7 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                   color: Colors.white,
                 ),
                 child: Row(
@@ -195,10 +196,10 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         _getCompletionRuleLabel(completionRule),
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A), fontWeight: FontWeight.w500),
+                        style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900, fontWeight: FontWeight.w500),
                       ),
                     ),
-                    const Icon(Icons.keyboard_arrow_down, size: 16, color: Color(0xFF64748B)),
+                    const Icon(Icons.keyboard_arrow_down, size: 16, color: WebPalette.neutral500),
                   ],
                 ),
               ),
@@ -208,20 +209,20 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Text('Cần đủ ít nhất ', style: TextStyle(fontSize: 12, color: Color(0xFF334155))),
+                  const Text('Cần đủ ít nhất ', style: TextStyle(fontSize: 12, color: WebPalette.neutral700)),
                   Container(
                     height: 28,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<int>(
                         value: completionMinRequired.clamp(1, conditionControllers.length),
                         isDense: true,
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A), fontWeight: FontWeight.bold),
+                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral900, fontWeight: FontWeight.bold),
                         items: List.generate(
                           conditionControllers.length,
                           (i) => DropdownMenuItem(value: i + 1, child: Text('${i + 1}')),
@@ -232,7 +233,7 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Text(' / ${conditionControllers.length} điều kiện', style: const TextStyle(fontSize: 12, color: Color(0xFF334155))),
+                  Text(' / ${conditionControllers.length} điều kiện', style: const TextStyle(fontSize: 12, color: WebPalette.neutral700)),
                 ],
               ),
             ],
@@ -240,7 +241,7 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               _getCompletionRuleHint(completionRule),
-              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontStyle: FontStyle.italic),
+              style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, fontStyle: FontStyle.italic),
             ),
             const SizedBox(height: 10),
 
@@ -255,13 +256,13 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                       height: 22,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: WebPalette.neutral100,
                         borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Text(
                         '${idx + 1}',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -271,8 +272,8 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                         style: const TextStyle(fontSize: 12.5),
                         decoration: InputDecoration(
                           hintText: 'Ví dụ: Có biên bản nghiệm thu có chữ ký',
-                          hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                          hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: WebPalette.neutral300)),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                           isDense: true,
                         ),
@@ -284,7 +285,7 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(4),
                       child: const Padding(
                         padding: EdgeInsets.all(4),
-                        child: Icon(Icons.close, size: 16, color: Color(0xFFEF4444)),
+                        child: Icon(Icons.close, size: 16, color: WebPalette.danger400Xef4444),
                       ),
                     ),
                   ],
@@ -293,7 +294,7 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
             }),
           ],
 
-          const Divider(height: 20, color: Color(0xFFF1F5F9)),
+          const Divider(height: 20, color: WebPalette.neutral100),
 
           // Khối 2: Hoàn tác sau khi hoàn thành
           Row(
@@ -303,10 +304,10 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.restart_alt_rounded, size: 18, color: Color(0xFF475569)),
+                child: const Icon(Icons.restart_alt_rounded, size: 18, color: WebPalette.neutral600),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -315,12 +316,12 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                   children: [
                     const Text(
                       'Hoàn tác sau khi hoàn thành',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       getReopenPolicyHint(reopenPolicy),
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                     ),
                     const SizedBox(height: 8),
                     PopupMenuButton<String>(
@@ -336,7 +337,7 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                          border: Border.all(color: WebPalette.neutral300),
                           color: Colors.white,
                         ),
                         child: Row(
@@ -344,10 +345,10 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 getReopenPolicyLabel(reopenPolicy),
-                                style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A)),
+                                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900),
                               ),
                             ),
-                            const Icon(Icons.keyboard_arrow_down, size: 16, color: Color(0xFF64748B)),
+                            const Icon(Icons.keyboard_arrow_down, size: 16, color: WebPalette.neutral500),
                           ],
                         ),
                       ),

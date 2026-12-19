@@ -11,6 +11,7 @@ import '../utils/crm_scope.dart';
 import 'crm_quote_extra_fields.dart';
 import 'crm_quote_logic.dart';
 import '../../../../core/utils/money_input_formatter.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Mẫu, loại, trường tuỳ biến (web `useQuoteFormLookups`): tải lỗi thì để rỗng, báo giá vẫn lập, sửa được.
 class CrmQuoteLookups {
@@ -815,9 +816,9 @@ class _CrmPriceListSyncBannerState extends State<CrmPriceListSyncBanner> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
+        color: WebPalette.primary50,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFFDE68A)),
+        border: Border.all(color: WebPalette.primary300Xfde68a),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -825,7 +826,7 @@ class _CrmPriceListSyncBannerState extends State<CrmPriceListSyncBanner> {
           Row(
             children: [
               Expanded(
-                child: Text(reason.tr(), style: const TextStyle(fontSize: 13, color: Color(0xFF92400E))),
+                child: Text(reason.tr(), style: const TextStyle(fontSize: 13, color: WebPalette.warning800X92400e)),
               ),
               const SizedBox(width: 8),
               CrmButton(

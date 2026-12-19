@@ -20,6 +20,7 @@ import '../../features/mail/presentation/screens/mail_compose_screen.dart';
 import '../../features/workspace/data/datasources/workspace_chat_inbox_api.dart';
 import '../../features/workspace/data/datasources/workspace_chat_thread_api.dart';
 import 'user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Màn hình chọn nơi nhận tệp / văn bản được chia sẻ từ ứng dụng khác vào SVN ERP:
 /// - **Chat nội bộ** (chọn một hoặc nhiều người/nhóm như Zalo, gửi kèm lời nhắn)
@@ -326,7 +327,7 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
         : true;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         title: Text('incoming_share.title'.tr()),
         backgroundColor: Colors.white,
@@ -334,9 +335,9 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
         elevation: 0,
         bottom: TabBar(
           controller: _tabController,
-          labelColor: const Color(0xFF2563EB),
+          labelColor: WebPalette.info500,
           unselectedLabelColor: AppColors.slate500,
-          indicatorColor: const Color(0xFF2563EB),
+          indicatorColor: WebPalette.info500,
           tabs: [
             Tab(text: 'incoming_share.tab_chat'.tr()),
             Tab(text: 'incoming_share.tab_work'.tr()),
@@ -401,15 +402,15 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: const BoxDecoration(
-        color: Color(0xFFEFF6FF),
-        border: Border(bottom: BorderSide(color: Color(0xFFBFDBFE))),
+        color: WebPalette.neutral100Xeff6ff,
+        border: Border(bottom: BorderSide(color: WebPalette.info200Xbfdbfe)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: const Color(0xFF2563EB),
+              color: WebPalette.info500,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
@@ -440,7 +441,7 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
                   style: const TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF1E3A8A),
+                    color: WebPalette.info800X1e3a8a,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -452,7 +453,7 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF3B82F6),
+                    color: WebPalette.info400X3b82f6,
                   ),
                 ),
               ],
@@ -516,7 +517,7 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
         final selected = _selectedChatIds.contains(conv.id);
         return CheckboxListTile(
           value: selected,
-          activeColor: const Color(0xFF2563EB),
+          activeColor: WebPalette.info500,
           onChanged: _sending
               ? null
               : (checked) {
@@ -612,7 +613,7 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
         final selected = _selectedWorkChannelId == item.channelId;
         return ListTile(
           selected: selected,
-          selectedTileColor: const Color(0xFFEFF6FF),
+          selectedTileColor: WebPalette.neutral100Xeff6ff,
           onTap: _sending
               ? null
               : () => setState(
@@ -621,8 +622,8 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
                 ),
           leading: CircleAvatar(
             backgroundColor: selected
-                ? const Color(0xFF2563EB)
-                : const Color(0xFFE2E8F0),
+                ? WebPalette.info500
+                : WebPalette.neutral200,
             child: Icon(
               isProject ? Icons.folder_outlined : Icons.assignment_outlined,
               color: selected ? Colors.white : AppColors.slate700,
@@ -642,7 +643,7 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
             style: const TextStyle(fontSize: 12, color: AppColors.slate500),
           ),
           trailing: selected
-              ? const Icon(Icons.check_circle, color: Color(0xFF2563EB))
+              ? const Icon(Icons.check_circle, color: WebPalette.info500)
               : null,
         );
       },
@@ -658,13 +659,13 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
           Container(
             padding: const EdgeInsets.all(18),
             decoration: const BoxDecoration(
-              color: Color(0xFFEFF6FF),
+              color: WebPalette.neutral100Xeff6ff,
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.mail_outline_rounded,
               size: 40,
-              color: Color(0xFF2563EB),
+              color: WebPalette.info500,
             ),
           ),
           const SizedBox(height: 16),
@@ -770,7 +771,7 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2563EB),
+                backgroundColor: WebPalette.info500,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),

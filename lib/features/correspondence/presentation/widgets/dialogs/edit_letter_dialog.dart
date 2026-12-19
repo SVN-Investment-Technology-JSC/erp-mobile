@@ -5,6 +5,7 @@ import '../../../domain/models/correspondence_models.dart';
 import '../../../domain/repositories/i_correspondence_repository.dart';
 import '../../../utils/correspondence_letter_logic.dart';
 import '../../utils/correspondence_error.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// "Sửa thông tin công văn" như `EditLetterDialog` của web (chỉ hiện khi `actions.edit`):
 /// công văn đến sửa thông tin vào sổ (đơn vị gửi, số ký hiệu, ngày văn bản, trích yếu, ngày đến, hạn);
@@ -209,7 +210,7 @@ class _EditLetterDialogState extends State<EditLetterDialog> {
         );
     return [
       const Divider(height: 20),
-      Text('correspondence.edit.intake_title'.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+      Text('correspondence.edit.intake_title'.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
       const SizedBox(height: 10),
       DropdownButtonFormField<String>(
         initialValue: _envelopeStatus,
@@ -257,7 +258,7 @@ class _EditLetterDialogState extends State<EditLetterDialog> {
             child: Text('correspondence.edit.addressed_user_clear'.tr(), style: const TextStyle(fontSize: 12)),
           ),
         ),
-      Text('correspondence.edit.addressed_user_note'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+      Text('correspondence.edit.addressed_user_note'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
     ];
   }
 
@@ -273,7 +274,7 @@ class _EditLetterDialogState extends State<EditLetterDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(subtitle, style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+            Text(subtitle, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
             const SizedBox(height: 12),
             if (_incoming) ...[
               _text(_senderOrg, 'correspondence.edit.sender_org'.tr(), required: true, maxLength: 255),
@@ -305,7 +306,7 @@ class _EditLetterDialogState extends State<EditLetterDialog> {
             ],
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626))),
+              Text(_error!, style: const TextStyle(fontSize: 12, color: WebPalette.danger500)),
             ],
           ],
         ),
@@ -314,7 +315,7 @@ class _EditLetterDialogState extends State<EditLetterDialog> {
         TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text('common.cancel'.tr())),
         ElevatedButton(
           onPressed: _valid && !_busy ? _save : null,
-          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7), foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info700X0284c7, foregroundColor: Colors.white),
           child: _busy
               ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
               : Text('correspondence.edit.submit'.tr()),

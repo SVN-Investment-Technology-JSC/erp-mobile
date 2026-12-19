@@ -22,11 +22,11 @@ class HrmSalaryAdvancesStandaloneView extends StatelessWidget {
                 children: [
                   Text(
                     'hrm_ops.payroll.advances.section_title'.tr(),
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   Text(
                     'hrm_ops.payroll.advances.section_subtitle'.tr(),
-                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
                   ),
                 ],
               ),
@@ -39,7 +39,7 @@ class HrmSalaryAdvancesStandaloneView extends StatelessWidget {
                 icon: const Icon(Icons.add, size: 16),
                 label: Text('hrm_ops.payroll.advances.create_btn'.tr(), style: TextStyle(fontSize: 12)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F172A),
+                  backgroundColor: WebPalette.neutral900,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -56,20 +56,20 @@ class HrmSalaryAdvancesStandaloneView extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Column(
                 children: [
-                  Icon(Icons.price_check_outlined, size: 40, color: Color(0xFF94A3B8)),
+                  Icon(Icons.price_check_outlined, size: 40, color: WebPalette.neutral400),
                   SizedBox(height: 10),
                   Text(
                     'hrm_ops.payroll.advances.empty_title'.tr(),
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   SizedBox(height: 4),
                   Text(
                     'hrm_ops.payroll.advances.empty_desc'.tr(),
-                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -88,7 +88,7 @@ class HrmSalaryAdvancesStandaloneView extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,28 +101,28 @@ class HrmSalaryAdvancesStandaloneView extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
+                              color: WebPalette.neutral900,
                             ),
                           ),
                           Text(
                             formatCurrency(adv.amount),
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF2563EB)),
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: WebPalette.info500),
                           ),
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(adv.reason, style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
+                      Text(adv.reason, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600)),
                       const SizedBox(height: 8),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
                             'hrm_ops.payroll.advances.repayment_period'.tr(args: {'period': adv.repaymentPeriod}),
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                           ),
                           Text(
                             'hrm_ops.payroll.advances.repaid'.tr(args: {'amount': formatCurrency(adv.repaidAmount)}),
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                           ),
                         ],
                       ),
@@ -153,9 +153,9 @@ class HrmPersonalPayslipsView extends StatelessWidget {
         children: [
           Text(
             'hrm_ops.payroll.payslip.title'.tr(),
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
           ),
-          Text('hrm_ops.payroll.payslip.subtitle'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+          Text('hrm_ops.payroll.payslip.subtitle'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral500)),
           const SizedBox(height: 14),
           if (payslips.isEmpty)
             Container(
@@ -164,20 +164,20 @@ class HrmPersonalPayslipsView extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Column(
                 children: [
-                  Icon(Icons.receipt_long_outlined, size: 40, color: Color(0xFF94A3B8)),
+                  Icon(Icons.receipt_long_outlined, size: 40, color: WebPalette.neutral400),
                   SizedBox(height: 10),
                   Text(
                     'hrm_ops.payroll.payslip.empty_title'.tr(),
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   SizedBox(height: 4),
                   Text(
                     'hrm_ops.payroll.payslip.empty_desc'.tr(),
-                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -196,7 +196,7 @@ class HrmPersonalPayslipsView extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -206,23 +206,23 @@ class HrmPersonalPayslipsView extends StatelessWidget {
                         children: [
                           Text(
                             ps.period,
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFECFDF5),
+                              color: WebPalette.success50Xecfdf5,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               'hrm_ops.payroll.payslip.paid'.tr(),
-                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 10),
-                      const Divider(color: Color(0xFFF1F5F9)),
+                      const Divider(color: WebPalette.neutral100),
                       const SizedBox(height: 6),
                       _buildPayslipLine('hrm_ops.payroll.payslip.base'.tr(), formatCurrency(ps.baseSalary)),
                       _buildPayslipLine(
@@ -236,18 +236,18 @@ class HrmPersonalPayslipsView extends StatelessWidget {
                         isDeduction: true,
                       ),
                       const SizedBox(height: 6),
-                      const Divider(color: Color(0xFFF1F5F9)),
+                      const Divider(color: WebPalette.neutral100),
                       const SizedBox(height: 6),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
                             'hrm_ops.payroll.payslip.net'.tr(),
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                           ),
                           Text(
                             formatCurrency(ps.netSalary),
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF2563EB)),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: WebPalette.info500),
                           ),
                         ],
                       ),
@@ -267,13 +267,13 @@ class HrmPersonalPayslipsView extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+          Text(label, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
           Text(
             value,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: isDeduction ? const Color(0xFFDC2626) : const Color(0xFF334155),
+              color: isDeduction ? WebPalette.danger500 : WebPalette.neutral700,
             ),
           ),
         ],

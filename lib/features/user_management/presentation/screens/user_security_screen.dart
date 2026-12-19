@@ -8,6 +8,7 @@ import '../../../role_permission/presentation/widgets/dialogs/assign_role_modal.
 import '../../data/user_security_service.dart';
 import '../../domain/user_security_models.dart';
 import '../widgets/user_grants_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Chi tiết một người dùng (web `users/[id]`): Tổng quan (tài khoản, chặn đăng nhập, đặt lại mật khẩu),
 /// Vai trò và quyền (vai trò, quyền bổ sung ngoài vai trò), Lịch sử quyền. Tab vai trò và lịch sử chỉ dành cho quản trị tenant;
@@ -73,7 +74,7 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(m), backgroundColor: error ? const Color(0xFFDC2626) : null, behavior: SnackBarBehavior.floating));
+      ..showSnackBar(SnackBar(content: Text(m), backgroundColor: error ? WebPalette.danger500 : null, behavior: SnackBarBehavior.floating));
   }
 
   // ------------------------------------------------------------------ Tổng quan
@@ -234,9 +235,9 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
   Widget _card({required String title, required List<Widget> children, Color? border}) => Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: border ?? const Color(0xFFE2E8F0))),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: border ?? WebPalette.neutral200)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: WebPalette.neutral900)),
           const SizedBox(height: 10),
           ...children,
         ]),
@@ -245,7 +246,7 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
   Widget _kv(String k, String v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 118, child: Text(k, style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)))),
+          SizedBox(width: 118, child: Text(k, style: const TextStyle(fontSize: 13, color: WebPalette.neutral500))),
           Expanded(child: SelectableText(v, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
         ]),
       );
@@ -253,13 +254,13 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
   Widget _lockCard() {
     final s = _lock;
     if (_lockError != null) {
-      return _card(title: 'users.sec.login_title'.tr(), children: [Text(_lockError!, style: const TextStyle(color: Color(0xFFB91C1C)))]);
+      return _card(title: 'users.sec.login_title'.tr(), children: [Text(_lockError!, style: const TextStyle(color: WebPalette.danger600Xb91c1c))]);
     }
     if (s == null) return const SizedBox.shrink();
     if (!s.blocked) {
       return _card(title: 'users.sec.login_title'.tr(), children: [
         Row(children: [
-          const Icon(Icons.lock_open, size: 18, color: Color(0xFF64748B)),
+          const Icon(Icons.lock_open, size: 18, color: WebPalette.neutral500),
           const SizedBox(width: 8),
           Expanded(child: Text('users.sec.login_clear'.tr(), style: const TextStyle(fontSize: 13))),
         ]),
@@ -268,21 +269,21 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
       ]);
     }
     final lastTime = s.lastFailureAt == null ? '' : ', ${'users.sec.last_failure'.tr(args: {'time': _dt(s.lastFailureAt)})}';
-    return _card(title: 'users.sec.login_title'.tr(), border: const Color(0xFFFECACA), children: [
+    return _card(title: 'users.sec.login_title'.tr(), border: WebPalette.danger100Xfecaca, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Icon(Icons.shield_outlined, size: 18, color: Color(0xFFB91C1C)),
+        const Icon(Icons.shield_outlined, size: 18, color: WebPalette.danger600Xb91c1c),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             '${'users.sec.blocked'.tr()} ${'users.sec.blocked_detail'.tr(args: {'n': s.failures, 'remain': lockRemainingLabel(s.retryAfterSeconds)})}$lastTime',
-            style: const TextStyle(fontSize: 13, color: Color(0xFF991B1B)),
+            style: const TextStyle(fontSize: 13, color: WebPalette.danger700X991b1b),
           ),
         ),
       ]),
       const SizedBox(height: 10),
       FilledButton.icon(
         onPressed: _unlocking ? null : _unlock,
-        style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+        style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
         icon: const Icon(Icons.lock_open, size: 18),
         label: Text('users.sec.unlock_action'.tr()),
       ),
@@ -325,14 +326,14 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
           FilledButton(onPressed: _passwordValid && !_savingPassword ? _resetPassword : null, child: Text('users.sec.password_reset'.tr())),
         ])
       else
-        Padding(padding: const EdgeInsets.all(8), child: Text('users.sec.no_edit_permission'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)))),
+        Padding(padding: const EdgeInsets.all(8), child: Text('users.sec.no_edit_permission'.tr(), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500))),
     ]);
   }
 
   Widget _accessTab() {
     if (_accessLoading) return const Center(child: CircularProgressIndicator());
     if (_accessError != null) {
-      return Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_accessError!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB91C1C))), TextButton(onPressed: _loadAccess, child: Text('common.retry'.tr()))])));
+      return Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_accessError!, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger600Xb91c1c)), TextButton(onPressed: _loadAccess, child: Text('common.retry'.tr()))])));
     }
     final roles = _userRoles;
     return RefreshIndicator(
@@ -340,31 +341,31 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
       child: ListView(padding: const EdgeInsets.all(14), children: [
         _card(title: 'users.sec.roles_title'.tr(), children: [
           if (roles.isEmpty)
-            Text('users.sec.roles_none'.tr(), style: const TextStyle(color: Color(0xFF64748B)))
+            Text('users.sec.roles_none'.tr(), style: const TextStyle(color: WebPalette.neutral500))
           else
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final r in roles)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(20)),
-                  child: Text(r.name, style: const TextStyle(fontSize: 12.5, color: Color(0xFF1D4ED8), fontWeight: FontWeight.w700)),
+                  decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(20)),
+                  child: Text(r.name, style: const TextStyle(fontSize: 12.5, color: WebPalette.info600X1d4ed8, fontWeight: FontWeight.w700)),
                 ),
             ]),
           const SizedBox(height: 10),
           OutlinedButton.icon(onPressed: _assignRoles, icon: const Icon(Icons.shield_outlined, size: 18), label: Text('users.sec.roles_edit'.tr())),
         ]),
         _card(title: 'users.sec.grants_card'.tr(), children: [
-          Text('users.sec.grants_card_hint'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+          Text('users.sec.grants_card_hint'.tr(), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
           const SizedBox(height: 8),
           if (_grantKeys.isEmpty)
-            Text('users.sec.grants_none'.tr(), style: const TextStyle(color: Color(0xFF64748B)))
+            Text('users.sec.grants_none'.tr(), style: const TextStyle(color: WebPalette.neutral500))
           else
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final k in _grantKeys)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: const Color(0xFFFFEDD5), borderRadius: BorderRadius.circular(20)),
-                  child: Text(_actionLabel(k), style: const TextStyle(fontSize: 12, color: Color(0xFF9A3412), fontWeight: FontWeight.w700)),
+                  decoration: BoxDecoration(color: WebPalette.warning100Xffedd5, borderRadius: BorderRadius.circular(20)),
+                  child: Text(_actionLabel(k), style: const TextStyle(fontSize: 12, color: WebPalette.warning700X9a3412, fontWeight: FontWeight.w700)),
                 ),
             ]),
           const SizedBox(height: 10),
@@ -376,11 +377,11 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
 
   Widget _historyTab() {
     if (_historyError != null) {
-      return Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_historyError!, style: const TextStyle(color: Color(0xFFB91C1C))), TextButton(onPressed: _loadHistory, child: Text('common.retry'.tr()))])));
+      return Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_historyError!, style: const TextStyle(color: WebPalette.danger600Xb91c1c)), TextButton(onPressed: _loadHistory, child: Text('common.retry'.tr()))])));
     }
     final items = _history;
     if (items == null) return const Center(child: CircularProgressIndicator());
-    if (items.isEmpty) return Center(child: Text('users.sec.history_empty'.tr(), style: const TextStyle(color: Color(0xFF64748B))));
+    if (items.isEmpty) return Center(child: Text('users.sec.history_empty'.tr(), style: const TextStyle(color: WebPalette.neutral500)));
     return RefreshIndicator(
       onRefresh: _loadHistory,
       child: ListView(padding: const EdgeInsets.all(14), children: [
@@ -388,17 +389,17 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
           Container(
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE2E8F0))),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: WebPalette.neutral200)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(it.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-              Text('${it.actorName} · ${_dt(it.createdAt)}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              Text('${it.actorName} · ${_dt(it.createdAt)}', style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
               const SizedBox(height: 6),
-              if (it.changes.isEmpty) Text('users.sec.history_no_change'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+              if (it.changes.isEmpty) Text('users.sec.history_no_change'.tr(), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
               for (final c in it.changes)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Icon(c.added ? Icons.add_circle_outline : Icons.remove_circle_outline, size: 16, color: c.added ? const Color(0xFF047857) : const Color(0xFFB91C1C)),
+                    Icon(c.added ? Icons.add_circle_outline : Icons.remove_circle_outline, size: 16, color: c.added ? WebPalette.success700X047857 : WebPalette.danger600Xb91c1c),
                     const SizedBox(width: 6),
                     Expanded(child: Text(c.text, style: const TextStyle(fontSize: 13))),
                   ]),
@@ -413,21 +414,21 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: WebPalette.neutral900,
         foregroundColor: Colors.white,
         elevation: 0,
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(_u.fullName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          Text(_u.email, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)), overflow: TextOverflow.ellipsis),
+          Text(_u.email, style: const TextStyle(fontSize: 11, color: WebPalette.neutral400), overflow: TextOverflow.ellipsis),
         ]),
         bottom: _isAdmin
             ? TabBar(
                 controller: _tab,
                 labelColor: Colors.white,
-                unselectedLabelColor: const Color(0xFF94A3B8),
-                indicatorColor: const Color(0xFFFBBF24),
+                unselectedLabelColor: WebPalette.neutral400,
+                indicatorColor: WebPalette.primary500Xfbbf24,
                 tabs: [
                   Tab(text: 'users.sec.tab_overview'.tr()),
                   Tab(text: 'users.sec.tab_access'.tr()),

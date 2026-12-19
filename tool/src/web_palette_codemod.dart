@@ -10,6 +10,9 @@ import 'package:power_quality_analysis/core/theme/web_theme/web_color_map.dart';
 const String kPaletteImport = 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 const String kPalettePath = 'lib/core/theme/web_theme/web_palette.g.dart';
 
+/// Dấu để công cụ bỏ qua cả tệp.
+const String kSkipMarker = 'web_theme_codemod: bỏ qua tệp';
+
 /// Thư mục không đổi (chính bộ màu web).
 const String _skipDir = 'lib/core/theme/web_theme/';
 
@@ -85,6 +88,8 @@ CodemodResult planCodemod(String projectDir, {List<String> roots = const ['lib',
     final rel = path.substring(projectDir.length + 1);
     if (rel.startsWith(_skipDir)) continue;
     final original = File(path).readAsStringSync();
+    // Tệp cần so đúng mã màu gốc (vd. test vẽ màu) tự loại ra bằng dấu này.
+    if (original.contains(kSkipMarker)) continue;
     var text = original.replaceAllMapped(_colorLiteral, (m) {
       final entry = PaletteEntry.forArgb(int.parse(m.group(2)!, radix: 16));
       if (entry == null) return m.group(0)!;
@@ -115,8 +120,9 @@ CodemodResult planCodemod(String projectDir, {List<String> roots = const ['lib',
     if (part != null) {
       target = File(path).parent.uri.resolve(part.group(1)!).toFilePath();
       text = changed[target] ?? File(target).readAsStringSync();
-      if (text.contains(kPaletteImport)) continue;
     }
+    // Thư viện và tệp `part` của nó cùng cần import: chỉ thêm một lần.
+    if (text.contains(kPaletteImport)) continue;
     changed[target] = _addImport(text);
   }
 

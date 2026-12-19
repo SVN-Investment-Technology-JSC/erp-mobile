@@ -15,6 +15,7 @@ import '../components/workspace_assignee_picker.dart';
 import '../components/workspace_edit_task_payload.dart';
 import '../components/workspace_tag_picker.dart';
 import '../components/workspace_task_options_card.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Modal "Sửa CV..." (Edit Task Dialog)
 /// Đồng bộ 1:1 với Web React packages/features/workspace/src/lib/components/work-item-form.tsx (EditFields)
@@ -435,12 +436,12 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
               label,
               style: TextStyle(
                 fontSize: 13,
-                color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
+                color: isSelected ? WebPalette.info500 : WebPalette.neutral900,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
               ),
             ),
           ),
-          if (isSelected) const Icon(Icons.check, size: 16, color: Color(0xFF2563EB)),
+          if (isSelected) const Icon(Icons.check, size: 16, color: WebPalette.info500),
         ],
       ),
     );
@@ -480,12 +481,12 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                         const Expanded(
                           child: Text(
                             'Chọn người thực hiện cùng',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                           ),
                         ),
                         IconButton(
                           onPressed: () => Navigator.pop(ctx2),
-                          icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                          icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
                         ),
                       ],
                     ),
@@ -495,21 +496,21 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                     child: TextField(
                       onChanged: (val) => setSheetState(() => query = val),
                       decoration: InputDecoration(
-                        prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                        prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
                         hintText: 'Tìm người theo tên, chức danh hoặc bộ phận...',
-                        hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                        hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                          borderSide: const BorderSide(color: WebPalette.neutral300),
                         ),
                         filled: true,
-                        fillColor: const Color(0xFFF8FAFC),
+                        fillColor: WebPalette.neutral50,
                       ),
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  const Divider(height: 1, color: WebPalette.neutral100),
                   Expanded(
                     child: ListView.builder(
                       itemCount: available.length,
@@ -544,7 +545,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                                               person.displayName,
                                               style: TextStyle(
                                                 fontSize: 13.5,
-                                                color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
+                                                color: isSelected ? WebPalette.info500 : WebPalette.neutral900,
                                                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                                               ),
                                             ),
@@ -553,17 +554,17 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                             decoration: BoxDecoration(
-                                              color: inProject ? const Color(0xFFEFF6FF) : const Color(0xFFFEF9C3),
+                                              color: inProject ? WebPalette.neutral100Xeff6ff : WebPalette.primary200Xfef9c3,
                                               borderRadius: BorderRadius.circular(4),
                                               border: Border.all(
-                                                color: inProject ? const Color(0xFFBFDBFE) : const Color(0xFFFDE047),
+                                                color: inProject ? WebPalette.info200Xbfdbfe : WebPalette.primary400Xfde047,
                                               ),
                                             ),
                                             child: Text(
                                               inProject ? 'Trong dự án' : 'Ngoài dự án',
                                               style: TextStyle(
                                                 fontSize: 10.5,
-                                                color: inProject ? const Color(0xFF1D4ED8) : const Color(0xFF854D0E),
+                                                color: inProject ? WebPalette.info600X1d4ed8 : WebPalette.warning800X854d0e,
                                                 fontWeight: FontWeight.w600,
                                               ),
                                             ),
@@ -574,7 +575,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                                         const SizedBox(height: 2),
                                         Text(
                                           person.positionName!,
-                                          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                          style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                                         ),
                                       ],
                                     ],
@@ -592,7 +593,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                                     });
                                     setSheetState(() {});
                                   },
-                                  activeColor: const Color(0xFF2563EB),
+                                  activeColor: WebPalette.info500,
                                 ),
                               ],
                             ),
@@ -646,7 +647,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('workspace.edit_task.outside_confirm_message'.tr(),
-                  style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+                  style: const TextStyle(fontSize: 13, color: WebPalette.neutral600)),
               const SizedBox(height: 10),
               ...ids.map((id) {
                 final position = _personPosition(id);
@@ -662,7 +663,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                         position != null && position.isNotEmpty
                             ? position
                             : 'workspace.edit_task.no_position'.tr(),
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
@@ -845,9 +846,9 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
   Widget _buildLockNote(String text) => Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.lock_outline, size: 14, color: Color(0xFF64748B)),
+          const Icon(Icons.lock_outline, size: 14, color: WebPalette.neutral500),
           const SizedBox(width: 6),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)))),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500))),
         ],
       );
 
@@ -874,15 +875,15 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: WebPalette.neutral300),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: _transportDetail.isEmpty ? null : _transportDetail,
           isExpanded: true,
           hint: Text('workspace.edit_task.external_hint'.tr(),
-              style: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
-          style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+              style: const TextStyle(fontSize: 13, color: WebPalette.neutral400)),
+          style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
           items: options
               .map((o) => DropdownMenuItem(
                     value: o,
@@ -913,7 +914,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
           Container(
             padding: const EdgeInsets.fromLTRB(20, 16, 16, 14),
             decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+              border: Border(bottom: BorderSide(color: WebPalette.neutral100)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -924,12 +925,12 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                     children: [
                       Text(
                         'Sửa ${widget.task.code}',
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       const SizedBox(height: 3),
                       const Text(
                         'Mã và loại công việc không thay đổi được sau khi tạo.',
-                        style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                        style: TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
@@ -941,10 +942,10 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                     width: 28,
                     height: 28,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEE2E2),
+                      color: WebPalette.danger50Xfee2e2,
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Icon(Icons.close, size: 16, color: Color(0xFFEF4444)),
+                    child: const Icon(Icons.close, size: 16, color: WebPalette.danger400Xef4444),
                   ),
                 ),
               ],
@@ -957,13 +958,13 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
               children: [
                 // 1. Tên công việc
-                const Text('Tên công việc', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                const Text('Tên công việc', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                 const SizedBox(height: 6),
                 CreateItemTitleField(controller: _titleCtrl, history: _recentTitles),
                 const SizedBox(height: 14),
 
                 // 2. Mô tả
-                const Text('Mô tả', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                const Text('Mô tả', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                 const SizedBox(height: 6),
                 TextField(
                   controller: _descCtrl,
@@ -971,27 +972,27 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                   style: const TextStyle(fontSize: 13),
                   decoration: InputDecoration(
                     hintText: 'Mô tả ngắn về công việc (không bắt buộc)',
-                    hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                    hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   ),
                 ),
                 const SizedBox(height: 14),
 
                 // 3. Độ ưu tiên
-                const Text('Độ ưu tiên', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                const Text('Độ ưu tiên', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                 const SizedBox(height: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                    border: Border.all(color: WebPalette.neutral300),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       value: _priority,
                       isExpanded: true,
-                      style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
                       items: const [
                         DropdownMenuItem(value: 'normal', child: Text('Bình thường')),
                         DropdownMenuItem(value: 'urgent', child: Text('Khẩn cấp')),
@@ -1012,7 +1013,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Người phụ trách', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                          const Text('Người phụ trách', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                           const SizedBox(height: 6),
                           WorkspaceAssigneePicker(
                             selectedUserId: _assigneeUserId,
@@ -1028,14 +1029,14 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Giờ ước lượng', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                          const Text('Giờ ước lượng', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                           const SizedBox(height: 6),
                           TextField(
                             controller: _estHoursCtrl,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             style: const TextStyle(fontSize: 13),
                             decoration: InputDecoration(
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                             ),
                           ),
@@ -1047,19 +1048,19 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                 if (!_isPhase) const SizedBox(height: 14),
 
                 // 5. Cách tính tiến độ
-                const Text('Cách tính tiến độ', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                const Text('Cách tính tiến độ', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                 const SizedBox(height: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                    border: Border.all(color: WebPalette.neutral300),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       value: _progressMethod,
                       isExpanded: true,
-                      style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
                       // Nhóm công việc chỉ có hai cách (web: ['manual', 'child_weight']).
                       items: [
                         const DropdownMenuItem(value: 'manual', child: Text('Theo % người dùng tự cập nhật')),
@@ -1083,7 +1084,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Khối lượng mục tiêu', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                            const Text('Khối lượng mục tiêu', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                             const SizedBox(height: 6),
                             TextField(
                               controller: _qtyTargetCtrl,
@@ -1091,7 +1092,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                               style: const TextStyle(fontSize: 13),
                               decoration: InputDecoration(
                                 hintText: '0',
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                               ),
                             ),
@@ -1103,14 +1104,14 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Đơn vị', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                            const Text('Đơn vị', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                             const SizedBox(height: 6),
                             TextField(
                               controller: _qtyUnitCtrl,
                               style: const TextStyle(fontSize: 13),
                               decoration: InputDecoration(
                                 hintText: 'bộ, m, trang…',
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                               ),
                             ),
@@ -1124,7 +1125,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
 
                 // 6. Tỷ trọng (khớp Web 1:1): việc gốc, hoặc việc con của cha tính theo tỷ trọng không chia đều
                 if (_weightApplies != false) ...[
-                const Text('Tỷ trọng', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                const Text('Tỷ trọng', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                 const SizedBox(height: 6),
                 TextField(
                   controller: _weightCtrl,
@@ -1132,8 +1133,8 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                   style: const TextStyle(fontSize: 13.5),
                   decoration: InputDecoration(
                     hintText: 'Nhập tỷ trọng (ví dụ: 1 hoặc 2.5)...',
-                    hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                    hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   ),
                 ),
@@ -1141,18 +1142,18 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                 (widget.task.parentId ?? '').isEmpty
                     ? const Text(
                         'Dùng khi dự án tính tiến độ theo tỷ trọng công việc. Để trống là chưa đặt: công việc tính bằng mức trung bình của các việc đã đặt.',
-                        style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                        style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                       )
                     : Text(
                         'workspace.edit_task.weight_hint_child'.tr(),
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                       ),
                 const SizedBox(height: 14),
                 ],
 
                 // 7. Người thực hiện cùng (khớp Web 1:1) — nhóm công việc không có người làm
                 if (!_isPhase) ...[
-                const Text('Người thực hiện cùng', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                const Text('Người thực hiện cùng', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                 const SizedBox(height: 6),
                 InkWell(
                   onTap: _openParticipantPicker,
@@ -1164,7 +1165,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: _participantUserIds.isEmpty
                         ? const Row(
@@ -1172,10 +1173,10 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                               Expanded(
                                 child: Text(
                                   'Tìm người theo tên, chức danh hoặc bộ phận',
-                                  style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                                  style: TextStyle(fontSize: 13, color: WebPalette.neutral400),
                                 ),
                               ),
-                              Icon(Icons.keyboard_arrow_down, size: 18, color: Color(0xFF64748B)),
+                              Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
                             ],
                           )
                         : Wrap(
@@ -1191,21 +1192,21 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                                 return Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFEF9C3),
+                                    color: WebPalette.primary200Xfef9c3,
                                     borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: const Color(0xFFFDE047)),
+                                    border: Border.all(color: WebPalette.primary400Xfde047),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
                                         name,
-                                        style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A), fontWeight: FontWeight.w500),
+                                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral900, fontWeight: FontWeight.w500),
                                       ),
                                       const SizedBox(width: 4),
                                       InkWell(
                                         onTap: () => setState(() => _participantUserIds.remove(uId)),
-                                        child: const Icon(Icons.close, size: 14, color: Color(0xFF64748B)),
+                                        child: const Icon(Icons.close, size: 14, color: WebPalette.neutral500),
                                       ),
                                     ],
                                   ),
@@ -1214,15 +1215,15 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
+                                  color: WebPalette.neutral100,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: const Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.add, size: 12, color: Color(0xFF2563EB)),
+                                    Icon(Icons.add, size: 12, color: WebPalette.info500),
                                     SizedBox(width: 2),
-                                    Text('Thêm', style: TextStyle(fontSize: 11, color: Color(0xFF2563EB), fontWeight: FontWeight.w600)),
+                                    Text('Thêm', style: TextStyle(fontSize: 11, color: WebPalette.info500, fontWeight: FontWeight.w600)),
                                   ],
                                 ),
                               ),
@@ -1234,7 +1235,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                 ],
 
                 // 8. Nhãn (TagPicker)
-                const Text('Nhãn', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                const Text('Nhãn', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                 const SizedBox(height: 6),
                 WorkspaceTagPicker(
                   selectedTagIds: _selectedTagIds,
@@ -1259,7 +1260,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Bắt đầu dự kiến', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                          const Text('Bắt đầu dự kiến', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                           const SizedBox(height: 6),
                           InkWell(
                             onTap: () => _pickDate(isStart: true),
@@ -1268,7 +1269,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFFCBD5E1)),
+                                border: Border.all(color: WebPalette.neutral300),
                               ),
                               child: Row(
                                 children: [
@@ -1277,11 +1278,11 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                                       _formatDate(_startDate),
                                       style: TextStyle(
                                         fontSize: 13,
-                                        color: _startDate != null ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                                        color: _startDate != null ? WebPalette.neutral900 : WebPalette.neutral400,
                                       ),
                                     ),
                                   ),
-                                  const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF64748B)),
+                                  const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
                                 ],
                               ),
                             ),
@@ -1294,7 +1295,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Kết thúc dự kiến', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                          const Text('Kết thúc dự kiến', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                           const SizedBox(height: 6),
                           InkWell(
                             onTap: () => _pickDate(isStart: false),
@@ -1303,7 +1304,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFFCBD5E1)),
+                                border: Border.all(color: WebPalette.neutral300),
                               ),
                               child: Row(
                                 children: [
@@ -1312,11 +1313,11 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                                       _formatDate(_dueDate),
                                       style: TextStyle(
                                         fontSize: 13,
-                                        color: _dueDate != null ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                                        color: _dueDate != null ? WebPalette.neutral900 : WebPalette.neutral400,
                                       ),
                                     ),
                                   ),
-                                  const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF64748B)),
+                                  const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
                                 ],
                               ),
                             ),
@@ -1370,27 +1371,27 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                 const SizedBox(height: 16),
 
                 // 11. Phương tiện di chuyển (khớp Web 1:1)
-                const Text('Phương tiện di chuyển', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                const Text('Phương tiện di chuyển', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                 const SizedBox(height: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                    border: Border.all(color: WebPalette.neutral300),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       value: _transportMode,
                       isExpanded: true,
-                      style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
                       items: [
                         const DropdownMenuItem(
                           value: 'none',
                           child: Row(
                             children: [
-                              Icon(Icons.search, size: 15, color: Color(0xFF94A3B8)),
+                              Icon(Icons.search, size: 15, color: WebPalette.neutral400),
                               SizedBox(width: 8),
-                              Text('Không cần phương tiện', style: TextStyle(color: Color(0xFF64748B))),
+                              Text('Không cần phương tiện', style: TextStyle(color: WebPalette.neutral500)),
                             ],
                           ),
                         ),
@@ -1400,9 +1401,9 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                             value: 'company_car',
                             child: Row(
                               children: [
-                                Icon(Icons.directions_car_outlined, size: 16, color: Color(0xFF64748B)),
+                                Icon(Icons.directions_car_outlined, size: 16, color: WebPalette.neutral500),
                                 SizedBox(width: 8),
-                                Text('Xe công ty (dữ liệu cũ)', style: TextStyle(color: Color(0xFF64748B))),
+                                Text('Xe công ty (dữ liệu cũ)', style: TextStyle(color: WebPalette.neutral500)),
                               ],
                             ),
                           ),
@@ -1410,7 +1411,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                           value: 'personal',
                           child: Row(
                             children: [
-                              Icon(Icons.commute_outlined, size: 16, color: Color(0xFF475569)),
+                              Icon(Icons.commute_outlined, size: 16, color: WebPalette.neutral600),
                               SizedBox(width: 8),
                               Text('Phương tiện ngoài (tự sắp xếp)'),
                             ],
@@ -1436,11 +1437,11 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
               margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
+                color: WebPalette.danger50Xfef2f2,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFFECACA)),
+                border: Border.all(color: WebPalette.danger100Xfecaca),
               ),
-              child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C))),
+              child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c)),
             ),
 
           // Footer matching Web 1:1
@@ -1448,7 +1449,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
             decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+              border: Border(top: BorderSide(color: WebPalette.neutral100)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -1456,7 +1457,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                 TextButton(
                   onPressed: () => Navigator.pop(context),
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF64748B),
+                    foregroundColor: WebPalette.neutral500,
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   ),
                   child: const Text('Huỷ', style: TextStyle(fontSize: 13)),
@@ -1465,8 +1466,8 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                 ElevatedButton(
                   onPressed: _isSubmitting ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFEAB308),
-                    foregroundColor: const Color(0xFF0F172A),
+                    backgroundColor: WebPalette.primary600Xeab308,
+                    foregroundColor: WebPalette.neutral900,
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
@@ -1475,7 +1476,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0F172A)),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.neutral900),
                         )
                       : const Text(
                           'Lưu thay đổi',

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/report_center_models.dart';
 import 'report_tone_colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Giá trị trục / nhãn của biểu đồ theo `format` (tiền hiện gọn).
 String reportChartValueText(double value, String format) {
@@ -263,7 +264,7 @@ class ReportChartView extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: (_valueAt(block.series[s], i) / maxValue).clamp(0, 1).toDouble(),
                         minHeight: 9,
-                        backgroundColor: const Color(0xFFF1F5F9),
+                        backgroundColor: WebPalette.neutral100,
                         valueColor: AlwaysStoppedAnimation(ReportToneColors.chart(block.series[s], i, s)),
                       ),
                     ),

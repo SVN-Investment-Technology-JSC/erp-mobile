@@ -26,6 +26,7 @@ import 'home_module_stats.dart';
 import '../../../data/models/home_hero_settings.dart';
 import '../../providers/home_hero_controller.dart';
 import '../home_hero_decoration.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class HomeMobileDashboardView extends StatelessWidget {
   final String userName;
@@ -163,9 +164,9 @@ class HomeMobileDashboardView extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                   ),
-                  child: const Icon(Icons.menu_rounded, size: 20, color: Color(0xFF1E293B)),
+                  child: const Icon(Icons.menu_rounded, size: 20, color: WebPalette.neutral800),
                 ),
               ),
             ),
@@ -176,7 +177,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: LinearGradient(
-                    colors: [Color(0xFF6366F1), Color(0xFF2563EB)],
+                    colors: [WebPalette.info400X6366f1, WebPalette.info500],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -196,7 +197,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                   clipBehavior: Clip.none,
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.notifications_outlined, size: 21, color: Color(0xFF334155)),
+                      icon: const Icon(Icons.notifications_outlined, size: 21, color: WebPalette.neutral700),
                       tooltip: 'home.mobile.notification_center'.tr(),
                       onPressed: () => Navigator.push(
                         context,
@@ -211,7 +212,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.all(3.5),
                           decoration: const BoxDecoration(
-                            color: Color(0xFFEF4444),
+                            color: WebPalette.danger400Xef4444,
                             shape: BoxShape.circle,
                           ),
                           constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
@@ -238,7 +239,7 @@ class HomeMobileDashboardView extends StatelessWidget {
           style: const TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF0F172A),
+            color: WebPalette.neutral900,
             letterSpacing: -0.5,
           ),
         ),
@@ -260,17 +261,17 @@ class HomeMobileDashboardView extends StatelessWidget {
 
   Widget _buildWelcomeCardBody(BuildContext context, String userName, HomeHeroSettings? hero) {
     final fontFamily = hero?.platformFontFamily;
-    final primary = hero == null ? const Color(0xFF0F172A) : colorFromHex(hero.textPrimary);
+    final primary = hero == null ? WebPalette.neutral900 : colorFromHex(hero.textPrimary);
     final muted = hero == null ? AppColors.slate600 : colorFromHex(hero.textSecondary);
-    final accent = hero == null ? const Color(0xFF0F172A) : colorFromHex(hero.accent);
+    final accent = hero == null ? WebPalette.neutral900 : colorFromHex(hero.accent);
     // Cỡ chữ trên mobile nhỏ hơn web một chút (màn hẹp): lời chào 75%, mô tả và nút trừ vài px.
     final titleSize = hero == null ? 18.0 : hero.titleSize * 0.75;
     final bodySize = hero == null ? 12.5 : hero.bodySize - 1.5;
     final decoration = hero == null
         ? BoxDecoration(
-            color: const Color(0xFFEFF6FF),
+            color: WebPalette.neutral100Xeff6ff,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFDBEAFE)),
+            border: Border.all(color: WebPalette.info100Xdbeafe),
           )
         : homeHeroDecoration(hero);
     return Container(
@@ -405,7 +406,7 @@ class HomeMobileDashboardView extends StatelessWidget {
         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
       ),
       style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFF2563EB),
+        backgroundColor: WebPalette.info500,
         foregroundColor: Colors.white,
         elevation: 0,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -485,15 +486,15 @@ class HomeMobileDashboardView extends StatelessWidget {
     required IconData icon,
     required String tone,
   }) {
-    Color badgeBg = const Color(0xFFEFF6FF);
-    Color iconColor = const Color(0xFF1D4ED8);
+    Color badgeBg = WebPalette.neutral100Xeff6ff;
+    Color iconColor = WebPalette.info600X1d4ed8;
 
     if (tone == 'amber') {
-      badgeBg = const Color(0xFFFFFBEB);
-      iconColor = const Color(0xFFB45309);
+      badgeBg = WebPalette.primary50;
+      iconColor = WebPalette.warning700Xb45309;
     } else if (tone == 'red') {
-      badgeBg = const Color(0xFFFEF2F2);
-      iconColor = const Color(0xFFB91C1C);
+      badgeBg = WebPalette.danger50Xfef2f2;
+      iconColor = WebPalette.danger600Xb91c1c;
     }
 
     return Container(
@@ -501,7 +502,7 @@ class HomeMobileDashboardView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -541,7 +542,7 @@ class HomeMobileDashboardView extends StatelessWidget {
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF0F172A),
+              color: WebPalette.neutral900,
               letterSpacing: -0.5,
             ),
           ),
@@ -565,7 +566,7 @@ class HomeMobileDashboardView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -592,14 +593,14 @@ class HomeMobileDashboardView extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
+                              color: WebPalette.neutral900,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFEF3C7),
+                              color: WebPalette.primary100Xfef3c7,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
@@ -607,7 +608,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF92400E),
+                                color: WebPalette.warning800X92400e,
                               ),
                             ),
                           ),
@@ -616,11 +617,11 @@ class HomeMobileDashboardView extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.shield_outlined, color: Color(0xFFF59E0B), size: 20),
+                const Icon(Icons.shield_outlined, color: WebPalette.warning500, size: 20),
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           if (instances.isEmpty)
             Padding(
@@ -644,7 +645,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                   shrinkWrap: true,
                   physics: const BouncingScrollPhysics(),
                   itemCount: instances.length,
-                  separatorBuilder: (context, idx) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  separatorBuilder: (context, idx) => const Divider(height: 1, color: WebPalette.neutral100),
                   itemBuilder: (context, index) {
                     final inst = instances[index];
                     return _buildAttentionItem(context, inst);
@@ -679,7 +680,7 @@ class HomeMobileDashboardView extends StatelessWidget {
               width: 26,
               height: 26,
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: WebPalette.neutral100,
                 borderRadius: BorderRadius.circular(6),
               ),
               child: const Icon(Icons.arrow_forward, size: 14, color: AppColors.slate600),
@@ -694,7 +695,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -702,12 +703,12 @@ class HomeMobileDashboardView extends StatelessWidget {
                     spacing: 6,
                     runSpacing: 4,
                     children: [
-                      _buildChipTag('home.mobile.procedure'.tr(), const Color(0xFFEFF6FF), const Color(0xFF1D4ED8)),
-                      _buildChipTag(inst.code, const Color(0xFFF1F5F9), AppColors.slate700),
+                      _buildChipTag('home.mobile.procedure'.tr(), WebPalette.neutral100Xeff6ff, WebPalette.info600X1d4ed8),
+                      _buildChipTag(inst.code, WebPalette.neutral100, AppColors.slate700),
                       if (inst.definitionName.isNotEmpty)
-                        _buildChipTag(inst.definitionName, const Color(0xFFF8FAFC), AppColors.slate600),
+                        _buildChipTag(inst.definitionName, WebPalette.neutral50, AppColors.slate600),
                       if (inst.currentStep?.name != null && inst.currentStep!.name.isNotEmpty)
-                        _buildChipTag('home.mobile.step_label'.tr(args: {'step': inst.currentStep!.name}), const Color(0xFFF8FAFC), AppColors.slate600),
+                        _buildChipTag('home.mobile.step_label'.tr(args: {'step': inst.currentStep!.name}), WebPalette.neutral50, AppColors.slate600),
                     ],
                   ),
                 ],
@@ -717,12 +718,12 @@ class HomeMobileDashboardView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7),
+                color: WebPalette.primary100Xfef3c7,
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
                 'home.mobile.need_action'.tr(),
-                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.warning700Xb45309),
               ),
             ),
           ],
@@ -737,7 +738,7 @@ class HomeMobileDashboardView extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Text(
         text,
@@ -752,7 +753,7 @@ class HomeMobileDashboardView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -774,11 +775,11 @@ class HomeMobileDashboardView extends StatelessWidget {
                   height: 36,
                   margin: const EdgeInsets.only(top: 2),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
+                    color: WebPalette.success50Xecfdf5,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFA7F3D0)),
+                    border: Border.all(color: WebPalette.success200Xa7f3d0),
                   ),
-                  child: const Icon(Icons.assignment_turned_in_outlined, color: Color(0xFF059669), size: 20),
+                  child: const Icon(Icons.assignment_turned_in_outlined, color: WebPalette.success600X059669, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -792,14 +793,14 @@ class HomeMobileDashboardView extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
+                              color: WebPalette.neutral900,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFDCFCE7),
+                              color: WebPalette.success50Xdcfce7,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
@@ -807,7 +808,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF15803D),
+                                color: WebPalette.success600X15803d,
                               ),
                             ),
                           ),
@@ -828,19 +829,19 @@ class HomeMobileDashboardView extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: const [
                         Text(
                           'Xem tất cả',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF0284C7)),
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.info700X0284c7),
                         ),
                         SizedBox(width: 2),
-                        Icon(Icons.chevron_right, size: 14, color: Color(0xFF0284C7)),
+                        Icon(Icons.chevron_right, size: 14, color: WebPalette.info700X0284c7),
                       ],
                     ),
                   ),
@@ -848,7 +849,7 @@ class HomeMobileDashboardView extends StatelessWidget {
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           if (pendingRequests.isEmpty)
             Padding(
@@ -856,7 +857,7 @@ class HomeMobileDashboardView extends StatelessWidget {
               child: Center(
                 child: Column(
                   children: [
-                    Icon(Icons.check_circle_outline, size: 28, color: const Color(0xFF10B981).withValues(alpha: 0.7)),
+                    Icon(Icons.check_circle_outline, size: 28, color: WebPalette.success500X10b981.withValues(alpha: 0.7)),
                     const SizedBox(height: 8),
                     const Text(
                       'Không có đơn từ nào cần xử lý',
@@ -878,7 +879,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                   shrinkWrap: true,
                   physics: const BouncingScrollPhysics(),
                   itemCount: pendingRequests.length,
-                  separatorBuilder: (context, idx) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  separatorBuilder: (context, idx) => const Divider(height: 1, color: WebPalette.neutral100),
                   itemBuilder: (context, index) {
                     final req = pendingRequests[index];
                     return _buildPendingRequestItem(context, req);
@@ -893,36 +894,36 @@ class HomeMobileDashboardView extends StatelessWidget {
 
   Widget _buildPendingRequestItem(BuildContext context, HrmRequestItem req) {
     final typeName = req.typeLabel;
-    Color typeBg = const Color(0xFFEFF6FF);
-    Color typeFg = const Color(0xFF1D4ED8);
+    Color typeBg = WebPalette.neutral100Xeff6ff;
+    Color typeFg = WebPalette.info600X1d4ed8;
     switch (req.type) {
       case HrmRequestType.leave:
-        typeBg = const Color(0xFFEFF6FF);
-        typeFg = const Color(0xFF1D4ED8);
+        typeBg = WebPalette.neutral100Xeff6ff;
+        typeFg = WebPalette.info600X1d4ed8;
         break;
       case HrmRequestType.overtime:
-        typeBg = const Color(0xFFFEF3C7);
-        typeFg = const Color(0xFFB45309);
+        typeBg = WebPalette.primary100Xfef3c7;
+        typeFg = WebPalette.warning700Xb45309;
         break;
       case HrmRequestType.businessTrip:
         typeBg = const Color(0xFFF3E8FF);
         typeFg = const Color(0xFF7E22CE);
         break;
       case HrmRequestType.attendanceCorrection:
-        typeBg = const Color(0xFFECFDF5);
-        typeFg = const Color(0xFF047857);
+        typeBg = WebPalette.success50Xecfdf5;
+        typeFg = WebPalette.success700X047857;
         break;
       case HrmRequestType.advance:
-        typeBg = const Color(0xFFFFF1F2);
-        typeFg = const Color(0xFFBE123C);
+        typeBg = WebPalette.danger50Xfff1f2;
+        typeFg = WebPalette.danger600Xbe123c;
         break;
       case HrmRequestType.shiftChange:
-        typeBg = const Color(0xFFF0FDF4);
-        typeFg = const Color(0xFF15803D);
+        typeBg = WebPalette.neutral100Xf0fdf4;
+        typeFg = WebPalette.success600X15803d;
         break;
       case HrmRequestType.absence:
-        typeBg = const Color(0xFFFFF1F2);
-        typeFg = const Color(0xFFBE123C);
+        typeBg = WebPalette.danger50Xfff1f2;
+        typeFg = WebPalette.danger600Xbe123c;
         break;
     }
 
@@ -943,14 +944,14 @@ class HomeMobileDashboardView extends StatelessWidget {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: WebPalette.neutral100,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Center(
                 child: Text(
                   initials,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral600),
                 ),
               ),
             ),
@@ -974,7 +975,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                     children: [
                       _buildChipTag(typeName, typeBg, typeFg),
                       if (dateStr.isNotEmpty)
-                        _buildChipTag(dateStr, const Color(0xFFF8FAFC), AppColors.slate600),
+                        _buildChipTag(dateStr, WebPalette.neutral50, AppColors.slate600),
                     ],
                   ),
                 ],
@@ -984,13 +985,13 @@ class HomeMobileDashboardView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF7ED),
+                color: WebPalette.warning50Xfff7ed,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFFFEDD5)),
+                border: Border.all(color: WebPalette.warning100Xffedd5),
               ),
               child: const Text(
                 'Chờ duyệt',
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFEA580C)),
+                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.warning500Xea580c),
               ),
             ),
           ],

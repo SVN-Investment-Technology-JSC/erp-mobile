@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'decision_dialog_helpers.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class DecisionBasicInfoForm extends StatelessWidget {
   final String decisionType;
@@ -63,11 +64,11 @@ class DecisionBasicInfoForm extends StatelessWidget {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                        borderSide: const BorderSide(color: WebPalette.neutral300),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                        borderSide: const BorderSide(color: WebPalette.neutral300),
                       ),
                     ),
                     items: typeLabels.entries.map((e) {
@@ -112,16 +113,16 @@ class DecisionBasicInfoForm extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                        border: Border.all(color: WebPalette.neutral300),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
                             '${effectiveDate.day.toString().padLeft(2, '0')}/${effectiveDate.month.toString().padLeft(2, '0')}/${effectiveDate.year}',
-                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900),
                           ),
-                          const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF64748B)),
+                          const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
                         ],
                       ),
                     ),
@@ -144,10 +145,10 @@ class DecisionBasicInfoForm extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 9),
                     decoration: BoxDecoration(
-                      color: mode == 'REPLACE' ? const Color(0xFFFEF3C7) : Colors.white,
+                      color: mode == 'REPLACE' ? WebPalette.primary100Xfef3c7 : Colors.white,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: mode == 'REPLACE' ? const Color(0xFFF59E0B) : const Color(0xFFCBD5E1),
+                        color: mode == 'REPLACE' ? WebPalette.warning500 : WebPalette.neutral300,
                         width: mode == 'REPLACE' ? 1.5 : 1,
                       ),
                     ),
@@ -157,7 +158,7 @@ class DecisionBasicInfoForm extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.bold,
-                          color: mode == 'REPLACE' ? const Color(0xFF92400E) : const Color(0xFF475569),
+                          color: mode == 'REPLACE' ? WebPalette.warning800X92400e : WebPalette.neutral600,
                         ),
                       ),
                     ),
@@ -171,10 +172,10 @@ class DecisionBasicInfoForm extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 9),
                     decoration: BoxDecoration(
-                      color: mode == 'CONCURRENT' ? const Color(0xFFFEF3C7) : Colors.white,
+                      color: mode == 'CONCURRENT' ? WebPalette.primary100Xfef3c7 : Colors.white,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: mode == 'CONCURRENT' ? const Color(0xFFF59E0B) : const Color(0xFFCBD5E1),
+                        color: mode == 'CONCURRENT' ? WebPalette.warning500 : WebPalette.neutral300,
                         width: mode == 'CONCURRENT' ? 1.5 : 1,
                       ),
                     ),
@@ -184,7 +185,7 @@ class DecisionBasicInfoForm extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.bold,
-                          color: mode == 'CONCURRENT' ? const Color(0xFF92400E) : const Color(0xFF475569),
+                          color: mode == 'CONCURRENT' ? WebPalette.warning800X92400e : WebPalette.neutral600,
                         ),
                       ),
                     ),
@@ -203,15 +204,15 @@ class DecisionBasicInfoForm extends StatelessWidget {
           maxLines: 2,
           decoration: InputDecoration(
             hintText: 'hrm_decisions.reason_hint'.tr(),
-            hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+            hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
             contentPadding: const EdgeInsets.all(12),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+              borderSide: const BorderSide(color: WebPalette.neutral300),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+              borderSide: const BorderSide(color: WebPalette.neutral300),
             ),
           ),
           validator: (v) => (v == null || v.trim().isEmpty) ? 'hrm_decisions.reason_required'.tr() : null,
@@ -222,19 +223,19 @@ class DecisionBasicInfoForm extends StatelessWidget {
         if (showInfoBanner) Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: WebPalette.neutral50,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline, size: 16, color: Color(0xFF64748B)),
+              Icon(Icons.info_outline, size: 16, color: WebPalette.neutral500),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'hrm_decisions.info_banner'.tr(),
-                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B), height: 1.35),
+                  style: TextStyle(fontSize: 11, color: WebPalette.neutral500, height: 1.35),
                 ),
               ),
             ],

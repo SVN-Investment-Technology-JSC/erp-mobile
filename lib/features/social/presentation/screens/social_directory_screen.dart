@@ -12,12 +12,13 @@ import '../../data/services/social_service.dart';
 import '../widgets/components/social_common_widgets.dart';
 import '../widgets/components/social_user_avatar.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
-const _kMuted = Color(0xFF64748B);
-const _kText = Color(0xFF0F172A);
-const _kBg = Color(0xFFF1F5F9);
-const _kBlue = Color(0xFF2563EB);
-const _kGreen = Color(0xFF16A34A);
+const _kMuted = WebPalette.neutral500;
+const _kText = WebPalette.neutral900;
+const _kBg = WebPalette.neutral100;
+const _kBlue = WebPalette.info500;
+const _kGreen = WebPalette.success500;
 
 /// Tải danh bạ; `force` bỏ qua bộ nhớ (kéo để làm mới). Tách ra để test thay bằng dữ liệu giả.
 typedef SocialDirectoryLoader = Future<SocialDirectory> Function({bool force});
@@ -208,7 +209,7 @@ class _SocialDirectoryScreenState extends State<SocialDirectoryScreen> {
                   style: const TextStyle(fontSize: 15),
                   decoration: InputDecoration(
                     hintText: 'Tìm tên, số điện thoại, phòng ban, chức danh',
-                    hintStyle: const TextStyle(fontSize: 13.5, color: Color(0xFF94A3B8)),
+                    hintStyle: const TextStyle(fontSize: 13.5, color: WebPalette.neutral400),
                     prefixIcon: const Icon(Icons.search_rounded, size: 22),
                     suffixIcon: query.isEmpty
                         ? null
@@ -246,7 +247,7 @@ class _SocialDirectoryScreenState extends State<SocialDirectoryScreen> {
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, color: WebPalette.neutral200),
           Expanded(child: _body(data, groups)),
         ],
       ),
@@ -276,8 +277,8 @@ class _SocialDirectoryScreenState extends State<SocialDirectoryScreen> {
         selected: selected,
         showCheckmark: false,
         selectedColor: _kBlue,
-        backgroundColor: const Color(0xFFF8FAFC),
-        side: BorderSide(color: selected ? _kBlue : const Color(0xFFE2E8F0)),
+        backgroundColor: WebPalette.neutral50,
+        side: BorderSide(color: selected ? _kBlue : WebPalette.neutral200),
         visualDensity: VisualDensity.compact,
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         onSelected: (_) => onTap(),
@@ -294,7 +295,7 @@ class _SocialDirectoryScreenState extends State<SocialDirectoryScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFFDBEAFE) : Colors.transparent,
+            color: selected ? WebPalette.info100Xdbeafe : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
@@ -424,7 +425,7 @@ class _PersonTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE8EDF3)),
+        border: Border.all(color: WebPalette.neutral200Xe8edf3),
       ),
       child: Material(
         color: Colors.transparent,
@@ -476,7 +477,7 @@ class _PersonTile extends StatelessWidget {
                             )
                           : const Text(
                               'Chưa cập nhật số điện thoại',
-                              style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Color(0xFF94A3B8)),
+                              style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: WebPalette.neutral400),
                             ),
                     ],
                   ),
@@ -486,9 +487,9 @@ class _PersonTile extends StatelessWidget {
                   tooltip: 'Gọi ${person.name}',
                   onPressed: person.hasPhone ? onCall : null,
                   style: IconButton.styleFrom(
-                    backgroundColor: person.hasPhone ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+                    backgroundColor: person.hasPhone ? WebPalette.success50Xdcfce7 : WebPalette.neutral100,
                     foregroundColor: _kGreen,
-                    disabledForegroundColor: const Color(0xFFCBD5E1),
+                    disabledForegroundColor: WebPalette.neutral300,
                   ),
                   icon: const Icon(Icons.call_rounded, size: 20),
                 ),
@@ -532,7 +533,7 @@ class _PersonSheet extends StatelessWidget {
             Container(
               width: 40,
               height: 4,
-              decoration: BoxDecoration(color: const Color(0xFFE2E8F0), borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(color: WebPalette.neutral200, borderRadius: BorderRadius.circular(2)),
             ),
             const SizedBox(height: 18),
             SocialUserAvatar(user: SocialUserRef(id: person.userId, name: person.name), radius: 38),
@@ -623,10 +624,10 @@ class _InfoRow extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: WebPalette.neutral50, borderRadius: BorderRadius.circular(12)),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: muted ? const Color(0xFFCBD5E1) : color),
+          Icon(icon, size: 20, color: muted ? WebPalette.neutral300 : color),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -640,7 +641,7 @@ class _InfoRow extends StatelessWidget {
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     fontStyle: muted ? FontStyle.italic : FontStyle.normal,
-                    color: muted ? const Color(0xFF94A3B8) : _kText,
+                    color: muted ? WebPalette.neutral400 : _kText,
                   ),
                 ),
               ],
@@ -662,11 +663,11 @@ class _ActionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ActionChip(
-      avatar: Icon(icon, size: 17, color: onTap == null ? const Color(0xFFCBD5E1) : _kBlue),
-      label: Text(label, style: TextStyle(fontSize: 13, color: onTap == null ? const Color(0xFF94A3B8) : _kText)),
+      avatar: Icon(icon, size: 17, color: onTap == null ? WebPalette.neutral300 : _kBlue),
+      label: Text(label, style: TextStyle(fontSize: 13, color: onTap == null ? WebPalette.neutral400 : _kText)),
       onPressed: onTap,
       backgroundColor: Colors.white,
-      side: const BorderSide(color: Color(0xFFE2E8F0)),
+      side: const BorderSide(color: WebPalette.neutral200),
     );
   }
 }

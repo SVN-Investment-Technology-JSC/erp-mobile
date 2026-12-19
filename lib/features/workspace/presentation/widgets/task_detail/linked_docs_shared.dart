@@ -7,6 +7,7 @@ import '../../../data/datasources/workspace_documents_api.dart';
 import '../../../../chat/data/services/work_attachment_api.dart';
 import '../../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../../../../core/utils/app_toast.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tiện ích dùng chung của tab "Tài liệu" công việc (web `document-panel.tsx` + `document-preview.tsx`).
 class LinkedDocsUtils {
@@ -215,10 +216,10 @@ class LinkedDocFileTile extends StatelessWidget {
   const LinkedDocFileTile({super.key, required this.fileName, this.large = false});
 
   static const _tone = <String, Color>{
-    'xls': Color(0xFF16A34A), 'xlsx': Color(0xFF16A34A), 'csv': Color(0xFF16A34A), 'ods': Color(0xFF16A34A),
-    'doc': Color(0xFF2563EB), 'docx': Color(0xFF2563EB), 'odt': Color(0xFF2563EB), 'txt': Color(0xFF2563EB),
-    'pdf': Color(0xFFDC2626),
-    'ppt': Color(0xFFEA580C), 'pptx': Color(0xFFEA580C), 'odp': Color(0xFFEA580C),
+    'xls': WebPalette.success500, 'xlsx': WebPalette.success500, 'csv': WebPalette.success500, 'ods': WebPalette.success500,
+    'doc': WebPalette.info500, 'docx': WebPalette.info500, 'odt': WebPalette.info500, 'txt': WebPalette.info500,
+    'pdf': WebPalette.danger500,
+    'ppt': WebPalette.warning500Xea580c, 'pptx': WebPalette.warning500Xea580c, 'odp': WebPalette.warning500Xea580c,
     'dwg': Color(0xFF7C3AED), 'dxf': Color(0xFF7C3AED),
     'png': Color(0xFFDB2777), 'jpg': Color(0xFFDB2777), 'jpeg': Color(0xFFDB2777),
     'gif': Color(0xFFDB2777), 'webp': Color(0xFFDB2777), 'svg': Color(0xFFDB2777),
@@ -227,7 +228,7 @@ class LinkedDocFileTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ext = LinkedDocsUtils.extOf(fileName);
-    final color = _tone[ext] ?? const Color(0xFF64748B);
+    final color = _tone[ext] ?? WebPalette.neutral500;
     final label = (ext.isEmpty ? 'workspace.linked_docs.file'.tr() : ext);
     final size = large ? 44.0 : 34.0;
     return Container(
@@ -280,7 +281,7 @@ Future<bool> confirmLinkedDocAction(
       actions: [
         TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text('common.cancel'.tr())),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+          style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
           onPressed: () => Navigator.of(ctx).pop(true),
           child: Text(okText),
         ),

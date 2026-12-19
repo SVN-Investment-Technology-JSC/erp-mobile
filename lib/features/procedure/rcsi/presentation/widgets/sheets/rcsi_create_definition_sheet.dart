@@ -5,6 +5,7 @@ import '../../../../../../core/theme/app_colors.dart';
 import '../../../domain/rcsi_workspace_models.dart';
 import '../components/rcsi_common.dart';
 import 'rcsi_option_picker_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Dữ liệu form "Thêm quy trình mới".
 typedef RcsiCreateDefinitionInput = ({String code, String name, String? category});
@@ -77,7 +78,7 @@ class _CreateDefinitionSheetState extends State<_CreateDefinitionSheet> {
           text: text,
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.slate700),
           children: [
-            if (required) const TextSpan(text: ' *', style: TextStyle(color: Color(0xFFEF4444))),
+            if (required) const TextSpan(text: ' *', style: TextStyle(color: WebPalette.danger400Xef4444)),
           ],
         )),
       );

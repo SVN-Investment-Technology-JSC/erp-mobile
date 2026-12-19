@@ -9,6 +9,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_status_badge.dart';
 import '../../hrm/presentation/widgets/dialogs/hrm_payslip_modals.dart';
 import '../../hrm/presentation/widgets/dialogs/payslip_feedback_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Card item displaying individual monthly payslip
 class PayslipItemCard extends StatelessWidget {
@@ -84,7 +85,7 @@ class PayslipItemCard extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           'hrm_modals.payslip.adjustment_badge'.tr(),
-                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.warning700Xb45309),
                         ),
                       ],
                       const SizedBox(height: 2),
@@ -100,8 +101,8 @@ class PayslipItemCard extends StatelessWidget {
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: item['feedback'] is Map && (item['feedback'] as Map)['status'] == 'OPEN'
-                                ? const Color(0xFFB45309)
-                                : const Color(0xFF047857),
+                                ? WebPalette.warning700Xb45309
+                                : WebPalette.success700X047857,
                           ),
                         ),
                       ],

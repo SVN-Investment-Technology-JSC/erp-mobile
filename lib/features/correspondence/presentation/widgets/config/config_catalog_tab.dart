@@ -7,6 +7,7 @@ import '../../../domain/repositories/i_correspondence_repository.dart';
 import '../../../utils/correspondence_config_logic.dart';
 import '../../utils/correspondence_error.dart';
 import 'config_fields.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Danh mục: loại văn bản (gắn quy trình, phòng ban gợi ý), độ khẩn, độ mật (web `CatalogManager`).
 class ConfigCatalogTab extends StatelessWidget {
@@ -58,7 +59,7 @@ class ConfigCatalogTab extends StatelessWidget {
         content: Text('correspondence.config.delete_item_note'.tr()),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.cancel'.tr())),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('common.delete'.tr(), style: const TextStyle(color: Color(0xFFDC2626)))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('common.delete'.tr(), style: const TextStyle(color: WebPalette.danger500))),
         ],
       ),
     );
@@ -83,7 +84,7 @@ class ConfigCatalogTab extends StatelessWidget {
             padding: const EdgeInsets.only(top: 8, bottom: 6),
             child: Row(
               children: [
-                Expanded(child: Text(kindLabel(kind), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)))),
+                Expanded(child: Text(kindLabel(kind), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: WebPalette.neutral900))),
                 if (canConfigure)
                   TextButton.icon(
                     onPressed: () => _edit(context, kind, null),
@@ -106,7 +107,7 @@ class ConfigCatalogTab extends StatelessWidget {
         return byOrder != 0 ? byOrder : a.name.compareTo(b.name);
       });
     if (items.isEmpty) {
-      return [Padding(padding: const EdgeInsets.all(12), child: Text('correspondence.config.empty_list'.tr(), style: const TextStyle(color: Color(0xFF94A3B8))))];
+      return [Padding(padding: const EdgeInsets.all(12), child: Text('correspondence.config.empty_list'.tr(), style: const TextStyle(color: WebPalette.neutral400)))];
     }
     final workflowName = {for (final w in config.workflows) w.id: w.name};
     return [
@@ -115,7 +116,7 @@ class ConfigCatalogTab extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 6),
           child: ListTile(
             dense: true,
-            title: Text(item.name, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: item.isActive ? const Color(0xFF0F172A) : const Color(0xFF94A3B8))),
+            title: Text(item.name, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: item.isActive ? WebPalette.neutral900 : WebPalette.neutral400)),
             subtitle: Text(
               [
                 item.code,
@@ -134,7 +135,7 @@ class ConfigCatalogTab extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(icon: const Icon(Icons.edit_outlined, size: 18), onPressed: () => _edit(context, kind, item)),
-                      if (!item.inUse) IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFDC2626)), onPressed: () => _delete(context, item)),
+                      if (!item.inUse) IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: WebPalette.danger500), onPressed: () => _delete(context, item)),
                     ],
                   )
                 : null,
@@ -264,7 +265,7 @@ class _CatalogFormState extends State<_CatalogForm> {
             if (item?.inUse == true)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text('correspondence.config.catalog_in_use'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                child: Text('correspondence.config.catalog_in_use'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
               ),
             const SizedBox(height: 12),
             _text(_code, 'correspondence.config.code'.tr(), enabled: item?.inUse != true, maxLength: 40, hint: 'hop-dong', onChanged: (v) {
@@ -276,7 +277,7 @@ class _CatalogFormState extends State<_CatalogForm> {
               _text(_dueDays, 'correspondence.config.default_due_days'.tr(), keyboard: TextInputType.number, hint: 'correspondence.config.by_register'.tr()),
               _text(_abbr, 'correspondence.config.abbreviation'.tr(), maxLength: 20, hint: CorrespondenceConfigLogic.abbreviate(_name.text).isEmpty ? 'QĐ' : CorrespondenceConfigLogic.abbreviate(_name.text)),
               _text(_format, 'correspondence.config.type_number_format'.tr(), maxLength: 80, hint: 'correspondence.config.by_register'.tr()),
-              if (formatError != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(formatError, style: const TextStyle(fontSize: 11.5, color: Color(0xFFDC2626)))),
+              if (formatError != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(formatError, style: const TextStyle(fontSize: 11.5, color: WebPalette.danger500))),
               ConfigSelectField(
                 label: 'correspondence.config.incoming_workflow'.tr(),
                 options: _workflowOptions('incoming'),
@@ -330,7 +331,7 @@ class _CatalogFormState extends State<_CatalogForm> {
                 value: _restricted,
                 onChanged: _busy ? null : (v) => setState(() => _restricted = v),
               ),
-            if (_error != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_error!, style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626)))),
+            if (_error != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_error!, style: const TextStyle(fontSize: 12, color: WebPalette.danger500))),
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../data/datasources/workspace_calendar_api.dart';
 import 'calendar_grid_model.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Chi tiết một đơn công tác hiện trên lịch dự án (web `business-trip-dialog.tsx`). Chỉ xem, dữ liệu có sẵn trong lần
 /// đọc lịch nên không gọi thêm API.
@@ -50,8 +51,8 @@ class _BusinessTripSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final who = trip.requesterName ?? nameOf?.call(trip.requesterUserId) ?? trip.requesterUserId;
     final pending = trip.status == 'PENDING';
-    final statusBg = pending ? const Color(0x2EF59E0B) : const Color(0x2610B981);
-    final statusFg = pending ? const Color(0xFF92400E) : const Color(0xFF047857);
+    final statusBg = pending ? WebPalette.warning500A2e : WebPalette.success500X10b981A26;
+    final statusFg = pending ? WebPalette.warning800X92400e : WebPalette.success700X047857;
     final statusLabel = pending ? 'workspace.calendar.trip_status_pending'.tr() : 'workspace.calendar.trip_status_approved'.tr();
 
     final rows = <MapEntry<String, Widget>>[
@@ -101,7 +102,7 @@ class _BusinessTripSheet extends StatelessWidget {
                         if (who.isNotEmpty)
                           Text(
                             'workspace.calendar.trip_subtitle'.tr(args: {'name': who}),
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                           ),
                       ],
                     ),
@@ -121,7 +122,7 @@ class _BusinessTripSheet extends StatelessWidget {
                   _sectionTitle('workspace.calendar.trip_details'.tr()),
                   if (trip.details.isEmpty)
                     Text('workspace.calendar.trip_no_details'.tr(),
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)))
+                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral500))
                   else
                     for (final d in trip.details) _row(d.key, Text(d.value)),
                 ],
@@ -139,7 +140,7 @@ class _BusinessTripSheet extends StatelessWidget {
 
   Widget _sectionTitle(String text) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
-        child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+        child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
       );
 
   Widget _row(String label, Widget value) => Padding(
@@ -149,7 +150,7 @@ class _BusinessTripSheet extends StatelessWidget {
           children: [
             SizedBox(
               width: 130,
-              child: Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              child: Text(label, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
             ),
             Expanded(child: DefaultTextStyle.merge(style: const TextStyle(fontSize: 13), child: value)),
           ],

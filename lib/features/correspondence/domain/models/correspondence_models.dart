@@ -7,6 +7,7 @@ export 'correspondence_directory_models.dart';
 export 'correspondence_request_models.dart';
 export 'correspondence_letter_detail_models.dart';
 export 'correspondence_step_choice_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Mô hình trạng thái và phân quyền Văn thư (tương thích 1:1 với contracts-correspondence)
 class CorrespondenceStatus {
@@ -342,23 +343,23 @@ class CorrespondenceDateUtils {
         return DueInfo(
           text: 'correspondence.model.due.overdue_days'.tr(args: {'days': -diffDays}),
           isOverdue: true,
-          color: const Color(0xFFEF4444),
-          bgColor: const Color(0xFFFEE2E2),
+          color: WebPalette.danger400Xef4444,
+          bgColor: WebPalette.danger50Xfee2e2,
         );
       }
       if (diffDays == 0) {
         return DueInfo(
           text: 'correspondence.model.due.today'.tr(),
           isNearDue: true,
-          color: const Color(0xFFD97706),
-          bgColor: const Color(0xFFFEF3C7),
+          color: WebPalette.warning600Xd97706,
+          bgColor: WebPalette.primary100Xfef3c7,
         );
       }
       return DueInfo(
         text: 'correspondence.model.due.days_left'.tr(args: {'days': diffDays}),
         isNearDue: diffDays <= 2,
-        color: diffDays <= 2 ? const Color(0xFFD97706) : const Color(0xFF64748B),
-        bgColor: diffDays <= 2 ? const Color(0xFFFEF3C7) : const Color(0xFFF1F5F9),
+        color: diffDays <= 2 ? WebPalette.warning600Xd97706 : WebPalette.neutral500,
+        bgColor: diffDays <= 2 ? WebPalette.primary100Xfef3c7 : WebPalette.neutral100,
       );
     } catch (_) {
       return null;

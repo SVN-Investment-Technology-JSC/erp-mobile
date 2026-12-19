@@ -15,6 +15,7 @@ import 'proxy_request_dialog.dart';
 import '../../../../hrm/absence/presentation/absence_request_sheet.dart';
 import '../../../domain/request_group_logic.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 part 'request_form_dialog_models.dart';
 part 'request_form_dialog_leave_overtime_forms.dart';
@@ -324,7 +325,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                     height: 4,
                     margin: const EdgeInsets.only(top: 10, bottom: 6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFCBD5E1),
+                      color: WebPalette.neutral300,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -338,7 +339,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                       Icon(
                         formModeTab == 1 ? Icons.person_add_alt_1_outlined : currentCategory.icon,
                         size: 20,
-                        color: const Color(0xFF1E293B),
+                        color: WebPalette.neutral800,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -347,12 +348,12 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                           style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: WebPalette.neutral900,
                           ),
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, color: Color(0xFF64748B), size: 22),
+                        icon: const Icon(Icons.close, color: WebPalette.neutral500, size: 22),
                         onPressed: () => Navigator.pop(ctx),
                         splashRadius: 20,
                       ),
@@ -365,7 +366,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                     child: Container(
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: WebPalette.neutral100,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
@@ -388,7 +389,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: formModeTab == 0 ? FontWeight.w700 : FontWeight.w500,
-                                    color: formModeTab == 0 ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                                    color: formModeTab == 0 ? WebPalette.neutral900 : WebPalette.neutral500,
                                   ),
                                 ),
                               ),
@@ -412,7 +413,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: formModeTab == 1 ? FontWeight.w700 : FontWeight.w500,
-                                    color: formModeTab == 1 ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                                    color: formModeTab == 1 ? WebPalette.neutral900 : WebPalette.neutral500,
                                   ),
                                 ),
                               ),
@@ -423,7 +424,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                     ),
                   ),
                 ],
-                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                const Divider(height: 1, color: WebPalette.neutral200),
 
                 if (formModeTab == 1)
                   Expanded(
@@ -468,14 +469,14 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                             margin: const EdgeInsets.only(bottom: 12),
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFFBEB),
+                              color: WebPalette.primary50,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFFDE68A)),
+                              border: Border.all(color: WebPalette.primary300Xfde68a),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(Icons.person_add_alt_1_outlined, size: 18, color: Color(0xFFB45309)),
+                                const Icon(Icons.person_add_alt_1_outlined, size: 18, color: WebPalette.warning700Xb45309),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Column(
@@ -483,12 +484,12 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                     children: [
                                       Text(
                                         'Đang tạo đơn hộ cho: ${activeProxy!.employeeName}${activeProxy!.employeeCode.isNotEmpty ? ' (${activeProxy!.employeeCode})' : ''}',
-                                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
+                                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.warning800X92400e),
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
                                         'Lý do tạo hộ: ${activeProxy!.onBehalfReason}',
-                                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF78350F)),
+                                        style: const TextStyle(fontSize: 11.5, color: WebPalette.warning800X78350f),
                                       ),
                                     ],
                                   ),
@@ -509,24 +510,24 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFEF2F2),
+                              color: WebPalette.danger50Xfef2f2,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFFECDD3)),
+                              border: Border.all(color: WebPalette.danger100Xfecdd3),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.error_outline, color: Color(0xFFDC2626), size: 20),
+                                const Icon(Icons.error_outline, color: WebPalette.danger500, size: 20),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     modalErrorMessage!,
-                                    style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626)),
+                                    style: const TextStyle(fontSize: 12, color: WebPalette.danger500),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
                                 InkWell(
                                   onTap: () => setModalState(() => modalErrorMessage = null),
-                                  child: const Icon(Icons.close, color: Color(0xFF991B1B), size: 16),
+                                  child: const Icon(Icons.close, color: WebPalette.danger700X991b1b, size: 16),
                                 ),
                               ],
                             ),
@@ -542,16 +543,16 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E293B),
+                            color: WebPalette.neutral800,
                           ),
                         ),
                         const SizedBox(height: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: WebPalette.neutral50,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFCBD5E1)),
+                            border: Border.all(color: WebPalette.neutral300),
                           ),
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
@@ -565,14 +566,14 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                     value: c.key,
                                     child: Row(
                                       children: [
-                                        Icon(c.icon, size: 17, color: const Color(0xFF2563EB)),
+                                        Icon(c.icon, size: 17, color: WebPalette.info500),
                                         const SizedBox(width: 8),
                                         Text(
                                           c.label,
                                           style: const TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w600,
-                                            color: Color(0xFF1E293B),
+                                            color: WebPalette.neutral800,
                                           ),
                                         ),
                                       ],
@@ -584,7 +585,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                     value: 'absence',
                                     child: Row(
                                       children: [
-                                        const Icon(Icons.person_off_outlined, size: 17, color: Color(0xFF2563EB)),
+                                        const Icon(Icons.person_off_outlined, size: 17, color: WebPalette.info500),
                                         const SizedBox(width: 8),
                                         Flexible(
                                           child: Text(
@@ -593,7 +594,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                             style: const TextStyle(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w600,
-                                              color: Color(0xFF1E293B),
+                                              color: WebPalette.neutral800,
                                             ),
                                           ),
                                         ),
@@ -613,7 +614,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                           Icon(
                                             isRemote ? Icons.home_work_outlined : Icons.description_outlined,
                                             size: 17,
-                                            color: const Color(0xFF0284C7),
+                                            color: WebPalette.info700X0284c7,
                                           ),
                                           const SizedBox(width: 8),
                                           Text(
@@ -621,7 +622,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                             style: const TextStyle(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w600,
-                                              color: Color(0xFF1E293B),
+                                              color: WebPalette.neutral800,
                                             ),
                                           ),
                                         ],
@@ -786,16 +787,16 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     decoration: const BoxDecoration(
-                      color: Color(0xFFFEF2F2),
+                      color: WebPalette.danger50Xfef2f2,
                       border: Border(
-                        top: BorderSide(color: Color(0xFFFECDD3)),
-                        bottom: BorderSide(color: Color(0xFFFECDD3)),
+                        top: BorderSide(color: WebPalette.danger100Xfecdd3),
+                        bottom: BorderSide(color: WebPalette.danger100Xfecdd3),
                       ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.error_outline_rounded, color: Color(0xFFDC2626), size: 18),
+                        const Icon(Icons.error_outline_rounded, color: WebPalette.danger500, size: 18),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -803,7 +804,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFFDC2626),
+                              color: WebPalette.danger500,
                               height: 1.4,
                             ),
                           ),
@@ -811,7 +812,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                         const SizedBox(width: 6),
                         InkWell(
                           onTap: () => setModalState(() => modalErrorMessage = null),
-                          child: const Icon(Icons.close, color: Color(0xFF991B1B), size: 16),
+                          child: const Icon(Icons.close, color: WebPalette.danger700X991b1b, size: 16),
                         ),
                       ],
                     ),
@@ -822,7 +823,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: const BoxDecoration(
                     color: Colors.white,
-                    border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                    border: Border(top: BorderSide(color: WebPalette.neutral200)),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
@@ -832,7 +833,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                         onPressed: (isSubmitting || isSavingDraft) ? null : () => Navigator.pop(ctx),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          side: const BorderSide(color: WebPalette.neutral300),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         ),
                         child: const Text(
@@ -840,7 +841,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF475569),
+                            color: WebPalette.neutral600,
                           ),
                         ),
                       ),
@@ -1138,7 +1139,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                             Text('Đã gửi ${currentCategory.label} thành công!'),
                                           ],
                                         ),
-                                        backgroundColor: const Color(0xFF059669),
+                                        backgroundColor: WebPalette.success600X059669,
                                         behavior: SnackBarBehavior.floating,
                                       ),
                                     );
@@ -1168,7 +1169,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                             ),
                                           ],
                                         ),
-                                        backgroundColor: const Color(0xFFDC2626),
+                                        backgroundColor: WebPalette.danger500,
                                         behavior: SnackBarBehavior.floating,
                                         duration: const Duration(seconds: 6),
                                       ),
@@ -1180,20 +1181,20 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                             ? const SizedBox(
                                 width: 16,
                                 height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0F172A)),
+                                child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.neutral900),
                               )
-                            : const Icon(Icons.send_rounded, size: 16, color: Color(0xFF0F172A)),
+                            : const Icon(Icons.send_rounded, size: 16, color: WebPalette.neutral900),
                         label: Text(
                           isSubmitting ? 'Đang gửi...' : 'Gửi duyệt đơn',
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF0F172A),
+                            color: WebPalette.neutral900,
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFF59E0B),
-                          foregroundColor: const Color(0xFF0F172A),
+                          backgroundColor: WebPalette.warning500,
+                          foregroundColor: WebPalette.neutral900,
                           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                           elevation: 0,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

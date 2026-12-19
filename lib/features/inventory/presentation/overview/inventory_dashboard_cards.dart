@@ -5,6 +5,7 @@ import '../../../../core/theme/colors.dart';
 import '../../domain/overview/inventory_overview_models.dart';
 import 'inventory_overview_charts.dart';
 import 'inventory_overview_format.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Dữ liệu chung cho mọi thẻ (web `InventoryDashboardData`): nạp một lần, mọi thẻ đọc từ đó.
 class InventoryDashboardData {
@@ -46,7 +47,7 @@ class _Metric extends StatelessWidget {
           fontSize: 22,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.4,
-          color: alert ? const Color(0xFFB91C1C) : AppColors.slate900,
+          color: alert ? WebPalette.danger600Xb91c1c : AppColors.slate900,
         ),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../data/dev_toolkit_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tab 2 của Developer Toolkit: API Request/Response Inspector & Developer Logs.
 class DevInspectorTab extends StatefulWidget {
@@ -99,7 +100,7 @@ class _DevInspectorTabState extends State<DevInspectorTab> {
                 padding: const EdgeInsets.all(14),
                 child: SelectableText(
                   fullText,
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5, color: WebPalette.neutral900),
                 ),
               ),
             ),
@@ -144,13 +145,13 @@ class _DevInspectorTabState extends State<DevInspectorTab> {
         Expanded(
           child: _subTab == 0
               ? (apiLogs.isEmpty
-                  ? const Center(child: Text('Chưa ghi nhận API nào', style: TextStyle(color: Color(0xFF94A3B8))))
+                  ? const Center(child: Text('Chưa ghi nhận API nào', style: TextStyle(color: WebPalette.neutral400)))
                   : ListView.separated(
                       itemCount: apiLogs.length,
                       separatorBuilder: (_, _) => const Divider(height: 1),
                       itemBuilder: (_, i) {
                         final e = apiLogs[i];
-                        final badgeColor = e.isError ? const Color(0xFFDC2626) : const Color(0xFF059669);
+                        final badgeColor = e.isError ? WebPalette.danger500 : WebPalette.success600X059669;
                         return ListTile(
                           dense: true,
                           onTap: () => _showApiDetail(e),
@@ -173,22 +174,22 @@ class _DevInspectorTabState extends State<DevInspectorTab> {
                           ),
                           subtitle: Text(
                             '${_fmtTime(e.timestamp)} • ${e.durationMs}ms',
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                           ),
-                          trailing: const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+                          trailing: const Icon(Icons.chevron_right_rounded, size: 18, color: WebPalette.neutral400),
                         );
                       },
                     ))
               : (devLogs.isEmpty
-                  ? const Center(child: Text('Chưa có Developer log', style: TextStyle(color: Color(0xFF94A3B8))))
+                  ? const Center(child: Text('Chưa có Developer log', style: TextStyle(color: WebPalette.neutral400)))
                   : ListView.separated(
                       itemCount: devLogs.length,
                       separatorBuilder: (_, _) => const Divider(height: 1),
                       itemBuilder: (_, i) {
                         final l = devLogs[i];
                         final color = l.level == 'ERROR'
-                            ? const Color(0xFFDC2626)
-                            : (l.level == 'WARN' ? const Color(0xFFD97706) : const Color(0xFF2563EB));
+                            ? WebPalette.danger500
+                            : (l.level == 'WARN' ? WebPalette.warning600Xd97706 : WebPalette.info500);
                         return ListTile(
                           dense: true,
                           title: Text(l.message, style: const TextStyle(fontSize: 12.5)),

@@ -7,6 +7,7 @@ import '../../domain/repositories/i_correspondence_repository.dart';
 import '../widgets/correspondence_letter_detail_bottom_sheet.dart';
 import '../widgets/dialogs/remind_letter_dialog.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Screen "Theo dõi đôn đốc" (Tracking View) matching Savina ERP Web 1:1
 /// Hiển thị toàn bộ công văn có hạn xử lý, quá hạn và đôn đốc nhắc việc.
@@ -145,7 +146,7 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
       SnackBar(
         content: Text('correspondence.tracking.remind_sent'.tr(args: {'no': letter.displayNo})),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF16A34A),
+        backgroundColor: WebPalette.success500,
       ),
     );
   }
@@ -157,13 +158,13 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
     final canRemind = _status.canRegister || _status.canReadReports || _status.isTenantAdmin;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1E293B)),
+          icon: const Icon(Icons.arrow_back_rounded, color: WebPalette.neutral800),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -174,18 +175,18 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
               style: const TextStyle(
                 fontSize: 16.5,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF0F172A),
+                color: WebPalette.neutral900,
               ),
             ),
             Text(
               'correspondence.tracking.breadcrumb'.tr(),
-              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
             ),
           ],
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF475569)),
+            icon: const Icon(Icons.refresh_rounded, color: WebPalette.neutral600),
             onPressed: _loadData,
           ),
         ],
@@ -228,9 +229,9 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
                 Container(
                   height: scaledExtent(context, 38),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: WebPalette.neutral50,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                    border: Border.all(color: WebPalette.neutral300),
                   ),
                   child: TextField(
                     controller: _searchController,
@@ -241,15 +242,15 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
                     decoration: InputDecoration(
                       isDense: true,
                       hintText: 'correspondence.tracking.search_hint'.tr(),
-                      hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                      prefixIcon: const Icon(Icons.search, size: 16, color: Color(0xFF64748B)),
+                      hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
+                      prefixIcon: const Icon(Icons.search, size: 16, color: WebPalette.neutral500),
                       suffixIcon: _searchController.text.isNotEmpty
                           ? InkWell(
                               onTap: () {
                                 _searchController.clear();
                                 setState(() => _searchQuery = '');
                               },
-                              child: const Icon(Icons.clear, size: 15, color: Color(0xFF94A3B8)),
+                              child: const Icon(Icons.clear, size: 15, color: WebPalette.neutral400),
                             )
                           : null,
                       border: InputBorder.none,
@@ -260,7 +261,7 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
               ],
             ),
           ),
-          const Divider(height: 1, thickness: 0.8, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, thickness: 0.8, color: WebPalette.neutral200),
 
           // Body List / Loading / Empty
           Expanded(
@@ -271,7 +272,7 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(_errorMessage!, style: const TextStyle(color: Color(0xFFDC2626))),
+                            Text(_errorMessage!, style: const TextStyle(color: WebPalette.danger500)),
                             const SizedBox(height: 8),
                             ElevatedButton(onPressed: _loadData, child: Text('common.retry'.tr())),
                           ],
@@ -305,24 +306,24 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
     bool isToneWarning = false,
   }) {
     final isSelected = _currentFilter == id;
-    Color activeBg = const Color(0xFF2563EB);
-    Color normalBg = const Color(0xFFF1F5F9);
-    Color normalBorder = const Color(0xFFE2E8F0);
-    Color normalText = const Color(0xFF475569);
+    Color activeBg = WebPalette.info500;
+    Color normalBg = WebPalette.neutral100;
+    Color normalBorder = WebPalette.neutral200;
+    Color normalText = WebPalette.neutral600;
 
     if (isToneDanger) {
-      activeBg = const Color(0xFFDC2626);
+      activeBg = WebPalette.danger500;
       if (!isSelected && count > 0) {
-        normalBg = const Color(0xFFFEF2F2);
-        normalBorder = const Color(0xFFFECACA);
-        normalText = const Color(0xFFDC2626);
+        normalBg = WebPalette.danger50Xfef2f2;
+        normalBorder = WebPalette.danger100Xfecaca;
+        normalText = WebPalette.danger500;
       }
     } else if (isToneWarning) {
-      activeBg = const Color(0xFFD97706);
+      activeBg = WebPalette.warning600Xd97706;
       if (!isSelected && count > 0) {
-        normalBg = const Color(0xFFFFFBEB);
-        normalBorder = const Color(0xFFFDE68A);
-        normalText = const Color(0xFFD97706);
+        normalBg = WebPalette.primary50;
+        normalBorder = WebPalette.primary300Xfde68a;
+        normalText = WebPalette.warning600Xd97706;
       }
     }
 
@@ -368,12 +369,12 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: due?.isOverdue == true ? const Color(0xFFFECACA) : const Color(0xFFE2E8F0),
+          color: due?.isOverdue == true ? WebPalette.danger100Xfecaca : WebPalette.neutral200,
           width: due?.isOverdue == true ? 1.2 : 0.8,
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x050F172A),
+            color: WebPalette.neutral900A05,
             blurRadius: 4,
             offset: Offset(0, 1),
           ),
@@ -395,7 +396,7 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(
-                      color: isIncoming ? const Color(0xFFEFF6FF) : const Color(0xFFEEF2FF),
+                      color: isIncoming ? WebPalette.neutral100Xeff6ff : WebPalette.neutral100Xeef2ff,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Row(
@@ -404,7 +405,7 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
                         Icon(
                           isIncoming ? Icons.move_to_inbox_rounded : Icons.send_rounded,
                           size: 12,
-                          color: isIncoming ? const Color(0xFF2563EB) : const Color(0xFF4F46E5),
+                          color: isIncoming ? WebPalette.info500 : WebPalette.info500X4f46e5,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -412,7 +413,7 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: isIncoming ? const Color(0xFF2563EB) : const Color(0xFF4F46E5),
+                            color: isIncoming ? WebPalette.info500 : WebPalette.info500X4f46e5,
                           ),
                         ),
                       ],
@@ -427,7 +428,7 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
                       style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                       ),
                     ),
                   ),
@@ -461,7 +462,7 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
                 style: const TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF1E293B),
+                  color: WebPalette.neutral800,
                 ),
               ),
 
@@ -472,12 +473,12 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
                   partyText,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                 ),
               ],
               const SizedBox(height: 10),
 
-              const Divider(height: 1, thickness: 0.6, color: Color(0xFFF1F5F9)),
+              const Divider(height: 1, thickness: 0.6, color: WebPalette.neutral100),
               const SizedBox(height: 8),
 
               // Step / Assignee and Action Button
@@ -492,13 +493,13 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
                           style: const TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF334155),
+                            color: WebPalette.neutral700,
                           ),
                         ),
                         if (letter.authorName != null && letter.authorName!.isNotEmpty)
                           Text(
                             letter.authorName!,
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                            style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
                           ),
                       ],
                     ),
@@ -512,9 +513,9 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
                       label: Text('correspondence.tracking.remind'.tr()),
                       style: OutlinedButton.styleFrom(
                         visualDensity: VisualDensity.compact,
-                        foregroundColor: const Color(0xFFD97706),
-                        side: const BorderSide(color: Color(0xFFFDE68A)),
-                        backgroundColor: const Color(0xFFFFFBEB),
+                        foregroundColor: WebPalette.warning600Xd97706,
+                        side: const BorderSide(color: WebPalette.primary300Xfde68a),
+                        backgroundColor: WebPalette.primary50,
                         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                       ),
@@ -544,13 +545,13 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
             width: 60,
             height: 60,
             decoration: const BoxDecoration(
-              color: Color(0xFFF1F5F9),
+              color: WebPalette.neutral100,
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.check_circle_outline_rounded,
               size: 32,
-              color: Color(0xFF16A34A),
+              color: WebPalette.success500,
             ),
           ),
           const SizedBox(height: 12),
@@ -559,13 +560,13 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF334155),
+              color: WebPalette.neutral700,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             'correspondence.tracking.empty_hint'.tr(),
-            style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
           ),
         ],
       ),

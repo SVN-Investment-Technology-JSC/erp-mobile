@@ -13,6 +13,7 @@ import '../connect_style.dart';
 import '../shell/customer_shell.dart';
 import 'customer_login_controller.dart';
 import 'otp_input_field.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Đăng nhập bằng SỐ ĐIỆN THOẠI (TUỲ CHỌN, chỉ hiện khi OA Zalo đã cấu hình): số -> mã 6 số gửi qua Zalo -> gom các doanh nghiệp của số này vào ví.
 /// Dành cho khách đã từng xác minh số, đổi máy hoặc mất ví. Cách vào chính vẫn là link/QR mời (không OTP). KHÔNG có email.
@@ -147,9 +148,9 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
                       key: const Key('loginError'),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                        color: WebPalette.danger50Xfef2f2,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFFECACA)),
+                        border: Border.all(color: WebPalette.danger100Xfecaca),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,

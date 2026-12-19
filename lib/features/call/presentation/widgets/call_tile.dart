@@ -3,6 +3,7 @@ import 'package:livekit_client/livekit_client.dart';
 
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../domain/call_room.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Ô của một người trong cuộc gọi: hình camera / màn hình chia sẻ, hoặc ảnh đại diện; viền xanh khi đang nói; biểu tượng mic tắt.
 class CallTile extends StatelessWidget {
@@ -44,10 +45,10 @@ class CallTile extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
-            color: const Color(0xFF1E293B),
+            color: WebPalette.neutral800,
             borderRadius: BorderRadius.circular(compact ? 10 : 14),
             border: Border.all(
-              color: participant.speaking ? const Color(0xFF22C55E) : Colors.transparent,
+              color: participant.speaking ? WebPalette.success400X22c55e : Colors.transparent,
               width: 2.5,
             ),
           ),
@@ -84,7 +85,7 @@ class CallTile extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (!participant.micOn) ...[
-                              const Icon(Icons.mic_off_rounded, size: 13, color: Color(0xFFFCA5A5)),
+                              const Icon(Icons.mic_off_rounded, size: 13, color: WebPalette.danger200Xfca5a5),
                               const SizedBox(width: 3),
                             ],
                             if (pinned) ...[

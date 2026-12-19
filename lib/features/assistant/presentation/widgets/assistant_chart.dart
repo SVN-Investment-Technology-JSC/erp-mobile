@@ -4,16 +4,17 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 const List<Color> _palette = [
-  Color(0xFF3B82F6),
-  Color(0xFF10B981),
-  Color(0xFFF59E0B),
-  Color(0xFFEF4444),
+  WebPalette.info400X3b82f6,
+  WebPalette.success500X10b981,
+  WebPalette.warning500,
+  WebPalette.danger400Xef4444,
   Color(0xFF8B5CF6),
   Color(0xFFEC4899),
-  Color(0xFF06B6D4),
-  Color(0xFF84CC16),
+  WebPalette.info600X06b6d4,
+  WebPalette.success400X84cc16,
 ];
 
 /// Biểu đồ trong câu trả lời (khối ```chart của web, `Nme`): `[{name, <series>: số...}]` hoặc
@@ -135,7 +136,7 @@ class AssistantChart extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: WebPalette.neutral200Xe5e7eb),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -10,11 +10,12 @@ import '../../../data/datasources/workspace_related_objects_api.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../domain/models/related_object_models.dart';
 import 'related_object_create_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
-const Color _ink = Color(0xFF0F172A);
-const Color _muted = Color(0xFF64748B);
-const Color _border = Color(0xFFE2E8F0);
-const Color _blue = Color(0xFF2563EB);
+const Color _ink = WebPalette.neutral900;
+const Color _muted = WebPalette.neutral500;
+const Color _border = WebPalette.neutral200;
+const Color _blue = WebPalette.info500;
 
 /// Danh sách "Liên quan" dùng chung cho dự án (kể cả liên kết gắn ở từng công việc) và cho một công việc
 /// (web `RelatedObjectsPanel`): nhóm theo loại, lọc theo loại / nơi gắn, mở hồ sơ gốc, gỡ (khi `canRemove`)
@@ -105,7 +106,7 @@ class _WorkspaceRelatedObjectsPanelState extends State<WorkspaceRelatedObjectsPa
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Gỡ'),
           ),
@@ -213,12 +214,12 @@ class _WorkspaceRelatedObjectsPanelState extends State<WorkspaceRelatedObjectsPa
         const Padding(
           padding: EdgeInsets.only(top: 8),
           child: Text('Một số thông tin tạm thời chưa tải được, đang hiện thông tin đã lưu.',
-              style: TextStyle(fontSize: 12, color: Color(0xFFB45309))),
+              style: TextStyle(fontSize: 12, color: WebPalette.warning700Xb45309)),
         ),
       if (_error != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626))),
+          child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
         ),
       if (data == null && _error == null)
         const Padding(
@@ -286,7 +287,7 @@ class _FilterMenu extends StatelessWidget {
       itemBuilder: (_) => [for (final e in options.entries) PopupMenuItem(value: e.key, child: Text(e.value))],
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(border: Border.all(color: const Color(0xFFCBD5E1)), borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(border: Border.all(color: WebPalette.neutral300), borderRadius: BorderRadius.circular(8)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 180),
@@ -324,7 +325,7 @@ class _RelatedCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: muted ? const Color(0xFFF8FAFC) : Colors.white,
+        color: muted ? WebPalette.neutral50 : Colors.white,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: _border),
       ),
@@ -351,8 +352,8 @@ class _RelatedCard extends StatelessWidget {
                       if (item.status != null)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
-                          child: Text(item.status!, style: const TextStyle(fontSize: 11, color: Color(0xFF334155))),
+                          decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(10)),
+                          child: Text(item.status!, style: const TextStyle(fontSize: 11, color: WebPalette.neutral700)),
                         ),
                     ],
                   ),
@@ -371,7 +372,7 @@ class _RelatedCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(RelatedObjectLogic.unavailableNotes[item.unavailableReason] ?? '',
-                  style: const TextStyle(fontSize: 12, color: Color(0xFFB45309))),
+                  style: const TextStyle(fontSize: 12, color: WebPalette.warning700Xb45309)),
             ),
           if (item.fields.isNotEmpty) ...[
             const SizedBox(height: 6),
@@ -392,7 +393,7 @@ class _RelatedCard extends StatelessWidget {
           if (meta.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(meta, style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8))),
+              child: Text(meta, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400)),
             ),
         ],
       ),
@@ -608,7 +609,7 @@ class _AddRelatedSheetState extends State<_AddRelatedSheet> {
               if (_searchError != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(_searchError!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12.5)),
+                  child: Text(_searchError!, style: const TextStyle(color: WebPalette.danger500, fontSize: 12.5)),
                 ),
               Flexible(
                 child: ListView(
@@ -660,7 +661,7 @@ class _AddRelatedSheetState extends State<_AddRelatedSheet> {
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                  child: Text(_error!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12.5)),
+                  child: Text(_error!, style: const TextStyle(color: WebPalette.danger500, fontSize: 12.5)),
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),

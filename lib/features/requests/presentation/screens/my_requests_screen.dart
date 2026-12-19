@@ -18,6 +18,7 @@ import '../widgets/dialogs/request_detail_dialog.dart';
 import '../widgets/dialogs/request_form_dialog.dart';
 import '../../../hrm/requests/presentation/widgets/hrm_custom_request_sheet.dart';
 import '../../../hrm/absence/presentation/absence_request_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class MyRequestsScreen extends StatefulWidget {
   final int initialSubTab; // 0: Tạo đơn mới (Catalog), 1: Tất cả, 2: Chờ duyệt, 3: Đã duyệt, 4: Từ chối
@@ -256,7 +257,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   Widget build(BuildContext context) {
     final canCreateAny = HrmCapabilities.instance.can('hrm.self.request') || _canCreateBehalf;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       floatingActionButton: (!_isLoading && canCreateAny)
           ? AppCreateFab(
               heroTag: 'my_requests_create_fab',
@@ -265,7 +266,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             )
           : null,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A), // Slate 900
+        backgroundColor: WebPalette.neutral900, // Slate 900
         foregroundColor: Colors.white,
         elevation: 0,
         title: Column(
@@ -277,7 +278,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             ),
             Text(
               'my_requests.app_subtitle'.tr(),
-              style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+              style: TextStyle(fontSize: 11, color: WebPalette.neutral400),
             ),
           ],
         ),
@@ -328,7 +329,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Row(
         children: [
@@ -336,7 +337,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            icon: const Icon(Icons.chevron_left_rounded, size: 22, color: Color(0xFF334155)),
+            icon: const Icon(Icons.chevron_left_rounded, size: 22, color: WebPalette.neutral700),
             onPressed: () {
               setState(() {
                 _filterByMonth = true;
@@ -354,11 +355,11 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.calendar_month_outlined, size: 15, color: Color(0xFF2563EB)),
+                  const Icon(Icons.calendar_month_outlined, size: 15, color: WebPalette.info500),
                   const SizedBox(width: 6),
                   Text(
                     _filterByMonth ? monthLabel : 'Tất cả các tháng',
-                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                   ),
                 ],
               ),
@@ -368,7 +369,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            icon: const Icon(Icons.chevron_right_rounded, size: 22, color: Color(0xFF334155)),
+            icon: const Icon(Icons.chevron_right_rounded, size: 22, color: WebPalette.neutral700),
             onPressed: () {
               setState(() {
                 _filterByMonth = true;
@@ -395,7 +396,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
               decoration: BoxDecoration(
-                color: !_filterByMonth ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+                color: !_filterByMonth ? WebPalette.neutral900 : WebPalette.neutral100,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -403,7 +404,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
-                  color: !_filterByMonth ? Colors.white : const Color(0xFF475569),
+                  color: !_filterByMonth ? Colors.white : WebPalette.neutral600,
                 ),
               ),
             ),
@@ -448,7 +449,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
           // 1. Header
           Text(
             'my_requests.header_title'.tr(),
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
           ),
           const SizedBox(height: 10),
 
@@ -501,8 +502,8 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             // ====================================================
             _buildCatalogCard(
               icon: Icons.calendar_today_outlined,
-              iconBgColor: const Color(0xFFECFDF5),
-              iconColor: const Color(0xFF059669),
+              iconBgColor: WebPalette.success50Xecfdf5,
+              iconColor: WebPalette.success600X059669,
               title: 'requests.type.leave'.tr(),
               buttonText: 'my_requests.start_request'.tr(),
               onTap: () => _showCorrectionDialog(null, initialType: 'Đơn xin nghỉ'),
@@ -511,7 +512,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
 
             _buildCatalogCard(
               icon: Icons.access_time_filled_rounded,
-              iconBgColor: const Color(0xFFF5F3FF),
+              iconBgColor: WebPalette.neutral100Xf5f3ff,
               iconColor: const Color(0xFF7C3AED),
               title: 'requests.type.ot'.tr(),
               buttonText: 'my_requests.start_request'.tr(),
@@ -521,8 +522,8 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
 
             _buildCatalogCard(
               icon: Icons.business_center_outlined,
-              iconBgColor: const Color(0xFFFFF7ED),
-              iconColor: const Color(0xFFEA580C),
+              iconBgColor: WebPalette.warning50Xfff7ed,
+              iconColor: WebPalette.warning500Xea580c,
               title: 'requests.type.trip'.tr(),
               buttonText: 'my_requests.start_request'.tr(),
               onTap: () => _showCorrectionDialog(null, initialType: 'Đơn công tác'),
@@ -531,8 +532,8 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
 
             _buildCatalogCard(
               icon: Icons.article_outlined,
-              iconBgColor: const Color(0xFFFFF1F2),
-              iconColor: const Color(0xFFE11D48),
+              iconBgColor: WebPalette.danger50Xfff1f2,
+              iconColor: WebPalette.danger500Xe11d48,
               title: 'my_requests.explain_title'.tr(),
               buttonText: 'my_requests.start_request'.tr(),
               onTap: () => _showCorrectionDialog(null, initialType: 'Đơn giải trình chấm công'),
@@ -540,8 +541,8 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             const SizedBox(height: 10),
             _buildCatalogCard(
               icon: Icons.person_off_outlined,
-              iconBgColor: const Color(0xFFFFF1F2),
-              iconColor: const Color(0xFFE11D48),
+              iconBgColor: WebPalette.danger50Xfff1f2,
+              iconColor: WebPalette.danger500Xe11d48,
               title: 'hrm_absence.catalog.title'.tr(),
               buttonText: 'my_requests.start_request'.tr(),
               onTap: _openAbsenceSheet,
@@ -554,8 +555,8 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                 padding: const EdgeInsets.only(top: 10),
                 child: _buildCatalogCard(
                   icon: isRemote ? Icons.home_work_outlined : Icons.description_outlined,
-                  iconBgColor: isRemote ? const Color(0xFFE0F2FE) : const Color(0xFFF1F5F9),
-                  iconColor: isRemote ? const Color(0xFF0284C7) : const Color(0xFF475569),
+                  iconBgColor: isRemote ? WebPalette.info100Xe0f2fe : WebPalette.neutral100,
+                  iconColor: isRemote ? WebPalette.info700X0284c7 : WebPalette.neutral600,
                   title: (ct['name'] ?? 'Đơn tuỳ chỉnh').toString(),
                   buttonText: 'my_requests.start_request'.tr(),
                   onTap: () => showAppModalBottomSheet(
@@ -680,7 +681,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -688,21 +689,21 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: const BoxDecoration(
-              color: Color(0xFFF1F5F9),
+              color: WebPalette.neutral100,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 36, color: const Color(0xFF94A3B8)),
+            child: Icon(icon, size: 36, color: WebPalette.neutral400),
           ),
           const SizedBox(height: 12),
           Text(
             title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral800),
           ),
           const SizedBox(height: 4),
           Text(
             desc,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
           ),
         ],
       ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/services/hrm_service.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Cấu hình Quy định chấm công (Attendance Policy Sub-view) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmAttendancePolicyConfigView extends StatefulWidget {
@@ -56,14 +57,14 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                       letterSpacing: -0.2,
                     ),
                   ),
                   SizedBox(height: 3),
                   Text(
                     'hrm_config.attendance.subtitle'.tr(),
-                    style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                   ),
                 ],
               ),
@@ -74,13 +75,13 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
+                    color: WebPalette.success50Xecfdf5,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFA7F3D0)),
+                    border: Border.all(color: WebPalette.success200Xa7f3d0),
                   ),
                   child: Text(
                     'hrm_config.attendance.badge_active'.tr(args: {'version': activeVersion['version'] ?? 'v4'}),
-                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -90,7 +91,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5.5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFBBF24),
+                      color: WebPalette.primary500Xfbbf24,
                       borderRadius: BorderRadius.circular(6),
                       boxShadow: [
                         BoxShadow(
@@ -103,11 +104,11 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.add, size: 14, color: Color(0xFF0F172A)),
+                        Icon(Icons.add, size: 14, color: WebPalette.neutral900),
                         SizedBox(width: 3),
                         Text(
                           'hrm_config.attendance.create_new_version'.tr(),
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                       ],
                     ),
@@ -124,7 +125,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.015),
@@ -144,11 +145,11 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: WebPalette.neutral100Xeff6ff,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFBFDBFE)),
+                      border: Border.all(color: WebPalette.info200Xbfdbfe),
                     ),
-                    child: const Icon(Icons.history_rounded, size: 17, color: Color(0xFF2563EB)),
+                    child: const Icon(Icons.history_rounded, size: 17, color: WebPalette.info500),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -157,12 +158,12 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                       children: [
                         Text(
                           'hrm_config.attendance.versions.title'.tr(),
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         SizedBox(height: 2),
                         Text(
                           'hrm_config.attendance.versions.subtitle'.tr(),
-                          style: TextStyle(fontSize: 11, color: Color(0xFF64748B), height: 1.3),
+                          style: TextStyle(fontSize: 11, color: WebPalette.neutral500, height: 1.3),
                         ),
                       ],
                     ),
@@ -188,10 +189,10 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: isActive ? const Color(0xFFF8FAFC) : Colors.white,
+                        color: isActive ? WebPalette.neutral50 : Colors.white,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: isActive ? const Color(0xFFCBD5E1) : const Color(0xFFE2E8F0),
+                          color: isActive ? WebPalette.neutral300 : WebPalette.neutral200,
                         ),
                       ),
                       child: Column(
@@ -202,15 +203,15 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                             children: [
                               Text(
                                 v['title'] as String,
-                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                               ),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: isActive ? const Color(0xFFECFDF5) : const Color(0xFFF1F5F9),
+                                  color: isActive ? WebPalette.success50Xecfdf5 : WebPalette.neutral100,
                                   borderRadius: BorderRadius.circular(4),
                                   border: Border.all(
-                                    color: isActive ? const Color(0xFFA7F3D0) : const Color(0xFFE2E8F0),
+                                    color: isActive ? WebPalette.success200Xa7f3d0 : WebPalette.neutral200,
                                   ),
                                 ),
                                 child: Text(
@@ -218,7 +219,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
-                                    color: isActive ? const Color(0xFF059669) : const Color(0xFF64748B),
+                                    color: isActive ? WebPalette.success600X059669 : WebPalette.neutral500,
                                   ),
                                 ),
                               ),
@@ -229,9 +230,9 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                             children: [
                               SizedBox(
                                 width: 70,
-                                child: Text('hrm_config.attendance.validity'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                                child: Text('hrm_config.attendance.validity'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                               ),
-                              Text(v['validity'] as String, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
+                              Text(v['validity'] as String, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
                             ],
                           ),
                           const SizedBox(height: 4),
@@ -239,9 +240,9 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                             children: [
                               SizedBox(
                                 width: 70,
-                                child: Text('hrm_config.attendance.scope'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                                child: Text('hrm_config.attendance.scope'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                               ),
-                              Text(v['scope'] as String, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
+                              Text(v['scope'] as String, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
                             ],
                           ),
                           const SizedBox(height: 4),
@@ -249,7 +250,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                             children: [
                               SizedBox(
                                 width: 70,
-                                child: Text('hrm_config.attendance.conditions'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                                child: Text('hrm_config.attendance.conditions'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                               ),
                               Wrap(
                                 spacing: 4,
@@ -257,13 +258,13 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                   return Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF1F5F9),
+                                      color: WebPalette.neutral100,
                                       borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                                      border: Border.all(color: WebPalette.neutral300),
                                     ),
                                     child: Text(
                                       cond,
-                                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                                     ),
                                   );
                                 }).toList(),
@@ -286,7 +287,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.015),
@@ -306,11 +307,11 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFFBEB),
+                      color: WebPalette.primary50,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFFDE68A)),
+                      border: Border.all(color: WebPalette.primary300Xfde68a),
                     ),
-                    child: const Icon(Icons.verified_user_outlined, size: 17, color: Color(0xFFD97706)),
+                    child: const Icon(Icons.verified_user_outlined, size: 17, color: WebPalette.warning600Xd97706),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -319,12 +320,12 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                       children: [
                         Text(
                           'hrm_config.attendance.summary.title'.tr(),
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           'hrm_config.attendance.summary.version_from'.tr(args: {'version': activeVersion['version'] ?? 'v4', 'date': activeVersion['validity']?.toString().split('-').first.trim() ?? '07/10/2026'}),
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                         ),
                       ],
                     ),
@@ -334,17 +335,17 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
               const SizedBox(height: 14),
 
               // 6 Summary Rows
-              _buildPolicySummaryRow(Icons.calendar_month_outlined, const Color(0xFF2563EB), 'hrm_config.attendance.summary.scope_validity'.tr(), '${activeVersion['scope']} · ${activeVersion['validity']}'),
+              _buildPolicySummaryRow(Icons.calendar_month_outlined, WebPalette.info500, 'hrm_config.attendance.summary.scope_validity'.tr(), '${activeVersion['scope']} · ${activeVersion['validity']}'),
               const SizedBox(height: 8),
-              _buildPolicySummaryRow(Icons.hub_outlined, const Color(0xFFEA580C), 'hrm_config.attendance.summary.ip_control'.tr(), reqIp ? 'hrm_config.attendance.required'.tr() : 'hrm_config.attendance.not_required'.tr()),
+              _buildPolicySummaryRow(Icons.hub_outlined, WebPalette.warning500Xea580c, 'hrm_config.attendance.summary.ip_control'.tr(), reqIp ? 'hrm_config.attendance.required'.tr() : 'hrm_config.attendance.not_required'.tr()),
               const SizedBox(height: 8),
-              _buildPolicySummaryRow(Icons.location_on_outlined, const Color(0xFF059669), 'hrm_config.attendance.summary.gps_control'.tr(), 'hrm_config.attendance.summary.gps_required'.tr(args: {'radius': gpsRadius.toInt()})),
+              _buildPolicySummaryRow(Icons.location_on_outlined, WebPalette.success600X059669, 'hrm_config.attendance.summary.gps_control'.tr(), 'hrm_config.attendance.summary.gps_required'.tr(args: {'radius': gpsRadius.toInt()})),
               const SizedBox(height: 8),
               _buildPolicySummaryRow(Icons.phone_iphone_outlined, const Color(0xFF7C3AED), 'hrm_config.attendance.summary.device'.tr(), reqDevice ? 'hrm_config.attendance.required'.tr() : 'hrm_config.attendance.not_required'.tr()),
               const SizedBox(height: 8),
-              _buildPolicySummaryRow(Icons.language_outlined, const Color(0xFF0284C7), 'hrm_config.attendance.timezone'.tr(), activeVersion['timezone']?.toString() ?? 'Asia/Ho_Chi_Minh'),
+              _buildPolicySummaryRow(Icons.language_outlined, WebPalette.info700X0284c7, 'hrm_config.attendance.timezone'.tr(), activeVersion['timezone']?.toString() ?? 'Asia/Ho_Chi_Minh'),
               const SizedBox(height: 8),
-              _buildPolicySummaryRow(Icons.calendar_today_outlined, const Color(0xFFDC2626), 'hrm_config.attendance.summary.weekly_off'.tr(), activeVersion['weeklyOff']?.toString() ?? 'hrm_config.attendance.not_configured'.tr()),
+              _buildPolicySummaryRow(Icons.calendar_today_outlined, WebPalette.danger500, 'hrm_config.attendance.summary.weekly_off'.tr(), activeVersion['weeklyOff']?.toString() ?? 'hrm_config.attendance.not_configured'.tr()),
             ],
           ),
         ),
@@ -354,19 +355,19 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFFBEB),
+            color: WebPalette.primary50,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFFDE68A)),
+            border: Border.all(color: WebPalette.primary300Xfde68a),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFD97706)),
+              Icon(Icons.warning_amber_rounded, size: 18, color: WebPalette.warning600Xd97706),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'hrm_config.attendance.summary.warning'.tr(),
-                  style: TextStyle(fontSize: 11.5, color: Color(0xFF92400E), height: 1.35),
+                  style: TextStyle(fontSize: 11.5, color: WebPalette.warning800X92400e, height: 1.35),
                 ),
               ),
             ],
@@ -383,7 +384,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFF1F5F9)),
+        border: Border.all(color: WebPalette.neutral100),
       ),
       child: Row(
         children: [
@@ -401,9 +402,9 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                Text(label, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                 const SizedBox(height: 2),
-                Text(value, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                Text(value, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
               ],
             ),
           ),
@@ -430,9 +431,9 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.history_rounded, size: 20, color: Color(0xFF2563EB)),
+                    const Icon(Icons.history_rounded, size: 20, color: WebPalette.info500),
                     const SizedBox(width: 8),
-                    Text(v['title'] as String, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                    Text(v['title'] as String, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                   ],
                 ),
                 IconButton(icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => Navigator.pop(ctx)),
@@ -466,10 +467,10 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
       children: [
         SizedBox(
           width: 90,
-          child: Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
+          child: Text(label, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500, fontWeight: FontWeight.w500)),
         ),
         Expanded(
-          child: Text(value, style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A), fontWeight: FontWeight.w600)),
+          child: Text(value, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900, fontWeight: FontWeight.w600)),
         ),
       ],
     );
@@ -515,10 +516,10 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                   children: [
                     Text(
                       'hrm_config.attendance.modal.title'.tr(),
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                      icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
                       onPressed: () => Navigator.pop(dialogCtx),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
@@ -526,7 +527,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                   ],
                 ),
               ),
-              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              const Divider(height: 1, color: WebPalette.neutral200),
 
               // Body
               Expanded(
@@ -541,7 +542,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -553,9 +554,9 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('hrm_config.attendance.modal.sec1.title'.tr(), style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                                    Text('hrm_config.attendance.modal.sec1.title'.tr(), style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                                     SizedBox(height: 1),
-                                    Text('hrm_config.attendance.modal.sec1.subtitle'.tr(), style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                                    Text('hrm_config.attendance.modal.sec1.subtitle'.tr(), style: TextStyle(fontSize: 10.5, color: WebPalette.neutral500)),
                                   ],
                                 ),
                               ],
@@ -568,7 +569,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text('hrm_config.attendance.modal.effective_from'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                                      Text('hrm_config.attendance.modal.effective_from'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                                       const SizedBox(height: 6),
                                       InkWell(
                                         onTap: () async {
@@ -595,13 +596,13 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                           decoration: BoxDecoration(
                                             color: Colors.white,
                                             borderRadius: BorderRadius.circular(6),
-                                            border: Border.all(color: const Color(0xFFCBD5E1)),
+                                            border: Border.all(color: WebPalette.neutral300),
                                           ),
                                           child: Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             children: [
-                                              Text(startDate, style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A))),
-                                              const Icon(Icons.calendar_today_outlined, size: 14, color: Color(0xFF64748B)),
+                                              Text(startDate, style: const TextStyle(fontSize: 12, color: WebPalette.neutral900)),
+                                              const Icon(Icons.calendar_today_outlined, size: 14, color: WebPalette.neutral500),
                                             ],
                                           ),
                                         ),
@@ -614,7 +615,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text('hrm_config.attendance.modal.to_date'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                                      Text('hrm_config.attendance.modal.to_date'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                                       const SizedBox(height: 6),
                                       InkWell(
                                         onTap: () async {
@@ -637,7 +638,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                           decoration: BoxDecoration(
                                             color: Colors.white,
                                             borderRadius: BorderRadius.circular(6),
-                                            border: Border.all(color: const Color(0xFFCBD5E1)),
+                                            border: Border.all(color: WebPalette.neutral300),
                                           ),
                                           child: Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -646,7 +647,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                                 endDate.isEmpty ? 'dd/mm/yyyy' : endDate,
                                                 style: TextStyle(
                                                   fontSize: 12,
-                                                  color: endDate.isEmpty ? const Color(0xFF94A3B8) : const Color(0xFF0F172A),
+                                                  color: endDate.isEmpty ? WebPalette.neutral400 : WebPalette.neutral900,
                                                 ),
                                               ),
                                               if (endDate.isNotEmpty)
@@ -657,10 +658,10 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                                       endDate = '';
                                                     });
                                                   },
-                                                  child: const Icon(Icons.clear, size: 14, color: Color(0xFF64748B)),
+                                                  child: const Icon(Icons.clear, size: 14, color: WebPalette.neutral500),
                                                 )
                                               else
-                                                const Icon(Icons.calendar_today_outlined, size: 14, color: Color(0xFF64748B)),
+                                                const Icon(Icons.calendar_today_outlined, size: 14, color: WebPalette.neutral500),
                                             ],
                                           ),
                                         ),
@@ -673,7 +674,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                             const SizedBox(height: 12),
 
                             // Scope
-                            Text('hrm_config.attendance.modal.scope'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                            Text('hrm_config.attendance.modal.scope'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                             const SizedBox(height: 6),
                             Container(
                               height: scaledExtent(context, 38),
@@ -681,7 +682,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: const Color(0xFFCBD5E1)),
+                                border: Border.all(color: WebPalette.neutral300),
                               ),
                               child: DropdownButtonHideUnderline(
                                 child: DropdownButton<String>(
@@ -689,8 +690,8 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                   isExpanded: true,
                                   menuMaxHeight: 280,
                                   borderRadius: BorderRadius.circular(10),
-                                  icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: Color(0xFF64748B)),
-                                  style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A)),
+                                  icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
+                                  style: const TextStyle(fontSize: 12, color: WebPalette.neutral900),
                                   items: [
                                     DropdownMenuItem(value: 'ALL', child: Text('hrm_config.attendance.scope.company'.tr())),
                                     DropdownMenuItem(value: 'PILOT', child: Text('hrm_config.attendance.modal.scope_pilot'.tr())),
@@ -712,21 +713,21 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.fact_check_outlined, size: 17, color: Color(0xFF059669)),
+                                Icon(Icons.fact_check_outlined, size: 17, color: WebPalette.success600X059669),
                                 SizedBox(width: 10),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('hrm_config.attendance.modal.sec2.title'.tr(), style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                                    Text('hrm_config.attendance.modal.sec2.title'.tr(), style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                                     SizedBox(height: 1),
-                                    Text('hrm_config.attendance.modal.sec2.subtitle'.tr(), style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                                    Text('hrm_config.attendance.modal.sec2.subtitle'.tr(), style: TextStyle(fontSize: 10.5, color: WebPalette.neutral500)),
                                   ],
                                 ),
                               ],
@@ -737,11 +738,11 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('hrm_config.attendance.modal.ip_control'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
+                                Text('hrm_config.attendance.modal.ip_control'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
                                 Switch(
                                   value: reqIp,
                                   onChanged: (v) => setSheetState(() => reqIp = v),
-                                  activeThumbColor: const Color(0xFF2563EB),
+                                  activeThumbColor: WebPalette.info500,
                                 ),
                               ],
                             ),
@@ -752,9 +753,9 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                 style: const TextStyle(fontSize: 12),
                                 decoration: InputDecoration(
                                   hintText: 'hrm_config.attendance.modal.ip_hint'.tr(),
-                                  hintStyle: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                                  hintStyle: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: WebPalette.neutral300)),
                                 ),
                               ),
                             ],
@@ -764,11 +765,11 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('hrm_config.attendance.modal.gps_control'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
+                                Text('hrm_config.attendance.modal.gps_control'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
                                 Switch(
                                   value: reqGps,
                                   onChanged: (v) => setSheetState(() => reqGps = v),
-                                  activeThumbColor: const Color(0xFF2563EB),
+                                  activeThumbColor: WebPalette.info500,
                                 ),
                               ],
                             ),
@@ -776,9 +777,9 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                               const SizedBox(height: 6),
                               Row(
                                 children: [
-                                  Text('hrm_config.attendance.modal.radius_tolerance'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                                  Text('hrm_config.attendance.modal.radius_tolerance'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                                   const SizedBox(width: 8),
-                                  Text('${gpsTolerance.toInt()} m', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                                  Text('${gpsTolerance.toInt()} m', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.info500)),
                                 ],
                               ),
                               Slider(
@@ -786,7 +787,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                 min: 50,
                                 max: 2000,
                                 divisions: 39,
-                                activeColor: const Color(0xFF2563EB),
+                                activeColor: WebPalette.info500,
                                 onChanged: (val) => setSheetState(() => gpsTolerance = val),
                               ),
                             ],
@@ -796,11 +797,11 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('hrm_config.attendance.modal.require_device'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
+                                Text('hrm_config.attendance.modal.require_device'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
                                 Switch(
                                   value: reqApprovedDevice,
                                   onChanged: (v) => setSheetState(() => reqApprovedDevice = v),
-                                  activeThumbColor: const Color(0xFF2563EB),
+                                  activeThumbColor: WebPalette.info500,
                                 ),
                               ],
                             ),
@@ -815,40 +816,40 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.schedule_outlined, size: 17, color: Color(0xFFD97706)),
+                                Icon(Icons.schedule_outlined, size: 17, color: WebPalette.warning600Xd97706),
                                 SizedBox(width: 10),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('hrm_config.attendance.modal.sec3.title'.tr(), style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                                    Text('hrm_config.attendance.modal.sec3.title'.tr(), style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                                     SizedBox(height: 1),
-                                    Text('hrm_config.attendance.modal.sec3.subtitle'.tr(), style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                                    Text('hrm_config.attendance.modal.sec3.subtitle'.tr(), style: TextStyle(fontSize: 10.5, color: WebPalette.neutral500)),
                                   ],
                                 ),
                               ],
                             ),
                             const SizedBox(height: 14),
 
-                            Text('hrm_config.attendance.timezone'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                            Text('hrm_config.attendance.timezone'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                             const SizedBox(height: 6),
                             TextField(
                               controller: tzController,
                               style: const TextStyle(fontSize: 12),
                               decoration: InputDecoration(
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: WebPalette.neutral300)),
                               ),
                             ),
                             const SizedBox(height: 12),
 
-                            Text('hrm_config.attendance.modal.fixed_off'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                            Text('hrm_config.attendance.modal.fixed_off'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                             const SizedBox(height: 6),
                             Wrap(
                               spacing: 6,
@@ -857,8 +858,8 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                 return FilterChip(
                                   label: Text((d == 'CN' ? 'hrm_config.attendance.day.sun' : 'hrm_config.attendance.day.sat').tr(), style: TextStyle(fontSize: 11, fontWeight: isSel ? FontWeight.bold : FontWeight.normal)),
                                   selected: isSel,
-                                  selectedColor: const Color(0xFFEFF6FF),
-                                  checkmarkColor: const Color(0xFF2563EB),
+                                  selectedColor: WebPalette.neutral100Xeff6ff,
+                                  checkmarkColor: WebPalette.info500,
                                   onSelected: (val) {
                                     setSheetState(() {
                                       if (val) {
@@ -882,16 +883,16 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.edit_note_outlined, size: 18, color: Color(0xFF475569)),
+                                Icon(Icons.edit_note_outlined, size: 18, color: WebPalette.neutral600),
                                 SizedBox(width: 10),
-                                Text('hrm_config.attendance.modal.reason'.tr(), style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                                Text('hrm_config.attendance.modal.reason'.tr(), style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                               ],
                             ),
                             const SizedBox(height: 10),
@@ -901,9 +902,9 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                               style: const TextStyle(fontSize: 12),
                               decoration: InputDecoration(
                                 hintText: 'hrm_config.attendance.modal.reason_hint'.tr(),
-                                hintStyle: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                                hintStyle: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
                                 contentPadding: const EdgeInsets.all(10),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: WebPalette.neutral300)),
                               ),
                             ),
                           ],
@@ -913,7 +914,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                         const SizedBox(height: 10),
                         Text(
                           submitErrorMessage!,
-                          style: const TextStyle(fontSize: 11, color: Color(0xFFDC2626), fontWeight: FontWeight.bold),
+                          style: const TextStyle(fontSize: 11, color: WebPalette.danger500, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ],
@@ -925,8 +926,8 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: const BoxDecoration(
-                  color: Color(0xFFF8FAFC),
-                  border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                  color: WebPalette.neutral50,
+                  border: Border(top: BorderSide(color: WebPalette.neutral200)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
@@ -935,16 +936,16 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                       onPressed: () => Navigator.pop(dialogCtx),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        side: const BorderSide(color: WebPalette.neutral300),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                       ),
-                      child: Text('common.cancel'.tr(), style: TextStyle(fontSize: 12, color: Color(0xFF475569))),
+                      child: Text('common.cancel'.tr(), style: TextStyle(fontSize: 12, color: WebPalette.neutral600)),
                     ),
                     const SizedBox(width: 8),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFBBF24),
-                        foregroundColor: const Color(0xFF0F172A),
+                        backgroundColor: WebPalette.primary500Xfbbf24,
+                        foregroundColor: WebPalette.neutral900,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                         elevation: 0,
@@ -986,7 +987,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text('✅ ${result.message}'),
-                                      backgroundColor: const Color(0xFF16A34A),
+                                      backgroundColor: WebPalette.success500,
                                     ),
                                   );
                                 }
@@ -994,7 +995,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text('hrm_config.attendance.create_failed'.tr(args: {'message': result.message})),
-                                    backgroundColor: const Color(0xFFDC2626),
+                                    backgroundColor: WebPalette.danger500,
                                   ),
                                 );
                               }
@@ -1003,7 +1004,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                           ? const SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF78350F)),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.warning800X78350f),
                             )
                           : Text('hrm_config.attendance.modal.create'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                     ),

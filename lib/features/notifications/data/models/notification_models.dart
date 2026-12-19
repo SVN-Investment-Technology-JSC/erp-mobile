@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 enum NotificationPriority {
   required,
@@ -32,22 +33,22 @@ enum NotificationPriority {
   Color get badgeColor {
     switch (this) {
       case NotificationPriority.required:
-        return const Color(0xFFEF4444);
+        return WebPalette.danger400Xef4444;
       case NotificationPriority.actionable:
-        return const Color(0xFFF59E0B);
+        return WebPalette.warning500;
       case NotificationPriority.informational:
-        return const Color(0xFF3B82F6);
+        return WebPalette.info400X3b82f6;
     }
   }
 
   Color get badgeBg {
     switch (this) {
       case NotificationPriority.required:
-        return const Color(0xFFFEE2E2);
+        return WebPalette.danger50Xfee2e2;
       case NotificationPriority.actionable:
-        return const Color(0xFFFEF3C7);
+        return WebPalette.primary100Xfef3c7;
       case NotificationPriority.informational:
-        return const Color(0xFFEFF6FF);
+        return WebPalette.neutral100Xeff6ff;
     }
   }
 }
@@ -158,29 +159,29 @@ enum NotificationModule {
   Color get color {
     switch (this) {
       case NotificationModule.hrm:
-        return const Color(0xFF0284C7);
+        return WebPalette.info700X0284c7;
       case NotificationModule.procedure:
         return const Color(0xFF8B5CF6);
       case NotificationModule.workspace:
-        return const Color(0xFF0D9488);
+        return WebPalette.info800X0d9488;
       case NotificationModule.maintenance:
-        return const Color(0xFFD97706);
+        return WebPalette.warning600Xd97706;
       case NotificationModule.inventory:
-        return const Color(0xFF059669);
+        return WebPalette.success600X059669;
       case NotificationModule.identity:
-        return const Color(0xFFDC2626);
+        return WebPalette.danger500;
       case NotificationModule.correspondence:
-        return const Color(0xFF2563EB);
+        return WebPalette.info500;
       case NotificationModule.finance:
         return const Color(0xFF7C3AED);
       case NotificationModule.calendar:
-        return const Color(0xFF0EA5E9);
+        return WebPalette.info600X0ea5e9;
       case NotificationModule.mail:
-        return const Color(0xFF2563EB);
+        return WebPalette.info500;
       case NotificationModule.social:
         return const Color(0xFFEC4899);
       case NotificationModule.chat:
-        return const Color(0xFF2563EB);
+        return WebPalette.info500;
     }
   }
 }

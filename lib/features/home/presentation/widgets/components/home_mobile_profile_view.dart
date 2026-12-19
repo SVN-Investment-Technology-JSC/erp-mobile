@@ -11,6 +11,7 @@ import '../../../../../shared/widgets/user_avatar.dart';
 import '../../../../../core/theme/text_scale.dart';
 import '../../../../../core/app_update/app_update_service.dart';
 import '../../../../../core/app_update/app_update_widgets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class HomeMobileProfileView extends StatelessWidget {
   final String userName;
@@ -93,16 +94,16 @@ class HomeMobileProfileView extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: WebPalette.neutral100Xeff6ff,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFBFDBFE)),
+                border: Border.all(color: WebPalette.info200Xbfdbfe),
               ),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: const BoxDecoration(
-                      color: Color(0xFF2563EB),
+                      color: WebPalette.info500,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.key_rounded, color: Colors.white, size: 18),
@@ -114,17 +115,17 @@ class HomeMobileProfileView extends StatelessWidget {
                       children: [
                         Text(
                           'home.profile.my_account'.tr(),
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A)),
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.info800X1e3a8a),
                         ),
                         SizedBox(height: 2),
                         Text(
                           'home.profile.my_account_desc'.tr(),
-                          style: TextStyle(fontSize: 11, color: Color(0xFF3B82F6)),
+                          style: TextStyle(fontSize: 11, color: WebPalette.info400X3b82f6),
                         ),
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: Color(0xFF2563EB), size: 20),
+                  const Icon(Icons.chevron_right_rounded, color: WebPalette.info500, size: 20),
                 ],
               ),
             ),
@@ -186,7 +187,7 @@ class HomeMobileProfileView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
                 side: const BorderSide(color: AppColors.slate200),
               ),
-              leading: const Icon(Icons.text_fields_rounded, color: Color(0xFF2563EB)),
+              leading: const Icon(Icons.text_fields_rounded, color: WebPalette.info500),
               title: Text('personal.title'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
               subtitle: Text('account.personal_desc'.tr(), style: const TextStyle(fontSize: 12)),
               trailing: const Icon(Icons.chevron_right),

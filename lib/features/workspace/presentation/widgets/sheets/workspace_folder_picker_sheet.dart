@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import 'package:flutter/material.dart';
 import '../../../../../shared/widgets/app_bottom_sheet.dart';
 import '../../../domain/models/document_explorer_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hàm tìm thư mục ở máy chủ (`folders/search`) theo chữ đang gõ.
 typedef FolderSearchFn = Future<List<DocFolderHit>> Function(String text);
@@ -144,12 +145,12 @@ class _FolderPickerSheetState extends State<_FolderPickerSheet> {
                   else if (_failed)
                     Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Text('workspace.docs.pick_folder_failed'.tr(), style: const TextStyle(color: Color(0xFF64748B))),
+                      child: Text('workspace.docs.pick_folder_failed'.tr(), style: const TextStyle(color: WebPalette.neutral500)),
                     )
                   else if (_hits.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Text('workspace.docs.pick_folder_empty'.tr(), style: const TextStyle(color: Color(0xFF64748B))),
+                      child: Text('workspace.docs.pick_folder_empty'.tr(), style: const TextStyle(color: WebPalette.neutral500)),
                     )
                   else
                     for (final h in _hits)

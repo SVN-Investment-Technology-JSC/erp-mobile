@@ -10,6 +10,7 @@ import '../../../../../core/services/module_business_service.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Giá trị điền sẵn của form "Tạo sự cố" (web `IncidentFormValues`); chỉ ô khác null mới được điền.
 /// Mã thiết bị, quy trình, người phụ trách không có trong danh mục đang hiện thì bỏ qua, để người dùng tự chọn.
@@ -290,14 +291,14 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
             content: Text(failedFiles.isEmpty
                 ? 'Đã ghi nhận sự cố thành công'
                 : 'maintenance.occ.incident_files_failed'.tr(args: {'list': failedFiles.join(', ')})),
-            backgroundColor: failedFiles.isEmpty ? const Color(0xFF059669) : const Color(0xFFD97706),
+            backgroundColor: failedFiles.isEmpty ? WebPalette.success600X059669 : WebPalette.warning600Xd97706,
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(res.error ?? 'maintenance.incident.create_failed'.tr()),
-            backgroundColor: const Color(0xFFDC2626),
+            backgroundColor: WebPalette.danger500,
           ),
         );
       }
@@ -332,19 +333,19 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
+                              color: WebPalette.neutral900,
                             ),
                           ),
                           SizedBox(height: 4),
                           Text(
                             'Ghi nhận hỏng hóc đột xuất và tạo phiếu xử lý ngay khi cần.',
-                            style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.3),
+                            style: TextStyle(fontSize: 12, color: WebPalette.neutral500, height: 1.3),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                      icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                       onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
@@ -357,13 +358,13 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEF2F2),
+                    color: WebPalette.danger50Xfef2f2,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFFECACA)),
+                    border: Border.all(color: WebPalette.danger100Xfecaca),
                   ),
                   child: const Text(
                     'Phát sinh ngoài kế hoạch',
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFFDC2626)),
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.danger500),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -380,7 +381,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                         children: [
                           const Text(
                             'Thiết bị gặp sự cố *',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                           ),
                           const SizedBox(height: 6),
                           SearchableDropdownField<String>(
@@ -413,7 +414,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                           const SizedBox(height: 3),
                           const Text(
                             'Gõ mã hoặc tên để chọn nhanh thiết bị',
-                            style: TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8)),
+                            style: TextStyle(fontSize: 10.5, color: WebPalette.neutral400),
                           ),
                         ],
                       ),
@@ -428,7 +429,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                         children: [
                           const Text(
                             'Mức ưu tiên *',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                           ),
                           const SizedBox(height: 6),
                           Container(
@@ -437,7 +438,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFFCBD5E1)),
+                              border: Border.all(color: WebPalette.neutral300),
                             ),
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<String>(
@@ -465,7 +466,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                 // Tiêu đề sự cố *
                 const Text(
                   'Tiêu đề sự cố *',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                 ),
                 const SizedBox(height: 6),
                 TextFormField(
@@ -473,15 +474,15 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                   validator: (v) => v == null || v.trim().isEmpty ? 'Vui lòng nhập tiêu đề sự cố' : null,
                   decoration: InputDecoration(
                     hintText: 'VD: Van AP-003 bị rò rỉ khí nén, động cơ quá nhiệt...',
-                    hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                    hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                      borderSide: const BorderSide(color: WebPalette.neutral300),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                      borderSide: const BorderSide(color: WebPalette.neutral300),
                     ),
                   ),
                 ),
@@ -490,7 +491,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                 // Mô tả chi tiết
                 const Text(
                   'Mô tả chi tiết',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                 ),
                 const SizedBox(height: 6),
                 TextFormField(
@@ -498,15 +499,15 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                   maxLines: 3,
                   decoration: InputDecoration(
                     hintText: 'Hiện tượng, thông số đo được, vị trí cụm máy, thời điểm phát hiện...',
-                    hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                    hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                     contentPadding: const EdgeInsets.all(12),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                      borderSide: const BorderSide(color: WebPalette.neutral300),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                      borderSide: const BorderSide(color: WebPalette.neutral300),
                     ),
                   ),
                 ),
@@ -515,7 +516,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                 // Tệp đính kèm hiện trường (Ảnh, tài liệu sự cố)
                 const Text(
                   'Tệp đính kèm hiện trường (Ảnh, tài liệu sự cố)',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                 ),
                 const SizedBox(height: 6),
                 InkWell(
@@ -525,9 +526,9 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
                     child: Row(
                       children: [
@@ -536,14 +537,14 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFFCBD5E1)),
+                            border: Border.all(color: WebPalette.neutral300),
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.file_upload_outlined, size: 16, color: Color(0xFF2563EB)),
+                              Icon(Icons.file_upload_outlined, size: 16, color: WebPalette.info500),
                               SizedBox(width: 4),
-                              Text('Tải tệp lên', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF2563EB))),
+                              Text('Tải tệp lên', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.info500)),
                             ],
                           ),
                         ),
@@ -551,7 +552,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                         const Expanded(
                           child: Text(
                             '(Ảnh chụp hiện trường, biên bản, video ngắn - Tối đa 25MB)',
-                            style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -572,16 +573,16 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.attach_file, size: 16, color: Color(0xFF64748B)),
+                          const Icon(Icons.attach_file, size: 16, color: WebPalette.neutral500),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               '${file.name}$sizeKb',
-                              style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
+                              style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -589,7 +590,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                             onTap: () => _removeFile(idx),
                             child: const Padding(
                               padding: EdgeInsets.all(2),
-                              child: Icon(Icons.close, size: 16, color: Color(0xFFDC2626)),
+                              child: Icon(Icons.close, size: 16, color: WebPalette.danger500),
                             ),
                           ),
                         ],
@@ -610,7 +611,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                         children: [
                           const Text(
                             'Người chịu trách nhiệm',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                           ),
                           const SizedBox(height: 6),
                           SearchableDropdownField<String>(
@@ -642,7 +643,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                         children: [
                           const Text(
                             'Quy trình xử lý',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                           ),
                           const SizedBox(height: 6),
                           SearchableDropdownField<String>(
@@ -677,16 +678,16 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                       onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        side: const BorderSide(color: WebPalette.neutral300),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
-                      child: const Text('Huỷ', style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+                      child: const Text('Huỷ', style: TextStyle(color: WebPalette.neutral500, fontWeight: FontWeight.w600)),
                     ),
                     const SizedBox(width: 10),
                     ElevatedButton(
                       onPressed: _isSubmitting ? null : _submit,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB),
+                        backgroundColor: WebPalette.info500,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                         elevation: 0,

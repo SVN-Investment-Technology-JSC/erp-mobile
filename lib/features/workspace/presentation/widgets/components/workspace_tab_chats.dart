@@ -5,6 +5,7 @@ import '../../../data/services/workspace_service.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../chats/chat_feed_by_work.dart';
 import '../chats/chat_timeline_pane.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tab "Trao đổi công việc" (Chat Feed Tab) của dự án
 /// Đồng bộ 1:1 với Web React packages/features/workspace/src/lib/components/tab-chats.tsx:
@@ -106,7 +107,7 @@ class _WorkspaceTabChatsViewState extends State<WorkspaceTabChatsView> {
             height: 32,
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: WebPalette.neutral100,
               borderRadius: BorderRadius.circular(9),
             ),
             child: Row(
@@ -157,7 +158,7 @@ class _WorkspaceTabChatsViewState extends State<WorkspaceTabChatsView> {
             color: selected ? Colors.white : Colors.transparent,
             borderRadius: BorderRadius.circular(7),
             boxShadow: selected
-                ? const [BoxShadow(color: Color(0x120F172A), blurRadius: 3, offset: Offset(0, 1))]
+                ? const [BoxShadow(color: WebPalette.neutral900A12, blurRadius: 3, offset: Offset(0, 1))]
                 : null,
           ),
           child: Text(
@@ -167,7 +168,7 @@ class _WorkspaceTabChatsViewState extends State<WorkspaceTabChatsView> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+              color: selected ? WebPalette.neutral900 : WebPalette.neutral500,
             ),
           ),
         ),

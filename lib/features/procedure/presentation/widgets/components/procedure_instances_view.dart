@@ -4,6 +4,7 @@ import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class _TabDef {
   final String label;
@@ -82,7 +83,7 @@ class ProcedureSearchFilterControls extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -115,23 +116,23 @@ class ProcedureSearchFilterControls extends StatelessWidget {
             onChanged: onSearchChanged,
             decoration: InputDecoration(
               hintText: 'procedure.filter.search_hint'.tr(),
-              hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-              prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
+              hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
+              prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral400),
               filled: true,
-              fillColor: const Color(0xFFF8FAFC),
+              fillColor: WebPalette.neutral50,
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                borderSide: const BorderSide(color: WebPalette.neutral200),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                borderSide: const BorderSide(color: WebPalette.neutral200),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFF2563EB)),
+                borderSide: const BorderSide(color: WebPalette.info500),
               ),
             ),
           ),
@@ -188,10 +189,10 @@ class ProcedureSearchFilterControls extends StatelessWidget {
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFFFBBF24) : const Color(0xFFF8FAFC),
+            color: isSelected ? WebPalette.primary500Xfbbf24 : WebPalette.neutral50,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: isSelected ? const Color(0xFFF59E0B) : const Color(0xFFE2E8F0),
+              color: isSelected ? WebPalette.warning500 : WebPalette.neutral200,
               width: isSelected ? 1.2 : 1,
             ),
           ),
@@ -204,7 +205,7 @@ class ProcedureSearchFilterControls extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                  color: isSelected ? const Color(0xFF78350F) : const Color(0xFF475569),
+                  color: isSelected ? WebPalette.warning800X78350f : WebPalette.neutral600,
                 ),
               ),
               const SizedBox(width: 6),
@@ -212,8 +213,8 @@ class ProcedureSearchFilterControls extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? const Color(0xFFF59E0B)
-                      : (isSlaRisk && count > 0 ? const Color(0xFFFEE2E2) : const Color(0xFFE2E8F0)),
+                      ? WebPalette.warning500
+                      : (isSlaRisk && count > 0 ? WebPalette.danger50Xfee2e2 : WebPalette.neutral200),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -223,7 +224,7 @@ class ProcedureSearchFilterControls extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                     color: isSelected
                         ? Colors.white
-                        : (isSlaRisk && count > 0 ? const Color(0xFFDC2626) : const Color(0xFF64748B)),
+                        : (isSlaRisk && count > 0 ? WebPalette.danger500 : WebPalette.neutral500),
                   ),
                 ),
               ),
@@ -244,21 +245,21 @@ class ProcedureSearchFilterControls extends StatelessWidget {
       height: 38,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
           isExpanded: true,
-          icon: const Icon(Icons.keyboard_arrow_down, size: 16, color: Color(0xFF64748B)),
+          icon: const Icon(Icons.keyboard_arrow_down, size: 16, color: WebPalette.neutral500),
           items: items,
           onChanged: onChanged,
           selectedItemBuilder: (ctx) => items.map((item) {
             return Row(
               children: [
-                const Icon(Icons.search, size: 14, color: Color(0xFF94A3B8)),
+                const Icon(Icons.search, size: 14, color: WebPalette.neutral400),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -266,7 +267,7 @@ class ProcedureSearchFilterControls extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF334155),
+                      color: WebPalette.neutral700,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -334,47 +335,47 @@ class ProcedureInstanceCard extends StatelessWidget {
     final canQuickComplete = isMyTurn && !canQuickApprove && auth?.canComplete == true && !hasEditableAttrs && onQuickAction != null;
     final canQuickWithdraw = !isMyTurn && item.isRunning && !item.isOneOfficeHistory && auth?.canWithdraw == true && onQuickAction != null;
 
-    Color statusBg = const Color(0xFFEFF6FF);
-    Color statusColor = const Color(0xFF2563EB);
+    Color statusBg = WebPalette.neutral100Xeff6ff;
+    Color statusColor = WebPalette.info500;
     String statusText = item.isHistoryOpen ? 'Đang xử lý ở 1Office' : 'procedure.status.running'.tr();
 
     if (item.isCompleted) {
-      statusBg = const Color(0xFFECFDF5);
-      statusColor = const Color(0xFF059669);
+      statusBg = WebPalette.success50Xecfdf5;
+      statusColor = WebPalette.success600X059669;
       statusText = 'procedure.status.completed'.tr();
     } else if (item.isRejected) {
-      statusBg = const Color(0xFFFEF2F2);
-      statusColor = const Color(0xFFDC2626);
+      statusBg = WebPalette.danger50Xfef2f2;
+      statusColor = WebPalette.danger500;
       statusText = 'procedure.status.rejected'.tr();
     } else if (item.isCancelled) {
-      statusBg = const Color(0xFFF1F5F9);
-      statusColor = const Color(0xFF64748B);
+      statusBg = WebPalette.neutral100;
+      statusColor = WebPalette.neutral500;
       statusText = 'procedure.card.status_cancelled'.tr();
     }
 
-    Color slaBg = const Color(0xFFECFDF5);
-    Color slaColor = const Color(0xFF059669);
+    Color slaBg = WebPalette.success50Xecfdf5;
+    Color slaColor = WebPalette.success600X059669;
     String slaText = item.slaCountdownText ?? 'procedure.sla.on_time'.tr();
 
     switch (item.slaState) {
       case ProcedureSlaState.none:
-        slaBg = const Color(0xFFF1F5F9);
-        slaColor = const Color(0xFF94A3B8);
+        slaBg = WebPalette.neutral100;
+        slaColor = WebPalette.neutral400;
         slaText = '—';
         break;
       case ProcedureSlaState.ok:
-        slaBg = const Color(0xFFECFDF5);
-        slaColor = const Color(0xFF059669);
+        slaBg = WebPalette.success50Xecfdf5;
+        slaColor = WebPalette.success600X059669;
         slaText = item.slaCountdownText ?? 'procedure.sla.on_time'.tr();
         break;
       case ProcedureSlaState.warning:
-        slaBg = const Color(0xFFFFFBEB);
-        slaColor = const Color(0xFFD97706);
+        slaBg = WebPalette.primary50;
+        slaColor = WebPalette.warning600Xd97706;
         slaText = item.slaCountdownText ?? 'procedure.sla.warning'.tr();
         break;
       case ProcedureSlaState.breached:
-        slaBg = const Color(0xFFFEF2F2);
-        slaColor = const Color(0xFFDC2626);
+        slaBg = WebPalette.danger50Xfef2f2;
+        slaColor = WebPalette.danger500;
         slaText = item.slaCountdownText ?? 'procedure.sla.breached'.tr();
         break;
     }
@@ -385,12 +386,12 @@ class ProcedureInstanceCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
+          color: isSelected ? WebPalette.neutral100Xeff6ff : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected
-                ? const Color(0xFF2563EB)
-                : (isMyTurn ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0)),
+                ? WebPalette.info500
+                : (isMyTurn ? WebPalette.info300X93c5fd : WebPalette.neutral200),
             width: (isSelected || isMyTurn) ? 1.5 : 1.0,
           ),
           boxShadow: [
@@ -411,14 +412,14 @@ class ProcedureInstanceCard extends StatelessWidget {
                   Icon(
                     isSelected ? Icons.check_box : Icons.check_box_outline_blank,
                     size: 18,
-                    color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF94A3B8),
+                    color: isSelected ? WebPalette.info500 : WebPalette.neutral400,
                   ),
                   const SizedBox(width: 6),
                 ],
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: WebPalette.neutral100,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -480,7 +481,7 @@ class ProcedureInstanceCard extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
+                color: WebPalette.neutral900,
               ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -491,18 +492,18 @@ class ProcedureInstanceCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.linear_scale_rounded, size: 14, color: Color(0xFF2563EB)),
+                  const Icon(Icons.linear_scale_rounded, size: 14, color: WebPalette.info500),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       item.currentStepLabel,
-                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -537,25 +538,25 @@ class ProcedureInstanceCard extends StatelessWidget {
 
             if (isMyTurn) ...[
               const SizedBox(height: 10),
-              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              const Divider(height: 1, color: WebPalette.neutral200),
               const SizedBox(height: 8),
               Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
+                      color: WebPalette.primary100Xfef3c7,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: const Color(0xFFFDE68A)),
+                      border: Border.all(color: WebPalette.primary300Xfde68a),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.flash_on, size: 12, color: Color(0xFFD97706)),
+                        const Icon(Icons.flash_on, size: 12, color: WebPalette.warning600Xd97706),
                         const SizedBox(width: 3),
                         Text(
                           'procedure.card.awaiting_you'.tr(),
-                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.warning700Xb45309),
                         ),
                       ],
                     ),
@@ -565,8 +566,8 @@ class ProcedureInstanceCard extends StatelessWidget {
                     ElevatedButton(
                       onPressed: () => onQuickAction!(canQuickApprove ? 'approve' : 'complete'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: canQuickApprove ? const Color(0xFF16A34A) : const Color(0xFFFBBF24),
-                        foregroundColor: canQuickApprove ? Colors.white : const Color(0xFF78350F),
+                        backgroundColor: canQuickApprove ? WebPalette.success500 : WebPalette.primary500Xfbbf24,
+                        foregroundColor: canQuickApprove ? Colors.white : WebPalette.warning800X78350f,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         minimumSize: Size.zero,
@@ -584,7 +585,7 @@ class ProcedureInstanceCard extends StatelessWidget {
                       icon: const Icon(Icons.touch_app_outlined, size: 14),
                       label: Text('procedure.card.process_now'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF2563EB),
+                        foregroundColor: WebPalette.info500,
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -594,18 +595,18 @@ class ProcedureInstanceCard extends StatelessWidget {
               ),
             ] else if (item.isRunning) ...[
               const SizedBox(height: 10),
-              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              const Divider(height: 1, color: WebPalette.neutral200),
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.schedule, size: 13, color: Color(0xFF64748B)),
+                  const Icon(Icons.schedule, size: 13, color: WebPalette.neutral500),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       item.waitingSummaryLabel != null
                           ? 'procedure.card.waiting_for'.tr(args: {'name': item.waitingSummaryLabel!})
                           : 'procedure.status.running'.tr(),
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -614,9 +615,9 @@ class ProcedureInstanceCard extends StatelessWidget {
                     OutlinedButton(
                       onPressed: () => onQuickAction!('withdraw'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFB45309),
-                        side: const BorderSide(color: Color(0xFFF59E0B)),
-                        backgroundColor: const Color(0xFFFFFBEB),
+                        foregroundColor: WebPalette.warning700Xb45309,
+                        side: const BorderSide(color: WebPalette.warning500),
+                        backgroundColor: WebPalette.primary50,
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -653,7 +654,7 @@ class ProcedureEmptyState extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         children: [

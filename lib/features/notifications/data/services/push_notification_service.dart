@@ -6,7 +6,6 @@ import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../firebase_options.dart';
@@ -20,6 +19,7 @@ import '../../../call/domain/call_launch_inbox.dart';
 import '../../../call/domain/call_push_logic.dart';
 import '../../../call/presentation/call_voip_ios.dart';
 import '../../domain/chat_push_logic.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -577,7 +577,7 @@ class PushNotificationService {
             channelDescription: _androidChannel.description,
             tag: notifTag,
             icon: android?.smallIcon ?? '@drawable/ic_stat_notification',
-            color: const Color(0xFFEAB308),
+            color: WebPalette.primary600Xeab308,
             importance: Importance.max,
             priority: Priority.max,
             visibility: NotificationVisibility.public,

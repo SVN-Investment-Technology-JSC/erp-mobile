@@ -15,6 +15,7 @@ import '../../data/services/assistant_service.dart';
 import '../../../notifications/data/services/notification_router.dart';
 import '../../../../core/utils/app_toast.dart';
 import 'assistant_chart.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Logo của Trợ lý (web `/chatbot.png` của savina-agent); chưa tải được thì hiện biểu tượng.
 class AssistantAvatar extends StatelessWidget {
@@ -28,7 +29,7 @@ class AssistantAvatar extends StatelessWidget {
       height: size,
       decoration: const BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(colors: [Color(0xFF6366F1), Color(0xFF2563EB)]),
+        gradient: LinearGradient(colors: [WebPalette.info400X6366f1, WebPalette.info500]),
       ),
       child: Icon(Icons.auto_awesome, color: Colors.white, size: size * 0.55),
     );
@@ -103,7 +104,7 @@ class AssistantMarkdown extends StatelessWidget {
   }
 
   Widget _md(BuildContext context, String data) {
-    final color = onPrimary ? Colors.white : const Color(0xFF1F2937);
+    final color = onPrimary ? Colors.white : WebPalette.neutral800X1f2937;
     final base = TextStyle(fontSize: 14.5, height: 1.45, color: color);
     return MarkdownBody(
       data: data.trim(),
@@ -117,20 +118,20 @@ class AssistantMarkdown extends StatelessWidget {
         h3: base.copyWith(fontWeight: FontWeight.w600),
         strong: TextStyle(fontWeight: FontWeight.w700, color: color),
         a: TextStyle(
-          color: onPrimary ? Colors.white : const Color(0xFF2563EB),
+          color: onPrimary ? Colors.white : WebPalette.info500,
           decoration: TextDecoration.underline,
           fontWeight: FontWeight.w500,
         ),
         code: TextStyle(fontSize: 13, backgroundColor: Colors.black.withValues(alpha: 0.08), color: color),
-        codeblockDecoration: BoxDecoration(color: const Color(0xFF111827), borderRadius: BorderRadius.circular(8)),
+        codeblockDecoration: BoxDecoration(color: WebPalette.neutral900X111827, borderRadius: BorderRadius.circular(8)),
         codeblockPadding: const EdgeInsets.all(10),
         blockquoteDecoration: const BoxDecoration(
-          border: Border(left: BorderSide(color: Color(0xFFD1D5DB), width: 4)),
+          border: Border(left: BorderSide(color: WebPalette.neutral300Xd1d5db, width: 4)),
         ),
-        blockquote: base.copyWith(fontStyle: FontStyle.italic, color: const Color(0xFF4B5563)),
+        blockquote: base.copyWith(fontStyle: FontStyle.italic, color: WebPalette.neutral600X4b5563),
         tableHead: base.copyWith(fontWeight: FontWeight.w600, fontSize: 13),
         tableBody: base.copyWith(fontSize: 13),
-        tableBorder: TableBorder.all(color: const Color(0xFFE5E7EB)),
+        tableBorder: TableBorder.all(color: WebPalette.neutral200Xe5e7eb),
         tableHeadAlign: TextAlign.left,
         tableCellsPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       ),
@@ -226,14 +227,14 @@ class _AssistantTypingDotsState extends State<AssistantTypingDots> with SingleTi
                 width: 6,
                 height: 6,
                 margin: const EdgeInsets.symmetric(horizontal: 2),
-                decoration: const BoxDecoration(color: Color(0xFF9CA3AF), shape: BoxShape.circle),
+                decoration: const BoxDecoration(color: WebPalette.neutral400X9ca3af, shape: BoxShape.circle),
               ),
             );
           },
         ),
       if (widget.label != null) ...[
         const SizedBox(width: 8),
-        Text(widget.label!, style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B7280))),
+        Text(widget.label!, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500X6b7280)),
       ],
     ]);
   }
@@ -262,7 +263,7 @@ class AssistantToolSteps extends StatelessWidget {
                     width: 6,
                     height: 6,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF10B981).withValues(alpha: i == steps.length - 1 && active ? 0.5 : 1),
+                      color: WebPalette.success500X10b981.withValues(alpha: i == steps.length - 1 && active ? 0.5 : 1),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -270,13 +271,13 @@ class AssistantToolSteps extends StatelessWidget {
                 Expanded(
                   child: Text(
                     steps[i].replaceFirst(RegExp(r'^Bước\s+\d+/\d+:\s*', caseSensitive: false), ''),
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF4B5563)),
+                    style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600X4b5563),
                   ),
                 ),
                 if (!(i == steps.length - 1 && active))
                   const Padding(
                     padding: EdgeInsets.only(left: 6),
-                    child: Text('ok', style: TextStyle(fontSize: 11, color: Color(0xFF10B981))),
+                    child: Text('ok', style: TextStyle(fontSize: 11, color: WebPalette.success500X10b981)),
                   ),
               ],
             ),
@@ -317,7 +318,7 @@ class _AssistantQuestionCardState extends State<AssistantQuestionCard> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: WebPalette.neutral200Xe5e7eb),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -341,9 +342,9 @@ class _AssistantQuestionCardState extends State<AssistantQuestionCard> {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(10),
-                      color: selected.contains(o.label) ? const Color(0xFFEFF6FF) : null,
+                      color: selected.contains(o.label) ? WebPalette.neutral100Xeff6ff : null,
                       border: Border.all(
-                        color: selected.contains(o.label) ? const Color(0xFF3B82F6) : const Color(0xFFE5E7EB),
+                        color: selected.contains(o.label) ? WebPalette.info400X3b82f6 : WebPalette.neutral200Xe5e7eb,
                       ),
                     ),
                     child: Row(
@@ -356,8 +357,8 @@ class _AssistantQuestionCardState extends State<AssistantQuestionCard> {
                           decoration: BoxDecoration(
                             shape: q.multiSelect ? BoxShape.rectangle : BoxShape.circle,
                             borderRadius: q.multiSelect ? BorderRadius.circular(4) : null,
-                            color: selected.contains(o.label) ? const Color(0xFF3B82F6) : Colors.white,
-                            border: Border.all(color: const Color(0xFF9CA3AF)),
+                            color: selected.contains(o.label) ? WebPalette.info400X3b82f6 : Colors.white,
+                            border: Border.all(color: WebPalette.neutral400X9ca3af),
                           ),
                           child: selected.contains(o.label)
                               ? const Icon(Icons.check, size: 11, color: Colors.white)
@@ -369,7 +370,7 @@ class _AssistantQuestionCardState extends State<AssistantQuestionCard> {
                             children: [
                               Text(o.label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500)),
                               if (o.description != null)
-                                Text(o.description!, style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+                                Text(o.description!, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500X6b7280)),
                             ],
                           ),
                         ),
@@ -410,8 +411,8 @@ class AssistantMessageBubble extends StatelessWidget {
     final bubble = Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: user ? const Color(0xFF2563EB) : Colors.white,
-        border: user ? null : Border.all(color: const Color(0xFFE5E7EB)),
+        color: user ? WebPalette.info500 : Colors.white,
+        border: user ? null : Border.all(color: WebPalette.neutral200Xe5e7eb),
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(user ? 16 : 4),
           topRight: Radius.circular(user ? 4 : 16),
@@ -444,7 +445,7 @@ class AssistantMessageBubble extends StatelessWidget {
           if (m.content.isNotEmpty) AssistantMarkdown(content: m.content, onPrimary: user),
           if (attachments.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text('assistant.attachments'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7280))),
+            Text('assistant.attachments'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500X6b7280)),
             const SizedBox(height: 4),
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final a in attachments)
@@ -475,7 +476,7 @@ class AssistantMessageBubble extends StatelessWidget {
                 children: [
                   bubble,
                   const SizedBox(height: 4),
-                  Text(time, style: const TextStyle(fontSize: 11, color: Color(0xFF9CA3AF))),
+                  Text(time, style: const TextStyle(fontSize: 11, color: WebPalette.neutral400X9ca3af)),
                 ],
               ),
             ),
@@ -484,8 +485,8 @@ class AssistantMessageBubble extends StatelessWidget {
             const SizedBox(width: 10),
             const CircleAvatar(
               radius: 16,
-              backgroundColor: Color(0xFFE5E7EB),
-              child: Icon(Icons.person_outline, size: 16, color: Color(0xFF4B5563)),
+              backgroundColor: WebPalette.neutral200Xe5e7eb,
+              child: Icon(Icons.person_outline, size: 16, color: WebPalette.neutral600X4b5563),
             ),
           ],
         ],

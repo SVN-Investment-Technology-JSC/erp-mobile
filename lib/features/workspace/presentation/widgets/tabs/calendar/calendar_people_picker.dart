@@ -1,6 +1,7 @@
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Người có thể mời vào sự kiện dự án (thành viên dự án, tên lấy từ danh bạ).
 class CalendarPerson {
@@ -69,7 +70,7 @@ class CalendarPeoplePicker extends StatelessWidget {
           suffixIcon: enabled ? const Icon(Icons.person_add_alt, size: 18) : null,
         ),
         child: selected.isEmpty
-            ? Text('workspace.calendar.people_none'.tr(), style: const TextStyle(color: Color(0xFF94A3B8)))
+            ? Text('workspace.calendar.people_none'.tr(), style: const TextStyle(color: WebPalette.neutral400))
             : Wrap(
                 spacing: 6,
                 runSpacing: 6,

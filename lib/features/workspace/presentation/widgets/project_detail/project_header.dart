@@ -6,6 +6,7 @@ import '../../../../../core/utils/user_resolver.dart';
 import 'project_report_group_chip.dart';
 import 'project_work_model.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Khối đầu của trang dự án (web project-header.tsx + project-progress-bar.tsx).
 class ProjectHeader extends StatelessWidget {
@@ -77,7 +78,7 @@ class ProjectHeader extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A), height: 1.25)),
+                            fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900, height: 1.25)),
                     const SizedBox(height: 4),
                     onChangeStatus != null
                         ? _StatusPicker(status: p.status, onChange: onChangeStatus!)
@@ -99,11 +100,11 @@ class ProjectHeader extends StatelessWidget {
                 style: OutlinedButton.styleFrom(
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  side: const BorderSide(color: Color(0xFFCBD5E1)),
+                  side: const BorderSide(color: WebPalette.neutral300),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                 ),
                 child: Text('workspace.work_tab.members_button'.tr(),
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
               ),
             ],
           ),
@@ -116,12 +117,12 @@ class ProjectHeader extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(f.$1, size: 13, color: const Color(0xFF64748B)),
+                    Icon(f.$1, size: 13, color: WebPalette.neutral500),
                     const SizedBox(width: 3),
                     Text(f.$2,
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: f.$3 ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                          color: f.$3 ? WebPalette.neutral900 : WebPalette.neutral500,
                           fontWeight: f.$3 ? FontWeight.w700 : FontWeight.w500,
                         )),
                   ],
@@ -161,16 +162,16 @@ class ProjectHeader extends StatelessWidget {
                           userId: shown[i].userId,
                           name: _memberName(shown[i]),
                           size: 23,
-                          background: const Color(0xFFEAB308),
+                          background: WebPalette.primary600Xeab308,
                           foreground: Colors.white,
                           fontSize: 9,
                         )
                       : CircleAvatar(
                           radius: 11.5,
-                          backgroundColor: const Color(0xFFE2E8F0),
+                          backgroundColor: WebPalette.neutral200,
                           child: Text(
                             '+$more',
-                            style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                            style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: WebPalette.neutral600),
                           ),
                         ),
                 ),
@@ -217,15 +218,15 @@ class ProjectProgressBar extends StatelessWidget {
                 child: LayoutBuilder(
                   builder: (ctx, c) => Stack(
                     children: [
-                      Container(color: const Color(0xFFE2E8F0)),
+                      Container(color: WebPalette.neutral200),
                       if (expected != null)
                         Container(
                           width: c.maxWidth * (expected.clamp(0, 100) / 100),
-                          color: const Color(0xFFBFDBFE),
+                          color: WebPalette.info200Xbfdbfe,
                         ),
                       Container(
                         width: c.maxWidth * (actual.clamp(0, 100) / 100),
-                        color: actual >= 100 ? const Color(0xFF10B981) : const Color(0xFF2563EB),
+                        color: actual >= 100 ? WebPalette.success500X10b981 : WebPalette.info500,
                       ),
                     ],
                   ),
@@ -238,7 +239,7 @@ class ProjectProgressBar extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: late ? const Color(0xFFB91C1C) : const Color(0xFF0F172A),
+                color: late ? WebPalette.danger600Xb91c1c : WebPalette.neutral900,
               )),
         ],
       ),
@@ -290,7 +291,7 @@ class _StatusPickerState extends State<_StatusPicker> {
               children: [
                 ToneBadge(label: projectStatusLabel(s), tone: projectStatusTone(s), caps: true),
                 const Spacer(),
-                if (s == widget.status) const Icon(Icons.check, size: 16, color: Color(0xFF0F172A)),
+                if (s == widget.status) const Icon(Icons.check, size: 16, color: WebPalette.neutral900),
               ],
             ),
           ),
@@ -325,7 +326,7 @@ class ProjectArchivedBanner extends StatelessWidget {
         : 'workspace.project_detail.archived_hint_no_permission'.tr();
     return Container(
       width: double.infinity,
-      color: const Color(0xFFFFFBEB),
+      color: WebPalette.primary50,
       padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
       child: Row(
         children: [
@@ -338,7 +339,7 @@ class ProjectArchivedBanner extends StatelessWidget {
                 ),
                 TextSpan(text: ' $hint'),
               ]),
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFF92400E)),
+              style: const TextStyle(fontSize: 11.5, color: WebPalette.warning800X92400e),
             ),
           ),
           if (canUnarchive && onUnarchive != null)

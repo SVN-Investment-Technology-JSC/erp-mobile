@@ -4,6 +4,7 @@ import '../../../data/models/inventory_models.dart';
 import '../../../../../core/services/module_business_service.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/goods/goods_repository.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Sub-dialog: Khai báo vật tư mới vào danh mục (Khớp 1:1 với Web MovementForm)
 class InventoryQuickMaterialDialog extends StatefulWidget {
@@ -113,7 +114,7 @@ class _InventoryQuickMaterialDialogState extends State<InventoryQuickMaterialDia
                   ? 'inventory.goods.qm_created'.tr(args: {'name': name, 'code': code})
                   : 'inventory.goods.qm_added'.tr(args: {'code': code}),
             ),
-            backgroundColor: const Color(0xFF15803D),
+            backgroundColor: WebPalette.success600X15803d,
           ),
         );
       }
@@ -161,20 +162,20 @@ class _InventoryQuickMaterialDialogState extends State<InventoryQuickMaterialDia
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+                            color: WebPalette.neutral900,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           'inventory.goods.qm_subtitle'.tr(),
-                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
                     onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, size: 18, color: Color(0xFF64748B)),
+                    icon: const Icon(Icons.close, size: 18, color: WebPalette.neutral500),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                   ),
@@ -195,7 +196,7 @@ class _InventoryQuickMaterialDialogState extends State<InventoryQuickMaterialDia
                         TextField(
                           controller: _codeController,
                           textCapitalization: TextCapitalization.characters,
-                          style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                           decoration: _inputDecoration('VD: VT-BIEN-AP-01'),
                           onChanged: (_) => setState(() {}),
                         ),
@@ -211,7 +212,7 @@ class _InventoryQuickMaterialDialogState extends State<InventoryQuickMaterialDia
                         const SizedBox(height: 6),
                         if (_units.isEmpty)
                           TextField(
-                            style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                             decoration: _inputDecoration('inventory.goods.ph_unit_free'.tr()),
                             onChanged: (v) => setState(() => _selectedUnit = v.trim()),
                           )
@@ -236,7 +237,7 @@ class _InventoryQuickMaterialDialogState extends State<InventoryQuickMaterialDia
               const SizedBox(height: 6),
               TextField(
                 controller: _nameController,
-                style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                 decoration: _inputDecoration('inventory.goods.qm_name_ph'.tr()),
                 onChanged: (_) => setState(() {}),
               ),
@@ -248,7 +249,7 @@ class _InventoryQuickMaterialDialogState extends State<InventoryQuickMaterialDia
               TextField(
                 controller: _minStockController,
                 keyboardType: TextInputType.number,
-                style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                 decoration: _inputDecoration('0'),
               ),
               const SizedBox(height: 20),
@@ -260,8 +261,8 @@ class _InventoryQuickMaterialDialogState extends State<InventoryQuickMaterialDia
                   OutlinedButton(
                     onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF475569),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      foregroundColor: WebPalette.neutral600,
+                      side: const BorderSide(color: WebPalette.neutral300),
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -271,9 +272,9 @@ class _InventoryQuickMaterialDialogState extends State<InventoryQuickMaterialDia
                   ElevatedButton(
                     onPressed: (_isSubmitting || !canSubmit) ? null : _handleSubmit,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
+                      backgroundColor: WebPalette.info500,
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor: const Color(0xFF93C5FD),
+                      disabledBackgroundColor: WebPalette.info300X93c5fd,
                       disabledForegroundColor: Colors.white70,
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -300,12 +301,12 @@ class _InventoryQuickMaterialDialogState extends State<InventoryQuickMaterialDia
     return Text.rich(
       TextSpan(
         text: label,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
         children: [
           if (isRequired)
             const TextSpan(
               text: ' *',
-              style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold),
+              style: TextStyle(color: WebPalette.danger500, fontWeight: FontWeight.bold),
             ),
         ],
       ),
@@ -315,17 +316,17 @@ class _InventoryQuickMaterialDialogState extends State<InventoryQuickMaterialDia
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+      hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+        borderSide: const BorderSide(color: WebPalette.neutral300),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+        borderSide: const BorderSide(color: WebPalette.info500, width: 1.5),
       ),
     );
   }

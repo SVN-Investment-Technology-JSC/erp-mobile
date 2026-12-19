@@ -8,6 +8,7 @@ import '../../domain/stocktake/stocktake_models.dart';
 import '../utils/inventory_scope.dart';
 import 'stocktake_auditor_picker.dart';
 import 'stocktake_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tạo đợt kiểm kê (web `create-stocktake-dialog.tsx`): tạo rồi chốt snapshot và bắt đầu đếm ngay.
 /// Trả về đợt đã bắt đầu đếm, hoặc null khi đóng.
@@ -329,15 +330,15 @@ class _CreateStocktakeSheetState extends State<CreateStocktakeSheet> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEE2E2),
+                color: WebPalette.danger50Xfee2e2,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFFCA5A5)),
+                border: Border.all(color: WebPalette.danger200Xfca5a5),
               ),
               child: Row(children: [
-                const Icon(Icons.error_outline, size: 18, color: Color(0xFFB91C1C)),
+                const Icon(Icons.error_outline, size: 18, color: WebPalette.danger600Xb91c1c),
                 const SizedBox(width: 8),
                 Expanded(
-                    child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C)))),
+                    child: Text(_error!, style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c))),
               ]),
             ),
             const SizedBox(height: 14),
@@ -413,7 +414,7 @@ class _CreateStocktakeSheetState extends State<CreateStocktakeSheet> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text('inventory.stocktake.create_snapshot_info'.tr(),
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF1E40AF), height: 1.4)),
+                    style: const TextStyle(fontSize: 12.5, color: WebPalette.info700X1e40af, height: 1.4)),
               ),
             ]),
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/models/finance_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Nhãn và màu theo loại phiếu (web `finance-kinds.ts` + `finance-navigation.ts`), dịch qua `finance.kind.<kind>.*`.
 ///
@@ -27,15 +28,15 @@ extension FinanceKindLabels on FinanceVoucherKind {
 
   /// Thu xanh lá, chi đỏ, chuyển tiền xanh dương (như web).
   Color get color => switch (this) {
-        FinanceVoucherKind.receipt => const Color(0xFF059669),
-        FinanceVoucherKind.payment => const Color(0xFFE11D48),
-        FinanceVoucherKind.transfer => const Color(0xFF0284C7),
+        FinanceVoucherKind.receipt => WebPalette.success600X059669,
+        FinanceVoucherKind.payment => WebPalette.danger500Xe11d48,
+        FinanceVoucherKind.transfer => WebPalette.info700X0284c7,
       };
 
   Color get softColor => switch (this) {
-        FinanceVoucherKind.receipt => const Color(0xFFECFDF5),
-        FinanceVoucherKind.payment => const Color(0xFFFFF1F2),
-        FinanceVoucherKind.transfer => const Color(0xFFF0F9FF),
+        FinanceVoucherKind.receipt => WebPalette.success50Xecfdf5,
+        FinanceVoucherKind.payment => WebPalette.danger50Xfff1f2,
+        FinanceVoucherKind.transfer => WebPalette.neutral100Xf0f9ff,
       };
 }
 
@@ -49,9 +50,9 @@ extension FinanceStatusLabels on FinanceVoucherStatus {
         FinanceVoucherStatus.draft ||
         FinanceVoucherStatus.pending ||
         FinanceVoucherStatus.rejected =>
-          (bg: const Color(0xFFF1F5F9), fg: const Color(0xFF334155), border: const Color(0xFFE2E8F0)),
-        FinanceVoucherStatus.approved => (bg: const Color(0xFFECFDF5), fg: const Color(0xFF065F46), border: const Color(0xFFA7F3D0)),
-        FinanceVoucherStatus.cancelled => (bg: const Color(0xFFF1F5F9), fg: const Color(0xFF64748B), border: const Color(0xFFE2E8F0)),
+          (bg: WebPalette.neutral100, fg: WebPalette.neutral700, border: WebPalette.neutral200),
+        FinanceVoucherStatus.approved => (bg: WebPalette.success50Xecfdf5, fg: WebPalette.success800X065f46, border: WebPalette.success200Xa7f3d0),
+        FinanceVoucherStatus.cancelled => (bg: WebPalette.neutral100, fg: WebPalette.neutral500, border: WebPalette.neutral200),
       };
 }
 

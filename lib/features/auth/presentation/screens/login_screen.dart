@@ -9,6 +9,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/config/app_environment.dart';
 import '../../../connect/presentation/auth/customer_entry_screen.dart';
 import '../../../../core/app_update/app_update_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class LoginScreen extends StatefulWidget {
   final String initialPortal; // retained for backwards compatibility
@@ -108,7 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final authProvider = context.watch<AuthProvider>();
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0B1120), // Deep rich slate navy
+      backgroundColor: WebPalette.info950X0b1120, // Deep rich slate navy
       body: SafeArea(
         child: isDesktop
             ? _buildDesktopLayout(authProvider)
@@ -146,7 +147,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     borderRadius: BorderRadius.circular(18),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF2563EB).withValues(alpha: 0.3),
+                        color: WebPalette.info500.withValues(alpha: 0.3),
                         blurRadius: 20,
                         offset: const Offset(0, 8),
                       ),
@@ -174,7 +175,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   'SVN Digital Transformation Solution',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Color(0xFF94A3B8),
+                    color: WebPalette.neutral400,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
@@ -188,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen> {
           // 3. Login Form Card
           Container(
             decoration: BoxDecoration(
-              color: const Color(0xFF1E293B).withValues(alpha: 0.85),
+              color: WebPalette.neutral800.withValues(alpha: 0.85),
               borderRadius: BorderRadius.circular(24),
               border: Border.all(
                 color: AppColors.emerald.withValues(alpha: 0.28),
@@ -269,7 +270,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   minHeight: 560,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E293B).withValues(alpha: 0.85),
+                  color: WebPalette.neutral800.withValues(alpha: 0.85),
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
                     color: AppColors.emerald.withValues(alpha: 0.3),
@@ -360,9 +361,9 @@ class _LoginScreenState extends State<LoginScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF0F172A),
-            Color(0xFF064E3B),
-            Color(0xFF047857),
+            WebPalette.neutral900,
+            WebPalette.success900X064e3b,
+            WebPalette.success700X047857,
           ],
         ),
       ),
@@ -381,7 +382,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF2563EB).withValues(alpha: 0.3),
+                      color: WebPalette.info500.withValues(alpha: 0.3),
                       blurRadius: 16,
                       offset: const Offset(0, 4),
                     ),
@@ -410,7 +411,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Text(
                     'DIGITAL TRANSFORMATION',
                     style: TextStyle(
-                      color: Color(0xFF6EE7B7),
+                      color: WebPalette.success300X6ee7b7,
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1.4,
@@ -510,7 +511,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return Container(
       padding: const EdgeInsets.all(28),
-      color: const Color(0xFF0F172A).withValues(alpha: 0.6),
+      color: WebPalette.neutral900.withValues(alpha: 0.6),
       child: Form(
         key: _formKey,
         child: Column(
@@ -787,10 +788,10 @@ class _LoginScreenState extends State<LoginScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.5),
+                color: WebPalette.neutral900.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: const Color(0xFF334155),
+                  color: WebPalette.neutral700,
                   width: 1,
                 ),
               ),
@@ -802,7 +803,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Icon(
                       Icons.info_outline_rounded,
                       size: 15,
-                      color: Color(0xFF38BDF8),
+                      color: WebPalette.info400X38bdf8,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -810,7 +811,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Text(
                       'login.footer.tenant'.tr(),
                       style: const TextStyle(
-                        color: Color(0xFF94A3B8),
+                        color: WebPalette.neutral400,
                         fontSize: 11.5,
                         height: 1.45,
                         fontWeight: FontWeight.w400,
@@ -826,7 +827,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Center(
                 child: TextButton(
                   key: const Key('loginCustomerLink'),
-                  style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFF94A3B8)),
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: WebPalette.neutral400),
                   onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const CustomerEntryScreen())),
                   child: Text('connect.entry.i_am_customer'.tr(), textAlign: TextAlign.center),
                 ),

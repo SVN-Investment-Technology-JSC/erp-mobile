@@ -6,6 +6,7 @@ import '../../utils/finance_labels.dart';
 import '../../utils/finance_scope.dart';
 import '../common/finance_ui.dart';
 import '../voucher_form/voucher_select_field.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 const _k = 'finance.voucher_detail.post_approval';
 
@@ -48,7 +49,7 @@ Widget _labeled(String label, Widget child) => Padding(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+          Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
           const SizedBox(height: 6),
           child,
         ],
@@ -59,7 +60,7 @@ Widget _errorText(String? message) => message == null
     ? const SizedBox.shrink()
     : Padding(
         padding: const EdgeInsets.only(top: 10),
-        child: Text(message, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C), fontWeight: FontWeight.w600)),
+        child: Text(message, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c, fontWeight: FontWeight.w600)),
       );
 
 class _LinkProjectDialog extends StatefulWidget {
@@ -242,7 +243,7 @@ class _EditApprovedDialogState extends State<_EditApprovedDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('$_k.edit_hint'.tr(), style: const TextStyle(fontSize: 13.5, height: 1.4, color: Color(0xFF475569))),
+            Text('$_k.edit_hint'.tr(), style: const TextStyle(fontSize: 13.5, height: 1.4, color: WebPalette.neutral600)),
             _labeled(
               '$_k.edit_content'.tr(),
               TextField(controller: _content, maxLength: 500, enabled: !_busy, onChanged: (_) => setState(() {}), decoration: _decoration()),

@@ -3,6 +3,7 @@ import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../data/datasources/workspace_requests_api.dart';
 import '../../../../../../core/utils/user_resolver.dart';
 import '../finance/finance_format.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Lọc và sắp xếp tab "Đơn từ" (như `RequestFilter`, `visible` của web `tab-requests.tsx`).
 class RequestFilter {
@@ -71,11 +72,11 @@ String requestStatusLabel(String status) => 'workspace.requests.status_${status.
 
 /// Màu nhãn trạng thái (như `PROJECT_REQUEST_STATUS_TONE`).
 (Color, Color) requestStatusTone(String status) => switch (status) {
-      'PENDING' => (const Color(0x2EF59E0B), const Color(0xFF92400E)),
-      'APPROVED' => (const Color(0x2610B981), const Color(0xFF047857)),
-      'REJECTED' => (const Color(0x26EF4444), const Color(0xFFB91C1C)),
-      'REVERSED' => (const Color(0xFFFFF7ED), const Color(0xFF9A3412)),
-      _ => (const Color(0xFFF3F4F6), const Color(0xFF6B7280)),
+      'PENDING' => (WebPalette.warning500A2e, WebPalette.warning800X92400e),
+      'APPROVED' => (WebPalette.success500X10b981A26, WebPalette.success700X047857),
+      'REJECTED' => (WebPalette.danger400Xef4444A26, WebPalette.danger600Xb91c1c),
+      'REVERSED' => (WebPalette.warning50Xfff7ed, WebPalette.warning700X9a3412),
+      _ => (WebPalette.neutral100Xf3f4f6, WebPalette.neutral500X6b7280),
     };
 
 String requesterNameOf(ProjectRequestItem item) {

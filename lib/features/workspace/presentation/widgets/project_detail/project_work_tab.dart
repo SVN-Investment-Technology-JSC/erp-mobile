@@ -9,6 +9,7 @@ import '../components/workspace_project_kanban_view.dart';
 import 'project_work_filters.dart';
 import 'project_work_model.dart';
 import 'project_work_tree.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tab Công việc của dự án (web tab-work.tsx): thanh công cụ (Bảng | Kanban | Gantt, Bộ lọc,
 /// Hiện việc con, "N / M việc", Thêm công việc) và nội dung theo kiểu xem.
@@ -103,18 +104,18 @@ class _ProjectWorkTabState extends State<ProjectWorkTab> {
                 tooltip: 'workspace.work_tab.landscape'.tr(),
                 onPressed: widget.onOpenLandscape,
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.screen_rotation, size: 18, color: Color(0xFF334155)),
+                icon: const Icon(Icons.screen_rotation, size: 18, color: WebPalette.neutral700),
               ),
               const Spacer(),
               // Không có quyền ghi (người xem, dự án lưu trữ) thì ẩn hẳn nút.
               if (access.canWrite)
                 ElevatedButton.icon(
                   onPressed: widget.onAddRoot,
-                  icon: const Icon(Icons.add, size: 15, color: Color(0xFF0F172A)),
+                  icon: const Icon(Icons.add, size: 15, color: WebPalette.neutral900),
                   label: Text('workspace.work_tab.add_item'.tr(),
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFACC15),
+                    backgroundColor: WebPalette.primary500Xfacc15,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     visualDensity: VisualDensity.compact,
@@ -143,8 +144,8 @@ class _ProjectWorkTabState extends State<ProjectWorkTab> {
                 ),
                 style: OutlinedButton.styleFrom(
                   visualDensity: VisualDensity.compact,
-                  foregroundColor: active ? const Color(0xFF1D4ED8) : const Color(0xFF334155),
-                  side: BorderSide(color: active ? const Color(0xFF93C5FD) : const Color(0xFFCBD5E1)),
+                  foregroundColor: active ? WebPalette.info600X1d4ed8 : WebPalette.neutral700,
+                  side: BorderSide(color: active ? WebPalette.info300X93c5fd : WebPalette.neutral300),
                 ),
               ),
               if (widget.view == 'table') ...[
@@ -157,7 +158,7 @@ class _ProjectWorkTabState extends State<ProjectWorkTab> {
                 Text('workspace.work_tab.show_children'.tr(), style: const TextStyle(fontSize: 12)),
               ],
               const Spacer(),
-              Text(count, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              Text(count, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
             ],
           ),
         ],
@@ -169,7 +170,7 @@ class _ProjectWorkTabState extends State<ProjectWorkTab> {
     const views = ['table', 'kanban', 'gantt'];
     return Container(
       padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(color: const Color(0xFFE2E8F0), borderRadius: BorderRadius.circular(6)),
+      decoration: BoxDecoration(color: WebPalette.neutral200, borderRadius: BorderRadius.circular(6)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -188,7 +189,7 @@ class _ProjectWorkTabState extends State<ProjectWorkTab> {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: widget.view == v ? FontWeight.bold : FontWeight.w500,
-                    color: widget.view == v ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                    color: widget.view == v ? WebPalette.neutral900 : WebPalette.neutral500,
                   ),
                 ),
               ),
@@ -200,7 +201,7 @@ class _ProjectWorkTabState extends State<ProjectWorkTab> {
 
   Widget _content(ProjectAccess access, List<StandaloneTaskItem> matched) {
     if (widget.loading && widget.items.isEmpty) {
-      return const Center(child: CircularProgressIndicator(color: Color(0xFFEAB308)));
+      return const Center(child: CircularProgressIndicator(color: WebPalette.primary600Xeab308));
     }
     if (widget.loadFailed && widget.items.isEmpty) {
       return _message('workspace.project_detail.load_failed'.tr(), Icons.cloud_off_outlined, retry: true);
@@ -264,9 +265,9 @@ class _ProjectWorkTabState extends State<ProjectWorkTab> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 44, color: const Color(0xFFCBD5E1)),
+          Icon(icon, size: 44, color: WebPalette.neutral300),
           const SizedBox(height: 8),
-          Text(text, style: const TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+          Text(text, style: const TextStyle(color: WebPalette.neutral500, fontSize: 13)),
           if (retry) TextButton(onPressed: widget.onRetry, child: Text('common.retry'.tr())),
           if (!retry && widget.project.access.canWrite && widget.view == 'table')
             TextButton.icon(

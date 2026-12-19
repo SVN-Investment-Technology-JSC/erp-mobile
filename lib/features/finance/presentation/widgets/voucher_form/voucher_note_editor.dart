@@ -5,6 +5,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/finance_scope.dart';
 import '../common/finance_ui.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 const String _markerPrefix = 'voucher-note-image://';
 
@@ -125,7 +126,7 @@ class _VoucherNoteEditorState extends State<VoucherNoteEditor> {
   Widget _broken() => Container(
         height: scaledExtent(context, 56),
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(6)),
+        decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(6)),
         child: Text('finance.voucher_detail.note_image_failed'.tr(),
             style: const TextStyle(fontSize: 12, color: FinanceColors.muted)),
       );
@@ -138,7 +139,7 @@ class _VoucherNoteEditorState extends State<VoucherNoteEditor> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -165,7 +166,7 @@ class _VoucherNoteEditorState extends State<VoucherNoteEditor> {
                     controller: _controller),
               ],
             ),
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            const Divider(height: 1, color: WebPalette.neutral100),
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 96, maxHeight: 320),
               child: FleatherEditor(

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../../shared/widgets/app_bottom_sheet.dart';
 import '../../providers/chat_provider.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// "Cài đặt chat": hiện chỉ có công tắc ẩn trạng thái đã xem (như Zalo). Gạt là lưu ngay; lỗi thì công tắc trả về như cũ.
 Future<void> showChatSettingsSheet(BuildContext context) {
@@ -33,7 +34,7 @@ class ChatSettingsSheet extends StatelessWidget {
           children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(18, 16, 18, 4),
-              child: Text('Cài đặt chat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+              child: Text('Cài đặt chat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
             ),
             SwitchListTile(
               key: const Key('hideReadReceiptsSwitch'),
@@ -47,7 +48,7 @@ class ChatSettingsSheet extends StatelessWidget {
                   );
                 }
               },
-              title: const Text('Ẩn trạng thái đã xem', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: Color(0xFF0F172A))),
+              title: const Text('Ẩn trạng thái đã xem', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: WebPalette.neutral900)),
               contentPadding: const EdgeInsets.symmetric(horizontal: 18),
             ),
             const SizedBox(height: 6),

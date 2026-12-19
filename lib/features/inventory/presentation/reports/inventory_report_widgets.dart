@@ -5,6 +5,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import 'inventory_report_labels.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Thành phần giao diện dùng chung của các bảng báo cáo kho trên mobile
 /// (web: hàng bộ lọc, dải tổng, bảng antd có phân trang).
@@ -100,10 +101,10 @@ class _OptionPickerSheetState extends State<_OptionPickerSheet> {
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: active ? FontWeight.bold : FontWeight.normal,
-                        color: active ? const Color(0xFF021E73) : AppColors.slate800,
+                        color: active ? WebPalette.info900X021e73 : AppColors.slate800,
                       ),
                     ),
-                    trailing: active ? const Icon(Icons.check, size: 18, color: Color(0xFF021E73)) : null,
+                    trailing: active ? const Icon(Icons.check, size: 18, color: WebPalette.info900X021e73) : null,
                     onTap: () => Navigator.pop(context, o.value),
                   );
                 },
@@ -338,11 +339,11 @@ class ReportErrorBanner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: WebPalette.danger50Xfef2f2,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFFECACA)),
+        border: Border.all(color: WebPalette.danger100Xfecaca),
       ),
-      child: Text(message, style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C))),
+      child: Text(message, style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c)),
     );
   }
 }
@@ -390,7 +391,7 @@ class ReportStatStrip extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.bold,
-                            color: s.warn ? const Color(0xFFB45309) : AppColors.slate900,
+                            color: s.warn ? WebPalette.warning700Xb45309 : AppColors.slate900,
                           ),
                         ),
                       ],
@@ -457,7 +458,7 @@ class ReportRowCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.info500),
                     ),
                     if (subtitle != null && subtitle!.isNotEmpty) ...[
                       const SizedBox(height: 2),
@@ -638,6 +639,6 @@ class ReportPager extends StatelessWidget {
 
 void showReportSnack(BuildContext context, String message, {bool error = false}) {
   ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(message), backgroundColor: error ? const Color(0xFFDC2626) : const Color(0xFF059669)),
+    SnackBar(content: Text(message), backgroundColor: error ? WebPalette.danger500 : WebPalette.success600X059669),
   );
 }

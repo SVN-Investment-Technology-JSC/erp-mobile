@@ -5,6 +5,7 @@ import '../../../../../core/utils/user_resolver.dart';
 import '../../../data/models/chat_group_models.dart';
 import '../../../data/services/chat_group_service.dart';
 import '../../providers/chat_provider.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 String _personName(BuildContext context, String userId) {
   final p = context.read<ChatProvider>().personById(userId);
@@ -117,10 +118,10 @@ class _GroupNotesScreenState extends State<GroupNotesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FA),
+      backgroundColor: WebPalette.neutral100Xf4f6fa,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
+        foregroundColor: WebPalette.neutral900,
         elevation: 0.5,
         title: const Text('Ghi chú', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
         actions: [
@@ -137,11 +138,11 @@ class _GroupNotesScreenState extends State<GroupNotesScreen> {
           ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
           : _error != null && _notes.isEmpty
           ? Center(
-              child: Text(_error!, style: const TextStyle(color: Color(0xFF64748B))),
+              child: Text(_error!, style: const TextStyle(color: WebPalette.neutral500)),
             )
           : _notes.isEmpty
           ? const Center(
-              child: Text('Chưa có ghi chú nào', style: TextStyle(color: Color(0xFF94A3B8))),
+              child: Text('Chưa có ghi chú nào', style: TextStyle(color: WebPalette.neutral400)),
             )
           : RefreshIndicator(
               onRefresh: _load,
@@ -169,11 +170,11 @@ class _GroupNotesScreenState extends State<GroupNotesScreen> {
                                     padding: EdgeInsets.only(bottom: 4),
                                     child: Row(
                                       children: [
-                                        Icon(Icons.push_pin_rounded, size: 13, color: Color(0xFF2563EB)),
+                                        Icon(Icons.push_pin_rounded, size: 13, color: WebPalette.info500),
                                         SizedBox(width: 4),
                                         Text(
                                           'Đã ghim',
-                                          style: TextStyle(fontSize: 11.5, color: Color(0xFF2563EB), fontWeight: FontWeight.w600),
+                                          style: TextStyle(fontSize: 11.5, color: WebPalette.info500, fontWeight: FontWeight.w600),
                                         ),
                                       ],
                                     ),
@@ -181,18 +182,18 @@ class _GroupNotesScreenState extends State<GroupNotesScreen> {
                                 if (note.title.trim().isNotEmpty)
                                   Text(
                                     note.title.trim(),
-                                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                                   ),
                                 Text(
                                   note.body,
                                   maxLines: 6,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 13.5, color: Color(0xFF334155)),
+                                  style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral700),
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
                                   '${_personName(context, note.updatedBy)} · ${_dateTime(note.updatedAt)}',
-                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
                                 ),
                               ],
                             ),
@@ -200,7 +201,7 @@ class _GroupNotesScreenState extends State<GroupNotesScreen> {
                         ),
                         if (widget.canWrite || _canDelete(note))
                           PopupMenuButton<String>(
-                            icon: const Icon(Icons.more_horiz_rounded, color: Color(0xFF64748B)),
+                            icon: const Icon(Icons.more_horiz_rounded, color: WebPalette.neutral500),
                             onSelected: (v) {
                               if (v == 'pin') _togglePin(note);
                               if (v == 'edit') _edit(note);
@@ -410,10 +411,10 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FA),
+      backgroundColor: WebPalette.neutral100Xf4f6fa,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
+        foregroundColor: WebPalette.neutral900,
         elevation: 0.5,
         title: const Text('Bình chọn', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
         actions: [
@@ -425,11 +426,11 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
           ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
           : _error != null && _polls.isEmpty
           ? Center(
-              child: Text(_error!, style: const TextStyle(color: Color(0xFF64748B))),
+              child: Text(_error!, style: const TextStyle(color: WebPalette.neutral500)),
             )
           : _polls.isEmpty
           ? const Center(
-              child: Text('Chưa có bình chọn nào', style: TextStyle(color: Color(0xFF94A3B8))),
+              child: Text('Chưa có bình chọn nào', style: TextStyle(color: WebPalette.neutral400)),
             )
           : RefreshIndicator(
               onRefresh: _load,
@@ -461,12 +462,12 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
               Expanded(
                 child: Text(
                   poll.question,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                 ),
               ),
               if (owner || widget.isAdmin)
                 PopupMenuButton<String>(
-                  icon: const Icon(Icons.more_horiz_rounded, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.more_horiz_rounded, color: WebPalette.neutral500),
                   onSelected: (v) {
                     if (v == 'close') _close(poll);
                     if (v == 'delete') _delete(poll);
@@ -490,7 +491,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
                 if (poll.multiple) 'Chọn nhiều',
                 if (poll.anonymous) 'Ẩn danh',
               ].join(' · '),
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+              style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
             ),
           ),
           for (final option in poll.options)
@@ -503,9 +504,9 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                   decoration: BoxDecoration(
-                    color: mine.contains(option.id) ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
+                    color: mine.contains(option.id) ? WebPalette.neutral100Xeff6ff : WebPalette.neutral50,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: mine.contains(option.id) ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0)),
+                    border: Border.all(color: mine.contains(option.id) ? WebPalette.info300X93c5fd : WebPalette.neutral200),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -517,11 +518,11 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
                                 ? (mine.contains(option.id) ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded)
                                 : (mine.contains(option.id) ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded),
                             size: 19,
-                            color: mine.contains(option.id) ? const Color(0xFF2563EB) : const Color(0xFF94A3B8),
+                            color: mine.contains(option.id) ? WebPalette.info500 : WebPalette.neutral400,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(option.label, style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A))),
+                            child: Text(option.label, style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900)),
                           ),
                           GestureDetector(
                             onTap: () => _showVoters(poll, option),
@@ -529,7 +530,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
                               padding: const EdgeInsets.all(4),
                               child: Text(
                                 '${option.voteCount}',
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.neutral600),
                               ),
                             ),
                           ),
@@ -541,8 +542,8 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
                         child: LinearProgressIndicator(
                           minHeight: 4,
                           value: total == 0 ? 0 : option.voteCount / total,
-                          backgroundColor: const Color(0xFFE2E8F0),
-                          color: const Color(0xFF2563EB),
+                          backgroundColor: WebPalette.neutral200,
+                          color: WebPalette.info500,
                         ),
                       ),
                     ],
@@ -552,7 +553,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
             ),
           Row(
             children: [
-              Text('${poll.voterCount} người đã bình chọn', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              Text('${poll.voterCount} người đã bình chọn', style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
               const Spacer(),
               if (canAdd)
                 TextButton(
@@ -662,7 +663,7 @@ class _GroupPollCreateScreenState extends State<GroupPollCreateScreen> {
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
+        foregroundColor: WebPalette.neutral900,
         elevation: 0.5,
         title: const Text('Tạo bình chọn', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
         actions: [

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Nhãn, màu và định dạng dùng chung cho hộp chi tiết công việc (web `workspace-labels.ts`).
 class TaskTone {
@@ -9,22 +10,22 @@ class TaskTone {
   const TaskTone(this.bg, this.fg);
 }
 
-const _reversedTone = TaskTone(Color(0xFFFFF7ED), Color(0xFF9A3412));
+const _reversedTone = TaskTone(WebPalette.warning50Xfff7ed, WebPalette.warning700X9a3412);
 
 const Map<String, TaskTone> _statusTones = {
-  'todo': TaskTone(Color(0x2E9CA3AF), Color(0xFF4B5563)),
-  'in_progress': TaskTone(Color(0x263B82F6), Color(0xFF1D4ED8)),
-  'blocked': TaskTone(Color(0x26EF4444), Color(0xFFB91C1C)),
-  'review': TaskTone(Color(0x2EF59E0B), Color(0xFF92400E)),
-  'done': TaskTone(Color(0x2610B981), Color(0xFF047857)),
-  'cancelled': TaskTone(Color(0xFFF3F4F6), Color(0xFF6B7280)),
+  'todo': TaskTone(WebPalette.neutral400X9ca3afA2e, WebPalette.neutral600X4b5563),
+  'in_progress': TaskTone(WebPalette.info400X3b82f6A26, WebPalette.info600X1d4ed8),
+  'blocked': TaskTone(WebPalette.danger400Xef4444A26, WebPalette.danger600Xb91c1c),
+  'review': TaskTone(WebPalette.warning500A2e, WebPalette.warning800X92400e),
+  'done': TaskTone(WebPalette.success500X10b981A26, WebPalette.success700X047857),
+  'cancelled': TaskTone(WebPalette.neutral100Xf3f4f6, WebPalette.neutral500X6b7280),
 };
 
 const Map<String, TaskTone> _priorityTones = {
-  'urgent': TaskTone(Color(0xFFFEE2E2), Color(0xFF991B1B)),
-  'high': TaskTone(Color(0xFFFFEDD5), Color(0xFF9A3412)),
-  'normal': TaskTone(Color(0xFFDBEAFE), Color(0xFF1D4ED8)),
-  'low': TaskTone(Color(0xFFF1F5F9), Color(0xFF475569)),
+  'urgent': TaskTone(WebPalette.danger50Xfee2e2, WebPalette.danger700X991b1b),
+  'high': TaskTone(WebPalette.warning100Xffedd5, WebPalette.warning700X9a3412),
+  'normal': TaskTone(WebPalette.info100Xdbeafe, WebPalette.info600X1d4ed8),
+  'low': TaskTone(WebPalette.neutral100, WebPalette.neutral600),
 };
 
 TaskTone taskStatusTone(StandaloneTaskItem item) =>
@@ -150,14 +151,14 @@ class TaskPanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (title != null) ...[
             DefaultTextStyle.merge(
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
               child: title!,
             ),
             const SizedBox(height: 8),
@@ -169,6 +170,6 @@ class TaskPanel extends StatelessWidget {
   }
 }
 
-const kTaskMuted = Color(0xFF64748B);
-const kTaskInk = Color(0xFF0F172A);
-const kTaskDanger = Color(0xFFDC2626);
+const kTaskMuted = WebPalette.neutral500;
+const kTaskInk = WebPalette.neutral900;
+const kTaskDanger = WebPalette.danger500;

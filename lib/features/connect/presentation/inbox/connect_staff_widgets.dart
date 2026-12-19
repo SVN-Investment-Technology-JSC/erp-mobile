@@ -4,6 +4,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Các widget CHỈ dành cho NHÂN VIÊN: người phụ trách, mức chia sẻ, khả năng liên lạc của khách. Không dùng ở bất kỳ màn nào của khách.
 
@@ -58,7 +59,7 @@ class ConnectReachRow extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget chip(IconData icon, String label, bool on) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: on ? const Color(0xFFCCFBF1) : const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(color: on ? WebPalette.success100Xccfbf1 : WebPalette.neutral100, borderRadius: BorderRadius.circular(10)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(icon, size: 13, color: on ? ConnectStyle.brandDark : ConnectStyle.muted),
         const SizedBox(width: 4),
@@ -85,9 +86,9 @@ class ConnectReachRow extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFD97706))),
+                    const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Icons.warning_amber_rounded, size: 16, color: WebPalette.warning600Xd97706)),
                     const SizedBox(width: 6),
-                    Expanded(child: Text('connect.reach.warn'.tr(), key: const Key('reachWarn'), style: const TextStyle(fontSize: 12.5, color: Color(0xFFB45309)))),
+                    Expanded(child: Text('connect.reach.warn'.tr(), key: const Key('reachWarn'), style: const TextStyle(fontSize: 12.5, color: WebPalette.warning700Xb45309))),
                   ],
                 ),
                 if (onResend != null)

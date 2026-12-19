@@ -4,6 +4,7 @@ import '../../data/datasources/workspace_remote_datasource.dart';
 import '../../data/models/workspace_models.dart';
 import '../widgets/dialogs/workspace_create_folder_dialog.dart';
 import '../widgets/dialogs/workspace_upload_document_dialog.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Màn hình Chi tiết Thư mục Tài liệu (Chuẩn UX Mobile)
 /// Hỗ trợ điều hướng trượt trang, Back quay lại thư mục cha tự nhiên
@@ -180,7 +181,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
             child: const Text('Huỷ'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Xoá thư mục'),
           ),
@@ -200,7 +201,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Đã xoá thư mục "${folder.name}" thành công!'),
-              backgroundColor: const Color(0xFF16A34A),
+              backgroundColor: WebPalette.success500,
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -297,9 +298,9 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: WebPalette.neutral50,
         appBar: AppBar(
-          backgroundColor: const Color(0xFF0F172A),
+          backgroundColor: WebPalette.neutral900,
           foregroundColor: Colors.white,
           elevation: 0,
           leading: IconButton(
@@ -320,7 +321,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
               subProjectTitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+              style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
             ),
           ],
         ),
@@ -339,7 +340,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFFD9AB00)))
+          ? const Center(child: CircularProgressIndicator(color: WebPalette.primary600Xd9ab00))
           : Column(
               children: [
                 Padding(
@@ -348,15 +349,15 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
                     child: TextField(
                       onChanged: (val) => setState(() => _searchQuery = val),
                       style: const TextStyle(fontSize: 13),
                       decoration: InputDecoration(
                         hintText: 'Tìm tài liệu trong thư mục này...',
-                        hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-                        prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                        hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
+                        prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
                                 icon: const Icon(Icons.clear, size: 16),
@@ -372,7 +373,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                 Expanded(
                   child: RefreshIndicator(
                     onRefresh: _reload,
-                    color: const Color(0xFFD9AB00),
+                    color: WebPalette.primary600Xd9ab00,
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
@@ -385,7 +386,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
@@ -400,14 +401,14 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: const [
-                                  Icon(Icons.home_outlined, size: 15, color: Color(0xFF475569)),
+                                  Icon(Icons.home_outlined, size: 15, color: WebPalette.neutral600),
                                   SizedBox(width: 4),
                                   Text(
                                     'Tài liệu',
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color: Color(0xFF2563EB),
+                                      color: WebPalette.info500,
                                     ),
                                   ),
                                 ],
@@ -416,14 +417,14 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                           ),
                           const Padding(
                             padding: EdgeInsets.symmetric(horizontal: 2),
-                            child: Icon(Icons.chevron_right, size: 14, color: Color(0xFF94A3B8)),
+                            child: Icon(Icons.chevron_right, size: 14, color: WebPalette.neutral400),
                           ),
                           // 2. Các cấp thư mục
                           for (int i = 0; i < breadcrumbs.length; i++) ...[
                             if (i > 0)
                               const Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 2),
-                                child: Icon(Icons.chevron_right, size: 14, color: Color(0xFF94A3B8)),
+                                child: Icon(Icons.chevron_right, size: 14, color: WebPalette.neutral400),
                               ),
                             InkWell(
                               onTap: i == breadcrumbs.length - 1
@@ -436,7 +437,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     if (i == 0) ...[
-                                      const Icon(Icons.folder, size: 14, color: Color(0xFFF59E0B)),
+                                      const Icon(Icons.folder, size: 14, color: WebPalette.warning500),
                                       const SizedBox(width: 4),
                                     ],
                                     Text(
@@ -445,10 +446,10 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                                         fontSize: 12,
                                         fontWeight: i == breadcrumbs.length - 1 ? FontWeight.bold : FontWeight.w600,
                                         color: i == breadcrumbs.length - 1
-                                            ? const Color(0xFF0F172A)
-                                            : const Color(0xFF2563EB),
+                                            ? WebPalette.neutral900
+                                            : WebPalette.info500,
                                         decoration: i < breadcrumbs.length - 1 ? TextDecoration.underline : TextDecoration.none,
-                                        decorationColor: const Color(0xFF93C5FD),
+                                        decorationColor: WebPalette.info300X93c5fd,
                                       ),
                                     ),
                                   ],
@@ -469,8 +470,8 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                         icon: const Icon(Icons.create_new_folder_outlined, size: 15),
                         label: const Text('Thư mục con', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF0F172A),
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          foregroundColor: WebPalette.neutral900,
+                          side: const BorderSide(color: WebPalette.neutral300),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
@@ -491,8 +492,8 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                         icon: const Icon(Icons.cloud_upload_outlined, size: 15),
                         label: const Text('Tải lên', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFD9AB00),
-                          foregroundColor: const Color(0xFF0F172A),
+                          backgroundColor: WebPalette.primary600Xd9ab00,
+                          foregroundColor: WebPalette.neutral900,
                           elevation: 0,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -514,7 +515,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                       const Spacer(),
                       Text(
                         '${directDocs.length} tệp tin',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
@@ -551,7 +552,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                       padding: EdgeInsets.only(bottom: 8, left: 2),
                       child: Text(
                         'THƯ MỤC CON',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B), letterSpacing: 0.5),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500, letterSpacing: 0.5),
                       ),
                     ),
                     ...subFolders.map(_buildFolderTile),
@@ -564,7 +565,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                       padding: const EdgeInsets.only(bottom: 8, left: 2),
                       child: Text(
                         'TỆP TIN (${filteredDocs.length})',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B), letterSpacing: 0.5),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500, letterSpacing: 0.5),
                       ),
                     ),
                     ...filteredDocs.map(_buildDocumentTile),
@@ -574,11 +575,11 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                       alignment: Alignment.center,
                       child: Column(
                         children: [
-                          const Icon(Icons.folder_open_outlined, size: 48, color: Color(0xFFCBD5E1)),
+                          const Icon(Icons.folder_open_outlined, size: 48, color: WebPalette.neutral300),
                           const SizedBox(height: 10),
                           Text(
                             _searchQuery.isNotEmpty ? 'Không tìm thấy tài liệu phù hợp' : 'Thư mục này chưa có tài liệu nào',
-                            style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 13, color: WebPalette.neutral500),
                           ),
                         ],
                       ),
@@ -603,16 +604,16 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F172A) : Colors.white,
+          color: isSelected ? WebPalette.neutral900 : Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: isSelected ? const Color(0xFF0F172A) : const Color(0xFFCBD5E1)),
+          border: Border.all(color: isSelected ? WebPalette.neutral900 : WebPalette.neutral300),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 11.5,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
+            color: isSelected ? Colors.white : WebPalette.neutral600,
           ),
         ),
       ),
@@ -627,7 +628,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: ListTile(
         onTap: () => _openSubFolder(folder),
@@ -637,18 +638,18 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: const Color(0xFFFEF3C7),
+            color: WebPalette.primary100Xfef3c7,
             borderRadius: BorderRadius.circular(8),
           ),
-          child: const Icon(Icons.folder, color: Color(0xFFF59E0B), size: 22),
+          child: const Icon(Icons.folder, color: WebPalette.warning500, size: 22),
         ),
         title: Text(
           folder.name,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
         ),
         subtitle: Text(
           '$count tài liệu',
-          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
@@ -657,23 +658,23 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   '$count',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral600),
                 ),
               ),
             if (widget.canWrite)
               IconButton(
-                icon: const Icon(Icons.delete_outline, size: 16, color: Color(0xFF94A3B8)),
+                icon: const Icon(Icons.delete_outline, size: 16, color: WebPalette.neutral400),
                 tooltip: 'Xoá',
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: () => _deleteFolder(folder),
               ),
-            const Icon(Icons.chevron_right, size: 18, color: Color(0xFF94A3B8)),
+            const Icon(Icons.chevron_right, size: 18, color: WebPalette.neutral400),
           ],
         ),
       ),
@@ -681,34 +682,34 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
   }
 
   Widget _buildDocumentTile(WorkspaceDocumentItem doc) {
-    Color typeBg = const Color(0xFFF1F5F9);
-    Color typeColor = const Color(0xFF475569);
+    Color typeBg = WebPalette.neutral100;
+    Color typeColor = WebPalette.neutral600;
     IconData typeIcon = Icons.insert_drive_file_outlined;
 
     switch (doc.kind) {
       case 'PDF':
-        typeBg = const Color(0xFFFEF2F2);
-        typeColor = const Color(0xFFDC2626);
+        typeBg = WebPalette.danger50Xfef2f2;
+        typeColor = WebPalette.danger500;
         typeIcon = Icons.picture_as_pdf_outlined;
         break;
       case 'WORD':
-        typeBg = const Color(0xFFEFF6FF);
-        typeColor = const Color(0xFF1D4ED8);
+        typeBg = WebPalette.neutral100Xeff6ff;
+        typeColor = WebPalette.info600X1d4ed8;
         typeIcon = Icons.description_outlined;
         break;
       case 'EXCEL':
-        typeBg = const Color(0xFFECFDF5);
-        typeColor = const Color(0xFF059669);
+        typeBg = WebPalette.success50Xecfdf5;
+        typeColor = WebPalette.success600X059669;
         typeIcon = Icons.table_chart_outlined;
         break;
       case 'IMAGE':
-        typeBg = const Color(0xFFFAF5FF);
+        typeBg = WebPalette.neutral50Xfaf5ff;
         typeColor = const Color(0xFF7C3AED);
         typeIcon = Icons.image_outlined;
         break;
       case 'ARCHIVE':
-        typeBg = const Color(0xFFFFFBEB);
-        typeColor = const Color(0xFFD97706);
+        typeBg = WebPalette.primary50;
+        typeColor = WebPalette.warning600Xd97706;
         typeIcon = Icons.folder_zip_outlined;
         break;
     }
@@ -725,7 +726,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -743,12 +744,12 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
               children: [
                 Text(
                   doc.name,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   meta,
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                 ),
                 if (doc.description != null && doc.description!.isNotEmpty) ...[
                   const SizedBox(height: 4),
@@ -756,14 +757,14 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                     doc.description!,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
+                    style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600),
                   ),
                 ],
               ],
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.download_rounded, size: 20, color: Color(0xFF2563EB)),
+            icon: const Icon(Icons.download_rounded, size: 20, color: WebPalette.info500),
             tooltip: 'Tải về',
             onPressed: () => _download(doc),
           ),

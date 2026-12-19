@@ -7,10 +7,11 @@ import '../../../../core/utils/user_resolver.dart';
 import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../domain/documents/stock_document_logic.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Thành phần giao diện dùng chung của tab "Xuất/nhập kho" (web `stock-document-parts.tsx`).
 
-const Color kDocBlue = Color(0xFF2563EB);
+const Color kDocBlue = WebPalette.info500;
 const Color kDocBorder = AppColors.slate200;
 
 /// Số lượng kiểu web `formatQuantityVn`: phân tách nghìn, tối đa 3 chữ số lẻ.
@@ -50,11 +51,11 @@ class UserNameText extends StatelessWidget {
 }
 
 ({Color bg, Color fg, Color border}) docStatusColors(String status) => switch (status) {
-      'DRAFT' => (bg: const Color(0xFFF5F3FF), fg: const Color(0xFF6D28D9), border: const Color(0xFFDDD6FE)),
-      'PENDING' => (bg: const Color(0xFFFFFBEB), fg: const Color(0xFFB45309), border: const Color(0xFFFDE68A)),
-      'APPROVED' => (bg: const Color(0xFFEFF6FF), fg: const Color(0xFF1D4ED8), border: const Color(0xFFBFDBFE)),
-      'REJECTED' => (bg: const Color(0xFFFEF2F2), fg: const Color(0xFFB91C1C), border: const Color(0xFFFECACA)),
-      'POSTED' => (bg: const Color(0xFFF0FDF4), fg: const Color(0xFF15803D), border: const Color(0xFFBBF7D0)),
+      'DRAFT' => (bg: WebPalette.neutral100Xf5f3ff, fg: const Color(0xFF6D28D9), border: WebPalette.info100Xddd6fe),
+      'PENDING' => (bg: WebPalette.primary50, fg: WebPalette.warning700Xb45309, border: WebPalette.primary300Xfde68a),
+      'APPROVED' => (bg: WebPalette.neutral100Xeff6ff, fg: WebPalette.info600X1d4ed8, border: WebPalette.info200Xbfdbfe),
+      'REJECTED' => (bg: WebPalette.danger50Xfef2f2, fg: WebPalette.danger600Xb91c1c, border: WebPalette.danger100Xfecaca),
+      'POSTED' => (bg: WebPalette.neutral100Xf0fdf4, fg: WebPalette.success600X15803d, border: WebPalette.success100Xbbf7d0),
       _ => (bg: AppColors.slate50, fg: AppColors.slate500, border: AppColors.slate200),
     };
 
@@ -127,9 +128,9 @@ class DocBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = error ? const Color(0xFFFEF2F2) : const Color(0xFFFFFBEB);
-    final border = error ? const Color(0xFFFECACA) : const Color(0xFFFDE68A);
-    final fg = error ? const Color(0xFF991B1B) : const Color(0xFF92400E);
+    final bg = error ? WebPalette.danger50Xfef2f2 : WebPalette.primary50;
+    final border = error ? WebPalette.danger100Xfecaca : WebPalette.primary300Xfde68a;
+    final fg = error ? WebPalette.danger700X991b1b : WebPalette.warning800X92400e;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -151,9 +152,9 @@ class DocMessages extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(
-          color: const Color(0xFFFEF2F2),
+          color: WebPalette.danger50Xfef2f2,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFFECACA)),
+          border: Border.all(color: WebPalette.danger100Xfecaca),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,7 +162,7 @@ class DocMessages extends StatelessWidget {
             for (final m in messages)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 1),
-                child: Text(m, style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B))),
+                child: Text(m, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger700X991b1b)),
               ),
           ],
         ),
@@ -171,7 +172,7 @@ class DocMessages extends StatelessWidget {
 void showDocSnack(BuildContext context, String message, {bool error = false}) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
     content: Text(message),
-    backgroundColor: error ? const Color(0xFFDC2626) : const Color(0xFF059669),
+    backgroundColor: error ? WebPalette.danger500 : WebPalette.success600X059669,
   ));
 }
 
@@ -195,7 +196,7 @@ Future<bool> confirmDocAction(
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: danger ? const Color(0xFFDC2626) : kDocBlue,
+            backgroundColor: danger ? WebPalette.danger500 : kDocBlue,
             foregroundColor: Colors.white,
             elevation: 0,
           ),
@@ -256,7 +257,7 @@ class _RejectReasonDialogState extends State<_RejectReasonDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: Text('inventory.documents.common.cancel'.tr())),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white, elevation: 0),
+              backgroundColor: WebPalette.danger500, foregroundColor: Colors.white, elevation: 0),
           onPressed: reason.isEmpty ? null : () => Navigator.pop(context, reason),
           child: Text('inventory.documents.action.reject'.tr()),
         ),
@@ -473,7 +474,7 @@ ButtonStyle docButtonStyle({bool primary = false, bool danger = false}) {
   }
   if (danger) {
     return ElevatedButton.styleFrom(
-      backgroundColor: const Color(0xFFDC2626),
+      backgroundColor: WebPalette.danger500,
       foregroundColor: Colors.white,
       elevation: 0,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -499,9 +500,9 @@ class DocPickButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = warn ? const Color(0xFF92400E) : const Color(0xFF1D4ED8);
-    final bg = warn ? const Color(0xFFFFFBEB) : const Color(0xFFEFF6FF);
-    final border = warn ? const Color(0xFFFBBF24) : const Color(0xFF93C5FD);
+    final fg = warn ? WebPalette.warning800X92400e : WebPalette.info600X1d4ed8;
+    final bg = warn ? WebPalette.primary50 : WebPalette.neutral100Xeff6ff;
+    final border = warn ? WebPalette.primary500Xfbbf24 : WebPalette.info300X93c5fd;
     return Opacity(
       opacity: onTap == null ? 0.55 : 1,
       child: InkWell(

@@ -14,6 +14,7 @@ import '../assets/inventory_return_to_stock_sheet.dart';
 import '../utils/inventory_scope.dart';
 import '../../../../core/theme/colors.dart';
 import '../widgets/sheets/inventory_asset_detail_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hai mục "Tài sản" (tab 0, web NAV `custody`) và "Cây tài sản" (tab 1, web NAV `assets`) của module Kho.
 class InventoryAssetsScreen extends StatefulWidget {
@@ -302,7 +303,7 @@ class _InventoryAssetsScreenState extends State<InventoryAssetsScreen> with Sing
   Widget build(BuildContext context) {
     final treeCount = _workspace.value?.assets.length;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         backgroundColor: AppColors.slate900,
         foregroundColor: Colors.white,
@@ -326,10 +327,10 @@ class _InventoryAssetsScreenState extends State<InventoryAssetsScreen> with Sing
         ],
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: const Color(0xFF38BDF8),
+          indicatorColor: WebPalette.info400X38bdf8,
           indicatorWeight: 3,
           labelColor: Colors.white,
-          unselectedLabelColor: const Color(0xFF94A3B8),
+          unselectedLabelColor: WebPalette.neutral400,
           labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
           tabs: [
             Tab(text: _custodyCount == null ? 'inventory.assets.tab_custody'.tr() : '${'inventory.assets.tab_custody'.tr()} ($_custodyCount)'),
@@ -363,7 +364,7 @@ class _InventoryAssetsScreenState extends State<InventoryAssetsScreen> with Sing
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline, size: 44, color: Color(0xFFDC2626)),
+              const Icon(Icons.error_outline, size: 44, color: WebPalette.danger500),
               const SizedBox(height: 10),
               Text(_loadError ?? 'inventory.common.error_generic'.tr(),
                   textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: AppColors.slate500)),
@@ -391,12 +392,12 @@ class _InventoryAssetsScreenState extends State<InventoryAssetsScreen> with Sing
             if (_partialError != null)
               Container(
                 width: double.infinity,
-                color: const Color(0xFFFDF2F2),
+                color: WebPalette.danger50Xfdf2f2,
                 padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(_partialError!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFA12B2B))),
+                      child: Text(_partialError!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger700Xa12b2b)),
                     ),
                     TextButton(onPressed: _reload, child: Text('inventory.assets.reload'.tr())),
                   ],

@@ -7,6 +7,7 @@ import '../../../data/datasources/workspace_chat_timeline_api.dart';
 import '../../../data/models/workspace_models.dart';
 import 'chat_timeline_model.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Số công việc mỗi trang (contract `CHAT_FEED_PAGE_SIZES`, mặc định là cỡ đầu tiên).
 const List<int> kChatFeedPageSizes = [10, 20, 50];
@@ -215,20 +216,20 @@ class _ChatFeedByWorkViewState extends State<ChatFeedByWorkView> {
 
   @override
   Widget build(BuildContext context) {
-    const muted = TextStyle(fontSize: 13, color: Color(0xFF94A3B8));
+    const muted = TextStyle(fontSize: 13, color: WebPalette.neutral400);
     final rows = _rows();
     final filtering = _search.isNotEmpty || _onlyWithChat;
     return Container(
-      color: const Color(0xFFF8FAFC),
+      color: WebPalette.neutral50,
       child: Column(
         children: [
           _toolbar(),
           if (_error != null)
             Container(
               width: double.infinity,
-              color: const Color(0xFFFEF2F2),
+              color: WebPalette.danger50Xfef2f2,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C))),
+              child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c)),
             ),
           Expanded(
             // Tin mới tự tải lại qua realtime (như web); kéo xuống để tải lại giữ làm đường dự phòng.
@@ -272,7 +273,7 @@ class _ChatFeedByWorkViewState extends State<ChatFeedByWorkView> {
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+        border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -282,11 +283,11 @@ class _ChatFeedByWorkViewState extends State<ChatFeedByWorkView> {
             child: TextField(
               controller: _searchCtrl,
               maxLength: kChatFeedSearchMaxLength,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+              style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
               onChanged: _onSearchChanged,
               decoration: InputDecoration(
                 hintText: 'workspace.chat_timeline.feed_search'.tr(),
-                hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                 prefixIcon: const Icon(Icons.search, size: 17),
                 suffixIcon: _searchCtrl.text.isNotEmpty
                     ? IconButton(
@@ -299,14 +300,14 @@ class _ChatFeedByWorkViewState extends State<ChatFeedByWorkView> {
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(vertical: 8),
                 filled: true,
-                fillColor: const Color(0xFFF8FAFC),
+                fillColor: WebPalette.neutral50,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  borderSide: const BorderSide(color: WebPalette.neutral200),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  borderSide: const BorderSide(color: WebPalette.neutral200),
                 ),
               ),
             ),
@@ -336,7 +337,7 @@ class _ChatFeedByWorkViewState extends State<ChatFeedByWorkView> {
       padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+        border: Border(top: BorderSide(color: WebPalette.neutral200)),
       ),
       child: SafeArea(
         top: false,
@@ -348,7 +349,7 @@ class _ChatFeedByWorkViewState extends State<ChatFeedByWorkView> {
                 value: _pageSize,
                 isDense: true,
                 underline: const SizedBox.shrink(),
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700),
                 items: [
                   for (final size in kChatFeedPageSizes)
                     DropdownMenuItem(
@@ -366,14 +367,14 @@ class _ChatFeedByWorkViewState extends State<ChatFeedByWorkView> {
             const Spacer(),
             // Web `Pager`: chỉ hiện khi có hơn một trang.
             if (pages > 1) ...[
-              Text('$from–$to / $_total', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              Text('$from–$to / $_total', style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
               IconButton(
                 tooltip: 'workspace.chat_timeline.pager_prev'.tr(),
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.chevron_left, size: 20),
                 onPressed: _page <= 1 ? null : () => _goToPage(_page - 1),
               ),
-              Text('$_page/$pages', style: const TextStyle(fontSize: 12, color: Color(0xFF334155))),
+              Text('$_page/$pages', style: const TextStyle(fontSize: 12, color: WebPalette.neutral700)),
               IconButton(
                 tooltip: 'workspace.chat_timeline.pager_next'.tr(),
                 visualDensity: VisualDensity.compact,
@@ -402,7 +403,7 @@ class _ChatFeedByWorkViewState extends State<ChatFeedByWorkView> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,34 +412,34 @@ class _ChatFeedByWorkViewState extends State<ChatFeedByWorkView> {
                 Expanded(
                   child: Text.rich(
                     TextSpan(children: _highlight(row.item.code,
-                        const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)))),
+                        const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900))),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 if (entry.latestAt != null)
                   Text(formatTimelineDateTime(entry.latestAt!),
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral400)),
               ]),
               const SizedBox(height: 4),
               Text.rich(
                 TextSpan(children: _highlight(row.item.title,
-                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)))),
+                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral800))),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 4),
               preview == null
                   ? Text('workspace.chat_timeline.feed_no_chat'.tr(),
-                      style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Color(0xFF94A3B8)))
+                      style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: WebPalette.neutral400))
                   : Text.rich(
                       TextSpan(children: [
                         if (author != null)
                           TextSpan(
                             text: '$author: ',
-                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                           ),
-                        ..._highlight(preview, const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                        ..._highlight(preview, const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
                       ]),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -454,7 +455,7 @@ class _ChatFeedByWorkViewState extends State<ChatFeedByWorkView> {
         for (final part in splitByQuery(text, _search))
           TextSpan(
             text: part.text,
-            style: part.match ? style.copyWith(backgroundColor: const Color(0xFFFEF08A)) : style,
+            style: part.match ? style.copyWith(backgroundColor: WebPalette.primary300Xfef08a) : style,
           ),
       ];
 }
@@ -620,7 +621,7 @@ class _ThreadSheetState extends State<_ThreadSheet> {
 
   @override
   Widget build(BuildContext context) {
-    const muted = TextStyle(fontSize: 13, color: Color(0xFF94A3B8));
+    const muted = TextStyle(fontSize: 13, color: WebPalette.neutral400);
     final item = widget.row.item;
     final handles = mentionHandles(widget.members, widget.nameOf);
     // Tin trả lời mà tin gốc chưa nạp thì đứng như tin gốc (web chat.model.ts `groupThread`).
@@ -634,12 +635,12 @@ class _ThreadSheetState extends State<_ThreadSheet> {
         children: [
           Container(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0)))),
+            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: WebPalette.neutral200))),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (path.isNotEmpty)
-                  Text('$path ›', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                  Text('$path ›', style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                 Tooltip(
                   message: 'workspace.chat_timeline.open_work'.tr(),
                   child: InkWell(
@@ -648,17 +649,17 @@ class _ThreadSheetState extends State<_ThreadSheet> {
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Row(children: [
                         Text(item.code,
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(item.title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                  fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
+                                  fontSize: 14, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(Icons.open_in_new, size: 15, color: Color(0xFF64748B)),
+                        const Icon(Icons.open_in_new, size: 15, color: WebPalette.neutral500),
                       ]),
                     ),
                   ),
@@ -678,7 +679,7 @@ class _ThreadSheetState extends State<_ThreadSheet> {
                     Text('workspace.chat_timeline.thread_empty'.tr(), style: muted),
                   if (!_knownEmpty && !_loaded && _fetching) Text('workspace.chat_timeline.loading'.tr(), style: muted),
                   if (_error != null)
-                    Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C))),
+                    Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c)),
                   if (_hasMore)
                     Center(
                       child: TextButton(
@@ -707,10 +708,10 @@ class _ThreadSheetState extends State<_ThreadSheet> {
       return Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Text('workspace.chat_timeline.message_deleted'.tr(),
-            style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Color(0xFF94A3B8))),
+            style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: WebPalette.neutral400)),
       );
     }
-    const base = TextStyle(fontSize: 13, color: Color(0xFF334155), height: 1.35);
+    const base = TextStyle(fontSize: 13, color: WebPalette.neutral700, height: 1.35);
     final attachments = [
       for (final id in chatAttachmentIds(message))
         widget.docNames[id] ?? 'workspace.chat_timeline.unknown_attachment'.tr(),
@@ -719,20 +720,20 @@ class _ThreadSheetState extends State<_ThreadSheet> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
             Text(widget.nameOf(message.createdBy),
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
-            Text(formatTimelineDateTime(message.createdAt), style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
+            Text(formatTimelineDateTime(message.createdAt), style: const TextStyle(fontSize: 11, color: WebPalette.neutral400)),
             if (message.isEdited)
               Text('workspace.chat_timeline.edited'.tr(),
-                  style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Color(0xFF94A3B8))),
+                  style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: WebPalette.neutral400)),
           ]),
           const SizedBox(height: 4),
           Text.rich(TextSpan(children: [
@@ -740,13 +741,13 @@ class _ThreadSheetState extends State<_ThreadSheet> {
               if (part.mention)
                 TextSpan(
                   text: part.text,
-                  style: base.copyWith(color: const Color(0xFF2563EB), fontWeight: FontWeight.w600),
+                  style: base.copyWith(color: WebPalette.info500, fontWeight: FontWeight.w600),
                 )
               else
                 for (final piece in splitByQuery(part.text, widget.term))
                   TextSpan(
                     text: piece.text,
-                    style: piece.match ? base.copyWith(backgroundColor: const Color(0xFFFEF08A)) : base,
+                    style: piece.match ? base.copyWith(backgroundColor: WebPalette.primary300Xfef08a) : base,
                   ),
           ])),
           if (attachments.isNotEmpty) ...[
@@ -758,15 +759,15 @@ class _ThreadSheetState extends State<_ThreadSheet> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                    border: Border.all(color: WebPalette.neutral300),
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.attach_file, size: 12, color: Color(0xFF64748B)),
+                    const Icon(Icons.attach_file, size: 12, color: WebPalette.neutral500),
                     const SizedBox(width: 3),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 220),
                       child: Text(name,
-                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155))),
+                          style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700)),
                     ),
                   ]),
                 ),

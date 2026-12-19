@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../assets/inventory_asset_ui.dart';
 import '../../utils/inventory_scope.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Khai báo tài sản mới ở tab Tài sản (web `CustodyDeclareDialog`): vào sổ ở trạng thái tồn kho, chưa cấp cho ai.
 /// [onSubmit] nhận payload `CreateAssetRequest`, ném lỗi để form hiện lý do và giữ dữ liệu.
@@ -133,7 +134,7 @@ class _InventoryCustodyDeclareDialogState extends State<InventoryCustodyDeclareD
             _field('inventory.assets.declare_price'.tr(), _price,
                 hint: 'inventory.assets.declare_price_hint'.tr(), numeric: true, error: _priceInvalid),
             if (_priceInvalid)
-              Text('inventory.assets.declare_price_invalid'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626))),
+              Text('inventory.assets.declare_price_invalid'.tr(), style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
             if (_error != null) ...[const SizedBox(height: 12), InvErrorBox(_error!)],
           ],
         ),

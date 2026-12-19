@@ -5,6 +5,7 @@ import 'crm_dialogs.dart';
 import 'crm_paging.dart';
 import 'crm_state_views.dart';
 import 'crm_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Một lựa chọn (web `SearchableSelectOption`): [value], [label], [badge] (mã), [description] (dòng phụ).
 class CrmSelectOption {
@@ -451,7 +452,7 @@ class CrmFilterChip extends StatelessWidget {
     }
     return Material(
       color: active ? CrmColors.primarySoft : Colors.white,
-      shape: StadiumBorder(side: BorderSide(color: active ? const Color(0xFFBFDBFE) : CrmColors.border)),
+      shape: StadiumBorder(side: BorderSide(color: active ? WebPalette.info200Xbfdbfe : CrmColors.border)),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: () async {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/models/correspondence_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class CorrespondenceStepperFlowCards extends StatelessWidget {
   final CorrespondenceOverview overview;
@@ -45,7 +46,7 @@ class CorrespondenceStepperFlowCards extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -68,7 +69,7 @@ class CorrespondenceStepperFlowCards extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
+                    color: WebPalette.neutral900,
                   ),
                 ),
               ),
@@ -82,7 +83,7 @@ class CorrespondenceStepperFlowCards extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF64748B),
+                    color: WebPalette.neutral500,
                   ),
                 ),
               ),
@@ -103,7 +104,7 @@ class CorrespondenceStepperFlowCards extends StatelessWidget {
                     right: 20,
                     child: Container(
                       height: 2,
-                      color: const Color(0xFFE2E8F0),
+                      color: WebPalette.neutral200,
                     ),
                   ),
 
@@ -135,16 +136,16 @@ class CorrespondenceStepperFlowCards extends StatelessWidget {
                                   width: 26,
                                   height: 26,
                                   decoration: BoxDecoration(
-                                    color: isBusy ? const Color(0xFF2563EB) : const Color(0xFFF1F5F9),
+                                    color: isBusy ? WebPalette.info500 : WebPalette.neutral100,
                                     shape: BoxShape.circle,
                                     border: Border.all(
-                                      color: isBusy ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+                                      color: isBusy ? WebPalette.info500 : WebPalette.neutral300,
                                       width: 1.5,
                                     ),
                                     boxShadow: isBusy
                                         ? [
                                             BoxShadow(
-                                              color: const Color(0xFF2563EB).withValues(alpha: 0.25),
+                                              color: WebPalette.info500.withValues(alpha: 0.25),
                                               blurRadius: 4,
                                               offset: const Offset(0, 2),
                                             ),
@@ -157,7 +158,7 @@ class CorrespondenceStepperFlowCards extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.bold,
-                                        color: isBusy ? Colors.white : const Color(0xFF64748B),
+                                        color: isBusy ? Colors.white : WebPalette.neutral500,
                                       ),
                                     ),
                                   ),
@@ -170,7 +171,7 @@ class CorrespondenceStepperFlowCards extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w800,
-                                    color: isBusy ? const Color(0xFF2563EB) : const Color(0xFF334155),
+                                    color: isBusy ? WebPalette.info500 : WebPalette.neutral700,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -184,7 +185,7 @@ class CorrespondenceStepperFlowCards extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: isBusy ? FontWeight.w700 : FontWeight.w500,
-                                    color: isBusy ? const Color(0xFF1E293B) : const Color(0xFF64748B),
+                                    color: isBusy ? WebPalette.neutral800 : WebPalette.neutral500,
                                     height: 1.2,
                                   ),
                                 ),

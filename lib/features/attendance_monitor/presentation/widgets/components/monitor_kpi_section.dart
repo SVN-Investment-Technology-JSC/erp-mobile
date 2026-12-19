@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_attendance_monitor_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class MonitorKpiCard extends StatelessWidget {
   final IconData icon;
@@ -32,9 +33,9 @@ class MonitorKpiCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
           boxShadow: const [
-            BoxShadow(color: Color(0x040F172A), blurRadius: 4, offset: Offset(0, 1)),
+            BoxShadow(color: WebPalette.neutral900A04, blurRadius: 4, offset: Offset(0, 1)),
           ],
         ),
         child: Row(
@@ -58,22 +59,22 @@ class MonitorKpiCard extends StatelessWidget {
                   Text(
                     label,
                     maxLines: 2,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), height: 1.2),
+                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, height: 1.2),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     value,
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: WebPalette.neutral900),
                   ),
                   Text(
                     subText,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontWeight: FontWeight.w500),
+                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral400, fontWeight: FontWeight.w500),
                   ),
                 ],
               ),
             ),
             if (onTap != null)
-              const Icon(Icons.chevron_right, size: 16, color: Color(0xFFCBD5E1)),
+              const Icon(Icons.chevron_right, size: 16, color: WebPalette.neutral300),
           ],
         ),
       ),
@@ -99,16 +100,16 @@ class MonitorAttentionQuickBanner extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: const Color(0xFFFEF2F2),
+          color: WebPalette.danger50Xfef2f2,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFFECDD3)),
+          border: Border.all(color: WebPalette.danger100Xfecdd3),
         ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(6),
               decoration: const BoxDecoration(
-                color: Color(0xFFDC2626),
+                color: WebPalette.danger500,
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.warning_amber_rounded, color: Colors.white, size: 16),
@@ -120,16 +121,16 @@ class MonitorAttentionQuickBanner extends StatelessWidget {
                 children: [
                   Text(
                     'att_monitor.banner.title'.tr(args: {'count': count}),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.danger700X991b1b),
                   ),
                   Text(
                     'att_monitor.banner.subtitle'.tr(),
-                    style: TextStyle(fontSize: 11, color: Color(0xFFB91C1C)),
+                    style: TextStyle(fontSize: 11, color: WebPalette.danger600Xb91c1c),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.arrow_forward_ios, size: 14, color: Color(0xFF991B1B)),
+            const Icon(Icons.arrow_forward_ios, size: 14, color: WebPalette.danger700X991b1b),
           ],
         ),
       ),
@@ -158,8 +159,8 @@ class MonitorKpiSection extends StatelessWidget {
             Expanded(
               child: MonitorKpiCard(
                 icon: Icons.people_outline,
-                iconBg: const Color(0xFFEFF6FF),
-                iconColor: const Color(0xFF2563EB),
+                iconBg: WebPalette.neutral100Xeff6ff,
+                iconColor: WebPalette.info500,
                 label: (isToday ? 'att_monitor.kpi.total_today' : 'att_monitor.kpi.total_day').tr(),
                 value: '${summary.scheduled}',
                 subText: 'att_monitor.kpi.of_people'.tr(args: {'count': summary.totalPeople}),
@@ -170,8 +171,8 @@ class MonitorKpiSection extends StatelessWidget {
             Expanded(
               child: MonitorKpiCard(
                 icon: Icons.check_circle_outline,
-                iconBg: const Color(0xFFECFDF5),
-                iconColor: const Color(0xFF059669),
+                iconBg: WebPalette.success50Xecfdf5,
+                iconColor: WebPalette.success600X059669,
                 label: 'att_monitor.kpi.checked_in'.tr(),
                 value: '${summary.checkedIn}',
                 subText: summary.percentText(summary.checkedIn),
@@ -186,8 +187,8 @@ class MonitorKpiSection extends StatelessWidget {
             Expanded(
               child: MonitorKpiCard(
                 icon: Icons.schedule_outlined,
-                iconBg: const Color(0xFFFEF2F2),
-                iconColor: const Color(0xFFDC2626),
+                iconBg: WebPalette.danger50Xfef2f2,
+                iconColor: WebPalette.danger500,
                 label: 'att_monitor.kpi.not_checked_in'.tr(),
                 value: '${summary.notCheckedIn}',
                 subText: summary.percentText(summary.notCheckedIn),
@@ -198,8 +199,8 @@ class MonitorKpiSection extends StatelessWidget {
             Expanded(
               child: MonitorKpiCard(
                 icon: Icons.warning_amber_rounded,
-                iconBg: const Color(0xFFFFFBEB),
-                iconColor: const Color(0xFFD97706),
+                iconBg: WebPalette.primary50,
+                iconColor: WebPalette.warning600Xd97706,
                 label: 'att_monitor.kpi.late'.tr(),
                 value: '${summary.late}',
                 subText: summary.percentText(summary.late),
@@ -214,8 +215,8 @@ class MonitorKpiSection extends StatelessWidget {
             Expanded(
               child: MonitorKpiCard(
                 icon: Icons.logout_rounded,
-                iconBg: const Color(0xFFFFF7ED),
-                iconColor: const Color(0xFFEA580C),
+                iconBg: WebPalette.warning50Xfff7ed,
+                iconColor: WebPalette.warning500Xea580c,
                 label: 'att_monitor.kpi.early_leave'.tr(),
                 value: '${summary.earlyLeave}',
                 subText: summary.percentText(summary.earlyLeave),
@@ -226,7 +227,7 @@ class MonitorKpiSection extends StatelessWidget {
             Expanded(
               child: MonitorKpiCard(
                 icon: Icons.calendar_month_outlined,
-                iconBg: const Color(0xFFFAF5FF),
+                iconBg: WebPalette.neutral50Xfaf5ff,
                 iconColor: const Color(0xFF7C3AED),
                 label: 'att_monitor.kpi.on_leave'.tr(),
                 value: '${summary.onLeave}',

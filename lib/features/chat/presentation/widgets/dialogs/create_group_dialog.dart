@@ -7,6 +7,7 @@ import '../../../data/services/chat_service.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class CreateGroupDialog extends StatefulWidget {
   final List<ChatPerson> people;
@@ -179,13 +180,13 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
             const SizedBox(height: 8),
             Container(
               height: scaledExtent(context, 38),
-              decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(10)),
               child: TextField(
                 controller: _searchController,
                 focusNode: _searchFocus,
                 onChanged: (val) => setState(() => _searchQuery = val.trim()),
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
+                  prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral400),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? ChatSearchClearButton(
                           controller: _searchController,
@@ -194,7 +195,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                         )
                       : null,
                   hintText: 'Tìm theo tên hoặc email...',
-                  hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                  hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(vertical: 9),
                 ),
@@ -209,7 +210,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                       child: Center(
                         child: Text(
                           'Không tìm thấy nhân sự phù hợp',
-                          style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                          style: TextStyle(fontSize: 13, color: WebPalette.neutral400),
                         ),
                       ),
                     )

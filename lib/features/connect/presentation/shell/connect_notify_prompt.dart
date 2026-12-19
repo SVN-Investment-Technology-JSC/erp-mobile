@@ -6,6 +6,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../notifications/data/services/push_notification_service.dart';
 import '../../data/connect_push_registrar.dart';
 import '../connect_style.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Quyền thông báo của hệ điều hành (thay được khi test).
 abstract class ConnectNotifyPermission {
@@ -98,7 +99,7 @@ class _ConnectNotifyBannerState extends State<ConnectNotifyBanner> {
     if (!_show) return const SizedBox.shrink();
     return Container(
       key: const Key('notifyBanner'),
-      color: const Color(0xFFF0FDFA),
+      color: WebPalette.neutral100Xf0fdfa,
       padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
       child: Row(
         children: [

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Toast thông báo toàn cục hiển thị ở lớp Overlay cao nhất (Root Overlay),
 /// đảm bảo NỔI TRÊN MỌI MODAL, BOTTOM SHEET, DIALOG hoặc KEYBOARD.
@@ -107,7 +108,7 @@ class _ToastOverlayWidgetState extends State<_ToastOverlayWidget>
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.of(context).padding.top + 14;
 
-    final bgColor = widget.isError ? const Color(0xFFDC2626) : const Color(0xFF059669);
+    final bgColor = widget.isError ? WebPalette.danger500 : WebPalette.success600X059669;
     final icon = widget.isError ? Icons.error_outline_rounded : Icons.check_circle_rounded;
 
     return Positioned(

@@ -14,6 +14,7 @@ import '../widgets/tabs/maintenance_matrix_tab_view.dart';
 import '../widgets/tabs/maintenance_occurrences_tab_view.dart';
 import '../widgets/tabs/maintenance_overview_tab_view.dart';
 import '../widgets/tabs/maintenance_schedules_tab_view.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class MaintenanceScreen extends StatefulWidget {
   final int initialTab;
@@ -260,7 +261,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         backgroundColor: AppColors.slate900,
         foregroundColor: Colors.white,
@@ -374,7 +375,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
       children: [
         MaintCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('maintenance.plan.set_title'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+            Text('maintenance.plan.set_title'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
             const SizedBox(height: 6),
             Text('maintenance.plan.set_intro'.tr(), style: const TextStyle(fontSize: 12.5, color: AppColors.slate500, height: 1.4)),
             const SizedBox(height: 12),
@@ -386,7 +387,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                 child: Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(o.label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+                      Text(o.label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900)),
                       Text(
                         [
                           if (lookup(o.code).cycle != null) maintTx(lookup(o.code).cycle!),
@@ -403,7 +404,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
         ),
         MaintCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('maintenance.plan.set_procedures'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+            Text('maintenance.plan.set_procedures'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
             const SizedBox(height: 6),
             Text('maintenance.plan.set_procedures_n'.tr(args: {'n': published}), style: const TextStyle(fontSize: 12.5, color: AppColors.slate500)),
           ]),

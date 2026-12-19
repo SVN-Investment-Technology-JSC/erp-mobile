@@ -4,6 +4,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../data/models/assistant_models.dart';
 import '../forms/assistant_form_registry.dart';
 import 'assistant_message_view.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Mở form của phân hệ cho thẻ [card] và trả thẻ đã cập nhật theo kết quả (web: trang form nhúng gửi `result`).
 Future<AssistantFormCard> runAssistantForm(BuildContext context, AssistantFormCard card) async {
@@ -44,9 +45,9 @@ class AssistantFormCardView extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = card.state;
     final (Color bg, Color fg) = switch (state) {
-      'saved' => (const Color(0xFFD1FAE5), const Color(0xFF047857)),
-      'failed' || 'unavailable' => (const Color(0xFFFEE2E2), const Color(0xFFB91C1C)),
-      _ => (const Color(0xFFF3F4F6), const Color(0xFF4B5563)),
+      'saved' => (WebPalette.success100Xd1fae5, WebPalette.success700X047857),
+      'failed' || 'unavailable' => (WebPalette.danger50Xfee2e2, WebPalette.danger600Xb91c1c),
+      _ => (WebPalette.neutral100Xf3f4f6, WebPalette.neutral600X4b5563),
     };
     return Container(
       margin: const EdgeInsets.only(left: 42, bottom: 12),
@@ -54,13 +55,13 @@ class AssistantFormCardView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: WebPalette.neutral200Xe5e7eb),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(children: [
-            const Icon(Icons.description_outlined, size: 16, color: Color(0xFF2563EB)),
+            const Icon(Icons.description_outlined, size: 16, color: WebPalette.info500),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -77,7 +78,7 @@ class AssistantFormCardView extends StatelessWidget {
           ]),
           if (card.message != null && state != 'saved') ...[
             const SizedBox(height: 6),
-            Text(card.message!, style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C))),
+            Text(card.message!, style: const TextStyle(fontSize: 12, color: WebPalette.danger600Xb91c1c)),
           ],
           if (state == 'open' || state == 'cancelled' || state == 'failed' || (state == 'saved' && card.href != null)) ...[
             const SizedBox(height: 8),

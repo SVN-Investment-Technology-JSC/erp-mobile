@@ -6,6 +6,7 @@ import 'personalization.dart';
 import 'web_theme/ep_color.dart';
 import 'web_theme/web_text_scaler.dart';
 import 'web_theme/web_theme_data.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Giao diện toàn app, dựng từ cấu hình giao diện của công ty trên web ([web]; vắng thì là mặc định của web).
 /// - Font: người dùng tự chọn ở Cá nhân hoá thì theo người dùng, còn lại theo font công ty đặt trên web.
@@ -23,11 +24,11 @@ ThemeData buildAppTheme({AppFont font = AppFont.system, WebThemeData? web}) {
   }
 
   final text = w.color('text', const Color(0xFF18181B));
-  final textSub = w.color('textSub', const Color(0xFF4B5563));
-  final bg = w.color('bg', const Color(0xFFF6F7F9));
+  final textSub = w.color('textSub', WebPalette.neutral600X4b5563);
+  final bg = w.color('bg', WebPalette.neutral100Xf6f7f9);
   final surface = w.color('surface', Colors.white);
-  final border = w.color('border', const Color(0xFFEEF0F3));
-  final borderStrong = w.color('borderStrong', const Color(0xFFE5E7EB));
+  final border = w.color('border', WebPalette.neutral100Xeef0f3);
+  final borderStrong = w.color('borderStrong', WebPalette.neutral200Xe5e7eb);
   final info = w.families[EpFamily.info]!;
 
   final table = w.table;
@@ -43,9 +44,9 @@ ThemeData buildAppTheme({AppFont font = AppFont.system, WebThemeData? web}) {
   return ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xFF2563EB), // Professional Enterprise Blue
-      primary: const Color(0xFF2563EB),
-      secondary: const Color(0xFF10B981),
+      seedColor: WebPalette.info500, // Professional Enterprise Blue
+      primary: WebPalette.info500,
+      secondary: WebPalette.success500X10b981,
       surface: surface,
       onSurface: text,
       surfaceContainer: surface,
@@ -72,11 +73,11 @@ ThemeData buildAppTheme({AppFont font = AppFont.system, WebThemeData? web}) {
     textSelectionTheme: TextSelectionThemeData(cursorColor: info[600]),
     iconTheme: IconThemeData(size: w.icon('xl')),
     dataTableTheme: DataTableThemeData(
-      headingRowColor: WidgetStatePropertyAll(tableColor('thBg', const Color(0xFFF8FAFC))),
+      headingRowColor: WidgetStatePropertyAll(tableColor('thBg', WebPalette.neutral50)),
       headingTextStyle: TextStyle(
         fontSize: scale.unmap(tableSize('thSize', 12)),
         fontWeight: tableWeight('thWeight'),
-        color: tableColor('thColor', const Color(0xFF475569)),
+        color: tableColor('thColor', WebPalette.neutral600),
         fontFamily: family,
       ),
       dataTextStyle: TextStyle(
@@ -96,12 +97,12 @@ ThemeData buildAppTheme({AppFont font = AppFont.system, WebThemeData? web}) {
       shadowColor: Colors.black.withValues(alpha: 0.12),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        side: const BorderSide(color: WebPalette.neutral200),
       ),
       textStyle: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w500,
-        color: const Color(0xFF1E293B),
+        color: WebPalette.neutral800,
         fontFamily: family,
       ),
     ),

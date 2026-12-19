@@ -2,6 +2,7 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/chat_models.dart';
 import '../components/chat_attachment_widgets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// "Thêm vào nhóm" (web `AddToGroupDialog`): thêm người của chat 1-1 vào một nhóm đã có, hoặc tạo nhóm mới với người đó.
 /// [groups] là các nhóm mình đang ở mà người này chưa có trong đó. [onPick] trả lời nhắn lỗi (null là thành công).
@@ -78,22 +79,22 @@ class _ChatAddToGroupSheetState extends State<_ChatAddToGroupSheet> {
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 4),
               child: Text(
                 'Thêm vào nhóm',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
               ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
               child: Text(
                 'Chọn nhóm để thêm ${widget.personName}.',
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
               ),
             ),
             ListTile(
               leading: Container(
                 width: 36,
                 height: 36,
-                decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.add_rounded, color: Color(0xFF2563EB)),
+                decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(10)),
+                child: const Icon(Icons.add_rounded, color: WebPalette.info500),
               ),
               title: Text(
                 'Tạo nhóm mới với ${widget.personName}',
@@ -110,7 +111,7 @@ class _ChatAddToGroupSheetState extends State<_ChatAddToGroupSheet> {
                 padding: EdgeInsets.fromLTRB(18, 8, 18, 14),
                 child: Text(
                   'Không có nhóm nào để thêm (người này đã ở trong tất cả các nhóm của bạn).',
-                  style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                 ),
               ),
             Flexible(
@@ -143,7 +144,7 @@ class _ChatAddToGroupSheetState extends State<_ChatAddToGroupSheet> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
-                child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626))),
+                child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
               ),
           ],
         ),

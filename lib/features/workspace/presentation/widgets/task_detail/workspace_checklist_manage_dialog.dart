@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_checklist_api.dart';
 import '../../../../../core/utils/app_toast.dart';
 import 'workspace_checklist_access.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Khác biệt giữa bản nháp trong hộp "Quản lý checklist" và danh sách đang lưu.
 class ChecklistDraftChanges {
@@ -135,7 +136,7 @@ class _WorkspaceChecklistManageDialogState extends State<WorkspaceChecklistManag
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.cancel'.tr())),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD97706)),
+              style: FilledButton.styleFrom(backgroundColor: WebPalette.warning600Xd97706),
               onPressed: () => Navigator.pop(ctx, true),
               child: Text('common.update'.tr()),
             ),
@@ -163,12 +164,12 @@ class _WorkspaceChecklistManageDialogState extends State<WorkspaceChecklistManag
             children: [
               Text(
                 'workspace.checklist.manage_title'.tr(),
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
               ),
               const SizedBox(height: 4),
               Text(
                 'workspace.checklist.manage_subtitle'.tr(),
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
               ),
               const SizedBox(height: 16),
               Row(
@@ -202,7 +203,7 @@ class _WorkspaceChecklistManageDialogState extends State<WorkspaceChecklistManag
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Text(
                           'workspace.checklist.empty'.tr(),
-                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                         ),
                       )
                     : ListView.separated(
@@ -242,7 +243,7 @@ class _WorkspaceChecklistManageDialogState extends State<WorkspaceChecklistManag
           ),
         ),
         IconButton(
-          icon: const Icon(Icons.delete_outline, size: 20, color: Color(0xFF94A3B8)),
+          icon: const Icon(Icons.delete_outline, size: 20, color: WebPalette.neutral400),
           tooltip: 'workspace.checklist.remove_item'.tr(),
           onPressed: () {
             setState(() => _rows.remove(row));
@@ -257,7 +258,7 @@ class _WorkspaceChecklistManageDialogState extends State<WorkspaceChecklistManag
   InputDecoration _inputDecoration(String? hint) => InputDecoration(
         counterText: '',
         hintText: hint,
-        hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+        hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),

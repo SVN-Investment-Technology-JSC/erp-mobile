@@ -4,6 +4,7 @@ import '../common/finance_ui.dart';
 import 'voucher_form_data.dart';
 import 'voucher_form_fields.dart';
 import 'voucher_select_field.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Khối "Đối tượng liên quan" (dự án chỉ tham chiếu); mở sẵn khi phiếu đã có dự án liên quan.
 class VoucherRelatedSection extends StatelessWidget {
@@ -71,8 +72,8 @@ class VoucherRelatedSection extends StatelessWidget {
                 for (final id in form.relatedProjectIds)
                   InputChip(
                     label: Text(_labelOf(id), overflow: TextOverflow.ellipsis),
-                    labelStyle: const TextStyle(fontSize: 12, color: Color(0xFF334155)),
-                    backgroundColor: const Color(0xFFF8FAFC),
+                    labelStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral700),
+                    backgroundColor: WebPalette.neutral50,
                     side: const BorderSide(color: FinanceColors.border),
                     shape: const StadiumBorder(),
                     deleteIcon: const Icon(Icons.close_rounded, size: 15),

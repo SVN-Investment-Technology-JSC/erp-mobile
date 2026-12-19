@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Nút Tạo mới nổi chuẩn toàn app (đồng bộ 1:1 với nút "+ Tạo mới" màn hình Công việc của tôi).
 class AppCreateFab extends StatelessWidget {
@@ -19,7 +20,7 @@ class AppCreateFab extends StatelessWidget {
   Widget build(BuildContext context) {
     return FloatingActionButton.extended(
       heroTag: heroTag ?? 'app_create_fab_$label',
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: WebPalette.neutral900,
       foregroundColor: Colors.white,
       elevation: 4,
       icon: Icon(icon, size: 20),

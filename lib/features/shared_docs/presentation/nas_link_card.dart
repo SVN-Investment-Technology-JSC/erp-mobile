@@ -4,6 +4,7 @@ import '../data/nas_link_service.dart';
 import '../domain/shared_nas_link.dart';
 import '../domain/shared_nas_models.dart' show nasNameOf;
 import 'shared_nas_screen.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Thẻ liên kết Kho NAS trong tin chat, trao đổi công việc: biểu tượng thư mục/tệp, tên và đường dẫn rút gọn ("SAVINA › 01. HỢP ĐỒNG 2025");
 /// bấm mở đúng tệp/thư mục trong màn Kho NAS của app. Người XEM không có quyền thì thẻ chỉ báo "(không có quyền xem)", không lộ tên.
@@ -80,8 +81,8 @@ class _NasLinkCardState extends State<NasLinkCard> {
       detail = p.message;
       warn = true;
     }
-    final fg = widget.isMe ? Colors.white : const Color(0xFF1E293B);
-    final sub = widget.isMe ? const Color(0xFFE0F2FE) : AppColors.slate500;
+    final fg = widget.isMe ? Colors.white : WebPalette.neutral800;
+    final sub = widget.isMe ? WebPalette.info100Xe0f2fe : AppColors.slate500;
     return Semantics(
       button: true,
       label: detail == null ? title : '$title, $detail',
@@ -95,10 +96,10 @@ class _NasLinkCardState extends State<NasLinkCard> {
           decoration: BoxDecoration(
             color: widget.isMe ? Colors.white.withValues(alpha: 0.16) : Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: warn ? const Color(0xFFF0C36D) : (widget.isMe ? Colors.white.withValues(alpha: 0.4) : AppColors.slate200)),
+            border: Border.all(color: warn ? WebPalette.primary400Xf0c36d : (widget.isMe ? Colors.white.withValues(alpha: 0.4) : AppColors.slate200)),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 20, color: dim ? sub : (icon == Icons.folder_rounded ? const Color(0xFFF59E0B) : fg)),
+            Icon(icon, size: 20, color: dim ? sub : (icon == Icons.folder_rounded ? WebPalette.warning500 : fg)),
             const SizedBox(width: 8),
             Flexible(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [

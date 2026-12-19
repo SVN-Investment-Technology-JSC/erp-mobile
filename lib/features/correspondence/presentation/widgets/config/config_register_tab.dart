@@ -7,6 +7,7 @@ import '../../../utils/correspondence_config_logic.dart';
 import '../../utils/correspondence_error.dart';
 import 'config_fields.dart';
 import 'config_settings_section.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Sổ và đánh số: cấu hình sổ văn thư (ký hiệu, hạn, cách giao, văn thư, uỷ quyền) và các sổ đăng ký công văn
 /// đến / đi (web `RegisterManager` + `SettingsView`).
@@ -47,7 +48,7 @@ class ConfigRegisterTab extends StatelessWidget {
         title: Text('correspondence.config.delete_item_title'.tr(args: {'name': book.name})),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.cancel'.tr())),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('common.delete'.tr(), style: const TextStyle(color: Color(0xFFDC2626)))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('common.delete'.tr(), style: const TextStyle(color: WebPalette.danger500))),
         ],
       ),
     );
@@ -96,7 +97,7 @@ class ConfigRegisterTab extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 6),
               child: ListTile(
                 dense: true,
-                title: Text(book.name, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: book.isActive ? null : const Color(0xFF94A3B8))),
+                title: Text(book.name, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: book.isActive ? null : WebPalette.neutral400)),
                 subtitle: Text(
                   [
                     book.numberFormat,
@@ -113,7 +114,7 @@ class ConfigRegisterTab extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(icon: const Icon(Icons.edit_outlined, size: 18), onPressed: () => _edit(context, direction, book)),
-                          if (!book.inUse && !book.isDefault) IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFDC2626)), onPressed: () => _delete(context, book)),
+                          if (!book.inUse && !book.isDefault) IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: WebPalette.danger500), onPressed: () => _delete(context, book)),
                         ],
                       )
                     : null,
@@ -201,7 +202,7 @@ class _RegisterFormState extends State<_RegisterForm> {
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
             ),
             if (book?.inUse == true)
-              Padding(padding: const EdgeInsets.only(top: 4), child: Text('correspondence.config.register_in_use'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)))),
+              Padding(padding: const EdgeInsets.only(top: 4), child: Text('correspondence.config.register_in_use'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500))),
             const SizedBox(height: 12),
             TextField(
               controller: _name,
@@ -234,7 +235,7 @@ class _RegisterFormState extends State<_RegisterForm> {
               padding: const EdgeInsets.only(top: 4, bottom: 10),
               child: Text(
                 _formatError ?? 'correspondence.config.number_example'.tr(args: {'example': example ?? ''}),
-                style: TextStyle(fontSize: 11.5, color: _formatError == null ? const Color(0xFF64748B) : const Color(0xFFDC2626)),
+                style: TextStyle(fontSize: 11.5, color: _formatError == null ? WebPalette.neutral500 : WebPalette.danger500),
               ),
             ),
             ConfigMultiField(
@@ -265,7 +266,7 @@ class _RegisterFormState extends State<_RegisterForm> {
               value: _active || _isDefault,
               onChanged: _busy || _isDefault ? null : (v) => setState(() => _active = v),
             ),
-            if (_error != null) Text(_error!, style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626))),
+            if (_error != null) Text(_error!, style: const TextStyle(fontSize: 12, color: WebPalette.danger500)),
             const SizedBox(height: 10),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,

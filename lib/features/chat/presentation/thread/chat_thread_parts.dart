@@ -15,6 +15,7 @@ import '../../data/models/chat_models.dart';
 import 'chat_composer_menu_logic.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../../../shared/widgets/user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Phần giao diện thuần của khung chat (không giữ state): tách khỏi `chat_thread_screen.dart` cho gọn file.
 
@@ -36,14 +37,14 @@ String chatSenderName(String senderId, List<ChatPerson> people) {
 
 Color chatSenderColor(String senderId) {
   final colors = [
-    const Color(0xFFF59E0B), // Amber
-    const Color(0xFF10B981), // Emerald
-    const Color(0xFF3B82F6), // Blue
+    WebPalette.warning500, // Amber
+    WebPalette.success500X10b981, // Emerald
+    WebPalette.info400X3b82f6, // Blue
     const Color(0xFF8B5CF6), // Purple
     const Color(0xFFEC4899), // Pink
-    const Color(0xFF06B6D4), // Cyan
-    const Color(0xFFF97316), // Orange
-    const Color(0xFF14B8A6), // Teal
+    WebPalette.info600X06b6d4, // Cyan
+    WebPalette.warning500Xf97316, // Orange
+    WebPalette.info700X14b8a6, // Teal
   ];
   int hash = senderId.hashCode.abs();
   return colors[hash % colors.length];
@@ -113,13 +114,13 @@ class ChatDateDividerPill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: WebPalette.neutral100,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0), width: 0.8),
+          border: Border.all(color: WebPalette.neutral200, width: 0.8),
         ),
         child: Text(
           label,
-          style: const TextStyle(color: Color(0xFF64748B), fontSize: 11.5, fontWeight: FontWeight.w600),
+          style: const TextStyle(color: WebPalette.neutral500, fontSize: 11.5, fontWeight: FontWeight.w600),
         ),
       ),
     );
@@ -166,7 +167,7 @@ class ChatSeenStatusLine extends StatelessWidget {
           children: [
             const Text(
               'Đã xem',
-              style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+              style: TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
             ),
             const SizedBox(width: 5),
             ...readers.take(4).map((readerId) {
@@ -177,7 +178,7 @@ class ChatSeenStatusLine extends StatelessWidget {
                 height: 17,
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [Color(0xFFFFC90A), Color(0xFFE8B400)],
+                    colors: [WebPalette.primary500, WebPalette.primary600Xe8b400],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -199,7 +200,7 @@ class ChatSeenStatusLine extends StatelessWidget {
                 padding: const EdgeInsets.only(left: 3),
                 child: Text(
                   '+${readers.length - 4}',
-                  style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: 10, color: WebPalette.neutral500, fontWeight: FontWeight.bold),
                 ),
               ),
           ],
@@ -224,11 +225,11 @@ class ChatSeenStatusLine extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: const [
-            Icon(Icons.done_all_rounded, size: 14, color: Color(0xFF94A3B8)),
+            Icon(Icons.done_all_rounded, size: 14, color: WebPalette.neutral400),
             SizedBox(width: 3),
             Text(
               'Đã nhận',
-              style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+              style: TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
             ),
           ],
         ),
@@ -240,11 +241,11 @@ class ChatSeenStatusLine extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: const [
-          Icon(Icons.done_rounded, size: 13, color: Color(0xFF94A3B8)),
+          Icon(Icons.done_rounded, size: 13, color: WebPalette.neutral400),
           SizedBox(width: 3),
           Text(
             'Đã gửi',
-            style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+            style: TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
           ),
         ],
       ),
@@ -275,9 +276,9 @@ class ChatQuotedReplyBox extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(
-          color: isMe ? Colors.black.withValues(alpha: 0.12) : const Color(0xFFF1F5F9),
+          color: isMe ? Colors.black.withValues(alpha: 0.12) : WebPalette.neutral100,
           borderRadius: BorderRadius.circular(8),
-          border: Border(left: BorderSide(color: isMe ? Colors.white70 : const Color(0xFF2563EB), width: 3)),
+          border: Border(left: BorderSide(color: isMe ? Colors.white70 : WebPalette.info500, width: 3)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -287,7 +288,7 @@ class ChatQuotedReplyBox extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: isMe ? Colors.white : const Color(0xFF2563EB),
+                color: isMe ? Colors.white : WebPalette.info500,
               ),
             ),
             const SizedBox(height: 2),
@@ -298,7 +299,7 @@ class ChatQuotedReplyBox extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11.5,
                 fontStyle: reply.isDeleted ? FontStyle.italic : FontStyle.normal,
-                color: isMe ? Colors.white.withValues(alpha: 0.85) : const Color(0xFF475569),
+                color: isMe ? Colors.white.withValues(alpha: 0.85) : WebPalette.neutral600,
               ),
             ),
           ],
@@ -351,10 +352,10 @@ class ChatReactionsDisplay extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
-                color: hasMyReaction ? const Color(0xFFEFF6FF) : Colors.white,
+                color: hasMyReaction ? WebPalette.neutral100Xeff6ff : Colors.white,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: hasMyReaction ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0),
+                  color: hasMyReaction ? WebPalette.info300X93c5fd : WebPalette.neutral200,
                   width: 0.9,
                 ),
                 boxShadow: [
@@ -372,7 +373,7 @@ class ChatReactionsDisplay extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: hasMyReaction ? const Color(0xFF1D4ED8) : const Color(0xFF475569),
+                        color: hasMyReaction ? WebPalette.info600X1d4ed8 : WebPalette.neutral600,
                       ),
                     ),
                   ],
@@ -433,7 +434,7 @@ Future<void> showChatReactorsSheet(
                   const SizedBox(width: 8),
                   Text(
                     '${group.userIds.length} người',
-                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.neutral700),
                   ),
                 ],
               ),
@@ -453,7 +454,7 @@ Future<void> showChatReactorsSheet(
                           name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 14.5, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 14.5, color: WebPalette.neutral900),
                         ),
                       ),
                     ],
@@ -487,7 +488,7 @@ class ChatMessageBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final baseStyle = TextStyle(color: isMe ? Colors.white : const Color(0xFF1E293B), fontSize: 13.5, height: 1.35);
+    final baseStyle = TextStyle(color: isMe ? Colors.white : WebPalette.neutral800, fontSize: 13.5, height: 1.35);
     // Tên dài trước để "@Nguyễn Đăng Khoa" không bị khớp thành "@Nguyễn"; `@all` luôn được tô.
     final names = <String>{...mentionNames.where((n) => n.trim().isNotEmpty).map((n) => n.trim()), 'all'}.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
@@ -515,7 +516,7 @@ class ChatMessageBody extends StatelessWidget {
           TextSpan(
             text: token,
             style: baseStyle.copyWith(
-              color: isMe ? const Color(0xFFBFDBFE) : const Color(0xFF2563EB),
+              color: isMe ? WebPalette.info200Xbfdbfe : WebPalette.info500,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -530,9 +531,9 @@ class ChatMessageBody extends StatelessWidget {
           TextSpan(
             text: token,
             style: baseStyle.copyWith(
-              color: isMe ? const Color(0xFFBAE6FD) : const Color(0xFF2563EB),
+              color: isMe ? WebPalette.info200Xbae6fd : WebPalette.info500,
               decoration: TextDecoration.underline,
-              decorationColor: isMe ? const Color(0xFFBAE6FD) : const Color(0xFF2563EB),
+              decorationColor: isMe ? WebPalette.info200Xbae6fd : WebPalette.info500,
               fontWeight: FontWeight.w500,
             ),
             recognizer: TapGestureRecognizer()
@@ -615,7 +616,7 @@ void showChatMessageActionSheet(
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: const Color(0xFF1E293B), // Dark slate pill
+                color: WebPalette.neutral800, // Dark slate pill
                 borderRadius: BorderRadius.circular(36),
                 boxShadow: [
                   BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 6)),
@@ -694,7 +695,7 @@ void showChatMessageActionSheet(
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.bold,
-                      color: isMe ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                      color: isMe ? WebPalette.info500 : WebPalette.neutral500,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -702,7 +703,7 @@ void showChatMessageActionSheet(
                     chatStickerSafeText(msg.body, sticker: msg.sticker),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF1E293B)),
+                    style: const TextStyle(fontSize: 13, color: WebPalette.neutral800),
                   ),
                 ],
               ),
@@ -925,7 +926,7 @@ class _ActionMenuItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final itemColor = color ?? const Color(0xFF1E293B);
+    final itemColor = color ?? WebPalette.neutral800;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
@@ -1006,7 +1007,7 @@ class ChatComposerBanner extends StatelessWidget {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF94A3B8)),
+            icon: const Icon(Icons.close_rounded, size: 18, color: WebPalette.neutral400),
             onPressed: onClose,
           ),
         ],

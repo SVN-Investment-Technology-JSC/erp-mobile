@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// "Kỳ xem" như web: Theo tháng (‹ tháng ›, Về tháng này) hoặc Tất cả (lọc Từ ngày / Đến ngày).
 /// [month] null = toàn bộ thời gian.
@@ -38,7 +39,7 @@ class VoucherListPeriodBar extends StatelessWidget {
         Row(
           children: [
             Text('finance.voucher_list.period_label'.tr(),
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
             const SizedBox(width: 10),
             Flexible(
               child: Wrap(

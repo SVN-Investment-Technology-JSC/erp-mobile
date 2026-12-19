@@ -18,6 +18,7 @@ import '../widgets/voucher_detail/voucher_detail_misc_cards.dart';
 import '../widgets/voucher_detail/voucher_detail_parts.dart';
 import '../widgets/voucher_detail/voucher_detail_process_panels.dart';
 import '../widgets/voucher_detail/voucher_post_approval_dialogs.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 const _k = 'finance.voucher_detail';
 
@@ -409,9 +410,9 @@ class _FinanceVoucherDetailScreenState extends State<FinanceVoucherDetailScreen>
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFFBEB),
+            color: WebPalette.primary50,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFFDE68A)),
+            border: Border.all(color: WebPalette.primary300Xfde68a),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,7 +422,7 @@ class _FinanceVoucherDetailScreenState extends State<FinanceVoucherDetailScreen>
                   TextSpan(text: '$_k.missing_title'.tr(), style: const TextStyle(fontWeight: FontWeight.w600)),
                   TextSpan(text: ' $missing'),
                 ]),
-                style: const TextStyle(fontSize: 13, color: Color(0xFF78350F), height: 1.4),
+                style: const TextStyle(fontSize: 13, color: WebPalette.warning800X78350f, height: 1.4),
               ),
               if (financeCanFillMissing(v))
                 Align(

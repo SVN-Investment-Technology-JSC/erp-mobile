@@ -9,6 +9,7 @@ import '../../../../shared/widgets/app_bottom_sheet.dart';
 import '../../domain/meeting_chat_share.dart';
 import '../../domain/meeting_logic.dart';
 import '../../domain/meeting_people.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Bảng "Chia sẻ vào chat" của một phòng họp (cùng luật với web): chọn NHIỀU nơi nhận (nhóm/hội thoại sẵn có và từng người, tìm không dấu;
 /// người chưa có hội thoại thì mở 1-1 rồi gửi), ghi chú tuỳ chọn; chủ phòng ([mine]) có "Kèm link cho khách" khi phòng đang bật khách (mặc định
@@ -357,14 +358,14 @@ class _MeetingChatShareSheetState extends State<MeetingChatShareSheet> {
     final r = _results[t.key];
     final ok = r?.ok ?? false;
     final bad = r != null && !ok;
-    final color = ok ? AppColors.emerald700 : (bad ? const Color(0xFFB91C1C) : AppColors.slate700);
+    final color = ok ? AppColors.emerald700 : (bad ? WebPalette.danger600Xb91c1c : AppColors.slate700);
     return Container(
       key: Key('meetingShareTarget-${t.key}'),
       padding: const EdgeInsets.fromLTRB(10, 2, 2, 2),
       decoration: BoxDecoration(
-        color: bad ? const Color(0xFFFEF2F2) : AppColors.slate50,
+        color: bad ? WebPalette.danger50Xfef2f2 : AppColors.slate50,
         borderRadius: BorderRadius.circular(bad ? 10 : 18),
-        border: Border.all(color: ok ? AppColors.emerald200 : (bad ? const Color(0xFFFCA5A5) : AppColors.slate200)),
+        border: Border.all(color: ok ? AppColors.emerald200 : (bad ? WebPalette.danger200Xfca5a5 : AppColors.slate200)),
       ),
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,

@@ -7,9 +7,10 @@ import '../../../data/services/workspace_service.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'workspace_activity_labels.dart';
 import 'workspace_activity_model.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Chấm của khối chỉ có dòng sửa trường (web `EDIT_DOT_COLOR`).
-const Color _kEditDot = Color(0xFF94A3B8);
+const Color _kEditDot = WebPalette.neutral400;
 
 const Set<String> _kFieldKeys = {
   'title', 'description', 'priority', 'assigneeUserId', 'participantUserIds', 'followerUserIds', 'tagIds',
@@ -362,7 +363,7 @@ class _WorkspaceActivityListState extends State<WorkspaceActivityList> {
             ? 'workspace.activity.reversed'.tr()
             : workItemStatusText(entry.toStatus);
     final tone = deleted
-        ? const WorkItemStatusTone(Color(0xFFFEF2F2), Color(0xFFB91C1C))
+        ? const WorkItemStatusTone(WebPalette.danger50Xfef2f2, WebPalette.danger600Xb91c1c)
         : reversed
             ? kReversedTone
             : workItemStatusToneOf(entry.toStatus);

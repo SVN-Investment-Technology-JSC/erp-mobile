@@ -7,6 +7,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/payslip_view.dart';
 import 'payslip_feedback_sheet.dart';
 import '../components/payslip_penalty_events.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Reusable Modals for Payslip Breakdown and Employee Profile Corrections
 class HrmPayslipModals {
@@ -57,7 +58,7 @@ class HrmPayslipModals {
                 height: 4,
                 margin: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
+                  color: WebPalette.neutral300,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -72,34 +73,34 @@ class HrmPayslipModals {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('hrm_modals.payslip.chi_tiet_phieu_luong_payslip_no'.tr(args: {'payslip_no': payslipNo}), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                      Text('hrm_modals.payslip.chi_tiet_phieu_luong_payslip_no'.tr(args: {'payslip_no': payslipNo}), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                       const SizedBox(height: 2),
-                      Text('hrm_modals.payslip.ky_period_code_from_date_to'.tr(args: {'period_code': periodCode, 'from_date': fromDate, 'to_date': toDate}), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                      Text('hrm_modals.payslip.ky_period_code_from_date_to'.tr(args: {'period_code': periodCode, 'from_date': fromDate, 'to_date': toDate}), style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                       if (isAdjustment) ...[
                         const SizedBox(height: 4),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFFBEB),
+                            color: WebPalette.primary50,
                             borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: const Color(0xFFFCD34D)),
+                            border: Border.all(color: WebPalette.primary400Xfcd34d),
                           ),
                           child: Text(
                             'hrm_modals.payslip.adjustment_badge'.tr(),
-                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.warning800X92400e),
                           ),
                         ),
                       ],
                     ],
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                    icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
               ),
             ),
-            const Divider(color: Color(0xFFE2E8F0), height: 1),
+            const Divider(color: WebPalette.neutral200, height: 1),
 
             // Scrollable Content
             Expanded(
@@ -112,7 +113,7 @@ class HrmPayslipModals {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
@@ -123,7 +124,7 @@ class HrmPayslipModals {
                             children: [
                               Text(
                                 isAdjustment ? 'hrm_modals.payslip.adjustment_net_delta'.tr() : 'hrm_modals.payslip.thuc_linh_net'.tr(),
-                                style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontWeight: FontWeight.bold),
+                                style: const TextStyle(fontSize: 11, color: WebPalette.neutral400, fontWeight: FontWeight.bold),
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -132,7 +133,7 @@ class HrmPayslipModals {
                                       ? signedMoney(totals.net ?? 0, _formatCurrency)
                                       : _formatCurrency(netSalary),
                                 }),
-                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF10B981)),
+                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: WebPalette.success500X10b981),
                               ),
                             ],
                           ),
@@ -145,7 +146,7 @@ class HrmPayslipModals {
                                         ? 'hrm_modals.payslip.adjustment_full_net'.tr()
                                         : 'hrm_modals.payslip.adjustment_gross_delta'.tr())
                                     : 'hrm_modals.payslip.tong_thu_nhap_gross'.tr(),
-                                style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+                                style: const TextStyle(fontSize: 10, color: WebPalette.neutral400),
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -167,13 +168,13 @@ class HrmPayslipModals {
                       const SizedBox(height: 8),
                       Text(
                         'hrm_modals.payslip.adjustment_note'.tr(),
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF92400E), height: 1.35),
+                        style: const TextStyle(fontSize: 11, color: WebPalette.warning800X92400e, height: 1.35),
                       ),
                     ],
                     const SizedBox(height: 16),
 
                     // Section: Bảng kê chi tiết
-                    Text('hrm_modals.payslip.bang_ke_thu_nhap_khau_tru'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                    Text('hrm_modals.payslip.bang_ke_thu_nhap_khau_tru'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral600)),
                     const SizedBox(height: 8),
 
                     if (lines.isNotEmpty)
@@ -182,12 +183,12 @@ class HrmPayslipModals {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: WebPalette.neutral50,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Center(
-                          child: Text('hrm_modals.payslip.chua_co_bang_ke_chi_tiet'.tr(), style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
+                          child: Text('hrm_modals.payslip.chua_co_bang_ke_chi_tiet'.tr(), style: TextStyle(fontSize: 12, color: WebPalette.neutral400)),
                         ),
                       )
                     else
@@ -195,7 +196,7 @@ class HrmPayslipModals {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Column(
                           children: itemsList.map<Widget>((subItem) {
@@ -207,7 +208,7 @@ class HrmPayslipModals {
                             return Container(
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                               decoration: const BoxDecoration(
-                                border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+                                border: Border(bottom: BorderSide(color: WebPalette.neutral100)),
                               ),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -217,10 +218,10 @@ class HrmPayslipModals {
                                       Icon(
                                         isDeduction ? Icons.remove_circle_outline : Icons.add_circle_outline,
                                         size: 16,
-                                        color: isDeduction ? const Color(0xFFDC2626) : const Color(0xFF059669),
+                                        color: isDeduction ? WebPalette.danger500 : WebPalette.success600X059669,
                                       ),
                                       const SizedBox(width: 8),
-                                      Text(name.toString(), style: const TextStyle(fontSize: 12, color: Color(0xFF334155), fontWeight: FontWeight.w500)),
+                                      Text(name.toString(), style: const TextStyle(fontSize: 12, color: WebPalette.neutral700, fontWeight: FontWeight.w500)),
                                     ],
                                   ),
                                   Text(
@@ -228,7 +229,7 @@ class HrmPayslipModals {
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
-                                      color: isDeduction ? const Color(0xFFDC2626) : const Color(0xFF059669),
+                                      color: isDeduction ? WebPalette.danger500 : WebPalette.success600X059669,
                                     ),
                                   ),
                                 ],
@@ -248,7 +249,7 @@ class HrmPayslipModals {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: const BoxDecoration(
                 color: Colors.white,
-                border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                border: Border(top: BorderSide(color: WebPalette.neutral200)),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -259,14 +260,14 @@ class HrmPayslipModals {
                       width: double.infinity,
                       child: OutlinedButton.icon(
                         onPressed: () => showPayslipFeedbackSheet(ctx, item),
-                        icon: const Icon(Icons.chat_bubble_outline, size: 16, color: Color(0xFF2563EB)),
+                        icon: const Icon(Icons.chat_bubble_outline, size: 16, color: WebPalette.info500),
                         label: Text(
                           ['payslip_feedback.button'.tr(), payslipFeedbackStatusText(item)].where((t) => t.isNotEmpty).join(' · '),
-                          style: const TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.bold),
+                          style: const TextStyle(color: WebPalette.info500, fontWeight: FontWeight.bold),
                         ),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 12),
-                          side: const BorderSide(color: Color(0xFFBFDBFE)),
+                          side: const BorderSide(color: WebPalette.info200Xbfdbfe),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         ),
                       ),
@@ -289,7 +290,7 @@ class HrmPayslipModals {
                           icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
                           label: Text('hrm_modals.payslip.in_xuat_pdf_phieu_luong'.tr()),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF0F172A),
+                            backgroundColor: WebPalette.neutral900,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -301,10 +302,10 @@ class HrmPayslipModals {
                         onPressed: () => Navigator.pop(ctx),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          side: const BorderSide(color: WebPalette.neutral300),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         ),
-                        child: Text('common.close'.tr(), style: TextStyle(color: Color(0xFF334155), fontWeight: FontWeight.bold)),
+                        child: Text('common.close'.tr(), style: TextStyle(color: WebPalette.neutral700, fontWeight: FontWeight.bold)),
                       ),
                     ],
                   ),
@@ -381,39 +382,39 @@ class HrmPayslipModals {
                         Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
+                            color: WebPalette.neutral100Xeff6ff,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(Icons.edit_note_rounded, size: 20, color: Color(0xFF2563EB)),
+                          child: const Icon(Icons.edit_note_rounded, size: 20, color: WebPalette.info500),
                         ),
                         const SizedBox(width: 8),
                         Text(
                           'hrm_modals.payslip.de_nghi_chinh_sua_thong_tin'.tr(),
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                       ],
                     ),
                     IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close, size: 20)),
                   ],
                 ),
-                const Divider(color: Color(0xFFE2E8F0)),
+                const Divider(color: WebPalette.neutral200),
                 const SizedBox(height: 8),
 
                 // Field Selector
-                Text('hrm_modals.payslip.truong_thong_tin_can_dieu_chinh'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                Text('hrm_modals.payslip.truong_thong_tin_can_dieu_chinh'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral600)),
                 const SizedBox(height: 4),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: WebPalette.neutral50,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       value: selectedField,
                       isExpanded: true,
-                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A), fontWeight: FontWeight.w600),
+                      style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900, fontWeight: FontWeight.w600),
                       items: fields.map((f) => DropdownMenuItem(value: f, child: Text(fieldKeys[f] != null ? fieldKeys[f]!.tr() : f))).toList(),
                       onChanged: (val) {
                         if (val != null) {
@@ -496,12 +497,12 @@ class HrmPayslipModals {
                               SnackBar(
                                 content: Text('hrm_modals.payslip.da_gui_de_nghi_chinh_sua'.tr()),
                                 behavior: SnackBarBehavior.floating,
-                                backgroundColor: Color(0xFF059669),
+                                backgroundColor: WebPalette.success600X059669,
                               ),
                             );
                           },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
+                      backgroundColor: WebPalette.info500,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -526,22 +527,22 @@ class HrmPayslipModals {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+        Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral600)),
         const SizedBox(height: 4),
         TextField(
           controller: controller,
           readOnly: readOnly,
-          style: TextStyle(fontSize: 12.5, color: readOnly ? const Color(0xFF64748B) : const Color(0xFF0F172A)),
+          style: TextStyle(fontSize: 12.5, color: readOnly ? WebPalette.neutral500 : WebPalette.neutral900),
           decoration: InputDecoration(
             hintText: hintText,
-            hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+            hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
             filled: true,
-            fillColor: readOnly ? const Color(0xFFF1F5F9) : const Color(0xFFF8FAFC),
+            fillColor: readOnly ? WebPalette.neutral100 : WebPalette.neutral50,
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF2563EB))),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral200)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral200)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.info500)),
           ),
         ),
       ],
@@ -554,7 +555,7 @@ class HrmPayslipModals {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         children: [
@@ -562,7 +563,7 @@ class HrmPayslipModals {
             if (line.change != null) _buildAdjustmentLine(line) else Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+                border: Border(bottom: BorderSide(color: WebPalette.neutral100)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -572,7 +573,7 @@ class HrmPayslipModals {
                     child: Icon(
                       line.isDeduction ? Icons.remove_circle_outline : Icons.add_circle_outline,
                       size: 16,
-                      color: line.isDeduction ? const Color(0xFFDC2626) : const Color(0xFF059669),
+                      color: line.isDeduction ? WebPalette.danger500 : WebPalette.success600X059669,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -582,13 +583,13 @@ class HrmPayslipModals {
                       children: [
                         Text(
                           line.name,
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF334155), fontWeight: FontWeight.w500),
+                          style: const TextStyle(fontSize: 12, color: WebPalette.neutral700, fontWeight: FontWeight.w500),
                         ),
                         if (line.explanation != null) ...[
                           const SizedBox(height: 2),
                           Text(
                             line.explanation!,
-                            style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), height: 1.3),
+                            style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500, height: 1.3),
                           ),
                         ],
                         // Khoản phạt theo bậc: từng lần bị trừ (máy chủ cũ không gửi thì không hiện gì).
@@ -605,7 +606,7 @@ class HrmPayslipModals {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: line.isDeduction ? const Color(0xFFDC2626) : const Color(0xFF059669),
+                      color: line.isDeduction ? WebPalette.danger500 : WebPalette.success600X059669,
                     ),
                   ),
                 ],
@@ -619,11 +620,11 @@ class HrmPayslipModals {
   /// Dòng của phiếu điều chỉnh: tăng/giảm so với phiếu trước, số chênh lệch có dấu.
   static Widget _buildAdjustmentLine(PayslipLine line) {
     final up = line.change == PayslipLineChange.increase;
-    final color = up ? const Color(0xFF059669) : const Color(0xFFDC2626);
+    final color = up ? WebPalette.success600X059669 : WebPalette.danger500;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+        border: Border(bottom: BorderSide(color: WebPalette.neutral100)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -637,12 +638,12 @@ class HrmPayslipModals {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(line.name, style: const TextStyle(fontSize: 12, color: Color(0xFF334155), fontWeight: FontWeight.w500)),
+                Text(line.name, style: const TextStyle(fontSize: 12, color: WebPalette.neutral700, fontWeight: FontWeight.w500)),
                 const SizedBox(height: 2),
                 Text(
                   line.explanation ??
                       (up ? 'hrm_modals.payslip.adjustment_increase'.tr() : 'hrm_modals.payslip.adjustment_decrease'.tr()),
-                  style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), height: 1.3),
+                  style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500, height: 1.3),
                 ),
               ],
             ),

@@ -7,6 +7,7 @@ import '../../domain/report_logic.dart';
 import '../../domain/report_models.dart';
 import '../report_scope.dart';
 import '../widgets/report_block_view.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Xem một báo cáo (chỉ xem): thanh lọc Kỳ + Đơn vị, nhãn phạm vi dữ liệu, các khối thẻ số / bảng / cột / tròn.
 /// Số liệu mỗi khối hỏi thẳng phân hệ nguồn bằng phiên người xem, kèm bộ lọc trang mà nguồn nhận.
@@ -174,10 +175,10 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: p == _preset ? FontWeight.w700 : FontWeight.w500,
-                    color: p == _preset ? const Color(0xFF1D4ED8) : const Color(0xFF0F172A),
+                    color: p == _preset ? WebPalette.info600X1d4ed8 : WebPalette.neutral900,
                   ),
                 ),
-                trailing: p == _preset ? const Icon(Icons.check_rounded, size: 18, color: Color(0xFF1D4ED8)) : null,
+                trailing: p == _preset ? const Icon(Icons.check_rounded, size: 18, color: WebPalette.info600X1d4ed8) : null,
                 onTap: () => Navigator.pop(ctx, p),
               ),
             const SizedBox(height: 8),
@@ -216,14 +217,14 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
   Widget build(BuildContext context) {
     final detail = _detail;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         title: Text(
           detail?.info.name ?? widget.initialName ?? 'Báo cáo',
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
+        foregroundColor: WebPalette.neutral900,
         elevation: 0.5,
         actions: [
           if (detail != null)
@@ -232,7 +233,7 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
               onPressed: _pinBusy ? null : _togglePin,
               icon: Icon(
                 _pinned ? Icons.star_rounded : Icons.star_border_rounded,
-                color: _pinned ? const Color(0xFFF59E0B) : const Color(0xFF475569),
+                color: _pinned ? WebPalette.warning500 : WebPalette.neutral600,
               ),
             ),
         ],
@@ -249,7 +250,7 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
                     Text(
                       _error,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Color(0xFFB91C1C)),
+                      style: const TextStyle(color: WebPalette.danger600Xb91c1c),
                     ),
                     TextButton(onPressed: _load, child: const Text('Thử lại')),
                   ],
@@ -270,7 +271,7 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 32),
                       child: Center(
-                        child: Text('Báo cáo chưa có khối nào.', style: TextStyle(color: Color(0xFF94A3B8))),
+                        child: Text('Báo cáo chưa có khối nào.', style: TextStyle(color: WebPalette.neutral400)),
                       ),
                     ),
                   ..._segments(detail.blocks),
@@ -285,7 +286,7 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
     final origin = info.isTemplate ? 'Mẫu hệ thống' : 'Người tạo: ${info.ownerName}';
     return Text(
       info.description.isEmpty ? origin : '$origin · ${info.description}',
-      style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.35),
+      style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500, height: 1.35),
     );
   }
 
@@ -297,14 +298,14 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
         height: 36,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFFEFF6FF) : Colors.white,
+          color: active ? WebPalette.neutral100Xeff6ff : Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: active ? const Color(0xFF93C5FD) : const Color(0xFFCBD5E1)),
+          border: Border.all(color: active ? WebPalette.info300X93c5fd : WebPalette.neutral300),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 15, color: active ? const Color(0xFF1D4ED8) : const Color(0xFF64748B)),
+            Icon(icon, size: 15, color: active ? WebPalette.info600X1d4ed8 : WebPalette.neutral500),
             const SizedBox(width: 6),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 200),
@@ -315,14 +316,14 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: active ? const Color(0xFF1D4ED8) : const Color(0xFF334155),
+                  color: active ? WebPalette.info600X1d4ed8 : WebPalette.neutral700,
                 ),
               ),
             ),
             Icon(
               Icons.arrow_drop_down_rounded,
               size: 18,
-              color: active ? const Color(0xFF1D4ED8) : const Color(0xFF64748B),
+              color: active ? WebPalette.info600X1d4ed8 : WebPalette.neutral500,
             ),
           ],
         ),
@@ -357,10 +358,10 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
         if (scope != null)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(20)),
+            decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(20)),
             child: Text(
               'Phạm vi: $scope',
-              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8)),
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.info600X1d4ed8),
             ),
           ),
       ],

@@ -3,15 +3,16 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/personalization.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Cá nhân hoá: mỗi người tự chọn cỡ chữ và font chữ. Đổi là áp dụng ngay toàn app; lưu trên thiết bị theo tài khoản.
 class PersonalizationScreen extends StatelessWidget {
   const PersonalizationScreen({super.key});
 
-  static const _ink = Color(0xFF0F172A);
-  static const _muted = Color(0xFF64748B);
-  static const _line = Color(0xFFE2E8F0);
-  static const _blue = Color(0xFF2563EB);
+  static const _ink = WebPalette.neutral900;
+  static const _muted = WebPalette.neutral500;
+  static const _line = WebPalette.neutral200;
+  static const _blue = WebPalette.info500;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +20,7 @@ class PersonalizationScreen extends StatelessWidget {
     final s = controller.settings;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         title: Text('personal.title'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: _ink)),
         backgroundColor: Colors.white,
@@ -64,7 +65,7 @@ class PersonalizationScreen extends StatelessWidget {
                       Text(
                         'personal.preview_body'.tr(),
                         key: const Key('personal.preview.body'),
-                        style: const TextStyle(fontSize: 14, height: 1.4, color: Color(0xFF334155)),
+                        style: const TextStyle(fontSize: 14, height: 1.4, color: WebPalette.neutral700),
                       ),
                     ],
                   ),
@@ -200,7 +201,7 @@ class _FontRow extends StatelessWidget {
             Icon(
               selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
               size: 22,
-              color: selected ? PersonalizationScreen._blue : const Color(0xFFCBD5E1),
+              color: selected ? PersonalizationScreen._blue : WebPalette.neutral300,
             ),
           ],
         ),

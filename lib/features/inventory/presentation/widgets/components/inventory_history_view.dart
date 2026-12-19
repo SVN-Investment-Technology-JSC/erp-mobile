@@ -18,6 +18,7 @@ import '../sheets/inventory_asset_detail_sheet.dart';
 import '../dialogs/inventory_movement_dialog.dart';
 import '../sheets/movement_detail_sheet.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tab "Lịch sử xuất nhập" của trang Kho hàng — web transaction-hub.tsx (hideSubTabs):
 /// yêu cầu cấp vật tư từ Quy trình + Sổ cái giao dịch kho (lọc, phân trang, chi tiết).
@@ -155,7 +156,7 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
     final message = await PurchaseReceiveSheet.show(context, order: order, workspace: _ws);
     if (message == null || !mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message), backgroundColor: const Color(0xFF15803D)));
+        .showSnackBar(SnackBar(content: Text(message), backgroundColor: WebPalette.success600X15803d));
     await _reloadPurchases();
     await _reload();
     await widget.onRefresh();
@@ -264,7 +265,7 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
     final message = await BatchRequisitionSheet.show(context, req: req, workspace: _ws);
     if (message == null || !mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message), backgroundColor: const Color(0xFF15803D)));
+        .showSnackBar(SnackBar(content: Text(message), backgroundColor: WebPalette.success600X15803d));
     // Đọc lại trạng thái cấp từ server: yêu cầu đã cấp tự rời danh sách.
     await _reloadRequisitions();
     await _reload();
@@ -384,14 +385,14 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
         decoration: BoxDecoration(
-          color: red ? const Color(0xFFFEF2F2) : const Color(0xFFFFFBEB),
+          color: red ? WebPalette.danger50Xfef2f2 : WebPalette.primary50,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: red ? const Color(0xFFFECACA) : const Color(0xFFFDE68A)),
+          border: Border.all(color: red ? WebPalette.danger100Xfecaca : WebPalette.primary300Xfde68a),
         ),
         child: Row(children: [
           Expanded(
               child: Text(text,
-                  style: TextStyle(fontSize: 12.5, color: red ? const Color(0xFF991B1B) : const Color(0xFF78350F)))),
+                  style: TextStyle(fontSize: 12.5, color: red ? WebPalette.danger700X991b1b : WebPalette.warning800X78350f))),
           OutlinedButton(onPressed: onRetry, child: Text('inventory.ledger.reload'.tr())),
         ]),
       );
@@ -504,7 +505,7 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
   }
 
   Widget _chip(String label, bool selected, VoidCallback onTap, {bool dark = true}) {
-    final selColor = dark ? AppColors.slate900 : const Color(0xFF2563EB);
+    final selColor = dark ? AppColors.slate900 : WebPalette.info500;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: InkWell(
@@ -552,8 +553,8 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
     final material = _ws.materialById(row.materialId);
     final warehouse = _ws.warehouseById(row.warehouseId);
     final isReceipt = row.quantity > 0;
-    final color = isReceipt ? const Color(0xFF15803D) : const Color(0xFFB91C1C);
-    final bg = isReceipt ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2);
+    final color = isReceipt ? WebPalette.success600X15803d : WebPalette.danger600Xb91c1c;
+    final bg = isReceipt ? WebPalette.success50Xdcfce7 : WebPalette.danger50Xfee2e2;
     return InkWell(
       onTap: () => _openDetail(row),
       borderRadius: BorderRadius.circular(10),
@@ -631,8 +632,8 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
               label: Text('inventory.ledger.detail_button'.tr()),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.slate900,
-                backgroundColor: const Color(0xFFEFF6FF),
-                side: const BorderSide(color: Color(0xFFBFDBFE)),
+                backgroundColor: WebPalette.neutral100Xeff6ff,
+                side: const BorderSide(color: WebPalette.info200Xbfdbfe),
                 minimumSize: const Size(0, 30),
                 textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               ),

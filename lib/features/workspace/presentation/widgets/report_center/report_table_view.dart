@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/report_center_models.dart';
 import 'report_tone_colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Độ rộng một cột (px): theo gợi ý `width` (số ký tự) hoặc theo định dạng, giới hạn 72-260.
 double reportColumnWidth(ReportColumn column) {
@@ -81,7 +82,7 @@ class _ReportTableViewState extends State<ReportTableView> {
         width: reportColumnWidth(c),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
         alignment: _alignment(c),
-        color: const Color(0xFFF1F5F9),
+        color: WebPalette.neutral100,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -136,7 +137,7 @@ class _ReportTableViewState extends State<ReportTableView> {
             child: LinearProgressIndicator(
               value: (value / 100).clamp(0, 1).toDouble(),
               minHeight: 4,
-              backgroundColor: const Color(0xFFE2E8F0),
+              backgroundColor: WebPalette.neutral200,
               valueColor: AlwaysStoppedAnimation(ReportToneColors.accent(tone)),
             ),
           ),
@@ -155,8 +156,8 @@ class _ReportTableViewState extends State<ReportTableView> {
     return Container(
       decoration: BoxDecoration(
         color: total
-            ? const Color(0xFFF8FAFC)
-            : (index.isOdd ? const Color(0xFFFAFBFD) : Colors.white),
+            ? WebPalette.neutral50
+            : (index.isOdd ? WebPalette.neutral50Xfafbfd : Colors.white),
         border: const Border(bottom: BorderSide(color: ReportToneColors.border)),
       ),
       child: Row(

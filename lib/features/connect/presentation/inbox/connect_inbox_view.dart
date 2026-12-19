@@ -21,6 +21,7 @@ import 'connect_customers_screen.dart';
 import 'connect_inbox_detail_sheet.dart';
 import 'connect_invite_sheet.dart';
 import 'connect_settings_screen.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 String connectStatusLabel(ConnectInboxStatus s) => switch (s) {
   ConnectInboxStatus.open => 'connect.inbox.status.open'.tr(),
@@ -29,9 +30,9 @@ String connectStatusLabel(ConnectInboxStatus s) => switch (s) {
 };
 
 Color connectStatusColor(ConnectInboxStatus s) => switch (s) {
-  ConnectInboxStatus.open => const Color(0xFF2563EB),
-  ConnectInboxStatus.pending => const Color(0xFFD97706),
-  ConnectInboxStatus.resolved => const Color(0xFF16A34A),
+  ConnectInboxStatus.open => WebPalette.info500,
+  ConnectInboxStatus.pending => WebPalette.warning600Xd97706,
+  ConnectInboxStatus.resolved => WebPalette.success500,
 };
 
 /// Điểm vào của khu Khách hàng (đồng bộ web `/customers?view=`): hộp thư (mặc định), danh bạ khách, mời khách, cài đặt.
@@ -218,7 +219,7 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
                 key: const Key('inboxDetailButton'),
                 tooltip: 'connect.inbox.detail'.tr(),
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                icon: const Icon(Icons.info_outline_rounded, size: 22, color: Color(0xFF475569)),
+                icon: const Icon(Icons.info_outline_rounded, size: 22, color: WebPalette.neutral600),
                 onPressed: () => showConnectInboxDetailSheet(ctx, item: item, inbox: _inbox, canManage: ConnectInboxAccess.canManage(auth), onChanged: () => _load(silent: true), directory: ConnectServices.instance.directory, onOpenConversation: _openById),
               ),
             ),

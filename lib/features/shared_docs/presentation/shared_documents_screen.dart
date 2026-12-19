@@ -16,6 +16,7 @@ import '../google/google_drive_models.dart';
 import '../google/google_drive_repository.dart';
 import '../google/google_drive_screen.dart';
 import '../google/google_shortcut_widgets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tài liệu công ty (phân hệ Hệ dùng chung, web `LibraryView`): cây thư mục nhiều cấp, tìm theo tên/số hiệu/đối tác,
 /// lọc loại và hiệu lực, xem trước và tải tệp, tải lên, Thùng rác. Quyền theo máy chủ (`/status`) và theo từng thư mục.
@@ -205,7 +206,7 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(m), backgroundColor: error ? const Color(0xFFDC2626) : null, behavior: SnackBarBehavior.floating));
+      ..showSnackBar(SnackBar(content: Text(m), backgroundColor: error ? WebPalette.danger500 : null, behavior: SnackBarBehavior.floating));
   }
 
   Future<void> _createFolder() async {
@@ -306,8 +307,8 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
                 ],
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                  decoration: BoxDecoration(color: const Color(0xFFFBBF24), borderRadius: BorderRadius.circular(28), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 3))]),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.add, color: Color(0xFF1E293B)), const SizedBox(width: 6), Text('shared.add'.tr(), style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF1E293B)))]),
+                  decoration: BoxDecoration(color: WebPalette.primary500Xfbbf24, borderRadius: BorderRadius.circular(28), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 3))]),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.add, color: WebPalette.neutral800), const SizedBox(width: 6), Text('shared.add'.tr(), style: const TextStyle(fontWeight: FontWeight.w800, color: WebPalette.neutral800))]),
                 ),
               )
             : null,
@@ -389,7 +390,7 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
               child: Row(children: [
-                Expanded(child: LinearProgressIndicator(value: (_usage!.usedPercent / 100).clamp(0, 1).toDouble(), minHeight: 4, borderRadius: BorderRadius.circular(2), color: _usage!.usedPercent >= 90 ? const Color(0xFFDC2626) : const Color(0xFF2563EB), backgroundColor: AppColors.slate200)),
+                Expanded(child: LinearProgressIndicator(value: (_usage!.usedPercent / 100).clamp(0, 1).toDouble(), minHeight: 4, borderRadius: BorderRadius.circular(2), color: _usage!.usedPercent >= 90 ? WebPalette.danger500 : WebPalette.info500, backgroundColor: AppColors.slate200)),
                 const SizedBox(width: 8),
                 Text('${formatBytes(_usage!.usedBytes)} / ${formatBytes(_usage!.quotaBytes)}', style: const TextStyle(fontSize: 11, color: AppColors.slate500)),
               ]),
@@ -400,7 +401,7 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
               child: _loadingFolders
                   ? ListView(children: const [SizedBox(height: 120), Center(child: CircularProgressIndicator())])
                   : _error != null && folderRows.isEmpty && _docs.isEmpty
-                      ? ListView(padding: const EdgeInsets.all(20), children: [Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C))), TextButton(onPressed: _boot, child: Text('common.retry'.tr()))])
+                      ? ListView(padding: const EdgeInsets.all(20), children: [Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c)), TextButton(onPressed: _boot, child: Text('common.retry'.tr()))])
                       : ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.fromLTRB(14, 6, 14, 100),
@@ -431,7 +432,7 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
           borderRadius: BorderRadius.circular(6),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            child: Text(text, style: TextStyle(fontSize: 13, fontWeight: onTap == null ? FontWeight.w800 : FontWeight.w500, color: onTap == null ? AppColors.slate900 : const Color(0xFF2563EB))),
+            child: Text(text, style: TextStyle(fontSize: 13, fontWeight: onTap == null ? FontWeight.w800 : FontWeight.w500, color: onTap == null ? AppColors.slate900 : WebPalette.info500)),
           ),
         ),
       );
@@ -447,7 +448,7 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(10)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (parts.isNotEmpty) Text(parts.join(' · '), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
         if ((f.note ?? '').isNotEmpty) Text(f.note!, style: const TextStyle(fontSize: 12.5, color: AppColors.slate600)),
@@ -464,13 +465,13 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: AppColors.slate200)),
       child: ListTile(
-        leading: const Icon(Icons.folder_rounded, color: Color(0xFFF59E0B), size: 30),
+        leading: const Icon(Icons.folder_rounded, color: WebPalette.warning500, size: 30),
         title: Text(f.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
         subtitle: Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
           Text('shared.folder.counts'.tr(args: {'docs': f.totalDocumentCount, 'size': formatBytes(f.totalBytes)}), style: const TextStyle(fontSize: 12)),
           if (_flat && (f.folderPath ?? '').isNotEmpty) Text(f.folderPath!, style: const TextStyle(fontSize: 11.5, color: AppColors.slate500)),
-          if (tone == 'expired') SharedBadge(text: 'shared.expired'.tr(), color: const Color(0xFFB91C1C)),
-          if (tone == 'soon') SharedBadge(text: 'shared.expiring_soon'.tr(), color: const Color(0xFFB45309)),
+          if (tone == 'expired') SharedBadge(text: 'shared.expired'.tr(), color: WebPalette.danger600Xb91c1c),
+          if (tone == 'soon') SharedBadge(text: 'shared.expiring_soon'.tr(), color: WebPalette.warning700Xb45309),
         ]),
         trailing: PopupMenuButton<String>(
           onSelected: (a) => _folderAction(a, f),
@@ -513,10 +514,10 @@ class _SharedDocumentsScreenState extends State<SharedDocumentsScreen> {
           ].join(' · '), style: const TextStyle(fontSize: 12)),
           if (_flat && d.folderPath.isNotEmpty) Text(d.folderPath, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: AppColors.slate500)),
           Wrap(spacing: 6, children: [
-            if (d.lockedByUserId != null) SharedBadge(text: 'shared.locked'.tr(), color: const Color(0xFFB45309)),
+            if (d.lockedByUserId != null) SharedBadge(text: 'shared.locked'.tr(), color: WebPalette.warning700Xb45309),
             if (d.confidentiality != 'internal') SharedBadge(text: sharedConfidentialityLabels[d.confidentiality] ?? d.confidentiality, color: const Color(0xFF7C3AED)),
-            if (tone == 'expired') SharedBadge(text: 'shared.expired'.tr(), color: const Color(0xFFB91C1C)),
-            if (tone == 'soon') SharedBadge(text: 'shared.expiring_soon'.tr(), color: const Color(0xFFB45309)),
+            if (tone == 'expired') SharedBadge(text: 'shared.expired'.tr(), color: WebPalette.danger600Xb91c1c),
+            if (tone == 'soon') SharedBadge(text: 'shared.expiring_soon'.tr(), color: WebPalette.warning700Xb45309),
           ]),
         ]),
         isThreeLine: true,

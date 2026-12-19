@@ -9,6 +9,7 @@ import '../../../presentation/widgets/dialogs/hrm_profile_modals.dart';
 import '../../../widgets/employee_directory_card.dart';
 import '../../../widgets/hrm_metric_header.dart';
 import '../../../decisions/presentation/views/hrm_personnel_decisions_view.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Danh bạ nhân sự & Tiêu chuẩn chức danh (Employees Directory & Positions JD - 1:1 Web)
 class HrmEmployeesDirectoryView extends StatefulWidget {
@@ -147,7 +148,7 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
               return Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
@@ -168,14 +169,14 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.people_outline, size: 16, color: _employeeSubTab == 0 ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+                                Icon(Icons.people_outline, size: 16, color: _employeeSubTab == 0 ? WebPalette.info500 : WebPalette.neutral500),
                                 const SizedBox(width: 6),
                                 Text(
                                   'hrm_ops.employees.tab.employees'.tr(args: {'count': _employees.length}),
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: _employeeSubTab == 0 ? FontWeight.bold : FontWeight.w500,
-                                    color: _employeeSubTab == 0 ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                                    color: _employeeSubTab == 0 ? WebPalette.info500 : WebPalette.neutral500,
                                   ),
                                 ),
                               ],
@@ -199,14 +200,14 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.description_outlined, size: 16, color: _employeeSubTab == 1 ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+                                Icon(Icons.description_outlined, size: 16, color: _employeeSubTab == 1 ? WebPalette.info500 : WebPalette.neutral500),
                                 const SizedBox(width: 6),
                                 Text(
                                   'hrm_ops.employees.tab.decisions'.tr(),
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: _employeeSubTab == 1 ? FontWeight.bold : FontWeight.w500,
-                                    color: _employeeSubTab == 1 ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                                    color: _employeeSubTab == 1 ? WebPalette.info500 : WebPalette.neutral500,
                                   ),
                                 ),
                               ],
@@ -227,7 +228,7 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,10 +239,10 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
+                            color: WebPalette.neutral100Xeff6ff,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(Icons.badge_outlined, size: 20, color: Color(0xFF2563EB)),
+                          child: const Icon(Icons.badge_outlined, size: 20, color: WebPalette.info500),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -250,11 +251,11 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                             children: [
                               Text(
                                 'hrm_ops.employees.header.title'.tr(),
-                                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                               ),
                               Text(
                                 'hrm_ops.employees.header.subtitle'.tr(),
-                                style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
                               ),
                             ],
                           ),
@@ -292,14 +293,14 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: TextField(
                   onChanged: (val) => setState(() => _employeeSearchQuery = val),
                   decoration: InputDecoration(
                     hintText: 'hrm_ops.employees.search.hint'.tr(),
-                    hintStyle: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-                    prefixIcon: Icon(Icons.search, size: 20, color: Color(0xFF64748B)),
+                    hintStyle: TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
+                    prefixIcon: Icon(Icons.search, size: 20, color: WebPalette.neutral500),
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.symmetric(vertical: 11),
                   ),
@@ -339,7 +340,7 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                       const SizedBox(width: 8),
                       TextButton.icon(
                         style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFFEF4444),
+                          foregroundColor: WebPalette.danger400Xef4444,
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         ),
                         onPressed: () => setState(() {
@@ -404,10 +405,10 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: isActive ? const Color(0xFFEFF6FF) : Colors.white,
+          color: isActive ? WebPalette.neutral100Xeff6ff : Colors.white,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isActive ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+            color: isActive ? WebPalette.info500 : WebPalette.neutral300,
             width: isActive ? 1.5 : 1.0,
           ),
         ),
@@ -417,7 +418,7 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
             Icon(
               icon ?? Icons.search,
               size: 14,
-              color: isActive ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+              color: isActive ? WebPalette.info500 : WebPalette.neutral500,
             ),
             const SizedBox(width: 6),
             ConstrainedBox(
@@ -427,7 +428,7 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                  color: isActive ? const Color(0xFF2563EB) : const Color(0xFF334155),
+                  color: isActive ? WebPalette.info500 : WebPalette.neutral700,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -439,11 +440,11 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                 onTap: onClear,
                 child: const Padding(
                   padding: EdgeInsets.only(left: 2),
-                  child: Icon(Icons.close_rounded, size: 14, color: Color(0xFF2563EB)),
+                  child: Icon(Icons.close_rounded, size: 14, color: WebPalette.info500),
                 ),
               )
             else
-              const Icon(Icons.arrow_drop_down, size: 16, color: Color(0xFF64748B)),
+              const Icon(Icons.arrow_drop_down, size: 16, color: WebPalette.neutral500),
           ],
         ),
       ),
@@ -471,7 +472,7 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: WebPalette.neutral300,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -482,7 +483,7 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                 children: [
                   Text(
                     'hrm_ops.employees.filter.by_department'.tr(),
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded, size: 20),
@@ -495,10 +496,10 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                 dense: true,
                 title: Text('hrm_ops.employees.filter.all_departments'.tr(), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                 trailing: _employeeDepartmentFilter == 'ALL'
-                    ? const Icon(Icons.check_rounded, color: Color(0xFF2563EB), size: 18)
-                    : Text('${_employees.length}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    ? const Icon(Icons.check_rounded, color: WebPalette.info500, size: 18)
+                    : Text('${_employees.length}', style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                 selected: _employeeDepartmentFilter == 'ALL',
-                selectedTileColor: const Color(0xFFEFF6FF),
+                selectedTileColor: WebPalette.neutral100Xeff6ff,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 onTap: () {
                   setState(() => _employeeDepartmentFilter = 'ALL');
@@ -519,10 +520,10 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                       dense: true,
                       title: Text(d, style: TextStyle(fontSize: 13, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
                       trailing: isSelected
-                          ? const Icon(Icons.check_rounded, color: Color(0xFF2563EB), size: 18)
-                          : Text('$count', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                          ? const Icon(Icons.check_rounded, color: WebPalette.info500, size: 18)
+                          : Text('$count', style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                       selected: isSelected,
-                      selectedTileColor: const Color(0xFFEFF6FF),
+                      selectedTileColor: WebPalette.neutral100Xeff6ff,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       onTap: () {
                         setState(() => _employeeDepartmentFilter = d);
@@ -560,7 +561,7 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: WebPalette.neutral300,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -571,7 +572,7 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                 children: [
                   Text(
                     'hrm_ops.employees.filter.by_position'.tr(),
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded, size: 20),
@@ -584,10 +585,10 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                 dense: true,
                 title: Text('hrm_ops.employees.filter.all_positions'.tr(), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                 trailing: _employeePositionFilter == 'ALL'
-                    ? const Icon(Icons.check_rounded, color: Color(0xFF2563EB), size: 18)
-                    : Text('${_employees.length}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    ? const Icon(Icons.check_rounded, color: WebPalette.info500, size: 18)
+                    : Text('${_employees.length}', style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                 selected: _employeePositionFilter == 'ALL',
-                selectedTileColor: const Color(0xFFEFF6FF),
+                selectedTileColor: WebPalette.neutral100Xeff6ff,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 onTap: () {
                   setState(() => _employeePositionFilter = 'ALL');
@@ -608,10 +609,10 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                       dense: true,
                       title: Text(p, style: TextStyle(fontSize: 13, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
                       trailing: isSelected
-                          ? const Icon(Icons.check_rounded, color: Color(0xFF2563EB), size: 18)
-                          : Text('$count', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                          ? const Icon(Icons.check_rounded, color: WebPalette.info500, size: 18)
+                          : Text('$count', style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                       selected: isSelected,
-                      selectedTileColor: const Color(0xFFEFF6FF),
+                      selectedTileColor: WebPalette.neutral100Xeff6ff,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       onTap: () {
                         setState(() => _employeePositionFilter = p);
@@ -656,7 +657,7 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: WebPalette.neutral300,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -667,7 +668,7 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                 children: [
                   Text(
                     'hrm_ops.employees.filter.by_status'.tr(),
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded, size: 20),
@@ -686,10 +687,10 @@ class _HrmEmployeesDirectoryViewState extends State<HrmEmployeesDirectoryView> {
                   dense: true,
                   title: Text(label, style: TextStyle(fontSize: 13, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
                   trailing: isSelected
-                      ? const Icon(Icons.check_rounded, color: Color(0xFF2563EB), size: 18)
-                      : Text('$count', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                      ? const Icon(Icons.check_rounded, color: WebPalette.info500, size: 18)
+                      : Text('$count', style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                   selected: isSelected,
-                  selectedTileColor: const Color(0xFFEFF6FF),
+                  selectedTileColor: WebPalette.neutral100Xeff6ff,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   onTap: () {
                     setState(() => _employeeStatusFilter = key);

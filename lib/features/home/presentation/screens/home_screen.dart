@@ -58,6 +58,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../../../core/app_update/app_update_service.dart';
 import '../../../../core/app_update/app_update_widgets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -435,7 +436,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     // Mobile / Tablet layout
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: WebPalette.neutral100,
       drawer: _buildMobileDrawer(authProvider, userName, userInitials, tenantDisplay),
       body: SafeArea(
         child: _isLoadingData
@@ -545,14 +546,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [
-                              Color(0xFF2563EB), // Blue 600
-                              Color(0xFF1D4ED8), // Blue 700
+                              WebPalette.info500, // Blue 600
+                              WebPalette.info600X1d4ed8, // Blue 700
                             ],
                           ),
                           border: Border.all(color: Colors.white, width: 3.5),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF2563EB).withValues(alpha: 0.35),
+                              color: WebPalette.info500.withValues(alpha: 0.35),
                               blurRadius: 12,
                               offset: const Offset(0, 5),
                             ),
@@ -570,7 +571,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF2563EB),
+                          color: WebPalette.info500,
                         ),
                       ),
                     ],
@@ -596,7 +597,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final iconWidget = Icon(
       isSelected ? activeIcon : icon,
       size: 22,
-      color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+      color: isSelected ? WebPalette.neutral900 : WebPalette.neutral400,
     );
     return Expanded(
       child: InkWell(
@@ -619,7 +620,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                    color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                    color: isSelected ? WebPalette.neutral900 : WebPalette.neutral400,
                   ),
                 ),
               ),
@@ -708,7 +709,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // ==========================================
   Widget _buildMobileDrawer(AuthProvider auth, String userName, String userInitials, String tenantDisplay) {
     return Drawer(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: WebPalette.neutral900,
       child: SafeArea(
         child: Column(
           children: [
@@ -716,7 +717,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
               decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: Color(0xFF1E293B))),
+                border: Border(bottom: BorderSide(color: WebPalette.neutral800)),
               ),
               child: Row(
                 children: [
@@ -724,7 +725,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     userId: auth.userId,
                     name: userName,
                     size: 42,
-                    background: const Color(0xFF2563EB),
+                    background: WebPalette.info500,
                     foreground: Colors.white,
                     fontSize: 18,
                   ),
@@ -740,7 +741,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         const SizedBox(height: 2),
                         Text(
                           'Quản trị viên · $tenantDisplay',
-                          style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5),
+                          style: const TextStyle(color: WebPalette.neutral400, fontSize: 11.5),
                         ),
                       ],
                     ),
@@ -845,7 +846,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
 
             // Logout Footer
-            const Divider(color: Color(0xFF1E293B), height: 1),
+            const Divider(color: WebPalette.neutral800, height: 1),
             Padding(
               padding: const EdgeInsets.all(16),
               child: InkWell(
@@ -863,7 +864,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 16),
                   decoration: BoxDecoration(
-                    border: Border.all(color: const Color(0xFF1E293B)),
+                    border: Border.all(color: WebPalette.neutral800),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Row(
@@ -892,7 +893,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       child: Text(
         title,
         style: const TextStyle(
-          color: Color(0xFF64748B),
+          color: WebPalette.neutral500,
           fontSize: 11,
           fontWeight: FontWeight.bold,
           letterSpacing: 0.8,
@@ -915,7 +916,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF1E293B) : Colors.transparent,
+            color: isSelected ? WebPalette.neutral800 : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
@@ -923,13 +924,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Icon(
                 icon,
                 size: 20,
-                color: isSelected ? Colors.white : const Color(0xFF94A3B8),
+                color: isSelected ? Colors.white : WebPalette.neutral400,
               ),
               const SizedBox(width: 12),
               Text(
                 title,
                 style: TextStyle(
-                  color: isSelected ? Colors.white : const Color(0xFFCBD5E1),
+                  color: isSelected ? Colors.white : WebPalette.neutral300,
                   fontSize: 13.5,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 ),

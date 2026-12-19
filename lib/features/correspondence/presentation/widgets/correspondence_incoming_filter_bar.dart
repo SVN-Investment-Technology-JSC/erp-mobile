@@ -4,6 +4,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/models/correspondence_models.dart';
 import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Filter Bar for Incoming Letters (Stages pills, Date capsule, Catalog filter, Search & Export)
 class CorrespondenceIncomingFilterBar extends StatefulWidget {
@@ -113,7 +114,7 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(
-          bottom: BorderSide(color: Color(0xFFE2E8F0), width: 0.8),
+          bottom: BorderSide(color: WebPalette.neutral200, width: 0.8),
         ),
       ),
       child: Column(
@@ -139,13 +140,13 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
                       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6.5),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? (isOverdue ? const Color(0xFFDC2626) : const Color(0xFF2563EB))
-                            : (isOverdue ? const Color(0xFFFEF2F2) : const Color(0xFFF1F5F9)),
+                            ? (isOverdue ? WebPalette.danger500 : WebPalette.info500)
+                            : (isOverdue ? WebPalette.danger50Xfef2f2 : WebPalette.neutral100),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: isSelected
-                              ? (isOverdue ? const Color(0xFFDC2626) : const Color(0xFF2563EB))
-                              : (isOverdue ? const Color(0xFFFECACA) : const Color(0xFFE2E8F0)),
+                              ? (isOverdue ? WebPalette.danger500 : WebPalette.info500)
+                              : (isOverdue ? WebPalette.danger100Xfecaca : WebPalette.neutral200),
                         ),
                       ),
                       child: Row(
@@ -155,7 +156,7 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
                             Icon(
                               Icons.warning_amber_rounded,
                               size: 13,
-                              color: isSelected ? Colors.white : const Color(0xFFDC2626),
+                              color: isSelected ? Colors.white : WebPalette.danger500,
                             ),
                             const SizedBox(width: 4),
                           ],
@@ -166,7 +167,7 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
                               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                               color: isSelected
                                   ? Colors.white
-                                  : (isOverdue ? const Color(0xFFDC2626) : const Color(0xFF475569)),
+                                  : (isOverdue ? WebPalette.danger500 : WebPalette.neutral600),
                             ),
                           ),
                         ],
@@ -178,7 +179,7 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
             ),
           ),
 
-          const Divider(height: 1, thickness: 0.6, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, thickness: 0.6, color: WebPalette.neutral100),
 
           // 2. Dropdown Filter Row: Month Capsule, Loại văn bản, Sổ
           Padding(
@@ -220,9 +221,9 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
                   child: Container(
                     height: scaledExtent(context, 38),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: TextField(
                       controller: widget.searchController,
@@ -232,15 +233,15 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
                       decoration: InputDecoration(
                         isDense: true,
                         hintText: 'correspondence.filter.search_hint_incoming'.tr(),
-                        hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                        prefixIcon: const Icon(Icons.search, size: 16, color: Color(0xFF64748B)),
+                        hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
+                        prefixIcon: const Icon(Icons.search, size: 16, color: WebPalette.neutral500),
                         suffixIcon: widget.searchController.text.isNotEmpty
                             ? InkWell(
                                 onTap: () {
                                   widget.searchController.clear();
                                   widget.onSearchChanged('');
                                 },
-                                child: const Icon(Icons.clear, size: 15, color: Color(0xFF94A3B8)),
+                                child: const Icon(Icons.clear, size: 15, color: WebPalette.neutral400),
                               )
                             : null,
                         border: InputBorder.none,
@@ -258,19 +259,19 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.assignment_outlined, size: 15, color: Color(0xFF475569)),
+                        const Icon(Icons.assignment_outlined, size: 15, color: WebPalette.neutral600),
                         const SizedBox(width: 5),
                         Text(
                           'correspondence.filter.export_register'.tr(),
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF334155),
+                            color: WebPalette.neutral700,
                           ),
                         ),
                       ],
@@ -298,7 +299,7 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -311,11 +312,11 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF1E293B),
+                  color: WebPalette.neutral800,
                 ),
               ),
             ),
-            const Icon(Icons.keyboard_arrow_down, size: 16, color: Color(0xFF64748B)),
+            const Icon(Icons.keyboard_arrow_down, size: 16, color: WebPalette.neutral500),
           ],
         ),
       ),
@@ -340,7 +341,7 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
                   child: Text(
                     'correspondence.filter.pick_time_range'.tr(),
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                 ),
                 const Divider(),
@@ -353,11 +354,11 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                        color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF1E293B),
+                        color: isSelected ? WebPalette.info500 : WebPalette.neutral800,
                       ),
                     ),
                     trailing: isSelected
-                        ? const Icon(Icons.check_rounded, color: Color(0xFF2563EB), size: 18)
+                        ? const Icon(Icons.check_rounded, color: WebPalette.info500, size: 18)
                         : null,
                     onTap: () {
                       Navigator.pop(ctx);

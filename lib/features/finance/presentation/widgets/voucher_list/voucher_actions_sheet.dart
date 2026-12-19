@@ -5,6 +5,7 @@ import '../../../domain/models/finance_models.dart';
 import '../../utils/finance_format.dart';
 import '../../utils/finance_scope.dart';
 import '../common/finance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Thao tác nhanh trên một phiếu (web `voucher-context-menu.ts`).
 enum VoucherMenuAction { edit, approve, cancel, delete, duplicate }
@@ -107,7 +108,7 @@ class _VoucherActionsSheetState extends State<_VoucherActionsSheet> {
   }
 
   Widget _item(VoucherMenuAction action, IconData icon, String labelKey, FinanceVoucher v, {bool danger = false}) {
-    final color = danger ? const Color(0xFFDC2626) : FinanceColors.text;
+    final color = danger ? WebPalette.danger500 : FinanceColors.text;
     return ListTile(
       leading: Icon(icon, color: color, size: 22),
       title: Text(labelKey.tr(), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color)),

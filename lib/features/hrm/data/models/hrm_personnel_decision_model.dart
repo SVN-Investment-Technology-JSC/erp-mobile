@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Một người trong quyết định khen thưởng / kỷ luật (số tiền null khi người xem không được xem lương).
 class HrmDecisionMember {
@@ -311,38 +312,38 @@ class HrmPersonnelDecision {
   Color get statusColor {
     switch (status) {
       case 'APPLIED':
-        return const Color(0xFF059669);
+        return WebPalette.success600X059669;
       case 'APPROVED':
-        return const Color(0xFF2563EB);
+        return WebPalette.info500;
       case 'APPLY_PENDING':
-        return const Color(0xFFD97706);
+        return WebPalette.warning600Xd97706;
       case 'REJECTED':
       case 'CANCELLED':
-        return const Color(0xFFDC2626);
+        return WebPalette.danger500;
       case 'RECORDED':
-        return const Color(0xFF0D9488);
+        return WebPalette.info800X0d9488;
       case 'DRAFT':
       default:
-        return const Color(0xFF64748B);
+        return WebPalette.neutral500;
     }
   }
 
   Color get statusBgColor {
     switch (status) {
       case 'APPLIED':
-        return const Color(0xFFECFDF5);
+        return WebPalette.success50Xecfdf5;
       case 'APPROVED':
-        return const Color(0xFFEFF6FF);
+        return WebPalette.neutral100Xeff6ff;
       case 'APPLY_PENDING':
-        return const Color(0xFFFFFBEB);
+        return WebPalette.primary50;
       case 'REJECTED':
       case 'CANCELLED':
-        return const Color(0xFFFEF2F2);
+        return WebPalette.danger50Xfef2f2;
       case 'RECORDED':
-        return const Color(0xFFF0FDFA);
+        return WebPalette.neutral100Xf0fdfa;
       case 'DRAFT':
       default:
-        return const Color(0xFFF1F5F9);
+        return WebPalette.neutral100;
     }
   }
 

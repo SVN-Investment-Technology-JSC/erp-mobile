@@ -14,6 +14,7 @@ import '../../../domain/procedure_actions_model.dart';
 import '../../../domain/procedure_steps_model.dart';
 import 'task_detail_format.dart';
 import '../../../../../core/lifecycle/polling_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Nút "Quy trình" của một công việc trong dự án (web `ProcedureActions` + `ProcedureRetryDialog`):
 /// Tạo quy trình / Thử mở lại / Đổi quy trình. Workspace chỉ ghi yêu cầu, module Quy trình tự mở hồ sơ rồi báo về,
@@ -286,14 +287,14 @@ class _WorkspaceProcedureActionsState extends State<WorkspaceProcedureActions> {
     final pending = _isProcedure && !linked ? pendingProcedureOf(_request) : null;
     if (!widget.canWrite && pending == null) return const SizedBox.shrink();
     final isPending = _request?.status == 'pending';
-    final tone = pending?.status == 'rejected' ? const Color(0xFFB91C1C) : kTaskMuted;
+    final tone = pending?.status == 'rejected' ? WebPalette.danger600Xb91c1c : kTaskMuted;
     return Container(
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Row(
         children: [
@@ -445,7 +446,7 @@ class _ProcedurePickerSheetState extends State<_ProcedurePickerSheet> {
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                  child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C))),
+                  child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c)),
                 ),
               Padding(
                 padding: const EdgeInsets.all(16),

@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/finance_models.dart';
 import '../../utils/finance_labels.dart';
 import '../common/finance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Phạm vi xem (web `Scope`): `procedure` là bộ lọc "Từ quy trình" (tham số `source`), còn lại là tham số `scope`.
 enum VoucherListScope {
@@ -117,7 +118,7 @@ class VoucherListFilters extends StatelessWidget {
                 color: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
-                  side: BorderSide(color: activeFilterCount > 0 ? const Color(0xFFBFDBFE) : FinanceColors.border),
+                  side: BorderSide(color: activeFilterCount > 0 ? WebPalette.info200Xbfdbfe : FinanceColors.border),
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(10),

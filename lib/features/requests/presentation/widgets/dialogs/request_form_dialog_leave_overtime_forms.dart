@@ -32,7 +32,7 @@ Widget _buildLeaveForm({
       const SizedBox(height: 14),
 
       // Mô tả (nhập thêm chi tiết nếu cần)
-      const Text('Mô tả (nhập thêm chi tiết nếu cần)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+      const Text('Mô tả (nhập thêm chi tiết nếu cần)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
       const SizedBox(height: 6),
       _buildTextField(
         controller: descController,
@@ -52,7 +52,7 @@ Widget _buildLeaveForm({
             children: [
               Text(
                 'Khoảng nghỉ ${i + 1}',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF1E293B)),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: WebPalette.neutral800),
               ),
               if (i > 0)
                 InkWell(
@@ -65,11 +65,11 @@ Widget _buildLeaveForm({
                     padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     child: Row(
                       children: [
-                        Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFDC2626)),
+                        Icon(Icons.delete_outline_rounded, size: 16, color: WebPalette.danger500),
                         SizedBox(width: 3),
                         Text(
                           'Xoá',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFDC2626)),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WebPalette.danger500),
                         ),
                       ],
                     ),
@@ -130,10 +130,10 @@ Widget _buildLeaveForm({
             );
           });
         },
-        icon: const Icon(Icons.add_rounded, size: 16, color: Color(0xFF1E293B)),
-        label: const Text('Thêm khoảng nghỉ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+        icon: const Icon(Icons.add_rounded, size: 16, color: WebPalette.neutral800),
+        label: const Text('Thêm khoảng nghỉ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
         style: OutlinedButton.styleFrom(
-          side: const BorderSide(color: Color(0xFFCBD5E1)),
+          side: const BorderSide(color: WebPalette.neutral300),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         ),
@@ -145,13 +145,13 @@ Widget _buildLeaveForm({
           children: [
             const Padding(
               padding: EdgeInsets.only(top: 2),
-              child: Icon(Icons.info_outline_rounded, size: 14, color: Color(0xFF64748B)),
+              child: Icon(Icons.info_outline_rounded, size: 14, color: WebPalette.neutral500),
             ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 'Đơn nghỉ nhiều khoản: tạo trong một giao dịch (${intervals.length} khoản), duyệt/hủy cùng nhau.',
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.35),
+                style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500, height: 1.35),
               ),
             ),
           ],
@@ -166,9 +166,9 @@ Widget _buildLeaveForm({
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: WebPalette.neutral50,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,11 +176,11 @@ Widget _buildLeaveForm({
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Số ngày nghỉ tính toán', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                const Text('Số ngày nghỉ tính toán', style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                 if (intervals.length > 1)
                   Text(
                     '${totalDays.toStringAsFixed(totalDays % 1 == 0 ? 0 : 1)} ngày (${intervals.length} khoảng)',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF1E40AF)),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: WebPalette.info700X1e40af),
                   ),
               ],
             ),
@@ -188,13 +188,13 @@ Widget _buildLeaveForm({
             if (intervals.length == 1) ...[
               Text(
                 '${totalDays.toStringAsFixed(totalDays % 1 == 0 ? 0 : 1)} ngày (Trọn ${totalDays.toStringAsFixed(totalDays % 1 == 0 ? 0 : 1)} ngày công)',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF1E40AF)),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: WebPalette.info700X1e40af),
               ),
               if (intervals[0].error != null) ...[
                 const SizedBox(height: 4),
                 Text(
                   intervals[0].error!,
-                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFFDC2626)),
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.danger500),
                 ),
               ],
             ] else ...[
@@ -204,7 +204,7 @@ Widget _buildLeaveForm({
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Column(
                   children: [
@@ -212,14 +212,14 @@ Widget _buildLeaveForm({
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                       decoration: const BoxDecoration(
-                        color: Color(0xFFFEF9C3), // Light yellow matching Web
+                        color: WebPalette.primary200Xfef9c3, // Light yellow matching Web
                         borderRadius: BorderRadius.vertical(top: Radius.circular(7)),
                       ),
                       child: const Row(
                         children: [
-                          Expanded(flex: 3, child: Text('Khoản', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF854D0E)))),
-                          Expanded(flex: 5, child: Text('Thời gian', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF854D0E)))),
-                          Expanded(flex: 2, child: Text('Số ngày', textAlign: TextAlign.right, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF854D0E)))),
+                          Expanded(flex: 3, child: Text('Khoản', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.warning800X854d0e))),
+                          Expanded(flex: 5, child: Text('Thời gian', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.warning800X854d0e))),
+                          Expanded(flex: 2, child: Text('Số ngày', textAlign: TextAlign.right, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.warning800X854d0e))),
                         ],
                       ),
                     ),
@@ -230,7 +230,7 @@ Widget _buildLeaveForm({
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(flex: 3, child: Text('Khoảng nghỉ ${i + 1}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)))),
+                            Expanded(flex: 3, child: Text('Khoảng nghỉ ${i + 1}', style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700))),
                             Expanded(
                               flex: 5,
                               child: Column(
@@ -238,7 +238,7 @@ Widget _buildLeaveForm({
                                 children: [
                                   Text(
                                     '${intervals[i].fromDate.day}/${intervals[i].fromDate.month} ${_formatTime(intervals[i].fromTime)} - ${intervals[i].toDate.day}/${intervals[i].toDate.month} ${_formatTime(intervals[i].toTime)}',
-                                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
+                                    style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700),
                                   ),
                                   if (intervals[i].error != null) ...[
                                     const SizedBox(height: 3),
@@ -247,7 +247,7 @@ Widget _buildLeaveForm({
                                       style: const TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFFDC2626),
+                                        color: WebPalette.danger500,
                                         height: 1.3,
                                       ),
                                     ),
@@ -260,31 +260,31 @@ Widget _buildLeaveForm({
                               child: Text(
                                 '${intervals[i].days.toStringAsFixed(intervals[i].days % 1 == 0 ? 0 : 1)} ngày',
                                 textAlign: TextAlign.right,
-                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      if (i < intervals.length - 1) const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                      if (i < intervals.length - 1) const Divider(height: 1, color: WebPalette.neutral100),
                     ],
                     // Table Footer: Tổng cộng
-                    const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                    const Divider(height: 1, color: WebPalette.neutral200),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                       decoration: const BoxDecoration(
-                        color: Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.vertical(bottom: Radius.circular(7)),
                       ),
                       child: Row(
                         children: [
-                          const Expanded(flex: 8, child: Text('Tổng cộng', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)))),
+                          const Expanded(flex: 8, child: Text('Tổng cộng', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: WebPalette.neutral900))),
                           Expanded(
                             flex: 2,
                             child: Text(
                               '${totalDays.toStringAsFixed(totalDays % 1 == 0 ? 0 : 1)} ngày',
                               textAlign: TextAlign.right,
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF1E40AF)),
+                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: WebPalette.info700X1e40af),
                             ),
                           ),
                         ],
@@ -338,7 +338,7 @@ Widget _buildOvertimeForm({
       // Mô tả nội dung công việc làm thêm (bắt buộc 1:1 với Web `descriptionMandatoryFor('ot')`)
       const Text(
         'Mô tả nội dung công việc làm thêm *',
-        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800),
       ),
       const SizedBox(height: 6),
       _buildTextField(
@@ -355,14 +355,14 @@ Widget _buildOvertimeForm({
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Khoảng làm thêm ${i + 1}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF1E293B))),
+              Text('Khoảng làm thêm ${i + 1}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: WebPalette.neutral800)),
               InkWell(
                 onTap: () => setModalState(() => intervals.removeAt(i)),
                 child: const Row(
                   children: [
-                    Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFDC2626)),
+                    Icon(Icons.delete_outline_rounded, size: 16, color: WebPalette.danger500),
                     SizedBox(width: 3),
-                    Text('Xoá', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFDC2626))),
+                    Text('Xoá', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WebPalette.danger500)),
                   ],
                 ),
               ),
@@ -374,7 +374,7 @@ Widget _buildOvertimeForm({
         // 1. Ngày làm thêm (Chỉ chọn 1 ngày duy nhất cho mỗi khoảng, đồng bộ 1:1 với Web)
         Text(
           i == 0 ? 'Ngày làm thêm *' : 'Ngày làm thêm (khoảng ${i + 1}) *',
-          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800),
         ),
         const SizedBox(height: 6),
         _buildDateCapsule(
@@ -397,7 +397,7 @@ Widget _buildOvertimeForm({
                 children: [
                   const Text(
                     'Từ giờ *',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800),
                   ),
                   const SizedBox(height: 6),
                   _buildTimeCapsule(
@@ -420,7 +420,7 @@ Widget _buildOvertimeForm({
                 children: [
                   const Text(
                     'Đến giờ *',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800),
                   ),
                   const SizedBox(height: 6),
                   _buildTimeCapsule(
@@ -445,7 +445,7 @@ Widget _buildOvertimeForm({
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: Color(0xFFDC2626),
+              color: WebPalette.danger500,
               height: 1.35,
             ),
           ),
@@ -458,7 +458,7 @@ Widget _buildOvertimeForm({
           children: [
             const Text(
               'Sáng hôm sau',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800),
             ),
             const SizedBox(height: 6),
             _buildDropdownContainer(
@@ -502,10 +502,10 @@ Widget _buildOvertimeForm({
             );
           });
         },
-        icon: const Icon(Icons.add_rounded, size: 16, color: Color(0xFF1E293B)),
-        label: const Text('Thêm khoảng làm thêm', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+        icon: const Icon(Icons.add_rounded, size: 16, color: WebPalette.neutral800),
+        label: const Text('Thêm khoảng làm thêm', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
         style: OutlinedButton.styleFrom(
-          side: const BorderSide(color: Color(0xFFCBD5E1)),
+          side: const BorderSide(color: WebPalette.neutral300),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         ),
@@ -517,7 +517,7 @@ Widget _buildOvertimeForm({
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         child: Column(
           children: [
@@ -525,14 +525,14 @@ Widget _buildOvertimeForm({
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: const BoxDecoration(
-                color: Color(0xFFFEF9C3), // Light yellow matching Web
+                color: WebPalette.primary200Xfef9c3, // Light yellow matching Web
                 borderRadius: BorderRadius.vertical(top: Radius.circular(7)),
               ),
               child: const Row(
                 children: [
-                  Expanded(flex: 3, child: Text('Khoản', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF854D0E)))),
-                  Expanded(flex: 5, child: Text('Thời gian', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF854D0E)))),
-                  Expanded(flex: 2, child: Text('Số giờ', textAlign: TextAlign.right, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF854D0E)))),
+                  Expanded(flex: 3, child: Text('Khoản', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.warning800X854d0e))),
+                  Expanded(flex: 5, child: Text('Thời gian', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.warning800X854d0e))),
+                  Expanded(flex: 2, child: Text('Số giờ', textAlign: TextAlign.right, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.warning800X854d0e))),
                 ],
               ),
             ),
@@ -543,7 +543,7 @@ Widget _buildOvertimeForm({
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(flex: 3, child: Text('Khoảng làm thêm ${i + 1}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)))),
+                    Expanded(flex: 3, child: Text('Khoảng làm thêm ${i + 1}', style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700))),
                     Expanded(
                       flex: 5,
                       child: Column(
@@ -555,13 +555,13 @@ Widget _buildOvertimeForm({
                                     intervals[i].fromDate.day == intervals[i].toDate.day
                                 ? '${intervals[i].fromDate.day.toString().padLeft(2, '0')}/${intervals[i].fromDate.month.toString().padLeft(2, '0')} ${_formatTime(intervals[i].fromTime)} - ${_formatTime(intervals[i].toTime)}'
                                 : '${intervals[i].fromDate.day.toString().padLeft(2, '0')}/${intervals[i].fromDate.month.toString().padLeft(2, '0')} ${_formatTime(intervals[i].fromTime)} - ${intervals[i].toDate.day.toString().padLeft(2, '0')}/${intervals[i].toDate.month.toString().padLeft(2, '0')} ${_formatTime(intervals[i].toTime)}',
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
+                            style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700),
                           ),
                           if (intervals[i].nextDayRest != 'NONE') ...[
                             const SizedBox(height: 2),
                             Text(
                               'Sáng hôm sau: ${intervals[i].nextDayRest == 'HALF' ? 'Nghỉ nửa ngày' : 'Nghỉ cả ngày'}',
-                              style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                              style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500),
                             ),
                           ],
                           if (intervals[i].error != null) ...[
@@ -571,7 +571,7 @@ Widget _buildOvertimeForm({
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFFDC2626),
+                                color: WebPalette.danger500,
                                 height: 1.3,
                               ),
                             ),
@@ -584,31 +584,31 @@ Widget _buildOvertimeForm({
                       child: Text(
                         '${intervals[i].hours.toStringAsFixed(intervals[i].hours % 1 == 0 ? 0 : 1)} giờ',
                         textAlign: TextAlign.right,
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                       ),
                     ),
                   ],
                 ),
               ),
-              if (i < intervals.length - 1) const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              if (i < intervals.length - 1) const Divider(height: 1, color: WebPalette.neutral100),
             ],
             // Table Footer: Tổng cộng
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const Divider(height: 1, color: WebPalette.neutral200),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: const BoxDecoration(
-                color: Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 borderRadius: BorderRadius.vertical(bottom: Radius.circular(7)),
               ),
               child: Row(
                 children: [
-                  const Expanded(flex: 8, child: Text('Tổng cộng', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)))),
+                  const Expanded(flex: 8, child: Text('Tổng cộng', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: WebPalette.neutral900))),
                   Expanded(
                     flex: 2,
                     child: Text(
                       '${totalHours.toStringAsFixed(totalHours % 1 == 0 ? 0 : 1)} giờ',
                       textAlign: TextAlign.right,
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF1E40AF)),
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: WebPalette.info700X1e40af),
                     ),
                   ),
                 ],

@@ -4,9 +4,10 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/colors.dart';
 import '../goods_format.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
-const Color goodsPrimary = Color(0xFF2563EB);
-const Color goodsDanger = Color(0xFFDC2626);
+const Color goodsPrimary = WebPalette.info500;
+const Color goodsDanger = WebPalette.danger500;
 
 /// Khung danh sách có thanh tìm kiếm/bộ lọc nổi: lướt xuống thì ẩn, kéo nhẹ xuống thì hiện lại.
 class GoodsFloatingHeaderList extends StatelessWidget {
@@ -108,9 +109,9 @@ class GoodsFilterChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFFEFF6FF) : Colors.white,
+          color: active ? WebPalette.neutral100Xeff6ff : Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: active ? const Color(0xFFBFDBFE) : AppColors.slate200),
+          border: Border.all(color: active ? WebPalette.info200Xbfdbfe : AppColors.slate200),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -295,16 +296,16 @@ class GoodsStatusBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: active ? const Color(0xFFDCFCE7) : const Color(0xFFFFE4E6),
+        color: active ? WebPalette.success50Xdcfce7 : WebPalette.danger50Xffe4e6,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: active ? const Color(0xFF86EFAC) : const Color(0xFFFDA4AF)),
+        border: Border.all(color: active ? WebPalette.success300X86efac : WebPalette.danger200Xfda4af),
       ),
       child: Text(
         active ? 'inventory.goods.status_active'.tr() : 'inventory.goods.status_inactive'.tr(),
         style: TextStyle(
           fontSize: 10.5,
           fontWeight: FontWeight.w600,
-          color: active ? const Color(0xFF15803D) : const Color(0xFFBE123C),
+          color: active ? WebPalette.success600X15803d : WebPalette.danger600Xbe123c,
         ),
       ),
     );
@@ -436,11 +437,11 @@ class GoodsErrorBanner extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: WebPalette.danger50Xfef2f2,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFFECACA)),
+        border: Border.all(color: WebPalette.danger100Xfecaca),
       ),
-      child: Text(text, style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C))),
+      child: Text(text, style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c)),
     );
   }
 }
@@ -541,6 +542,6 @@ Future<bool> goodsConfirmDiscard(BuildContext context) => goodsConfirm(
 void goodsSnack(BuildContext context, String text, {String? description, bool error = false}) {
   ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
     content: Text(description == null || description.isEmpty ? text : '$text\n$description'),
-    backgroundColor: error ? goodsDanger : const Color(0xFF15803D),
+    backgroundColor: error ? goodsDanger : WebPalette.success600X15803d,
   ));
 }

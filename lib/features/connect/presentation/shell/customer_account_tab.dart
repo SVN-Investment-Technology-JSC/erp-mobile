@@ -9,6 +9,7 @@ import '../../domain/connect_models.dart';
 import '../auth/otp_input_field.dart';
 import '../connect_style.dart';
 import 'connect_device_approval.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tab "Tài khoản" của khách: tên, doanh nghiệp, xác minh số điện thoại (TUỲ CHỌN, ẩn khi OA Zalo chưa cấu hình), kênh nhận thông báo
 /// (app / Zalo, không có email), thiết bị đang đăng nhập (đăng xuất từ xa), duyệt thiết bị mới bằng QR, ngôn ngữ, đăng xuất.
@@ -270,7 +271,7 @@ class _CustomerAccountTabState extends State<CustomerAccountTab> {
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(ConnectStyle.touch),
             foregroundColor: ConnectStyle.danger,
-            side: const BorderSide(color: Color(0xFFFECACA)),
+            side: const BorderSide(color: WebPalette.danger100Xfecaca),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
           icon: const Icon(Icons.logout_rounded, size: 20),

@@ -4,6 +4,7 @@ import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../components/workspace_tag_picker.dart' show getTagColor;
 import 'task_detail_format.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Dòng thông tin dưới khối đầu (web `node-header.tsx` › `nodeMeta`): phụ trách, cùng thực hiện,
 /// kế hoạch, nhãn, số việc lá đã xong trên nhánh, số quá hạn và ô tiến độ.
@@ -53,9 +54,9 @@ class TaskDetailMeta extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Wrap(
         spacing: 14,
@@ -132,8 +133,8 @@ class TaskProgressCell extends StatelessWidget {
             child: LinearProgressIndicator(
               value: pct / 100,
               minHeight: 6,
-              backgroundColor: const Color(0xFFE2E8F0),
-              color: const Color(0xFF1D4ED8),
+              backgroundColor: WebPalette.neutral200,
+              color: WebPalette.info600X1d4ed8,
             ),
           ),
         ),
@@ -142,7 +143,7 @@ class TaskProgressCell extends StatelessWidget {
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: kTaskInk)),
         if (onTap != null) ...[
           const SizedBox(width: 2),
-          const Icon(Icons.edit_outlined, size: 13, color: Color(0xFF1D4ED8)),
+          const Icon(Icons.edit_outlined, size: 13, color: WebPalette.info600X1d4ed8),
         ],
       ],
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../controllers/workspace_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class WorkspaceOtherTasksTabView extends StatelessWidget {
   final WorkspaceController controller;
@@ -81,7 +82,7 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
                 // 1. Scope Selector Matching Web (Giao cho tôi | Tôi giao | Tôi theo dõi)
                 Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: WebPalette.neutral100,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   padding: const EdgeInsets.all(3),
@@ -113,18 +114,18 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                   ),
                   child: TextField(
                     onChanged: controller.setTaskSearch,
                     style: const TextStyle(fontSize: 13),
                     decoration: InputDecoration(
                       hintText: 'Tìm theo mã hoặc tên',
-                      hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-                      prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                      hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
+                      prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
                       suffixIcon: controller.taskSearch.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
+                              icon: const Icon(Icons.clear, size: 16, color: WebPalette.neutral400),
                               onPressed: () => controller.setTaskSearch(''),
                             )
                           : null,
@@ -174,7 +175,7 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -183,11 +184,11 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: WebPalette.neutral50,
                     shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                   ),
-                  child: const Icon(Icons.inbox_outlined, size: 26, color: Color(0xFF94A3B8)),
+                  child: const Icon(Icons.inbox_outlined, size: 26, color: WebPalette.neutral400),
                 ),
                 const SizedBox(height: 14),
                 Text(
@@ -195,7 +196,7 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF64748B),
+                    color: WebPalette.neutral500,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -227,7 +228,7 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
           color: isSelected ? Colors.white : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
           boxShadow: isSelected
-              ? const [BoxShadow(color: Color(0x100F172A), blurRadius: 4, offset: Offset(0, 1))]
+              ? const [BoxShadow(color: WebPalette.neutral900A10, blurRadius: 4, offset: Offset(0, 1))]
               : null,
         ),
         alignment: Alignment.center,
@@ -236,7 +237,7 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
           style: TextStyle(
             fontSize: 11.5,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+            color: isSelected ? WebPalette.neutral900 : WebPalette.neutral500,
           ),
         ),
       ),
@@ -286,32 +287,32 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
-          color: isFiltered ? const Color(0xFFEFF6FF) : Colors.white,
+          color: isFiltered ? WebPalette.neutral100Xeff6ff : Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: isFiltered ? const Color(0xFFBFDBFE) : const Color(0xFFCBD5E1)),
+          border: Border.all(color: isFiltered ? WebPalette.info200Xbfdbfe : WebPalette.neutral300),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.filter_alt_outlined, size: 13, color: isFiltered ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+            Icon(Icons.filter_alt_outlined, size: 13, color: isFiltered ? WebPalette.info500 : WebPalette.neutral500),
             const SizedBox(width: 5),
             Text(
               label,
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: isFiltered ? const Color(0xFF1D4ED8) : const Color(0xFF334155),
+                color: isFiltered ? WebPalette.info600X1d4ed8 : WebPalette.neutral700,
               ),
             ),
             if (isFiltered) ...[
               const SizedBox(width: 4),
               InkWell(
                 onTap: () => onSelected('ALL'),
-                child: const Icon(Icons.close, size: 13, color: Color(0xFF2563EB)),
+                child: const Icon(Icons.close, size: 13, color: WebPalette.info500),
               ),
             ],
             const SizedBox(width: 3),
-            Icon(Icons.arrow_drop_down, size: 16, color: isFiltered ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+            Icon(Icons.arrow_drop_down, size: 16, color: isFiltered ? WebPalette.info500 : WebPalette.neutral500),
           ],
         ),
       ),
@@ -353,16 +354,16 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.swap_vert_rounded, size: 13, color: Color(0xFF64748B)),
+            const Icon(Icons.swap_vert_rounded, size: 13, color: WebPalette.neutral500),
             const SizedBox(width: 5),
-            Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+            Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
             const SizedBox(width: 3),
-            const Icon(Icons.arrow_drop_down, size: 16, color: Color(0xFF64748B)),
+            const Icon(Icons.arrow_drop_down, size: 16, color: WebPalette.neutral500),
           ],
         ),
       ),
@@ -376,27 +377,27 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
     String priorityText = '= Bình thường';
     switch (task.priority) {
       case 'urgent':
-        priorityColor = const Color(0xFFDC2626);
-        priorityBg = const Color(0xFFFEF2F2);
-        priorityBorder = const Color(0xFFFECACA);
+        priorityColor = WebPalette.danger500;
+        priorityBg = WebPalette.danger50Xfef2f2;
+        priorityBorder = WebPalette.danger100Xfecaca;
         priorityText = '▲ Khẩn cấp';
         break;
       case 'high':
-        priorityColor = const Color(0xFFEA580C);
-        priorityBg = const Color(0xFFFFF7ED);
-        priorityBorder = const Color(0xFFFED7AA);
+        priorityColor = WebPalette.warning500Xea580c;
+        priorityBg = WebPalette.warning50Xfff7ed;
+        priorityBorder = WebPalette.warning200Xfed7aa;
         priorityText = '▲ Cao';
         break;
       case 'low':
-        priorityColor = const Color(0xFF64748B);
-        priorityBg = const Color(0xFFF8FAFC);
-        priorityBorder = const Color(0xFFE2E8F0);
+        priorityColor = WebPalette.neutral500;
+        priorityBg = WebPalette.neutral50;
+        priorityBorder = WebPalette.neutral200;
         priorityText = '▼ Thấp';
         break;
       default:
-        priorityColor = const Color(0xFF475569);
-        priorityBg = const Color(0xFFF8FAFC);
-        priorityBorder = const Color(0xFFE2E8F0);
+        priorityColor = WebPalette.neutral600;
+        priorityBg = WebPalette.neutral50;
+        priorityBorder = WebPalette.neutral200;
         priorityText = '= Bình thường';
         break;
     }
@@ -405,7 +406,7 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -431,7 +432,7 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF64748B),
+                      color: WebPalette.neutral500,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -441,11 +442,11 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                       ),
                     ),
                   ),
-                  const Icon(Icons.chevron_right, size: 16, color: Color(0xFF94A3B8)),
+                  const Icon(Icons.chevron_right, size: 16, color: WebPalette.neutral400),
                 ],
               ),
               const SizedBox(height: 7),
@@ -471,7 +472,7 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
                     const SizedBox(width: 8),
                     Text(
                       'Hạn ${_formatDate(task.dueDate)}',
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                     ),
                   ],
                 ],
@@ -483,7 +484,7 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
                 'Phụ trách: ${UserResolver.resolveName(task.assigneeName ?? task.assigneeUserId)}',
                 style: const TextStyle(
                   fontSize: 11.5,
-                  color: Color(0xFF475569),
+                  color: WebPalette.neutral600,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -499,11 +500,11 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
         decoration: BoxDecoration(
-          color: const Color(0xFFFEF2F2),
+          color: WebPalette.danger50Xfef2f2,
           borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: const Color(0xFFFECACA)),
+          border: Border.all(color: WebPalette.danger100Xfecaca),
         ),
-        child: const Text('Đã huỷ hiệu lực', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFDC2626))),
+        child: const Text('Đã huỷ hiệu lực', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.danger500)),
       );
     }
     Color color;
@@ -512,40 +513,40 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
     String label;
     switch (status) {
       case 'in_progress':
-        color = const Color(0xFF1D4ED8);
-        bg = const Color(0xFFEFF6FF);
-        border = const Color(0xFFBFDBFE);
+        color = WebPalette.info600X1d4ed8;
+        bg = WebPalette.neutral100Xeff6ff;
+        border = WebPalette.info200Xbfdbfe;
         label = '• Đang làm';
         break;
       case 'review':
-        color = const Color(0xFFB45309);
-        bg = const Color(0xFFFEFCE8);
-        border = const Color(0xFFFEF08A);
+        color = WebPalette.warning700Xb45309;
+        bg = WebPalette.primary50Xfefce8;
+        border = WebPalette.primary300Xfef08a;
         label = '• Chờ duyệt';
         break;
       case 'done':
-        color = const Color(0xFF047857);
-        bg = const Color(0xFFECFDF5);
-        border = const Color(0xFFA7F3D0);
+        color = WebPalette.success700X047857;
+        bg = WebPalette.success50Xecfdf5;
+        border = WebPalette.success200Xa7f3d0;
         label = '• Hoàn thành';
         break;
       case 'cancelled':
-        color = const Color(0xFFDC2626);
-        bg = const Color(0xFFFEF2F2);
-        border = const Color(0xFFFECACA);
+        color = WebPalette.danger500;
+        bg = WebPalette.danger50Xfef2f2;
+        border = WebPalette.danger100Xfecaca;
         label = '• Đã huỷ';
         break;
       case 'blocked':
-        color = const Color(0xFFDC2626);
-        bg = const Color(0xFFFEF2F2);
-        border = const Color(0xFFFECACA);
+        color = WebPalette.danger500;
+        bg = WebPalette.danger50Xfef2f2;
+        border = WebPalette.danger100Xfecaca;
         label = '• Vướng mắc';
         break;
       case 'todo':
       default:
-        color = const Color(0xFF475569);
-        bg = const Color(0xFFF1F5F9);
-        border = const Color(0xFFE2E8F0);
+        color = WebPalette.neutral600;
+        bg = WebPalette.neutral100;
+        border = WebPalette.neutral200;
         label = '• Chưa làm';
         break;
     }

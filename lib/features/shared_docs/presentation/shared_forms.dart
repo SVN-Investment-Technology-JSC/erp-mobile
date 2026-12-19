@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/i18n/app_i18n.dart';
 import '../data/shared_repository.dart';
 import '../domain/shared_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Các trường thông tin hồ sơ dùng chung cho thư mục và tài liệu (web `RecordFields`).
 class RecordDraft {
@@ -102,7 +103,7 @@ Widget _sheetFrame(BuildContext context, String title, List<Widget> children, {S
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(subtitle, style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)))),
+          if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(subtitle, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500))),
           const SizedBox(height: 14),
           ...children,
         ]),
@@ -199,7 +200,7 @@ class _SharedFolderSheetState extends State<SharedFolderSheet> {
           TextField(controller: _note, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: 'shared.field.note'.tr(), border: const OutlineInputBorder(), isDense: true)),
           const SizedBox(height: 10),
           RecordFieldsView(draft: _record),
-          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C)))),
+          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c))),
           const SizedBox(height: 16),
           _actions(context, busy: _busy, enabled: _name.text.trim().isNotEmpty, okLabel: 'common.save'.tr(), onOk: _save),
         ],
@@ -318,7 +319,7 @@ class _SharedUploadSheetState extends State<SharedUploadSheet> {
           TextField(controller: _tags, decoration: InputDecoration(labelText: 'shared.field.tags'.tr(), helperText: 'shared.field.tags_hint'.tr(), border: const OutlineInputBorder(), isDense: true)),
           const SizedBox(height: 10),
           RecordFieldsView(draft: _record, document: true),
-          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C)))),
+          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c))),
           const SizedBox(height: 16),
           _actions(context, busy: _busy, enabled: _file != null && _name.text.trim().isNotEmpty, okLabel: 'shared.upload.action'.tr(), onOk: _upload),
         ],
@@ -403,7 +404,7 @@ class _SharedVersionSheetState extends State<SharedVersionSheet> {
           ),
           const SizedBox(height: 10),
           TextField(controller: _note, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: 'shared.version.note'.tr(), border: const OutlineInputBorder(), isDense: true), onChanged: (_) => setState(() {})),
-          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C)))),
+          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c))),
           const SizedBox(height: 16),
           _actions(context, busy: _busy, enabled: _file != null, okLabel: 'shared.upload.action'.tr(), onOk: _upload),
         ],
@@ -488,7 +489,7 @@ class _SharedDocumentEditSheetState extends State<SharedDocumentEditSheet> {
           TextField(controller: _tags, decoration: InputDecoration(labelText: 'shared.field.tags'.tr(), helperText: 'shared.field.tags_hint'.tr(), border: const OutlineInputBorder(), isDense: true)),
           const SizedBox(height: 10),
           RecordFieldsView(draft: _record, document: true),
-          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C)))),
+          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c))),
           const SizedBox(height: 16),
           _actions(context, busy: _busy, enabled: _name.text.trim().isNotEmpty, okLabel: 'common.save'.tr(), onOk: _save),
         ],

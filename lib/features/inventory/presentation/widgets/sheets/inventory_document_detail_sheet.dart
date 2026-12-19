@@ -9,6 +9,7 @@ import '../../../domain/inventory_capabilities.dart';
 import '../../documents/document_widgets.dart';
 import '../../utils/inventory_scope.dart';
 import '../../../../../core/theme/colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Chạy một thao tác trạng thái trên server; trả chứng từ mới và câu thông báo (web `runDocumentAction`).
 Future<({StockDoc document, String message})> runDocumentAction(DocAction action, StockDoc doc) async {
@@ -242,10 +243,10 @@ class _InventoryDocumentDetailSheetState extends State<InventoryDocumentDetailSh
             if (e.selfApproved)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(999)),
+                decoration: BoxDecoration(color: WebPalette.primary50, borderRadius: BorderRadius.circular(999)),
                 child: Text(
                     (e.action == 'REVERSED' ? 'inventory.documents.event.self_reversed' : 'inventory.documents.event.self_approved').tr(),
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF92400E))),
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.warning800X92400e)),
               ),
           ]),
           if ((e.actorId ?? '').isNotEmpty)
@@ -368,7 +369,7 @@ class _InventoryDocumentDetailSheetState extends State<InventoryDocumentDetailSh
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: inbound ? const Color(0xFF15803D) : const Color(0xFFB45309),
+              color: inbound ? WebPalette.success600X15803d : WebPalette.warning700Xb45309,
             ),
           ),
         ]),

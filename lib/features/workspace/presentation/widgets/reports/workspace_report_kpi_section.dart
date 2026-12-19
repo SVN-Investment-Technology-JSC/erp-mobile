@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/workspace_report_models.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Khối thẻ chỉ số KPI & Tóm tắt phạm vi
 /// Đồng bộ 1:1 với Web React `reports-view.tsx`
@@ -39,13 +40,13 @@ class WorkspaceReportKpiSection extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: WebPalette.neutral100,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
           '$scopeLevel · ${bundle.scope.projectCount} dự án · so với kỳ trước $prevFrom – $prevTo\n'
           'Của tôi: ${bundle.mine.openItems} đang mở, ${bundle.mine.overdueItems} quá hạn, ${bundle.mine.completedInPeriod} xong trong kỳ',
-          style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569), height: 1.4),
+          style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600, height: 1.4),
         ),
       ),
     );
@@ -69,7 +70,7 @@ class WorkspaceReportKpiSection extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isDanger ? const Color(0xFFFECACA) : const Color(0xFFE2E8F0),
+            color: isDanger ? WebPalette.danger100Xfecaca : WebPalette.neutral200,
           ),
           boxShadow: [
             BoxShadow(
@@ -85,7 +86,7 @@ class WorkspaceReportKpiSection extends StatelessWidget {
           children: [
             Text(
               label,
-              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral500),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -97,12 +98,12 @@ class WorkspaceReportKpiSection extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
-                    color: isDanger ? const Color(0xFFDC2626) : const Color(0xFF0F172A),
+                    color: isDanger ? WebPalette.danger500 : WebPalette.neutral900,
                   ),
                 ),
                 if (onTap != null) ...[
                   const Spacer(),
-                  const Icon(Icons.chevron_right, size: 16, color: Color(0xFF94A3B8)),
+                  const Icon(Icons.chevron_right, size: 16, color: WebPalette.neutral400),
                 ],
               ],
             ),
@@ -113,7 +114,7 @@ class WorkspaceReportKpiSection extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w600,
-                  color: deltaColor ?? const Color(0xFF64748B),
+                  color: deltaColor ?? WebPalette.neutral500,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -121,7 +122,7 @@ class WorkspaceReportKpiSection extends StatelessWidget {
             else if (hint != null)
               Text(
                 hint,
-                style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8)),
+                style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral400),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -152,8 +153,8 @@ class WorkspaceReportKpiSection extends StatelessWidget {
             ? '▼ $completedDelta so với kỳ trước'
             : '= 0 so với kỳ trước';
     final completedDeltaColor = completedDelta > 0
-        ? const Color(0xFF16A34A)
-        : (completedDelta < 0 ? const Color(0xFFDC2626) : const Color(0xFF64748B));
+        ? WebPalette.success500
+        : (completedDelta < 0 ? WebPalette.danger500 : WebPalette.neutral500);
 
     // Tính tỉ lệ đúng hạn
     final totalCompleted = kpis.completedItems;
@@ -201,7 +202,7 @@ class WorkspaceReportKpiSection extends StatelessWidget {
                 label: 'Tỉ lệ đúng hạn',
                 value: '$onTimeRate%',
                 deltaText: rateDeltaText,
-                deltaColor: onTimeRate >= 80 ? const Color(0xFF16A34A) : const Color(0xFFEA580C),
+                deltaColor: onTimeRate >= 80 ? WebPalette.success500 : WebPalette.warning500Xea580c,
                 onTap: kpis.completedLate > 0
                     ? () => onDrillDown('Việc hoàn thành trễ hạn', 'completedLate')
                     : null,

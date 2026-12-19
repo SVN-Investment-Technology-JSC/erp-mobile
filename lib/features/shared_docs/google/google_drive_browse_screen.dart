@@ -5,6 +5,7 @@ import '../../../core/theme/colors.dart';
 import 'google_drive_models.dart';
 import 'google_drive_repository.dart';
 import 'google_shortcut_widgets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Chế độ B (duyệt đầy đủ): Của tôi · Được chia sẻ với tôi · Gần đây, vào trong thư mục, tìm theo tên, chọn nhiều rồi thêm lối tắt.
 /// Trả (pop) số lối tắt đã thêm.
@@ -117,7 +118,7 @@ class _GoogleDriveBrowseScreenState extends State<GoogleDriveBrowseScreen> {
               Center(child: Text(_stack.last.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
             ]),
           ),
-        if (_error != null) Padding(padding: const EdgeInsets.all(10), child: Text(_error!, key: const Key('gdriveBrowseError'), style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13))),
+        if (_error != null) Padding(padding: const EdgeInsets.all(10), child: Text(_error!, key: const Key('gdriveBrowseError'), style: const TextStyle(color: WebPalette.danger600Xb91c1c, fontSize: 13))),
         Expanded(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -129,7 +130,7 @@ class _GoogleDriveBrowseScreenState extends State<GoogleDriveBrowseScreen> {
                       key: Key('gfile_${f.id}'),
                       minTileHeight: 56,
                       leading: Checkbox(key: Key('gpick_${f.id}'), value: _picked.containsKey(f.id), onChanged: (v) => setState(() => v == true ? _picked[f.id] = f : _picked.remove(f.id))),
-                      title: Row(children: [Icon(googleFileIcon(f.mimeType, folder: f.isFolder), size: 20, color: const Color(0xFF1A56C4)), const SizedBox(width: 8), Expanded(child: Text(f.name, maxLines: 2, overflow: TextOverflow.ellipsis))]),
+                      title: Row(children: [Icon(googleFileIcon(f.mimeType, folder: f.isFolder), size: 20, color: WebPalette.info600X1a56c4), const SizedBox(width: 8), Expanded(child: Text(f.name, maxLines: 2, overflow: TextOverflow.ellipsis))]),
                       subtitle: f.owner == null ? null : Text(f.owner!, style: const TextStyle(fontSize: 12)),
                       trailing: f.isFolder ? IconButton(key: Key('gopen_${f.id}'), tooltip: 'gdrive.open_folder'.tr(), constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: const Icon(Icons.chevron_right_rounded), onPressed: () { _stack.add(f); _load(); }) : null,
                       onTap: f.isFolder ? () { _stack.add(f); _load(); } : () => setState(() => _picked.containsKey(f.id) ? _picked.remove(f.id) : _picked[f.id] = f),

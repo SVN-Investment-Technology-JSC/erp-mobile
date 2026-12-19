@@ -7,6 +7,7 @@ import '../../../data/models/procedure_models.dart';
 import '../../../../../core/services/module_business_service.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class ProcedureAttributeSlot {
   final String key;
@@ -396,9 +397,9 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
       margin: const EdgeInsets.symmetric(vertical: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -409,7 +410,7 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
               children: [
                 Text(
                   'procedure.attribute.required_info'.tr(),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                 ),
                 const Spacer(),
                 if (widget.onSaveDraft != null && widget.draft.isNotEmpty)
@@ -419,7 +420,7 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      side: const BorderSide(color: WebPalette.neutral300),
                       backgroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     ),
@@ -427,7 +428,7 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
                         ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.5))
                         : Text(
                             'procedure.attribute.save_draft'.tr(),
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                           ),
                   ),
               ],
@@ -447,10 +448,10 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
 
           // Readonly fields
           if (readonlySlots.isNotEmpty) ...[
-            if (openSlots.isNotEmpty) const Divider(height: 24, color: Color(0xFFE2E8F0)),
+            if (openSlots.isNotEmpty) const Divider(height: 24, color: WebPalette.neutral200),
             Text(
               'procedure.attribute.filled_info'.tr(),
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500),
             ),
             const SizedBox(height: 10),
             Wrap(
@@ -484,15 +485,15 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
                 children: [
                   Text(
                     nameSlot.definition.name.isNotEmpty ? nameSlot.definition.name : 'procedure.attribute.payee_label'.tr(),
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                   ),
                   if (nameSlot.definition.required)
-                    const Text(' *', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold)),
+                    const Text(' *', style: TextStyle(color: WebPalette.danger500, fontWeight: FontWeight.bold)),
                 ],
               ),
               Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE2E8F0),
+                  color: WebPalette.neutral200,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 padding: const EdgeInsets.all(2),
@@ -543,12 +544,12 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
               enabled: !widget.disabled,
               decoration: InputDecoration(
                 hintText: 'procedure.attribute.enter_placeholder'.tr(),
-                hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                 filled: true,
                 fillColor: Colors.white,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
               ),
               onChanged: (val) => _updateDraft(payee.nameKey, 'text', val),
             ),
@@ -565,12 +566,12 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
                     children: [
                       Row(
                         children: [
-                          Text('procedure.attribute.account_no'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+                          Text('procedure.attribute.account_no'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral600)),
                           if (_missingBankInfo && _payeeMode == 'employee') ...[
                             const SizedBox(width: 4),
                             Tooltip(
                               message: 'procedure.attribute.missing_bank_warning'.tr(),
-                              child: const Icon(Icons.info_outline, size: 13, color: Color(0xFFD97706)),
+                              child: const Icon(Icons.info_outline, size: 13, color: WebPalette.warning600Xd97706),
                             ),
                           ],
                         ],
@@ -582,12 +583,12 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
                           hintText: '12345678...',
-                          hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                          hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                           filled: true,
                           fillColor: Colors.white,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                         ),
                         onChanged: (val) => _updateDraft(payee.accountNoKey!, 'text', val),
                       ),
@@ -600,19 +601,19 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('procedure.attribute.bank'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+                      Text('procedure.attribute.bank'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral600)),
                       const SizedBox(height: 4),
                       TextFormField(
                         controller: _getController(payee.bankKey!, bankVal),
                         enabled: !widget.disabled,
                         decoration: InputDecoration(
                           hintText: 'Vietcombank...',
-                          hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                          hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                           filled: true,
                           fillColor: Colors.white,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                         ),
                         onChanged: (val) => _updateDraft(payee.bankKey!, 'text', val),
                       ),
@@ -625,7 +626,7 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
             const SizedBox(height: 6),
             Text(
               'procedure.attribute.missing_bank_warning'.tr(),
-              style: const TextStyle(fontSize: 10.5, color: Color(0xFFD97706), fontStyle: FontStyle.italic),
+              style: const TextStyle(fontSize: 10.5, color: WebPalette.warning600Xd97706, fontStyle: FontStyle.italic),
             ),
           ],
         ],
@@ -673,7 +674,7 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: active ? FontWeight.bold : FontWeight.w500,
-            color: active ? const Color(0xFF1E293B) : const Color(0xFF64748B),
+            color: active ? WebPalette.neutral800 : WebPalette.neutral500,
           ),
         ),
       ),
@@ -694,12 +695,12 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
             children: [
               Text(
                 def.name,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
               ),
               if (def.required)
-                const Text(' *', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold)),
+                const Text(' *', style: TextStyle(color: WebPalette.danger500, fontWeight: FontWeight.bold)),
               const Spacer(),
-              Text(slot.scopeLabel, style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
+              Text(slot.scopeLabel, style: const TextStyle(fontSize: 10, color: WebPalette.neutral400)),
             ],
           ),
           const SizedBox(height: 6),
@@ -710,12 +711,12 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
               maxLines: isLong ? 3 : 1,
               decoration: InputDecoration(
                 hintText: 'procedure.attribute.enter_placeholder'.tr(),
-                hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                 filled: true,
                 fillColor: Colors.white,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
               ),
               onChanged: (text) => _updateDraft(slot.key, 'text', text),
             ),
@@ -729,13 +730,13 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
               decoration: InputDecoration(
                 hintText: '0',
                 suffixText: def.type == 'money' ? 'đ' : (def.type == 'percent' ? '%' : null),
-                suffixStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
-                hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                suffixStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral600),
+                hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                 filled: true,
                 fillColor: Colors.white,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
               ),
               onChanged: (text) {
                 final numVal = _parseNumber(text);
@@ -824,25 +825,25 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
         ),
         child: Row(
           children: [
-            const Icon(Icons.calendar_today_outlined, size: 15, color: Color(0xFF64748B)),
+            const Icon(Icons.calendar_today_outlined, size: 15, color: WebPalette.neutral500),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 displayText.isNotEmpty ? displayText : 'procedure.attribute.select_date'.tr(),
                 style: TextStyle(
                   fontSize: 12.5,
-                  color: displayText.isNotEmpty ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                  color: displayText.isNotEmpty ? WebPalette.neutral900 : WebPalette.neutral400,
                 ),
               ),
             ),
             if (displayText.isNotEmpty && !widget.disabled)
               GestureDetector(
                 onTap: () => _updateDraft(key, 'date', null),
-                child: const Icon(Icons.close, size: 15, color: Color(0xFF94A3B8)),
+                child: const Icon(Icons.close, size: 15, color: WebPalette.neutral400),
               ),
           ],
         ),
@@ -864,11 +865,11 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         child: Text(
           'procedure.attribute.no_files'.tr(),
-          style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+          style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
         ),
       );
     }
@@ -876,7 +877,7 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: WebPalette.neutral300),
       ),
       child: Column(
         children: widget.attachments.map((att) {
@@ -888,7 +889,7 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 8),
             title: Text(
               att.fileName,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF1E293B)),
+              style: const TextStyle(fontSize: 12, color: WebPalette.neutral800),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -919,16 +920,16 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF2563EB) : Colors.white,
+          color: isSelected ? WebPalette.info500 : Colors.white,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1)),
+          border: Border.all(color: isSelected ? WebPalette.info500 : WebPalette.neutral300),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
+            color: isSelected ? Colors.white : WebPalette.neutral600,
           ),
         ),
       ),
@@ -948,12 +949,12 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
         children: [
           Text(
             slot.definition.name,
-            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
           ),
           const SizedBox(height: 2),
           Text(
             text,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
           ),
         ],
       ),
@@ -1054,16 +1055,16 @@ class ProcedureStepSubmittedAttributes extends StatelessWidget {
       margin: const EdgeInsets.only(top: 8, bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'procedure.attribute.filled_info'.tr(),
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -1082,12 +1083,12 @@ class ProcedureStepSubmittedAttributes extends StatelessWidget {
                   children: [
                     Text(
                       slot.definition.name,
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       text,
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                   ],
                 ),

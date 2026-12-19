@@ -5,6 +5,7 @@ import '../../utils/finance_labels.dart';
 import 'voucher_form_data.dart';
 import 'voucher_form_fields.dart';
 import 'voucher_select_field.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Khối "Thông tin chung" của form phiếu (web `voucher-form-screen.tsx`), đúng các trường web hiện theo loại phiếu.
 class VoucherGeneralSection extends StatelessWidget {
@@ -57,7 +58,7 @@ class VoucherGeneralSection extends StatelessWidget {
         label: kind.label('code_label'),
         child: InputDecorator(
           decoration: voucherInputDecoration(disabled: true),
-          child: Text(code, style: const TextStyle(fontSize: 14, color: Color(0xFF64748B))),
+          child: Text(code, style: const TextStyle(fontSize: 14, color: WebPalette.neutral500)),
         ),
       ),
       Row(

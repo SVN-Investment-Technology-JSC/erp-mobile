@@ -5,6 +5,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../hrm/absence/domain/absence_logic.dart';
 import '../../../../hrm/absence/domain/absence_models.dart';
 import '../../../../hrm/absence/presentation/absence_day_section.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 part 'attendance_day_request_modals.dart';
 
@@ -86,9 +87,9 @@ void showAttendanceDayDetailModal(
 
         // Status pill matching Web dayStatusPill
         String statusLabel = 'attendance.day.status.none'.tr();
-        Color statusBg = const Color(0xFFF1F5F9);
-        Color statusColor = const Color(0xFF475569);
-        Color statusBorder = const Color(0xFFE2E8F0);
+        Color statusBg = WebPalette.neutral100;
+        Color statusColor = WebPalette.neutral600;
+        Color statusBorder = WebPalette.neutral200;
 
         final rawStatus = rawDay?.status ?? record?.status ?? '';
         final workdayUnits = rawDay?.workdayUnits ?? boardCell?.workUnits ?? (record?.status == 'VALID' ? 1.0 : 0.0);
@@ -97,46 +98,46 @@ void showAttendanceDayDetailModal(
 
         if (isFuture) {
           statusLabel = 'attendance.day.status.future'.tr();
-          statusBg = const Color(0xFFF1F5F9);
-          statusColor = const Color(0xFF475569);
-          statusBorder = const Color(0xFFE2E8F0);
+          statusBg = WebPalette.neutral100;
+          statusColor = WebPalette.neutral600;
+          statusBorder = WebPalette.neutral200;
         } else if (rawStatus == 'ABSENT') {
           statusLabel = 'attendance.day.status.absent'.tr();
-          statusBg = const Color(0xFFFEF2F2);
-          statusColor = const Color(0xFFDC2626);
-          statusBorder = const Color(0xFFFECACA);
+          statusBg = WebPalette.danger50Xfef2f2;
+          statusColor = WebPalette.danger500;
+          statusBorder = WebPalette.danger100Xfecaca;
         } else if (rawStatus == 'ABNORMAL') {
           statusLabel = 'attendance.day.status.abnormal'.tr();
-          statusBg = const Color(0xFFFDF4FF);
+          statusBg = WebPalette.neutral50Xfdf4ff;
           statusColor = const Color(0xFFC026D3);
           statusBorder = const Color(0xFFF5D0FE);
         } else if (lateMinutes > 0 || earlyMinutes > 0 || rawStatus == 'LATE' || rawStatus == 'LATE_EARLY' || rawStatus == 'EARLY_LEAVE') {
           statusLabel = earlyMinutes > 0 && lateMinutes > 0
               ? 'attendance.day.status.late_early'.tr()
               : (earlyMinutes > 0 ? 'attendance.day.status.early'.tr() : 'attendance.day.status.late'.tr());
-          statusBg = const Color(0xFFFFF7ED);
-          statusColor = const Color(0xFFEA580C);
-          statusBorder = const Color(0xFFFED7AA);
+          statusBg = WebPalette.warning50Xfff7ed;
+          statusColor = WebPalette.warning500Xea580c;
+          statusBorder = WebPalette.warning200Xfed7aa;
         } else if (rawStatus.contains('LEAVE') || (boardCell?.isLeave ?? false)) {
           statusLabel = 'attendance.day.status.leave'.tr();
-          statusBg = const Color(0xFFEFF6FF);
-          statusColor = const Color(0xFF2563EB);
-          statusBorder = const Color(0xFFBFDBFE);
+          statusBg = WebPalette.neutral100Xeff6ff;
+          statusColor = WebPalette.info500;
+          statusBorder = WebPalette.info200Xbfdbfe;
         } else if (rawStatus == 'OFF') {
           statusLabel = 'attendance.day.status.off'.tr();
-          statusBg = const Color(0xFFF1F5F9);
-          statusColor = const Color(0xFF64748B);
-          statusBorder = const Color(0xFFCBD5E1);
+          statusBg = WebPalette.neutral100;
+          statusColor = WebPalette.neutral500;
+          statusBorder = WebPalette.neutral300;
         } else if (rawStatus == 'HOLIDAY') {
           statusLabel = 'attendance.day.status.holiday'.tr();
-          statusBg = const Color(0xFFF1F5F9);
-          statusColor = const Color(0xFF64748B);
-          statusBorder = const Color(0xFFCBD5E1);
+          statusBg = WebPalette.neutral100;
+          statusColor = WebPalette.neutral500;
+          statusBorder = WebPalette.neutral300;
         } else if (workdayUnits > 0 || (rawDay?.checkIn != null && rawDay!.checkIn!.isNotEmpty) || record?.status == 'VALID') {
           statusLabel = workdayUnits >= 1.0 ? 'attendance.day.status.full'.tr() : 'attendance.day.status.partial'.tr();
-          statusBg = workdayUnits >= 1.0 ? const Color(0xFFECFDF5) : const Color(0xFFFEF3C7);
-          statusColor = workdayUnits >= 1.0 ? const Color(0xFF059669) : const Color(0xFFD97706);
-          statusBorder = workdayUnits >= 1.0 ? const Color(0xFFA7F3D0) : const Color(0xFFFDE68A);
+          statusBg = workdayUnits >= 1.0 ? WebPalette.success50Xecfdf5 : WebPalette.primary100Xfef3c7;
+          statusColor = workdayUnits >= 1.0 ? WebPalette.success600X059669 : WebPalette.warning600Xd97706;
+          statusBorder = workdayUnits >= 1.0 ? WebPalette.success200Xa7f3d0 : WebPalette.primary300Xfde68a;
         }
 
         // Subtitle text: "Hôm nay", "Chưa tới ngày", "Đã qua"
@@ -205,7 +206,7 @@ void showAttendanceDayDetailModal(
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
+                        color: WebPalette.neutral300,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -215,7 +216,7 @@ void showAttendanceDayDetailModal(
                   // Tab Switcher Header (Chi tiết ngày vs Đơn từ trong ngày)
                   Container(
                     decoration: const BoxDecoration(
-                      border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1)),
+                      border: Border(bottom: BorderSide(color: WebPalette.neutral200, width: 1)),
                     ),
                     child: Row(
                       children: [
@@ -227,7 +228,7 @@ void showAttendanceDayDetailModal(
                               decoration: BoxDecoration(
                                 border: Border(
                                   bottom: BorderSide(
-                                    color: modalTab == 0 ? const Color(0xFFD97706) : Colors.transparent,
+                                    color: modalTab == 0 ? WebPalette.warning600Xd97706 : Colors.transparent,
                                     width: 2.5,
                                   ),
                                 ),
@@ -238,7 +239,7 @@ void showAttendanceDayDetailModal(
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: modalTab == 0 ? FontWeight.bold : FontWeight.w500,
-                                  color: modalTab == 0 ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                                  color: modalTab == 0 ? WebPalette.neutral900 : WebPalette.neutral500,
                                 ),
                               ),
                             ),
@@ -252,7 +253,7 @@ void showAttendanceDayDetailModal(
                               decoration: BoxDecoration(
                                 border: Border(
                                   bottom: BorderSide(
-                                    color: modalTab == 1 ? const Color(0xFFD97706) : Colors.transparent,
+                                    color: modalTab == 1 ? WebPalette.warning600Xd97706 : Colors.transparent,
                                     width: 2.5,
                                   ),
                                 ),
@@ -263,7 +264,7 @@ void showAttendanceDayDetailModal(
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: modalTab == 1 ? FontWeight.bold : FontWeight.w500,
-                                  color: modalTab == 1 ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                                  color: modalTab == 1 ? WebPalette.neutral900 : WebPalette.neutral500,
                                 ),
                               ),
                             ),
@@ -400,10 +401,10 @@ void showAttendanceDayDetailModal(
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF9C3), // Soft yellow background as on Web
+                color: WebPalette.primary200Xfef9c3, // Soft yellow background as on Web
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.calendar_month_rounded, size: 22, color: Color(0xFF4F46E5)),
+              child: const Icon(Icons.calendar_month_rounded, size: 22, color: WebPalette.info500X4f46e5),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -412,12 +413,12 @@ void showAttendanceDayDetailModal(
                 children: [
                   Text(
                     '$weekdayStr, ${_formatDate(dateStr)}',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitleText,
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                   ),
                 ],
               ),
@@ -455,11 +456,11 @@ void showAttendanceDayDetailModal(
                 value: checkInTime,
                 icon: Icons.login_rounded,
                 iconBg: checkInTime != '--:--'
-                    ? (lateMinutes > 0 ? const Color(0xFFFFF7ED) : const Color(0xFFECFDF5))
-                    : const Color(0xFFF1F5F9),
+                    ? (lateMinutes > 0 ? WebPalette.warning50Xfff7ed : WebPalette.success50Xecfdf5)
+                    : WebPalette.neutral100,
                 iconColor: checkInTime != '--:--'
-                    ? (lateMinutes > 0 ? const Color(0xFFEA580C) : const Color(0xFF059669))
-                    : const Color(0xFF94A3B8),
+                    ? (lateMinutes > 0 ? WebPalette.warning500Xea580c : WebPalette.success600X059669)
+                    : WebPalette.neutral400,
               ),
             ),
             const SizedBox(width: 8),
@@ -469,11 +470,11 @@ void showAttendanceDayDetailModal(
                 value: checkOutTime,
                 icon: Icons.logout_rounded,
                 iconBg: checkOutTime != '--:--'
-                    ? (earlyMinutes > 0 ? const Color(0xFFFFF7ED) : const Color(0xFFECFDF5))
-                    : const Color(0xFFF1F5F9),
+                    ? (earlyMinutes > 0 ? WebPalette.warning50Xfff7ed : WebPalette.success50Xecfdf5)
+                    : WebPalette.neutral100,
                 iconColor: checkOutTime != '--:--'
-                    ? (earlyMinutes > 0 ? const Color(0xFFEA580C) : const Color(0xFF059669))
-                    : const Color(0xFF94A3B8),
+                    ? (earlyMinutes > 0 ? WebPalette.warning500Xea580c : WebPalette.success600X059669)
+                    : WebPalette.neutral400,
               ),
             ),
           ],
@@ -544,7 +545,7 @@ void showAttendanceDayDetailModal(
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -602,16 +603,16 @@ void showAttendanceDayDetailModal(
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFFBEB),
+              color: WebPalette.primary50,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFFEF3C7)),
+              border: Border.all(color: WebPalette.primary100Xfef3c7),
             ),
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1E293B),
+                    color: WebPalette.neutral800,
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text('attendance.day.letter.leave'.tr(), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
@@ -620,12 +621,12 @@ void showAttendanceDayDetailModal(
                 Expanded(
                   child: Text(
                     leaveDesc,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF92400E)),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.warning800X92400e),
                   ),
                 ),
                 Text(
                   leaveDaysStr,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF92400E), fontFamily: 'monospace'),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.warning800X92400e, fontFamily: 'monospace'),
                 ),
               ],
             ),
@@ -635,9 +636,9 @@ void showAttendanceDayDetailModal(
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFF5F3FF),
+              color: WebPalette.neutral100Xf5f3ff,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFDDD6FE)),
+              border: Border.all(color: WebPalette.info100Xddd6fe),
             ),
             child: Row(
               children: [
@@ -668,16 +669,16 @@ void showAttendanceDayDetailModal(
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFEEF2FF),
+              color: WebPalette.neutral100Xeef2ff,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFC7D2FE)),
+              border: Border.all(color: WebPalette.info200Xc7d2fe),
             ),
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF4338CA),
+                    color: WebPalette.info500X4338ca,
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text('attendance.day.letter.trip'.tr(), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
@@ -686,7 +687,7 @@ void showAttendanceDayDetailModal(
                 Expanded(
                   child: Text(
                     'attendance.day.banner.trip_approved'.tr(),
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF3730A3)),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.info700X3730a3),
                   ),
                 ),
               ],
@@ -703,23 +704,23 @@ void showAttendanceDayDetailModal(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: WebPalette.neutral50,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'attendance.day.applied_requests'.tr(),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
                 const SizedBox(height: 10),
                 ...effectiveRequests.map((req) => _buildAppliedRequestCard(context, req)),
                 const SizedBox(height: 4),
                 Text(
                   'attendance.day.applied_note'.tr(),
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                 ),
               ],
             ),
@@ -735,7 +736,7 @@ void showAttendanceDayDetailModal(
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           child: Column(
             children: [
@@ -746,12 +747,12 @@ void showAttendanceDayDetailModal(
                   children: [
                     Text(
                       'attendance.day.shift_info.title'.tr(),
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                     Icon(
                       isShiftInfoOpen ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
                       size: 20,
-                      color: const Color(0xFF64748B),
+                      color: WebPalette.neutral500,
                     ),
                   ],
                 ),
@@ -791,7 +792,7 @@ void showAttendanceDayDetailModal(
             },
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              side: const BorderSide(color: Color(0xFFE2E8F0)),
+              side: const BorderSide(color: WebPalette.neutral200),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               backgroundColor: Colors.white,
             ),
@@ -803,11 +804,11 @@ void showAttendanceDayDetailModal(
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFFB45309),
+                    color: WebPalette.warning700Xb45309,
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFFB45309)),
+                const Icon(Icons.chevron_right_rounded, size: 18, color: WebPalette.warning700Xb45309),
               ],
             ),
           ),
@@ -823,7 +824,7 @@ void showAttendanceDayDetailModal(
               icon: const Icon(Icons.edit_note_rounded, size: 18),
               label: Text('attendance.day.explain_for_day'.tr()),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F172A),
+                backgroundColor: WebPalette.neutral900,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -838,10 +839,10 @@ void showAttendanceDayDetailModal(
             onPressed: () => Navigator.pop(context),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              side: const BorderSide(color: Color(0xFFCBD5E1)),
+              side: const BorderSide(color: WebPalette.neutral300),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            child: Text('common.close'.tr(), style: const TextStyle(color: Color(0xFF475569))),
+            child: Text('common.close'.tr(), style: const TextStyle(color: WebPalette.neutral600)),
           ),
         ),
       ],

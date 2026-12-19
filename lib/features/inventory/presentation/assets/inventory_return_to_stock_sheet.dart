@@ -6,6 +6,7 @@ import '../utils/inventory_scope.dart';
 import 'inventory_asset_ui.dart';
 import 'inventory_serial_lot_pickers.dart';
 import '../utils/inventory_number.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Dữ liệu form tháo dỡ / thanh lý về kho (web `ReturnToStockInput`).
 class InvReturnInput {
@@ -131,7 +132,7 @@ class _InventoryReturnToStockSheetState extends State<InventoryReturnToStockShee
             child: Text('inventory.assets.cancel'.tr()),
           ),
           ElevatedButton(
-            style: invPrimaryStyle(color: const Color(0xFFDC2626)),
+            style: invPrimaryStyle(color: WebPalette.danger500),
             onPressed: _busy || !ready ? null : () => _submit(amount),
             child: Text(_busy ? 'inventory.assets.return_submitting'.tr() : 'inventory.assets.return_submit'.tr(),
                 textAlign: TextAlign.center),
@@ -169,7 +170,7 @@ class _InventoryReturnToStockSheetState extends State<InventoryReturnToStockShee
                 _serials.isNotEmpty
                     ? _serials.join(', ')
                     : 'inventory.assets.return_serial_hint'.tr(args: {'code': widget.serialMaterialCode!}),
-                style: TextStyle(fontSize: 12.5, color: serialsMissing ? const Color(0xFFB91C1C) : AppColors.slate600),
+                style: TextStyle(fontSize: 12.5, color: serialsMissing ? WebPalette.danger600Xb91c1c : AppColors.slate600),
               ),
               const SizedBox(height: 14),
             ],
@@ -214,7 +215,7 @@ class _InventoryReturnToStockSheetState extends State<InventoryReturnToStockShee
                 required: true,
                 trailing: max != null
                     ? Text('inventory.assets.return_installed'.tr(args: {'n': invFormatQty(max), 'unit': unit ?? ''}),
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0369A1)))
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.info800X0369a1))
                     : null,
               ),
               Row(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/calendar_service.dart';
 import '../../domain/calendar_fleet_history.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Lịch sử điều chỉnh gọn của một chuyến điều xe, mới nhất trên cùng: hành động, lúc nào, người làm, lý do, từng trường đổi cũ sang mới.
 /// Tải khi mở; không xem được (không có quyền) hoặc lỗi thì báo một dòng, không chặn phần còn lại. Tài xế (mức cơ bản) chỉ thấy đổi gì, lúc nào.
@@ -36,7 +37,7 @@ class _FleetHistoryViewState extends State<FleetHistoryView> {
 
   @override
   Widget build(BuildContext context) {
-    const muted = TextStyle(fontSize: 12, color: Color(0xFF64748B));
+    const muted = TextStyle(fontSize: 12, color: WebPalette.neutral500);
     final h = _history;
     if (_error != null) return Text(_error!, style: muted);
     if (h == null) return const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)));
@@ -53,23 +54,23 @@ class _FleetHistoryViewState extends State<FleetHistoryView> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(width: 3, color: const Color(0xFF2563EB)),
+                  Container(width: 3, color: WebPalette.info500),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(fleetHistoryActionLabel(e.action), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+                          Text(fleetHistoryActionLabel(e.action), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
                           Text(e.whenText, style: muted),
-                          if ((e.reason ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text('Lý do: ${e.reason}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)))),
-                          for (final c in e.changes) Padding(padding: const EdgeInsets.only(top: 2), child: Text(c.text, style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)))),
+                          if ((e.reason ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text('Lý do: ${e.reason}', style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700))),
+                          for (final c in e.changes) Padding(padding: const EdgeInsets.only(top: 2), child: Text(c.text, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700))),
                         ],
                       ),
                     ),

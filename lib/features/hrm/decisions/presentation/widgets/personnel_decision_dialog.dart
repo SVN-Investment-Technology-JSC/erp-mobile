@@ -16,6 +16,7 @@ import '../../../../../core/utils/error_handler.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 import '../../../../../core/utils/salary_raise.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class PersonnelDecisionDialog extends StatefulWidget {
   final HrmPersonnelDecision? decision;
@@ -313,7 +314,7 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
       widget.onSuccess();
       messenger.showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFF059669),
+          backgroundColor: WebPalette.success600X059669,
           content: Text(d != null
               ? 'Đã cập nhật quyết định'
               : (draft.mode == 'APPLY'
@@ -408,7 +409,7 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
         widget.onSuccess();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: const Color(0xFF059669),
+            backgroundColor: WebPalette.success600X059669,
             content: Text(widget.decision != null
                 ? 'hrm_decisions.update_success'.tr()
                 : 'hrm_decisions.create_success'.tr()),
@@ -419,7 +420,7 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: const Color(0xFFDC2626),
+            backgroundColor: WebPalette.danger500,
             content: Text('hrm_decisions.save_error'.tr(args: {'error': '$e'})),
           ),
         );
@@ -479,7 +480,7 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: WebPalette.neutral300,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -498,13 +499,13 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                     ),
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                 ),
@@ -512,7 +513,7 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
             ),
           ),
 
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, color: WebPalette.neutral200),
 
           // Scrollable Form Body
           Expanded(
@@ -688,13 +689,13 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFEF2F2),
+                          color: WebPalette.danger50Xfef2f2,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFFECACA)),
+                          border: Border.all(color: WebPalette.danger100Xfecaca),
                         ),
                         child: Text(
                           _errors.map((e) => '• $e').join('\n'),
-                          style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C), height: 1.4),
+                          style: const TextStyle(fontSize: 12, color: WebPalette.danger600Xb91c1c, height: 1.4),
                         ),
                       ),
                     const SizedBox(height: 20),
@@ -709,7 +710,7 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
             padding: EdgeInsets.fromLTRB(16, 12, 16, MediaQuery.of(context).padding.bottom + 12),
             decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+              border: Border(top: BorderSide(color: WebPalette.neutral200)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -717,18 +718,18 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
                 OutlinedButton(
                   onPressed: () => Navigator.pop(context),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    side: const BorderSide(color: WebPalette.neutral300),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
-                  child: Text('common.close'.tr(), style: TextStyle(color: Color(0xFF334155), fontWeight: FontWeight.w600)),
+                  child: Text('common.close'.tr(), style: TextStyle(color: WebPalette.neutral700, fontWeight: FontWeight.w600)),
                 ),
                 const SizedBox(width: 10),
                 ElevatedButton(
                   onPressed: _isLoading ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFEAB308), // Web Yellow/Gold
-                    foregroundColor: const Color(0xFF451A03),
+                    backgroundColor: WebPalette.primary600Xeab308, // Web Yellow/Gold
+                    foregroundColor: WebPalette.warning950X451a03,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -737,7 +738,7 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(color: Color(0xFF451A03), strokeWidth: 2),
+                          child: CircularProgressIndicator(color: WebPalette.warning950X451a03, strokeWidth: 2),
                         )
                       : Text(
                           widget.decision != null ? 'hrm_decisions.save_changes'.tr() : 'hrm_decisions.create_decision'.tr(),

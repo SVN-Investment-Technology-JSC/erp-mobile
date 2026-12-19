@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/procedure_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
-const _metaStyle = TextStyle(fontSize: 11, color: Color(0xFF64748B));
-const _valueStyle = TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1E293B));
+const _metaStyle = TextStyle(fontSize: 11, color: WebPalette.neutral500);
+const _valueStyle = TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral800);
 const _linkStyle = TextStyle(
   fontSize: 11,
   fontWeight: FontWeight.bold,
-  color: Color(0xFF2563EB),
+  color: WebPalette.info500,
   decoration: TextDecoration.underline,
-  decorationColor: Color(0xFF2563EB),
+  decorationColor: WebPalette.info500,
 );
 
 String _statusLabel(String status) {

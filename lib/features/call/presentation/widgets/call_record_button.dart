@@ -7,8 +7,9 @@ import '../../domain/call_recording_logic.dart';
 import '../call_recorder.dart';
 import '../call_recording_native.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
-const Color _recRed = Color(0xFFEF4444);
+const Color _recRed = WebPalette.danger400Xef4444;
 
 /// Nút Ghi âm / Dừng ghi trên thanh điều khiển cuộc gọi/họp. Đang ghi: nút đỏ hình vuông (dừng) + đồng hồ `mm:ss` đỏ nhấp
 /// nháy. Chỉ người ghi thấy; người khác trong phòng không được báo.
@@ -80,7 +81,7 @@ class _CallRecordButtonState extends State<CallRecordButton> {
         final button = Opacity(
           opacity: busy || unsupported ? 0.45 : 1,
           child: Material(
-            color: recording ? _recRed : const Color(0xFF334155),
+            color: recording ? _recRed : WebPalette.neutral700,
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
@@ -178,7 +179,7 @@ class _CallRecordingClockState extends State<CallRecordingClock> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: widget.compact ? 6 : 8, vertical: widget.compact ? 2 : 4),
       decoration: BoxDecoration(
-        color: const Color(0x33EF4444),
+        color: WebPalette.danger400Xef4444A33,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: _recRed),
       ),
@@ -198,7 +199,7 @@ class _CallRecordingClockState extends State<CallRecordingClock> {
           Text(
             text,
             style: TextStyle(
-              color: const Color(0xFFFCA5A5),
+              color: WebPalette.danger200Xfca5a5,
               fontSize: widget.compact ? 11.5 : 13,
               fontWeight: FontWeight.w700,
               fontFeatures: const [FontFeature.tabularFigures()],

@@ -8,6 +8,7 @@ import '../../../../../core/theme/colors.dart';
 import '../../../../organization/presentation/screens/org_chart_workspace_screen.dart';
 import '../dialogs/home_org_appointment_dialog.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class HomeOrganizationView extends StatefulWidget {
   final OrganizationSnapshot? snapshot;
@@ -81,7 +82,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF0F172A),
+            color: WebPalette.neutral900,
             letterSpacing: -0.5,
           ),
         ),
@@ -95,7 +96,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
         // 3. Sub-tabs bar matching Web
         Container(
           decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1.5)),
+            border: Border(bottom: BorderSide(color: WebPalette.neutral200, width: 1.5)),
           ),
           child: Row(
             children: [
@@ -137,7 +138,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: isSelected ? const Color(0xFF2563EB) : Colors.transparent,
+              color: isSelected ? WebPalette.info500 : Colors.transparent,
               width: 2.5,
             ),
           ),
@@ -148,7 +149,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
             Icon(
               icon,
               size: 16,
-              color: isSelected ? const Color(0xFF2563EB) : AppColors.slate500,
+              color: isSelected ? WebPalette.info500 : AppColors.slate500,
             ),
             const SizedBox(width: 6),
             Text(
@@ -156,7 +157,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? const Color(0xFF2563EB) : AppColors.slate600,
+                color: isSelected ? WebPalette.info500 : AppColors.slate600,
               ),
             ),
           ],
@@ -194,7 +195,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -217,9 +218,9 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                       child: Container(
                         height: scaledExtent(context, 40),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: WebPalette.neutral50,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                          border: Border.all(color: WebPalette.neutral300),
                         ),
                         child: TextField(
                           controller: _orgSearchController,
@@ -245,7 +246,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                       icon: const Icon(Icons.add, size: 16),
                       label: Text('home.org.add_tree'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB),
+                        backgroundColor: WebPalette.info500,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -257,14 +258,14 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // List of Tree Cards
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: filteredTrees.length,
-            separatorBuilder: (context, idx) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            separatorBuilder: (context, idx) => const Divider(height: 1, color: WebPalette.neutral100),
             itemBuilder: (context, index) {
               final item = filteredTrees[index];
               final isPrimary = item['isPrimary'] == true;
@@ -281,7 +282,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: WebPalette.neutral100,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -303,7 +304,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                                   style: const TextStyle(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF0F172A),
+                                    color: WebPalette.neutral900,
                                   ),
                                 ),
                               ),
@@ -312,16 +313,16 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFEFF6FF),
+                                    color: WebPalette.neutral100Xeff6ff,
                                     borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(color: const Color(0xFF93C5FD)),
+                                    border: Border.all(color: WebPalette.info300X93c5fd),
                                   ),
                                   child: Text(
                                     'home.org.badge_main'.tr(),
                                     style: TextStyle(
                                       fontSize: 9,
                                       fontWeight: FontWeight.bold,
-                                      color: Color(0xFF1D4ED8),
+                                      color: WebPalette.info600X1d4ed8,
                                     ),
                                   ),
                                 ),
@@ -352,7 +353,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
-                            color: isPrimary ? const Color(0xFFEEF2FF) : const Color(0xFFF1F5F9),
+                            color: isPrimary ? WebPalette.neutral100Xeef2ff : WebPalette.neutral100,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -360,7 +361,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w600,
-                              color: isPrimary ? const Color(0xFF4F46E5) : const Color(0xFF475569),
+                              color: isPrimary ? WebPalette.info500X4f46e5 : WebPalette.neutral600,
                             ),
                           ),
                         ),
@@ -369,13 +370,13 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: WebPalette.neutral50,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: WebPalette.neutral200),
                           ),
                           child: Text(
                             '${item['nodeCount']} node',
-                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                           ),
                         ),
 
@@ -383,9 +384,9 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFECFDF5),
+                            color: WebPalette.success50Xecfdf5,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFA7F3D0)),
+                            border: Border.all(color: WebPalette.success200Xa7f3d0),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -394,14 +395,14 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                                 width: 5,
                                 height: 5,
                                 decoration: const BoxDecoration(
-                                  color: Color(0xFF059669),
+                                  color: WebPalette.success600X059669,
                                   shape: BoxShape.circle,
                                 ),
                               ),
                               const SizedBox(width: 4),
                               Text(
                                 item['status'] as String,
-                                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                               ),
                             ],
                           ),
@@ -432,7 +433,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                           icon: const Icon(Icons.remove_red_eye_outlined, size: 14),
                           label: Text('common.view_detail'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF2563EB),
+                            backgroundColor: WebPalette.info500,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -449,7 +450,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                         ),
                         IconButton(
                           onPressed: () {},
-                          icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFEF4444)),
+                          icon: const Icon(Icons.delete_outline, size: 18, color: WebPalette.danger400Xef4444),
                           tooltip: 'common.delete'.tr(),
                           constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                           padding: EdgeInsets.zero,
@@ -461,7 +462,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
               );
             },
           ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // Footer
           Padding(
@@ -475,7 +476,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                 ),
                 Text(
                   'home.org.click_to_open'.tr(),
-                  style: TextStyle(fontSize: 10.5, color: Color(0xFF2563EB), fontWeight: FontWeight.w500),
+                  style: TextStyle(fontSize: 10.5, color: WebPalette.info500, fontWeight: FontWeight.w500),
                 ),
               ],
             ),
@@ -546,7 +547,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -571,9 +572,9 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                       child: Container(
                         height: scaledExtent(context, 42),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: WebPalette.neutral50,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                          border: Border.all(color: WebPalette.neutral300),
                         ),
                         child: TextField(
                           controller: _assignmentSearchController,
@@ -608,7 +609,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                         style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB), // Blue 600
+                        backgroundColor: WebPalette.info500, // Blue 600
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -645,7 +646,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                         onTap: () => setState(() => _assignmentRoleFilter = 'concurrent'),
                       ),
                       const SizedBox(width: 12),
-                      Container(width: 1, height: 20, color: const Color(0xFFE2E8F0)),
+                      Container(width: 1, height: 20, color: WebPalette.neutral200),
                       const SizedBox(width: 12),
 
                       // Status filter matching Web: Tất cả, Hoạt động, Không hoạt động, Đã kết thúc
@@ -678,7 +679,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // 2. Assignment List
           if (filteredAssignments.isEmpty)
@@ -702,7 +703,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: filteredAssignments.length,
-              separatorBuilder: (context, idx) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              separatorBuilder: (context, idx) => const Divider(height: 1, color: WebPalette.neutral100),
               itemBuilder: (context, index) {
                 final assignment = filteredAssignments[index];
                 final user = snapshot.users.firstWhere(
@@ -746,22 +747,22 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                 String badgeLabel;
 
                 if (assignment.status == 'active') {
-                  badgeBg = const Color(0xFFECFDF5);
-                  badgeBorder = const Color(0xFFA7F3D0);
-                  badgeDot = const Color(0xFF059669);
-                  badgeTextColor = const Color(0xFF059669);
+                  badgeBg = WebPalette.success50Xecfdf5;
+                  badgeBorder = WebPalette.success200Xa7f3d0;
+                  badgeDot = WebPalette.success600X059669;
+                  badgeTextColor = WebPalette.success600X059669;
                   badgeLabel = 'home.org.status_active'.tr();
                 } else if (assignment.status == 'ended') {
-                  badgeBg = const Color(0xFFF1F5F9);
-                  badgeBorder = const Color(0xFFCBD5E1);
-                  badgeDot = const Color(0xFF64748B);
-                  badgeTextColor = const Color(0xFF64748B);
+                  badgeBg = WebPalette.neutral100;
+                  badgeBorder = WebPalette.neutral300;
+                  badgeDot = WebPalette.neutral500;
+                  badgeTextColor = WebPalette.neutral500;
                   badgeLabel = 'home.org.status_ended'.tr();
                 } else {
-                  badgeBg = const Color(0xFFFEF2F2);
-                  badgeBorder = const Color(0xFFFECACA);
-                  badgeDot = const Color(0xFFDC2626);
-                  badgeTextColor = const Color(0xFFDC2626);
+                  badgeBg = WebPalette.danger50Xfef2f2;
+                  badgeBorder = WebPalette.danger100Xfecaca;
+                  badgeDot = WebPalette.danger500;
+                  badgeTextColor = WebPalette.danger500;
                   badgeLabel = 'home.org.status_inactive'.tr();
                 }
 
@@ -796,15 +797,15 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                             width: 38,
                             height: 38,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6FF), // Sky blue tint
+                              color: WebPalette.neutral100Xeff6ff, // Sky blue tint
                               shape: BoxShape.circle,
-                              border: Border.all(color: const Color(0xFFDBEAFE)),
+                              border: Border.all(color: WebPalette.info100Xdbeafe),
                             ),
                             child: Center(
                               child: Text(
                                 initials,
                                 style: const TextStyle(
-                                  color: Color(0xFF1D4ED8),
+                                  color: WebPalette.info600X1d4ed8,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
                                 ),
@@ -821,7 +822,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                                   style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF0F172A),
+                                    color: WebPalette.neutral900,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -829,7 +830,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                                   user.email.isNotEmpty ? user.email : 'home.org.no_email'.tr(),
                                   style: const TextStyle(
                                     fontSize: 11.5,
-                                    color: Color(0xFF64748B),
+                                    color: WebPalette.neutral500,
                                   ),
                                 ),
                               ],
@@ -840,10 +841,10 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: isPrimary ? const Color(0xFFEFF6FF) : const Color(0xFFFFFBEB),
+                              color: isPrimary ? WebPalette.neutral100Xeff6ff : WebPalette.primary50,
                               borderRadius: BorderRadius.circular(6),
                               border: Border.all(
-                                color: isPrimary ? const Color(0xFF93C5FD) : const Color(0xFFFCD34D),
+                                color: isPrimary ? WebPalette.info300X93c5fd : WebPalette.primary400Xfcd34d,
                                 width: 1,
                               ),
                             ),
@@ -852,7 +853,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.bold,
-                                color: isPrimary ? const Color(0xFF1D4ED8) : const Color(0xFFD97706),
+                                color: isPrimary ? WebPalette.info600X1d4ed8 : WebPalette.warning600Xd97706,
                               ),
                             ),
                           ),
@@ -865,9 +866,9 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: WebPalette.neutral50,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -877,7 +878,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF1E293B),
+                                color: WebPalette.neutral800,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -886,7 +887,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                               style: const TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF64748B),
+                                color: WebPalette.neutral500,
                                 letterSpacing: 0.2,
                               ),
                             ),
@@ -934,7 +935,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                           // Duration
                           Text(
                             '· $durationText',
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                           ),
 
                           if (assignment.note != null && assignment.note!.isNotEmpty) ...[
@@ -944,7 +945,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                                 '· ${assignment.note}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                               ),
                             ),
                           ] else
@@ -953,7 +954,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                           // Edit & Delete actions
                           if (context.watch<AuthProvider>().canUpdateOrganization)
                           IconButton(
-                            icon: const Icon(Icons.edit_outlined, size: 17, color: Color(0xFF64748B)),
+                            icon: const Icon(Icons.edit_outlined, size: 17, color: WebPalette.neutral500),
                             tooltip: 'home.org.edit_assignment'.tr(),
                             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                             padding: EdgeInsets.zero,
@@ -961,7 +962,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                           ),
                           if (context.watch<AuthProvider>().canDeleteOrganization)
                           IconButton(
-                            icon: const Icon(Icons.delete_outline, size: 17, color: Color(0xFFEF4444)),
+                            icon: const Icon(Icons.delete_outline, size: 17, color: WebPalette.danger400Xef4444),
                             tooltip: 'home.org.delete_assignment'.tr(),
                             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                             padding: EdgeInsets.zero,
@@ -974,7 +975,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                 );
               },
             ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // 3. Footer Statistics matching Web
           Padding(
@@ -984,11 +985,11 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
               children: [
                 Text(
                   'home.org.showing_assignments'.tr(args: {'shown': filteredAssignments.length, 'total': snapshot.assignments.length}),
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
                 ),
                 Text(
                   'home.org.primary_concurrent_count'.tr(args: {'primary': primaryCount, 'concurrent': concurrentCount}),
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF0F172A), fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral900, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -1009,10 +1010,10 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+          color: isSelected ? WebPalette.neutral900 : WebPalette.neutral100,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? const Color(0xFF0F172A) : const Color(0xFFCBD5E1),
+            color: isSelected ? WebPalette.neutral900 : WebPalette.neutral300,
           ),
         ),
         child: Text(
@@ -1020,7 +1021,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : const Color(0xFF334155),
+            color: isSelected ? Colors.white : WebPalette.neutral700,
           ),
         ),
       ),

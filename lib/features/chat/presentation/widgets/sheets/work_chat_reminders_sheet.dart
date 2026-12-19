@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../workspace/data/datasources/workspace_chat_inbox_api.dart';
 import '../../../../../core/utils/app_toast.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Bảng nhắc hẹn của kênh chat công việc / dự án (`entityType`: `work_item` | `project`).
 Future<void> showWorkspaceChatRemindersSheet(
@@ -122,7 +123,7 @@ class WorkspaceChatRemindersSheetState extends State<WorkspaceChatRemindersSheet
                 hintText: 'Nội dung nhắc hẹn...',
                 isDense: true,
                 filled: true,
-                fillColor: const Color(0xFFF1F5F9),
+                fillColor: WebPalette.neutral100,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
               ),
             ),
@@ -163,7 +164,7 @@ class WorkspaceChatRemindersSheetState extends State<WorkspaceChatRemindersSheet
                   ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
                   : _items.isEmpty
                   ? const Center(
-                      child: Text('Chưa có nhắc hẹn nào.', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13)),
+                      child: Text('Chưa có nhắc hẹn nào.', style: TextStyle(color: WebPalette.neutral400, fontSize: 13)),
                     )
                   : ListView.separated(
                       itemCount: _items.length,
@@ -174,14 +175,14 @@ class WorkspaceChatRemindersSheetState extends State<WorkspaceChatRemindersSheet
                         return ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.alarm_rounded, color: Color(0xFF2563EB), size: 20),
+                          leading: const Icon(Icons.alarm_rounded, color: WebPalette.info500, size: 20),
                           title: Text(r.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                           subtitle: Text(
                             '${dt != null ? _fmtDateTime(dt) : r.remindAt} · ${r.scope == 'self' ? 'Chỉ mình tôi' : 'Cả kênh'}',
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                           ),
                           trailing: IconButton(
-                            icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)),
+                            icon: const Icon(Icons.delete_outline_rounded, size: 18, color: WebPalette.danger500),
                             onPressed: () async {
                               await _api.deleteReminder(r.id);
                               await _load();

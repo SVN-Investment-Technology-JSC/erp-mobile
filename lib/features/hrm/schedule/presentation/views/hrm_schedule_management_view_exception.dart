@@ -43,10 +43,10 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                               width: 36,
                               height: 36,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFEFF6FF),
+                                color: WebPalette.neutral100Xeff6ff,
                                 borderRadius: BorderRadius.circular(18),
                               ),
-                              child: const Icon(Icons.flash_on_outlined, size: 20, color: Color(0xFF2563EB)),
+                              child: const Icon(Icons.flash_on_outlined, size: 20, color: WebPalette.info500),
                             ),
                             const SizedBox(width: 10),
                             Column(
@@ -54,12 +54,12 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                               children: [
                                 Text(
                                   'hrm_schedule.thiet_lap_ngoai_le_ca'.tr(),
-                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                                 ),
                                 SizedBox(height: 2),
                                 Text(
                                   'hrm_schedule.gan_ngay_nghi_hoac_doi_ca_dot_xuat'.tr(),
-                                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                  style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                 ),
                               ],
                             ),
@@ -81,7 +81,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                             // BƯỚC 1: PHẠM VI ÁP DỤNG
                             Text(
                               'hrm_schedule.1_doi_tuong_ap_dung'.tr(),
-                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                             ),
                             const SizedBox(height: 8),
                             Row(
@@ -136,11 +136,11 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                                    border: Border.all(color: WebPalette.neutral300),
                                   ),
                                   child: Row(
                                     children: [
-                                      const Icon(Icons.person_search_outlined, size: 16, color: Color(0xFF64748B)),
+                                      const Icon(Icons.person_search_outlined, size: 16, color: WebPalette.neutral500),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
@@ -150,13 +150,13 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                           style: TextStyle(
                                             fontSize: 12.5,
                                             color: employeeId != null
-                                                ? const Color(0xFF0F172A)
-                                                : const Color(0xFF94A3B8),
+                                                ? WebPalette.neutral900
+                                                : WebPalette.neutral400,
                                             fontWeight: employeeId != null ? FontWeight.w600 : FontWeight.normal,
                                           ),
                                         ),
                                       ),
-                                      const Icon(Icons.arrow_drop_down, color: Color(0xFF64748B)),
+                                      const Icon(Icons.arrow_drop_down, color: WebPalette.neutral500),
                                     ],
                                   ),
                                 ),
@@ -176,11 +176,11 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                                    border: Border.all(color: WebPalette.neutral300),
                                   ),
                                   child: Row(
                                     children: [
-                                      const Icon(Icons.groups_outlined, size: 16, color: Color(0xFF64748B)),
+                                      const Icon(Icons.groups_outlined, size: 16, color: WebPalette.neutral500),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
@@ -192,15 +192,15 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                           style: TextStyle(
                                             fontSize: 12.5,
                                             color: _scheduleSelectedEmployeeIds.isNotEmpty
-                                                ? const Color(0xFF0F172A)
-                                                : const Color(0xFF94A3B8),
+                                                ? WebPalette.neutral900
+                                                : WebPalette.neutral400,
                                             fontWeight: _scheduleSelectedEmployeeIds.isNotEmpty
                                                 ? FontWeight.w600
                                                 : FontWeight.normal,
                                           ),
                                         ),
                                       ),
-                                      const Icon(Icons.arrow_drop_down, color: Color(0xFF64748B)),
+                                      const Icon(Icons.arrow_drop_down, color: WebPalette.neutral500),
                                     ],
                                   ),
                                 ),
@@ -211,7 +211,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                                  border: Border.all(color: WebPalette.neutral300),
                                 ),
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<String>(
@@ -237,14 +237,14 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                     height: 20,
                                     child: Checkbox(
                                       value: includeChildUnits,
-                                      activeColor: const Color(0xFF2563EB),
+                                      activeColor: WebPalette.info500,
                                       onChanged: (v) => setModalState(() => includeChildUnits = v ?? true),
                                     ),
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
                                     'hrm_schedule.bao_gom_cac_don_vi_truc_thuoc'.tr(),
-                                    style: TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
+                                    style: TextStyle(fontSize: 11.5, color: WebPalette.neutral600),
                                   ),
                                 ],
                               ),
@@ -252,19 +252,19 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                               Container(
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEFF6FF),
+                                  color: WebPalette.neutral100Xeff6ff,
                                   borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                                  border: Border.all(color: WebPalette.info200Xbfdbfe),
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.info_outline, size: 16, color: Color(0xFF2563EB)),
+                                    const Icon(Icons.info_outline, size: 16, color: WebPalette.info500),
                                     const SizedBox(width: 8),
                                     Text(
                                       'hrm_schedule.ap_dung_ngoai_le_cho_tat_ca_nhan_vien'.tr(
                                         args: {'length': _employees.length},
                                       ),
-                                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF1E40AF)),
+                                      style: const TextStyle(fontSize: 11.5, color: WebPalette.info700X1e40af),
                                     ),
                                   ],
                                 ),
@@ -275,7 +275,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                             // BƯỚC 2: CA NGOẠI LỆ (Nghỉ / Làm theo ca)
                             Text(
                               'hrm_schedule.2_ca_ngoai_le'.tr(),
-                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                             ),
                             const SizedBox(height: 8),
                             Row(
@@ -287,12 +287,12 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                     child: Container(
                                       padding: const EdgeInsets.all(12),
                                       decoration: BoxDecoration(
-                                        color: exceptionType == 'OFF' ? const Color(0xFFFEF2F2) : Colors.white,
+                                        color: exceptionType == 'OFF' ? WebPalette.danger50Xfef2f2 : Colors.white,
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
                                           color: exceptionType == 'OFF'
-                                              ? const Color(0xFFDC2626)
-                                              : const Color(0xFFCBD5E1),
+                                              ? WebPalette.danger500
+                                              : WebPalette.neutral300,
                                           width: exceptionType == 'OFF' ? 1.5 : 1,
                                         ),
                                       ),
@@ -305,8 +305,8 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                                 Icons.beach_access_outlined,
                                                 size: 16,
                                                 color: exceptionType == 'OFF'
-                                                    ? const Color(0xFFDC2626)
-                                                    : const Color(0xFF64748B),
+                                                    ? WebPalette.danger500
+                                                    : WebPalette.neutral500,
                                               ),
                                               const SizedBox(width: 6),
                                               Text(
@@ -315,8 +315,8 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                                   fontSize: 12.5,
                                                   fontWeight: FontWeight.bold,
                                                   color: exceptionType == 'OFF'
-                                                      ? const Color(0xFF991B1B)
-                                                      : const Color(0xFF0F172A),
+                                                      ? WebPalette.danger700X991b1b
+                                                      : WebPalette.neutral900,
                                                 ),
                                               ),
                                             ],
@@ -324,7 +324,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                           const SizedBox(height: 3),
                                           Text(
                                             'hrm_schedule.cac_ngay_trong_khoang_thanh_ngay_nghi'.tr(),
-                                            style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                                            style: TextStyle(fontSize: 10, color: WebPalette.neutral500),
                                           ),
                                         ],
                                       ),
@@ -339,12 +339,12 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                     child: Container(
                                       padding: const EdgeInsets.all(12),
                                       decoration: BoxDecoration(
-                                        color: exceptionType == 'SHIFT' ? const Color(0xFFEFF6FF) : Colors.white,
+                                        color: exceptionType == 'SHIFT' ? WebPalette.neutral100Xeff6ff : Colors.white,
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
                                           color: exceptionType == 'SHIFT'
-                                              ? const Color(0xFF2563EB)
-                                              : const Color(0xFFCBD5E1),
+                                              ? WebPalette.info500
+                                              : WebPalette.neutral300,
                                           width: exceptionType == 'SHIFT' ? 1.5 : 1,
                                         ),
                                       ),
@@ -357,8 +357,8 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                                 Icons.schedule_outlined,
                                                 size: 16,
                                                 color: exceptionType == 'SHIFT'
-                                                    ? const Color(0xFF2563EB)
-                                                    : const Color(0xFF64748B),
+                                                    ? WebPalette.info500
+                                                    : WebPalette.neutral500,
                                               ),
                                               const SizedBox(width: 6),
                                               Text(
@@ -367,8 +367,8 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                                   fontSize: 12.5,
                                                   fontWeight: FontWeight.bold,
                                                   color: exceptionType == 'SHIFT'
-                                                      ? const Color(0xFF1E40AF)
-                                                      : const Color(0xFF0F172A),
+                                                      ? WebPalette.info700X1e40af
+                                                      : WebPalette.neutral900,
                                                 ),
                                               ),
                                             ],
@@ -376,7 +376,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                           const SizedBox(height: 3),
                                           Text(
                                             'hrm_schedule.gan_mot_ca_lam_viec_cu_the'.tr(),
-                                            style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                                            style: TextStyle(fontSize: 10, color: WebPalette.neutral500),
                                           ),
                                         ],
                                       ),
@@ -393,7 +393,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                                  border: Border.all(color: WebPalette.neutral300),
                                 ),
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<String>(
@@ -425,7 +425,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                             // BƯỚC 3: THỜI GIAN VÀ XỬ LÝ XUNG ĐỘT
                             Text(
                               'hrm_schedule.3_thoi_gian_xung_dot'.tr(),
-                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                             ),
                             const SizedBox(height: 8),
                             Row(
@@ -446,7 +446,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                                       decoration: BoxDecoration(
                                         borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                                        border: Border.all(color: WebPalette.neutral300),
                                       ),
                                       child: Row(
                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -461,7 +461,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                             ),
                                             style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
                                           ),
-                                          const Icon(Icons.calendar_today_outlined, size: 14, color: Color(0xFF64748B)),
+                                          const Icon(Icons.calendar_today_outlined, size: 14, color: WebPalette.neutral500),
                                         ],
                                       ),
                                     ),
@@ -484,7 +484,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                                       decoration: BoxDecoration(
                                         borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                                        border: Border.all(color: WebPalette.neutral300),
                                       ),
                                       child: Row(
                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -499,7 +499,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                             ),
                                             style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
                                           ),
-                                          const Icon(Icons.calendar_today_outlined, size: 14, color: Color(0xFF64748B)),
+                                          const Icon(Icons.calendar_today_outlined, size: 14, color: WebPalette.neutral500),
                                         ],
                                       ),
                                     ),
@@ -516,11 +516,11 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                               decoration: InputDecoration(
                                 counterText: '',
                                 hintText: 'hrm_schedule.ly_do_thiet_lap_ngoai_le_vi_du_nghi'.tr(),
-                                hintStyle: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                                hintStyle: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(8),
-                                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                                  borderSide: const BorderSide(color: WebPalette.neutral300),
                                 ),
                               ),
                             ),
@@ -530,13 +530,13 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                             Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
+                                color: WebPalette.neutral50,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                                border: Border.all(color: WebPalette.neutral200),
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.shield_outlined, size: 16, color: Color(0xFF2563EB)),
+                                  const Icon(Icons.shield_outlined, size: 16, color: WebPalette.info500),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Column(
@@ -547,12 +547,12 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                           style: TextStyle(
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.bold,
-                                            color: Color(0xFF1E293B),
+                                            color: WebPalette.neutral800,
                                           ),
                                         ),
                                         Text(
                                           'hrm_schedule.ghi_de_lich_thuong_giu_lai_ngoai_le'.tr(),
-                                          style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                                          style: TextStyle(fontSize: 10.5, color: WebPalette.neutral500),
                                         ),
                                       ],
                                     ),
@@ -644,7 +644,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                 }
                               },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2563EB),
+                          backgroundColor: WebPalette.info500,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 13),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -680,10 +680,10 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
         padding: const EdgeInsets.symmetric(vertical: 7),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
+          color: isSelected ? WebPalette.neutral100Xeff6ff : WebPalette.neutral50,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
+            color: isSelected ? WebPalette.info500 : WebPalette.neutral200,
             width: isSelected ? 1.4 : 1,
           ),
         ),
@@ -692,7 +692,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
           style: TextStyle(
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+            color: isSelected ? WebPalette.info500 : WebPalette.neutral500,
           ),
         ),
       ),
@@ -781,7 +781,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                         content: Text(
                           res.message.isNotEmpty ? res.message : 'hrm_schedule.luu_phan_ca_thanh_cong'.tr(),
                         ),
-                        backgroundColor: const Color(0xFF059669),
+                        backgroundColor: WebPalette.success600X059669,
                         behavior: SnackBarBehavior.floating,
                       ),
                     );
@@ -816,10 +816,10 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                           width: 34,
                           height: 34,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFFBEB),
+                            color: WebPalette.primary50,
                             borderRadius: BorderRadius.circular(17),
                           ),
-                          child: const Icon(Icons.visibility_outlined, size: 18, color: Color(0xFFD97706)),
+                          child: const Icon(Icons.visibility_outlined, size: 18, color: WebPalette.warning600Xd97706),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -828,12 +828,12 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                             children: [
                               Text(
                                 'hrm_schedule.xem_truoc_ket_qua'.tr(),
-                                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                               ),
                               SizedBox(height: 1),
                               Text(
                                 'hrm_schedule.kiem_tra_pham_vi_anh_huong_xung_dot'.tr(),
-                                style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                                style: TextStyle(fontSize: 10.5, color: WebPalette.neutral500),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -847,14 +847,14 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                             minimumSize: Size.zero,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            side: const BorderSide(color: WebPalette.neutral300),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                           ),
                           child: isRePreviewing
                               ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2))
                               : Text(
                                   'hrm_schedule.xem_truoc_lai'.tr(),
-                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                                 ),
                         ),
                       ],
@@ -866,9 +866,9 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Text(
                         currentRequest.kind == 'EXCEPTION'
@@ -901,7 +901,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                       : 'hrm_schedule.lich_dinh_ky'.tr(),
                                 },
                               ),
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -985,7 +985,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                           children: [
                             Text(
                               'hrm_schedule.cach_xu_ly_khi_trung_hoac_xung_dot'.tr(),
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                             ),
                             const SizedBox(height: 6),
 
@@ -1037,16 +1037,16 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFEF2F2),
+                                  color: WebPalette.danger50Xfef2f2,
                                   borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: const Color(0xFFFECACA)),
+                                  border: Border.all(color: WebPalette.danger100Xfecaca),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
                                       children: [
-                                        const Icon(Icons.error_outline, size: 16, color: Color(0xFFDC2626)),
+                                        const Icon(Icons.error_outline, size: 16, color: WebPalette.danger500),
                                         const SizedBox(width: 6),
                                         Text(
                                           'hrm_schedule.phat_hien_xung_dot_lich'.tr(
@@ -1055,7 +1055,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                           style: const TextStyle(
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.bold,
-                                            color: Color(0xFF991B1B),
+                                            color: WebPalette.danger700X991b1b,
                                           ),
                                         ),
                                       ],
@@ -1079,7 +1079,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                                       'hrm_schedule.xung_dot_lich'.tr()),
                                                 },
                                               ),
-                                              style: const TextStyle(fontSize: 10.5, color: Color(0xFFB91C1C)),
+                                              style: const TextStyle(fontSize: 10.5, color: WebPalette.danger600Xb91c1c),
                                             ),
                                           ),
                                         ),
@@ -1091,7 +1091,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                         style: const TextStyle(
                                           fontSize: 10,
                                           fontStyle: FontStyle.italic,
-                                          color: Color(0xFFB91C1C),
+                                          color: WebPalette.danger600Xb91c1c,
                                         ),
                                       ),
                                   ],
@@ -1111,7 +1111,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                     height: 22,
                                     child: Checkbox(
                                       value: isAgreed,
-                                      activeColor: const Color(0xFFF59E0B),
+                                      activeColor: WebPalette.warning500,
                                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                       onChanged: (val) => setModalState(() => isAgreed = val ?? false),
                                     ),
@@ -1123,7 +1123,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                       style: TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFF1E293B),
+                                        color: WebPalette.neutral800,
                                       ),
                                     ),
                                   ),
@@ -1143,8 +1143,8 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                         OutlinedButton(
                           onPressed: () => Navigator.pop(ctx),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF64748B),
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            foregroundColor: WebPalette.neutral500,
+                            side: const BorderSide(color: WebPalette.neutral300),
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                           ),
@@ -1157,10 +1157,10 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                         ElevatedButton(
                           onPressed: canSave ? triggerSave : null,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFF59E0B),
-                            foregroundColor: const Color(0xFF1E293B),
-                            disabledBackgroundColor: const Color(0xFFE2E8F0),
-                            disabledForegroundColor: const Color(0xFF94A3B8),
+                            backgroundColor: WebPalette.warning500,
+                            foregroundColor: WebPalette.neutral800,
+                            disabledBackgroundColor: WebPalette.neutral200,
+                            disabledForegroundColor: WebPalette.neutral400,
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                             elevation: 0,
@@ -1169,7 +1169,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                               ? const SizedBox(
                                   width: 14,
                                   height: 14,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF1E293B)),
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.neutral800),
                                 )
                               : Text(
                                   !currentPreview.canSave
@@ -1197,19 +1197,19 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             count,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
           ),
           const SizedBox(height: 2),
           Text(
             label,
-            style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B), height: 1.2),
+            style: const TextStyle(fontSize: 9.5, color: WebPalette.neutral500, height: 1.2),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -1234,7 +1234,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
           color: Colors.white,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: isSelected ? const Color(0xFFF59E0B) : const Color(0xFFE2E8F0),
+            color: isSelected ? WebPalette.warning500 : WebPalette.neutral200,
             width: isSelected ? 1.5 : 1.0,
           ),
         ),
@@ -1243,7 +1243,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
             Icon(
               isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
               size: 16,
-              color: isSelected ? const Color(0xFFD97706) : const Color(0xFF94A3B8),
+              color: isSelected ? WebPalette.warning600Xd97706 : WebPalette.neutral400,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -1252,7 +1252,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: const Color(0xFF1E293B),
+                  color: WebPalette.neutral800,
                 ),
               ),
             ),

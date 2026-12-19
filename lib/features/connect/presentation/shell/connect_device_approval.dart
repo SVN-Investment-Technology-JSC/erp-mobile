@@ -7,6 +7,7 @@ import '../../domain/connect_models.dart';
 import '../../data/api/api_connect_repositories.dart' show pairingCodeOf;
 import '../auth/connect_qr_scanner.dart';
 import '../connect_style.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// THIẾT BỊ CŨ: duyệt đăng nhập cho thiết bị mới. Nhận mã/link từ QR (hoặc dán), hiện TÊN thiết bị mới để khách xác nhận, rồi duyệt/từ chối.
 /// Duyệt thì thiết bị mới nhận các thẻ doanh nghiệp trong ví của máy này (thẻ mới, mỗi thiết bị riêng, thu hồi được trong "Thiết bị").
@@ -88,7 +89,7 @@ class _ApproveDialogState extends State<_ApproveDialog> {
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 8),
-            Text('connect.device.own_only'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFFB45309))),
+            Text('connect.device.own_only'.tr(), style: const TextStyle(fontSize: 12.5, color: WebPalette.warning700Xb45309)),
           ],
         ),
       ),

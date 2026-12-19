@@ -14,6 +14,7 @@ import '../../../organization/presentation/screens/org_chart_workspace_screen.da
 import '../../../../shared/widgets/user_avatar.dart';
 import 'user_security_screen.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
@@ -50,7 +51,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? const Color(0xFFDC2626) : const Color(0xFF059669),
+        backgroundColor: isError ? WebPalette.danger500 : WebPalette.success600X059669,
         duration: const Duration(milliseconds: 2500),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -95,8 +96,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     final canManage = canUpdate || canDelete;
     if (!authProvider.canViewUsers) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white, elevation: 0),
+      backgroundColor: WebPalette.neutral50,
+      appBar: AppBar(backgroundColor: WebPalette.neutral900, foregroundColor: Colors.white, elevation: 0),
       body: NoAccessView(message: 'perm.no_access_users'.tr()),
     );
     }
@@ -104,7 +105,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     final filtered = _filteredUsers;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       floatingActionButton: canCreate
           ? AppCreateFab(
               heroTag: 'user_management_create_fab',
@@ -113,7 +114,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
             )
           : null,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: WebPalette.neutral900,
         foregroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
@@ -129,7 +130,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
             ),
             Text(
               'users.subtitle'.tr(),
-              style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+              style: TextStyle(fontSize: 11, color: WebPalette.neutral400),
             ),
           ],
         ),
@@ -161,7 +162,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.02),
@@ -179,9 +180,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                 child: Container(
                                   height: scaledExtent(context, 42),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF8FAFC),
+                                    color: WebPalette.neutral50,
                                     borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                                    border: Border.all(color: WebPalette.neutral300),
                                   ),
                                   child: TextField(
                                     controller: _searchController,
@@ -219,10 +220,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                   height: scaledExtent(context, 34),
                                   padding: const EdgeInsets.symmetric(horizontal: 8),
                                   decoration: BoxDecoration(
-                                    color: _statusFilter != 'ALL' ? const Color(0xFFEFF6FF) : const Color(0xFFF1F5F9),
+                                    color: _statusFilter != 'ALL' ? WebPalette.neutral100Xeff6ff : WebPalette.neutral100,
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
-                                      color: _statusFilter != 'ALL' ? const Color(0xFF93C5FD) : const Color(0xFFCBD5E1),
+                                      color: _statusFilter != 'ALL' ? WebPalette.info300X93c5fd : WebPalette.neutral300,
                                     ),
                                   ),
                                   child: DropdownButtonHideUnderline(
@@ -234,12 +235,12 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                       icon: Icon(
                                         Icons.keyboard_arrow_down_rounded,
                                         size: 16,
-                                        color: _statusFilter != 'ALL' ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                                        color: _statusFilter != 'ALL' ? WebPalette.info500 : WebPalette.neutral500,
                                       ),
                                       style: TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: _statusFilter != 'ALL' ? FontWeight.bold : FontWeight.w500,
-                                        color: _statusFilter != 'ALL' ? Color(0xFF1D4ED8) : Color(0xFF334155),
+                                        color: _statusFilter != 'ALL' ? WebPalette.info600X1d4ed8 : WebPalette.neutral700,
                                       ),
                                       dropdownColor: Colors.white,
                                       borderRadius: BorderRadius.circular(10),
@@ -249,9 +250,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(Icons.filter_list_rounded, size: 13, color: Color(0xFF64748B)),
+                                              Icon(Icons.filter_list_rounded, size: 13, color: WebPalette.neutral500),
                                               SizedBox(width: 5),
-                                              Expanded(child: Text('users.filter_all_status'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF334155)), overflow: TextOverflow.ellipsis)),
+                                              Expanded(child: Text('users.filter_all_status'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral700), overflow: TextOverflow.ellipsis)),
                                             ],
                                           ),
                                         ),
@@ -260,9 +261,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(Icons.check_circle_rounded, size: 13, color: Color(0xFF16A34A)),
+                                              Icon(Icons.check_circle_rounded, size: 13, color: WebPalette.success500),
                                               SizedBox(width: 5),
-                                              Expanded(child: Text('users.status_active'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF16A34A), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
+                                              Expanded(child: Text('users.status_active'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.success500, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                             ],
                                           ),
                                         ),
@@ -271,9 +272,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(Icons.cancel_rounded, size: 13, color: Color(0xFFDC2626)),
+                                              Icon(Icons.cancel_rounded, size: 13, color: WebPalette.danger500),
                                               SizedBox(width: 5),
-                                              Expanded(child: Text('users.status_disabled'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFFDC2626), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
+                                              Expanded(child: Text('users.status_disabled'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.danger500, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                             ],
                                           ),
                                         ),
@@ -294,10 +295,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                   height: scaledExtent(context, 34),
                                   padding: const EdgeInsets.symmetric(horizontal: 8),
                                   decoration: BoxDecoration(
-                                    color: _roleFilter != 'ALL' ? const Color(0xFFFAF5FF) : const Color(0xFFF1F5F9),
+                                    color: _roleFilter != 'ALL' ? WebPalette.neutral50Xfaf5ff : WebPalette.neutral100,
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
-                                      color: _roleFilter != 'ALL' ? const Color(0xFFC084FC) : const Color(0xFFCBD5E1),
+                                      color: _roleFilter != 'ALL' ? const Color(0xFFC084FC) : WebPalette.neutral300,
                                     ),
                                   ),
                                   child: DropdownButtonHideUnderline(
@@ -309,12 +310,12 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                       icon: Icon(
                                         Icons.keyboard_arrow_down_rounded,
                                         size: 16,
-                                        color: _roleFilter != 'ALL' ? const Color(0xFF7E22CE) : const Color(0xFF64748B),
+                                        color: _roleFilter != 'ALL' ? const Color(0xFF7E22CE) : WebPalette.neutral500,
                                       ),
                                       style: TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: _roleFilter != 'ALL' ? FontWeight.bold : FontWeight.w500,
-                                        color: _roleFilter != 'ALL' ? Color(0xFF7E22CE) : Color(0xFF334155),
+                                        color: _roleFilter != 'ALL' ? Color(0xFF7E22CE) : WebPalette.neutral700,
                                       ),
                                       dropdownColor: Colors.white,
                                       borderRadius: BorderRadius.circular(10),
@@ -324,9 +325,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(Icons.shield_outlined, size: 13, color: Color(0xFF64748B)),
+                                              Icon(Icons.shield_outlined, size: 13, color: WebPalette.neutral500),
                                               SizedBox(width: 5),
-                                              Expanded(child: Text('users.filter_all_roles'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF334155)), overflow: TextOverflow.ellipsis)),
+                                              Expanded(child: Text('users.filter_all_roles'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral700), overflow: TextOverflow.ellipsis)),
                                             ],
                                           ),
                                         ),
@@ -346,9 +347,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(Icons.person_outline, size: 13, color: Color(0xFF2563EB)),
+                                              Icon(Icons.person_outline, size: 13, color: WebPalette.info500),
                                               SizedBox(width: 5),
-                                              Expanded(child: Text('users.role_member_full'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF2563EB), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
+                                              Expanded(child: Text('users.role_member_full'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.info500, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                             ],
                                           ),
                                         ),
@@ -383,7 +384,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(color: WebPalette.neutral200),
                               boxShadow: [
                                 BoxShadow(
                                   color: Colors.black.withValues(alpha: 0.02),
@@ -399,25 +400,25 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                     label: 'users.stat_total'.tr(),
                                     val: '${_users.length}',
                                     icon: Icons.people_outline,
-                                    color: const Color(0xFF2563EB),
+                                    color: WebPalette.info500,
                                   ),
                                 ),
-                                Container(width: 1, height: 32, color: const Color(0xFFE2E8F0)),
+                                Container(width: 1, height: 32, color: WebPalette.neutral200),
                                 Expanded(
                                   child: _buildStatItem(
                                     label: 'users.status_active'.tr(),
                                     val: '$_activeCount',
                                     icon: Icons.check_circle_outline,
-                                    color: const Color(0xFF059669),
+                                    color: WebPalette.success600X059669,
                                   ),
                                 ),
-                                Container(width: 1, height: 32, color: const Color(0xFFE2E8F0)),
+                                Container(width: 1, height: 32, color: WebPalette.neutral200),
                                 Expanded(
                                   child: _buildStatItem(
                                     label: 'users.status_disabled'.tr(),
                                     val: '$_disabledCount',
                                     icon: Icons.block_outlined,
-                                    color: const Color(0xFFDC2626),
+                                    color: WebPalette.danger500,
                                   ),
                                 ),
                               ],
@@ -432,7 +433,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Center(
                           child: Column(
@@ -463,7 +464,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(color: WebPalette.neutral200),
                               boxShadow: [
                                 BoxShadow(
                                   color: Colors.black.withValues(alpha: 0.02),
@@ -479,8 +480,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                   userId: user.id,
                                   name: user.fullName,
                                   size: 40,
-                                  background: isAdmin ? const Color(0xFFF3E8FF) : const Color(0xFFEFF6FF),
-                                  foreground: isAdmin ? const Color(0xFF7E22CE) : const Color(0xFF1D4ED8),
+                                  background: isAdmin ? const Color(0xFFF3E8FF) : WebPalette.neutral100Xeff6ff,
+                                  foreground: isAdmin ? const Color(0xFF7E22CE) : WebPalette.info600X1d4ed8,
                                   fontSize: 13,
                                 ),
                                 const SizedBox(width: 12),
@@ -497,7 +498,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                               style: const TextStyle(
                                                 fontSize: 15,
                                                 fontWeight: FontWeight.w700,
-                                                color: Color(0xFF0F172A),
+                                                color: WebPalette.neutral900,
                                               ),
                                             ),
                                           ),
@@ -510,7 +511,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                   color: Colors.transparent,
                                                   borderRadius: BorderRadius.circular(6),
                                                 ),
-                                                child: const Icon(Icons.more_vert, size: 18, color: Color(0xFF64748B)),
+                                                child: const Icon(Icons.more_vert, size: 18, color: WebPalette.neutral500),
                                               ),
                                               tooltip: 'common.actions'.tr(),
                                               padding: EdgeInsets.zero,
@@ -520,7 +521,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                               shadowColor: Colors.black.withValues(alpha: 0.12),
                                               shape: RoundedRectangleBorder(
                                                 borderRadius: BorderRadius.circular(12),
-                                                side: const BorderSide(color: Color(0xFFE2E8F0)),
+                                                side: const BorderSide(color: WebPalette.neutral200),
                                               ),
                                               offset: const Offset(0, 36),
                                               onSelected: (action) async {
@@ -559,10 +560,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                       Container(
                                                         padding: const EdgeInsets.all(5),
                                                         decoration: BoxDecoration(
-                                                          color: const Color(0xFFFEF2F2),
+                                                          color: WebPalette.danger50Xfef2f2,
                                                           borderRadius: BorderRadius.circular(6),
                                                         ),
-                                                        child: const Icon(Icons.admin_panel_settings_outlined, size: 14, color: Color(0xFFDC2626)),
+                                                        child: const Icon(Icons.admin_panel_settings_outlined, size: 14, color: WebPalette.danger500),
                                                       ),
                                                       const SizedBox(width: 10),
                                                       Text(
@@ -570,7 +571,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                         style: TextStyle(
                                                           fontSize: 13,
                                                           fontWeight: FontWeight.w500,
-                                                          color: Color(0xFF1E293B),
+                                                          color: WebPalette.neutral800,
                                                         ),
                                                       ),
                                                     ],
@@ -585,10 +586,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                       Container(
                                                         padding: const EdgeInsets.all(5),
                                                         decoration: BoxDecoration(
-                                                          color: const Color(0xFFF0FDF4),
+                                                          color: WebPalette.neutral100Xf0fdf4,
                                                           borderRadius: BorderRadius.circular(6),
                                                         ),
-                                                        child: const Icon(Icons.account_tree_outlined, size: 14, color: Color(0xFF059669)),
+                                                        child: const Icon(Icons.account_tree_outlined, size: 14, color: WebPalette.success600X059669),
                                                       ),
                                                       const SizedBox(width: 10),
                                                       Text(
@@ -596,7 +597,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                         style: TextStyle(
                                                           fontSize: 13,
                                                           fontWeight: FontWeight.w500,
-                                                          color: Color(0xFF1E293B),
+                                                          color: WebPalette.neutral800,
                                                         ),
                                                       ),
                                                     ],
@@ -612,10 +613,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                         Container(
                                                           padding: const EdgeInsets.all(5),
                                                           decoration: BoxDecoration(
-                                                            color: const Color(0xFFEFF6FF),
+                                                            color: WebPalette.neutral100Xeff6ff,
                                                             borderRadius: BorderRadius.circular(6),
                                                           ),
-                                                          child: const Icon(Icons.edit_outlined, size: 14, color: Color(0xFF2563EB)),
+                                                          child: const Icon(Icons.edit_outlined, size: 14, color: WebPalette.info500),
                                                         ),
                                                         const SizedBox(width: 10),
                                                         Text(
@@ -623,7 +624,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                           style: TextStyle(
                                                             fontSize: 13,
                                                             fontWeight: FontWeight.w500,
-                                                            color: Color(0xFF1E293B),
+                                                            color: WebPalette.neutral800,
                                                           ),
                                                         ),
                                                       ],
@@ -638,7 +639,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                         Container(
                                                           padding: const EdgeInsets.all(5),
                                                           decoration: BoxDecoration(
-                                                            color: const Color(0xFFF5F3FF),
+                                                            color: WebPalette.neutral100Xf5f3ff,
                                                             borderRadius: BorderRadius.circular(6),
                                                           ),
                                                           child: const Icon(Icons.shield_outlined, size: 14, color: Color(0xFF7C3AED)),
@@ -649,7 +650,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                           style: TextStyle(
                                                             fontSize: 13,
                                                             fontWeight: FontWeight.w500,
-                                                            color: Color(0xFF1E293B),
+                                                            color: WebPalette.neutral800,
                                                           ),
                                                         ),
                                                       ],
@@ -664,13 +665,13 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                         Container(
                                                           padding: const EdgeInsets.all(5),
                                                           decoration: BoxDecoration(
-                                                            color: isActive ? const Color(0xFFFEF2F2) : const Color(0xFFECFDF5),
+                                                            color: isActive ? WebPalette.danger50Xfef2f2 : WebPalette.success50Xecfdf5,
                                                             borderRadius: BorderRadius.circular(6),
                                                           ),
                                                           child: Icon(
                                                             isActive ? Icons.block : Icons.check_circle_outline,
                                                             size: 14,
-                                                            color: isActive ? const Color(0xFFDC2626) : const Color(0xFF059669),
+                                                            color: isActive ? WebPalette.danger500 : WebPalette.success600X059669,
                                                           ),
                                                         ),
                                                         const SizedBox(width: 10),
@@ -679,7 +680,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                           style: const TextStyle(
                                                             fontSize: 13,
                                                             fontWeight: FontWeight.w500,
-                                                            color: Color(0xFF1E293B),
+                                                            color: WebPalette.neutral800,
                                                           ),
                                                         ),
                                                       ],
@@ -697,10 +698,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                         Container(
                                                           padding: const EdgeInsets.all(5),
                                                           decoration: BoxDecoration(
-                                                            color: const Color(0xFFFEF2F2),
+                                                            color: WebPalette.danger50Xfef2f2,
                                                             borderRadius: BorderRadius.circular(6),
                                                           ),
-                                                          child: const Icon(Icons.delete_outline, size: 14, color: Color(0xFFDC2626)),
+                                                          child: const Icon(Icons.delete_outline, size: 14, color: WebPalette.danger500),
                                                         ),
                                                         const SizedBox(width: 10),
                                                         Text(
@@ -708,7 +709,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                           style: TextStyle(
                                                             fontSize: 13,
                                                             fontWeight: FontWeight.w600,
-                                                            color: Color(0xFFDC2626),
+                                                            color: WebPalette.danger500,
                                                           ),
                                                         ),
                                                       ],
@@ -723,7 +724,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                       const SizedBox(height: 2),
                                       Text(
                                         user.email.isNotEmpty ? user.email : 'users.no_email'.tr(),
-                                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                                       ),
                                       const SizedBox(height: 8),
                                       Wrap(
@@ -734,10 +735,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                                             decoration: BoxDecoration(
-                                              color: isAdmin ? const Color(0xFFFAF5FF) : const Color(0xFFEFF6FF),
+                                              color: isAdmin ? WebPalette.neutral50Xfaf5ff : WebPalette.neutral100Xeff6ff,
                                               borderRadius: BorderRadius.circular(5),
                                               border: Border.all(
-                                                color: isAdmin ? const Color(0xFFE9D5FF) : const Color(0xFFDBEAFE),
+                                                color: isAdmin ? const Color(0xFFE9D5FF) : WebPalette.info100Xdbeafe,
                                               ),
                                             ),
                                             child: Row(
@@ -746,7 +747,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                 Icon(
                                                   isAdmin ? Icons.shield_outlined : Icons.person_outline,
                                                   size: 11,
-                                                  color: isAdmin ? const Color(0xFF7E22CE) : const Color(0xFF2563EB),
+                                                  color: isAdmin ? const Color(0xFF7E22CE) : WebPalette.info500,
                                                 ),
                                                 const SizedBox(width: 3.5),
                                                 Text(
@@ -754,7 +755,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                   style: TextStyle(
                                                     fontSize: 10.5,
                                                     fontWeight: FontWeight.w600,
-                                                    color: isAdmin ? const Color(0xFF7E22CE) : const Color(0xFF2563EB),
+                                                    color: isAdmin ? const Color(0xFF7E22CE) : WebPalette.info500,
                                                   ),
                                                 ),
                                               ],
@@ -763,10 +764,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                                             decoration: BoxDecoration(
-                                              color: isActive ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
+                                              color: isActive ? WebPalette.success50Xecfdf5 : WebPalette.danger50Xfef2f2,
                                               borderRadius: BorderRadius.circular(5),
                                               border: Border.all(
-                                                color: isActive ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA),
+                                                color: isActive ? WebPalette.success200Xa7f3d0 : WebPalette.danger100Xfecaca,
                                               ),
                                             ),
                                             child: Row(
@@ -777,14 +778,14 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                   height: 5.5,
                                                   decoration: BoxDecoration(
                                                     shape: BoxShape.circle,
-                                                    color: isActive ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                                                    color: isActive ? WebPalette.success600X059669 : WebPalette.danger500,
                                                   ),
                                                 ),
                                                 const SizedBox(width: 4),
                                                 Text(
                                                   isActive ? 'users.status_active'.tr() : 'users.status_disabled'.tr(),
                                                   style: TextStyle(
-                                                    color: isActive ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                                                    color: isActive ? WebPalette.success600X059669 : WebPalette.danger500,
                                                     fontSize: 10.5,
                                                     fontWeight: FontWeight.w600,
                                                   ),
@@ -860,7 +861,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
+                        color: WebPalette.neutral300,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -871,11 +872,11 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF0FDF4),
+                          color: WebPalette.neutral100Xf0fdf4,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFDCFCE7)),
+                          border: Border.all(color: WebPalette.success50Xdcfce7),
                         ),
-                        child: const Icon(Icons.account_tree_outlined, color: Color(0xFF059669), size: 22),
+                        child: const Icon(Icons.account_tree_outlined, color: WebPalette.success600X059669, size: 22),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -884,19 +885,19 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                           children: [
                             Text(
                               'users.org_profile_title'.tr(),
-                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               user.fullName,
-                              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                              style: const TextStyle(fontSize: 13, color: WebPalette.neutral500),
                             ),
                           ],
                         ),
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(ctx),
-                        icon: const Icon(Icons.close, color: Color(0xFF64748B), size: 20),
+                        icon: const Icon(Icons.close, color: WebPalette.neutral500, size: 20),
                       ),
                     ],
                   ),
@@ -912,9 +913,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -924,24 +925,24 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEFF6FF),
+                                  color: WebPalette.neutral100Xeff6ff,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
                                   userNodeType?.name ?? 'users.unit_department'.tr(),
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.info500),
                                 ),
                               ),
                               const Spacer(),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFECFDF5),
+                                  color: WebPalette.success50Xecfdf5,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
                                   'users.assigned'.tr(),
-                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                                 ),
                               ),
                             ],
@@ -949,18 +950,18 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                           const SizedBox(height: 12),
                           Text(
                             userNode.name,
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'users.position_code'.tr(args: {'code': userNode.code}),
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                           ),
                           if (userAssignment?.startDate != null) ...[
                             const SizedBox(height: 8),
                             Text(
                               'users.appointment_date'.tr(args: {'date': userAssignment!.startDate}),
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                              style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                             ),
                           ],
                         ],
@@ -971,23 +972,23 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFFBEB),
+                        color: WebPalette.primary50,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Color(0xFFFEF3C7)),
+                        border: Border.all(color: WebPalette.primary100Xfef3c7),
                       ),
                       child: Column(
                         children: [
-                          Icon(Icons.info_outline, color: Color(0xFFD97706), size: 32),
+                          Icon(Icons.info_outline, color: WebPalette.warning600Xd97706, size: 32),
                           SizedBox(height: 10),
                           Text(
                             'users.not_assigned'.tr(),
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.warning800X92400e),
                           ),
                           SizedBox(height: 4),
                           Text(
                             'users.not_assigned_desc'.tr(),
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 12, color: Color(0xFFB45309)),
+                            style: TextStyle(fontSize: 12, color: WebPalette.warning700Xb45309),
                           ),
                         ],
                       ),
@@ -1018,7 +1019,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0F172A),
+                        backgroundColor: WebPalette.neutral900,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -1051,7 +1052,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 24),
+            Icon(Icons.warning_amber_rounded, color: WebPalette.danger500, size: 24),
             SizedBox(width: 8),
             Text('users.delete_user'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
@@ -1060,12 +1061,12 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('common.cancel'.tr(), style: TextStyle(color: Color(0xFF64748B))),
+            child: Text('common.cancel'.tr(), style: TextStyle(color: WebPalette.neutral500)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
+              backgroundColor: WebPalette.danger500,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
@@ -1100,13 +1101,13 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         const SizedBox(height: 4),
         Text(
           val,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
         ),
         const SizedBox(height: 2),
         Text(
           label,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 10, color: WebPalette.neutral500),
         ),
       ],
     );
@@ -1168,7 +1169,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       width: 38,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
+                        color: WebPalette.neutral300,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -1184,7 +1185,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                         ),
                       ),
                       InkWell(
@@ -1192,7 +1193,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         borderRadius: BorderRadius.circular(20),
                         child: const Padding(
                           padding: EdgeInsets.all(4),
-                          child: Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                          child: Icon(Icons.close, size: 20, color: WebPalette.neutral500),
                         ),
                       ),
                     ],
@@ -1202,28 +1203,28 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                     isEditing
                         ? 'users.form_edit_subtitle'.tr()
                         : 'users.form_new_subtitle'.tr(),
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF64748B), height: 1.35),
+                    style: const TextStyle(fontSize: 13, color: WebPalette.neutral500, height: 1.35),
                   ),
                   const SizedBox(height: 20),
 
                   // Field 1: Họ và tên
                   Text(
                     'users.full_name'.tr(),
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                   ),
                   const SizedBox(height: 6),
                   Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: TextField(
                       controller: nameCtrl,
                       onChanged: (_) {
                         if (inlineError != null) setModalState(() => inlineError = null);
                       },
-                      style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                       decoration: const InputDecoration(
                         border: InputBorder.none,
                         contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1235,14 +1236,14 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                   // Field 2: Email
                   Text(
                     'users.email'.tr(),
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                   ),
                   const SizedBox(height: 6),
                   Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: Row(
                       children: [
@@ -1253,7 +1254,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                             onChanged: (_) {
                               if (inlineError != null) setModalState(() => inlineError = null);
                             },
-                            style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                             decoration: const InputDecoration(
                               border: InputBorder.none,
                               contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1276,14 +1277,14 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                   // Field 3: Mật khẩu
                   Text(
                     'users.password'.tr(),
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                   ),
                   const SizedBox(height: 6),
                   Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: TextField(
                       controller: passCtrl,
@@ -1291,7 +1292,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       onChanged: (_) {
                         if (inlineError != null) setModalState(() => inlineError = null);
                       },
-                      style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                       decoration: InputDecoration(
                         border: InputBorder.none,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1299,7 +1300,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                           icon: Icon(
                             obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                             size: 18,
-                            color: const Color(0xFF64748B),
+                            color: WebPalette.neutral500,
                           ),
                           onPressed: () => setModalState(() => obscurePassword = !obscurePassword),
                         ),
@@ -1309,7 +1310,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                   const SizedBox(height: 4),
                   Text(
                     'users.password_hint'.tr(),
-                    style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 12, color: WebPalette.neutral500),
                   ),
 
                   // Inline Error Banner inside modal
@@ -1319,16 +1320,16 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                        color: WebPalette.danger50Xfef2f2,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFFECACA)),
+                        border: Border.all(color: WebPalette.danger100Xfecaca),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Padding(
                             padding: EdgeInsets.only(top: 1),
-                            child: Icon(Icons.error_outline, size: 16, color: Color(0xFFDC2626)),
+                            child: Icon(Icons.error_outline, size: 16, color: WebPalette.danger500),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -1336,7 +1337,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                               inlineError!,
                               style: const TextStyle(
                                 fontSize: 12.5,
-                                color: Color(0xFFDC2626),
+                                color: WebPalette.danger500,
                                 fontWeight: FontWeight.w500,
                                 height: 1.3,
                               ),
@@ -1357,13 +1358,13 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         onPressed: isSaving ? null : () => Navigator.pop(ctx),
                         style: OutlinedButton.styleFrom(
                           backgroundColor: Colors.white,
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          side: const BorderSide(color: WebPalette.neutral300),
                           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                         child: Text(
                           'common.cancel'.tr(),
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -1431,7 +1432,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                 }
                               },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF3B82F6), // Blue 500
+                          backgroundColor: WebPalette.info400X3b82f6, // Blue 500
                           foregroundColor: Colors.white,
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),

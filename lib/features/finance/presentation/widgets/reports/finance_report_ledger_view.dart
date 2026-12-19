@@ -9,6 +9,7 @@ import '../../utils/finance_format.dart';
 import '../../utils/finance_scope.dart';
 import '../common/finance_ui.dart';
 import '../common/finance_error_banner.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Số dòng mỗi lần tải (web `LEDGER_PAGE_SIZE`); "Hiện tất cả" tải tối đa [_allLimit].
 const int _pageSize = 60;
@@ -260,7 +261,7 @@ class _SummaryRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: WebPalette.neutral100,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: FinanceColors.border),
       ),
@@ -290,7 +291,7 @@ class _SummaryRow extends StatelessWidget {
               runSpacing: 4,
               children: [
                 _money('finance.reports.col_receipt'.tr(), receipts!, FinanceColors.income),
-                _money('finance.reports.col_payment'.tr(), payments!, const Color(0xFFDC2626)),
+                _money('finance.reports.col_payment'.tr(), payments!, WebPalette.danger500),
               ],
             ),
           ],
@@ -355,7 +356,7 @@ class _LedgerRowCard extends StatelessWidget {
                             style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
-                                color: isReceipt ? FinanceColors.income : const Color(0xFFDC2626)),
+                                color: isReceipt ? FinanceColors.income : WebPalette.danger500),
                           ),
                         ),
                       ),
@@ -396,7 +397,7 @@ class _LedgerRowCard extends StatelessWidget {
                         alignment: Alignment.centerRight,
                         child: Text(
                           'finance.reports.balance_after'.tr(args: {'amount': formatFinanceMoney(row.balanceAfter)}),
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                         ),
                       ),
                     ),

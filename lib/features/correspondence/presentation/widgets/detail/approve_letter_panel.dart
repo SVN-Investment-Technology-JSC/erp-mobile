@@ -8,6 +8,7 @@ import 'step_choice_field.dart';
 import '../../../utils/correspondence_flow_logic.dart';
 import '../../../utils/correspondence_letter_logic.dart';
 import '../dialogs/return_letter_dialog.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Panel "Lãnh đạo phê duyệt / Giao phòng ban" đồng bộ 1:1 với Savina Web ApproveForm
 class ApproveLetterPanel extends StatefulWidget {
@@ -224,7 +225,7 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 1.0),
+        border: Border.all(color: WebPalette.neutral300, width: 1.0),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -243,7 +244,7 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
             style: const TextStyle(
               fontSize: 15.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF2563EB),
+              color: WebPalette.info500,
             ),
           ),
           const SizedBox(height: 12),
@@ -251,7 +252,7 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
           // Ô nhập ý kiến / chỉ đạo
           Text(
             noteLabel,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
           ),
           const SizedBox(height: 6),
           TextField(
@@ -277,18 +278,18 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
               const SizedBox(height: 6),
               Text(
                 'correspondence.picker.lead_required'.tr(),
-                style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626), fontWeight: FontWeight.w500),
+                style: const TextStyle(fontSize: 12, color: WebPalette.danger500, fontWeight: FontWeight.w500),
               ),
             ],
             const SizedBox(height: 12),
             Text(
               'correspondence.panel.due_date_label'.tr(),
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
             ),
             const SizedBox(height: 6),
             Container(
               decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFFCBD5E1)),
+                border: Border.all(color: WebPalette.neutral300),
                 borderRadius: BorderRadius.circular(8),
                 color: Colors.white,
               ),
@@ -326,11 +327,11 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
                               : 'correspondence.panel.approve.pick_due_date'.tr(),
                           style: TextStyle(
                             fontSize: 13,
-                            color: _dueDate != null ? const Color(0xFF1E293B) : const Color(0xFF94A3B8),
+                            color: _dueDate != null ? WebPalette.neutral800 : WebPalette.neutral400,
                           ),
                         ),
                       ),
-                      const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF64748B)),
+                      const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
                     ],
                   ),
                 ),
@@ -348,22 +349,22 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
             cancelButton: widget.letter.actions.cancel
                 ? OutlinedButton.icon(
                     onPressed: _isSubmitting ? null : _handleCancel,
-                    icon: const Icon(Icons.block_outlined, size: 15, color: Color(0xFFDC2626)),
-                    label: Text('correspondence.panel.cancel_letter'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626))),
-                    style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFFCA5A5)), backgroundColor: Colors.white),
+                    icon: const Icon(Icons.block_outlined, size: 15, color: WebPalette.danger500),
+                    label: Text('correspondence.panel.cancel_letter'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
+                    style: OutlinedButton.styleFrom(side: const BorderSide(color: WebPalette.danger200Xfca5a5), backgroundColor: Colors.white),
                   )
                 : null,
             returnButton: widget.letter.actions.returnTargets.isNotEmpty
                 ? OutlinedButton.icon(
                     onPressed: _isSubmitting ? null : _handleReturn,
-                    icon: const Icon(Icons.undo_rounded, size: 15, color: Color(0xFFD97706)),
+                    icon: const Icon(Icons.undo_rounded, size: 15, color: WebPalette.warning600Xd97706),
                     label: Text(
                       _needsUnits ? 'correspondence.panel.return'.tr() : 'correspondence.panel.reject_return'.tr(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12.5, color: Color(0xFFD97706)),
+                      style: const TextStyle(fontSize: 12.5, color: WebPalette.warning600Xd97706),
                     ),
-                    style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFF59E0B)), backgroundColor: Colors.white),
+                    style: OutlinedButton.styleFrom(side: const BorderSide(color: WebPalette.warning500), backgroundColor: Colors.white),
                   )
                 : null,
             primaryButton: ElevatedButton.icon(
@@ -378,7 +379,7 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0284C7),
+                backgroundColor: WebPalette.info700X0284c7,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

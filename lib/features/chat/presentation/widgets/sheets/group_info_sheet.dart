@@ -27,6 +27,7 @@ import 'chat_reminders_sheet.dart';
 import 'group_board_screens.dart';
 import 'group_manage_screen.dart';
 import 'group_members_screen.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Màn "Thông tin hội thoại" kiểu Zalo (toàn màn hình): ảnh + tên, hàng nút nhanh (tắt thông báo, ghim, thêm thành viên, quản lý nhóm),
 /// Thành viên nhóm, Bảng tin nhóm (nhắc hẹn, ghi chú, bình chọn), Tin nhắn đã ghim, Ảnh/Video, File, Link, Thiết lập bảo mật.
@@ -502,10 +503,10 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
     final canRename = _canEditMeta || _isDirect;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FA),
+      backgroundColor: WebPalette.neutral100Xf4f6fa,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF4F6FA),
-        foregroundColor: const Color(0xFF0F172A),
+        backgroundColor: WebPalette.neutral100Xf4f6fa,
+        foregroundColor: WebPalette.neutral900,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: const Text('Thông tin hội thoại', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
@@ -528,7 +529,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                       width: 84,
                       height: 84,
                       decoration: const BoxDecoration(
-                        gradient: LinearGradient(colors: [Color(0xFF6366F1), Color(0xFF4F46E5)]),
+                        gradient: LinearGradient(colors: [WebPalette.info400X6366f1, WebPalette.info500X4f46e5]),
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
@@ -544,9 +545,9 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
-                        child: const Icon(Icons.camera_alt_rounded, size: 15, color: Color(0xFF0F172A)),
+                        child: const Icon(Icons.camera_alt_rounded, size: 15, color: WebPalette.neutral900),
                       ),
                     ),
                 ],
@@ -566,17 +567,17 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                       child: Text(
                         _title,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: WebPalette.neutral900),
                       ),
                     ),
-                    if (canRename) ...[const SizedBox(width: 6), const Icon(Icons.edit_outlined, size: 17, color: Color(0xFF64748B))],
+                    if (canRename) ...[const SizedBox(width: 6), const Icon(Icons.edit_outlined, size: 17, color: WebPalette.neutral500)],
                   ],
                 ),
               ),
             ),
             if (subtitle.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(subtitle, style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+              Text(subtitle, style: const TextStyle(fontSize: 13, color: WebPalette.neutral500)),
             ],
             const SizedBox(height: 18),
 
@@ -634,7 +635,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   'Đã tắt thông báo ${chatMuteNote(_conv?.mutedUntil)}',
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                 ),
               ),
             const SizedBox(height: 22),
@@ -770,7 +771,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
         padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
         child: Row(
           children: [
-            const Icon(Icons.push_pin_rounded, size: 18, color: Color(0xFF2563EB)),
+            const Icon(Icons.push_pin_rounded, size: 18, color: WebPalette.info500),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -778,13 +779,13 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                 children: [
                   Text(
                     sender,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral500),
                   ),
                   Text(
                     text,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                   ),
                 ],
               ),
@@ -792,7 +793,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
             if (widget.onUnpin != null && (!_isGroup || _canPin))
               IconButton(
                 key: Key('infoUnpin-${pin.message.id}'),
-                icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF94A3B8)),
+                icon: const Icon(Icons.close_rounded, size: 18, color: WebPalette.neutral400),
                 tooltip: 'Bỏ ghim',
                 onPressed: () async {
                   await widget.onUnpin!(pin.message.id);
@@ -811,7 +812,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
       child: Row(
         key: const Key('infoInviteLink'),
         children: [
-          const Icon(Icons.link_rounded, size: 22, color: Color(0xFF334155)),
+          const Icon(Icons.link_rounded, size: 22, color: WebPalette.neutral700),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -819,13 +820,13 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
               children: [
                 const Text(
                   'Link tham gia nhóm',
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: Color(0xFF0F172A)),
+                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: WebPalette.neutral900),
                 ),
                 Text(
                   _inviteUrl,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF2563EB)),
+                  style: const TextStyle(fontSize: 12, color: WebPalette.info500),
                 ),
               ],
             ),
@@ -864,18 +865,18 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: isActive ? const Color(0xFFDBEAFE) : Colors.white,
+                color: isActive ? WebPalette.info100Xdbeafe : Colors.white,
                 shape: BoxShape.circle,
                 boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 6, offset: const Offset(0, 2))],
               ),
-              child: Icon(icon, size: 21, color: isActive ? const Color(0xFF2563EB) : const Color(0xFF0F172A)),
+              child: Icon(icon, size: 21, color: isActive ? WebPalette.info500 : WebPalette.neutral900),
             ),
             const SizedBox(height: 6),
             Text(
               label,
               textAlign: TextAlign.center,
               maxLines: 2,
-              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Color(0xFF475569)),
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: WebPalette.neutral600),
             ),
           ],
         ),
@@ -890,7 +891,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
         alignment: Alignment.centerLeft,
         child: Text(
           text,
-          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral500),
         ),
       ),
     );
@@ -922,16 +923,16 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                   Expanded(
                     child: Text(
                       title,
-                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                     ),
                   ),
-                  Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 22, color: const Color(0xFF94A3B8)),
+                  Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 22, color: WebPalette.neutral400),
                 ],
               ),
             ),
           ),
           if (open)
-            for (final child in children) ...[const Divider(height: 1, indent: 14, color: Color(0xFFF1F5F9)), child],
+            for (final child in children) ...[const Divider(height: 1, indent: 14, color: WebPalette.neutral100), child],
         ],
       ),
     );
@@ -947,7 +948,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
       child: Column(
         children: [
           for (int i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: 50, color: Color(0xFFF1F5F9)),
+            if (i > 0) const Divider(height: 1, indent: 50, color: WebPalette.neutral100),
             children[i],
           ],
         ],
@@ -964,7 +965,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
     bool showChevron = true,
     VoidCallback? onTap,
   }) {
-    final color = isDanger ? Colors.redAccent : const Color(0xFF0F172A);
+    final color = isDanger ? Colors.redAccent : WebPalette.neutral900;
     return InkWell(
       key: key == null ? null : Key(key),
       onTap: onTap,
@@ -973,7 +974,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         child: Row(
           children: [
-            Icon(icon, size: 22, color: isDanger ? Colors.redAccent : const Color(0xFF334155)),
+            Icon(icon, size: 22, color: isDanger ? Colors.redAccent : WebPalette.neutral700),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
@@ -982,10 +983,10 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
               ),
             ),
             if (trailingText != null) ...[
-              Text(trailingText, style: const TextStyle(fontSize: 13.5, color: Color(0xFF64748B))),
+              Text(trailingText, style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral500)),
               const SizedBox(width: 4),
             ],
-            if (showChevron) const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF94A3B8)),
+            if (showChevron) const Icon(Icons.chevron_right_rounded, size: 20, color: WebPalette.neutral400),
           ],
         ),
       ),
@@ -1036,7 +1037,7 @@ class _RenameGroupDialogState extends State<_RenameGroupDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
         ElevatedButton(
           onPressed: () => Navigator.pop(context, _ctrl.text.trim()),
-          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2563EB), foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info500, foregroundColor: Colors.white),
           child: const Text('Lưu'),
         ),
       ],
@@ -1084,7 +1085,7 @@ class _AddMembersDialogState extends State<_AddMembersDialog> {
               children: [
                 Text(
                   'Đã chọn ${_selectedIds.length}/${widget.people.length}',
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                  style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
                 ),
                 if (filtered.isNotEmpty)
                   TextButton(
@@ -1117,13 +1118,13 @@ class _AddMembersDialogState extends State<_AddMembersDialog> {
             const SizedBox(height: 8),
             Container(
               height: scaledExtent(context, 38),
-              decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(10)),
               child: TextField(
                 controller: _searchController,
                 focusNode: _searchFocus,
                 onChanged: (v) => setState(() => _query = v.trim()),
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
+                  prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral400),
                   suffixIcon: _query.isNotEmpty
                       ? ChatSearchClearButton(
                           controller: _searchController,
@@ -1132,7 +1133,7 @@ class _AddMembersDialogState extends State<_AddMembersDialog> {
                         )
                       : null,
                   hintText: 'Tìm theo tên hoặc email...',
-                  hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                  hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(vertical: 9),
                 ),
@@ -1144,7 +1145,7 @@ class _AddMembersDialogState extends State<_AddMembersDialog> {
               child: filtered.isEmpty
                   ? const Padding(
                       padding: EdgeInsets.symmetric(vertical: 20),
-                      child: Text('Không tìm thấy nhân sự phù hợp', style: TextStyle(color: Color(0xFF94A3B8))),
+                      child: Text('Không tìm thấy nhân sự phù hợp', style: TextStyle(color: WebPalette.neutral400)),
                     )
                   : Scrollbar(
                       child: ListView.builder(

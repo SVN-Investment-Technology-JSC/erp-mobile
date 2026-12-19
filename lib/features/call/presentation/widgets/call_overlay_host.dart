@@ -13,6 +13,7 @@ import '../../domain/call_room.dart';
 import '../call_service.dart';
 import 'call_record_button.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Lớp nổi của cuộc gọi, bọc quanh toàn bộ app (`MaterialApp.builder`): **màn cuộc gọi đến toàn màn hình** (Nghe / Từ chối /
 /// Xem trước rồi nghe) và **thanh nổi** khi cuộc gọi đang thu nhỏ. Cũng gắn [CallService] với phiên đăng nhập hiện tại.
@@ -101,13 +102,13 @@ class _IncomingCallCard extends StatelessWidget {
     final kindLabel = call.isMeeting ? 'Lời mời họp' : (video ? 'Cuộc gọi video đến' : 'Cuộc gọi thoại đến');
     // Toàn màn hình như màn cuộc gọi đến của điện thoại (che hết app phía dưới, kể cả khi mở trên màn hình khoá).
     return Material(
-      color: const Color(0xFF0B1220),
+      color: WebPalette.info950X0b1220,
       child: DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF0F172A), Color(0xFF064E3B)],
+            colors: [WebPalette.neutral900, WebPalette.success900X064e3b],
           ),
         ),
         child: SafeArea(
@@ -128,9 +129,9 @@ class _IncomingCallCard extends StatelessWidget {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(video ? Icons.videocam_rounded : Icons.call_rounded, color: const Color(0xFF6EE7B7), size: 18),
+                                Icon(video ? Icons.videocam_rounded : Icons.call_rounded, color: WebPalette.success300X6ee7b7, size: 18),
                                 const SizedBox(width: 6),
-                                Text(kindLabel, style: const TextStyle(color: Color(0xFFA7F3D0), fontSize: 15, fontWeight: FontWeight.w600)),
+                                Text(kindLabel, style: const TextStyle(color: WebPalette.success200Xa7f3d0, fontSize: 15, fontWeight: FontWeight.w600)),
                               ],
                             ),
                             const SizedBox(height: 36),
@@ -147,7 +148,7 @@ class _IncomingCallCard extends StatelessWidget {
                             Text(
                               !call.isMeeting && others > 1 ? '$subtitle · nhóm $others người' : subtitle,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 15),
+                              style: const TextStyle(color: WebPalette.neutral300, fontSize: 15),
                             ),
                           ],
                         ),
@@ -160,13 +161,13 @@ class _IncomingCallCard extends StatelessWidget {
                                 _RoundAction(
                                   icon: Icons.call_end_rounded,
                                   label: 'Từ chối',
-                                  color: const Color(0xFFEF4444),
+                                  color: WebPalette.danger400Xef4444,
                                   onTap: () => unawaited(controller.decline()),
                                 ),
                                 _RoundAction(
                                   icon: video ? Icons.videocam_rounded : Icons.call_rounded,
                                   label: 'Nghe',
-                                  color: const Color(0xFF10B981),
+                                  color: WebPalette.success500X10b981,
                                   onTap: () => unawaited(controller.beginAccept()),
                                 ),
                               ],
@@ -174,10 +175,10 @@ class _IncomingCallCard extends StatelessWidget {
                             const SizedBox(height: 22),
                             TextButton.icon(
                               onPressed: () => unawaited(controller.beginAccept(withPreview: true)),
-                              icon: const Icon(Icons.tune_rounded, size: 18, color: Color(0xFF93C5FD)),
+                              icon: const Icon(Icons.tune_rounded, size: 18, color: WebPalette.info300X93c5fd),
                               label: const Text(
                                 'Xem trước micro/camera rồi nghe',
-                                style: TextStyle(color: Color(0xFF93C5FD), fontWeight: FontWeight.w600),
+                                style: TextStyle(color: WebPalette.info300X93c5fd, fontWeight: FontWeight.w600),
                               ),
                             ),
                           ],
@@ -232,7 +233,7 @@ class _PulsingAvatarState extends State<_PulsingAvatar> with SingleTickerProvide
                 height: 112 + 58 * t,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFF10B981).withValues(alpha: 0.35 * (1 - t)),
+                  color: WebPalette.success500X10b981.withValues(alpha: 0.35 * (1 - t)),
                 ),
               ),
               child!,
@@ -335,7 +336,7 @@ class _MinimizedCallBarState extends State<_MinimizedCallBar> {
       right: 12,
       bottom: media.padding.bottom + media.viewInsets.bottom + 76,
       child: Material(
-        color: const Color(0xFF065F46),
+        color: WebPalette.success800X065f46,
         elevation: 8,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
@@ -359,7 +360,7 @@ class _MinimizedCallBarState extends State<_MinimizedCallBar> {
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
                       ),
                       Text('$status · chạm để quay lại cuộc gọi',
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFD1FAE5), fontSize: 12)),
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: WebPalette.success100Xd1fae5, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -376,7 +377,7 @@ class _MinimizedCallBarState extends State<_MinimizedCallBar> {
                   button: true,
                   label: 'Rời cuộc gọi',
                   child: IconButton(
-                    style: IconButton.styleFrom(backgroundColor: const Color(0xFFEF4444)),
+                    style: IconButton.styleFrom(backgroundColor: WebPalette.danger400Xef4444),
                     onPressed: () => unawaited(c.hangup()),
                     icon: const Icon(Icons.call_end_rounded, color: Colors.white),
                   ),

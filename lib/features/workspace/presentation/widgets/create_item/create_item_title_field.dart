@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 String _fold(String text) => text
     .toLowerCase()
@@ -111,19 +112,19 @@ class _CreateItemTitleFieldState extends State<CreateItemTitleField> {
             widget.onChanged?.call();
           },
           onSubmitted: (_) => _focus.unfocus(),
-          style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+          style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
           decoration: InputDecoration(
             isDense: true,
             hintText: widget.placeholder,
-            hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+            hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+              borderSide: const BorderSide(color: WebPalette.neutral300),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+              borderSide: const BorderSide(color: WebPalette.neutral300),
             ),
           ),
         ),
@@ -134,7 +135,7 @@ class _CreateItemTitleFieldState extends State<CreateItemTitleField> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: ListView(
               shrinkWrap: true,
@@ -144,7 +145,7 @@ class _CreateItemTitleFieldState extends State<CreateItemTitleField> {
                       onTap: () => _pick(t),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        child: Text(t, style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A))),
+                        child: Text(t, style: const TextStyle(fontSize: 13, color: WebPalette.neutral900)),
                       ),
                     )),
               ],

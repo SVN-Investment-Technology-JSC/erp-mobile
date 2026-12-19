@@ -5,6 +5,7 @@ import '../../../workspace/presentation/widgets/sheets/workspace_sheets.dart';
 import '../../../../core/services/module_business_service.dart';
 import '../../../workspace/data/services/workspace_service.dart';
 import '../../../../core/utils/app_toast.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Liên kết từ phiếu sang module khác, như các link của web `voucher-detail-screen.tsx`:
 /// dự án / công việc → trang dự án Workspace (`projectHref`), hồ sơ → hồ sơ quy trình (`/modules/procedure#workspace/<id>`).
@@ -50,9 +51,9 @@ class FinanceLinkText extends StatelessWidget {
     final style = TextStyle(
       fontSize: fontSize,
       fontWeight: fontWeight,
-      color: onTap == null ? const Color(0xFF0F172A) : const Color(0xFF1D4ED8),
+      color: onTap == null ? WebPalette.neutral900 : WebPalette.info600X1d4ed8,
       decoration: onTap == null ? null : TextDecoration.underline,
-      decorationColor: const Color(0xFF1D4ED8),
+      decorationColor: WebPalette.info600X1d4ed8,
     );
     final label = Text(text, style: style);
     return onTap == null ? label : InkWell(onTap: onTap, child: label);

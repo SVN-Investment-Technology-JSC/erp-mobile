@@ -2,6 +2,7 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../common/finance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 enum VoucherActionStyle { primary, danger, outline }
 
@@ -93,7 +94,7 @@ class VoucherDetailActionBar extends StatelessWidget {
             onPressed: onPressed,
             child: child),
         VoucherActionStyle.danger => FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626), shape: shape),
+            style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, shape: shape),
             onPressed: onPressed,
             child: child),
         VoucherActionStyle.outline => OutlinedButton(
@@ -123,11 +124,11 @@ class VoucherDetailActionBar extends StatelessWidget {
             for (final a in items)
               ListTile(
                 leading: Icon(a.icon,
-                    color: a.style == VoucherActionStyle.danger ? const Color(0xFFDC2626) : FinanceColors.text),
+                    color: a.style == VoucherActionStyle.danger ? WebPalette.danger500 : FinanceColors.text),
                 title: Text(a.label,
                     style: TextStyle(
                         fontSize: 14,
-                        color: a.style == VoucherActionStyle.danger ? const Color(0xFFDC2626) : FinanceColors.text)),
+                        color: a.style == VoucherActionStyle.danger ? WebPalette.danger500 : FinanceColors.text)),
                 onTap: () => Navigator.pop(ctx, a),
               ),
             const SizedBox(height: 8),

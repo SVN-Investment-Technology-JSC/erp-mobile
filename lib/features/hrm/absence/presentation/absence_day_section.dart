@@ -5,6 +5,7 @@ import '../../data/services/hrm_service.dart';
 import '../../../attendance/data/models/hrm_attendance_models.dart';
 import '../domain/absence_logic.dart';
 import '../domain/absence_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Nút ngắn "Tạo đơn vắng mặt" ngay trên ngày có đi trễ, về sớm, khoảng trống giữa ca hoặc vắng cả ca mà chưa có
 /// đơn phủ. Bấm là mở biểu mẫu điền sẵn ngày và khoảng giờ; người dùng chỉ chọn lý do rồi gửi. Không tự tạo hay tự
@@ -27,9 +28,9 @@ class AbsenceSuggestionsBar extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF1F2),
+        color: WebPalette.danger50Xfff1f2,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFFECDD3)),
+        border: Border.all(color: WebPalette.danger100Xfecdd3),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,10 +54,10 @@ class AbsenceSuggestionsBar extends StatelessWidget {
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFBE123C),
+                  foregroundColor: WebPalette.danger600Xbe123c,
                   backgroundColor: Colors.white,
                   alignment: Alignment.centerLeft,
-                  side: const BorderSide(color: Color(0xFFFDA4AF)),
+                  side: const BorderSide(color: WebPalette.danger200Xfda4af),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 8,
@@ -117,9 +118,9 @@ class AbsenceDaySection extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: WebPalette.neutral50,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,7 +173,7 @@ class _AbsenceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = alert ? const Color(0xFFDC2626) : const Color(0xFF0F172A);
+    final color = alert ? WebPalette.danger500 : WebPalette.neutral900;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -181,7 +182,7 @@ class _AbsenceRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
             ),
           ),
           const SizedBox(width: 8),
@@ -235,10 +236,10 @@ class _AbsenceRequestLine extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: approved ? const Color(0xFFFFF1F2) : const Color(0xFFF8FAFC),
+        color: approved ? WebPalette.danger50Xfff1f2 : WebPalette.neutral50,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: approved ? const Color(0xFFFECDD3) : const Color(0xFFE2E8F0),
+          color: approved ? WebPalette.danger100Xfecdd3 : WebPalette.neutral200,
         ),
       ),
       child: Row(
@@ -247,7 +248,7 @@ class _AbsenceRequestLine extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: const Color(0xFFE11D48),
+              color: WebPalette.danger500Xe11d48,
               borderRadius: BorderRadius.circular(4),
             ),
             child: Text(
@@ -266,7 +267,7 @@ class _AbsenceRequestLine extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF0F172A),
+                color: WebPalette.neutral900,
               ),
             ),
           ),
@@ -284,7 +285,7 @@ class _AbsenceNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 4),
-        child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C))),
+        child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.danger600Xb91c1c)),
       );
 }
 

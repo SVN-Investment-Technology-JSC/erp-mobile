@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../data/calendar_service.dart';
 import '../../domain/calendar_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Giờ mặc định khi tạo lịch mới không có giờ gợi ý (khớp `suggestStart` của web: 07:30 đến 17:00).
 const TimeOfDay calendarEventDefaultStart = TimeOfDay(hour: 7, minute: 30);
@@ -170,7 +171,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0)))),
+                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: WebPalette.neutral200))),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -178,7 +179,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                       Text(isStart ? 'Giờ bắt đầu' : 'Giờ kết thúc', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                       TextButton(
                         onPressed: () => Navigator.pop(ctx, TimeOfDay(hour: temp.hour, minute: temp.minute)),
-                        child: const Text('Xong', style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF021E73))),
+                        child: const Text('Xong', style: TextStyle(fontWeight: FontWeight.w700, color: WebPalette.info900X021e73)),
                       ),
                     ],
                   ),
@@ -243,7 +244,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
               child: Column(
                 children: [
                   const SizedBox(height: 10),
-                  Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2))),
+                  Container(width: 40, height: 4, decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2))),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
                     child: Row(
@@ -275,8 +276,8 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                     ),
                   ),
                   const TabBar(
-                    labelColor: Color(0xFF2563EB),
-                    unselectedLabelColor: Color(0xFF64748B),
+                    labelColor: WebPalette.info500,
+                    unselectedLabelColor: WebPalette.neutral500,
                     tabs: [
                       Tab(text: 'Cơ cấu tổ chức'),
                       Tab(text: 'Nhóm người dùng'),
@@ -322,7 +323,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                                 ],
                               ),
                         _groups.isEmpty
-                            ? const Center(child: Text('Chưa có nhóm người dùng lưu sẵn', style: TextStyle(color: Color(0xFF64748B))))
+                            ? const Center(child: Text('Chưa có nhóm người dùng lưu sẵn', style: TextStyle(color: WebPalette.neutral500)))
                             : ListView.builder(
                                 itemCount: _groups.length,
                                 itemBuilder: (_, i) {
@@ -506,7 +507,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
       child: Column(
         children: [
           const SizedBox(height: 10),
-          Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2))),
+          Container(width: 40, height: 4, decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2))),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 12, 10),
             child: Row(
@@ -522,7 +523,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                 ElevatedButton(
                   onPressed: _saving ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
+                    backgroundColor: WebPalette.info500,
                     foregroundColor: Colors.white,
                     elevation: 0,
                   ),
@@ -543,19 +544,19 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
+                      color: WebPalette.danger50Xfef2f2,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFFCA5A5)),
+                      border: Border.all(color: WebPalette.danger200Xfca5a5),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 20),
+                        const Icon(Icons.warning_amber_rounded, color: WebPalette.danger500, size: 20),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Trùng phòng họp: $_conflictError',
-                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B), fontWeight: FontWeight.w600),
+                            style: const TextStyle(fontSize: 12.5, color: WebPalette.danger700X991b1b, fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],
@@ -570,7 +571,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                 ),
                 const SizedBox(height: 12),
                 if (types.isNotEmpty) ...[
-                  const Text('Loại lịch', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+                  const Text('Loại lịch', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral600)),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 8,
@@ -578,7 +579,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                     children: types.map((t) {
                       final selected = _eventTypeId == t.id;
                       return ChoiceChip(
-                        label: Text(t.name, style: TextStyle(fontSize: 12, color: selected ? Colors.white : const Color(0xFF1E293B))),
+                        label: Text(t.name, style: TextStyle(fontSize: 12, color: selected ? Colors.white : WebPalette.neutral800)),
                         selected: selected,
                         selectedColor: t.color,
                         onSelected: (_) => setState(() => _eventTypeId = t.id),
@@ -634,7 +635,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                 ),
                 const SizedBox(height: 12),
                 // Recurrence chips
-                const Text('Lặp lại', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+                const Text('Lặp lại', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral600)),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 6,
@@ -656,7 +657,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                 ),
                 if (canBookRooms && rooms.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  const Text('Phòng họp', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+                  const Text('Phòng họp', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral600)),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
@@ -726,7 +727,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
         Tooltip(
           message: hint,
           triggerMode: TooltipTriggerMode.tap,
-          child: const Icon(Icons.help_outline_rounded, size: 16, color: Color(0xFF94A3B8)),
+          child: const Icon(Icons.help_outline_rounded, size: 16, color: WebPalette.neutral400),
         ),
       ],
     );
@@ -740,8 +741,8 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(count > 0 ? '$count người' : 'Chọn', style: const TextStyle(fontSize: 12.5, color: Color(0xFF2563EB), fontWeight: FontWeight.w600)),
-          const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF64748B)),
+          Text(count > 0 ? '$count người' : 'Chọn', style: const TextStyle(fontSize: 12.5, color: WebPalette.info500, fontWeight: FontWeight.w600)),
+          const Icon(Icons.chevron_right_rounded, size: 18, color: WebPalette.neutral500),
         ],
       ),
       onTap: onTap,

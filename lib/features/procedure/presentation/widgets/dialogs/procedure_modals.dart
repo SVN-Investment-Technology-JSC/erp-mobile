@@ -13,6 +13,7 @@ import '../sheets/procedure_instance_detail_sheet.dart';
 export '../components/procedure_attribute_form.dart';
 export 'procedure_create_instance_dialog.dart';
 export '../sheets/procedure_instance_detail_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 String formatProcedureDateTime(String? raw) {
   if (raw == null || raw.isEmpty) return '-';
@@ -40,7 +41,7 @@ Widget buildDetailRow(String label, String val) {
           child: Text(label, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
         ),
         Expanded(
-          child: Text(val, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+          child: Text(val, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral900)),
         ),
       ],
     ),
@@ -127,23 +128,23 @@ Widget buildRaciRoleTag(String role, List<String> people) {
   final first = people.first;
   final rest = people.length - 1;
 
-  Color roleBg = const Color(0xFFEFF6FF);
-  Color roleColor = const Color(0xFF2563EB);
+  Color roleBg = WebPalette.neutral100Xeff6ff;
+  Color roleColor = WebPalette.info500;
   if (role == 'S') {
-    roleBg = const Color(0xFFFEF3C7);
-    roleColor = const Color(0xFFB45309);
+    roleBg = WebPalette.primary100Xfef3c7;
+    roleColor = WebPalette.warning700Xb45309;
   } else if (role == 'A') {
-    roleBg = const Color(0xFFF0FDF4);
-    roleColor = const Color(0xFF16A34A);
+    roleBg = WebPalette.neutral100Xf0fdf4;
+    roleColor = WebPalette.success500;
   } else if (role == 'C') {
-    roleBg = const Color(0xFFF5F3FF);
+    roleBg = WebPalette.neutral100Xf5f3ff;
     roleColor = const Color(0xFF7C3AED);
   } else if (role == 'E') {
-    roleBg = const Color(0xFFEEF2FF);
-    roleColor = const Color(0xFF4F46E5);
+    roleBg = WebPalette.neutral100Xeef2ff;
+    roleColor = WebPalette.info500X4f46e5;
   } else if (role == 'I') {
-    roleBg = const Color(0xFFF1F5F9);
-    roleColor = const Color(0xFF475569);
+    roleBg = WebPalette.neutral100;
+    roleColor = WebPalette.neutral600;
   }
 
   return Container(
@@ -152,7 +153,7 @@ Widget buildRaciRoleTag(String role, List<String> people) {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(6),
-      border: Border.all(color: const Color(0xFFE2E8F0)),
+      border: Border.all(color: WebPalette.neutral200),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -163,13 +164,13 @@ Widget buildRaciRoleTag(String role, List<String> people) {
           child: Text(role, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: roleColor)),
         ),
         const SizedBox(width: 5),
-        Text(first, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
+        Text(first, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
         if (rest > 0) ...[
           const SizedBox(width: 4),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-            decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(4)),
-            child: Text('+$rest', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
+            decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(4)),
+            child: Text('+$rest', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: WebPalette.neutral500)),
           ),
         ],
       ],
@@ -189,26 +190,26 @@ Widget buildFinanceVoucherCard(BuildContext context, ProcedureInstanceStep step)
     return buildSplitFinanceVoucherList(context, voucher, kindLabel: kindLabel);
   }
 
-  Color bgColor = const Color(0xFFEFF6FF);
-  Color borderColor = const Color(0xFFBFDBFE);
-  Color iconColor = const Color(0xFF2563EB);
+  Color bgColor = WebPalette.neutral100Xeff6ff;
+  Color borderColor = WebPalette.info200Xbfdbfe;
+  Color iconColor = WebPalette.info500;
   String title = 'Chờ Tài chính tạo phiếu';
   String? detail;
 
   if (voucher != null) {
     switch (voucher.state) {
       case 'requested':
-        bgColor = const Color(0xFFF8FAFC);
-        borderColor = const Color(0xFFE2E8F0);
-        iconColor = const Color(0xFF64748B);
+        bgColor = WebPalette.neutral50;
+        borderColor = WebPalette.neutral200;
+        iconColor = WebPalette.neutral500;
         title = (voucher.code != null && voucher.code!.isNotEmpty)
             ? '${voucher.code} · Chờ cập nhật phiếu'
             : 'Chờ Tài chính tạo phiếu';
         break;
       case 'linked':
-        bgColor = const Color(0xFFEFF6FF);
-        borderColor = const Color(0xFFBFDBFE);
-        iconColor = const Color(0xFF2563EB);
+        bgColor = WebPalette.neutral100Xeff6ff;
+        borderColor = WebPalette.info200Xbfdbfe;
+        iconColor = WebPalette.info500;
         title = voucher.code ?? 'Phiếu liên kết';
         final parts = <String>[];
         parts.add('Chờ ghi sổ');
@@ -218,9 +219,9 @@ Widget buildFinanceVoucherCard(BuildContext context, ProcedureInstanceStep step)
         detail = parts.join(' · ');
         break;
       case 'posted':
-        bgColor = const Color(0xFFF0FDF4);
-        borderColor = const Color(0xFFBBF7D0);
-        iconColor = const Color(0xFF16A34A);
+        bgColor = WebPalette.neutral100Xf0fdf4;
+        borderColor = WebPalette.success100Xbbf7d0;
+        iconColor = WebPalette.success500;
         title = voucher.code ?? 'Đã ghi sổ';
         final parts = <String>[];
         parts.add(voucher.postedByName != null ? 'Đã ghi sổ bởi ${voucher.postedByName}' : 'Đã ghi sổ');
@@ -230,18 +231,18 @@ Widget buildFinanceVoucherCard(BuildContext context, ProcedureInstanceStep step)
         detail = parts.join(' · ');
         break;
       case 'returned':
-        bgColor = const Color(0xFFFFFBEB);
-        borderColor = const Color(0xFFFDE68A);
-        iconColor = const Color(0xFFD97706);
+        bgColor = WebPalette.primary50;
+        borderColor = WebPalette.primary300Xfde68a;
+        iconColor = WebPalette.warning600Xd97706;
         title = 'Kế toán đã trả hồ sơ';
         if (voucher.returnedReason != null && voucher.returnedReason!.isNotEmpty) {
           detail = 'Lý do: ${voucher.returnedReason}';
         }
         break;
       default:
-        bgColor = const Color(0xFFEFF6FF);
-        borderColor = const Color(0xFFBFDBFE);
-        iconColor = const Color(0xFF2563EB);
+        bgColor = WebPalette.neutral100Xeff6ff;
+        borderColor = WebPalette.info200Xbfdbfe;
+        iconColor = WebPalette.info500;
         title = voucher.code ?? 'Phiếu liên kết';
         break;
     }
@@ -274,12 +275,12 @@ Widget buildFinanceVoucherCard(BuildContext context, ProcedureInstanceStep step)
             children: [
               Text(
                 'BƯỚC TÀI CHÍNH · ${kindLabel.toUpperCase()}',
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF64748B), letterSpacing: 0.3),
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: WebPalette.neutral500, letterSpacing: 0.3),
               ),
               const SizedBox(height: 2),
               Text(
                 title,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -287,7 +288,7 @@ Widget buildFinanceVoucherCard(BuildContext context, ProcedureInstanceStep step)
                 const SizedBox(height: 2),
                 Text(
                   detail,
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -314,16 +315,16 @@ Widget buildFinanceVoucherCard(BuildContext context, ProcedureInstanceStep step)
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: const Color(0xFF93C5FD)),
+              border: Border.all(color: WebPalette.info300X93c5fd),
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.open_in_new_rounded, size: 13, color: Color(0xFF2563EB)),
+                Icon(Icons.open_in_new_rounded, size: 13, color: WebPalette.info500),
                 SizedBox(width: 4),
                 Text(
                   'Mở phiếu',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.info500),
                 ),
               ],
             ),
@@ -363,17 +364,17 @@ void handleProcedureActionDialog({
 }) {
   final commentController = TextEditingController();
   String actionLabel = 'procedure.action.complete'.tr();
-  Color confirmColor = const Color(0xFF2563EB);
+  Color confirmColor = WebPalette.info500;
 
   if (action == 'approve') {
     actionLabel = 'common.approve'.tr();
-    confirmColor = const Color(0xFF16A34A);
+    confirmColor = WebPalette.success500;
   } else if (action == 'return') {
     actionLabel = 'procedure.action.return'.tr();
-    confirmColor = const Color(0xFFD97706);
+    confirmColor = WebPalette.warning600Xd97706;
   } else if (action == 'reject') {
     actionLabel = 'common.reject'.tr();
-    confirmColor = const Color(0xFFDC2626);
+    confirmColor = WebPalette.danger500;
   }
 
   showDialog(
@@ -465,7 +466,7 @@ void showProcedureSelectorBottomSheet({
                     margin: const EdgeInsets.only(top: 10, bottom: 8),
                     width: 36,
                     height: 4,
-                    decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+                    decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
                   ),
                 ),
                 Padding(
@@ -474,7 +475,7 @@ void showProcedureSelectorBottomSheet({
                     children: [
                       const Text(
                         'Chọn quy trình để xem luồng',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       const Spacer(),
                       IconButton(
@@ -497,14 +498,14 @@ void showProcedureSelectorBottomSheet({
                       prefixIcon: const Icon(Icons.search, size: 18, color: AppColors.slate400),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       filled: true,
-                      fillColor: const Color(0xFFF8FAFC),
+                      fillColor: WebPalette.neutral50,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                        borderSide: const BorderSide(color: WebPalette.neutral200),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                        borderSide: const BorderSide(color: WebPalette.neutral200),
                       ),
                     ),
                   ),
@@ -521,7 +522,7 @@ void showProcedureSelectorBottomSheet({
                       : ListView.separated(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                           itemCount: filtered.length,
-                          separatorBuilder: (_, _) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          separatorBuilder: (_, _) => const Divider(height: 1, color: WebPalette.neutral100),
                           itemBuilder: (context, index) {
                             final def = filtered[index];
                             final isSelected = def.id == selectedDefinitionId;
@@ -538,16 +539,16 @@ void showProcedureSelectorBottomSheet({
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                                   decoration: BoxDecoration(
-                                    color: isSelected ? const Color(0xFFEFF6FF) : Colors.transparent,
+                                    color: isSelected ? WebPalette.neutral100Xeff6ff : Colors.transparent,
                                     borderRadius: BorderRadius.circular(8),
-                                    border: isSelected ? Border.all(color: const Color(0xFF93C5FD)) : null,
+                                    border: isSelected ? Border.all(color: WebPalette.info300X93c5fd) : null,
                                   ),
                                   child: Row(
                                     children: [
                                       Icon(
                                         Icons.alt_route,
                                         size: 18,
-                                        color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                                        color: isSelected ? WebPalette.info500 : WebPalette.neutral500,
                                       ),
                                       const SizedBox(width: 10),
                                       Expanded(
@@ -559,7 +560,7 @@ void showProcedureSelectorBottomSheet({
                                               style: TextStyle(
                                                 fontSize: 13,
                                                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                                                color: isSelected ? const Color(0xFF1D4ED8) : const Color(0xFF0F172A),
+                                                color: isSelected ? WebPalette.info600X1d4ed8 : WebPalette.neutral900,
                                               ),
                                             ),
                                             const SizedBox(height: 3),
@@ -575,10 +576,10 @@ void showProcedureSelectorBottomSheet({
                                                 Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                                                   decoration: BoxDecoration(
-                                                    color: isPublished ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
+                                                    color: isPublished ? WebPalette.success50Xecfdf5 : WebPalette.primary50,
                                                     borderRadius: BorderRadius.circular(4),
                                                     border: Border.all(
-                                                      color: isPublished ? const Color(0xFFA7F3D0) : const Color(0xFFFDE68A),
+                                                      color: isPublished ? WebPalette.success200Xa7f3d0 : WebPalette.primary300Xfde68a,
                                                     ),
                                                   ),
                                                   child: Text(
@@ -586,7 +587,7 @@ void showProcedureSelectorBottomSheet({
                                                     style: TextStyle(
                                                       fontSize: 10,
                                                       fontWeight: FontWeight.bold,
-                                                      color: isPublished ? const Color(0xFF059669) : const Color(0xFFD97706),
+                                                      color: isPublished ? WebPalette.success600X059669 : WebPalette.warning600Xd97706,
                                                     ),
                                                   ),
                                                 ),
@@ -596,7 +597,7 @@ void showProcedureSelectorBottomSheet({
                                         ),
                                       ),
                                       if (isSelected)
-                                        const Icon(Icons.check_circle_rounded, size: 20, color: Color(0xFF2563EB)),
+                                        const Icon(Icons.check_circle_rounded, size: 20, color: WebPalette.info500),
                                     ],
                                   ),
                                 ),
@@ -625,21 +626,21 @@ Widget buildSplitFinanceVoucherList(BuildContext context, ProcedureStepFinanceVo
     margin: const EdgeInsets.only(top: 8, bottom: 6),
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     decoration: BoxDecoration(
-      color: const Color(0xFFEFF6FF),
+      color: WebPalette.neutral100Xeff6ff,
       borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: const Color(0xFFBFDBFE)),
+      border: Border.all(color: WebPalette.info200Xbfdbfe),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           'BƯỚC TÀI CHÍNH · ${kindLabel.toUpperCase()}',
-          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF64748B), letterSpacing: 0.3),
+          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: WebPalette.neutral500, letterSpacing: 0.3),
         ),
         const SizedBox(height: 2),
         Text(
           'Đã ghi sổ $posted/${live.length} phiếu${voucher.amount != null ? ' · ${money.format(voucher.amount)}' : ''}',
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
         ),
         const SizedBox(height: 6),
         for (final item in voucher.vouchers)
@@ -656,13 +657,13 @@ Widget buildSplitFinanceVoucherList(BuildContext context, ProcedureStepFinanceVo
                       children: [
                         Text(
                           '${item.projectCode}${item.projectName != null ? ' · ${item.projectName}' : ''}',
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                         ),
                         Text(
                           [item.code ?? 'Chờ tạo phiếu', states[item.state] ?? item.state, if (item.cancelledReason != null) item.cancelledReason!].join(' · '),
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: item.state == 'posted' ? const Color(0xFF16A34A) : const Color(0xFF64748B),
+                            color: item.state == 'posted' ? WebPalette.success500 : WebPalette.neutral500,
                             decoration: item.isLive ? null : TextDecoration.lineThrough,
                           ),
                         ),
@@ -674,7 +675,7 @@ Widget buildSplitFinanceVoucherList(BuildContext context, ProcedureStepFinanceVo
                     (item.amount ?? item.requestedAmount) == null ? '—' : money.format(item.amount ?? item.requestedAmount),
                     style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                   ),
-                  if (item.voucherId != null && item.isLive) const Icon(Icons.chevron_right, size: 18, color: Color(0xFF2563EB)),
+                  if (item.voucherId != null && item.isLive) const Icon(Icons.chevron_right, size: 18, color: WebPalette.info500),
                 ],
               ),
             ),

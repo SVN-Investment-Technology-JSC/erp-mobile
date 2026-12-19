@@ -14,6 +14,7 @@ import '../widgets/correspondence_intake_dialog.dart';
 import '../../utils/correspondence_register_exporter.dart';
 import 'correspondence_tracking_screen.dart';
 import '../utils/correspondence_error.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Screen "Công văn đến" (Incoming Letters) matching Savina ERP Web 1:1
 class CorrespondenceIncomingScreen extends StatefulWidget {
@@ -215,7 +216,7 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('correspondence.list.export_done'.tr(args: {'count': count})),
-          backgroundColor: const Color(0xFF16A34A),
+          backgroundColor: WebPalette.success500,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 4),
         ),
@@ -226,7 +227,7 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('correspondence.list.export_failed'.tr(args: {'error': correspondenceErrorMessage(e, 'common.error_generic'.tr())})),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -290,13 +291,13 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
     final filteredLetters = _getFilteredLetters();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1E293B)),
+          icon: const Icon(Icons.arrow_back_rounded, color: WebPalette.neutral800),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -307,16 +308,16 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
               style: const TextStyle(
                 fontSize: 16.5,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF0F172A),
+                color: WebPalette.neutral900,
               ),
             ),
             Row(
               children: [
-                const Icon(Icons.home_outlined, size: 12, color: Color(0xFF64748B)),
+                const Icon(Icons.home_outlined, size: 12, color: WebPalette.neutral500),
                 const SizedBox(width: 4),
                 Text(
                   'correspondence.list.breadcrumb_registers'.tr(),
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                 ),
               ],
             ),
@@ -326,12 +327,12 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
           // Soạn công văn đi button
           if (canCreateOutgoing)
             IconButton(
-              icon: const Icon(Icons.edit_document, size: 20, color: Color(0xFF0284C7)),
+              icon: const Icon(Icons.edit_document, size: 20, color: WebPalette.info700X0284c7),
               tooltip: 'correspondence.list.compose_outgoing'.tr(),
               onPressed: () => CorrespondenceOutgoingDialog.show(context, onCreated: _loadData),
             ),
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF64748B)),
+            icon: const Icon(Icons.refresh_rounded, color: WebPalette.neutral500),
             onPressed: _loadData,
           ),
         ],
@@ -357,11 +358,11 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF0284C7)),
+            const CircularProgressIndicator(strokeWidth: 2.5, color: WebPalette.info700X0284c7),
             const SizedBox(height: 14),
             Text(
               'correspondence.list.incoming_loading'.tr(),
-              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 13, color: WebPalette.neutral500),
             ),
           ],
         ),
@@ -375,12 +376,12 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline_rounded, size: 48, color: Color(0xFFEF4444)),
+              const Icon(Icons.error_outline_rounded, size: 48, color: WebPalette.danger400Xef4444),
               const SizedBox(height: 12),
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14, color: Color(0xFF475569)),
+                style: const TextStyle(fontSize: 14, color: WebPalette.neutral600),
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
@@ -388,7 +389,7 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
                 icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: Text('common.retry'.tr()),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0284C7),
+                  backgroundColor: WebPalette.info700X0284c7,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
@@ -409,7 +410,7 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
           // List of Letters (Base Layer)
           RefreshIndicator(
             edgeOffset: 155,
-            color: const Color(0xFF0284C7),
+            color: WebPalette.info700X0284c7,
             onRefresh: _loadData,
             child: filteredLetters.isEmpty
                 ? _buildEmptyState()
@@ -487,13 +488,13 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
                 width: 64,
                 height: 64,
                 decoration: const BoxDecoration(
-                  color: Color(0xFFF1F5F9),
+                  color: WebPalette.neutral100,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.inbox_outlined,
                   size: 32,
-                  color: Color(0xFF94A3B8),
+                  color: WebPalette.neutral400,
                 ),
               ),
               const SizedBox(height: 14),
@@ -504,7 +505,7 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF334155),
+                  color: WebPalette.neutral700,
                 ),
               ),
               const SizedBox(height: 6),
@@ -512,7 +513,7 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
                 _selectedStage == 'overdue'
                     ? 'correspondence.list.incoming_empty_overdue_hint'.tr()
                     : 'correspondence.list.incoming_empty_hint'.tr(),
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                 textAlign: TextAlign.center,
               ),
               if (_selectedStage == 'overdue') ...[
@@ -529,7 +530,7 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
                   icon: const Icon(Icons.notifications_active_outlined, size: 16),
                   label: Text('correspondence.list.view_all_overdue'.tr()),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFDC2626),
+                    backgroundColor: WebPalette.danger500,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -551,8 +552,8 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
                   icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
                   label: Text('correspondence.list.clear_filters'.tr()),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
-                    foregroundColor: const Color(0xFF475569),
+                    side: const BorderSide(color: WebPalette.neutral300),
+                    foregroundColor: WebPalette.neutral600,
                   ),
                 ),
               ],

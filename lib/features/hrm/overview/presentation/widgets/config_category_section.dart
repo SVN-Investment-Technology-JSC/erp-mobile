@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Reusable section widget for HRM Configuration Overview categories.
 /// Follows Single Responsibility Principle (SRP) by encapsulating the
@@ -46,30 +47,30 @@ class ConfigCategorySection extends StatelessWidget {
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.8,
-                    color: Color(0xFF475569),
+                    color: WebPalette.neutral600,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Container(
                     height: 1,
-                    color: const Color(0xFFE2E8F0),
+                    color: WebPalette.neutral200,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: WebPalette.neutral100,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                   ),
                   child: Text(
                     '${items.length}',
                     style: const TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF64748B),
+                      color: WebPalette.neutral500,
                     ),
                   ),
                 ),
@@ -82,7 +83,7 @@ class ConfigCategorySection extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.015),
@@ -96,7 +97,7 @@ class ConfigCategorySection extends StatelessWidget {
               physics: const NeverScrollableScrollPhysics(),
               itemCount: items.length,
               separatorBuilder: (_, _) =>
-                  const Divider(height: 1, color: Color(0xFFF1F5F9), indent: 56),
+                  const Divider(height: 1, color: WebPalette.neutral100, indent: 56),
               itemBuilder: (ctx, idx) {
                 final item = items[idx];
                 return ConfigItemTile(
@@ -141,11 +142,11 @@ class ConfigItemTile extends StatelessWidget {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
-              child: Icon(icon, size: 16, color: const Color(0xFF475569)),
+              child: Icon(icon, size: 16, color: WebPalette.neutral600),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -157,7 +158,7 @@ class ConfigItemTile extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -165,7 +166,7 @@ class ConfigItemTile extends StatelessWidget {
                     desc,
                     style: const TextStyle(
                       fontSize: 11,
-                      color: Color(0xFF64748B),
+                      color: WebPalette.neutral500,
                       height: 1.25,
                     ),
                     maxLines: 1,
@@ -175,7 +176,7 @@ class ConfigItemTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(Icons.chevron_right, size: 16, color: Color(0xFF94A3B8)),
+            const Icon(Icons.chevron_right, size: 16, color: WebPalette.neutral400),
           ],
         ),
       ),

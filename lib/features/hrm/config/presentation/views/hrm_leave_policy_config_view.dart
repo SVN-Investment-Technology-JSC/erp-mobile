@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/services/hrm_service.dart';
 import '../../../../leave_balances/presentation/screens/leave_balances_screen.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Cấu hình Chính sách phép năm (Annual Leave Policy) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmLeavePolicyConfigView extends StatefulWidget {
@@ -156,7 +157,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('hrm_config.leave.err.note_required'.tr()),
-          backgroundColor: Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           duration: Duration(seconds: 3),
         ),
       );
@@ -188,7 +189,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(res.message.isNotEmpty ? res.message : 'hrm_config.leave.saved'.tr()),
-              backgroundColor: const Color(0xFF059669),
+              backgroundColor: WebPalette.success600X059669,
               duration: const Duration(seconds: 3),
             ),
           );
@@ -197,7 +198,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(res.message),
-              backgroundColor: const Color(0xFFDC2626),
+              backgroundColor: WebPalette.danger500,
               duration: const Duration(seconds: 4),
             ),
           );
@@ -209,7 +210,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('hrm_config.leave.err.connection'.tr(args: {'error': e})),
-            backgroundColor: const Color(0xFFDC2626),
+            backgroundColor: WebPalette.danger500,
             duration: const Duration(seconds: 4),
           ),
         );
@@ -224,19 +225,19 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         title: Row(
           children: [
-            Icon(Icons.access_time_rounded, size: 20, color: Color(0xFF2563EB)),
+            Icon(Icons.access_time_rounded, size: 20, color: WebPalette.info500),
             SizedBox(width: 8),
             Text('hrm_config.leave.accrual.title'.tr(), style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
           ],
         ),
         content: Text(
           'hrm_config.leave.accrual.confirm_body'.tr(),
-          style: TextStyle(fontSize: 12.5, color: Color(0xFF475569), height: 1.4),
+          style: TextStyle(fontSize: 12.5, color: WebPalette.neutral600, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('common.cancel'.tr(), style: TextStyle(color: Color(0xFF64748B))),
+            child: Text('common.cancel'.tr(), style: TextStyle(color: WebPalette.neutral500)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -245,13 +246,13 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text('hrm_config.leave.accrual.done'.tr()),
-                  backgroundColor: Color(0xFF059669),
+                  backgroundColor: WebPalette.success600X059669,
                   duration: Duration(seconds: 3),
                 ),
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
+              backgroundColor: WebPalette.info500,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
@@ -269,19 +270,19 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, size: 20, color: Color(0xFFDC2626)),
+            Icon(Icons.warning_amber_rounded, size: 20, color: WebPalette.danger500),
             SizedBox(width: 8),
             Text('hrm_config.leave.yearend.title'.tr(), style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
           ],
         ),
         content: Text(
           'hrm_config.leave.yearend.confirm_body'.tr(),
-          style: TextStyle(fontSize: 12.5, color: Color(0xFF475569), height: 1.4),
+          style: TextStyle(fontSize: 12.5, color: WebPalette.neutral600, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('common.cancel'.tr(), style: TextStyle(color: Color(0xFF64748B))),
+            child: Text('common.cancel'.tr(), style: TextStyle(color: WebPalette.neutral500)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -290,13 +291,13 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text('hrm_config.leave.yearend.done'.tr()),
-                  backgroundColor: Color(0xFF059669),
+                  backgroundColor: WebPalette.success600X059669,
                   duration: Duration(seconds: 3),
                 ),
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
+              backgroundColor: WebPalette.danger500,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
@@ -320,7 +321,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.015),
@@ -344,13 +345,13 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+                            color: WebPalette.neutral900,
                           ),
                         ),
                         SizedBox(height: 2),
                         Text(
                           'hrm_config.leave.subtitle'.tr(),
-                          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.3),
+                          style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500, height: 1.3),
                         ),
                       ],
                     ),
@@ -359,9 +360,9 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFECFDF5),
+                      color: WebPalette.success50Xecfdf5,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFA7F3D0)),
+                      border: Border.all(color: WebPalette.success200Xa7f3d0),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -370,14 +371,14 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                           width: 6,
                           height: 6,
                           decoration: const BoxDecoration(
-                            color: Color(0xFF059669),
+                            color: WebPalette.success600X059669,
                             shape: BoxShape.circle,
                           ),
                         ),
                         const SizedBox(width: 5),
                         Text(
                           'hrm_config.leave.status.in_effect'.tr(),
-                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                         ),
                       ],
                     ),
@@ -397,7 +398,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.015),
@@ -414,11 +415,11 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFFBEB),
+                      color: WebPalette.primary50,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFFDE68A)),
+                      border: Border.all(color: WebPalette.primary300Xfde68a),
                     ),
-                    child: const Icon(Icons.menu_book_outlined, size: 18, color: Color(0xFFD97706)),
+                    child: const Icon(Icons.menu_book_outlined, size: 18, color: WebPalette.warning600Xd97706),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -427,11 +428,11 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                       children: [
                         Text(
                           'hrm_config.leave.summary.title'.tr(),
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         Text(
                           'hrm_config.leave.summary.subtitle'.tr(),
-                          style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
                         ),
                       ],
                     ),
@@ -443,40 +444,40 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
               // 4 Highlight Items
               Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: WebPalette.neutral50,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Column(
                   children: [
                     _buildLeaveSummaryRow(
                       icon: Icons.calendar_month_outlined,
-                      iconColor: const Color(0xFF2563EB),
-                      iconBg: const Color(0xFFEFF6FF),
+                      iconColor: WebPalette.info500,
+                      iconBg: WebPalette.neutral100Xeff6ff,
                       label: 'hrm_config.leave.summary.base'.tr(),
                       value: 'hrm_config.leave.summary.days_per_year'.tr(args: {'count': _leaveDaysPerYearCtrl.text}),
                     ),
-                    const Divider(height: 1, color: Color(0xFFE2E8F0), indent: 46),
+                    const Divider(height: 1, color: WebPalette.neutral200, indent: 46),
                     _buildLeaveSummaryRow(
                       icon: Icons.access_time_rounded,
-                      iconColor: const Color(0xFF059669),
-                      iconBg: const Color(0xFFECFDF5),
+                      iconColor: WebPalette.success600X059669,
+                      iconBg: WebPalette.success50Xecfdf5,
                       label: 'hrm_config.leave.summary.accrual_start'.tr(),
                       value: 'hrm_config.leave.summary.by_basis'.tr(args: {'basis': _basisLabel(_leaveBasis)}),
                     ),
-                    const Divider(height: 1, color: Color(0xFFE2E8F0), indent: 46),
+                    const Divider(height: 1, color: WebPalette.neutral200, indent: 46),
                     _buildLeaveSummaryRow(
                       icon: Icons.people_alt_outlined,
                       iconColor: const Color(0xFF7C3AED),
-                      iconBg: const Color(0xFFF5F3FF),
+                      iconBg: WebPalette.neutral100Xf5f3ff,
                       label: 'hrm_config.leave.summary.seniority'.tr(),
                       value: 'hrm_config.leave.summary.seniority_rule'.tr(args: {'years': _seniorityCycleYearsCtrl.text, 'days': _seniorityExtraDaysCtrl.text}),
                     ),
-                    const Divider(height: 1, color: Color(0xFFE2E8F0), indent: 46),
+                    const Divider(height: 1, color: WebPalette.neutral200, indent: 46),
                     _buildLeaveSummaryRow(
                       icon: Icons.swap_horiz_rounded,
-                      iconColor: const Color(0xFFEA580C),
-                      iconBg: const Color(0xFFFFF7ED),
+                      iconColor: WebPalette.warning500Xea580c,
+                      iconBg: WebPalette.warning50Xfff7ed,
                       label: 'hrm_config.leave.summary.carry_over'.tr(),
                       value: 'hrm_config.leave.summary.no_carry_over'.tr(),
                     ),
@@ -489,19 +490,19 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: WebPalette.neutral100Xeff6ff,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                  border: Border.all(color: WebPalette.info200Xbfdbfe),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.info_outline, size: 16, color: Color(0xFF2563EB)),
+                    Icon(Icons.info_outline, size: 16, color: WebPalette.info500),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'hrm_config.leave.info.body'.tr(),
-                        style: TextStyle(fontSize: 11, color: Color(0xFF1E3A8A), height: 1.35),
+                        style: TextStyle(fontSize: 11, color: WebPalette.info800X1e3a8a, height: 1.35),
                       ),
                     ),
                   ],
@@ -520,7 +521,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.015),
@@ -537,11 +538,11 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: WebPalette.neutral100Xeff6ff,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFBFDBFE)),
+                      border: Border.all(color: WebPalette.info200Xbfdbfe),
                     ),
-                    child: const Icon(Icons.calculate_outlined, size: 18, color: Color(0xFF2563EB)),
+                    child: const Icon(Icons.calculate_outlined, size: 18, color: WebPalette.info500),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -550,18 +551,18 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                       children: [
                         Text(
                           'hrm_config.leave.calc.title'.tr(),
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         Text(
                           'hrm_config.leave.calc.subtitle'.tr(),
-                          style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const Divider(height: 24, color: Color(0xFFF1F5F9)),
+              const Divider(height: 24, color: WebPalette.neutral100),
 
               // Field 1: Căn cứ tính phép *
               _buildFormLabel('hrm_config.leave.calc.basis'.tr(), isRequired: true),
@@ -572,7 +573,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
@@ -580,8 +581,8 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                     isExpanded: true,
                     menuMaxHeight: 280,
                     borderRadius: BorderRadius.circular(10),
-                    icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: Color(0xFF64748B)),
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A), fontWeight: FontWeight.w600),
+                    icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: WebPalette.neutral500),
+                    style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900, fontWeight: FontWeight.w600),
                     items: [
                       DropdownMenuItem(value: 'Ngày ký HĐLĐ', child: Text('hrm_config.leave.basis.contract'.tr())),
                       DropdownMenuItem(value: 'Ngày vào làm chính thức', child: Text('hrm_config.leave.basis.official'.tr())),
@@ -597,7 +598,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
               const SizedBox(height: 4),
               Text(
                 'hrm_config.leave.calc.basis_hint'.tr(),
-                style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
               ),
               const SizedBox(height: 14),
 
@@ -609,12 +610,12 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: TextField(
                   controller: _leaveDaysPerYearCtrl,
                   keyboardType: TextInputType.number,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                   decoration: const InputDecoration(
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 11),
@@ -624,7 +625,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
               const SizedBox(height: 4),
               Text(
                 'hrm_config.leave.calc.days_hint'.tr(),
-                style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
               ),
               const SizedBox(height: 14),
 
@@ -636,12 +637,12 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: TextField(
                   controller: _leaveStartAfterMonthsCtrl,
                   keyboardType: TextInputType.number,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                   decoration: const InputDecoration(
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 11),
@@ -651,7 +652,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
               const SizedBox(height: 4),
               Text(
                 'hrm_config.leave.calc.start_after_hint'.tr(),
-                style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
               ),
               const SizedBox(height: 14),
 
@@ -659,9 +660,9 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: WebPalette.neutral50,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Row(
                   children: [
@@ -671,12 +672,12 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                         children: [
                           Text(
                             'hrm_config.leave.calc.allow_advance'.tr(),
-                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                           ),
                           SizedBox(height: 2),
                           Text(
                             'hrm_config.leave.calc.allow_advance_hint'.tr(),
-                            style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
                           ),
                         ],
                       ),
@@ -684,7 +685,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                     Switch(
                       value: _leaveAllowAdvance,
                       onChanged: (val) => setState(() => _leaveAllowAdvance = val),
-                      activeThumbColor: const Color(0xFFD97706),
+                      activeThumbColor: WebPalette.warning600Xd97706,
                     ),
                   ],
                 ),
@@ -702,7 +703,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.015),
@@ -719,11 +720,11 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFFBEB),
+                      color: WebPalette.primary50,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFFDE68A)),
+                      border: Border.all(color: WebPalette.primary300Xfde68a),
                     ),
-                    child: const Icon(Icons.layers_outlined, size: 18, color: Color(0xFFD97706)),
+                    child: const Icon(Icons.layers_outlined, size: 18, color: WebPalette.warning600Xd97706),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -732,18 +733,18 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                       children: [
                         Text(
                           'hrm_config.leave.summary.seniority'.tr(),
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         Text(
                           'hrm_config.leave.seniority.subtitle'.tr(),
-                          style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const Divider(height: 24, color: Color(0xFFF1F5F9)),
+              const Divider(height: 24, color: WebPalette.neutral100),
 
               Row(
                 children: [
@@ -758,17 +759,17 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFCBD5E1)),
+                            border: Border.all(color: WebPalette.neutral300),
                           ),
                           child: TextField(
                             controller: _seniorityCycleYearsCtrl,
                             keyboardType: TextInputType.number,
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                             decoration: InputDecoration(
                               border: InputBorder.none,
                               contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                               suffixText: 'hrm_config.leave.unit.year'.tr(),
-                              suffixStyle: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                              suffixStyle: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                             ),
                           ),
                         ),
@@ -787,17 +788,17 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFCBD5E1)),
+                            border: Border.all(color: WebPalette.neutral300),
                           ),
                           child: TextField(
                             controller: _seniorityExtraDaysCtrl,
                             keyboardType: TextInputType.number,
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                             decoration: InputDecoration(
                               border: InputBorder.none,
                               contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                               suffixText: 'hrm_config.leave.unit.day'.tr(),
-                              suffixStyle: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                              suffixStyle: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                             ),
                           ),
                         ),
@@ -812,19 +813,19 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: WebPalette.neutral50,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.info_outline, size: 16, color: Color(0xFF64748B)),
+                    Icon(Icons.info_outline, size: 16, color: WebPalette.neutral500),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'hrm_config.leave.seniority.explain'.tr(),
-                        style: TextStyle(fontSize: 11, color: Color(0xFF475569), height: 1.35),
+                        style: TextStyle(fontSize: 11, color: WebPalette.neutral600, height: 1.35),
                       ),
                     ),
                   ],
@@ -843,7 +844,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.015),
@@ -860,9 +861,9 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF5F3FF),
+                      color: WebPalette.neutral100Xf5f3ff,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFDDD6FE)),
+                      border: Border.all(color: WebPalette.info100Xddd6fe),
                     ),
                     child: const Icon(Icons.description_outlined, size: 18, color: Color(0xFF7C3AED)),
                   ),
@@ -873,18 +874,18 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                       children: [
                         Text(
                           'hrm_config.leave.effect.title'.tr(),
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         Text(
                           'hrm_config.leave.effect.subtitle'.tr(),
-                          style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const Divider(height: 24, color: Color(0xFFF1F5F9)),
+              const Divider(height: 24, color: WebPalette.neutral100),
 
               // Field 1: Áp dụng từ năm
               _buildFormLabel('hrm_config.leave.effect.apply_year'.tr()),
@@ -895,7 +896,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
@@ -903,8 +904,8 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                     isExpanded: true,
                     menuMaxHeight: 280,
                     borderRadius: BorderRadius.circular(10),
-                    icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: Color(0xFF64748B)),
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A), fontWeight: FontWeight.w600),
+                    icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: WebPalette.neutral500),
+                    style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900, fontWeight: FontWeight.w600),
                     items: [
                       DropdownMenuItem(value: 'Tự động', child: Text('hrm_config.leave.basis.auto'.tr())),
                       DropdownMenuItem(value: '2026', child: Text('2026')),
@@ -919,7 +920,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
               const SizedBox(height: 4),
               Text(
                 'hrm_config.leave.effect.apply_year_hint'.tr(),
-                style: TextStyle(fontSize: 11, color: Color(0xFF64748B), height: 1.3),
+                style: TextStyle(fontSize: 11, color: WebPalette.neutral500, height: 1.3),
               ),
               const SizedBox(height: 14),
 
@@ -930,17 +931,17 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: TextField(
                   controller: _leaveChangeNoteCtrl,
                   maxLines: 3,
                   maxLength: 1000,
                   onChanged: (_) => setState(() {}),
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900),
                   decoration: InputDecoration(
                     hintText: 'hrm_config.leave.effect.note_hint'.tr(),
-                    hintStyle: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                    hintStyle: TextStyle(fontSize: 12, color: WebPalette.neutral400),
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.all(12),
                   ),
@@ -949,7 +950,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
               const SizedBox(height: 2),
               Text(
                 'hrm_config.leave.effect.note_help'.tr(),
-                style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
               ),
               const SizedBox(height: 16),
 
@@ -966,7 +967,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F172A),
+                    backgroundColor: WebPalette.neutral900,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     padding: const EdgeInsets.symmetric(vertical: 12),
@@ -986,7 +987,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.015),
@@ -1003,11 +1004,11 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFECFDF5),
+                      color: WebPalette.success50Xecfdf5,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFA7F3D0)),
+                      border: Border.all(color: WebPalette.success200Xa7f3d0),
                     ),
-                    child: const Icon(Icons.event_repeat_rounded, size: 18, color: Color(0xFF059669)),
+                    child: const Icon(Icons.event_repeat_rounded, size: 18, color: WebPalette.success600X059669),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -1016,26 +1017,26 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                       children: [
                         Text(
                           'hrm_config.leave.periodic.title'.tr(),
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         Text(
                           'hrm_config.leave.periodic.subtitle'.tr(),
-                          style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const Divider(height: 24, color: Color(0xFFF1F5F9)),
+              const Divider(height: 24, color: WebPalette.neutral100),
 
               // Action Box 1: Cộng phép tháng
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: WebPalette.neutral50,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Row(
                   children: [
@@ -1044,9 +1045,9 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                        border: Border.all(color: WebPalette.neutral300),
                       ),
-                      child: const Icon(Icons.access_time_rounded, size: 18, color: Color(0xFF0F172A)),
+                      child: const Icon(Icons.access_time_rounded, size: 18, color: WebPalette.neutral900),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -1055,12 +1056,12 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                         children: [
                           Text(
                             'hrm_config.leave.accrual.title'.tr(),
-                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                           ),
                           SizedBox(height: 2),
                           Text(
                             'hrm_config.leave.accrual.desc'.tr(),
-                            style: TextStyle(fontSize: 11, color: Color(0xFF64748B), height: 1.25),
+                            style: TextStyle(fontSize: 11, color: WebPalette.neutral500, height: 1.25),
                           ),
                         ],
                       ),
@@ -1069,8 +1070,8 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                     OutlinedButton(
                       onPressed: _showMonthlyAccrualDialog,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF0F172A),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        foregroundColor: WebPalette.neutral900,
+                        side: const BorderSide(color: WebPalette.neutral300),
                         backgroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
@@ -1086,9 +1087,9 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: WebPalette.neutral50,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Row(
                   children: [
@@ -1097,9 +1098,9 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                        border: Border.all(color: WebPalette.neutral300),
                       ),
-                      child: const Icon(Icons.restart_alt_rounded, size: 18, color: Color(0xFF0F172A)),
+                      child: const Icon(Icons.restart_alt_rounded, size: 18, color: WebPalette.neutral900),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -1108,12 +1109,12 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                         children: [
                           Text(
                             'hrm_config.leave.yearend.title'.tr(),
-                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                           ),
                           SizedBox(height: 2),
                           Text(
                             'hrm_config.leave.yearend.desc'.tr(),
-                            style: TextStyle(fontSize: 11, color: Color(0xFF64748B), height: 1.25),
+                            style: TextStyle(fontSize: 11, color: WebPalette.neutral500, height: 1.25),
                           ),
                         ],
                       ),
@@ -1122,8 +1123,8 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                     OutlinedButton(
                       onPressed: _showYearEndResetDialog,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF0F172A),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        foregroundColor: WebPalette.neutral900,
+                        side: const BorderSide(color: WebPalette.neutral300),
                         backgroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
@@ -1144,14 +1145,14 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFFBEB),
+            color: WebPalette.primary50,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFFDE68A)),
+            border: Border.all(color: WebPalette.primary300Xfde68a),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.warning_amber_rounded, size: 20, color: Color(0xFFD97706)),
+              Icon(Icons.warning_amber_rounded, size: 20, color: WebPalette.warning600Xd97706),
               SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -1159,12 +1160,12 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                   children: [
                     Text(
                       'hrm_config.leave.notice.title'.tr(),
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.warning800X92400e),
                     ),
                     SizedBox(height: 3),
                     Text(
                       'hrm_config.leave.notice.body'.tr(),
-                      style: TextStyle(fontSize: 11, color: Color(0xFFB45309), height: 1.35),
+                      style: TextStyle(fontSize: 11, color: WebPalette.warning700Xb45309, height: 1.35),
                     ),
                   ],
                 ),
@@ -1184,7 +1185,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
             icon: const Icon(Icons.account_balance_wallet_outlined, size: 16),
             label: Text('hrm_config.leave.view_ledger'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
+              backgroundColor: WebPalette.info500,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1201,12 +1202,12 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
     return RichText(
       text: TextSpan(
         text: label,
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WebPalette.neutral700),
         children: [
           if (isRequired)
             const TextSpan(
               text: ' *',
-              style: TextStyle(color: Color(0xFFEF4444), fontWeight: FontWeight.bold),
+              style: TextStyle(color: WebPalette.danger400Xef4444, fontWeight: FontWeight.bold),
             ),
         ],
       ),
@@ -1237,9 +1238,9 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                Text(label, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                 const SizedBox(height: 1),
-                Text(value, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                Text(value, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
               ],
             ),
           ),

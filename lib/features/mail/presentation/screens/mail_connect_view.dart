@@ -4,6 +4,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../data/mail_api.dart';
 import '../../domain/mail_models.dart';
 import '../mail_scope.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Đăng nhập mail doanh nghiệp: chỉ email và mật khẩu (máy chủ do công ty cấu hình sẵn), "Đăng nhập" thử đúng một lần.
 /// `existing` có thì đổi mật khẩu của hộp thư đó.
@@ -88,8 +89,8 @@ class _MailConnectViewState extends State<MailConnectView> {
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFFEF2F2), border: Border.all(color: const Color(0xFFFECACA)), borderRadius: BorderRadius.circular(6)),
-            child: Text(_error, key: const Key('mail-connect-error'), style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13)),
+            decoration: BoxDecoration(color: WebPalette.danger50Xfef2f2, border: Border.all(color: WebPalette.danger100Xfecaca), borderRadius: BorderRadius.circular(6)),
+            child: Text(_error, key: const Key('mail-connect-error'), style: const TextStyle(color: WebPalette.danger600Xb91c1c, fontSize: 13)),
           ),
         ],
         const SizedBox(height: 16),

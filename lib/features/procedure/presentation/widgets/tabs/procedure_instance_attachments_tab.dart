@@ -5,6 +5,7 @@ import '../../../../../core/theme/app_colors.dart';
 import '../../../data/models/procedure_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../services/procedure_runtime_api.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tab 3: Tệp & tài liệu của hồ sơ Quy trình (tải lên, xem trước và xoá tài liệu có lý do 1:1 Web).
 class ProcedureInstanceAttachmentsTab extends StatefulWidget {
@@ -66,7 +67,7 @@ class _ProcedureInstanceAttachmentsTabState extends State<ProcedureInstanceAttac
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res.error ?? 'Không xoá được tài liệu.'),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -105,9 +106,9 @@ class _ProcedureInstanceAttachmentsTabState extends State<ProcedureInstanceAttac
                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF2563EB),
-                  side: const BorderSide(color: Color(0xFFBFDBFE)),
-                  backgroundColor: const Color(0xFFEFF6FF),
+                  foregroundColor: WebPalette.info500,
+                  side: const BorderSide(color: WebPalette.info200Xbfdbfe),
+                  backgroundColor: WebPalette.neutral100Xeff6ff,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
               ),
@@ -144,11 +145,11 @@ class _ProcedureInstanceAttachmentsTabState extends State<ProcedureInstanceAttac
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.attach_file, color: Color(0xFF2563EB), size: 20),
+                            const Icon(Icons.attach_file, color: WebPalette.info500, size: 20),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
@@ -156,7 +157,7 @@ class _ProcedureInstanceAttachmentsTabState extends State<ProcedureInstanceAttac
                                 children: [
                                   Text(
                                     att.fileName,
-                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                                   ),
                                   Text(
                                     'procedure.detail.file_meta'.tr(args: {
@@ -169,7 +170,7 @@ class _ProcedureInstanceAttachmentsTabState extends State<ProcedureInstanceAttac
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.visibility_outlined, size: 18, color: Color(0xFF475569)),
+                              icon: const Icon(Icons.visibility_outlined, size: 18, color: WebPalette.neutral600),
                               tooltip: 'Xem trực tiếp',
                               visualDensity: VisualDensity.compact,
                               onPressed: () => ProcedureRuntimeApi.openAttachmentPreview(
@@ -187,7 +188,7 @@ class _ProcedureInstanceAttachmentsTabState extends State<ProcedureInstanceAttac
                               )
                             else
                               IconButton(
-                                icon: const Icon(Icons.download_outlined, size: 18, color: Color(0xFF2563EB)),
+                                icon: const Icon(Icons.download_outlined, size: 18, color: WebPalette.info500),
                                 tooltip: 'Tải về',
                                 visualDensity: VisualDensity.compact,
                                 onPressed: () => _downloadAttachment(att),
@@ -197,7 +198,7 @@ class _ProcedureInstanceAttachmentsTabState extends State<ProcedureInstanceAttac
                               const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
                             ] else if (att.canDelete) ...[
                               IconButton(
-                                icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)),
+                                icon: const Icon(Icons.delete_outline_rounded, size: 18, color: WebPalette.danger500),
                                 tooltip: 'Xoá tài liệu',
                                 visualDensity: VisualDensity.compact,
                                 onPressed: () => _promptDeleteAttachment(att),
@@ -242,12 +243,12 @@ class _DeleteAttachmentDialogState extends State<_DeleteAttachmentDialog> {
         children: [
           Text(
             widget.fileName,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
           ),
           const SizedBox(height: 8),
           const Text(
             'Tài liệu sẽ bị gỡ khỏi danh sách tệp của hồ sơ và ghi nhận vào nhật ký.',
-            style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+            style: TextStyle(fontSize: 12.5, color: WebPalette.neutral600),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -266,7 +267,7 @@ class _DeleteAttachmentDialogState extends State<_DeleteAttachmentDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Huỷ')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+          style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
           onPressed: () => Navigator.pop(context, (confirmed: true, reason: _reasonCtrl.text.trim())),
           child: const Text('Xoá tài liệu'),
         ),

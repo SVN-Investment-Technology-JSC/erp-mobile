@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hộp thoại "Đề nghị huỷ công văn" đã ban hành hoặc lưu trữ đồng bộ 1:1 với Savina Web RevokeRequestButton
 class RevokeRequestDialog extends StatefulWidget {
@@ -63,15 +64,15 @@ class _RevokeRequestDialogState extends State<RevokeRequestDialog> {
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEE2E2),
+              color: WebPalette.danger50Xfee2e2,
               borderRadius: BorderRadius.circular(6),
             ),
-            child: const Icon(Icons.shield_outlined, size: 18, color: Color(0xFFDC2626)),
+            child: const Icon(Icons.shield_outlined, size: 18, color: WebPalette.danger500),
           ),
           const SizedBox(width: 10),
           Text(
             'correspondence.revoke.title'.tr(),
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral800),
           ),
         ],
       ),
@@ -82,14 +83,14 @@ class _RevokeRequestDialogState extends State<RevokeRequestDialog> {
           children: [
             Text(
               subtitle,
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.4),
+              style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500, height: 1.4),
             ),
             const SizedBox(height: 14),
 
             // 1. Hình thức
             Text(
               'correspondence.revoke.kind_required_label'.tr(),
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
             ),
             const SizedBox(height: 8),
 
@@ -112,7 +113,7 @@ class _RevokeRequestDialogState extends State<RevokeRequestDialog> {
             // 2. Lý do
             Text(
               'correspondence.revoke.reason_required_label'.tr(),
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
             ),
             const SizedBox(height: 6),
             TextField(
@@ -122,7 +123,7 @@ class _RevokeRequestDialogState extends State<RevokeRequestDialog> {
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'correspondence.revoke.reason_hint'.tr(),
-                hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 contentPadding: const EdgeInsets.all(12),
               ),
@@ -133,7 +134,7 @@ class _RevokeRequestDialogState extends State<RevokeRequestDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text('common.cancel'.tr(), style: const TextStyle(color: Color(0xFF64748B))),
+          child: Text('common.cancel'.tr(), style: const TextStyle(color: WebPalette.neutral500)),
         ),
         ElevatedButton(
           onPressed: _canSubmit
@@ -143,9 +144,9 @@ class _RevokeRequestDialogState extends State<RevokeRequestDialog> {
                   })
               : null,
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFDC2626),
+            backgroundColor: WebPalette.danger500,
             foregroundColor: Colors.white,
-            disabledBackgroundColor: const Color(0xFFFCA5A5),
+            disabledBackgroundColor: WebPalette.danger200Xfca5a5,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             elevation: 0,
           ),
@@ -167,10 +168,10 @@ class _RevokeRequestDialogState extends State<RevokeRequestDialog> {
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
+          color: isSelected ? WebPalette.neutral100Xeff6ff : Colors.white,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+            color: isSelected ? WebPalette.info500 : WebPalette.neutral300,
             width: isSelected ? 1.5 : 1.0,
           ),
         ),
@@ -180,7 +181,7 @@ class _RevokeRequestDialogState extends State<RevokeRequestDialog> {
             Icon(
               isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
               size: 18,
-              color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF94A3B8),
+              color: isSelected ? WebPalette.info500 : WebPalette.neutral400,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -192,13 +193,13 @@ class _RevokeRequestDialogState extends State<RevokeRequestDialog> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: isSelected ? const Color(0xFF1E3A8A) : const Color(0xFF1E293B),
+                      color: isSelected ? WebPalette.info800X1e3a8a : WebPalette.neutral800,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     desc,
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                   ),
                 ],
               ),

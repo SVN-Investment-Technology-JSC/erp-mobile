@@ -5,6 +5,7 @@ import '../../../../core/theme/colors.dart';
 import 'login_screen.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class TenantInputScreen extends StatefulWidget {
   const TenantInputScreen({super.key});
@@ -96,8 +97,8 @@ class _TenantInputScreenState extends State<TenantInputScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF0F172A),
-            Color(0xFF1E3A8A),
+            WebPalette.neutral900,
+            WebPalette.info800X1e3a8a,
           ],
         ),
       ),

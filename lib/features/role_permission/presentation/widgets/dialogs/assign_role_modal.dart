@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../auth/data/models/platform_models.dart';
 import '../../../../auth/data/services/platform_service.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class AssignRoleModal extends StatefulWidget {
   final TenantUser user;
@@ -157,7 +158,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('widgets.assign_role.saved'.tr()),
-          backgroundColor: Color(0xFF16A34A),
+          backgroundColor: WebPalette.success500,
           duration: Duration(seconds: 2),
         ),
       );
@@ -241,7 +242,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
               ? const SizedBox(
                   height: 240,
                   child: Center(
-                    child: CircularProgressIndicator(color: Color(0xFF2563EB)),
+                    child: CircularProgressIndicator(color: WebPalette.info500),
                   ),
                 )
               : Column(
@@ -255,13 +256,13 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
+                            color: WebPalette.neutral100Xeff6ff,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFDBEAFE)),
+                            border: Border.all(color: WebPalette.info100Xdbeafe),
                           ),
                           child: const Icon(
                             Icons.assignment_ind_rounded,
-                            color: Color(0xFF2563EB),
+                            color: WebPalette.info500,
                             size: 22,
                           ),
                         ),
@@ -275,7 +276,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                 style: TextStyle(
                                   fontSize: 16.5,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF0F172A),
+                                  color: WebPalette.neutral900,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -283,7 +284,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                 'widgets.assign_role.employee'.tr(args: {'name': widget.user.fullName}),
                                 style: const TextStyle(
                                   fontSize: 12.5,
-                                  color: Color(0xFF64748B),
+                                  color: WebPalette.neutral500,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -296,13 +297,13 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                           child: Container(
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
+                              color: WebPalette.neutral100,
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
                               Icons.close_rounded,
                               size: 18,
-                              color: Color(0xFF64748B),
+                              color: WebPalette.neutral500,
                             ),
                           ),
                         ),
@@ -328,14 +329,14 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                       style: TextStyle(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.bold,
-                                        color: Color(0xFF0F172A),
+                                        color: WebPalette.neutral900,
                                       ),
                                     ),
                                     const SizedBox(width: 8),
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFF1F5F9),
+                                        color: WebPalette.neutral100,
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Text(
@@ -343,7 +344,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                         style: const TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
-                                          color: Color(0xFF475569),
+                                          color: WebPalette.neutral600,
                                         ),
                                       ),
                                     ),
@@ -360,7 +361,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                         Icon(
                                           allSelected ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
                                           size: 15,
-                                          color: const Color(0xFF2563EB),
+                                          color: WebPalette.info500,
                                         ),
                                         const SizedBox(width: 4),
                                         Text(
@@ -368,7 +369,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                           style: const TextStyle(
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.w600,
-                                            color: Color(0xFF2563EB),
+                                            color: WebPalette.info500,
                                           ),
                                         ),
                                       ],
@@ -383,16 +384,16 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                             Container(
                               height: scaledExtent(context, 38),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
+                                color: WebPalette.neutral50,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                                border: Border.all(color: WebPalette.neutral200),
                               ),
                               child: TextField(
                                 onChanged: (v) => setState(() => _searchQuery = v),
                                 decoration: InputDecoration(
                                   hintText: 'widgets.assign_role.search_hint'.tr(args: {'count': _allRoles.length}),
-                                  hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                                  prefixIcon: const Icon(Icons.search_rounded, size: 16, color: Color(0xFF94A3B8)),
+                                  hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
+                                  prefixIcon: const Icon(Icons.search_rounded, size: 16, color: WebPalette.neutral400),
                                   border: InputBorder.none,
                                   isDense: true,
                                   contentPadding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
@@ -407,14 +408,14 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                               Container(
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF8FAFC),
+                                  color: WebPalette.neutral50,
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                                  border: Border.all(color: WebPalette.neutral200),
                                 ),
                                 child: Center(
                                   child: Text(
                                     'widgets.assign_role.no_roles'.tr(),
-                                    style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                                    style: TextStyle(fontSize: 12, color: WebPalette.neutral400),
                                   ),
                                 ),
                               )
@@ -436,10 +437,10 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                     margin: const EdgeInsets.only(bottom: 8),
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                     decoration: BoxDecoration(
-                                      color: isSelected ? const Color(0xFFF8FAFC) : Colors.white,
+                                      color: isSelected ? WebPalette.neutral50 : Colors.white,
                                       borderRadius: BorderRadius.circular(10),
                                       border: Border.all(
-                                        color: isSelected ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0),
+                                        color: isSelected ? WebPalette.info300X93c5fd : WebPalette.neutral200,
                                         width: isSelected ? 1.5 : 1.0,
                                       ),
                                     ),
@@ -450,9 +451,9 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                           height: 20,
                                           child: Checkbox(
                                             value: isSelected,
-                                            activeColor: const Color(0xFF2563EB),
+                                            activeColor: WebPalette.info500,
                                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-                                            side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
+                                            side: const BorderSide(color: WebPalette.neutral300, width: 1.5),
                                             onChanged: (val) {
                                               setState(() {
                                                 if (val == true) {
@@ -474,14 +475,14 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                                 style: const TextStyle(
                                                   fontSize: 13,
                                                   fontWeight: FontWeight.w600,
-                                                  color: Color(0xFF0F172A),
+                                                  color: WebPalette.neutral900,
                                                 ),
                                               ),
                                               if (role.description != null && role.description!.isNotEmpty) ...[
                                                 const SizedBox(height: 2),
                                                 Text(
                                                   role.description!,
-                                                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                                   maxLines: 1,
                                                   overflow: TextOverflow.ellipsis,
                                                 ),
@@ -492,7 +493,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFF1F5F9),
+                                            color: WebPalette.neutral100,
                                             borderRadius: BorderRadius.circular(6),
                                           ),
                                           child: Text(
@@ -500,7 +501,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                             style: const TextStyle(
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.w500,
-                                              color: Color(0xFF64748B),
+                                              color: WebPalette.neutral500,
                                             ),
                                           ),
                                         ),
@@ -516,23 +517,23 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                             Container(
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
+                                color: WebPalette.neutral50,
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                                border: Border.all(color: WebPalette.neutral200),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
                                     children: [
-                                      const Icon(Icons.verified_user_outlined, size: 16, color: Color(0xFF2563EB)),
+                                      const Icon(Icons.verified_user_outlined, size: 16, color: WebPalette.info500),
                                       const SizedBox(width: 6),
                                       Text(
                                         'widgets.assign_role.expected_permissions'.tr(),
                                         style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.bold,
-                                          color: Color(0xFF0F172A),
+                                          color: WebPalette.neutral900,
                                         ),
                                       ),
                                     ],
@@ -543,14 +544,14 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                   Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Icon(Icons.layers_outlined, size: 14, color: Color(0xFF64748B)),
+                                      const Icon(Icons.layers_outlined, size: 14, color: WebPalette.neutral500),
                                       const SizedBox(width: 6),
                                       Text(
                                         'widgets.assign_role.modules_access'.tr(),
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
-                                          color: Color(0xFF334155),
+                                          color: WebPalette.neutral700,
                                         ),
                                       ),
                                     ],
@@ -564,7 +565,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                             style: TextStyle(
                                               fontSize: 11.5,
                                               fontStyle: FontStyle.italic,
-                                              color: Color(0xFF94A3B8),
+                                              color: WebPalette.neutral400,
                                             ),
                                           )
                                         : Wrap(
@@ -574,7 +575,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                               return Container(
                                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                                 decoration: BoxDecoration(
-                                                  color: const Color(0xFFF1F5F9),
+                                                  color: WebPalette.neutral100,
                                                   borderRadius: BorderRadius.circular(20),
                                                 ),
                                                 child: Text(
@@ -582,7 +583,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                                   style: const TextStyle(
                                                     fontSize: 11.5,
                                                     fontWeight: FontWeight.w500,
-                                                    color: Color(0xFF334155),
+                                                    color: WebPalette.neutral700,
                                                   ),
                                                 ),
                                               );
@@ -596,14 +597,14 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                   Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Icon(Icons.vpn_key_outlined, size: 14, color: Color(0xFF64748B)),
+                                      const Icon(Icons.vpn_key_outlined, size: 14, color: WebPalette.neutral500),
                                       const SizedBox(width: 6),
                                       Text(
                                         'widgets.assign_role.actions_available'.tr(args: {'count': computedActions.length}),
                                         style: const TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
-                                          color: Color(0xFF334155),
+                                          color: WebPalette.neutral700,
                                         ),
                                       ),
                                     ],
@@ -617,7 +618,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                             style: TextStyle(
                                               fontSize: 11.5,
                                               fontStyle: FontStyle.italic,
-                                              color: Color(0xFF94A3B8),
+                                              color: WebPalette.neutral400,
                                             ),
                                           )
                                         : Wrap(
@@ -629,14 +630,14 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                                 decoration: BoxDecoration(
                                                   color: Colors.white,
                                                   borderRadius: BorderRadius.circular(20),
-                                                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                                                  border: Border.all(color: WebPalette.neutral200),
                                                 ),
                                                 child: Text(
                                                   _formatActionLabel(a),
                                                   style: const TextStyle(
                                                     fontSize: 11.5,
                                                     fontWeight: FontWeight.w400,
-                                                    color: Color(0xFF1E293B),
+                                                    color: WebPalette.neutral800,
                                                   ),
                                                 ),
                                               );
@@ -660,8 +661,8 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                         OutlinedButton(
                           onPressed: _isSaving ? null : () => Navigator.pop(context),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF475569),
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            foregroundColor: WebPalette.neutral600,
+                            side: const BorderSide(color: WebPalette.neutral300),
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
@@ -671,7 +672,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                         ElevatedButton(
                           onPressed: _isSaving ? null : _handleSave,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF2563EB),
+                            backgroundColor: WebPalette.info500,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

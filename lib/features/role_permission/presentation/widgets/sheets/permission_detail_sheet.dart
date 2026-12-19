@@ -53,13 +53,13 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: WebPalette.neutral300,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(ctx),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
@@ -67,7 +67,7 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, color: WebPalette.neutral200),
 
           // Scrollable Content
           Flexible(
@@ -83,10 +83,10 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFEF3C7),
+                          color: WebPalette.primary100Xfef3c7,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.vpn_key_outlined, color: Color(0xFFD97706), size: 24),
+                        child: const Icon(Icons.vpn_key_outlined, color: WebPalette.warning600Xd97706, size: 24),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -95,26 +95,26 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                           children: [
                             Text(
                               perm.name,
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               perm.description != null && perm.description!.isNotEmpty
                                   ? perm.description!
                                   : 'Chưa thiết lập mô tả cho mục này.',
-                              style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                              style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                             ),
                             if (perm.key != null && perm.key!.isNotEmpty) ...[
                               const SizedBox(height: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
+                                  color: WebPalette.neutral100,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
                                   perm.key!,
-                                  style: const TextStyle(fontSize: 11, color: Color(0xFF475569), fontFamily: 'monospace'),
+                                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral600, fontFamily: 'monospace'),
                                 ),
                               ),
                             ],
@@ -134,14 +134,14 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                         width: 3.5,
                         height: 16,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF59E0B),
+                          color: WebPalette.warning500,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         'HÀNH ĐỘNG & QUYỀN THAO TÁC (${perm.actionKeys.length})',
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF92400E), letterSpacing: 0.3),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: WebPalette.warning800X92400e, letterSpacing: 0.3),
                       ),
                     ],
                   ),
@@ -152,11 +152,11 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
-                      child: const Text('Chưa có hành động nào được gán cho permission này.', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13)),
+                      child: const Text('Chưa có hành động nào được gán cho permission này.', style: TextStyle(color: WebPalette.neutral400, fontSize: 13)),
                     )
                   else
                     ...groupedActions.entries.map((entry) {
@@ -165,9 +165,9 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: WebPalette.neutral50,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,7 +177,7 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                               style: const TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF475569),
+                                color: WebPalette.neutral600,
                                 letterSpacing: 0.4,
                               ),
                             ),
@@ -191,21 +191,21 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                                    border: Border.all(color: WebPalette.neutral200),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.check, size: 14, color: Color(0xFF16A34A)),
+                                      const Icon(Icons.check, size: 14, color: WebPalette.success500),
                                       const SizedBox(width: 6),
                                       Text(
                                         _getActionName(actionKey),
-                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
                                         '($actionKey)',
-                                        style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontFamily: 'monospace'),
+                                        style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500, fontFamily: 'monospace'),
                                       ),
                                     ],
                                   ),
@@ -226,19 +226,19 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                         width: 3.5,
                         height: 16,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF2563EB),
+                          color: WebPalette.info500,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
                       const SizedBox(width: 8),
                       const Text(
                         'VAI TRÒ ĐANG DÙNG PERMISSION',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF1E3A8A), letterSpacing: 0.3),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: WebPalette.info800X1e3a8a, letterSpacing: 0.3),
                       ),
                       const Spacer(),
                       Text(
                         '${usedRoles.length} vai trò sử dụng',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
@@ -250,19 +250,19 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFFBEB),
+                        color: WebPalette.primary50,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFFDE68A)),
+                        border: Border.all(color: WebPalette.primary300Xfde68a),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.info_outline, size: 16, color: Color(0xFFD97706)),
+                          const Icon(Icons.info_outline, size: 16, color: WebPalette.warning600Xd97706),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'Permission này hiện đang được dùng trong ${usedRoles.length} vai trò. Vui lòng gỡ permission khỏi các vai trò trước khi thực hiện xóa.',
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF92400E), height: 1.4),
+                              style: const TextStyle(fontSize: 12, color: WebPalette.warning800X92400e, height: 1.4),
                             ),
                           ),
                         ],
@@ -277,18 +277,18 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                         return Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: WebPalette.neutral100,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFCBD5E1)),
+                            border: Border.all(color: WebPalette.neutral300),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.shield_outlined, size: 14, color: Color(0xFF2563EB)),
+                              const Icon(Icons.shield_outlined, size: 14, color: WebPalette.info500),
                               const SizedBox(width: 6),
                               Text(
                                 r.name,
-                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                               ),
                             ],
                           ),
@@ -300,13 +300,13 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: const Text(
                         'Chưa có vai trò nào sử dụng permission này.',
-                        style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                        style: TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                       ),
                     ),
                   ],
@@ -321,7 +321,7 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
               padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.of(ctx).padding.bottom),
               decoration: const BoxDecoration(
                 color: Colors.white,
-                border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                border: Border(top: BorderSide(color: WebPalette.neutral200)),
                 boxShadow: [
                   BoxShadow(
                     color: Color(0x0A000000),
@@ -341,8 +341,8 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                       icon: const Icon(Icons.edit_outlined, size: 16),
                       label: Text('common.edit'.tr()),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF2563EB),
-                        side: const BorderSide(color: Color(0xFF2563EB)),
+                        foregroundColor: WebPalette.info500,
+                        side: const BorderSide(color: WebPalette.info500),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
@@ -357,7 +357,7 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                             content: Text(
                               'Permission đang được dùng trong ${usedRoles.length} vai trò. Hãy gỡ khỏi vai trò trước khi xóa!',
                             ),
-                            backgroundColor: const Color(0xFFDC2626),
+                            backgroundColor: WebPalette.danger500,
                             behavior: SnackBarBehavior.floating,
                           ),
                         );
@@ -366,10 +366,10 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                       Navigator.pop(ctx);
                       _confirmDeletePermission(perm);
                     },
-                    icon: const Icon(Icons.delete_outline, color: Color(0xFFDC2626)),
+                    icon: const Icon(Icons.delete_outline, color: WebPalette.danger500),
                     tooltip: 'Xóa permission',
                     style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFFFEE2E2),
+                      backgroundColor: WebPalette.danger50Xfee2e2,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       padding: const EdgeInsets.all(12),
                     ),
@@ -407,7 +407,7 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                         Text('Xóa permission thành công!'),
                       ],
                     ),
-                    backgroundColor: Color(0xFF16A34A),
+                    backgroundColor: WebPalette.success500,
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
@@ -415,13 +415,13 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                 messenger.showSnackBar(
                   const SnackBar(
                     content: Text('Xóa permission thất bại.'),
-                    backgroundColor: Color(0xFFDC2626),
+                    backgroundColor: WebPalette.danger500,
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
               }
             },
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
             child: Text('common.delete'.tr()),
           ),
         ],

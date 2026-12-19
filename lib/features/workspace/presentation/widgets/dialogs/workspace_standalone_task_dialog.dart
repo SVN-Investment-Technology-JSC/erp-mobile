@@ -10,6 +10,7 @@ import '../searchable_dropdown_field.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../../../../core/utils/app_toast.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Giá trị điền sẵn của form "Giao việc" (web `StandaloneTaskPrefill`); chỉ ô khác null mới được điền.
 class StandaloneTaskPrefill {
@@ -188,9 +189,9 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: Color(0xFFEAB308),
+              primary: WebPalette.primary600Xeab308,
               onPrimary: Colors.black,
-              onSurface: Color(0xFF0F172A),
+              onSurface: WebPalette.neutral900,
             ),
           ),
           child: child!,
@@ -251,7 +252,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                         ),
                       ),
                       const Spacer(),
@@ -269,14 +270,14 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.search, size: 18),
                       hintText: 'Tìm người theo tên, email...',
-                      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                      hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                       isDense: true,
                       filled: true,
-                      fillColor: const Color(0xFFF8FAFC),
+                      fillColor: WebPalette.neutral50,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                        borderSide: const BorderSide(color: WebPalette.neutral200),
                       ),
                     ),
                     onChanged: (val) {
@@ -291,7 +292,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                       ? const Center(
                           child: Text(
                             'Không tìm thấy nhân sự phù hợp',
-                            style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                            style: TextStyle(fontSize: 13, color: WebPalette.neutral500),
                           ),
                         )
                       : ListView.separated(
@@ -302,14 +303,14 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                             final isChecked = tempSelected.any((u) => u.id == user.id);
                             return CheckboxListTile(
                               value: isChecked,
-                              activeColor: const Color(0xFFEAB308),
+                              activeColor: WebPalette.primary600Xeab308,
                               checkColor: Colors.black,
                               secondary: UserAvatar(
                                 userId: user.id,
                                 name: user.fullName,
                                 size: 32,
-                                background: const Color(0xFFE2E8F0),
-                                foreground: const Color(0xFF334155),
+                                background: WebPalette.neutral200,
+                                foreground: WebPalette.neutral700,
                                 fontSize: 12,
                               ),
                               title: Text(
@@ -317,12 +318,12 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                                 style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF0F172A),
+                                  color: WebPalette.neutral900,
                                 ),
                               ),
                               subtitle: Text(
                                 user.email,
-                                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                               ),
                               onChanged: (checked) {
                                 setSheetState(() {
@@ -344,7 +345,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: const BoxDecoration(
                     color: Colors.white,
-                    border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                    border: Border(top: BorderSide(color: WebPalette.neutral200)),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
@@ -352,8 +353,8 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                       OutlinedButton(
                         onPressed: () => Navigator.pop(sheetCtx),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF64748B),
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          foregroundColor: WebPalette.neutral500,
+                          side: const BorderSide(color: WebPalette.neutral300),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         ),
                         child: const Text('Huỷ'),
@@ -365,8 +366,8 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                           onConfirmed(tempSelected);
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFEAB308),
-                          foregroundColor: const Color(0xFF0F172A),
+                          backgroundColor: WebPalette.primary600Xeab308,
+                          foregroundColor: WebPalette.neutral900,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           elevation: 0,
                         ),
@@ -478,7 +479,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFE2E8F0),
+                color: WebPalette.neutral200,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -499,7 +500,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                         ),
                       ),
                       SizedBox(height: 2),
@@ -507,14 +508,14 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                         'Công việc không thuộc dự án nào.',
                         style: TextStyle(
                           fontSize: 12.5,
-                          color: Color(0xFF64748B),
+                          color: WebPalette.neutral500,
                         ),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(context),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
@@ -522,7 +523,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // Body Form
           Expanded(
@@ -536,18 +537,18 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                       margin: const EdgeInsets.only(bottom: 14),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                        color: WebPalette.danger50Xfef2f2,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFFECACA)),
+                        border: Border.all(color: WebPalette.danger100Xfecaca),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.error_outline_rounded, color: Color(0xFFDC2626), size: 20),
+                          const Icon(Icons.error_outline_rounded, color: WebPalette.danger500, size: 20),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               _errorMessage!,
-                              style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12.5),
+                              style: const TextStyle(color: WebPalette.danger500, fontSize: 12.5),
                             ),
                           ),
                         ],
@@ -593,9 +594,9 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                                 ? Container(
                                     height: 42,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF8FAFC),
+                                      color: WebPalette.neutral50,
                                       borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                                      border: Border.all(color: WebPalette.neutral300),
                                     ),
                                     alignment: Alignment.center,
                                     child: const SizedBox(
@@ -631,9 +632,9 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                             DropdownButtonFormField<String>(
                               initialValue: _selectedPriority,
                               isDense: true,
-                              style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A)),
+                              style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900),
                               decoration: _inputDecoration(),
-                              icon: const Icon(Icons.keyboard_arrow_down, size: 16, color: Color(0xFF64748B)),
+                              icon: const Icon(Icons.keyboard_arrow_down, size: 16, color: WebPalette.neutral500),
                               items: const [
                                 DropdownMenuItem(value: 'low', child: Text('Thấp')),
                                 DropdownMenuItem(value: 'normal', child: Text('Bình thường')),
@@ -656,9 +657,9 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                   DropdownButtonFormField<String>(
                     initialValue: _selectedExecutionType,
                     isDense: true,
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900),
                     decoration: _inputDecoration(),
-                    icon: const Icon(Icons.keyboard_arrow_down, size: 16, color: Color(0xFF64748B)),
+                    icon: const Icon(Icons.keyboard_arrow_down, size: 16, color: WebPalette.neutral500),
                     items: const [
                       DropdownMenuItem(value: 'manual', child: Text('Thủ công')),
                       DropdownMenuItem(value: 'procedure', child: Text('Quy trình')),
@@ -681,9 +682,9 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                         ? Container(
                             height: 42,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: WebPalette.neutral50,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFCBD5E1)),
+                              border: Border.all(color: WebPalette.neutral300),
                             ),
                             alignment: Alignment.center,
                             child: const SizedBox(
@@ -733,7 +734,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                   const SizedBox(height: 4),
                   const Text(
                     'Cùng làm và được gửi duyệt như người phụ trách.',
-                    style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                   ),
                   const SizedBox(height: 14),
 
@@ -761,7 +762,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                   const SizedBox(height: 4),
                   const Text(
                     'Chỉ xem và nhận thông báo khi việc hoàn thành.',
-                    style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                   ),
                   const SizedBox(height: 14),
 
@@ -782,7 +783,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                                  border: Border.all(color: WebPalette.neutral300),
                                 ),
                                 child: Row(
                                   children: [
@@ -791,11 +792,11 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                                         _startDate != null ? _dateFmt.format(_startDate!) : 'dd/mm/yyyy',
                                         style: TextStyle(
                                           fontSize: 12.5,
-                                          color: _startDate != null ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                                          color: _startDate != null ? WebPalette.neutral900 : WebPalette.neutral400,
                                         ),
                                       ),
                                     ),
-                                    const Icon(Icons.calendar_today_outlined, size: 15, color: Color(0xFF94A3B8)),
+                                    const Icon(Icons.calendar_today_outlined, size: 15, color: WebPalette.neutral400),
                                   ],
                                 ),
                               ),
@@ -818,7 +819,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                                  border: Border.all(color: WebPalette.neutral300),
                                 ),
                                 child: Row(
                                   children: [
@@ -827,11 +828,11 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                                         _dueDate != null ? _dateFmt.format(_dueDate!) : 'dd/mm/yyyy',
                                         style: TextStyle(
                                           fontSize: 12.5,
-                                          color: _dueDate != null ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                                          color: _dueDate != null ? WebPalette.neutral900 : WebPalette.neutral400,
                                         ),
                                       ),
                                     ),
-                                    const Icon(Icons.calendar_today_outlined, size: 15, color: Color(0xFF94A3B8)),
+                                    const Icon(Icons.calendar_today_outlined, size: 15, color: WebPalette.neutral400),
                                   ],
                                 ),
                               ),
@@ -852,27 +853,27 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
               margin: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
+                color: WebPalette.danger50Xfef2f2,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFFCA5A5)),
+                border: Border.all(color: WebPalette.danger200Xfca5a5),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline, size: 18, color: Color(0xFFDC2626)),
+                  const Icon(Icons.error_outline, size: 18, color: WebPalette.danger500),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       _errorMessage!,
                       style: const TextStyle(
                         fontSize: 12.5,
-                        color: Color(0xFFB91C1C),
+                        color: WebPalette.danger600Xb91c1c,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                   InkWell(
                     onTap: () => setState(() => _errorMessage = null),
-                    child: const Icon(Icons.close, size: 16, color: Color(0xFFB91C1C)),
+                    child: const Icon(Icons.close, size: 16, color: WebPalette.danger600Xb91c1c),
                   ),
                 ],
               ),
@@ -883,7 +884,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
             decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+              border: Border(top: BorderSide(color: WebPalette.neutral100)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -891,8 +892,8 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                 OutlinedButton(
                   onPressed: _isSubmitting ? null : () => Navigator.pop(context),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF64748B),
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    foregroundColor: WebPalette.neutral500,
+                    side: const BorderSide(color: WebPalette.neutral300),
                     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                   ),
@@ -902,8 +903,8 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                 ElevatedButton(
                   onPressed: _isSubmitting ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFEAB308),
-                    foregroundColor: const Color(0xFF0F172A),
+                    backgroundColor: WebPalette.primary600Xeab308,
+                    foregroundColor: WebPalette.neutral900,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
@@ -936,13 +937,13 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
           style: const TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF334155),
+            color: WebPalette.neutral700,
           ),
           children: [
             if (isRequired)
               const TextSpan(
                 text: ' *',
-                style: TextStyle(color: Color(0xFFEF4444)),
+                style: TextStyle(color: WebPalette.danger400Xef4444),
               ),
           ],
         ),
@@ -953,18 +954,18 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
   InputDecoration _inputDecoration({String? hintText}) {
     return InputDecoration(
       hintText: hintText,
-      hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+      hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       filled: true,
       fillColor: Colors.white,
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(6),
-        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+        borderSide: const BorderSide(color: WebPalette.neutral300),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(6),
-        borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+        borderSide: const BorderSide(color: WebPalette.info500, width: 1.5),
       ),
     );
   }
@@ -984,12 +985,12 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
         ),
         child: selectedUsers.isEmpty
             ? Text(
                 placeholder,
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
               )
             : Wrap(
                 spacing: 6,
@@ -998,9 +999,9 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: WebPalette.neutral100,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -1009,19 +1010,19 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                           userId: u.id,
                           name: u.fullName,
                           size: 18,
-                          background: const Color(0xFFCBD5E1),
-                          foreground: const Color(0xFF1E293B),
+                          background: WebPalette.neutral300,
+                          foreground: WebPalette.neutral800,
                           fontSize: 9,
                         ),
                         const SizedBox(width: 5),
                         Text(
                           u.fullName,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF1E293B)),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: WebPalette.neutral800),
                         ),
                         const SizedBox(width: 4),
                         InkWell(
                           onTap: () => onRemove(u),
-                          child: const Icon(Icons.close, size: 13, color: Color(0xFF64748B)),
+                          child: const Icon(Icons.close, size: 13, color: WebPalette.neutral500),
                         ),
                       ],
                     ),

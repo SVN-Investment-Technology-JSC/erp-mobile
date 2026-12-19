@@ -8,6 +8,7 @@ import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/services/hrm_service.dart';
 import '../../data/approval_hidden_store.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Mục 3.1: Sheet sửa đơn đang chờ duyệt (đồng bộ 1:1 với Web `Chỉnh sửa nghỉ phép / OT / công tác / giải trình`).
 /// Hỗ trợ cả Người duyệt (`POST /revise`) và Người nộp (`POST /edit`).
@@ -190,7 +191,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
             child: Column(
               children: [
                 const SizedBox(height: 10),
-                Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2))),
+                Container(width: 40, height: 4, decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2))),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 12, 6),
                   child: Row(
@@ -217,14 +218,14 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
                   child: Scrollbar(
                     child: ListView.separated(
                       itemCount: filtered.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                      separatorBuilder: (_, _) => const Divider(height: 1, color: WebPalette.neutral100),
                       itemBuilder: (_, i) {
                         final opt = filtered[i];
                         final active = opt.id == selectedId;
                         return ListTile(
                           dense: true,
                           title: Text(opt.label, style: TextStyle(fontSize: 13.5, fontWeight: active ? FontWeight.w700 : FontWeight.w500)),
-                          trailing: active ? const Icon(Icons.check, color: Color(0xFF2563EB), size: 18) : null,
+                          trailing: active ? const Icon(Icons.check, color: WebPalette.info500, size: 18) : null,
                           onTap: () {
                             onSelected(opt.id, opt.label);
                             Navigator.pop(ctx);
@@ -261,7 +262,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0)))),
+                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: WebPalette.neutral200))),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -269,7 +270,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
                       Text(isFrom ? 'Chọn ngày bắt đầu' : 'Chọn ngày kết thúc', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                       TextButton(
                         onPressed: () => Navigator.pop(ctx, temp),
-                        child: const Text('Xong', style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF021E73))),
+                        child: const Text('Xong', style: TextStyle(fontWeight: FontWeight.w700, color: WebPalette.info900X021e73)),
                       ),
                     ],
                   ),
@@ -336,7 +337,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0)))),
+                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: WebPalette.neutral200))),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -344,7 +345,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
                       Text(isFrom ? 'Chọn giờ bắt đầu' : 'Chọn giờ kết thúc', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                       TextButton(
                         onPressed: () => Navigator.pop(ctx, temp),
-                        child: const Text('Xong', style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF021E73))),
+                        child: const Text('Xong', style: TextStyle(fontWeight: FontWeight.w700, color: WebPalette.info900X021e73)),
                       ),
                     ],
                   ),
@@ -493,7 +494,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(height: 10),
-            Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2))),
+            Container(width: 40, height: 4, decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2))),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
               child: Row(
@@ -503,11 +504,11 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(_sheetTitle, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                        Text(_sheetTitle, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: WebPalette.neutral900)),
                         const SizedBox(height: 4),
                         const Text(
                           'Đơn giữ nguyên mã và lịch sử. Mọi thay đổi được kiểm tra lại như khi tạo đơn, ghi vào trao đổi của đơn (giá trị cũ và mới) và báo cho người nộp.',
-                          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.35),
+                          style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500, height: 1.35),
                         ),
                       ],
                     ),
@@ -535,9 +536,9 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
       children: [
         const Row(
           children: [
-            Icon(Icons.check_circle_rounded, color: Color(0xFF059669), size: 20),
+            Icon(Icons.check_circle_rounded, color: WebPalette.success600X059669, size: 20),
             SizedBox(width: 8),
-            Text('Đã áp dụng thay đổi', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF059669))),
+            Text('Đã áp dụng thay đổi', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.success600X059669)),
           ],
         ),
         const SizedBox(height: 12),
@@ -546,17 +547,17 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text((c['label'] ?? c['field'] ?? '').toString(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+                  Text((c['label'] ?? c['field'] ?? '').toString(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
                   const SizedBox(height: 4),
-                  Text('Trước: ${c['before'] ?? '—'}', style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626), decoration: TextDecoration.lineThrough)),
-                  Text('Sau: ${c['after'] ?? '—'}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF059669))),
+                  Text('Trước: ${c['before'] ?? '—'}', style: const TextStyle(fontSize: 12, color: WebPalette.danger500, decoration: TextDecoration.lineThrough)),
+                  Text('Sau: ${c['after'] ?? '—'}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.success600X059669)),
                 ],
               ),
             )),
@@ -565,7 +566,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
           width: double.infinity,
           child: ElevatedButton(
             onPressed: () => Navigator.pop(context),
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2563EB), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info500, foregroundColor: Colors.white),
             child: const Text('Đóng'),
           ),
         ),
@@ -583,16 +584,16 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
+              color: WebPalette.danger50Xfef2f2,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFFCA5A5)),
+              border: Border.all(color: WebPalette.danger200Xfca5a5),
             ),
-            child: Text(_errorText!, style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B), fontWeight: FontWeight.w600)),
+            child: Text(_errorText!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger700X991b1b, fontWeight: FontWeight.w600)),
           ),
 
         // 1. Loại nghỉ (cho đơn nghỉ phép) hoặc Lý do (cho OT / công tác / giải trình)
         if (widget.kind == 'leave') ...[
-          const Text('Loại nghỉ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+          const Text('Loại nghỉ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
           const SizedBox(height: 6),
           InkWell(
             borderRadius: BorderRadius.circular(10),
@@ -612,28 +613,28 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFCBD5E1)),
+                border: Border.all(color: WebPalette.neutral300),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.search, size: 17, color: Color(0xFF64748B)),
+                  const Icon(Icons.search, size: 17, color: WebPalette.neutral500),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       _loadingMeta
                           ? 'Đang tải loại nghỉ...'
                           : (_selectedLeaveTypeName?.isNotEmpty == true ? _selectedLeaveTypeName! : 'Chọn loại nghỉ'),
-                      style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A), fontWeight: FontWeight.w500),
+                      style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900, fontWeight: FontWeight.w500),
                     ),
                   ),
-                  const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: Color(0xFF64748B)),
+                  const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: WebPalette.neutral500),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 14),
         ] else if (_reasons.isNotEmpty) ...[
-          const Text('Lý do', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+          const Text('Lý do', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
           const SizedBox(height: 6),
           InkWell(
             borderRadius: BorderRadius.circular(10),
@@ -651,19 +652,19 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFCBD5E1)),
+                border: Border.all(color: WebPalette.neutral300),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.search, size: 17, color: Color(0xFF64748B)),
+                  const Icon(Icons.search, size: 17, color: WebPalette.neutral500),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       _selectedReasonName?.isNotEmpty == true ? _selectedReasonName! : 'Giữ nguyên lý do hiện tại',
-                      style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                     ),
                   ),
-                  const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: Color(0xFF64748B)),
+                  const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: WebPalette.neutral500),
                 ],
               ),
             ),
@@ -673,7 +674,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
 
         // 2. Từ ngày giờ & Đến ngày giờ (tách rõ ô Ngày và ô Giờ giống Web)
         if (_supportsDateTimeRange) ...[
-          const Text('Từ ngày giờ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+          const Text('Từ ngày giờ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -699,7 +700,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
             ],
           ),
           const SizedBox(height: 12),
-          const Text('Đến ngày giờ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+          const Text('Đến ngày giờ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -728,7 +729,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
         ],
 
         if (widget.kind == 'business_trip') ...[
-          const Text('Địa điểm công tác', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+          const Text('Địa điểm công tác', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
           const SizedBox(height: 6),
           TextField(
             controller: _destCtrl,
@@ -741,7 +742,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
         ],
 
         // 3. Mô tả
-        const Text('Mô tả', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+        const Text('Mô tả', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
         const SizedBox(height: 6),
         TextField(
           controller: _descCtrl,
@@ -755,7 +756,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
         // 4. Ý kiến xử lý (kèm khi phê duyệt)
         if (widget.isApprover) ...[
           const SizedBox(height: 14),
-          const Text('Ý kiến xử lý (kèm khi phê duyệt)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+          const Text('Ý kiến xử lý (kèm khi phê duyệt)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
           const SizedBox(height: 6),
           TextField(
             controller: _noteCtrl,
@@ -797,7 +798,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
                   icon: const Icon(Icons.check_circle_outline_rounded, size: 17),
                   label: const Text('Lưu và phê duyệt', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF059669),
+                    backgroundColor: WebPalette.success600X059669,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
@@ -830,7 +831,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
                       : const Icon(Icons.save_outlined, size: 17),
                   label: const Text('Lưu chỉnh sửa', style: TextStyle(fontWeight: FontWeight.w700)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
+                    backgroundColor: WebPalette.info500,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 12),
@@ -853,12 +854,12 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
         ),
         child: Row(
           children: [
-            Expanded(child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)))),
-            Icon(icon, size: 16, color: const Color(0xFF64748B)),
+            Expanded(child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900))),
+            Icon(icon, size: 16, color: WebPalette.neutral500),
           ],
         ),
       ),

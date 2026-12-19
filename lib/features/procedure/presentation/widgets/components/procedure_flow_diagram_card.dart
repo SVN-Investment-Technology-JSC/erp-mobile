@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/procedure_models.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class ProcedureFlowDiagramCard extends StatelessWidget {
   final List<ProcedureDefinition> definitions;
@@ -34,7 +35,7 @@ class ProcedureFlowDiagramCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -68,11 +69,11 @@ class ProcedureFlowDiagramCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.alt_route, size: 16, color: Color(0xFF2563EB)),
+                    const Icon(Icons.alt_route, size: 16, color: WebPalette.info500),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -80,7 +81,7 @@ class ProcedureFlowDiagramCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -126,7 +127,7 @@ class ProcedureFlowDiagramCard extends StatelessWidget {
 
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 14),
-            child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+            child: Divider(height: 1, color: WebPalette.neutral100),
           ),
 
           // RACI Legend: QUY TRÌNH · BƯỚC
@@ -146,23 +147,23 @@ class ProcedureFlowDiagramCard extends StatelessWidget {
             fontSize: 11,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.5,
-            color: Color(0xFF64748B),
+            color: WebPalette.neutral500,
           ),
         ),
         const SizedBox(height: 10),
         Row(
           children: [
-            Expanded(child: _buildRaciLegendItem('S', 'procedure.raci.s_label'.tr(), const Color(0xFFFEF9C3), const Color(0xFF854D0E), const Color(0xFFFEF08A))),
-            Expanded(child: _buildRaciLegendItem('R', 'procedure.raci.r_label'.tr(), const Color(0xFFDBEAFE), const Color(0xFF1E40AF), const Color(0xFFBFDBFE))),
-            Expanded(child: _buildRaciLegendItem('E', 'procedure.raci.e_label'.tr(), const Color(0xFFFFEDD5), const Color(0xFF9A3412), const Color(0xFFFED7AA))),
+            Expanded(child: _buildRaciLegendItem('S', 'procedure.raci.s_label'.tr(), WebPalette.primary200Xfef9c3, WebPalette.warning800X854d0e, WebPalette.primary300Xfef08a)),
+            Expanded(child: _buildRaciLegendItem('R', 'procedure.raci.r_label'.tr(), WebPalette.info100Xdbeafe, WebPalette.info700X1e40af, WebPalette.info200Xbfdbfe)),
+            Expanded(child: _buildRaciLegendItem('E', 'procedure.raci.e_label'.tr(), WebPalette.warning100Xffedd5, WebPalette.warning700X9a3412, WebPalette.warning200Xfed7aa)),
           ],
         ),
         const SizedBox(height: 8),
         Row(
           children: [
             Expanded(child: _buildRaciLegendItem('C', 'procedure.raci.c_label'.tr(), const Color(0xFFF3E8FF), const Color(0xFF6B21A8), const Color(0xFFE9D5FF))),
-            Expanded(child: _buildRaciLegendItem('A', 'procedure.raci.a_label'.tr(), const Color(0xFFDCFCE7), const Color(0xFF166534), const Color(0xFFBBF7D0))),
-            Expanded(child: _buildRaciLegendItem('I', 'procedure.raci.i_label'.tr(), const Color(0xFFF1F5F9), const Color(0xFF475569), const Color(0xFFE2E8F0))),
+            Expanded(child: _buildRaciLegendItem('A', 'procedure.raci.a_label'.tr(), WebPalette.success50Xdcfce7, WebPalette.success700X166534, WebPalette.success100Xbbf7d0)),
+            Expanded(child: _buildRaciLegendItem('I', 'procedure.raci.i_label'.tr(), WebPalette.neutral100, WebPalette.neutral600, WebPalette.neutral200)),
           ],
         ),
       ],
@@ -198,7 +199,7 @@ class ProcedureFlowDiagramCard extends StatelessWidget {
             label,
             style: const TextStyle(
               fontSize: 11,
-              color: Color(0xFF334155),
+              color: WebPalette.neutral700,
               fontWeight: FontWeight.w500,
             ),
             overflow: TextOverflow.ellipsis,
@@ -217,9 +218,9 @@ class ProcedureFlowDiagramCard extends StatelessWidget {
       width: 140,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -228,19 +229,19 @@ class ProcedureFlowDiagramCard extends StatelessWidget {
             width: 24,
             height: 24,
             decoration: BoxDecoration(
-              color: const Color(0xFFE0F2FE),
+              color: WebPalette.info100Xe0f2fe,
               borderRadius: BorderRadius.circular(12),
             ),
             alignment: Alignment.center,
             child: Text(
               stepNum,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.info700X0284c7),
             ),
           ),
           const SizedBox(height: 8),
           Text(
             stepName,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -254,7 +255,7 @@ class ProcedureFlowDiagramCard extends StatelessWidget {
               children: roles.map((r) => _buildRoleBadge(r)).toList(),
             )
           else
-            const Text('-', style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+            const Text('-', style: TextStyle(fontSize: 11, color: WebPalette.neutral400)),
         ],
       ),
     );
@@ -267,19 +268,19 @@ class ProcedureFlowDiagramCard extends StatelessWidget {
 
     switch (role.toUpperCase()) {
       case 'S':
-        bg = const Color(0xFFFEF9C3);
-        text = const Color(0xFF854D0E);
-        border = const Color(0xFFFEF08A);
+        bg = WebPalette.primary200Xfef9c3;
+        text = WebPalette.warning800X854d0e;
+        border = WebPalette.primary300Xfef08a;
         break;
       case 'R':
-        bg = const Color(0xFFDBEAFE);
-        text = const Color(0xFF1E40AF);
-        border = const Color(0xFFBFDBFE);
+        bg = WebPalette.info100Xdbeafe;
+        text = WebPalette.info700X1e40af;
+        border = WebPalette.info200Xbfdbfe;
         break;
       case 'E':
-        bg = const Color(0xFFFFEDD5);
-        text = const Color(0xFF9A3412);
-        border = const Color(0xFFFED7AA);
+        bg = WebPalette.warning100Xffedd5;
+        text = WebPalette.warning700X9a3412;
+        border = WebPalette.warning200Xfed7aa;
         break;
       case 'C':
         bg = const Color(0xFFF3E8FF);
@@ -287,19 +288,19 @@ class ProcedureFlowDiagramCard extends StatelessWidget {
         border = const Color(0xFFE9D5FF);
         break;
       case 'A':
-        bg = const Color(0xFFDCFCE7);
-        text = const Color(0xFF166534);
-        border = const Color(0xFFBBF7D0);
+        bg = WebPalette.success50Xdcfce7;
+        text = WebPalette.success700X166534;
+        border = WebPalette.success100Xbbf7d0;
         break;
       case 'I':
-        bg = const Color(0xFFF1F5F9);
-        text = const Color(0xFF475569);
-        border = const Color(0xFFE2E8F0);
+        bg = WebPalette.neutral100;
+        text = WebPalette.neutral600;
+        border = WebPalette.neutral200;
         break;
       default:
-        bg = const Color(0xFFF1F5F9);
-        text = const Color(0xFF475569);
-        border = const Color(0xFFCBD5E1);
+        bg = WebPalette.neutral100;
+        text = WebPalette.neutral600;
+        border = WebPalette.neutral300;
     }
 
     return Container(

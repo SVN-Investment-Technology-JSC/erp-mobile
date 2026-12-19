@@ -5,13 +5,14 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import '../../domain/maintenance_occurrence.dart' show MaintText;
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Màu và khung dùng chung của các màn Bảo trì (cùng bảng màu với màn chi tiết phiếu).
-const Color maintBlue = Color(0xFF2563EB);
-const Color maintRed = Color(0xFFDC2626);
-const Color maintGreen = Color(0xFF16A34A);
-const Color maintAmber = Color(0xFFD97706);
-const Color maintBorder = Color(0xFFE2E8F0);
+const Color maintBlue = WebPalette.info500;
+const Color maintRed = WebPalette.danger500;
+const Color maintGreen = WebPalette.success500;
+const Color maintAmber = WebPalette.warning600Xd97706;
+const Color maintBorder = WebPalette.neutral200;
 
 /// Dịch một câu [MaintText] của lớp domain.
 String maintTx(MaintText t) => t.key.tr(args: t.args);
@@ -148,7 +149,7 @@ class MaintDropdown extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
         ),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<String>(
@@ -185,7 +186,7 @@ class MaintEmpty extends StatelessWidget {
           border: Border.all(color: maintBorder),
         ),
         child: Column(children: [
-          Icon(icon, size: 40, color: const Color(0xFFCBD5E1)),
+          Icon(icon, size: 40, color: WebPalette.neutral300),
           const SizedBox(height: 12),
           Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, color: AppColors.slate500, height: 1.45)),
           if (action != null) ...[const SizedBox(height: 12), action!],
@@ -361,7 +362,7 @@ class MaintPickerField extends StatelessWidget {
           decoration: BoxDecoration(
             color: enabled ? Colors.white : AppColors.slate100,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: error != null ? maintRed : const Color(0xFFCBD5E1)),
+            border: Border.all(color: error != null ? maintRed : WebPalette.neutral300),
           ),
           child: Row(children: [
             Expanded(
@@ -369,7 +370,7 @@ class MaintPickerField extends StatelessWidget {
                 hasValue ? value! : placeholder,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13.5, color: hasValue ? const Color(0xFF0F172A) : AppColors.slate400),
+                style: TextStyle(fontSize: 13.5, color: hasValue ? WebPalette.neutral900 : AppColors.slate400),
               ),
             ),
             const Icon(Icons.arrow_drop_down, color: AppColors.slate500),

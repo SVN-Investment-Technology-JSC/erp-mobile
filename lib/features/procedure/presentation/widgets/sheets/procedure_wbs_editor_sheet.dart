@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/procedure_models.dart';
 import '../../../utils/procedure_wbs_logic.dart';
 import '../components/procedure_option_picker.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Kết quả trình sửa phân rã: danh sách đầu việc (đã lọc dòng bỏ dở) và cách chạy.
 class ProcedureWbsEditorResult {
@@ -199,13 +200,13 @@ class _WbsEditorPageState extends State<_WbsEditorPage> {
   Widget build(BuildContext context) {
     final valid = _valid;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         title: Text('procedure.wbs.editor_title'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
         actions: [
           TextButton(
             onPressed: valid ? _save : null,
-            child: Text('procedure.wbs.save'.tr(), style: TextStyle(fontWeight: FontWeight.w700, color: valid ? const Color(0xFF1D4ED8) : const Color(0xFF94A3B8))),
+            child: Text('procedure.wbs.save'.tr(), style: TextStyle(fontWeight: FontWeight.w700, color: valid ? WebPalette.info600X1d4ed8 : WebPalette.neutral400)),
           ),
         ],
       ),
@@ -215,7 +216,7 @@ class _WbsEditorPageState extends State<_WbsEditorPage> {
             child: ListView(
               padding: const EdgeInsets.all(12),
               children: [
-                Text(widget.stepName, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                Text(widget.stepName, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -237,14 +238,14 @@ class _WbsEditorPageState extends State<_WbsEditorPage> {
                 if (_mode == 'sequential')
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text('procedure.wbs.mode_sequential_hint'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                    child: Text('procedure.wbs.mode_sequential_hint'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                   ),
                 const SizedBox(height: 10),
                 for (var i = 0; i < _rows.length; i++) _buildRow(i, _rows[i]),
                 if (widget.assignees.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text('procedure.wbs.no_people_hint'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                    child: Text('procedure.wbs.no_people_hint'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                   ),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -262,14 +263,14 @@ class _WbsEditorPageState extends State<_WbsEditorPage> {
           ),
           Container(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-            decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFE2E8F0)))),
+            decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: WebPalette.neutral200))),
             child: SafeArea(
               top: false,
               child: Row(
                 children: [
                   Text(
                     'procedure.wbs.total'.tr(args: {'total': _totalText()}),
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: valid ? const Color(0xFF16A34A) : const Color(0xFFDC2626)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: valid ? WebPalette.success500 : WebPalette.danger500),
                   ),
                   const Spacer(),
                   ElevatedButton(
@@ -291,7 +292,7 @@ class _WbsEditorPageState extends State<_WbsEditorPage> {
       key: ObjectKey(row),
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFCBD5E1))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: WebPalette.neutral300)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -301,9 +302,9 @@ class _WbsEditorPageState extends State<_WbsEditorPage> {
               if (sequential)
                 Column(
                   children: [
-                    InkWell(onTap: index == 0 ? null : () => _move(index, -1), child: Icon(Icons.keyboard_arrow_up, size: 22, color: index == 0 ? const Color(0xFFCBD5E1) : const Color(0xFF334155))),
+                    InkWell(onTap: index == 0 ? null : () => _move(index, -1), child: Icon(Icons.keyboard_arrow_up, size: 22, color: index == 0 ? WebPalette.neutral300 : WebPalette.neutral700)),
                     Text('${index + 1}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-                    InkWell(onTap: index == _rows.length - 1 ? null : () => _move(index, 1), child: Icon(Icons.keyboard_arrow_down, size: 22, color: index == _rows.length - 1 ? const Color(0xFFCBD5E1) : const Color(0xFF334155))),
+                    InkWell(onTap: index == _rows.length - 1 ? null : () => _move(index, 1), child: Icon(Icons.keyboard_arrow_down, size: 22, color: index == _rows.length - 1 ? WebPalette.neutral300 : WebPalette.neutral700)),
                   ],
                 ),
               if (sequential) const SizedBox(width: 6),
@@ -328,7 +329,7 @@ class _WbsEditorPageState extends State<_WbsEditorPage> {
               ),
               IconButton(
                 tooltip: 'procedure.wbs.remove_task'.tr(),
-                icon: const Icon(Icons.close, size: 18, color: Color(0xFFDC2626)),
+                icon: const Icon(Icons.close, size: 18, color: WebPalette.danger500),
                 onPressed: () => setState(() {
                   _sync();
                   _rows.removeAt(index).dispose();
@@ -377,7 +378,7 @@ class _WbsEditorPageState extends State<_WbsEditorPage> {
                   known?.available != null
                       ? 'procedure.wbs.stock_line'.tr(args: {'qty': _qty(known!.available!), 'unit': known.unit})
                       : 'procedure.wbs.stock_unknown'.tr(),
-                  style: TextStyle(fontSize: 11, color: short ? const Color(0xFFDC2626) : const Color(0xFF64748B), fontWeight: short ? FontWeight.w700 : FontWeight.normal),
+                  style: TextStyle(fontSize: 11, color: short ? WebPalette.danger500 : WebPalette.neutral500, fontWeight: short ? FontWeight.w700 : FontWeight.normal),
                 ),
               ],
             ),
@@ -388,11 +389,11 @@ class _WbsEditorPageState extends State<_WbsEditorPage> {
               controller: row.quantities[m],
               onChanged: (_) => setState(() {}),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: TextStyle(fontSize: 13, color: short ? const Color(0xFFDC2626) : null),
+              style: TextStyle(fontSize: 13, color: short ? WebPalette.danger500 : null),
               decoration: InputDecoration(isDense: true, border: const OutlineInputBorder(), suffixText: known?.unit ?? line.unit ?? ''),
             ),
           ),
-          IconButton(icon: const Icon(Icons.close, size: 16, color: Color(0xFF94A3B8)), onPressed: () => _removeMaterial(row, m)),
+          IconButton(icon: const Icon(Icons.close, size: 16, color: WebPalette.neutral400), onPressed: () => _removeMaterial(row, m)),
         ],
       ),
     );

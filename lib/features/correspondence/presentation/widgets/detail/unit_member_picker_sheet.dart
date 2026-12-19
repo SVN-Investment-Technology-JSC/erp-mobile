@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Modal BottomSheet tìm kiếm và chọn nhân sự xử lý trong phòng ban (Rule 5.2)
 class UnitMemberPickerSheet extends StatefulWidget {
@@ -66,7 +67,7 @@ class _UnitMemberPickerSheetState extends State<UnitMemberPickerSheet> {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: WebPalette.neutral300,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -76,7 +77,7 @@ class _UnitMemberPickerSheetState extends State<UnitMemberPickerSheet> {
           // Tiêu đề
           Text(
             'correspondence.picker.member_title'.tr(args: {'unit': widget.unit.name}),
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
           ),
           const SizedBox(height: 10),
 
@@ -85,9 +86,9 @@ class _UnitMemberPickerSheetState extends State<UnitMemberPickerSheet> {
             autofocus: false,
             style: const TextStyle(fontSize: 13),
             decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF64748B)),
+              prefixIcon: const Icon(Icons.search_rounded, size: 18, color: WebPalette.neutral500),
               hintText: 'correspondence.picker.member_search_hint'.tr(),
-              hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+              hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             ),
@@ -103,21 +104,21 @@ class _UnitMemberPickerSheetState extends State<UnitMemberPickerSheet> {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: WebPalette.neutral100Xeff6ff,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Icon(Icons.groups_rounded, size: 18, color: Color(0xFF2563EB)),
+              child: const Icon(Icons.groups_rounded, size: 18, color: WebPalette.info500),
             ),
             title: Text(
               'correspondence.picker.whole_unit_default'.tr(),
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.info500),
             ),
             subtitle: Text(
               'correspondence.picker.whole_unit_desc'.tr(),
-              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
             ),
             trailing: widget.currentHandlerUserId.isEmpty
-                ? const Icon(Icons.check_circle_rounded, color: Color(0xFF2563EB), size: 18)
+                ? const Icon(Icons.check_circle_rounded, color: WebPalette.info500, size: 18)
                 : null,
             onTap: () => Navigator.pop(context, ''),
           ),
@@ -130,7 +131,7 @@ class _UnitMemberPickerSheetState extends State<UnitMemberPickerSheet> {
               child: Center(
                 child: Text(
                   'correspondence.picker.no_members'.tr(),
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                 ),
               ),
             )
@@ -140,7 +141,7 @@ class _UnitMemberPickerSheetState extends State<UnitMemberPickerSheet> {
               child: Center(
                 child: Text(
                   'correspondence.picker.no_match'.tr(),
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                 ),
               ),
             )
@@ -160,8 +161,8 @@ class _UnitMemberPickerSheetState extends State<UnitMemberPickerSheet> {
                       userId: m.userId,
                       name: m.name,
                       size: 32,
-                      background: const Color(0xFFF1F5F9),
-                      foreground: const Color(0xFF475569),
+                      background: WebPalette.neutral100,
+                      foreground: WebPalette.neutral600,
                       fontSize: 12,
                     ),
                     title: Row(
@@ -172,7 +173,7 @@ class _UnitMemberPickerSheetState extends State<UnitMemberPickerSheet> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
-                              color: isCurrent ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
+                              color: isCurrent ? WebPalette.info500 : WebPalette.neutral900,
                             ),
                           ),
                         ),
@@ -181,22 +182,22 @@ class _UnitMemberPickerSheetState extends State<UnitMemberPickerSheet> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFEF3C7),
+                              color: WebPalette.primary100Xfef3c7,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
                               'correspondence.picker.head'.tr(),
-                              style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: Color(0xFFB45309)),
+                              style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: WebPalette.warning700Xb45309),
                             ),
                           ),
                         ],
                       ],
                     ),
                     subtitle: m.positionName != null
-                        ? Text(m.positionName!, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)))
+                        ? Text(m.positionName!, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500))
                         : null,
                     trailing: isCurrent
-                        ? const Icon(Icons.check_circle_rounded, color: Color(0xFF2563EB), size: 18)
+                        ? const Icon(Icons.check_circle_rounded, color: WebPalette.info500, size: 18)
                         : null,
                     onTap: () => Navigator.pop(context, m.userId),
                   );

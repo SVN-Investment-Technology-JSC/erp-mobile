@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class RequestSubTabButton extends StatelessWidget {
   final int index;
@@ -30,15 +31,15 @@ class RequestSubTabButton extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F172A) : Colors.white,
+          color: isSelected ? WebPalette.neutral900 : Colors.white,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0),
+            color: isSelected ? WebPalette.neutral900 : WebPalette.neutral200,
           ),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.15),
+                    color: WebPalette.neutral900.withValues(alpha: 0.15),
                     blurRadius: 4,
                     offset: const Offset(0, 2),
                   ),
@@ -53,7 +54,7 @@ class RequestSubTabButton extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? Colors.white : const Color(0xFF475569),
+                color: isSelected ? Colors.white : WebPalette.neutral600,
               ),
             ),
             if (badge != null) ...[
@@ -61,7 +62,7 @@ class RequestSubTabButton extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFF38BDF8) : const Color(0xFFE0F2FE),
+                  color: isSelected ? WebPalette.info400X38bdf8 : WebPalette.info100Xe0f2fe,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -69,7 +70,7 @@ class RequestSubTabButton extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 9.5,
                     fontWeight: FontWeight.bold,
-                    color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF0284C7),
+                    color: isSelected ? WebPalette.neutral900 : WebPalette.info700X0284c7,
                   ),
                 ),
               ),
@@ -79,7 +80,7 @@ class RequestSubTabButton extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFFEF4444) : const Color(0xFFFEE2E2),
+                  color: isSelected ? WebPalette.danger400Xef4444 : WebPalette.danger50Xfee2e2,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -87,7 +88,7 @@ class RequestSubTabButton extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 9.5,
                     fontWeight: FontWeight.bold,
-                    color: isSelected ? Colors.white : const Color(0xFFDC2626),
+                    color: isSelected ? Colors.white : WebPalette.danger500,
                   ),
                 ),
               ),
@@ -146,7 +147,7 @@ class RequestFilterBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -164,9 +165,9 @@ class RequestFilterBar extends StatelessWidget {
                 child: Container(
                   height: scaledExtent(context, 38),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: WebPalette.neutral50,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                   ),
                   child: TextField(
                     controller: searchController,
@@ -174,11 +175,11 @@ class RequestFilterBar extends StatelessWidget {
                     style: const TextStyle(fontSize: 12.5),
                     decoration: InputDecoration(
                       hintText: 'requests.filter.search_hint'.tr(),
-                      hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                      prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                      hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
+                      prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
                       suffixIcon: searchKeyword.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
+                              icon: const Icon(Icons.clear, size: 16, color: WebPalette.neutral400),
                               onPressed: () {
                                 searchController.clear();
                                 onSearchChanged('');
@@ -199,10 +200,10 @@ class RequestFilterBar extends StatelessWidget {
                   height: scaledExtent(context, 38),
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
-                    color: showAdvancedFilters ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
+                    color: showAdvancedFilters ? WebPalette.neutral100Xeff6ff : WebPalette.neutral50,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: showAdvancedFilters ? const Color(0xFF3B82F6) : const Color(0xFFE2E8F0),
+                      color: showAdvancedFilters ? WebPalette.info400X3b82f6 : WebPalette.neutral200,
                     ),
                   ),
                   child: Row(
@@ -211,7 +212,7 @@ class RequestFilterBar extends StatelessWidget {
                       Icon(
                         Icons.tune_rounded,
                         size: 16,
-                        color: showAdvancedFilters ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                        color: showAdvancedFilters ? WebPalette.info500 : WebPalette.neutral500,
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -219,7 +220,7 @@ class RequestFilterBar extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: showAdvancedFilters ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                          color: showAdvancedFilters ? WebPalette.info500 : WebPalette.neutral500,
                         ),
                       ),
                     ],
@@ -230,22 +231,22 @@ class RequestFilterBar extends StatelessWidget {
           ),
           if (showAdvancedFilters) ...[
             const SizedBox(height: 12),
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            const Divider(height: 1, color: WebPalette.neutral100),
             const SizedBox(height: 10),
             Row(
               children: [
                 SizedBox(
                   width: 80,
-                  child: Text('requests.filter.type_label'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                  child: Text('requests.filter.type_label'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                 ),
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     height: scaledExtent(context, 34),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
@@ -253,7 +254,7 @@ class RequestFilterBar extends StatelessWidget {
                         menuMaxHeight: 280,
                         borderRadius: BorderRadius.circular(8),
                         value: requestTypeFilter,
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF1E293B)),
+                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral800),
                         items: [
                           DropdownMenuItem(value: 'ALL', child: Text('requests.filter.all_types'.tr())),
                           DropdownMenuItem(value: 'nghỉ phép', child: Text('requests.type.leave'.tr())),
@@ -280,16 +281,16 @@ class RequestFilterBar extends StatelessWidget {
                 children: [
                   SizedBox(
                     width: 80,
-                    child: Text('requests.filter.status_label'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                    child: Text('requests.filter.status_label'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                   ),
                   Expanded(
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       height: scaledExtent(context, 34),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
@@ -297,7 +298,7 @@ class RequestFilterBar extends StatelessWidget {
                           menuMaxHeight: 280,
                           borderRadius: BorderRadius.circular(8),
                           value: requestStatusFilter,
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF1E293B)),
+                          style: const TextStyle(fontSize: 12, color: WebPalette.neutral800),
                           items: [
                             DropdownMenuItem(value: 'ALL', child: Text('requests.filter.all_status'.tr())),
                             DropdownMenuItem(value: 'APPROVED', child: Text('requests.filter.approved_opt'.tr())),
@@ -319,7 +320,7 @@ class RequestFilterBar extends StatelessWidget {
               children: [
                 SizedBox(
                   width: 80,
-                  child: Text('requests.filter.time_label'.tr(), style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                  child: Text('requests.filter.time_label'.tr(), style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                 ),
                 Expanded(
                   child: InkWell(
@@ -337,15 +338,15 @@ class RequestFilterBar extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Text(
                         requestFromDate != null ? '${requestFromDate!.day}/${requestFromDate!.month}/${requestFromDate!.year}' : 'common.from_date'.tr(),
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: requestFromDate != null ? const Color(0xFF1E293B) : const Color(0xFF94A3B8),
+                          color: requestFromDate != null ? WebPalette.neutral800 : WebPalette.neutral400,
                         ),
                       ),
                     ),
@@ -353,7 +354,7 @@ class RequestFilterBar extends StatelessWidget {
                 ),
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 6),
-                  child: Text('-', style: TextStyle(color: Color(0xFF94A3B8))),
+                  child: Text('-', style: TextStyle(color: WebPalette.neutral400)),
                 ),
                 Expanded(
                   child: InkWell(
@@ -371,15 +372,15 @@ class RequestFilterBar extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Text(
                         requestToDate != null ? '${requestToDate!.day}/${requestToDate!.month}/${requestToDate!.year}' : 'common.to_date'.tr(),
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: requestToDate != null ? const Color(0xFF1E293B) : const Color(0xFF94A3B8),
+                          color: requestToDate != null ? WebPalette.neutral800 : WebPalette.neutral400,
                         ),
                       ),
                     ),
@@ -387,7 +388,7 @@ class RequestFilterBar extends StatelessWidget {
                 ),
                 if (requestFromDate != null || requestToDate != null)
                   IconButton(
-                    icon: const Icon(Icons.clear, size: 16, color: Color(0xFFEF4444)),
+                    icon: const Icon(Icons.clear, size: 16, color: WebPalette.danger400Xef4444),
                     tooltip: 'requests.filter.clear_dates'.tr(),
                     onPressed: () {
                       onFromDateChanged(null);
@@ -402,7 +403,7 @@ class RequestFilterBar extends StatelessWidget {
               children: [
                 TextButton(
                   onPressed: onResetFilters,
-                  child: Text('requests.filter.reset'.tr(), style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                  child: Text('requests.filter.reset'.tr(), style: TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                 ),
               ],
             ),
@@ -413,16 +414,16 @@ class RequestFilterBar extends StatelessWidget {
             children: [
               Text(
                 'requests.filter.showing'.tr(args: {'filtered': filteredCount, 'total': totalCount}),
-                style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontWeight: FontWeight.w500),
+                style: const TextStyle(fontSize: 11, color: WebPalette.neutral400, fontWeight: FontWeight.w500),
               ),
               if (searchKeyword.isNotEmpty || requestTypeFilter != 'ALL' || requestStatusFilter != 'ALL' || requestFromDate != null)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: WebPalette.neutral100Xeff6ff,
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: Text('requests.filter.active'.tr(), style: TextStyle(fontSize: 10, color: Color(0xFF2563EB), fontWeight: FontWeight.bold)),
+                  child: Text('requests.filter.active'.tr(), style: TextStyle(fontSize: 10, color: WebPalette.info500, fontWeight: FontWeight.bold)),
                 ),
             ],
           ),

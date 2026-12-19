@@ -5,6 +5,7 @@ import '../../call/domain/call_controller.dart';
 import '../../call/domain/call_models.dart';
 import '../../call/presentation/call_service.dart';
 import '../presentation/shell/customer_inbox_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Nút gọi thoại / gọi video ở đầu khung chat SVN Connect (hội thoại riêng 1-1; nhóm chưa gọi được theo hợp đồng).
 /// Ẩn khi máy chủ tắt gọi (`calls/config.enabled = false`) hoặc chưa có phiên cuộc gọi; khoá khi đang trong cuộc khác.
@@ -37,7 +38,7 @@ class ConnectCallButtons extends StatelessWidget {
             final ready = !controller.busy && (expectMe == null || controller.me.toLowerCase() == expectMe!.toLowerCase());
             void start(CallMedia media) =>
                 CallService.instance.startCallTo(staffSide ? '$kConnectCallPrefix$conversationId' : conversationId, media, title);
-            const color = Color(0xFF0F766E);
+            const color = WebPalette.info800X0f766e;
             return Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -47,7 +48,7 @@ class ConnectCallButtons extends StatelessWidget {
                   constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
                   icon: const Icon(Icons.call_outlined, size: 23),
                   color: color,
-                  disabledColor: const Color(0xFFCBD5E1),
+                  disabledColor: WebPalette.neutral300,
                   onPressed: ready ? () => start(CallMedia.audio) : null,
                 ),
                 IconButton(
@@ -56,7 +57,7 @@ class ConnectCallButtons extends StatelessWidget {
                   constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
                   icon: const Icon(Icons.videocam_outlined, size: 24),
                   color: color,
-                  disabledColor: const Color(0xFFCBD5E1),
+                  disabledColor: WebPalette.neutral300,
                   onPressed: ready ? () => start(CallMedia.video) : null,
                 ),
               ],

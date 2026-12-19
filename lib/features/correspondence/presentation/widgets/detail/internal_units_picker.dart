@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../../domain/models/correspondence_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Ô chọn phòng ban nhận nội bộ và hiển thị dạng danh sách chip
 class InternalUnitsPicker extends StatelessWidget {
@@ -25,7 +26,7 @@ class InternalUnitsPicker extends StatelessWidget {
       children: [
         Text(
           'correspondence.picker.internal_units_label'.tr(),
-          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
         ),
         const SizedBox(height: 6),
         SearchableDropdownField<OrgUnitModel>(
@@ -53,16 +54,16 @@ class InternalUnitsPicker extends StatelessWidget {
               return Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: WebPalette.neutral100Xeff6ff,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                  border: Border.all(color: WebPalette.info200Xbfdbfe),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       unit?.name ?? 'correspondence.picker.unit_fallback'.tr(),
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF1D4ED8)),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: WebPalette.info600X1d4ed8),
                     ),
                     const SizedBox(width: 4),
                     GestureDetector(
@@ -70,7 +71,7 @@ class InternalUnitsPicker extends StatelessWidget {
                         final next = List<String>.from(internalUnitIds)..remove(uid);
                         onChanged(next);
                       },
-                      child: const Icon(Icons.close, size: 14, color: Color(0xFF1D4ED8)),
+                      child: const Icon(Icons.close, size: 14, color: WebPalette.info600X1d4ed8),
                     ),
                   ],
                 ),
@@ -81,7 +82,7 @@ class InternalUnitsPicker extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           'correspondence.picker.internal_units_note'.tr(),
-          style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
         ),
       ],
     );

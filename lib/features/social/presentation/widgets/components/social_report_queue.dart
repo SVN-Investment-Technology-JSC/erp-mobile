@@ -7,10 +7,11 @@ import '../../../data/services/social_service.dart';
 import '../../screens/social_post_screen.dart';
 import 'social_common_widgets.dart';
 import 'social_user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
-const _kPrimary = Color(0xFF2563EB);
-const _kMuted = Color(0xFF64748B);
-const _kText = Color(0xFF0F172A);
+const _kPrimary = WebPalette.info500;
+const _kMuted = WebPalette.neutral500;
+const _kText = WebPalette.neutral900;
 
 /// Hàng đợi báo cáo vi phạm theo trạng thái (web `ReportQueue`, dùng chung cho kiểm duyệt viên và quản trị nhóm): xem,
 /// đánh dấu đã xử lý hoặc bỏ qua, mở bài/bình luận bị báo cáo.
@@ -246,7 +247,7 @@ class _ReportCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: highlighted ? _kPrimary : const Color(0xFFE2E8F0),
+          color: highlighted ? _kPrimary : WebPalette.neutral200,
           width: highlighted ? 2 : 1,
         ),
       ),

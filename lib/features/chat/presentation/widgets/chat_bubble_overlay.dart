@@ -10,6 +10,7 @@ import '../../../call/presentation/call_service.dart';
 import '../providers/chat_provider.dart';
 import '../screens/communication_hub_screen.dart';
 import 'chat_bubble_logic.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Bong bóng chat nổi toàn cục: hiện trên mọi màn hình sau khi đăng nhập, kéo thả tự do, hít vào mép, nhớ vị trí.
 /// Đặt trong `MaterialApp.builder` (nằm ngoài Navigator nên mở màn hình bằng [navigatorKey]).
@@ -173,13 +174,13 @@ class ChatBubbleView extends StatelessWidget {
               width: kChatBubbleSize,
               height: kChatBubbleSize,
               decoration: BoxDecoration(
-                color: const Color(0xFFFBBF24),
+                color: WebPalette.primary500Xfbbf24,
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 10, offset: const Offset(0, 4)),
                 ],
               ),
-              child: const Icon(Icons.chat_bubble_outline_rounded, size: 26, color: Color(0xFF1E293B)),
+              child: const Icon(Icons.chat_bubble_outline_rounded, size: 26, color: WebPalette.neutral800),
             ),
             if (unread > 0)
               Positioned(
@@ -189,7 +190,7 @@ class ChatBubbleView extends StatelessWidget {
                   key: const ValueKey('chat-bubble-badge'),
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFDC2626),
+                    color: WebPalette.danger500,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.white, width: 2),
                   ),

@@ -5,6 +5,7 @@ import '../sheets/workspace_folder_picker_sheet.dart';
 import '../../../data/datasources/workspace_remote_datasource.dart';
 import '../searchable_dropdown_field.dart';
 import '../../../data/models/workspace_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Modal tạo thư mục tài liệu mới, đồng bộ 1:1 với Web React
 Future<bool> showCreateWorkspaceFolderDialog(
@@ -166,10 +167,10 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
+                      color: WebPalette.primary100Xfef3c7,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.create_new_folder_outlined, color: Color(0xFFD97706), size: 22),
+                    child: const Icon(Icons.create_new_folder_outlined, color: WebPalette.warning600Xd97706, size: 22),
                   ),
                   const SizedBox(width: 12),
                   const Text(
@@ -177,7 +178,7 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                     ),
                   ),
                 ],
@@ -185,7 +186,7 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
               const SizedBox(height: 16),
               const Text(
                 'Tên thư mục *',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
               ),
               const SizedBox(height: 6),
               TextField(
@@ -194,17 +195,17 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
                 style: const TextStyle(fontSize: 13),
                 decoration: InputDecoration(
                   hintText: 'Nhập tên thư mục...',
-                  hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                  hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
+                  fillColor: WebPalette.neutral50,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                    borderSide: const BorderSide(color: WebPalette.neutral300),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                    borderSide: const BorderSide(color: WebPalette.neutral300),
                   ),
                 ),
               ),
@@ -212,7 +213,7 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
                 const SizedBox(height: 14),
                 Text(
                   'workspace.docs.parent_folder'.tr(),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                 ),
                 const SizedBox(height: 6),
                 InkWell(
@@ -222,12 +223,12 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: Row(children: [
-                      const Icon(Icons.folder_outlined, size: 16, color: Color(0xFF64748B)),
+                      const Icon(Icons.folder_outlined, size: 16, color: WebPalette.neutral500),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -236,7 +237,7 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
                           style: const TextStyle(fontSize: 13),
                         ),
                       ),
-                      const Icon(Icons.search, size: 16, color: Color(0xFF64748B)),
+                      const Icon(Icons.search, size: 16, color: WebPalette.neutral500),
                     ]),
                   ),
                 ),
@@ -244,7 +245,7 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
               const SizedBox(height: 14),
               const Text(
                 'Dự án (tuỳ chọn)',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
               ),
               const SizedBox(height: 6),
               SearchableDropdownField<ProjectItem>(
@@ -288,9 +289,9 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
                     onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(false),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      side: const BorderSide(color: WebPalette.neutral300),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      foregroundColor: const Color(0xFF475569),
+                      foregroundColor: WebPalette.neutral600,
                     ),
                     child: const Text('Huỷ', style: TextStyle(fontSize: 13)),
                   ),
@@ -299,7 +300,7 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
                     onPressed: _isSubmitting ? null : _handleCreate,
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                      backgroundColor: const Color(0xFFF59E0B),
+                      backgroundColor: WebPalette.warning500,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

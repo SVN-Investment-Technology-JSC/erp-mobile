@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/workspace_report_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Khối biểu đồ Xu hướng, Phân bố trạng thái và Mức độ ưu tiên
 /// Đồng bộ 1:1 với Web React `report-charts.tsx`
@@ -60,19 +61,19 @@ class WorkspaceReportChartsSection extends StatelessWidget {
   Color _getStatusColor(String key) {
     switch (key.toLowerCase()) {
       case 'todo':
-        return const Color(0xFF64748B);
+        return WebPalette.neutral500;
       case 'in_progress':
-        return const Color(0xFF3B82F6);
+        return WebPalette.info400X3b82f6;
       case 'blocked':
-        return const Color(0xFFEF4444);
+        return WebPalette.danger400Xef4444;
       case 'review':
-        return const Color(0xFFF59E0B);
+        return WebPalette.warning500;
       case 'done':
-        return const Color(0xFF10B981);
+        return WebPalette.success500X10b981;
       case 'cancelled':
-        return const Color(0xFFCBD5E1);
+        return WebPalette.neutral300;
       default:
-        return const Color(0xFF94A3B8);
+        return WebPalette.neutral400;
     }
   }
 
@@ -98,15 +99,15 @@ class WorkspaceReportChartsSection extends StatelessWidget {
   Color _getPriorityColor(String key) {
     switch (key.toLowerCase()) {
       case 'urgent':
-        return const Color(0xFFDC2626);
+        return WebPalette.danger500;
       case 'high':
-        return const Color(0xFFEA580C);
+        return WebPalette.warning500Xea580c;
       case 'normal':
-        return const Color(0xFF2563EB);
+        return WebPalette.info500;
       case 'low':
-        return const Color(0xFF94A3B8);
+        return WebPalette.neutral400;
       default:
-        return const Color(0xFF64748B);
+        return WebPalette.neutral500;
     }
   }
 
@@ -131,7 +132,7 @@ class WorkspaceReportChartsSection extends StatelessWidget {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 20),
         child: Center(
-          child: Text('Chưa có dữ liệu xu hướng', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
+          child: Text('Chưa có dữ liệu xu hướng', style: TextStyle(color: WebPalette.neutral400, fontSize: 12)),
         ),
       );
     }
@@ -149,11 +150,11 @@ class WorkspaceReportChartsSection extends StatelessWidget {
         // Chú thích
         Row(
           children: [
-            _buildLegendItem('Tạo mới', const Color(0xFF38BDF8)),
+            _buildLegendItem('Tạo mới', WebPalette.info400X38bdf8),
             const SizedBox(width: 12),
-            _buildLegendItem('Hoàn thành', const Color(0xFF10B981)),
+            _buildLegendItem('Hoàn thành', WebPalette.success500X10b981),
             const SizedBox(width: 12),
-            _buildLegendItem('Lỡ hạn', const Color(0xFFF87171)),
+            _buildLegendItem('Lỡ hạn', WebPalette.danger300Xf87171),
           ],
         ),
         const SizedBox(height: 14),
@@ -188,18 +189,18 @@ class WorkspaceReportChartsSection extends StatelessWidget {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          _buildBar(b.created, maxVal, const Color(0xFF38BDF8),
+                          _buildBar(b.created, maxVal, WebPalette.info400X38bdf8,
                               () => _pickTrend(index, 'created', 'workspace.report.trend_created'.tr())),
-                          _buildBar(b.completed, maxVal, const Color(0xFF10B981),
+                          _buildBar(b.completed, maxVal, WebPalette.success500X10b981,
                               () => _pickTrend(index, 'completed', 'workspace.report.trend_completed'.tr())),
-                          _buildBar(b.missedDeadline, maxVal, const Color(0xFFF87171),
+                          _buildBar(b.missedDeadline, maxVal, WebPalette.danger300Xf87171,
                               () => _pickTrend(index, 'missedDeadline', 'workspace.report.trend_missed'.tr())),
                         ],
                       ),
                       const SizedBox(height: 6),
                       Text(
                         dateLabel,
-                        style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                        style: const TextStyle(fontSize: 10, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
                       ),
                     ],
                   ),
@@ -254,7 +255,7 @@ class WorkspaceReportChartsSection extends StatelessWidget {
           decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
         ),
         const SizedBox(width: 4),
-        Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
+        Text(label, style: const TextStyle(fontSize: 11, color: WebPalette.neutral600)),
       ],
     );
   }
@@ -271,9 +272,9 @@ class WorkspaceReportChartsSection extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: WebPalette.neutral50,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -288,18 +289,18 @@ class WorkspaceReportChartsSection extends StatelessWidget {
             ],
             Text(
               label,
-              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
             ),
             const SizedBox(width: 5),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
               decoration: BoxDecoration(
-                color: const Color(0xFFE2E8F0),
+                color: WebPalette.neutral200,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 '$count',
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.neutral600),
               ),
             ),
           ],
@@ -321,7 +322,7 @@ class WorkspaceReportChartsSection extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
+                color: WebPalette.neutral900,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Text(
@@ -413,12 +414,12 @@ class WorkspaceReportChartsSection extends StatelessWidget {
                   Expanded(
                     child: Text(
                       _getStatusLabel(s.key),
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),
+                      style: const TextStyle(fontSize: 12, color: WebPalette.neutral700),
                     ),
                   ),
                   Text(
                     '$count',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   const SizedBox(width: 8),
                   SizedBox(
@@ -426,7 +427,7 @@ class WorkspaceReportChartsSection extends StatelessWidget {
                     child: Text(
                       '$pct%',
                       textAlign: TextAlign.right,
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                     ),
                   ),
                 ],
@@ -464,7 +465,7 @@ class WorkspaceReportChartsSection extends StatelessWidget {
                   width: 75,
                   child: Text(
                     _getPriorityLabel(p.key),
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
+                    style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600),
                   ),
                 ),
                 Expanded(
@@ -473,7 +474,7 @@ class WorkspaceReportChartsSection extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: ratio,
                       minHeight: 8,
-                      backgroundColor: const Color(0xFFF1F5F9),
+                      backgroundColor: WebPalette.neutral100,
                       valueColor: AlwaysStoppedAnimation<Color>(color),
                     ),
                   ),
@@ -484,7 +485,7 @@ class WorkspaceReportChartsSection extends StatelessWidget {
                   child: Text(
                     '$count',
                     textAlign: TextAlign.right,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                 ),
               ],
@@ -502,7 +503,7 @@ class WorkspaceReportChartsSection extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -518,13 +519,13 @@ class WorkspaceReportChartsSection extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
               ),
               if (subtitle != null) ...[
                 const Spacer(),
                 Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
                 ),
               ],
             ],

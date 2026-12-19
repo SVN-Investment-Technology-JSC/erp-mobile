@@ -4,20 +4,21 @@ import '../../../domain/models/finance_models.dart';
 import '../../utils/finance_format.dart';
 import '../../utils/finance_labels.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Bộ khối giao diện dùng chung của module Tài chính, để mọi màn cùng một kiểu (đồng bộ công văn/workspace):
 /// nền slate-50, thẻ trắng bo 12 viền slate-200, chữ slate-900/500, nút chính xanh #2563EB.
 class FinanceColors {
-  static const Color bg = Color(0xFFF8FAFC);
+  static const Color bg = WebPalette.neutral50;
   static const Color card = Colors.white;
-  static const Color border = Color(0xFFE2E8F0);
-  static const Color text = Color(0xFF0F172A);
-  static const Color muted = Color(0xFF64748B);
-  static const Color faint = Color(0xFF94A3B8);
-  static const Color primary = Color(0xFF2563EB);
-  static const Color income = Color(0xFF059669);
-  static const Color expense = Color(0xFFE11D48);
-  static const Color warning = Color(0xFFD97706);
+  static const Color border = WebPalette.neutral200;
+  static const Color text = WebPalette.neutral900;
+  static const Color muted = WebPalette.neutral500;
+  static const Color faint = WebPalette.neutral400;
+  static const Color primary = WebPalette.info500;
+  static const Color income = WebPalette.success600X059669;
+  static const Color expense = WebPalette.danger500Xe11d48;
+  static const Color warning = WebPalette.warning600Xd97706;
 }
 
 /// AppBar trắng chuẩn của các màn Tài chính.
@@ -159,7 +160,7 @@ class FinanceAmountText extends StatelessWidget {
     final color = switch (kind) {
       FinanceVoucherKind.receipt => FinanceColors.income,
       FinanceVoucherKind.payment => FinanceColors.expense,
-      FinanceVoucherKind.transfer => const Color(0xFF0284C7),
+      FinanceVoucherKind.transfer => WebPalette.info700X0284c7,
       null => amount < 0 ? FinanceColors.expense : FinanceColors.text,
     };
     final sign = !signed
@@ -287,7 +288,7 @@ class FinanceStateView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(isError ? Icons.error_outline_rounded : emptyIcon,
-                size: 44, color: isError ? const Color(0xFFF87171) : FinanceColors.faint),
+                size: 44, color: isError ? WebPalette.danger300Xf87171 : FinanceColors.faint),
             const SizedBox(height: 10),
             Text(
               error ?? emptyText ?? '',
@@ -375,8 +376,8 @@ class FinanceFilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? const Color(0xFFEFF6FF) : Colors.white,
-      shape: StadiumBorder(side: BorderSide(color: selected ? const Color(0xFFBFDBFE) : FinanceColors.border)),
+      color: selected ? WebPalette.neutral100Xeff6ff : Colors.white,
+      shape: StadiumBorder(side: BorderSide(color: selected ? WebPalette.info200Xbfdbfe : FinanceColors.border)),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
@@ -389,7 +390,7 @@ class FinanceFilterChip extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? FinanceColors.primary : const Color(0xFF475569),
+                    color: selected ? FinanceColors.primary : WebPalette.neutral600,
                   )),
               if (count != null) ...[
                 const SizedBox(width: 5),
@@ -455,7 +456,7 @@ Future<bool> showFinanceConfirm(
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.cancel'.tr())),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: danger ? const Color(0xFFDC2626) : FinanceColors.primary),
+          style: FilledButton.styleFrom(backgroundColor: danger ? WebPalette.danger500 : FinanceColors.primary),
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(confirmLabel ?? 'common.confirm'.tr()),
         ),
@@ -541,7 +542,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
             ],
             if (widget.label != null) ...[
               Text(widget.label!,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
               const SizedBox(height: 6),
             ],
             TextField(
@@ -562,7 +563,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text('common.cancel'.tr())),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: widget.danger ? const Color(0xFFDC2626) : FinanceColors.primary),
+          style: FilledButton.styleFrom(backgroundColor: widget.danger ? WebPalette.danger500 : FinanceColors.primary),
           onPressed: canSubmit ? () => Navigator.pop(context, _ctrl.text.trim()) : null,
           child: Text(widget.confirmLabel ?? 'common.confirm'.tr()),
         ),
@@ -593,9 +594,9 @@ class FinanceNoticeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = danger ? const Color(0xFFFEF2F2) : const Color(0xFFFFFBEB);
-    final border = danger ? const Color(0xFFFECACA) : const Color(0xFFFDE68A);
-    final fg = danger ? const Color(0xFFB91C1C) : const Color(0xFF92400E);
+    final bg = danger ? WebPalette.danger50Xfef2f2 : WebPalette.primary50;
+    final border = danger ? WebPalette.danger100Xfecaca : WebPalette.primary300Xfde68a;
+    final fg = danger ? WebPalette.danger600Xb91c1c : WebPalette.warning800X92400e;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [

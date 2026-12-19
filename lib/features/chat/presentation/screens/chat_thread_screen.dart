@@ -39,6 +39,7 @@ import '../thread/chat_thread_backend.dart';
 import '../thread/chat_thread_parts.dart';
 import '../thread/core_chat_thread_backend.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Dựng thêm nút trên thanh tiêu đề khung chat cho [conversation] (`kind`: `direct`, `group`, `company`, `work`).
 typedef ChatThreadHeaderActionsBuilder = List<Widget> Function(BuildContext context, ChatConversation conversation);
@@ -912,14 +913,14 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       _scrollToBottom();
       _backend.afterSent();
       if (result.droppedMentions.isNotEmpty) {
-        _snack('chat.thread.dropped_mentions'.tr(), color: const Color(0xFFD97706));
+        _snack('chat.thread.dropped_mentions'.tr(), color: WebPalette.warning600Xd97706);
       }
     } else {
       // Giữ nguyên nội dung, tệp và `_pendingClientId` để người dùng bấm gửi lại chống trùng.
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(result.errorMessage ?? 'Không thể gửi tin nhắn, vui lòng thử lại.'),
-          backgroundColor: result.rateLimited ? const Color(0xFFD97706) : Colors.redAccent,
+          backgroundColor: result.rateLimited ? WebPalette.warning600Xd97706 : Colors.redAccent,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -1070,7 +1071,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res.error!),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -1086,7 +1087,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res.error!),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -1320,13 +1321,13 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         elevation: 0.5,
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 18, color: Color(0xFF0F172A)),
+          icon: const Icon(Icons.arrow_back_ios_new, size: 18, color: WebPalette.neutral900),
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
@@ -1335,7 +1336,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           ...?ChatThreadScreen.headerActionsHook?.call(context, _conv),
           if (_backend.supportsSearch && !widget.toolsInMenu)
             IconButton(
-              icon: const Icon(Icons.search_rounded, size: 22, color: Color(0xFF475569)),
+              icon: const Icon(Icons.search_rounded, size: 22, color: WebPalette.neutral600),
               tooltip: 'Tìm tin nhắn',
               onPressed: () async {
                 final hitId = await _backend.openSearch(context);
@@ -1344,13 +1345,13 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             ),
           if (_backend.supportsReminders && !widget.toolsInMenu)
             IconButton(
-              icon: const Icon(Icons.alarm_rounded, size: 21, color: Color(0xFF475569)),
+              icon: const Icon(Icons.alarm_rounded, size: 21, color: WebPalette.neutral600),
               tooltip: 'Nhắc hẹn',
               onPressed: () => _backend.openReminders(context),
             ),
           if (_backend.hasInfoScreen)
             IconButton(
-              icon: const Icon(Icons.info_outline_rounded, size: 22, color: Color(0xFF475569)),
+              icon: const Icon(Icons.info_outline_rounded, size: 22, color: WebPalette.neutral600),
               tooltip: _conv.kind == 'group' ? 'Thông tin nhóm' : 'Thông tin hội thoại',
               onPressed: () => _openGroupInfo(myUserId),
             ),
@@ -1359,7 +1360,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             PopupMenuButton<String>(
               key: const Key('chatToolsMenu'),
               tooltip: 'Thêm',
-              icon: const Icon(Icons.more_horiz_rounded, size: 24, color: Color(0xFF475569)),
+              icon: const Icon(Icons.more_horiz_rounded, size: 24, color: WebPalette.neutral600),
               onSelected: (v) async {
                 if (v == 'search') {
                   final hitId = await _backend.openSearch(context);
@@ -1409,7 +1410,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                         displayTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                       ),
                       if (displaySubtitle.isNotEmpty)
                         Text(
@@ -1419,8 +1420,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           style: TextStyle(
                             fontSize: 11.5,
                             color: isSubtitleOnline
-                                ? const Color(0xFF10B981)
-                                : (headerOpensTarget ? const Color(0xFF1D4ED8) : const Color(0xFF64748B)),
+                                ? WebPalette.success500X10b981
+                                : (headerOpensTarget ? WebPalette.info600X1d4ed8 : WebPalette.neutral500),
                             fontWeight: isSubtitleOnline || headerOpensTarget ? FontWeight.w600 : FontWeight.w500,
                           ),
                         ),
@@ -1429,7 +1430,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                 ),
                 // Chat công việc: bấm tiêu đề để nhảy sang dự án; mũi tên báo là bấm được.
                 if (headerOpensTarget)
-                  const Icon(Icons.chevron_right_rounded, key: Key('chatThreadHeaderChevron'), size: 20, color: Color(0xFF64748B)),
+                  const Icon(Icons.chevron_right_rounded, key: Key('chatThreadHeaderChevron'), size: 20, color: WebPalette.neutral500),
               ],
             ),
           ),
@@ -1523,7 +1524,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           child: Badge(
                             isLabelVisible: _unseenBelow,
                             smallSize: 9,
-                            child: const Icon(Icons.arrow_downward_rounded, size: 20, color: Color(0xFF2563EB)),
+                            child: const Icon(Icons.arrow_downward_rounded, size: 20, color: WebPalette.info500),
                           ),
                         ),
                       ),
@@ -1698,7 +1699,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           child: Text(
             systemText,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
           ),
         ),
       );
@@ -1807,7 +1808,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                       padding: const EdgeInsets.only(left: 2, bottom: 3),
                       child: Text(
                         senderName,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
                       ),
                     ),
                   ),
@@ -1827,7 +1828,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.74),
                     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
                     decoration: BoxDecoration(
-                      color: isMe ? const Color(0xFF2563EB) : Colors.white,
+                      color: isMe ? WebPalette.info500 : Colors.white,
                       borderRadius: BorderRadius.only(
                         topLeft: const Radius.circular(16),
                         topRight: const Radius.circular(16),
@@ -1841,7 +1842,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           offset: const Offset(0, 2),
                         ),
                       ],
-                      border: isMe ? null : Border.all(color: const Color(0xFFE2E8F0)),
+                      border: isMe ? null : Border.all(color: WebPalette.neutral200),
                     ),
                     child: Column(
                       crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
@@ -1897,7 +1898,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                               Text(
                                 'Đã sửa • ',
                                 style: TextStyle(
-                                  color: isMe ? Colors.white60 : const Color(0xFF94A3B8),
+                                  color: isMe ? Colors.white60 : WebPalette.neutral400,
                                   fontSize: 9.5,
                                   fontStyle: FontStyle.italic,
                                 ),
@@ -1905,7 +1906,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                             ],
                             Text(
                               chatFormatTime(msg.createdAt),
-                              style: TextStyle(color: isMe ? Colors.white70 : const Color(0xFF94A3B8), fontSize: 10),
+                              style: TextStyle(color: isMe ? Colors.white70 : WebPalette.neutral400, fontSize: 10),
                             ),
                           ],
                         ),
@@ -1951,7 +1952,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           ChatStickerMessage(id: msg.sticker!),
           Padding(
             padding: const EdgeInsets.only(top: 2, left: 4, right: 4),
-            child: Text(chatFormatTime(msg.createdAt), style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10)),
+            child: Text(chatFormatTime(msg.createdAt), style: const TextStyle(color: WebPalette.neutral400, fontSize: 10)),
           ),
         ],
       ),
@@ -1995,7 +1996,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         child: const Text(
           'Chỉ trưởng nhóm và phó nhóm được gửi tin',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13.5, color: Color(0xFF64748B)),
+          style: TextStyle(fontSize: 13.5, color: WebPalette.neutral500),
         ),
       );
     }
@@ -2015,12 +2016,12 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         children: [
           if (hasReply)
             ChatComposerBanner(
-              color: const Color(0xFFF1F5F9),
-              accent: const Color(0xFF2563EB),
+              color: WebPalette.neutral100,
+              accent: WebPalette.info500,
               icon: Icons.reply_rounded,
               title: 'Trả lời ${chatSenderName(_replyTo!.senderId, people)}',
               snippet: chatStickerSafeText(_replyTo!.body, sticker: _replyTo!.sticker),
-              snippetColor: const Color(0xFF64748B),
+              snippetColor: WebPalette.neutral500,
               onClose: () {
                 setState(() {
                   _replyTo = null;
@@ -2031,12 +2032,12 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             ),
           if (hasEdit)
             ChatComposerBanner(
-              color: const Color(0xFFFFFBEB),
-              accent: const Color(0xFFD97706),
+              color: WebPalette.primary50,
+              accent: WebPalette.warning600Xd97706,
               icon: Icons.edit_outlined,
               title: 'Chỉnh sửa tin nhắn',
               snippet: _editingMessage!.body,
-              snippetColor: const Color(0xFF78350F),
+              snippetColor: WebPalette.warning800X78350f,
               onClose: _leaveEditMode,
             ),
 
@@ -2064,7 +2065,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                   IconButton(
                     icon: _isUploadingAttachments
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.more_horiz_rounded, color: Color(0xFF475569), size: 24),
+                        : const Icon(Icons.more_horiz_rounded, color: WebPalette.neutral600, size: 24),
                     tooltip: 'Thêm',
                     visualDensity: VisualDensity.compact,
                     onPressed: _isUploadingAttachments ? null : _openComposerMenu,
@@ -2072,7 +2073,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(24)),
+                    decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(24)),
                     child: TextField(
                       controller: _textController,
                       focusNode: _focusNode,
@@ -2097,13 +2098,13 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           icon: Icon(
                             _showEmoji ? Icons.keyboard_alt_outlined : Icons.emoji_emotions_outlined,
                             size: 21,
-                            color: _showEmoji ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                            color: _showEmoji ? WebPalette.info500 : WebPalette.neutral500,
                           ),
                         ),
                         hintText: hasEdit
                             ? 'Chỉnh sửa nội dung...'
                             : (hasReply ? 'Nhập câu trả lời...' : 'Nhập tin nhắn hoặc gõ @...'),
-                        hintStyle: const TextStyle(fontSize: 13.5, color: Color(0xFF94A3B8)),
+                        hintStyle: const TextStyle(fontSize: 13.5, color: WebPalette.neutral400),
                         border: InputBorder.none,
                         contentPadding: const EdgeInsets.symmetric(vertical: 10),
                       ),
@@ -2114,7 +2115,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                 Container(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: hasEdit ? const Color(0xFFD97706) : const Color(0xFF2563EB),
+                    color: hasEdit ? WebPalette.warning600Xd97706 : WebPalette.info500,
                   ),
                   child: IconButton(
                     icon: Icon(hasEdit ? Icons.check_rounded : Icons.send_rounded, color: Colors.white, size: 18),
@@ -2151,7 +2152,7 @@ class _MessageMoreButton extends StatelessWidget {
         radius: 18,
         child: const Padding(
           padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          child: Icon(Icons.more_horiz, size: 18, color: Color(0xFF94A3B8)),
+          child: Icon(Icons.more_horiz, size: 18, color: WebPalette.neutral400),
         ),
       ),
     );

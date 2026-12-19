@@ -118,8 +118,14 @@ class WebThemeData {
     }
   }
 
+  /// Phiên bản cấu trúc `native` mà bản app này hiểu (web `UI_THEME_NATIVE_VERSION`). Máy chủ gửi bản lớn hơn (đổi cấu trúc) thì
+  /// dùng mặc định đóng gói cho tới khi cập nhật app.
+  static const int supportedVersion = 1;
+
   static WebThemeData? _parse(Object? json, WebThemeData? fallback) {
     if (json is! Map) return null;
+    final version = json['version'];
+    if (version is num && version > supportedVersion) return null;
     final overridden = <String>{
       if (json['overridden'] is List)
         for (final k in json['overridden'] as List)

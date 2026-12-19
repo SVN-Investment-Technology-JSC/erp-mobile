@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/social_models.dart';
 import '../../../data/services/social_service.dart';
 import 'social_user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Kết quả tìm kiếm về người và nhóm, đặt phía trên danh sách bài khi đang tìm (web `search-view.tsx`: tìm tổng hợp
 /// gồm bài, người, nhóm; bài do bảng tin hiển thị). Bấm người mở trang cá nhân, bấm nhóm mở trang nhóm.
@@ -67,7 +68,7 @@ class _SocialSearchExtrasState extends State<SocialSearchExtras> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,7 +85,7 @@ class _SocialSearchExtrasState extends State<SocialSearchExtras> {
                     if ((user.position ?? '').isNotEmpty) user.position!,
                     if ((user.unitName ?? '').isNotEmpty) user.unitName!,
                   ].join(' · '),
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                 ),
                 onTap: user.id.isEmpty ? null : () => widget.onOpenPerson(user.id),
               ),
@@ -94,11 +95,11 @@ class _SocialSearchExtrasState extends State<SocialSearchExtras> {
             for (final group in _groups)
               ListTile(
                 dense: true,
-                leading: const Icon(Icons.groups_rounded, color: Color(0xFF2563EB)),
+                leading: const Icon(Icons.groups_rounded, color: WebPalette.info500),
                 title: Text(group.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                 subtitle: Text(
                   '${group.privacy == 'private' ? 'Riêng tư' : 'Công khai'} · ${group.memberCount} thành viên',
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                 ),
                 onTap: () => widget.onOpenGroup(group.id),
               ),
@@ -117,6 +118,6 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-        child: Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
+        child: Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral600)),
       );
 }

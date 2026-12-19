@@ -4,6 +4,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../data/mail_api.dart';
 import '../../domain/mail_models.dart';
 import '../mail_scope.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Danh bạ cá nhân ("Người"): danh sách có tìm kiếm, thẻ liên hệ (nhiều email, điện thoại, công ty, chức vụ, ghi chú), soạn thư tới liên hệ.
 /// Chọn "Soạn thư" trả về địa chỉ qua `Navigator.pop`.
@@ -72,7 +73,7 @@ class _MailContactsScreenState extends State<MailContactsScreen> {
                 TextField(controller: company, decoration: InputDecoration(labelText: 'mail.contacts.company'.tr())),
                 TextField(controller: title, decoration: InputDecoration(labelText: 'mail.contacts.title'.tr())),
                 TextField(controller: note, minLines: 1, maxLines: 4, decoration: InputDecoration(labelText: 'mail.contacts.note'.tr())),
-                if (error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13))),
+                if (error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error, style: const TextStyle(color: WebPalette.danger600Xb91c1c, fontSize: 13))),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -82,7 +83,7 @@ class _MailContactsScreenState extends State<MailContactsScreen> {
                           await _api.deleteContact(c.id);
                           if (ctx.mounted) Navigator.pop(ctx, true);
                         },
-                        child: Text('mail.contacts.delete'.tr(), style: const TextStyle(color: Color(0xFFB91C1C))),
+                        child: Text('mail.contacts.delete'.tr(), style: const TextStyle(color: WebPalette.danger600Xb91c1c)),
                       ),
                     const Spacer(),
                     FilledButton(
@@ -124,12 +125,12 @@ class _MailContactsScreenState extends State<MailContactsScreen> {
             padding: const EdgeInsets.all(8),
             child: TextField(key: const Key('contact-search'), controller: _q, onChanged: (_) => _load(), decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'mail.contacts.search'.tr(), border: const OutlineInputBorder(), isDense: true)),
           ),
-          if (_error.isNotEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(_error, style: const TextStyle(color: Color(0xFFB91C1C)))),
+          if (_error.isNotEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(_error, style: const TextStyle(color: WebPalette.danger600Xb91c1c))),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _items.isEmpty
-                ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('mail.contacts.empty'.tr(), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF64748B)))))
+                ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('mail.contacts.empty'.tr(), textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.neutral500))))
                 : ListView.separated(
                     itemCount: _items.length,
                     separatorBuilder: (_, __) => const Divider(height: 1),

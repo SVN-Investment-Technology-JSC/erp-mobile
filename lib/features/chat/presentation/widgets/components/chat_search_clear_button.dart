@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Nút X ở cuối ô tìm của chat: xoá hết chữ và GIỮ focus để gõ tiếp. Chỉ hiện khi có chữ (gọi khi `controller.text` khác rỗng).
 class ChatSearchClearButton extends StatelessWidget {
@@ -16,7 +17,7 @@ class ChatSearchClearButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       tooltip: label,
-      icon: const Icon(Icons.clear_rounded, size: 16, color: Color(0xFF94A3B8)),
+      icon: const Icon(Icons.clear_rounded, size: 16, color: WebPalette.neutral400),
       visualDensity: VisualDensity.compact,
       onPressed: () {
         controller.clear();

@@ -5,6 +5,7 @@ import '../../../data/models/procedure_models.dart';
 import '../../../../../core/services/module_business_service.dart';
 import '../../services/procedure_runtime_api.dart';
 import '../../services/procedure_workspace_api.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hộp thoại chọn bước cần trả lại khi `authorization.returnTargetStepIds` có nhiều lựa chọn.
 Future<String?> showProcedureReturnStepDialog({
@@ -29,7 +30,7 @@ Future<String?> showProcedureReturnStepDialog({
       builder: (ctx, setModalState) => AlertDialog(
         title: Text(
           'procedure.detail.return_step_title'.tr(),
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFD97706)),
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.warning600Xd97706),
         ),
         content: SizedBox(
           width: double.maxFinite,
@@ -39,7 +40,7 @@ Future<String?> showProcedureReturnStepDialog({
             children: [
               Text(
                 'procedure.detail.return_step_subtitle'.tr(),
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600),
               ),
               const SizedBox(height: 10),
               ConstrainedBox(
@@ -57,10 +58,10 @@ Future<String?> showProcedureReturnStepDialog({
                         margin: const EdgeInsets.only(bottom: 6),
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         decoration: BoxDecoration(
-                          color: isSelected ? const Color(0xFFFFFBEB) : const Color(0xFFF8FAFC),
+                          color: isSelected ? WebPalette.primary50 : WebPalette.neutral50,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: isSelected ? const Color(0xFFF59E0B) : const Color(0xFFE2E8F0),
+                            color: isSelected ? WebPalette.warning500 : WebPalette.neutral200,
                           ),
                         ),
                         child: Row(
@@ -68,7 +69,7 @@ Future<String?> showProcedureReturnStepDialog({
                             Icon(
                               isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
                               size: 18,
-                              color: isSelected ? const Color(0xFFD97706) : const Color(0xFF94A3B8),
+                              color: isSelected ? WebPalette.warning600Xd97706 : WebPalette.neutral400,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -77,7 +78,7 @@ Future<String?> showProcedureReturnStepDialog({
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                                  color: const Color(0xFF0F172A),
+                                  color: WebPalette.neutral900,
                                 ),
                               ),
                             ),
@@ -98,7 +99,7 @@ Future<String?> showProcedureReturnStepDialog({
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFD97706),
+              backgroundColor: WebPalette.warning600Xd97706,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, selectedId),
@@ -218,7 +219,7 @@ class _ProcedureRelinkDialogState extends State<_ProcedureRelinkDialog> {
     return AlertDialog(
       title: Text(
         'procedure.detail.relink_title'.tr(),
-        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
       ),
       content: SizedBox(
         width: double.maxFinite,
@@ -228,7 +229,7 @@ class _ProcedureRelinkDialogState extends State<_ProcedureRelinkDialog> {
           children: [
             Text(
               'procedure.create.related_project'.tr(),
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
             ),
             const SizedBox(height: 6),
             if (_loadingProjects)
@@ -253,7 +254,7 @@ class _ProcedureRelinkDialogState extends State<_ProcedureRelinkDialog> {
             const SizedBox(height: 12),
             Text(
               'procedure.detail.relink_parent_work_item'.tr(),
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
             ),
             const SizedBox(height: 6),
             if (_loadingWorkItems)
@@ -279,11 +280,11 @@ class _ProcedureRelinkDialogState extends State<_ProcedureRelinkDialog> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
+                  color: WebPalette.danger50Xfef2f2,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFFECACA)),
+                  border: Border.all(color: WebPalette.danger100Xfecaca),
                 ),
-                child: Text(_error!, style: const TextStyle(fontSize: 11.5, color: Color(0xFFDC2626))),
+                child: Text(_error!, style: const TextStyle(fontSize: 11.5, color: WebPalette.danger500)),
               ),
             ],
           ],
@@ -296,7 +297,7 @@ class _ProcedureRelinkDialogState extends State<_ProcedureRelinkDialog> {
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF2563EB),
+            backgroundColor: WebPalette.info500,
             foregroundColor: Colors.white,
           ),
           onPressed: _submitting ? null : _submit,
@@ -373,7 +374,7 @@ class _ProcedureReverseDialogState extends State<_ProcedureReverseDialog> {
     return AlertDialog(
       title: Text(
         'procedure.detail.reverse_title'.tr(),
-        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.danger500),
       ),
       content: SizedBox(
         width: double.maxFinite,
@@ -383,7 +384,7 @@ class _ProcedureReverseDialogState extends State<_ProcedureReverseDialog> {
           children: [
             Text(
               'procedure.detail.reverse_warning'.tr(),
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+              style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600),
             ),
             const SizedBox(height: 10),
             TextField(
@@ -391,7 +392,7 @@ class _ProcedureReverseDialogState extends State<_ProcedureReverseDialog> {
               maxLines: 3,
               decoration: InputDecoration(
                 hintText: 'procedure.detail.reverse_reason_hint'.tr(),
-                hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 contentPadding: const EdgeInsets.all(10),
               ),
@@ -404,13 +405,13 @@ class _ProcedureReverseDialogState extends State<_ProcedureReverseDialog> {
               controlAffinity: ListTileControlAffinity.leading,
               title: Text(
                 'procedure.detail.reverse_create_adjustment'.tr(),
-                style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),
+                style: const TextStyle(fontSize: 12, color: WebPalette.neutral700),
               ),
               onChanged: _submitting ? null : (v) => setState(() => _createAdjustment = v == true),
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(fontSize: 11.5, color: Color(0xFFDC2626))),
+              Text(_error!, style: const TextStyle(fontSize: 11.5, color: WebPalette.danger500)),
             ],
           ],
         ),
@@ -422,7 +423,7 @@ class _ProcedureReverseDialogState extends State<_ProcedureReverseDialog> {
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFDC2626),
+            backgroundColor: WebPalette.danger500,
             foregroundColor: Colors.white,
           ),
           onPressed: _submitting ? null : _submit,

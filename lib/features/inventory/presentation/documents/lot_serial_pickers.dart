@@ -9,6 +9,7 @@ import '../../domain/documents/stock_document_models.dart';
 import '../utils/inventory_scope.dart';
 import 'document_widgets.dart';
 import '../utils/inventory_number.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Chọn serial cho một dòng (web `SerialPickerDrawer`). Dòng xuất: chỉ serial đang ở kho xuất, Trong kho, Đạt.
 /// Dòng nhập: gõ hoặc quét serial mới. Trả danh sách đã chọn khi bấm Áp dụng, `null` khi đóng.
@@ -175,8 +176,8 @@ class _SerialPickerSheetState extends State<_SerialPickerSheet> {
               for (final s in _selected)
                 InputChip(
                   label: Text(s, style: const TextStyle(fontFamily: 'monospace', fontSize: 12.5)),
-                  backgroundColor: const Color(0xFFEFF6FF),
-                  side: const BorderSide(color: Color(0xFFBFDBFE)),
+                  backgroundColor: WebPalette.neutral100Xeff6ff,
+                  side: const BorderSide(color: WebPalette.info200Xbfdbfe),
                   onDeleted: () => setState(() => _selected.remove(s)),
                 ),
             ]),

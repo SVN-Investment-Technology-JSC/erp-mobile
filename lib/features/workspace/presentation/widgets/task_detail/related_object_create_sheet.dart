@@ -8,10 +8,11 @@ import '../../../../../core/utils/money_input_formatter.dart';
 import '../../../data/datasources/workspace_related_objects_api.dart';
 import '../../../domain/models/related_object_create_models.dart';
 import '../../../domain/models/related_object_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
-const _ink = Color(0xFF0F172A);
-const _muted = Color(0xFF64748B);
-const _danger = Color(0xFFDC2626);
+const _ink = WebPalette.neutral900;
+const _muted = WebPalette.neutral500;
+const _danger = WebPalette.danger500;
 
 /// Hộp "Tạo mới" một hồ sơ ở module khác ngay trong "Thêm liên kết" (web `RelatedObjectCreateDialog`).
 ///
@@ -234,9 +235,9 @@ class _RelatedCreateSheetState extends State<_RelatedCreateSheet> {
                                 Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFFFBEB),
+                                    color: WebPalette.primary50,
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: const Color(0xFFFCD34D)),
+                                    border: Border.all(color: WebPalette.primary400Xfcd34d),
                                   ),
                                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                     Text(_confirmation!.message, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
@@ -513,9 +514,9 @@ class _PreviewTable extends StatelessWidget {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(preview.title ?? fallbackTitle, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),

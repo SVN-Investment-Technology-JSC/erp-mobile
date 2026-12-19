@@ -20,12 +20,13 @@ import '../call_service.dart';
 import '../widgets/meeting_chat_share_sheet.dart';
 import '../widgets/meeting_people_sheet.dart';
 import '../widgets/meeting_share.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 const _green = AppColors.emerald600;
 const _greenStrong = AppColors.emerald700;
 const _line = AppColors.slate300;
 const _soft = AppColors.slate50;
-const _danger = Color(0xFFDC2626);
+const _danger = WebPalette.danger500;
 
 /// Màn "Họp trực tuyến" (một màn, cùng bố cục với web theo mẫu): Người tổ chức, Chức danh/Phòng ban CỦA NGƯỜI TỔ CHỨC (theo cây phòng ban của
 /// Lịch biểu; không có thì ẩn), tên + giờ BẮT ĐẦU (không có giờ kết thúc), khung "Đường dẫn phòng họp" (Tạo cuộc họp; hàng "N thành viên" + nút
@@ -1070,11 +1071,11 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
     final status = meeting.statusAt(DateTime.now());
     final usable = status != MeetingStatus.revoked && status != MeetingStatus.expired;
     final (label, color) = switch (status) {
-      MeetingStatus.now => ('meeting.status.now'.tr(), const Color(0xFF059669)),
-      MeetingStatus.upcoming => ('meeting.status.upcoming'.tr(), const Color(0xFF2563EB)),
-      MeetingStatus.open => ('meeting.status.open'.tr(), const Color(0xFF64748B)),
-      MeetingStatus.expired => ('meeting.status.expired'.tr(), const Color(0xFF94A3B8)),
-      MeetingStatus.revoked => ('meeting.status.revoked'.tr(), const Color(0xFF94A3B8)),
+      MeetingStatus.now => ('meeting.status.now'.tr(), WebPalette.success600X059669),
+      MeetingStatus.upcoming => ('meeting.status.upcoming'.tr(), WebPalette.info500),
+      MeetingStatus.open => ('meeting.status.open'.tr(), WebPalette.neutral500),
+      MeetingStatus.expired => ('meeting.status.expired'.tr(), WebPalette.neutral400),
+      MeetingStatus.revoked => ('meeting.status.revoked'.tr(), WebPalette.neutral400),
     };
     final at = meeting.scheduledAt;
     final showGuestLink = mine && meeting.allowGuests && meeting.guestUrl.isNotEmpty;
@@ -1112,8 +1113,8 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
                     _tag(
                       _roleText(meeting),
                       key: Key('meetingRole-${meeting.id}'),
-                      color: role == MeetingRole.owner ? _greenStrong : const Color(0xFF1D4ED8),
-                      background: role == MeetingRole.owner ? AppColors.emerald50 : const Color(0xFFEFF6FF),
+                      color: role == MeetingRole.owner ? _greenStrong : WebPalette.info600X1d4ed8,
+                      background: role == MeetingRole.owner ? AppColors.emerald50 : WebPalette.neutral100Xeff6ff,
                     ),
                     _tag(label, color: color, background: color.withValues(alpha: 0.1)),
                     if (meeting.allowGuests) _guestTag('meeting.setup.has_guests'.tr()),

@@ -5,6 +5,7 @@ import 'package:power_quality_analysis/core/permissions/hrm_permissions.dart';
 import 'package:power_quality_analysis/features/hrm/data/models/hrm_models.dart';
 import 'package:power_quality_analysis/features/hrm/data/services/hrm_service.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 part 'hrm_payroll_sheets_views.dart';
 part 'hrm_payroll_standalone_views.dart';
 
@@ -102,14 +103,14 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
+                color: WebPalette.neutral900,
                 letterSpacing: -0.3,
               ),
             ),
             const SizedBox(height: 3),
             Text(
               'hrm_ops.payroll.subtitle'.tr(),
-              style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.35),
+              style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500, height: 1.35),
             ),
             const SizedBox(height: 12),
 
@@ -126,18 +127,18 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: _showPayrollConfigBottomSheet,
-                          icon: const Icon(Icons.settings_outlined, size: 15, color: Color(0xFF334155)),
+                          icon: const Icon(Icons.settings_outlined, size: 15, color: WebPalette.neutral700),
                           label: Text(
                             'hrm_ops.payroll.config_btn'.tr(),
                             style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF334155),
+                              color: WebPalette.neutral700,
                             ),
                           ),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            side: const BorderSide(color: WebPalette.neutral300),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             backgroundColor: Colors.white,
                           ),
@@ -147,14 +148,14 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                     if (canCreate)
                       ElevatedButton.icon(
                         onPressed: _showCreatePayrollPeriodDialog,
-                        icon: const Icon(Icons.add, size: 16, color: Color(0xFF0F172A)),
+                        icon: const Icon(Icons.add, size: 16, color: WebPalette.neutral900),
                         label: Text(
                           'hrm_ops.payroll.create_period'.tr(),
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFEAB308), // Web gold yellow
-                          foregroundColor: const Color(0xFF0F172A),
+                          backgroundColor: WebPalette.primary600Xeab308, // Web gold yellow
+                          foregroundColor: WebPalette.neutral900,
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           elevation: 0,
@@ -182,7 +183,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                 }
                 return Container(
                   decoration: const BoxDecoration(
-                    border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                    border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
                   ),
                   child: Row(
                     children: [
@@ -208,8 +209,8 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                       title: 'hrm_ops.payroll.status.open'.tr(),
                       count: openCount,
                       icon: Icons.calendar_today_outlined,
-                      iconColor: const Color(0xFF2563EB),
-                      iconBg: const Color(0xFFEFF6FF),
+                      iconColor: WebPalette.info500,
+                      iconBg: WebPalette.neutral100Xeff6ff,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -218,8 +219,8 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                       title: 'hrm_ops.payroll.status.pending_calc'.tr(),
                       count: pendingCalcCount,
                       icon: Icons.description_outlined,
-                      iconColor: const Color(0xFFD97706),
-                      iconBg: const Color(0xFFFEF3C7),
+                      iconColor: WebPalette.warning600Xd97706,
+                      iconBg: WebPalette.primary100Xfef3c7,
                     ),
                   ),
                 ],
@@ -242,8 +243,8 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                       title: 'hrm_ops.payroll.status.published'.tr(),
                       count: publishedCount,
                       icon: Icons.check_circle_outline_rounded,
-                      iconColor: const Color(0xFF059669),
-                      iconBg: const Color(0xFFECFDF5),
+                      iconColor: WebPalette.success600X059669,
+                      iconBg: WebPalette.success50Xecfdf5,
                     ),
                   ),
                 ],
@@ -256,7 +257,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Column(
                   children: [
@@ -269,9 +270,9 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                             height: scaledExtent(context, 38),
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: WebPalette.neutral50,
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFFCBD5E1)),
+                              border: Border.all(color: WebPalette.neutral300),
                             ),
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<String>(
@@ -279,10 +280,10 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                                 isExpanded: true,
                                 menuMaxHeight: 280,
                                 borderRadius: BorderRadius.circular(10),
-                                icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: Color(0xFF64748B)),
+                                icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
                                 style: const TextStyle(
                                   fontSize: 11.5,
-                                  color: Color(0xFF0F172A),
+                                  color: WebPalette.neutral900,
                                   fontWeight: FontWeight.w500,
                                 ),
                                 items: [
@@ -315,9 +316,9 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                             height: scaledExtent(context, 38),
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: WebPalette.neutral50,
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFFCBD5E1)),
+                              border: Border.all(color: WebPalette.neutral300),
                             ),
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<String>(
@@ -325,10 +326,10 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                                 isExpanded: true,
                                 menuMaxHeight: 280,
                                 borderRadius: BorderRadius.circular(10),
-                                icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: Color(0xFF64748B)),
+                                icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
                                 style: const TextStyle(
                                   fontSize: 11.5,
-                                  color: Color(0xFF0F172A),
+                                  color: WebPalette.neutral900,
                                   fontWeight: FontWeight.w500,
                                 ),
                                 items: [
@@ -369,8 +370,8 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                         style: const TextStyle(fontSize: 12),
                         decoration: InputDecoration(
                           hintText: 'hrm_ops.payroll.search.hint'.tr(),
-                          hintStyle: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
-                          prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                          hintStyle: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
+                          prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
                           suffixIcon: _payrollSearchQuery.isNotEmpty
                               ? IconButton(
                                   icon: const Icon(Icons.clear, size: 16),
@@ -382,14 +383,14 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                               : null,
                           contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 10),
                           filled: true,
-                          fillColor: const Color(0xFFF8FAFC),
+                          fillColor: WebPalette.neutral50,
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                            borderSide: const BorderSide(color: WebPalette.neutral300),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(color: Color(0xFF2563EB)),
+                            borderSide: const BorderSide(color: WebPalette.info500),
                           ),
                         ),
                       ),
@@ -408,7 +409,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -421,15 +422,15 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                             width: 72,
                             height: 72,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFEF3C7),
+                              color: WebPalette.primary100Xfef3c7,
                               borderRadius: BorderRadius.circular(18),
                             ),
-                            child: const Icon(Icons.description_outlined, size: 38, color: Color(0xFFD97706)),
+                            child: const Icon(Icons.description_outlined, size: 38, color: WebPalette.warning600Xd97706),
                           ),
                           Container(
                             padding: const EdgeInsets.all(5),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF2563EB),
+                              color: WebPalette.info500,
                               shape: BoxShape.circle,
                               border: Border.all(color: Colors.white, width: 2),
                             ),
@@ -440,7 +441,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                       const SizedBox(height: 16),
                       Text(
                         'hrm_ops.payroll.empty.title'.tr(),
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       const SizedBox(height: 6),
                       Padding(
@@ -448,20 +449,20 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                         child: Text(
                           'hrm_ops.payroll.empty.desc'.tr(),
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.4),
+                          style: TextStyle(fontSize: 12, color: WebPalette.neutral500, height: 1.4),
                         ),
                       ),
                       if (HrmCapabilities.instance.can('hrm.payroll.calculate')) ...[
                         const SizedBox(height: 18),
                         ElevatedButton.icon(
                           onPressed: _showCreatePayrollPeriodDialog,
-                          icon: const Icon(Icons.add, size: 16, color: Color(0xFF0F172A)),
+                          icon: const Icon(Icons.add, size: 16, color: WebPalette.neutral900),
                           label: Text(
                             'hrm_ops.payroll.empty.create_first'.tr(),
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFEAB308),
+                            backgroundColor: WebPalette.primary600Xeab308,
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             elevation: 0,
@@ -491,9 +492,9 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: WebPalette.neutral50,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -504,11 +505,11 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                         Container(
                           padding: const EdgeInsets.all(7),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: WebPalette.neutral100,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFCBD5E1)),
+                            border: Border.all(color: WebPalette.neutral300),
                           ),
-                          child: const Icon(Icons.menu_book_rounded, size: 17, color: Color(0xFF475569)),
+                          child: const Icon(Icons.menu_book_rounded, size: 17, color: WebPalette.neutral600),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -517,12 +518,12 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                             children: [
                               Text(
                                 'hrm_ops.payroll.guide.title'.tr(),
-                                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                               ),
                               SizedBox(height: 2),
                               Text(
                                 'hrm_ops.payroll.guide.subtitle'.tr(),
-                                style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
                               ),
                             ],
                           ),
@@ -568,7 +569,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         decoration: BoxDecoration(
           border: Border(
-            bottom: BorderSide(color: isActive ? const Color(0xFFD97706) : Colors.transparent, width: 2.5),
+            bottom: BorderSide(color: isActive ? WebPalette.warning600Xd97706 : Colors.transparent, width: 2.5),
           ),
         ),
         child: Text(
@@ -576,7 +577,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
           style: TextStyle(
             fontSize: 13,
             fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-            color: isActive ? const Color(0xFFB45309) : const Color(0xFF64748B),
+            color: isActive ? WebPalette.warning700Xb45309 : WebPalette.neutral500,
           ),
         ),
       ),
@@ -596,7 +597,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -611,7 +612,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+            style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),
           Row(
@@ -620,10 +621,10 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
             children: [
               Text(
                 '$count',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
               ),
               const SizedBox(width: 4),
-              Text('hrm_ops.payroll.period_unit'.tr(), style: TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8))),
+              Text('hrm_ops.payroll.period_unit'.tr(), style: TextStyle(fontSize: 10.5, color: WebPalette.neutral400)),
             ],
           ),
         ],
@@ -648,20 +649,20 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
               height: 22,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFFEFF6FF),
-                border: Border.all(color: const Color(0xFF3B82F6), width: 1.5),
+                color: WebPalette.neutral100Xeff6ff,
+                border: Border.all(color: WebPalette.info400X3b82f6, width: 1.5),
               ),
               alignment: Alignment.center,
               child: Text(
                 stepNum,
-                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8)),
+                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8),
               ),
             ),
             if (!isLast)
               Container(
                 width: 1.5,
                 height: 28,
-                color: const Color(0xFFCBD5E1),
+                color: WebPalette.neutral300,
                 margin: const EdgeInsets.symmetric(vertical: 2),
               ),
           ],
@@ -675,10 +676,10 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
                 const SizedBox(height: 2),
-                Text(desc, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), height: 1.3)),
+                Text(desc, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, height: 1.3)),
               ],
             ),
           ),
@@ -700,11 +701,11 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
               children: [
                 Text(
                   'hrm_ops.payroll.advances.list_title'.tr(),
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
                 Text(
                   'hrm_ops.payroll.advances.total'.tr(args: {'count': widget.advances.length}),
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                 ),
               ],
             ),
@@ -717,7 +718,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
               icon: const Icon(Icons.add, size: 15),
               label: Text('hrm_ops.payroll.advances.create_btn'.tr(), style: TextStyle(fontSize: 11.5)),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F172A),
+                backgroundColor: WebPalette.neutral900,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -734,20 +735,20 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Column(
               children: [
-                Icon(Icons.price_check_outlined, size: 40, color: Color(0xFF94A3B8)),
+                Icon(Icons.price_check_outlined, size: 40, color: WebPalette.neutral400),
                 SizedBox(height: 10),
                 Text(
                   'hrm_ops.payroll.advances.empty_title'.tr(),
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
                 SizedBox(height: 4),
                 Text(
                   'hrm_ops.payroll.advances.empty_desc'.tr(),
-                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -766,7 +767,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -776,29 +777,29 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                       children: [
                         Text(
                           adv.employeeName,
-                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         Text(
                           widget.formatCurrency(adv.amount),
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF2563EB)),
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: WebPalette.info500),
                         ),
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(adv.reason, style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
+                    Text(adv.reason, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600)),
                     const SizedBox(height: 8),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
                           'hrm_ops.payroll.advances.repayment_period'.tr(args: {'period': adv.repaymentPeriod}),
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                         ),
                         Text(
                           'hrm_ops.payroll.advances.repaid'.tr(
                             args: {'amount': widget.formatCurrency(adv.repaidAmount)},
                           ),
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                         ),
                       ],
                     ),
@@ -826,14 +827,14 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
     switch (status) {
       case 'OPEN':
       case 'DRAFT':
-        badgeBg = const Color(0xFFEFF6FF);
-        badgeText = const Color(0xFF1D4ED8);
+        badgeBg = WebPalette.neutral100Xeff6ff;
+        badgeText = WebPalette.info600X1d4ed8;
         statusLabel = 'hrm_ops.payroll.status.open_short'.tr();
         break;
       case 'PENDING_CALCULATION':
       case 'READY':
-        badgeBg = const Color(0xFFFEF3C7);
-        badgeText = const Color(0xFFB45309);
+        badgeBg = WebPalette.primary100Xfef3c7;
+        badgeText = WebPalette.warning700Xb45309;
         statusLabel = 'hrm_ops.payroll.status.pending_calc'.tr();
         break;
       case 'CALCULATED':
@@ -845,13 +846,13 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
       case 'PUBLISHED':
       case 'CLOSED':
       case 'PAID':
-        badgeBg = const Color(0xFFECFDF5);
-        badgeText = const Color(0xFF047857);
+        badgeBg = WebPalette.success50Xecfdf5;
+        badgeText = WebPalette.success700X047857;
         statusLabel = 'hrm_ops.payroll.status.published'.tr();
         break;
       default:
-        badgeBg = const Color(0xFFF1F5F9);
-        badgeText = const Color(0xFF475569);
+        badgeBg = WebPalette.neutral100;
+        badgeText = WebPalette.neutral600;
         statusLabel = status;
     }
 
@@ -860,7 +861,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -872,7 +873,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(6)),
+                    decoration: BoxDecoration(color: WebPalette.neutral900, borderRadius: BorderRadius.circular(6)),
                     child: Text(
                       code.toString(),
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
@@ -881,7 +882,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                   const SizedBox(width: 8),
                   Text(
                     name.toString(),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                 ],
               ),
@@ -901,11 +902,11 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
             children: [
               Text(
                 'hrm_ops.payroll.period.pay_date'.tr(args: {'date': paymentDate}),
-                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
               ),
               Text(
                 'hrm_ops.payroll.period.headcount'.tr(args: {'count': empCount}),
-                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
               ),
             ],
           ),
@@ -915,16 +916,16 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
             children: [
               Text(
                 'hrm_ops.payroll.period.total_net'.tr(),
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF334155)),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: WebPalette.neutral700),
               ),
               Text(
                 widget.formatCurrency(totalNet.toDouble()),
-                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Color(0xFF059669)),
+                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: WebPalette.success600X059669),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
@@ -933,10 +934,10 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                 onPressed: () => _showPayrollPeriodDetailBottomSheet(p),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  side: const BorderSide(color: Color(0xFFCBD5E1)),
+                  side: const BorderSide(color: WebPalette.neutral300),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                 ),
-                child: Text('common.view_detail'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF334155))),
+                child: Text('common.view_detail'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral700)),
               ),
               const SizedBox(width: 6),
               if ((status == 'OPEN' || status == 'DRAFT') && HrmCapabilities.instance.can('hrm.payroll.calculate'))
@@ -957,12 +958,12 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                                 )
                               : 'Không thể tính lương cho kỳ này. Vui lòng thử lại.',
                         ),
-                        backgroundColor: ok ? const Color(0xFF059669) : Colors.redAccent,
+                        backgroundColor: ok ? WebPalette.success600X059669 : Colors.redAccent,
                       ),
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
+                    backgroundColor: WebPalette.info500,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
@@ -991,7 +992,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                                 )
                               : 'Không thể chốt lương cho kỳ này. Vui lòng thử lại.',
                         ),
-                        backgroundColor: ok ? const Color(0xFF059669) : Colors.redAccent,
+                        backgroundColor: ok ? WebPalette.success600X059669 : Colors.redAccent,
                       ),
                     );
                   },

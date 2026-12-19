@@ -7,6 +7,7 @@ import '../common/crm_format.dart';
 import '../common/crm_ui.dart';
 import '../contracts/crm_fulfillment_ui.dart';
 import '../utils/crm_scope.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Công nợ của đơn trên chi tiết đơn (web `receivables/order-receivable-panel.tsx`, T5-11): đã ghi nợ, đã thu, điều
 /// chỉnh, còn phải thu theo sổ; yêu cầu duyệt vượt hạn mức (D5) và nút duyệt / từ chối khi duyệt trực tiếp.
@@ -72,9 +73,9 @@ class CrmOrderReceivablePanel extends StatelessWidget {
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFFBEB),
+              color: WebPalette.primary50,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFFDE68A)),
+              border: Border.all(color: WebPalette.primary300Xfde68a),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -86,7 +87,7 @@ class CrmOrderReceivablePanel extends StatelessWidget {
                   children: [
                     Text(
                       'crm.orders.credit.title'.tr(),
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.warning800X92400e),
                     ),
                     CrmStatusPill(
                       dense: true,

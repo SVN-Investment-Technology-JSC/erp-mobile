@@ -6,6 +6,7 @@ import '../../utils/finance_labels.dart';
 import '../common/finance_ui.dart';
 import 'voucher_form_data.dart';
 import 'voucher_form_fields.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 const _smallLabel = TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: FinanceColors.muted);
 
@@ -13,7 +14,7 @@ Widget _miniLabel(String text, {bool required = false}) => Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Text.rich(TextSpan(children: [
         TextSpan(text: text),
-        if (required) const TextSpan(text: ' *', style: TextStyle(color: Color(0xFFEF4444))),
+        if (required) const TextSpan(text: ' *', style: TextStyle(color: WebPalette.danger400Xef4444)),
       ])),
     );
 
@@ -64,7 +65,7 @@ class VoucherLinesSection extends StatelessWidget {
                       onChanged: (v) => _set(() => form.taxIncluded = v ?? false),
                     ),
                     Text('finance.voucher_form.tax_included'.tr(),
-                        style: const TextStyle(fontSize: 13.5, color: Color(0xFF334155))),
+                        style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral700)),
                   ],
                 ),
               ),
@@ -178,7 +179,7 @@ class _LineCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(10, 6, 4, 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: FinanceColors.border),
       ),
@@ -197,7 +198,7 @@ class _LineCard extends StatelessWidget {
                   tooltip: 'finance.voucher_form.remove_line'.tr(args: {'n': index + 1}),
                   visualDensity: VisualDensity.compact,
                   icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                  color: const Color(0xFFDC2626),
+                  color: WebPalette.danger500,
                   onPressed: canRemove ? onRemove : null,
                 ),
               ],
@@ -268,7 +269,7 @@ class _LineCard extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           child: Text(formatFinanceMoney(line.total),
                               style: const TextStyle(
-                                  fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                                  fontSize: 14, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                         ),
                       ),
                     ],
@@ -344,7 +345,7 @@ class _InvoiceCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(10, 10, 4, 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: FinanceColors.border),
       ),
@@ -385,7 +386,7 @@ class _InvoiceCard extends StatelessWidget {
             tooltip: 'finance.voucher_form.remove_invoice'.tr(args: {'n': index + 1}),
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.delete_outline_rounded, size: 20),
-            color: const Color(0xFFDC2626),
+            color: WebPalette.danger500,
             onPressed: onRemove,
           ),
         ],

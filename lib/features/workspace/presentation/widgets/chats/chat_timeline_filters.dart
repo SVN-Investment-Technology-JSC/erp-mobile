@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
 import 'chat_timeline_model.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class _PickOption {
   final String id;
@@ -141,7 +142,7 @@ class _ChatTimelineFilterBarState extends State<ChatTimelineFilterBar> {
 
   Widget _label(String text) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
-        child: Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+        child: Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral600)),
       );
 
   Widget _dayField(String label, DateTime? value, VoidCallback onPick, VoidCallback onClear) {
@@ -172,7 +173,7 @@ class _ChatTimelineFilterBarState extends State<ChatTimelineFilterBar> {
       padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+        border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
       ),
       child: Row(
         children: [
@@ -186,20 +187,20 @@ class _ChatTimelineFilterBarState extends State<ChatTimelineFilterBar> {
                 onChanged: (v) => _set(draft.copyWith(q: v)),
                 decoration: InputDecoration(
                   hintText: 'workspace.chat_timeline.search'.tr(),
-                  hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                  hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                   prefixIcon: const Icon(Icons.search, size: 17),
                   counterText: '',
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(vertical: 8),
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
+                  fillColor: WebPalette.neutral50,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderSide: const BorderSide(color: WebPalette.neutral200),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderSide: const BorderSide(color: WebPalette.neutral200),
                   ),
                 ),
               ),
@@ -248,21 +249,21 @@ class _ChatTimelineFilterBarState extends State<ChatTimelineFilterBar> {
         height: scaledExtent(context, 36),
         padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
-          color: on ? const Color(0xFFEFF6FF) : Colors.white,
+          color: on ? WebPalette.neutral100Xeff6ff : Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: on ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0)),
+          border: Border.all(color: on ? WebPalette.info300X93c5fd : WebPalette.neutral200),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 14, color: on ? const Color(0xFF1D4ED8) : const Color(0xFF475569)),
+          Icon(icon, size: 14, color: on ? WebPalette.info600X1d4ed8 : WebPalette.neutral600),
           const SizedBox(width: 4),
           Text(label,
               style: TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w600, color: on ? const Color(0xFF1D4ED8) : const Color(0xFF475569))),
+                  fontSize: 12, fontWeight: FontWeight.w600, color: on ? WebPalette.info600X1d4ed8 : WebPalette.neutral600)),
           if (badge != null) ...[
             const SizedBox(width: 4),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(color: const Color(0xFF1D4ED8), borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(color: WebPalette.info600X1d4ed8, borderRadius: BorderRadius.circular(8)),
               child: Text('$badge', style: const TextStyle(fontSize: 10, color: Colors.white)),
             ),
           ],
@@ -339,13 +340,13 @@ class _MultiPickState extends State<_MultiPick> {
         ),
         Container(
           constraints: const BoxConstraints(maxHeight: 180),
-          decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE2E8F0))),
+          decoration: BoxDecoration(border: Border.all(color: WebPalette.neutral200)),
           child: candidates.isEmpty
               ? Padding(
                   padding: const EdgeInsets.all(10),
                   child: Text(
                     _term.text.trim().isNotEmpty ? widget.emptyText : 'workspace.chat_timeline.all_selected'.tr(),
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                   ),
                 )
               : ListView(

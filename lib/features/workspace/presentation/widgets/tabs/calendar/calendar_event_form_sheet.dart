@@ -4,6 +4,7 @@ import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../data/datasources/workspace_calendar_api.dart';
 import 'calendar_grid_model.dart';
 import 'calendar_people_picker.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Giá trị điền sẵn của form tạo sự kiện (web `EventPrefill`); chỉ ô khác null mới được điền.
 class CalendarEventPrefill {
@@ -384,7 +385,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(_titleText, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                      Text(_subtitle, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                      Text(_subtitle, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                     ],
                   ),
                 ),
@@ -483,15 +484,15 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
-                    child: Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13)),
+                    child: Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c, fontSize: 13)),
                   ),
                 if (_occ != null && edit)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFB91C1C),
-                        side: const BorderSide(color: Color(0xFFFCA5A5)),
+                        foregroundColor: WebPalette.danger600Xb91c1c,
+                        side: const BorderSide(color: WebPalette.danger200Xfca5a5),
                       ),
                       onPressed: busy ? null : _remove,
                       child: Text(_removeLabel),
@@ -605,9 +606,9 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
         margin: const EdgeInsets.only(top: 12),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFFBEB),
+          color: WebPalette.primary50,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFFCD34D)),
+          border: Border.all(color: WebPalette.primary400Xfcd34d),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -628,12 +629,12 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
 
   Widget _label(String text) => Padding(
         padding: const EdgeInsets.only(top: 10, bottom: 4),
-        child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+        child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
       );
 
   Widget _hint(String text) => Padding(
         padding: const EdgeInsets.only(top: 4),
-        child: Text(text, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+        child: Text(text, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
       );
 
   InputDecoration _input(String? hint) => InputDecoration(

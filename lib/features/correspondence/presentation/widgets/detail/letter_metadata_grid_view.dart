@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Section 3: Metadata Grid matching Savina Web 1:1
 class LetterMetadataGridView extends StatelessWidget {
@@ -30,7 +31,7 @@ class LetterMetadataGridView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -153,7 +154,7 @@ class LetterMetadataGridView extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
         ),
         const SizedBox(height: 3),
         Text(
@@ -161,7 +162,7 @@ class LetterMetadataGridView extends StatelessWidget {
           style: const TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF1E293B),
+            color: WebPalette.neutral800,
           ),
         ),
         if (subtext != null && subtext.isNotEmpty) ...[
@@ -171,7 +172,7 @@ class LetterMetadataGridView extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: subtextColor ?? const Color(0xFF64748B),
+              color: subtextColor ?? WebPalette.neutral500,
             ),
           ),
         ],

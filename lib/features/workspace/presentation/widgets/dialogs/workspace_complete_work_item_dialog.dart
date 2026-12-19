@@ -3,6 +3,7 @@ import '../../../data/models/workspace_models.dart';
 import '../../../data/services/workspace_service.dart';
 import '../../../../../core/utils/app_toast.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hộp thoại xác nhận hoàn thành công việc kèm kiểm tra điều kiện
 /// Đồng bộ 1:1 với Web React complete-work-item-dialog.tsx
@@ -138,7 +139,7 @@ class _CompleteWorkItemDialogState extends State<_CompleteWorkItemDialog> {
           children: [
             Row(
               children: [
-                const Icon(Icons.check_circle_outline, size: 22, color: Color(0xFF10B981)),
+                const Icon(Icons.check_circle_outline, size: 22, color: WebPalette.success500X10b981),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -148,12 +149,12 @@ class _CompleteWorkItemDialogState extends State<_CompleteWorkItemDialog> {
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                     ),
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 18, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.close, size: 18, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(context, false),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
@@ -166,13 +167,13 @@ class _CompleteWorkItemDialogState extends State<_CompleteWorkItemDialog> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
+                  color: WebPalette.danger50Xfef2f2,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFFCA5A5)),
+                  border: Border.all(color: WebPalette.danger200Xfca5a5),
                 ),
                 child: Text(
                   _error!,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C)),
+                  style: const TextStyle(fontSize: 12, color: WebPalette.danger600Xb91c1c),
                 ),
               ),
               const SizedBox(height: 10),
@@ -180,12 +181,12 @@ class _CompleteWorkItemDialogState extends State<_CompleteWorkItemDialog> {
 
             Text(
               widget.workItemTitle,
-              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral800),
             ),
             const SizedBox(height: 4),
             Text(
               intro,
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
             ),
             const SizedBox(height: 12),
 
@@ -204,9 +205,9 @@ class _CompleteWorkItemDialogState extends State<_CompleteWorkItemDialog> {
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: WebPalette.neutral50,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Column(
                   children: conditions.map((condition) {
@@ -215,7 +216,7 @@ class _CompleteWorkItemDialogState extends State<_CompleteWorkItemDialog> {
                       dense: true,
                       controlAffinity: ListTileControlAffinity.leading,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                      activeColor: const Color(0xFF0F172A),
+                      activeColor: WebPalette.neutral900,
                       value: isChecked,
                       onChanged: _isSubmitting
                           ? null
@@ -233,7 +234,7 @@ class _CompleteWorkItemDialogState extends State<_CompleteWorkItemDialog> {
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: isChecked ? FontWeight.w600 : FontWeight.normal,
-                          color: const Color(0xFF334155),
+                          color: WebPalette.neutral700,
                         ),
                       ),
                     );
@@ -248,7 +249,7 @@ class _CompleteWorkItemDialogState extends State<_CompleteWorkItemDialog> {
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w500,
-                  color: _isSatisfied ? const Color(0xFF10B981) : const Color(0xFFB45309),
+                  color: _isSatisfied ? WebPalette.success500X10b981 : WebPalette.warning700Xb45309,
                 ),
               ),
               const SizedBox(height: 12),
@@ -259,8 +260,8 @@ class _CompleteWorkItemDialogState extends State<_CompleteWorkItemDialog> {
               children: [
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF334155),
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    foregroundColor: WebPalette.neutral700,
+                    side: const BorderSide(color: WebPalette.neutral300),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   ),
@@ -270,7 +271,7 @@ class _CompleteWorkItemDialogState extends State<_CompleteWorkItemDialog> {
                 const SizedBox(width: 8),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF10B981),
+                    backgroundColor: WebPalette.success500X10b981,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),

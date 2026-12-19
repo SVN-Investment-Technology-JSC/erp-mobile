@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../shared/widgets/app_bottom_sheet.dart';
 import '../../../data/datasources/workspace_document_explorer_api.dart';
 import '../../../domain/models/document_explorer_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Cây thư mục nạp lười: mỗi lần chỉ nạp một cấp (`folders/tree`, 100 nút/lần kèm "Xem thêm"), mở nhánh mới nạp con.
 /// Trả vị trí được chọn ([DocLocation.root] cho gốc) hoặc null.
@@ -108,7 +109,7 @@ class _LazyTreeState extends State<_LazyTree> {
               )
             : const SizedBox(width: 28, child: Icon(Icons.folder_outlined, size: 18)),
         title: Text(n.name, style: const TextStyle(fontSize: 13.5)),
-        trailing: n.documentCount > 0 ? Text('${n.documentCount}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))) : null,
+        trailing: n.documentCount > 0 ? Text('${n.documentCount}', style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)) : null,
         onTap: () => Navigator.of(context).pop(n.target),
       ));
       if (open) rows.addAll(_rows(nk, n, depth + 1));

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 
 import '../../domain/call_audio_logic.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Biểu tượng của một đường âm thanh (dùng cho nút Loa và menu).
 IconData callAudioRouteIcon(CallAudioRoute route) => switch (route) {
@@ -79,7 +80,7 @@ class CallAudioRouteSheet extends StatelessWidget {
                 key: ValueKey('call-audio-${route.name}'),
                 leading: Icon(
                   callAudioRouteIcon(route),
-                  color: route == current ? const Color(0xFF2563EB) : null,
+                  color: route == current ? WebPalette.info500 : null,
                 ),
                 title: Text(
                   callAudioRouteLabelKey(route).tr(),
@@ -94,7 +95,7 @@ class CallAudioRouteSheet extends StatelessWidget {
                   style: const TextStyle(fontSize: 12),
                 ),
                 trailing: route == current
-                    ? const Icon(Icons.check_rounded, color: Color(0xFF2563EB))
+                    ? const Icon(Icons.check_rounded, color: WebPalette.info500)
                     : null,
                 selected: route == current,
                 onTap: () => onSelect(route),

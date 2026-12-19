@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/i18n/app_i18n.dart';
 import '../../core/utils/app_toast.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Link chia sẻ đơn từ / hồ sơ quy trình: link web tuyệt đối, GIỐNG web (`ShareLinkButton`), để người nhận mở bằng app hoặc trình duyệt.
 /// Người nhận phải đăng nhập và có quyền xem như bình thường; link không cấp thêm quyền nào. App đã nhận các link này qua
@@ -65,14 +66,14 @@ class ErpShareButton extends StatelessWidget {
         tooltip: 'share_link.tooltip'.tr(),
         padding: EdgeInsets.zero,
         visualDensity: VisualDensity.compact,
-        icon: const Icon(Icons.share_outlined, size: 20, color: Color(0xFF64748B)),
+        icon: const Icon(Icons.share_outlined, size: 20, color: WebPalette.neutral500),
         onPressed: () => shareErpLink(context, targets.first),
       );
     }
     return PopupMenuButton<(_ShareAction, int)>(
       tooltip: 'share_link.tooltip'.tr(),
       padding: EdgeInsets.zero,
-      icon: const Icon(Icons.share_outlined, size: 20, color: Color(0xFF64748B)),
+      icon: const Icon(Icons.share_outlined, size: 20, color: WebPalette.neutral500),
       onSelected: (value) {
         final target = targets[value.$2];
         if (value.$1 == _ShareAction.share) {

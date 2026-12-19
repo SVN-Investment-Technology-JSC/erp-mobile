@@ -13,6 +13,7 @@ import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../sheets/request_full_detail_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 String _resolveApproverName(AttendanceCorrection c) {
   final uuidPattern = RegExp(
@@ -115,59 +116,59 @@ void showCorrectionDetailDialog({
 
   // Kind Icon & Styling (Matching Web 1:1)
   IconData kindIcon = Icons.description_outlined;
-  Color kindBoxColor = const Color(0xFFF1F5F9);
-  Color kindColor = const Color(0xFF475569);
+  Color kindBoxColor = WebPalette.neutral100;
+  Color kindColor = WebPalette.neutral600;
 
   if (c.kind == 'ot') {
     kindIcon = Icons.access_time_rounded;
-    kindBoxColor = const Color(0xFFEDE9FE);
+    kindBoxColor = WebPalette.info50Xede9fe;
     kindColor = const Color(0xFF7C3AED);
   } else if (c.kind == 'leave') {
     kindIcon = Icons.calendar_today_outlined;
-    kindBoxColor = const Color(0xFFECFDF5);
-    kindColor = const Color(0xFF059669);
+    kindBoxColor = WebPalette.success50Xecfdf5;
+    kindColor = WebPalette.success600X059669;
   } else if (c.kind == 'business_trip') {
     kindIcon = Icons.business_center_outlined;
-    kindBoxColor = const Color(0xFFFFF7ED);
-    kindColor = const Color(0xFFEA580C);
+    kindBoxColor = WebPalette.warning50Xfff7ed;
+    kindColor = WebPalette.warning500Xea580c;
   } else if (c.kind == 'shift_change') {
     kindIcon = Icons.swap_horiz_rounded;
-    kindBoxColor = const Color(0xFFF0FDFA);
-    kindColor = const Color(0xFF0D9488);
+    kindBoxColor = WebPalette.neutral100Xf0fdfa;
+    kindColor = WebPalette.info800X0d9488;
   } else if (c.kind == 'correction') {
     kindIcon = Icons.description_outlined;
-    kindBoxColor = const Color(0xFFFFF1F2);
-    kindColor = const Color(0xFFE11D48);
+    kindBoxColor = WebPalette.danger50Xfff1f2;
+    kindColor = WebPalette.danger500Xe11d48;
   } else if (c.kind == 'advance') {
     kindIcon = Icons.account_balance_wallet_outlined;
-    kindBoxColor = const Color(0xFFEEF2FF);
-    kindColor = const Color(0xFF4F46E5);
+    kindBoxColor = WebPalette.neutral100Xeef2ff;
+    kindColor = WebPalette.info500X4f46e5;
   } else if (c.kind == 'absence') {
     kindIcon = Icons.person_off_outlined;
-    kindBoxColor = const Color(0xFFFFF1F2);
-    kindColor = const Color(0xFFE11D48);
+    kindBoxColor = WebPalette.danger50Xfff1f2;
+    kindColor = WebPalette.danger500Xe11d48;
   }
 
   // Status Meta
-  Color statusBg = const Color(0xFFFEF3C7);
-  Color statusBorder = const Color(0xFFFDE68A);
-  Color statusText = const Color(0xFFD97706);
+  Color statusBg = WebPalette.primary100Xfef3c7;
+  Color statusBorder = WebPalette.primary300Xfde68a;
+  Color statusText = WebPalette.warning600Xd97706;
   String statusLabel = c.kind == 'ot' ? 'Chờ duyệt OT' : 'Chờ duyệt';
 
   if (c.status == 'APPROVED') {
-    statusBg = const Color(0xFFECFDF5);
-    statusBorder = const Color(0xFFA7F3D0);
-    statusText = const Color(0xFF059669);
+    statusBg = WebPalette.success50Xecfdf5;
+    statusBorder = WebPalette.success200Xa7f3d0;
+    statusText = WebPalette.success600X059669;
     statusLabel = c.kind == 'ot' ? 'Đã duyệt OT' : 'Đã duyệt';
   } else if (c.status == 'REJECTED') {
-    statusBg = const Color(0xFFFEF2F2);
-    statusBorder = const Color(0xFFFECDD3);
-    statusText = const Color(0xFFDC2626);
+    statusBg = WebPalette.danger50Xfef2f2;
+    statusBorder = WebPalette.danger100Xfecdd3;
+    statusText = WebPalette.danger500;
     statusLabel = 'Đã từ chối';
   } else if (c.status == 'CANCELLED') {
-    statusBg = const Color(0xFFF1F5F9);
-    statusBorder = const Color(0xFFE2E8F0);
-    statusText = const Color(0xFF64748B);
+    statusBg = WebPalette.neutral100;
+    statusBorder = WebPalette.neutral200;
+    statusText = WebPalette.neutral500;
     statusLabel = 'Đã rút / hủy';
   }
 
@@ -221,7 +222,7 @@ void showCorrectionDetailDialog({
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
+                  color: WebPalette.neutral300,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -239,7 +240,7 @@ void showCorrectionDetailDialog({
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                     ),
                   ),
                   Row(
@@ -271,7 +272,7 @@ void showCorrectionDetailDialog({
               ),
             ),
             const SizedBox(height: 12),
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            const Divider(height: 1, color: WebPalette.neutral100),
 
             // Scrollable Body
             Expanded(
@@ -303,7 +304,7 @@ void showCorrectionDetailDialog({
                                 style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF0F172A),
+                                  color: WebPalette.neutral900,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -311,7 +312,7 @@ void showCorrectionDetailDialog({
                                 children: [
                                   const Text(
                                     'Mã đơn: ',
-                                    style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                    style: TextStyle(fontSize: 12, color: WebPalette.neutral500),
                                   ),
                                   Text(
                                     displayCode,
@@ -319,7 +320,7 @@ void showCorrectionDetailDialog({
                                       fontFamily: 'monospace',
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
-                                      color: Color(0xFF334155),
+                                      color: WebPalette.neutral700,
                                     ),
                                   ),
                                 ],
@@ -330,7 +331,7 @@ void showCorrectionDetailDialog({
                       ],
                     ),
                     const SizedBox(height: 16),
-                    const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                    const Divider(height: 1, color: WebPalette.neutral100),
                     const SizedBox(height: 10),
 
                     // 2. Field Details Grid (Matching Web DetailField 1:1)
@@ -353,9 +354,9 @@ void showCorrectionDetailDialog({
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: WebPalette.neutral50,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -365,11 +366,11 @@ void showCorrectionDetailDialog({
                               children: [
                                 Text(
                                   c.kind == 'ot' ? 'Số khoảng làm thêm' : 'Chi tiết các khoản nghỉ',
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral800),
                                 ),
                                 Text(
                                   c.kind == 'ot' ? '${c.groupRanges!.length} khoảng' : '${c.groupRanges!.length} khoản',
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: WebPalette.info500),
                                 ),
                               ],
                             ),
@@ -385,7 +386,7 @@ void showCorrectionDetailDialog({
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: const Color(0xFFF1F5F9)),
+                                    border: Border.all(color: WebPalette.neutral100),
                                   ),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -393,13 +394,13 @@ void showCorrectionDetailDialog({
                                       Row(
                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                         children: [
-                                          Text('${row.dayLabel} • ${row.timeLabel}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
-                                          Text(row.hoursLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF059669))),
+                                          Text('${row.dayLabel} • ${row.timeLabel}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
+                                          Text(row.hoursLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.success600X059669)),
                                         ],
                                       ),
                                       if (row.nextDayRestLabel != null) ...[
                                         const SizedBox(height: 3),
-                                        Text('Sáng hôm sau: ${row.nextDayRestLabel}', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                                        Text('Sáng hôm sau: ${row.nextDayRestLabel}', style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                                       ],
                                     ],
                                   ),
@@ -412,7 +413,7 @@ void showCorrectionDetailDialog({
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: const Color(0xFFF1F5F9)),
+                                  border: Border.all(color: WebPalette.neutral100),
                                 ),
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -421,15 +422,15 @@ void showCorrectionDetailDialog({
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text('Khoản ${idx + 1}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
+                                          Text('Khoản ${idx + 1}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500)),
                                           const SizedBox(height: 2),
-                                          Text(periodStr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
+                                          Text(periodStr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
                                         ],
                                       ),
                                     ),
                                     Text(
                                       formatLeaveDuration(r.duration, c.leaveUnit),
-                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                                     ),
                                   ],
                                 ),
@@ -459,18 +460,18 @@ void showCorrectionDetailDialog({
                       _buildDetailField('Lý do từ chối', c.rejectionReason!, isDanger: true),
 
                     const SizedBox(height: 14),
-                    const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                    const Divider(height: 1, color: WebPalette.neutral100),
                     const SizedBox(height: 14),
 
                     // 3. Quy trình phê duyệt (TIẾN ĐỘ QUY TRÌNH - Matching Web)
                     const Text(
                       'Quy trình phê duyệt',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                     const SizedBox(height: 2),
                     const Text(
                       'TIẾN ĐỘ QUY TRÌNH',
-                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.warning700Xb45309),
                     ),
                     const SizedBox(height: 10),
 
@@ -478,9 +479,9 @@ void showCorrectionDetailDialog({
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -493,11 +494,11 @@ void showCorrectionDetailDialog({
                                 width: 22,
                                 height: 22,
                                 decoration: const BoxDecoration(
-                                  color: Color(0xFFD1FAE5),
+                                  color: WebPalette.success100Xd1fae5,
                                   shape: BoxShape.circle,
                                 ),
                                 alignment: Alignment.center,
-                                child: const Icon(Icons.check, size: 14, color: Color(0xFF059669)),
+                                child: const Icon(Icons.check, size: 14, color: WebPalette.success600X059669),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -506,12 +507,12 @@ void showCorrectionDetailDialog({
                                   children: [
                                     const Text(
                                       'Nhân viên khởi tạo yêu cầu',
-                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral800),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       '$creatorName — $formattedCreatedAt',
-                                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                      style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                                     ),
                                   ],
                                 ),
@@ -525,7 +526,7 @@ void showCorrectionDetailDialog({
                             child: Container(
                               width: 1.5,
                               height: 20,
-                              color: const Color(0xFFCBD5E1),
+                              color: WebPalette.neutral300,
                             ),
                           ),
 
@@ -538,22 +539,22 @@ void showCorrectionDetailDialog({
                                 height: 22,
                                 decoration: BoxDecoration(
                                   color: c.status == 'APPROVED'
-                                      ? const Color(0xFFD1FAE5)
+                                      ? WebPalette.success100Xd1fae5
                                       : c.status == 'REJECTED'
-                                          ? const Color(0xFFFEE2E2)
-                                          : const Color(0xFFFEF3C7),
+                                          ? WebPalette.danger50Xfee2e2
+                                          : WebPalette.primary100Xfef3c7,
                                   shape: BoxShape.circle,
                                 ),
                                 alignment: Alignment.center,
                                 child: c.status == 'APPROVED'
-                                    ? const Icon(Icons.check, size: 14, color: Color(0xFF059669))
+                                    ? const Icon(Icons.check, size: 14, color: WebPalette.success600X059669)
                                     : c.status == 'REJECTED'
-                                        ? const Icon(Icons.close, size: 14, color: Color(0xFFDC2626))
+                                        ? const Icon(Icons.close, size: 14, color: WebPalette.danger500)
                                         : Container(
                                             width: 7,
                                             height: 7,
                                             decoration: const BoxDecoration(
-                                              color: Color(0xFFD97706),
+                                              color: WebPalette.warning600Xd97706,
                                               shape: BoxShape.circle,
                                             ),
                                           ),
@@ -565,12 +566,12 @@ void showCorrectionDetailDialog({
                                   children: [
                                     const Text(
                                       'Người duyệt',
-                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral800),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       _resolveApproverName(c),
-                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
@@ -584,10 +585,10 @@ void showCorrectionDetailDialog({
                                       style: TextStyle(
                                         fontSize: 11,
                                         color: c.status == 'APPROVED'
-                                            ? const Color(0xFF059669)
+                                            ? WebPalette.success600X059669
                                             : c.status == 'REJECTED'
-                                                ? const Color(0xFFDC2626)
-                                                : const Color(0xFF64748B),
+                                                ? WebPalette.danger500
+                                                : WebPalette.neutral500,
                                         fontWeight: c.status != 'PENDING' ? FontWeight.bold : FontWeight.normal,
                                       ),
                                     ),
@@ -601,7 +602,7 @@ void showCorrectionDetailDialog({
                     ),
 
                     const SizedBox(height: 18),
-                    const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                    const Divider(height: 1, color: WebPalette.neutral100),
                     const SizedBox(height: 14),
 
                     HrmMultiApproverSection(
@@ -636,7 +637,7 @@ void showCorrectionDetailDialog({
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
               decoration: const BoxDecoration(
                 color: Colors.white,
-                border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+                border: Border(top: BorderSide(color: WebPalette.neutral100)),
               ),
               child: Row(
                 children: [
@@ -669,13 +670,13 @@ void showCorrectionDetailDialog({
                         );
                       },
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFBFDBFE)),
+                        side: const BorderSide(color: WebPalette.info200Xbfdbfe),
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                       child: const Text(
                         'Chỉnh sửa đơn',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.info500),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -686,17 +687,17 @@ void showCorrectionDetailDialog({
                           Navigator.pop(ctx);
                           await onCancelRequest(c);
                         },
-                        icon: const Icon(Icons.cancel_outlined, size: 15, color: Color(0xFFDC2626)),
+                        icon: const Icon(Icons.cancel_outlined, size: 15, color: WebPalette.danger500),
                         label: const Text(
                           'Thu hồi đơn',
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFFDC2626),
+                            color: WebPalette.danger500,
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFFFECDD3)),
+                          side: const BorderSide(color: WebPalette.danger100Xfecdd3),
                           padding: const EdgeInsets.symmetric(vertical: 11),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
@@ -726,7 +727,7 @@ void showCorrectionDetailDialog({
                         );
                       },
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        side: const BorderSide(color: WebPalette.neutral300),
                         padding: const EdgeInsets.symmetric(vertical: 11),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
@@ -737,7 +738,7 @@ void showCorrectionDetailDialog({
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF334155),
+                          color: WebPalette.neutral700,
                         ),
                       ),
                     ),
@@ -762,7 +763,7 @@ Widget _buildDetailField(String label, String value, {String? subtitle, bool isD
           width: 104,
           child: Text(
             label,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
           ),
         ),
         Expanded(
@@ -774,14 +775,14 @@ Widget _buildDetailField(String label, String value, {String? subtitle, bool isD
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: isDanger ? const Color(0xFFDC2626) : const Color(0xFF0F172A),
+                  color: isDanger ? WebPalette.danger500 : WebPalette.neutral900,
                 ),
               ),
               if (subtitle != null && subtitle.isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                 ),
               ],
             ],

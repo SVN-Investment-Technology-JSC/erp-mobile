@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/colors.dart';
 import 'goods_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Ô nhập của form Hàng hóa: nhãn (dấu * khi bắt buộc), ô nhập, dòng lỗi hoặc gợi ý.
 class GoodsFormField extends StatelessWidget {
@@ -230,7 +231,7 @@ class GoodsFormSheet extends StatelessWidget {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: goodsPrimary,
                           foregroundColor: Colors.white,
-                          disabledBackgroundColor: const Color(0xFF93C5FD),
+                          disabledBackgroundColor: WebPalette.info300X93c5fd,
                           disabledForegroundColor: Colors.white,
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(vertical: 12),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class WorkspaceMyTasksView extends StatefulWidget {
   final List<ProjectItem> projects;
@@ -151,15 +152,15 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: TextField(
               onChanged: (val) => setState(() => _searchQuery = val),
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'workspace.task.search_hint'.tr(),
-                hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-                prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
+                prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               ),
@@ -174,16 +175,16 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFFFEFCE8), // Yellow 50
+            color: WebPalette.primary50Xfefce8, // Yellow 50
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFFEF08A)), // Yellow 200
+            border: Border.all(color: WebPalette.primary300Xfef08a), // Yellow 200
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: const [
               Padding(
                 padding: EdgeInsets.only(top: 2),
-                child: Icon(Icons.info_outline_rounded, color: Color(0xFFCA8A04), size: 16),
+                child: Icon(Icons.info_outline_rounded, color: WebPalette.primary700Xca8a04, size: 16),
               ),
               SizedBox(width: 8),
               Expanded(
@@ -191,7 +192,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                   'Bạn là quản trị viên tenant, nhưng màn hình này luôn chỉ hiện việc của chính bạn. Muốn xem toàn bộ dự án, hãy dùng trang Dự án hoặc Báo cáo.',
                   style: TextStyle(
                     fontSize: 11.5,
-                    color: Color(0xFF854D0E),
+                    color: WebPalette.warning800X854d0e,
                     height: 1.35,
                   ),
                 ),
@@ -210,7 +211,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
               ),
             ),
@@ -227,27 +228,27 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
               count: totalOpenTasks,
               label: 'việc đang mở',
               icon: Icons.radio_button_checked_rounded,
-              activeColor: const Color(0xFF2563EB),
-              bgColor: const Color(0xFFEFF6FF),
-              borderColor: const Color(0xFFBFDBFE),
+              activeColor: WebPalette.info500,
+              bgColor: WebPalette.neutral100Xeff6ff,
+              borderColor: WebPalette.info200Xbfdbfe,
             ),
             _buildFocusStatChip(
               focusKey: 'overdue',
               count: totalOverdueTasks,
               label: 'quá hạn',
               icon: Icons.warning_amber_rounded,
-              activeColor: const Color(0xFFDC2626),
-              bgColor: const Color(0xFFFEF2F2),
-              borderColor: const Color(0xFFFECACA),
+              activeColor: WebPalette.danger500,
+              bgColor: WebPalette.danger50Xfef2f2,
+              borderColor: WebPalette.danger100Xfecaca,
             ),
             _buildFocusStatChip(
               focusKey: 'completed_week',
               count: totalDoneTasks,
               label: 'xong tuần này',
               icon: Icons.check_circle_outline_rounded,
-              activeColor: const Color(0xFF059669),
-              bgColor: const Color(0xFFECFDF5),
-              borderColor: const Color(0xFFA7F3D0),
+              activeColor: WebPalette.success600X059669,
+              bgColor: WebPalette.success50Xecfdf5,
+              borderColor: WebPalette.success200Xa7f3d0,
             ),
           ],
         ),
@@ -331,7 +332,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF64748B),
+                    color: WebPalette.neutral500,
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -342,7 +343,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF94A3B8),
+                  color: WebPalette.neutral400,
                 ),
               ),
             ],
@@ -357,14 +358,14 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             alignment: Alignment.center,
             child: Column(
               children: [
-                const Icon(Icons.task_alt_rounded, size: 36, color: Color(0xFF94A3B8)),
+                const Icon(Icons.task_alt_rounded, size: 36, color: WebPalette.neutral400),
                 const SizedBox(height: 8),
-                Text(_emptyMessageForFocus(), style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+                Text(_emptyMessageForFocus(), style: const TextStyle(fontSize: 13, color: WebPalette.neutral500)),
               ],
             ),
           )
@@ -393,10 +394,10 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFF2563EB) : Colors.white,
+          color: active ? WebPalette.info500 : Colors.white,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: active ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+            color: active ? WebPalette.info500 : WebPalette.neutral300,
           ),
         ),
         child: Row(
@@ -405,7 +406,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
             Icon(
               Icons.alternate_email_rounded,
               size: 14,
-              color: active ? Colors.white : const Color(0xFF2563EB),
+              color: active ? Colors.white : WebPalette.info500,
             ),
             const SizedBox(width: 5),
             Text(
@@ -413,7 +414,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: active ? Colors.white : const Color(0xFF0F172A),
+                color: active ? Colors.white : WebPalette.neutral900,
               ),
             ),
             if (totalBadge > 0) ...[
@@ -421,7 +422,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 1),
                 decoration: BoxDecoration(
-                  color: active ? Colors.white.withValues(alpha: 0.22) : const Color(0xFFDBEAFE),
+                  color: active ? Colors.white.withValues(alpha: 0.22) : WebPalette.info100Xdbeafe,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
@@ -429,7 +430,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
-                    color: active ? Colors.white : const Color(0xFF1D4ED8),
+                    color: active ? Colors.white : WebPalette.info600X1d4ed8,
                   ),
                 ),
               ),
@@ -438,7 +439,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
             Icon(
               active ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
               size: 16,
-              color: active ? Colors.white : const Color(0xFF64748B),
+              color: active ? Colors.white : WebPalette.neutral500,
             ),
           ],
         ),
@@ -452,10 +453,10 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
+        border: Border.all(color: WebPalette.info200Xbfdbfe),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF2563EB).withValues(alpha: 0.06),
+            color: WebPalette.info500.withValues(alpha: 0.06),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -467,18 +468,18 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
           // 1. Có người nhắc bạn
           Row(
             children: [
-              const Icon(Icons.alternate_email_rounded, size: 15, color: Color(0xFF2563EB)),
+              const Icon(Icons.alternate_email_rounded, size: 15, color: WebPalette.info500),
               const SizedBox(width: 6),
               const Expanded(
                 child: Text(
                   'Có người nhắc bạn',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
               ),
               if (widget.mentions.isNotEmpty)
                 Text(
                   '${widget.mentions.length}',
-                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.info500),
                 ),
             ],
           ),
@@ -486,7 +487,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
           if (widget.mentions.isEmpty)
             const Text(
               'Chưa ai nhắc tên bạn.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 12, color: WebPalette.neutral500),
             )
           else
             ...widget.mentions.take(8).map((m) {
@@ -513,7 +514,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                     children: [
                       const Padding(
                         padding: EdgeInsets.only(top: 2),
-                        child: Icon(Icons.chat_bubble_outline_rounded, size: 13, color: Color(0xFF64748B)),
+                        child: Icon(Icons.chat_bubble_outline_rounded, size: 13, color: WebPalette.neutral500),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -521,11 +522,11 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           text: TextSpan(
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF334155), height: 1.35),
+                            style: const TextStyle(fontSize: 12, color: WebPalette.neutral700, height: 1.35),
                             children: [
                               TextSpan(
                                 text: '$authorName: ',
-                                style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                                style: const TextStyle(fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                               ),
                               TextSpan(text: excerpt.isNotEmpty ? excerpt : 'Đã nhắc tên bạn'),
                             ],
@@ -537,22 +538,22 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                 ),
               );
             }),
-          const Divider(height: 16, color: Color(0xFFE2E8F0)),
+          const Divider(height: 16, color: WebPalette.neutral200),
           // 2. Từ module khác
           Row(
             children: [
-              const Icon(Icons.open_in_new_rounded, size: 15, color: Color(0xFF059669)),
+              const Icon(Icons.open_in_new_rounded, size: 15, color: WebPalette.success600X059669),
               const SizedBox(width: 6),
               const Expanded(
                 child: Text(
                   'Từ module khác',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
               ),
               if (widget.externalCards.isNotEmpty)
                 Text(
                   '${widget.externalCards.length}',
-                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF059669)),
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.success600X059669),
                 ),
             ],
           ),
@@ -560,7 +561,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
           if (widget.externalCards.isEmpty)
             const Text(
               'Không có hồ sơ nào từ module khác.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 12, color: WebPalette.neutral500),
             )
           else
             ...widget.externalCards.take(8).map((c) {
@@ -577,12 +578,12 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFECFDF5),
+                          color: WebPalette.success50Xecfdf5,
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
                           code,
-                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF059669)),
+                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: WebPalette.success600X059669),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -592,13 +593,13 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral900),
                       ),
                     ),
                     if (status.isNotEmpty)
                       Text(
                         status,
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                       ),
                   ],
                 ),
@@ -650,11 +651,11 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: isExpanded ? const Color(0xFFBFDBFE) : const Color(0xFFE2E8F0)),
+        border: Border.all(color: isExpanded ? WebPalette.info200Xbfdbfe : WebPalette.neutral200),
         boxShadow: [
           if (isExpanded)
             BoxShadow(
-              color: const Color(0xFF2563EB).withValues(alpha: 0.04),
+              color: WebPalette.info500.withValues(alpha: 0.04),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
@@ -676,7 +677,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                     child: const Icon(
                       Icons.chevron_right_rounded,
                       size: 20,
-                      color: Color(0xFF64748B),
+                      color: WebPalette.neutral500,
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -693,7 +694,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                               style: const TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF1E3A8A),
+                                color: WebPalette.info800X1e3a8a,
                               ),
                             ),
                           ],
@@ -702,7 +703,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: project.name.startsWith(project.code) ? FontWeight.bold : FontWeight.w600,
-                              color: const Color(0xFF0F172A),
+                              color: WebPalette.neutral900,
                             ),
                           ),
                         ],
@@ -720,7 +721,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
 
           // Project Sub-tasks (Visible when Expanded)
           if (isExpanded) ...[
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            const Divider(height: 1, color: WebPalette.neutral100),
             if (filteredTasks.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(12),
@@ -742,9 +743,9 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildCountPill(1, const Color(0xFFEA580C), const Color(0xFFFFF7ED)),
+          _buildCountPill(1, WebPalette.warning500Xea580c, WebPalette.warning50Xfff7ed),
           const SizedBox(width: 4),
-          _buildCountPill(1, const Color(0xFFCA8A04), const Color(0xFFFEFCE8)),
+          _buildCountPill(1, WebPalette.primary700Xca8a04, WebPalette.primary50Xfefce8),
         ],
       );
     }
@@ -752,9 +753,9 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildCountPill(1, const Color(0xFFEA580C), const Color(0xFFFFF7ED)),
+          _buildCountPill(1, WebPalette.warning500Xea580c, WebPalette.warning50Xfff7ed),
           const SizedBox(width: 4),
-          _buildCountPill(1, const Color(0xFFCA8A04), const Color(0xFFFEFCE8)),
+          _buildCountPill(1, WebPalette.primary700Xca8a04, WebPalette.primary50Xfefce8),
         ],
       );
     }
@@ -762,37 +763,37 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildCountPill(4, const Color(0xFFDC2626), const Color(0xFFFEF2F2)),
+          _buildCountPill(4, WebPalette.danger500, WebPalette.danger50Xfef2f2),
           const SizedBox(width: 4),
-          _buildCountPill(1, const Color(0xFFEA580C), const Color(0xFFFFF7ED)),
+          _buildCountPill(1, WebPalette.warning500Xea580c, WebPalette.warning50Xfff7ed),
           const SizedBox(width: 4),
-          _buildCountPill(3, const Color(0xFFCA8A04), const Color(0xFFFEFCE8)),
+          _buildCountPill(3, WebPalette.primary700Xca8a04, WebPalette.primary50Xfefce8),
         ],
       );
     }
     if (project.code == 'DA-IMP-108' || project.id == 'proj-108') {
-      return _buildCountPill(2, const Color(0xFFCA8A04), const Color(0xFFFEFCE8));
+      return _buildCountPill(2, WebPalette.primary700Xca8a04, WebPalette.primary50Xfefce8);
     }
     if (project.code == 'DA-IMP-109' || project.id == 'proj-109') {
-      return _buildCountPill(1, const Color(0xFFCA8A04), const Color(0xFFFEFCE8));
+      return _buildCountPill(1, WebPalette.primary700Xca8a04, WebPalette.primary50Xfefce8);
     }
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (urgentCount > 0) ...[
-          _buildCountPill(urgentCount, const Color(0xFFDC2626), const Color(0xFFFEF2F2)),
+          _buildCountPill(urgentCount, WebPalette.danger500, WebPalette.danger50Xfef2f2),
           const SizedBox(width: 4),
         ],
         if (highCount > 0) ...[
-          _buildCountPill(highCount, const Color(0xFFEA580C), const Color(0xFFFFF7ED)),
+          _buildCountPill(highCount, WebPalette.warning500Xea580c, WebPalette.warning50Xfff7ed),
           const SizedBox(width: 4),
         ],
         if (normalCount > 0) ...[
-          _buildCountPill(normalCount, const Color(0xFFCA8A04), const Color(0xFFFEFCE8)),
+          _buildCountPill(normalCount, WebPalette.primary700Xca8a04, WebPalette.primary50Xfefce8),
         ],
         if (urgentCount == 0 && highCount == 0 && normalCount == 0 && project.totalItems > 0) ...[
-          _buildCountPill(project.totalItems, const Color(0xFF2563EB), const Color(0xFFEFF6FF)),
+          _buildCountPill(project.totalItems, WebPalette.info500, WebPalette.neutral100Xeff6ff),
         ],
       ],
     );
@@ -821,48 +822,48 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
 
   Widget _buildProjectTaskRow(ProjectItem project, StandaloneTaskItem task) {
     // Priority styling matching Web
-    Color priorityColor = const Color(0xFF475569);
-    Color priorityBg = const Color(0xFFF8FAFC);
-    Color priorityBorder = const Color(0xFFE2E8F0);
+    Color priorityColor = WebPalette.neutral600;
+    Color priorityBg = WebPalette.neutral50;
+    Color priorityBorder = WebPalette.neutral200;
     String priorityText = '= Bình thường';
     if (task.priority == 'urgent') {
-      priorityColor = const Color(0xFFDC2626);
-      priorityBg = const Color(0xFFFEF2F2);
-      priorityBorder = const Color(0xFFFECACA);
+      priorityColor = WebPalette.danger500;
+      priorityBg = WebPalette.danger50Xfef2f2;
+      priorityBorder = WebPalette.danger100Xfecaca;
       priorityText = '▲ Khẩn cấp';
     } else if (task.priority == 'high') {
-      priorityColor = const Color(0xFFEA580C);
-      priorityBg = const Color(0xFFFFF7ED);
-      priorityBorder = const Color(0xFFFED7AA);
+      priorityColor = WebPalette.warning500Xea580c;
+      priorityBg = WebPalette.warning50Xfff7ed;
+      priorityBorder = WebPalette.warning200Xfed7aa;
       priorityText = '▲ Cao';
     } else if (task.priority == 'low') {
       priorityText = '▼ Thấp';
     }
 
     // Status styling matching Web
-    Color statusColor = const Color(0xFF475569);
-    Color statusBg = const Color(0xFFF1F5F9);
-    Color statusBorder = const Color(0xFFE2E8F0);
+    Color statusColor = WebPalette.neutral600;
+    Color statusBg = WebPalette.neutral100;
+    Color statusBorder = WebPalette.neutral200;
     String statusText = '• Chưa làm';
     if (task.status == 'in_progress') {
-      statusColor = const Color(0xFF1D4ED8);
-      statusBg = const Color(0xFFEFF6FF);
-      statusBorder = const Color(0xFFBFDBFE);
+      statusColor = WebPalette.info600X1d4ed8;
+      statusBg = WebPalette.neutral100Xeff6ff;
+      statusBorder = WebPalette.info200Xbfdbfe;
       statusText = '• Đang làm';
     } else if (task.status == 'blocked') {
-      statusColor = const Color(0xFFDC2626);
-      statusBg = const Color(0xFFFEF2F2);
-      statusBorder = const Color(0xFFFECACA);
+      statusColor = WebPalette.danger500;
+      statusBg = WebPalette.danger50Xfef2f2;
+      statusBorder = WebPalette.danger100Xfecaca;
       statusText = '• Vướng mắc';
     } else if (task.status == 'review') {
-      statusColor = const Color(0xFFB45309);
-      statusBg = const Color(0xFFFEFCE8);
-      statusBorder = const Color(0xFFFEF08A);
+      statusColor = WebPalette.warning700Xb45309;
+      statusBg = WebPalette.primary50Xfefce8;
+      statusBorder = WebPalette.primary300Xfef08a;
       statusText = '• Chờ duyệt';
     } else if (task.status == 'done') {
-      statusColor = const Color(0xFF047857);
-      statusBg = const Color(0xFFECFDF5);
-      statusBorder = const Color(0xFFA7F3D0);
+      statusColor = WebPalette.success700X047857;
+      statusBg = WebPalette.success50Xecfdf5;
+      statusBorder = WebPalette.success200Xa7f3d0;
       statusText = '• Hoàn thành';
     }
 
@@ -892,7 +893,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+          border: Border(top: BorderSide(color: WebPalette.neutral100)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -903,7 +904,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
               children: [
                 const Padding(
                   padding: EdgeInsets.only(top: 2),
-                  child: Icon(Icons.subdirectory_arrow_right_rounded, size: 15, color: Color(0xFF94A3B8)),
+                  child: Icon(Icons.subdirectory_arrow_right_rounded, size: 15, color: WebPalette.neutral400),
                 ),
                 const SizedBox(width: 5),
                 Expanded(
@@ -912,7 +913,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                     style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                       height: 1.3,
                     ),
                   ),
@@ -934,12 +935,12 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                       key: ValueKey('not-assigned-${task.id}'),
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: WebPalette.neutral100,
                         borderRadius: BorderRadius.circular(5),
                       ),
                       child: const Text(
                         'Không giao cho tôi',
-                        style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                        style: TextStyle(fontSize: 10.5, color: WebPalette.neutral500, fontWeight: FontWeight.w600),
                       ),
                     ),
                   // 1. Chip Ưu tiên
@@ -962,7 +963,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                           ),
                         ),
                         const SizedBox(width: 2),
-                        const Icon(Icons.arrow_drop_down, size: 13, color: Color(0xFF94A3B8)),
+                        const Icon(Icons.arrow_drop_down, size: 13, color: WebPalette.neutral400),
                       ],
                     ),
                   ),
@@ -987,7 +988,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                           ),
                         ),
                         const SizedBox(width: 2),
-                        const Icon(Icons.arrow_drop_down, size: 13, color: Color(0xFF94A3B8)),
+                        const Icon(Icons.arrow_drop_down, size: 13, color: WebPalette.neutral400),
                       ],
                     ),
                   ),
@@ -996,9 +997,9 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                     decoration: BoxDecoration(
-                      color: isOverdue ? const Color(0xFFFEF2F2) : const Color(0xFFF8FAFC),
+                      color: isOverdue ? WebPalette.danger50Xfef2f2 : WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(5),
-                      border: Border.all(color: isOverdue ? const Color(0xFFFECACA) : const Color(0xFFE2E8F0)),
+                      border: Border.all(color: isOverdue ? WebPalette.danger100Xfecaca : WebPalette.neutral200),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -1006,7 +1007,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                         Icon(
                           Icons.calendar_today_outlined,
                           size: 10,
-                          color: isOverdue ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+                          color: isOverdue ? WebPalette.danger500 : WebPalette.neutral500,
                         ),
                         const SizedBox(width: 3),
                         Text(
@@ -1014,7 +1015,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
-                            color: isOverdue ? const Color(0xFFDC2626) : const Color(0xFF334155),
+                            color: isOverdue ? WebPalette.danger500 : WebPalette.neutral700,
                           ),
                         ),
                       ],
@@ -1025,9 +1026,9 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(5),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -1036,7 +1037,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                           width: 24,
                           height: 3.5,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE2E8F0),
+                            color: WebPalette.neutral200,
                             borderRadius: BorderRadius.circular(2),
                           ),
                           child: FractionallySizedBox(
@@ -1044,7 +1045,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                             widthFactor: (task.progressPercent / 100).clamp(0.0, 1.0),
                             child: Container(
                               decoration: BoxDecoration(
-                                color: task.progressPercent > 0 ? const Color(0xFF6366F1) : Colors.transparent,
+                                color: task.progressPercent > 0 ? WebPalette.info400X6366f1 : Colors.transparent,
                                 borderRadius: BorderRadius.circular(2),
                               ),
                             ),
@@ -1056,7 +1057,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
-                            color: task.progressPercent > 0 ? const Color(0xFF6366F1) : const Color(0xFF64748B),
+                            color: task.progressPercent > 0 ? WebPalette.info400X6366f1 : WebPalette.neutral500,
                           ),
                         ),
                       ],
@@ -1091,7 +1092,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         children: [
@@ -1108,10 +1109,10 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                   Icon(
                     _standaloneExpanded ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_right_rounded,
                     size: 20,
-                    color: const Color(0xFF475569),
+                    color: WebPalette.neutral600,
                   ),
                   const SizedBox(width: 6),
-                  const Icon(Icons.assignment_outlined, size: 17, color: Color(0xFF2563EB)),
+                  const Icon(Icons.assignment_outlined, size: 17, color: WebPalette.info500),
                   const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
@@ -1119,14 +1120,14 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                       ),
                     ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: WebPalette.neutral100Xeff6ff,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
@@ -1134,7 +1135,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                       style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF2563EB),
+                        color: WebPalette.info500,
                       ),
                     ),
                   ),
@@ -1143,7 +1144,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
             ),
           ),
           if (_standaloneExpanded) ...[
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const Divider(height: 1, color: WebPalette.neutral200),
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
               child: Column(
@@ -1163,7 +1164,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: InkWell(
         onTap: () => widget.onTaskTap?.call(task),
@@ -1175,12 +1176,12 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                 children: [
                   Text(
                     task.title,
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     task.code,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                   ),
                 ],
               ),
@@ -1188,12 +1189,12 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: WebPalette.neutral100Xeff6ff,
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
                 task.statusLabel,
-                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.info500),
               ),
             ),
           ],
@@ -1221,16 +1222,16 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 13, color: const Color(0xFF64748B)),
+            Icon(icon, size: 13, color: WebPalette.neutral500),
             const SizedBox(width: 5),
-            Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+            Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
             const SizedBox(width: 3),
-            const Icon(Icons.arrow_drop_down, size: 16, color: Color(0xFF64748B)),
+            const Icon(Icons.arrow_drop_down, size: 16, color: WebPalette.neutral500),
           ],
         ),
       ),

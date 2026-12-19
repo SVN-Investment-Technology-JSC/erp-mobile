@@ -6,6 +6,7 @@ import '../../../data/services/social_service.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../components/social_user_avatar.dart';
 import 'social_report_dialog.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class SocialCommentsSheet extends StatefulWidget {
   final SocialPost post;
@@ -257,7 +258,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x26000000),
@@ -281,7 +282,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                             decoration: isSelected
                                 ? BoxDecoration(
-                                    color: const Color(0xFFEFF6FF),
+                                    color: WebPalette.neutral100Xeff6ff,
                                     borderRadius: BorderRadius.circular(16),
                                   )
                                 : null,
@@ -542,7 +543,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
       text: TextSpan(
         style: const TextStyle(
           fontSize: 13.5,
-          color: Color(0xFF1E293B),
+          color: WebPalette.neutral800,
           height: 1.35,
         ),
         children: parts.map((p) {
@@ -550,7 +551,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
             return TextSpan(
               text: p.text,
               style: const TextStyle(
-                color: Color(0xFF2563EB),
+                color: WebPalette.info500,
                 fontWeight: FontWeight.w600,
               ),
             );
@@ -566,10 +567,10 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
       constraints: const BoxConstraints(maxHeight: 200),
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+        border: Border(top: BorderSide(color: WebPalette.neutral200)),
         boxShadow: [
           BoxShadow(
-            color: Color(0x140F172A),
+            color: WebPalette.neutral900A14,
             blurRadius: 10,
             offset: Offset(0, -3),
           ),
@@ -582,12 +583,12 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
             padding: const EdgeInsets.fromLTRB(14, 6, 8, 4),
             child: Row(
               children: [
-                const Icon(Icons.alternate_email_rounded, size: 14, color: Color(0xFF2563EB)),
+                const Icon(Icons.alternate_email_rounded, size: 14, color: WebPalette.info500),
                 const SizedBox(width: 6),
                 const Expanded(
                   child: Text(
                     'Nhắc tên đồng nghiệp',
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral500),
                   ),
                 ),
                 InkWell(
@@ -602,7 +603,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                   borderRadius: BorderRadius.circular(12),
                   child: const Padding(
                     padding: EdgeInsets.all(4),
-                    child: Icon(Icons.close_rounded, size: 16, color: Color(0xFF64748B)),
+                    child: Icon(Icons.close_rounded, size: 16, color: WebPalette.neutral500),
                   ),
                 ),
               ],
@@ -622,7 +623,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
               padding: EdgeInsets.symmetric(vertical: 12),
               child: Text(
                 'Không tìm thấy tài khoản phù hợp',
-                style: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                style: TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
               ),
             )
           else
@@ -631,7 +632,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                 shrinkWrap: true,
                 padding: const EdgeInsets.only(bottom: 6),
                 itemCount: _mentionSuggestions.length,
-                separatorBuilder: (_, _) => const Divider(height: 1, indent: 52, color: Color(0xFFF1F5F9)),
+                separatorBuilder: (_, _) => const Divider(height: 1, indent: 52, color: WebPalette.neutral100),
                 itemBuilder: (_, idx) {
                   final u = _mentionSuggestions[idx];
                   final sub = [
@@ -656,13 +657,13 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                                   style: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFF0F172A),
+                                    color: WebPalette.neutral900,
                                   ),
                                 ),
                                 if (sub.isNotEmpty)
                                   Text(
                                     sub,
-                                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -700,7 +701,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(15),
                 ),
                 child: Column(
@@ -714,13 +715,13 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+                            color: WebPalette.neutral900,
                           ),
                         ),
                         const SizedBox(width: 6),
                         Text(
                           '· ${_formatTime(comment.publishedAt)}',
-                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                          style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
                         ),
                       ],
                     ),
@@ -752,7 +753,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                             : const Icon(
                                 Icons.thumb_up_alt_outlined,
                                 size: 14,
-                                color: Color(0xFF64748B),
+                                color: WebPalette.neutral500,
                               ),
                       ),
                     ),
@@ -768,7 +769,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF2563EB),
+                            color: WebPalette.info500,
                           ),
                         ),
                       ),
@@ -781,7 +782,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                           boxShadow: const [
                             BoxShadow(
                               color: Color(0x06000000),
@@ -803,7 +804,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF334155),
+                                color: WebPalette.neutral700,
                               ),
                             ),
                           ],
@@ -818,7 +819,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                           padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                           child: Text(
                             'Báo cáo',
-                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: Color(0xFF64748B)),
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: WebPalette.neutral500),
                           ),
                         ),
                       ),
@@ -870,8 +871,8 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                         margin: const EdgeInsets.only(right: 8, top: 2),
                         decoration: const BoxDecoration(
                           border: Border(
-                            left: BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
-                            bottom: BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
+                            left: BorderSide(color: WebPalette.neutral300, width: 1.5),
+                            bottom: BorderSide(color: WebPalette.neutral300, width: 1.5),
                           ),
                           borderRadius: BorderRadius.only(bottomLeft: Radius.circular(8)),
                         ),
@@ -906,7 +907,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: const Color(0xFFCBD5E1),
+              color: WebPalette.neutral300,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -922,11 +923,11 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
+                    color: WebPalette.neutral900,
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(context),
                   splashRadius: 20,
                   padding: EdgeInsets.zero,
@@ -935,7 +936,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // Comments List
           Expanded(
@@ -946,7 +947,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                         child: Text(
                           'Chưa có bình luận nào.\nHãy là người đầu tiên bình luận!',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13.5),
+                          style: TextStyle(color: WebPalette.neutral400, fontSize: 13.5),
                         ),
                       )
                     : ListView.separated(
@@ -968,10 +969,10 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
           if (_replyingTo != null)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              color: const Color(0xFFEFF6FF),
+              color: WebPalette.neutral100Xeff6ff,
               child: Row(
                 children: [
-                  const Icon(Icons.reply_rounded, size: 16, color: Color(0xFF2563EB)),
+                  const Icon(Icons.reply_rounded, size: 16, color: WebPalette.info500),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -979,13 +980,13 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF2563EB),
+                        color: WebPalette.info500,
                       ),
                     ),
                   ),
                   GestureDetector(
                     onTap: _cancelReply,
-                    child: const Icon(Icons.close_rounded, size: 16, color: Color(0xFF64748B)),
+                    child: const Icon(Icons.close_rounded, size: 16, color: WebPalette.neutral500),
                   ),
                 ],
               ),
@@ -996,7 +997,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
             decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+              border: Border(top: BorderSide(color: WebPalette.neutral100)),
             ),
             child: SafeArea(
               child: TextFieldTapRegion(child: Row(
@@ -1005,9 +1006,9 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: TextField(
                         controller: _textController,
@@ -1018,7 +1019,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                           hintText: _replyingTo != null
                               ? 'Trả lời ${_replyingTo!.author.name}...'
                               : 'Viết bình luận...',
-                          hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                          hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                           border: InputBorder.none,
                           isDense: true,
                           contentPadding: const EdgeInsets.symmetric(vertical: 10),
@@ -1037,7 +1038,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(
-                        color: _isSending ? const Color(0xFF94A3B8) : const Color(0xFF2563EB),
+                        color: _isSending ? WebPalette.neutral400 : WebPalette.info500,
                         shape: BoxShape.circle,
                       ),
                       child: _isSending

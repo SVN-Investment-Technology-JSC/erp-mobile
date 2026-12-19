@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
 import 'revoke_request_dialog.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Panel "Hồ sơ đã lưu trữ" đồng bộ 1:1 với Savina Web ArchivedPanel
 class ArchivedLetterPanel extends StatefulWidget {
@@ -94,7 +95,7 @@ class _ArchivedLetterPanelState extends State<ArchivedLetterPanel> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF86EFAC), width: 1.0),
+        border: Border.all(color: WebPalette.success300X86efac, width: 1.0),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -113,7 +114,7 @@ class _ArchivedLetterPanelState extends State<ArchivedLetterPanel> {
             style: const TextStyle(
               fontSize: 15.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF16A34A),
+              color: WebPalette.success500,
             ),
           ),
           const SizedBox(height: 8),
@@ -121,7 +122,7 @@ class _ArchivedLetterPanelState extends State<ArchivedLetterPanel> {
           // Đoạn text thông tin lưu trữ khớp 1:1 Web
           Text(
             buffer.toString(),
-            style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.4),
+            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500, height: 1.4),
           ),
 
           // Form cập nhật tình trạng gửi nếu có quyền updateDelivery
@@ -138,7 +139,7 @@ class _ArchivedLetterPanelState extends State<ArchivedLetterPanel> {
                     children: [
                       Text(
                         'correspondence.panel.archived.delivery_status'.tr(),
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                       ),
                       const SizedBox(height: 6),
                       Container(
@@ -146,13 +147,13 @@ class _ArchivedLetterPanelState extends State<ArchivedLetterPanel> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                          border: Border.all(color: WebPalette.neutral300),
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
                             isExpanded: true,
                             value: _status,
-                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF1E293B)),
+                            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral800),
                             items: _deliveryStatusLabels.entries.map((e) {
                               return DropdownMenuItem<String>(
                                 value: e.key,
@@ -178,7 +179,7 @@ class _ArchivedLetterPanelState extends State<ArchivedLetterPanel> {
                     children: [
                       Text(
                         'correspondence.panel.archived.date'.tr(),
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                       ),
                       const SizedBox(height: 6),
                       InkWell(
@@ -199,16 +200,16 @@ class _ArchivedLetterPanelState extends State<ArchivedLetterPanel> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFCBD5E1)),
+                            border: Border.all(color: WebPalette.neutral300),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
                                 CorrespondenceDateUtils.formatDay(_deliveredOn),
-                                style: const TextStyle(fontSize: 12.5, color: Color(0xFF1E293B)),
+                                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral800),
                               ),
-                              const Icon(Icons.calendar_today_outlined, size: 14, color: Color(0xFF64748B)),
+                              const Icon(Icons.calendar_today_outlined, size: 14, color: WebPalette.neutral500),
                             ],
                           ),
                         ),
@@ -223,7 +224,7 @@ class _ArchivedLetterPanelState extends State<ArchivedLetterPanel> {
             // Ghi chú gửi
             Text(
               'common.note'.tr(),
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
             ),
             const SizedBox(height: 6),
             TextField(
@@ -231,7 +232,7 @@ class _ArchivedLetterPanelState extends State<ArchivedLetterPanel> {
               style: const TextStyle(fontSize: 12.5),
               decoration: InputDecoration(
                 hintText: 'correspondence.panel.note_hint'.tr(),
-                hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               ),
@@ -244,8 +245,8 @@ class _ArchivedLetterPanelState extends State<ArchivedLetterPanel> {
               child: OutlinedButton(
                 onPressed: _isUpdating ? null : _handleUpdateDelivery,
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFFCBD5E1)),
-                  foregroundColor: const Color(0xFF334155),
+                  side: const BorderSide(color: WebPalette.neutral300),
+                  foregroundColor: WebPalette.neutral700,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
@@ -261,26 +262,26 @@ class _ArchivedLetterPanelState extends State<ArchivedLetterPanel> {
                 'status': _deliveryStatusLabels[letter.deliveryStatus] ?? letter.deliveryStatus!,
                 'date': letter.deliveredOn != null ? ' · ${CorrespondenceDateUtils.formatDay(letter.deliveredOn)}' : '',
               }),
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
             ),
           ],
 
           // Nút Đề nghị huỷ công văn
           if (actions.requestRevoke) ...[
             const SizedBox(height: 12),
-            const Divider(color: Color(0xFFE2E8F0)),
+            const Divider(color: WebPalette.neutral200),
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerRight,
               child: OutlinedButton.icon(
                 onPressed: _isUpdating ? null : _handleRequestRevoke,
-                icon: const Icon(Icons.shield_outlined, size: 15, color: Color(0xFFDC2626)),
+                icon: const Icon(Icons.shield_outlined, size: 15, color: WebPalette.danger500),
                 label: Text(
                   'correspondence.revoke.title'.tr(),
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFDC2626)),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.danger500),
                 ),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFFFCA5A5)),
+                  side: const BorderSide(color: WebPalette.danger200Xfca5a5),
                   backgroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

@@ -12,6 +12,7 @@ import '../crm_routes.dart';
 import '../utils/crm_scope.dart';
 import 'crm_dashboard_charts.dart';
 import 'crm_dashboard_model.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tổng quan Bán hàng (web `dashboard/dashboard-page.tsx`): thẻ chỉ số so với kỳ trước, xu hướng doanh thu và đơn
 /// mới, dự án bán hàng theo giai đoạn, khách hàng và sản phẩm doanh thu cao nhất, các việc cần chú ý.
@@ -331,7 +332,7 @@ class _CrmDashboardScreenState extends State<CrmDashboardScreen> {
       trailing: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
-          color: list.total > 0 ? const Color(0xFFFEF2F2) : CrmColors.divider,
+          color: list.total > 0 ? WebPalette.danger50Xfef2f2 : CrmColors.divider,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
@@ -448,10 +449,10 @@ class _KpiCard extends StatelessWidget {
       _ => CrmColors.muted,
     };
     return Material(
-      color: card.danger ? const Color(0xFFFEF2F2) : Colors.white,
+      color: card.danger ? WebPalette.danger50Xfef2f2 : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: card.danger ? const Color(0xFFFECACA) : CrmColors.border),
+        side: BorderSide(color: card.danger ? WebPalette.danger100Xfecaca : CrmColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

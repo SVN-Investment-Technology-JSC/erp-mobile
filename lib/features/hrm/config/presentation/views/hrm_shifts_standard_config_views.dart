@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// 1. Cấu hình Chấm công tự động
 class HrmAutoAttendanceConfigView extends StatefulWidget {
@@ -45,10 +46,10 @@ class _HrmAutoAttendanceConfigViewState extends State<HrmAutoAttendanceConfigVie
                 value: isSelected,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3)),
                 side: BorderSide(
-                  color: widget.enabled ? const Color(0xFF94A3B8) : const Color(0xFFCBD5E1),
+                  color: widget.enabled ? WebPalette.neutral400 : WebPalette.neutral300,
                   width: 1.5,
                 ),
-                activeColor: const Color(0xFF2563EB),
+                activeColor: WebPalette.info500,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 onChanged: widget.enabled ? (val) => widget.onToggleDay(dayNumber, val == true) : null,
               ),
@@ -60,8 +61,8 @@ class _HrmAutoAttendanceConfigViewState extends State<HrmAutoAttendanceConfigVie
                 fontSize: 13,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 color: widget.enabled
-                    ? (isSelected ? const Color(0xFF0F172A) : const Color(0xFF475569))
-                    : const Color(0xFF94A3B8),
+                    ? (isSelected ? WebPalette.neutral900 : WebPalette.neutral600)
+                    : WebPalette.neutral400,
               ),
             ),
           ],
@@ -80,14 +81,14 @@ class _HrmAutoAttendanceConfigViewState extends State<HrmAutoAttendanceConfigVie
           style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF0F172A),
+            color: WebPalette.neutral900,
             letterSpacing: -0.3,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           'hrm_config.shifts.auto.subtitle'.tr(),
-          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.3),
+          style: const TextStyle(fontSize: 12, color: WebPalette.neutral500, height: 1.3),
         ),
         const SizedBox(height: 14),
 
@@ -95,19 +96,19 @@ class _HrmAutoAttendanceConfigViewState extends State<HrmAutoAttendanceConfigVie
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: WebPalette.neutral50,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.info_outline, size: 16, color: Color(0xFF64748B)),
+              const Icon(Icons.info_outline, size: 16, color: WebPalette.neutral500),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'hrm_config.shifts.auto.info'.tr(),
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569), height: 1.45),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600, height: 1.45),
                 ),
               ),
             ],
@@ -122,7 +123,7 @@ class _HrmAutoAttendanceConfigViewState extends State<HrmAutoAttendanceConfigVie
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.02),
@@ -147,7 +148,7 @@ class _HrmAutoAttendanceConfigViewState extends State<HrmAutoAttendanceConfigVie
                         child: Checkbox(
                           value: widget.enabled,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3)),
-                          activeColor: const Color(0xFF2563EB),
+                          activeColor: WebPalette.info500,
                           onChanged: (val) => widget.onToggleEnabled(val ?? false),
                         ),
                       ),
@@ -157,7 +158,7 @@ class _HrmAutoAttendanceConfigViewState extends State<HrmAutoAttendanceConfigVie
                         style: const TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                         ),
                       ),
                     ],
@@ -168,7 +169,7 @@ class _HrmAutoAttendanceConfigViewState extends State<HrmAutoAttendanceConfigVie
 
               Text(
                 'hrm_config.shifts.auto.apply_days'.tr(),
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
               ),
               const SizedBox(height: 8),
 
@@ -194,7 +195,7 @@ class _HrmAutoAttendanceConfigViewState extends State<HrmAutoAttendanceConfigVie
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: widget.enabled ? const Color(0xFF16A34A) : const Color(0xFF64748B),
+                  color: widget.enabled ? WebPalette.success500 : WebPalette.neutral500,
                 ),
               ),
               const SizedBox(height: 16),
@@ -202,25 +203,25 @@ class _HrmAutoAttendanceConfigViewState extends State<HrmAutoAttendanceConfigVie
               ElevatedButton(
                 onPressed: widget.isSaving ? null : widget.onSave,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFDE047),
-                  foregroundColor: const Color(0xFF1E293B),
-                  disabledBackgroundColor: const Color(0xFFF1F5F9),
+                  backgroundColor: WebPalette.primary400Xfde047,
+                  foregroundColor: WebPalette.neutral800,
+                  disabledBackgroundColor: WebPalette.neutral100,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(6),
-                    side: const BorderSide(color: Color(0xFFFACC15)),
+                    side: const BorderSide(color: WebPalette.primary500Xfacc15),
                   ),
                 ),
                 child: widget.isSaving
                     ? const SizedBox(
                         width: 14,
                         height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF1E293B)),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.neutral800),
                       )
                     : Text(
                         'hrm_config.shifts.auto.save'.tr(),
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral800),
                       ),
               ),
             ],
@@ -246,9 +247,9 @@ class HrmShiftsCatalogConfigView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Row(
         children: [
@@ -263,19 +264,19 @@ class HrmShiftsCatalogConfigView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                 const SizedBox(height: 2),
-                Text('$hours · $breakTime', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                Text('$hours · $breakTime', style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                 if (checkWindow != null && checkWindow.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text(checkWindow, style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8))),
+                  Text(checkWindow, style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral400)),
                 ],
               ],
             ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: const Color(0xFFCBD5E1))),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: WebPalette.neutral300)),
             child: Text(credit, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: color)),
           ),
         ],
@@ -295,7 +296,7 @@ class HrmShiftsCatalogConfigView extends StatelessWidget {
               children: [
                 const Icon(Icons.format_list_bulleted_rounded, size: 20, color: Color(0xFF7C3AED)),
                 const SizedBox(width: 8),
-                Text('hrm_config.shifts.catalog.title'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                Text('hrm_config.shifts.catalog.title'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
               ],
             ),
             TextButton.icon(
@@ -305,7 +306,7 @@ class HrmShiftsCatalogConfigView extends StatelessWidget {
             ),
           ],
         ),
-        Text('hrm_config.shifts.catalog.subtitle'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+        Text('hrm_config.shifts.catalog.subtitle'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
         const SizedBox(height: 14),
 
         if (shifts.isNotEmpty) ...[
@@ -315,10 +316,10 @@ class HrmShiftsCatalogConfigView extends StatelessWidget {
               final start = s.startTime.length >= 5 ? s.startTime.substring(0, 5) : s.startTime;
               final end = s.endTime.length >= 5 ? s.endTime.substring(0, 5) : s.endTime;
               final color = i == 0
-                  ? const Color(0xFF2563EB)
+                  ? WebPalette.info500
                   : (i == 1
-                      ? const Color(0xFF059669)
-                      : (i == 2 ? const Color(0xFFD97706) : const Color(0xFF7C3AED)));
+                      ? WebPalette.success600X059669
+                      : (i == 2 ? WebPalette.warning600Xd97706 : const Color(0xFF7C3AED)));
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: _buildShiftCard(
@@ -334,11 +335,11 @@ class HrmShiftsCatalogConfigView extends StatelessWidget {
             }),
           ],
         ] else ...[
-          _buildShiftCard('hrm_config.shifts.fb.hc.title'.tr(), '08:00 — 17:30', 'hrm_config.shifts.fb.hc.break'.tr(), 'hrm_config.shifts.fb.hc.hours'.tr(), 'hrm_config.shifts.catalog.credit_1'.tr(), const Color(0xFF2563EB)),
+          _buildShiftCard('hrm_config.shifts.fb.hc.title'.tr(), '08:00 — 17:30', 'hrm_config.shifts.fb.hc.break'.tr(), 'hrm_config.shifts.fb.hc.hours'.tr(), 'hrm_config.shifts.catalog.credit_1'.tr(), WebPalette.info500),
           const SizedBox(height: 10),
-          _buildShiftCard('hrm_config.shifts.fb.ca1.title'.tr(), '06:00 — 14:00', 'hrm_config.shifts.fb.ca1.break'.tr(), 'hrm_config.shifts.fb.ca1.hours'.tr(), 'hrm_config.shifts.catalog.credit_1'.tr(), const Color(0xFF059669)),
+          _buildShiftCard('hrm_config.shifts.fb.ca1.title'.tr(), '06:00 — 14:00', 'hrm_config.shifts.fb.ca1.break'.tr(), 'hrm_config.shifts.fb.ca1.hours'.tr(), 'hrm_config.shifts.catalog.credit_1'.tr(), WebPalette.success600X059669),
           const SizedBox(height: 10),
-          _buildShiftCard('hrm_config.shifts.fb.ca2.title'.tr(), '14:00 — 22:00', 'hrm_config.shifts.fb.ca2.break'.tr(), 'hrm_config.shifts.fb.ca2.hours'.tr(), 'hrm_config.shifts.catalog.credit_1'.tr(), const Color(0xFFD97706)),
+          _buildShiftCard('hrm_config.shifts.fb.ca2.title'.tr(), '14:00 — 22:00', 'hrm_config.shifts.fb.ca2.break'.tr(), 'hrm_config.shifts.fb.ca2.hours'.tr(), 'hrm_config.shifts.catalog.credit_1'.tr(), WebPalette.warning600Xd97706),
           const SizedBox(height: 10),
           _buildShiftCard('hrm_config.shifts.fb.ca3.title'.tr(), '22:00 — 06:00', 'hrm_config.shifts.fb.ca3.break'.tr(), 'hrm_config.shifts.fb.ca3.hours'.tr(), 'hrm_config.shifts.catalog.credit_night'.tr(), const Color(0xFF7C3AED)),
         ],
@@ -397,9 +398,9 @@ class HrmStandardWorkdaysConfigView extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.event_available_outlined, size: 20, color: Color(0xFF059669)),
+                const Icon(Icons.event_available_outlined, size: 20, color: WebPalette.success600X059669),
                 const SizedBox(width: 8),
-                Text('hrm_config.shifts.std.title'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                Text('hrm_config.shifts.std.title'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
               ],
             ),
             TextButton.icon(
@@ -409,7 +410,7 @@ class HrmStandardWorkdaysConfigView extends StatelessWidget {
             ),
           ],
         ),
-        Text('hrm_config.shifts.std.subtitle'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+        Text('hrm_config.shifts.std.subtitle'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
         const SizedBox(height: 14),
 
         ListView.separated(
@@ -423,9 +424,9 @@ class HrmStandardWorkdaysConfigView extends StatelessWidget {
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: isCurrentMonth ? const Color(0xFFEFF6FF) : Colors.white,
+                color: isCurrentMonth ? WebPalette.neutral100Xeff6ff : Colors.white,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: isCurrentMonth ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0), width: isCurrentMonth ? 1.5 : 1.0),
+                border: Border.all(color: isCurrentMonth ? WebPalette.info500 : WebPalette.neutral200, width: isCurrentMonth ? 1.5 : 1.0),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -433,15 +434,15 @@ class HrmStandardWorkdaysConfigView extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('hrm_config.shifts.std.month_label'.tr(args: {'value': sm['month']!}), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: isCurrentMonth ? const Color(0xFF1D4ED8) : const Color(0xFF0F172A))),
+                      Text('hrm_config.shifts.std.month_label'.tr(args: {'value': sm['month']!}), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: isCurrentMonth ? WebPalette.info600X1d4ed8 : WebPalette.neutral900)),
                       const SizedBox(height: 2),
-                      Text(sm['note']!.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                      Text(sm['note']!.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                     ],
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: isCurrentMonth ? const Color(0xFF2563EB) : const Color(0xFFECFDF5),
+                      color: isCurrentMonth ? WebPalette.info500 : WebPalette.success50Xecfdf5,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -449,7 +450,7 @@ class HrmStandardWorkdaysConfigView extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.bold,
-                        color: isCurrentMonth ? Colors.white : const Color(0xFF059669),
+                        color: isCurrentMonth ? Colors.white : WebPalette.success600X059669,
                       ),
                     ),
                   ),

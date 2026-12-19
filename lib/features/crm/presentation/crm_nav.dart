@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/i18n/app_i18n.dart';
 import '../domain/crm_capabilities.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Trang của phân hệ (web `CrmView`). [id] cũng là đoạn hash trên URL web (`/modules/crm#<id>/<sub>`) nên ổn định.
 enum CrmView {
@@ -109,7 +110,7 @@ const List<CrmPage> kCrmPages = [
     icon: Icons.groups_2_outlined,
     imageAsset: 'assets/images/icons/nav_users.png',
     tint: Colors.white,
-    iconColor: Color(0xFF0284C7),
+    iconColor: WebPalette.info700X0284c7,
   ),
   CrmPage(
     view: CrmView.leads,
@@ -117,7 +118,7 @@ const List<CrmPage> kCrmPages = [
     icon: Icons.person_add_alt_1_outlined,
     imageAsset: 'assets/images/icons/sidebar_crm_leads.png',
     tint: Colors.white,
-    iconColor: Color(0xFF0284C7),
+    iconColor: WebPalette.info700X0284c7,
   ),
   CrmPage(
     view: CrmView.activities,
@@ -125,7 +126,7 @@ const List<CrmPage> kCrmPages = [
     icon: Icons.event_note_outlined,
     imageAsset: 'assets/images/icons/sidebar_crm_activities.png',
     tint: Colors.white,
-    iconColor: Color(0xFF0284C7),
+    iconColor: WebPalette.info700X0284c7,
   ),
   CrmPage(
     view: CrmView.overview,
@@ -133,7 +134,7 @@ const List<CrmPage> kCrmPages = [
     icon: Icons.space_dashboard_outlined,
     imageAsset: 'assets/images/icons/nav_dashboard.png',
     tint: Colors.white,
-    iconColor: Color(0xFF0284C7),
+    iconColor: WebPalette.info700X0284c7,
   ),
   CrmPage(
     view: CrmView.tasks,
@@ -141,7 +142,7 @@ const List<CrmPage> kCrmPages = [
     icon: Icons.fact_check_outlined,
     imageAsset: 'assets/images/icons/dashboard_work_todo.png',
     tint: Colors.white,
-    iconColor: Color(0xFF0284C7),
+    iconColor: WebPalette.info700X0284c7,
   ),
   CrmPage(
     view: CrmView.opportunities,
@@ -149,7 +150,7 @@ const List<CrmPage> kCrmPages = [
     icon: Icons.track_changes_rounded,
     imageAsset: 'assets/images/icons/sidebar_workspace_projects.png',
     tint: Colors.white,
-    iconColor: Color(0xFF0284C7),
+    iconColor: WebPalette.info700X0284c7,
   ),
   CrmPage(
     view: CrmView.quotes,
@@ -157,7 +158,7 @@ const List<CrmPage> kCrmPages = [
     icon: Icons.request_quote_outlined,
     imageAsset: 'assets/images/icons/sidebar_inventory_documents.png',
     tint: Colors.white,
-    iconColor: Color(0xFF0284C7),
+    iconColor: WebPalette.info700X0284c7,
   ),
   CrmPage(
     view: CrmView.contracts,
@@ -165,7 +166,7 @@ const List<CrmPage> kCrmPages = [
     icon: Icons.history_edu_outlined,
     imageAsset: 'assets/images/icons/sidebar_correspondence_archive.png',
     tint: Colors.white,
-    iconColor: Color(0xFF0284C7),
+    iconColor: WebPalette.info700X0284c7,
   ),
   CrmPage(
     view: CrmView.orders,
@@ -173,7 +174,7 @@ const List<CrmPage> kCrmPages = [
     icon: Icons.shopping_cart_outlined,
     imageAsset: 'assets/images/icons/sidebar_inventory_issue_requests.png',
     tint: Colors.white,
-    iconColor: Color(0xFF0284C7),
+    iconColor: WebPalette.info700X0284c7,
   ),
   CrmPage(
     view: CrmView.receivables,
@@ -181,7 +182,7 @@ const List<CrmPage> kCrmPages = [
     icon: Icons.account_balance_wallet_outlined,
     imageAsset: 'assets/images/icons/sidebar_finance_receipts.png',
     tint: Colors.white,
-    iconColor: Color(0xFF0284C7),
+    iconColor: WebPalette.info700X0284c7,
   ),
   CrmPage(
     view: CrmView.warranty,
@@ -189,7 +190,7 @@ const List<CrmPage> kCrmPages = [
     icon: Icons.verified_user_outlined,
     imageAsset: 'assets/images/icons/sidebar_maintenance_history.png',
     tint: Colors.white,
-    iconColor: Color(0xFF0284C7),
+    iconColor: WebPalette.info700X0284c7,
   ),
   CrmPage(
     view: CrmView.reports,
@@ -197,7 +198,7 @@ const List<CrmPage> kCrmPages = [
     icon: Icons.bar_chart_rounded,
     imageAsset: 'assets/images/icons/nav_reports.png',
     tint: Colors.white,
-    iconColor: Color(0xFF0284C7),
+    iconColor: WebPalette.info700X0284c7,
     visibleWhen: _canSeeReports,
   ),
   CrmPage(
@@ -206,7 +207,7 @@ const List<CrmPage> kCrmPages = [
     icon: Icons.tune_rounded,
     imageAsset: 'assets/images/icons/nav_settings.png',
     tint: Colors.white,
-    iconColor: Color(0xFF0284C7),
+    iconColor: WebPalette.info700X0284c7,
     visibleWhen: _canSeeSettings,
   ),
 ];

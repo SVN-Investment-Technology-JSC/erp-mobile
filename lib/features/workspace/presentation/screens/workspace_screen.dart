@@ -16,6 +16,7 @@ import '../widgets/components/workspace_my_tasks_view.dart';
 import '../widgets/sheets/workspace_sheets.dart';
 import '../widgets/dialogs/workspace_standalone_task_dialog.dart';
 import '../widgets/sheets/workspace_standalone_task_detail_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Màn hình chính phân hệ Workspace
 /// Refactor theo Senior Flutter Developer Standard: SRP, Clean Architecture, < 250 lines
@@ -156,9 +157,9 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         final activeTab = _controller.activeTab;
 
         return Scaffold(
-          backgroundColor: const Color(0xFFF8FAFC),
+          backgroundColor: WebPalette.neutral50,
           appBar: AppBar(
-            backgroundColor: const Color(0xFF0F172A),
+            backgroundColor: WebPalette.neutral900,
             foregroundColor: Colors.white,
             elevation: 0,
             leading: IconButton(
@@ -175,7 +176,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                 ),
                 Text(
                   'workspace.header.breadcrumb'.tr(),
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
                 ),
               ],
             ),
@@ -188,10 +189,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
             ],
           ),
           body: _controller.isLoading
-              ? const Center(child: CircularProgressIndicator(color: Color(0xFFD9AB00)))
+              ? const Center(child: CircularProgressIndicator(color: WebPalette.primary600Xd9ab00))
               : RefreshIndicator(
                   onRefresh: _controller.reloadTab,
-                  color: const Color(0xFFD9AB00),
+                  color: WebPalette.primary600Xd9ab00,
                   child: _buildCurrentTabContent(activeTab),
                 ),
           floatingActionButton: _buildFab(activeTab),
@@ -203,7 +204,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   Widget? _buildFab(int activeTab) {
     if (activeTab == 0) {
       return FloatingActionButton.extended(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: WebPalette.neutral900,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add, size: 20),
         label: Text(
@@ -214,7 +215,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       );
     } else if (activeTab == 1) {
       return FloatingActionButton.extended(
-        backgroundColor: const Color(0xFFEAB308),
+        backgroundColor: WebPalette.primary600Xeab308,
         foregroundColor: Colors.black,
         icon: const Icon(Icons.add, size: 20),
         label: const Text(
@@ -225,7 +226,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       );
     } else if (activeTab == 2) {
       return FloatingActionButton.extended(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: WebPalette.neutral900,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add, size: 20),
         label: Text('workspace.action.assign_task'.tr(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
@@ -233,7 +234,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       );
     } else if (activeTab == 3) {
       return FloatingActionButton.extended(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: WebPalette.neutral900,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add, size: 20),
         label: Text('workspace.action.add_customer'.tr(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),

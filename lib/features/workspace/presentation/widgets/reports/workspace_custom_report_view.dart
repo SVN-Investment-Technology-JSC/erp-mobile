@@ -9,11 +9,12 @@ import '../../../domain/models/custom_report_models.dart';
 import '../../../domain/models/workspace_report_models.dart';
 import '../../utils/custom_report_excel.dart';
 import '../searchable_dropdown_field.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
-const Color _blue = Color(0xFF2563EB);
-const Color _border = Color(0xFFE2E8F0);
-const Color _muted = Color(0xFF64748B);
-const Color _ink = Color(0xFF0F172A);
+const Color _blue = WebPalette.info500;
+const Color _border = WebPalette.neutral200;
+const Color _muted = WebPalette.neutral500;
+const Color _ink = WebPalette.neutral900;
 
 /// Kỳ của DỰ ÁN (thanh kỳ thứ hai): thêm "Tất cả" = toàn bộ dự án từ trước đến giờ.
 enum _ProjectPeriod { all, month, quarter, year, custom }
@@ -330,14 +331,14 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
           decoration: BoxDecoration(
             color: selected ? _blue : Colors.white,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: selected ? _blue : const Color(0xFFCBD5E1)),
+            border: Border.all(color: selected ? _blue : WebPalette.neutral300),
           ),
           child: Text(
             label,
             style: TextStyle(
               fontSize: 12,
               fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-              color: selected ? Colors.white : const Color(0xFF334155),
+              color: selected ? Colors.white : WebPalette.neutral700,
             ),
           ),
         ),
@@ -569,7 +570,7 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text(_error!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 13)),
+              child: Text(_error!, style: const TextStyle(color: WebPalette.danger500, fontSize: 13)),
             ),
           if (_loading && doc == null)
             const Padding(
@@ -612,7 +613,7 @@ class CustomReportBlockView extends StatelessWidget {
       CustomReportBarsBlock() => _BarsView(block: b),
       CustomReportTextBlock() => _panel(
           b.title,
-          Text(b.text, style: const TextStyle(fontSize: 13, color: Color(0xFF334155), height: 1.4)),
+          Text(b.text, style: const TextStyle(fontSize: 13, color: WebPalette.neutral700, height: 1.4)),
         ),
     };
   }
@@ -645,9 +646,9 @@ class _KpisView extends StatelessWidget {
   const _KpisView({required this.block});
 
   static Color _tone(String tone) => switch (tone) {
-        'good' => const Color(0xFF059669),
-        'warn' => const Color(0xFFD97706),
-        'bad' => const Color(0xFFDC2626),
+        'good' => WebPalette.success600X059669,
+        'warn' => WebPalette.warning600Xd97706,
+        'bad' => WebPalette.danger500,
         _ => _ink,
       };
 
@@ -685,7 +686,7 @@ class _KpisView extends StatelessWidget {
                       Text(item.value,
                           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _tone(item.tone))),
                       if (item.hint != null)
-                        Text(item.hint!, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                        Text(item.hint!, style: const TextStyle(fontSize: 11, color: WebPalette.neutral400)),
                     ],
                   ),
                 ),
@@ -763,7 +764,7 @@ class _TableViewState extends State<_TableView> {
             style: TextStyle(
               fontSize: header ? 12 : 12.5,
               fontWeight: header ? FontWeight.w700 : FontWeight.w400,
-              color: header ? const Color(0xFF334155) : _ink,
+              color: header ? WebPalette.neutral700 : _ink,
               height: 1.35,
             ),
           ),
@@ -788,7 +789,7 @@ class _TableViewState extends State<_TableView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      color: const Color(0xFFF1F5F9),
+                      color: WebPalette.neutral100,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -862,12 +863,12 @@ class _BarsView extends StatelessWidget {
   const _BarsView({required this.block});
 
   static const _colors = [
-    Color(0xFF3B82F6),
-    Color(0xFF10B981),
-    Color(0xFFF59E0B),
-    Color(0xFFEF4444),
+    WebPalette.info400X3b82f6,
+    WebPalette.success500X10b981,
+    WebPalette.warning500,
+    WebPalette.danger400Xef4444,
     Color(0xFF8B5CF6),
-    Color(0xFF64748B),
+    WebPalette.neutral500,
   ];
 
   @override
@@ -900,7 +901,7 @@ class _BarsView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(block.labels[i], style: const TextStyle(fontSize: 12, color: Color(0xFF334155))),
+                  Text(block.labels[i], style: const TextStyle(fontSize: 12, color: WebPalette.neutral700)),
                   for (var s = 0; s < block.series.length; s++)
                     Builder(builder: (_) {
                       final value = i < block.series[s].values.length ? block.series[s].values[i] : 0.0;

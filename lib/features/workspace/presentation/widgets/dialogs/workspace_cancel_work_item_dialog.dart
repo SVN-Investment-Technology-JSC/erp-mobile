@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../data/services/workspace_service.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hộp thoại xác nhận huỷ công việc kèm lý do huỷ, đồng bộ 1:1 với Web React
 Future<bool> showCancelWorkItemDialog(
@@ -114,7 +115,7 @@ class _CancelWorkItemDialogState extends State<_CancelWorkItemDialog> {
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                   height: 1.35,
                 ),
               ),
@@ -127,7 +128,7 @@ class _CancelWorkItemDialogState extends State<_CancelWorkItemDialog> {
                     : 'workspace.cancel_item.message'.tr(),
                 style: const TextStyle(
                   fontSize: 13,
-                  color: Color(0xFF64748B),
+                  color: WebPalette.neutral500,
                   height: 1.45,
                 ),
               ),
@@ -139,7 +140,7 @@ class _CancelWorkItemDialogState extends State<_CancelWorkItemDialog> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
               ),
               const SizedBox(height: 6),
@@ -150,30 +151,30 @@ class _CancelWorkItemDialogState extends State<_CancelWorkItemDialog> {
                 minLines: 3,
                 maxLines: 5,
                 enabled: !_isSubmitting,
-                style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
                 decoration: InputDecoration(
                   hintText: 'Ghi lý do để người khác hiểu vì sao việc bị huỷ (không bắt buộc)',
-                  hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                  hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
+                  fillColor: WebPalette.neutral50,
                   contentPadding: const EdgeInsets.all(12),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                    borderSide: const BorderSide(color: WebPalette.neutral300),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                    borderSide: const BorderSide(color: WebPalette.neutral300),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+                    borderSide: const BorderSide(color: WebPalette.info500, width: 1.5),
                   ),
                 ),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 10),
-                Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626))),
+                Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
               ],
               const SizedBox(height: 20),
 
@@ -185,9 +186,9 @@ class _CancelWorkItemDialogState extends State<_CancelWorkItemDialog> {
                     onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(false),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      side: const BorderSide(color: WebPalette.neutral300),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      foregroundColor: const Color(0xFF334155),
+                      foregroundColor: WebPalette.neutral700,
                     ),
                     child: const Text('Không', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
                   ),
@@ -196,7 +197,7 @@ class _CancelWorkItemDialogState extends State<_CancelWorkItemDialog> {
                     onPressed: _isSubmitting ? null : _handleConfirmCancel,
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                      backgroundColor: const Color(0xFFDC2626),
+                      backgroundColor: WebPalette.danger500,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

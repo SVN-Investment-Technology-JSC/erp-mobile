@@ -51,6 +51,7 @@ import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../../auth/data/models/platform_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../../core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class HomeMobileModulesView extends StatefulWidget {
   /// Modules of the signed-in user (the server filters the catalog by the user's roles).
@@ -269,9 +270,9 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: WebPalette.neutral200),
                           ),
-                          child: const Icon(Icons.menu_rounded, size: 20, color: Color(0xFF1E293B)),
+                          child: const Icon(Icons.menu_rounded, size: 20, color: WebPalette.neutral800),
                         ),
                       ),
                     ),
@@ -280,7 +281,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                         letterSpacing: -0.3,
                       ),
                     ),
@@ -294,7 +295,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.02),
@@ -307,14 +308,14 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   controller: _moduleSearchController,
                   onChanged: (val) => setState(() => _moduleSearchQuery = val),
                   onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                  style: const TextStyle(fontSize: 14, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 14, color: WebPalette.neutral900),
                   decoration: InputDecoration(
                     hintText: 'Tìm kiếm phân hệ, chức năng...',
-                    hintStyle: const TextStyle(fontSize: 13.5, color: Color(0xFF94A3B8)),
-                    prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF64748B), size: 21),
+                    hintStyle: const TextStyle(fontSize: 13.5, color: WebPalette.neutral400),
+                    prefixIcon: const Icon(Icons.search_rounded, color: WebPalette.neutral500, size: 21),
                     suffixIcon: _moduleSearchQuery.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear, color: Color(0xFF94A3B8), size: 18),
+                            icon: const Icon(Icons.clear, color: WebPalette.neutral400, size: 18),
                             onPressed: () {
                               _moduleSearchController.clear();
                               setState(() => _moduleSearchQuery = '');
@@ -372,8 +373,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _mod('workspace'),
                   'icon': Icons.format_list_bulleted_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_workspace_tasks.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 0))),
                 },
                 {
@@ -381,8 +382,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _mod('workspace'),
                   'icon': Icons.assignment_outlined,
                   'imageAsset': 'assets/images/icons/dashboard_work_todo.png',
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
+                  'bg': WebPalette.success50Xecfdf5, // Emerald 50
+                  'iconColor': WebPalette.success600X059669,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 1))),
                 },
                 {
@@ -390,8 +391,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _mod('workspace'),
                   'icon': Icons.work_outline_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_workspace_projects.png',
-                  'bg': const Color(0xFFFFFBEB), // Amber 50
-                  'iconColor': const Color(0xFFD97706),
+                  'bg': WebPalette.primary50, // Amber 50
+                  'iconColor': WebPalette.warning600Xd97706,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 2))),
                 },
                 {
@@ -399,8 +400,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _mod('workspace'),
                   'icon': Icons.description_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_shared_library.png',
-                  'bg': const Color(0xFFF0FDF4), // Green 50
-                  'iconColor': const Color(0xFF16A34A),
+                  'bg': WebPalette.neutral100Xf0fdf4, // Green 50
+                  'iconColor': WebPalette.success500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 4))),
                 },
                 {
@@ -408,7 +409,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _mod('workspace'),
                   'icon': Icons.bar_chart_rounded,
                   'imageAsset': 'assets/images/icons/nav_reports.png',
-                  'bg': const Color(0xFFFAF5FF), // Purple 50
+                  'bg': WebPalette.neutral50Xfaf5ff, // Purple 50
                   'iconColor': const Color(0xFF9333EA),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 5))),
                 },
@@ -417,8 +418,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _mod('workspace'),
                   'icon': Icons.handshake_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_crm_leads.png',
-                  'bg': const Color(0xFFEEF2FF), // Indigo 50
-                  'iconColor': const Color(0xFF4F46E5),
+                  'bg': WebPalette.neutral100Xeef2ff, // Indigo 50
+                  'iconColor': WebPalette.info500X4f46e5,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 3))),
                 },
               ],
@@ -434,8 +435,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _hrm('/'),
                   'icon': Icons.grid_view_rounded,
                   'imageAsset': 'assets/images/icons/nav_dashboard.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'dashboard'))),
                 },
                 {
@@ -443,8 +444,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _canPunch(auth, context.watch<HrmCapabilities>()),
                   'icon': Icons.fingerprint_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_gps.png',
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
+                  'bg': WebPalette.success50Xecfdf5, // Emerald 50
+                  'iconColor': WebPalette.success600X059669,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendanceScreen(initialTabIndex: 0))),
                 },
                 {
@@ -452,8 +453,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _hrm('/attendance-monitor'),
                   'icon': Icons.monitor_heart_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_attendance_monitor.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendanceMonitorScreen())),
                 },
                 {
@@ -461,8 +462,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _hrm('/approvals'),
                   'icon': Icons.fact_check_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_approvals.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'requests'))),
                 },
 
@@ -472,8 +473,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _hrm('/my-work'),
                   'icon': Icons.access_time_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_my_work.png',
-                  'bg': const Color(0xFFF0FDF4), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
+                  'bg': WebPalette.neutral100Xf0fdf4, // Emerald 50
+                  'iconColor': WebPalette.success600X059669,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendanceScreen(initialTabIndex: 1))),
                 },
                 {
@@ -481,8 +482,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': context.watch<HrmCapabilities>().can('hrm.self.leave'),
                   'icon': Icons.event_available_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_leave.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyLeaveScreen())),
                 },
                 {
@@ -490,8 +491,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _hrm('/requests'),
                   'icon': Icons.description_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_requests.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyRequestsScreen())),
                 },
                 {
@@ -499,8 +500,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _hrm('/profile'),
                   'icon': Icons.account_circle_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_profile.png',
-                  'bg': const Color(0xFFEEF2FF), // Indigo 50
-                  'iconColor': const Color(0xFF4F46E5),
+                  'bg': WebPalette.neutral100Xeef2ff, // Indigo 50
+                  'iconColor': WebPalette.info500X4f46e5,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileIncomeScreen())),
                 },
                 {
@@ -508,8 +509,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _mod('hrm'),
                   'icon': Icons.manage_accounts_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_account.png',
-                  'bg': const Color(0xFFF0FDF4), // Green 50
-                  'iconColor': const Color(0xFF16A34A),
+                  'bg': WebPalette.neutral100Xf0fdf4, // Green 50
+                  'iconColor': WebPalette.success500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AccountScreen())),
                 },
 
@@ -519,8 +520,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _hrm('/employees'),
                   'icon': Icons.people_outline_rounded,
                   'imageAsset': 'assets/images/icons/nav_users.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'employees'))),
                 },
                 {
@@ -528,8 +529,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _hrm('/timekeeping'),
                   'icon': Icons.edit_calendar_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_timekeeping.png',
-                  'bg': const Color(0xFFF0FDF4), // Green 50
-                  'iconColor': const Color(0xFF16A34A),
+                  'bg': WebPalette.neutral100Xf0fdf4, // Green 50
+                  'iconColor': WebPalette.success500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'timesheet'))),
                 },
                 {
@@ -537,8 +538,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _hrm('/leave'),
                   'icon': Icons.date_range_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_leave.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaveBalancesScreen())),
                 },
                 {
@@ -546,8 +547,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _hrm('/payroll'),
                   'icon': Icons.trending_up_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_payroll.png',
-                  'bg': const Color(0xFFFFFBEB), // Amber 50
-                  'iconColor': const Color(0xFFD97706),
+                  'bg': WebPalette.primary50, // Amber 50
+                  'iconColor': WebPalette.warning600Xd97706,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'payroll'))),
                 },
               ],
@@ -562,8 +563,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _modProcedure,
                   'icon': Icons.space_dashboard_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_procedure_workspace.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProcedureScreen(initialTab: 0))),
                 },
                 {
@@ -571,8 +572,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _modProcedure,
                   'icon': Icons.assignment_outlined,
                   'imageAsset': 'assets/images/icons/dashboard_procedure_tasks.png',
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
+                  'bg': WebPalette.success50Xecfdf5, // Emerald 50
+                  'iconColor': WebPalette.success600X059669,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProcedureScreen(initialTab: 1))),
                 },
                 {
@@ -580,7 +581,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _modProcedure,
                   'icon': Icons.table_chart_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_procedure_raci.png',
-                  'bg': const Color(0xFFF5F3FF), // Violet 50
+                  'bg': WebPalette.neutral100Xf5f3ff, // Violet 50
                   'iconColor': const Color(0xFF7C3AED),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RcsiScreen())),
                 },
@@ -596,7 +597,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _financeVisible(FinancePage.dashboard),
                   'icon': Icons.dashboard_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_finance_overview.png',
-                  'bg': const Color(0xFFF5F3FF), // Violet 50
+                  'bg': WebPalette.neutral100Xf5f3ff, // Violet 50
                   'iconColor': const Color(0xFF7C3AED), // Violet 600
                   'onTap': () => FinanceRoutes.openPage(context, FinancePage.dashboard),
                 },
@@ -605,8 +606,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _financeVisible(FinancePage.receipts),
                   'icon': Icons.arrow_downward_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_finance_receipts.png',
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669), // Emerald 600
+                  'bg': WebPalette.success50Xecfdf5, // Emerald 50
+                  'iconColor': WebPalette.success600X059669, // Emerald 600
                   'onTap': () => FinanceRoutes.openPage(context, FinancePage.receipts),
                 },
                 {
@@ -614,8 +615,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _financeVisible(FinancePage.payments),
                   'icon': Icons.arrow_upward_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_finance_payments.png',
-                  'bg': const Color(0xFFFFF1F2), // Rose 50
-                  'iconColor': const Color(0xFFE11D48), // Rose 600
+                  'bg': WebPalette.danger50Xfff1f2, // Rose 50
+                  'iconColor': WebPalette.danger500Xe11d48, // Rose 600
                   'onTap': () => FinanceRoutes.openPage(context, FinancePage.payments),
                 },
                 {
@@ -623,8 +624,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _financeVisible(FinancePage.transfers),
                   'icon': Icons.swap_horiz_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_finance_transfers.png',
-                  'bg': const Color(0xFFF0F9FF), // Sky 50
-                  'iconColor': const Color(0xFF0284C7), // Sky 600
+                  'bg': WebPalette.neutral100Xf0f9ff, // Sky 50
+                  'iconColor': WebPalette.info700X0284c7, // Sky 600
                   'onTap': () => FinanceRoutes.openPage(context, FinancePage.transfers),
                 },
                 {
@@ -632,8 +633,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _financeVisible(FinancePage.accounts),
                   'icon': Icons.account_balance_wallet_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_finance_accounts.png',
-                  'bg': const Color(0xFFEEF2FF), // Indigo 50
-                  'iconColor': const Color(0xFF4F46E5), // Indigo 600
+                  'bg': WebPalette.neutral100Xeef2ff, // Indigo 50
+                  'iconColor': WebPalette.info500X4f46e5, // Indigo 600
                   'onTap': () => FinanceRoutes.openPage(context, FinancePage.accounts),
                 },
                 {
@@ -641,8 +642,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _financeVisible(FinancePage.reports),
                   'icon': Icons.pie_chart_outline_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_finance_reports.png',
-                  'bg': const Color(0xFFFFFBEB), // Amber 50
-                  'iconColor': const Color(0xFFD97706), // Amber 600
+                  'bg': WebPalette.primary50, // Amber 50
+                  'iconColor': WebPalette.warning600Xd97706, // Amber 600
                   'onTap': () => FinanceRoutes.openPage(context, FinancePage.reports),
                 },
               ],
@@ -657,8 +658,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': true,
                   'icon': Icons.space_dashboard_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_overview.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CorrespondenceOverviewScreen())),
                 },
                 {
@@ -666,8 +667,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': true,
                   'icon': Icons.assignment_ind_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_mine.png',
-                  'bg': const Color(0xFFEFF6FF), // Sky 50
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xeff6ff, // Sky 50
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CorrespondenceMineScreen())),
                 },
                 {
@@ -675,8 +676,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': true,
                   'icon': Icons.notifications_active_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_tracking.png',
-                  'bg': const Color(0xFFFFFBEB), // Amber 50
-                  'iconColor': const Color(0xFFD97706),
+                  'bg': WebPalette.primary50, // Amber 50
+                  'iconColor': WebPalette.warning600Xd97706,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CorrespondenceTrackingScreen())),
                 },
                 {
@@ -684,8 +685,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': true,
                   'icon': Icons.move_to_inbox_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_incoming.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CorrespondenceIncomingScreen())),
                 },
                 {
@@ -693,8 +694,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': true,
                   'icon': Icons.send_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_outgoing.png',
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
+                  'bg': WebPalette.success50Xecfdf5, // Emerald 50
+                  'iconColor': WebPalette.success600X059669,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CorrespondenceOutgoingScreen())),
                 },
                 {
@@ -702,7 +703,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': true,
                   'icon': Icons.archive_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_archive.png',
-                  'bg': const Color(0xFFFAF5FF), // Purple 50
+                  'bg': WebPalette.neutral50Xfaf5ff, // Purple 50
                   'iconColor': const Color(0xFF9333EA),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CorrespondenceArchiveScreen())),
                 },
@@ -711,8 +712,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': true,
                   'icon': Icons.bar_chart_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_reports.png',
-                  'bg': const Color(0xFFF0FDF4), // Green 50
-                  'iconColor': const Color(0xFF16A34A),
+                  'bg': WebPalette.neutral100Xf0fdf4, // Green 50
+                  'iconColor': WebPalette.success500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CorrespondenceReportScreen())),
                 },
               ],
@@ -727,8 +728,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': canShowInventory,
                   'icon': Icons.space_dashboard_rounded,
                   'imageAsset': 'assets/images/icons/module_inventory.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InventoryOverviewScreen())),
                 },
                 {
@@ -736,8 +737,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': canShowInventory,
                   'icon': Icons.warehouse_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_inventory_stock.png',
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
+                  'bg': WebPalette.success50Xecfdf5, // Emerald 50
+                  'iconColor': WebPalette.success600X059669,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InventoryItemsScreen())),
                 },
                 {
@@ -745,8 +746,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': canShowInventory,
                   'icon': Icons.account_tree_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_inventory_assets_tree.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InventoryAssetsScreen(initialTab: 1))),
                 },
                 {
@@ -754,8 +755,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': canShowInventory,
                   'icon': Icons.devices_other_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_inventory_custody.png',
-                  'bg': const Color(0xFFEEF2FF), // Indigo 50
-                  'iconColor': const Color(0xFF4F46E5),
+                  'bg': WebPalette.neutral100Xeef2ff, // Indigo 50
+                  'iconColor': WebPalette.info500X4f46e5,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InventoryAssetsScreen(initialTab: 0))),
                 },
                 {
@@ -763,8 +764,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': canShowInventory,
                   'icon': Icons.bar_chart_rounded,
                   'imageAsset': 'assets/images/icons/nav_reports.png',
-                  'bg': const Color(0xFFF0FDF4), // Green 50
-                  'iconColor': const Color(0xFF16A34A),
+                  'bg': WebPalette.neutral100Xf0fdf4, // Green 50
+                  'iconColor': WebPalette.success500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InventoryReportsScreen())),
                 },
                 {
@@ -772,8 +773,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': false,
                   'icon': Icons.tune_rounded,
                   'imageAsset': 'assets/images/icons/nav_settings.png',
-                  'bg': const Color(0xFFF1F5F9), // Slate 50
-                  'iconColor': const Color(0xFF475569),
+                  'bg': WebPalette.neutral100, // Slate 50
+                  'iconColor': WebPalette.neutral600,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InventorySettingsScreen())),
                 },
               ],
@@ -799,8 +800,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': true,
                   'icon': Icons.space_dashboard_rounded,
                   'imageAsset': 'assets/images/icons/module_maintenance.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MaintenanceScreen(view: 'dashboard'))),
                 },
                 {
@@ -808,8 +809,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': true,
                   'icon': Icons.grid_view_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_maintenance_matrix.png',
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
+                  'bg': WebPalette.success50Xecfdf5, // Emerald 50
+                  'iconColor': WebPalette.success600X059669,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MaintenanceScreen(view: 'matrix'))),
                 },
                 {
@@ -817,8 +818,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': true,
                   'icon': Icons.calendar_month_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_maintenance_schedules.png',
-                  'bg': const Color(0xFFFFFBEB), // Amber 50
-                  'iconColor': const Color(0xFFD97706),
+                  'bg': WebPalette.primary50, // Amber 50
+                  'iconColor': WebPalette.warning600Xd97706,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MaintenanceScreen(view: 'schedules'))),
                 },
                 {
@@ -826,8 +827,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': true,
                   'icon': Icons.warning_amber_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_maintenance_occurrences.png',
-                  'bg': const Color(0xFFFFF1F2), // Rose 50
-                  'iconColor': const Color(0xFFE11D48),
+                  'bg': WebPalette.danger50Xfff1f2, // Rose 50
+                  'iconColor': WebPalette.danger500Xe11d48,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MaintenanceScreen(view: 'occurrences'))),
                 },
                 {
@@ -835,7 +836,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': true,
                   'icon': Icons.history_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_maintenance_history.png',
-                  'bg': const Color(0xFFFAF5FF), // Purple 50
+                  'bg': WebPalette.neutral50Xfaf5ff, // Purple 50
                   'iconColor': const Color(0xFF9333EA),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MaintenanceScreen(view: 'history'))),
                 },
@@ -851,32 +852,32 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _connectVisible,
                   'dot': ConnectInboxAccess.unread.value > 0,
                   'icon': Icons.support_agent_rounded,
-                  'bg': const Color(0xFFF0F9FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xf0f9ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => openConnectStaffArea(context),
                 },
                 {
                   'title': 'home.modules.connect_customers'.tr(),
                   'visible': _connectVisible,
                   'icon': Icons.contacts_outlined,
-                  'bg': const Color(0xFFF0F9FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xf0f9ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.customers),
                 },
                 {
                   'title': 'home.modules.connect_invite'.tr(),
                   'visible': _connectVisible && ConnectInboxAccess.canInvite(auth),
                   'icon': Icons.qr_code_2_rounded,
-                  'bg': const Color(0xFFF0F9FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xf0f9ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.invite),
                 },
                 {
                   'title': 'home.modules.connect_settings'.tr(),
                   'visible': _connectVisible && _connectConfigure,
                   'icon': Icons.settings_outlined,
-                  'bg': const Color(0xFFF0F9FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xf0f9ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.settings),
                 },
               ],
@@ -890,16 +891,16 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'title': 'Trợ lý AI Savina',
                   'icon': Icons.auto_awesome,
                   'imageAsset': 'assets/images/icons/module_assistant.png',
-                  'bg': const Color(0xFFEFF6FF), // Sky 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Sky 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AssistantChatScreen())),
                 },
                 {
                   'title': 'Ứng dụng phân hệ',
                   'icon': Icons.inventory_2_outlined,
                   'imageAsset': 'assets/images/icons/nav_applications.png',
-                  'bg': const Color(0xFFF0FDF4), // Green 50
-                  'iconColor': const Color(0xFF16A34A),
+                  'bg': WebPalette.neutral100Xf0fdf4, // Green 50
+                  'iconColor': WebPalette.success500,
                   'onTap': () => Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -913,8 +914,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': _mod('shared'),
                   'icon': Icons.folder_open_outlined,
                   'imageAsset': 'assets/images/icons/sidebar_shared_library.png',
-                  'bg': const Color(0xFFF1F5F9), // Slate 50
-                  'iconColor': const Color(0xFF334155),
+                  'bg': WebPalette.neutral100, // Slate 50
+                  'iconColor': WebPalette.neutral700,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedDocumentsScreen())),
                 },
                 {
@@ -922,16 +923,16 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'title': 'Kho NAS',
                   'visible': _mod('shared') && _nasEnabled,
                   'icon': Icons.dns_outlined,
-                  'bg': const Color(0xFFF0F9FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xf0f9ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedNasScreen())),
                 },
                 {
                   // Cỡ chữ + font chữ của riêng mình (mọi tài khoản đều có), tìm được bằng "cá nhân".
                   'title': 'personal.title'.tr(),
                   'icon': Icons.text_fields_rounded,
-                  'bg': const Color(0xFFF0F9FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xf0f9ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PersonalizationScreen())),
                 },
                 {
@@ -939,8 +940,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': auth.canViewUsers,
                   'icon': Icons.people_outline,
                   'imageAsset': 'assets/images/icons/nav_users.png',
-                  'bg': const Color(0xFFF1F5F9), // Slate 50
-                  'iconColor': const Color(0xFF0F172A),
+                  'bg': WebPalette.neutral100, // Slate 50
+                  'iconColor': WebPalette.neutral900,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UserManagementScreen())),
                 },
                 {
@@ -948,8 +949,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': auth.canViewRoles,
                   'icon': Icons.verified_user_outlined,
                   'imageAsset': 'assets/images/icons/nav_authorization.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RolePermissionScreen())),
                 },
                 {
@@ -957,8 +958,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'visible': auth.canViewCalendar,
                   'icon': Icons.calendar_month_rounded,
                   'imageAsset': 'assets/images/icons/sidebar_maintenance_schedules.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarScreen())),
                 },
                 {
@@ -966,8 +967,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'title': 'Mail',
                   'visible': MailScope.instance.status.value != null,
                   'icon': Icons.mail_outline_rounded,
-                  'bg': const Color(0xFFF0F9FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xf0f9ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MailScreen())),
                 },
                 {
@@ -975,39 +976,39 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'title': 'Báo cáo',
                   'visible': ReportScope.instance.capabilities.value != null,
                   'icon': Icons.insert_chart_outlined_rounded,
-                  'bg': const Color(0xFFF0F9FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xf0f9ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportListScreen())),
                 },
                 {
                   'title': 'Lịch & Thông báo',
                   'visible': false,
                   'icon': Icons.event_note_outlined,
-                  'bg': const Color(0xFFEFF6FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xeff6ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'schedule'))),
                 },
                 {
                   'title': 'Người phụ thuộc',
                   'visible': false,
                   'icon': Icons.family_restroom_outlined,
-                  'bg': const Color(0xFFFFFBEB),
-                  'iconColor': const Color(0xFFD97706),
+                  'bg': WebPalette.primary50,
+                  'iconColor': WebPalette.warning600Xd97706,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'dependents'))),
                 },
                 {
                   'title': 'Quản lý Ca làm',
                   'visible': false,
                   'icon': Icons.schedule_rounded,
-                  'bg': const Color(0xFFFFFBEB),
-                  'iconColor': const Color(0xFFD97706),
+                  'bg': WebPalette.primary50,
+                  'iconColor': WebPalette.warning600Xd97706,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'shifts'))),
                 },
                 {
                   'title': 'Xử lý Đơn từ',
                   'visible': false,
                   'icon': Icons.fact_check_outlined,
-                  'bg': const Color(0xFFF5F3FF),
+                  'bg': WebPalette.neutral100Xf5f3ff,
                   'iconColor': const Color(0xFF7C3AED),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'approvals'))),
                 },
@@ -1015,32 +1016,32 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'title': 'Tiền lương & Chi trả',
                   'visible': false,
                   'icon': Icons.account_balance_wallet_outlined,
-                  'bg': const Color(0xFFEFF6FF),
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff,
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'payroll'))),
                 },
                 {
                   'title': 'Ứng & Thu hồi lương',
                   'visible': false,
                   'icon': Icons.price_change_outlined,
-                  'bg': const Color(0xFFFFF7ED),
-                  'iconColor': const Color(0xFFEA580C),
+                  'bg': WebPalette.warning50Xfff7ed,
+                  'iconColor': WebPalette.warning500Xea580c,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'advances'))),
                 },
                 {
                   'title': 'Chính sách & Cấu hình',
                   'visible': false,
                   'icon': Icons.tune_rounded,
-                  'bg': const Color(0xFFF8FAFC),
-                  'iconColor': const Color(0xFF475569),
+                  'bg': WebPalette.neutral50,
+                  'iconColor': WebPalette.neutral600,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'config'))),
                 },
                 {
                   'title': 'Hệ thống & Tích hợp',
                   'visible': false,
                   'icon': Icons.hub_outlined,
-                  'bg': const Color(0xFFEEF2FF),
-                  'iconColor': const Color(0xFF4F46E5),
+                  'bg': WebPalette.neutral100Xeef2ff,
+                  'iconColor': WebPalette.info500X4f46e5,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'integrations'))),
                 },
               ],
@@ -1058,24 +1059,24 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'title': 'Sơ đồ tổ chức',
                   'visible': auth.canViewOrganization,
                   'icon': Icons.alt_route_rounded,
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
+                  'bg': WebPalette.success50Xecfdf5, // Emerald 50
+                  'iconColor': WebPalette.success600X059669,
                   'onTap': widget.onSelectOrgChart,
                 },
                 {
                   'title': 'Cây cơ cấu phòng ban',
                   'visible': auth.canViewOrganization,
                   'icon': Icons.account_tree_outlined,
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': widget.onSelectOrgChart,
                 },
                 {
                   'title': 'Bổ nhiệm nhân sự',
                   'visible': _hrmTab('/employees', 'decisions'),
                   'icon': Icons.people_alt_outlined,
-                  'bg': const Color(0xFFEEF2FF), // Indigo 50
-                  'iconColor': const Color(0xFF4F46E5),
+                  'bg': WebPalette.neutral100Xeef2ff, // Indigo 50
+                  'iconColor': WebPalette.info500X4f46e5,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'employees'))),
                 },
               ],
@@ -1093,16 +1094,16 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   'title': 'Tài khoản người dùng',
                   'visible': auth.canViewUsers,
                   'icon': Icons.people_outline,
-                  'bg': const Color(0xFFF1F5F9), // Slate 50
-                  'iconColor': const Color(0xFF0F172A),
+                  'bg': WebPalette.neutral100, // Slate 50
+                  'iconColor': WebPalette.neutral900,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UserManagementScreen())),
                 },
                 {
                   'title': 'Vai trò & phân quyền',
                   'visible': auth.canViewRoles,
                   'icon': Icons.verified_user_outlined,
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RolePermissionScreen())),
                 },
               ],
@@ -1131,10 +1132,10 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F172A) : Colors.white,
+          color: isSelected ? WebPalette.neutral900 : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0),
+            color: isSelected ? WebPalette.neutral900 : WebPalette.neutral200,
           ),
           boxShadow: isSelected
               ? [
@@ -1152,7 +1153,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
             Icon(
               icon,
               size: 14,
-              color: isSelected ? Colors.white : const Color(0xFF64748B),
+              color: isSelected ? Colors.white : WebPalette.neutral500,
             ),
             const SizedBox(width: 6),
             Text(
@@ -1160,7 +1161,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? Colors.white : const Color(0xFF334155),
+                color: isSelected ? Colors.white : WebPalette.neutral700,
               ),
             ),
           ],
@@ -1203,7 +1204,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -1224,14 +1225,14 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   fontSize: 13.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.6,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
               ),
               if (isListView)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: WebPalette.neutral100,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
@@ -1239,7 +1240,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF64748B),
+                      color: WebPalette.neutral500,
                     ),
                   ),
                 ),
@@ -1280,7 +1281,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFE2E8F0), width: 0.8),
+                          border: Border.all(color: WebPalette.neutral200, width: 0.8),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.04),
@@ -1316,7 +1317,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF334155),
+                            color: WebPalette.neutral700,
                             height: 1.25,
                           ),
                         ),
@@ -1334,7 +1335,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               separatorBuilder: (_, index) => const Divider(
                 height: 1,
                 thickness: 1,
-                color: Color(0xFFF1F5F9),
+                color: WebPalette.neutral100,
               ),
               itemBuilder: (context, index) {
                 final item = filteredItems[index];
@@ -1356,7 +1357,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFE2E8F0), width: 0.8),
+                            border: Border.all(color: WebPalette.neutral200, width: 0.8),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withValues(alpha: 0.03),
@@ -1385,7 +1386,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                             style: const TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF1E293B),
+                              color: WebPalette.neutral800,
                             ),
                           ),
                         ),
@@ -1393,7 +1394,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                         const Icon(
                           Icons.chevron_right_rounded,
                           size: 20,
-                          color: Color(0xFF94A3B8),
+                          color: WebPalette.neutral400,
                         ),
                       ],
                     ),

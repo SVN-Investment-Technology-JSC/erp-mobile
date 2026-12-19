@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../controllers/workspace_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class WorkspaceCustomersTabView extends StatelessWidget {
   final WorkspaceController controller;
@@ -37,15 +38,15 @@ class WorkspaceCustomersTabView extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: TextField(
               onChanged: controller.setCustomerSearch,
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'workspace.customer.search_hint'.tr(),
-                hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-                prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
+                prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
               ),
@@ -63,9 +64,9 @@ class WorkspaceCustomersTabView extends StatelessWidget {
             alignment: Alignment.center,
             child: Column(
               children: [
-                const Icon(Icons.business_outlined, size: 44, color: Color(0xFF94A3B8)),
+                const Icon(Icons.business_outlined, size: 44, color: WebPalette.neutral400),
                 const SizedBox(height: 8),
-                Text('workspace.customer.empty'.tr(), style: const TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+                Text('workspace.customer.empty'.tr(), style: const TextStyle(color: WebPalette.neutral500, fontSize: 13)),
               ],
             ),
           )
@@ -86,7 +87,7 @@ class WorkspaceCustomersTabView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: InkWell(
         onTap: () => onCustomerTap(customer),
@@ -101,25 +102,25 @@ class WorkspaceCustomersTabView extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: WebPalette.neutral100Xeff6ff,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: const Color(0xFFBFDBFE)),
+                      border: Border.all(color: WebPalette.info200Xbfdbfe),
                     ),
                     child: Text(
                       customer.code,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8)),
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8),
                     ),
                   ),
                   const Spacer(),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: WebPalette.neutral100,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       'workspace.customer.counts'.tr(args: {'contracts': customer.contractCount, 'projects': customer.projectCount}),
-                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.neutral600),
                     ),
                   ),
                 ],
@@ -127,13 +128,13 @@ class WorkspaceCustomersTabView extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 customer.name,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
               ),
               if (customer.note != null && customer.note!.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(
                   customer.note!,
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -144,13 +145,13 @@ class WorkspaceCustomersTabView extends StatelessWidget {
                 children: [
                   Text(
                     'workspace.customer.created_at'.tr(args: {'date': _formatDate(customer.createdAt)}),
-                    style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8)),
+                    style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral400),
                   ),
                   Row(
                     children: [
-                      Text('workspace.customer.view_contracts'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                      Text('workspace.customer.view_contracts'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.info500)),
                       const SizedBox(width: 3),
-                      const Icon(Icons.arrow_forward_ios, size: 10, color: Color(0xFF2563EB)),
+                      const Icon(Icons.arrow_forward_ios, size: 10, color: WebPalette.info500),
                     ],
                   ),
                 ],

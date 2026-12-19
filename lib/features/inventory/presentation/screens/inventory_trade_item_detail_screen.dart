@@ -11,6 +11,7 @@ import '../utils/inventory_scope.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../widgets/dialogs/inventory_trade_item_edit_dialog.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Chi tiết một mặt hàng (web `TradeItemDrawer`): thông tin chung, lịch sử xuất nhập, tồn kho.
 /// Người có quyền quản lý: Sửa, Ngừng dùng, Dùng lại, Xóa.
@@ -139,9 +140,9 @@ class _InventoryTradeItemDetailScreenState extends State<InventoryTradeItemDetai
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFF1F2),
+                          color: WebPalette.danger50Xfff1f2,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFFDA4AF)),
+                          border: Border.all(color: WebPalette.danger200Xfda4af),
                         ),
                         child: Text('inventory.goods.inactive_notice'.tr(),
                             style: const TextStyle(fontSize: 12.5, color: Color(0xFF9F1239), height: 1.4)),
@@ -221,7 +222,7 @@ class _InventoryTradeItemDetailScreenState extends State<InventoryTradeItemDetai
       label: Text(label),
       style: OutlinedButton.styleFrom(
         foregroundColor: danger ? goodsDanger : AppColors.slate700,
-        side: BorderSide(color: danger ? const Color(0xFFFECACA) : AppColors.slate300),
+        side: BorderSide(color: danger ? WebPalette.danger100Xfecaca : AppColors.slate300),
       ),
     );
   }

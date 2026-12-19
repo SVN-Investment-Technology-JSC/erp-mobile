@@ -21,6 +21,7 @@ import 'package:power_quality_analysis/features/connect/presentation/shell/custo
 import 'package:provider/provider.dart';
 
 import 'connect_test_support.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 const bool _enabled = bool.fromEnvironment('CONNECT_SCREENSHOTS');
 
@@ -45,7 +46,7 @@ Widget _app({required AuthProvider auth, required Widget home, required bool dar
   ],
   child: MaterialApp(
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(useMaterial3: true, fontFamily: 'BeVietnamPro', colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0D9488), brightness: dark ? Brightness.dark : Brightness.light)),
+    theme: ThemeData(useMaterial3: true, fontFamily: 'BeVietnamPro', colorScheme: ColorScheme.fromSeed(seedColor: WebPalette.info800X0d9488, brightness: dark ? Brightness.dark : Brightness.light)),
     home: home,
   ),
 );

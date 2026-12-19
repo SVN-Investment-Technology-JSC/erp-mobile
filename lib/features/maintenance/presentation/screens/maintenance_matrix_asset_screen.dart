@@ -9,6 +9,7 @@ import '../../domain/maintenance_plan.dart';
 import '../widgets/dialogs/maintenance_occurrence_dialogs.dart' show pickMaintenanceAssignee;
 import '../widgets/maintenance_matrix_controller.dart';
 import '../widgets/maintenance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Các thao tác của một thiết bị trên ma trận mà màn chi tiết nhờ danh sách thực hiện (để nạp lại đúng một chỗ).
 class MatrixAssetActions {
@@ -150,7 +151,7 @@ class _MaintenanceMatrixAssetScreenState extends State<MaintenanceMatrixAssetScr
         ];
 
         return Scaffold(
-          backgroundColor: const Color(0xFFF8FAFC),
+          backgroundColor: WebPalette.neutral50,
           appBar: AppBar(
             backgroundColor: AppColors.slate900,
             foregroundColor: Colors.white,
@@ -167,8 +168,8 @@ class _MaintenanceMatrixAssetScreenState extends State<MaintenanceMatrixAssetScr
                 width: double.infinity,
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFFDE68A))),
-                child: Text(maintTx(paused), style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E))),
+                decoration: BoxDecoration(color: WebPalette.primary50, borderRadius: BorderRadius.circular(10), border: Border.all(color: WebPalette.primary300Xfde68a)),
+                child: Text(maintTx(paused), style: const TextStyle(fontSize: 12.5, color: WebPalette.warning800X92400e)),
               ),
             MaintCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -194,7 +195,7 @@ class _MaintenanceMatrixAssetScreenState extends State<MaintenanceMatrixAssetScr
                     FilterChip(
                       label: Text(f.label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: draft.frequencies.contains(f.code) ? maintBlue : AppColors.slate600)),
                       selected: draft.frequencies.contains(f.code),
-                      selectedColor: const Color(0xFFDBEAFE),
+                      selectedColor: WebPalette.info100Xdbeafe,
                       checkmarkColor: maintBlue,
                       onSelected: editable ? (_) => ctrl.mutate(row, (d) => d.toggle(f.code, todayLocalISO())) : null,
                     ),
@@ -313,7 +314,7 @@ class _MaintenanceMatrixAssetScreenState extends State<MaintenanceMatrixAssetScr
     );
   }
 
-  Widget _title(String t) => Text(t, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)));
+  Widget _title(String t) => Text(t, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900));
 
   String _dmy(String iso) => iso.length >= 10 ? '${iso.substring(8, 10)}/${iso.substring(5, 7)}/${iso.substring(0, 4)}' : iso;
 
@@ -352,7 +353,7 @@ class _MaintenanceMatrixAssetScreenState extends State<MaintenanceMatrixAssetScr
             padding: const EdgeInsets.only(bottom: 6),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SizedBox(width: 24, child: Text('${i + 1}.', style: const TextStyle(fontSize: 12.5, color: AppColors.slate500))),
-              Expanded(child: Text(_taskLabel(tasks[i], i), style: const TextStyle(fontSize: 13, color: Color(0xFF1E293B)))),
+              Expanded(child: Text(_taskLabel(tasks[i], i), style: const TextStyle(fontSize: 13, color: WebPalette.neutral800))),
               if (tasks[i]['durationMinutes'] is num && (tasks[i]['durationMinutes'] as num) > 0)
                 Text('maintenance.plan.mx_minutes'.tr(args: {'n': (tasks[i]['durationMinutes'] as num).toInt()}),
                     style: const TextStyle(fontSize: 11.5, color: AppColors.slate500)),

@@ -2,6 +2,7 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/chat_models.dart';
 import '../../../data/services/chat_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// BottomSheet quản lý nhắc hẹn của hội thoại (GET/POST/PATCH/DELETE `/reminders/...` — 1:1 Web).
 Future<void> showChatRemindersSheet(
@@ -84,7 +85,7 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res.error!),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -100,7 +101,7 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Không thể xoá nhắc hẹn.'),
-          backgroundColor: Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -129,18 +130,18 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
             Container(
               width: 38,
               height: 4,
-              decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
               child: Row(
                 children: [
-                  const Icon(Icons.alarm_rounded, size: 19, color: Color(0xFF2563EB)),
+                  const Icon(Icons.alarm_rounded, size: 19, color: WebPalette.info500),
                   const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
                       'Nhắc hẹn trong hội thoại',
-                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                   ),
                   FilledButton.icon(
@@ -155,7 +156,7 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
                 ],
               ),
             ),
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const Divider(height: 1, color: WebPalette.neutral200),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
@@ -163,7 +164,7 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
                   ? const Center(
                       child: Text(
                         'Chưa có nhắc hẹn nào trong hội thoại này.',
-                        style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                        style: TextStyle(fontSize: 13, color: WebPalette.neutral400),
                       ),
                     )
                   : ListView.separated(
@@ -175,9 +176,9 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
                         return Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: r.done ? const Color(0xFFF8FAFC) : Colors.white,
+                            color: r.done ? WebPalette.neutral50 : Colors.white,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: r.done ? const Color(0xFFE2E8F0) : const Color(0xFFBFDBFE)),
+                            border: Border.all(color: r.done ? WebPalette.neutral200 : WebPalette.info200Xbfdbfe),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -196,31 +197,31 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
                                       style: TextStyle(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w700,
-                                        color: r.done ? const Color(0xFF94A3B8) : const Color(0xFF0F172A),
+                                        color: r.done ? WebPalette.neutral400 : WebPalette.neutral900,
                                         decoration: r.done ? TextDecoration.lineThrough : null,
                                       ),
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
                                       '${_fmtAt(r.remindAt)} · ${ChatReminder.repeatLabel(r.repeat)}',
-                                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
+                                      style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       '${r.audience == 'ALL' ? 'Báo cả hội thoại' : 'Chỉ báo mình tôi'}${r.createdByName.isNotEmpty ? ' · Tạo bởi ${r.createdByName}' : ''}',
-                                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                     ),
                                   ],
                                 ),
                               ),
                               if (r.canManage) ...[
                                 IconButton(
-                                  icon: const Icon(Icons.edit_outlined, size: 18, color: Color(0xFF64748B)),
+                                  icon: const Icon(Icons.edit_outlined, size: 18, color: WebPalette.neutral500),
                                   visualDensity: VisualDensity.compact,
                                   onPressed: () => _openEditor(existing: r),
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)),
+                                  icon: const Icon(Icons.delete_outline_rounded, size: 18, color: WebPalette.danger500),
                                   visualDensity: VisualDensity.compact,
                                   onPressed: () => _delete(r),
                                 ),
@@ -373,7 +374,7 @@ class _ChatReminderEditorDialogState extends State<_ChatReminderEditorDialog> {
             const SizedBox(height: 10),
             const Text(
               'Lặp lại',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
             ),
             const SizedBox(height: 6),
             Wrap(
@@ -390,7 +391,7 @@ class _ChatReminderEditorDialogState extends State<_ChatReminderEditorDialog> {
             const SizedBox(height: 10),
             const Text(
               'Phạm vi thông báo',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
             ),
             const SizedBox(height: 6),
             Row(
@@ -414,7 +415,7 @@ class _ChatReminderEditorDialogState extends State<_ChatReminderEditorDialog> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626))),
+              Text(_error!, style: const TextStyle(fontSize: 12, color: WebPalette.danger500)),
             ],
           ],
         ),

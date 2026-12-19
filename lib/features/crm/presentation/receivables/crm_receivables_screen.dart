@@ -17,6 +17,7 @@ import '../crm_routes.dart';
 import '../utils/crm_scope.dart';
 import 'crm_receivable_lists.dart';
 import 'crm_receivables_labels.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Công nợ (web `receivables/receivables-page.tsx`): tuổi nợ theo khách, lần thu tiền, điều chỉnh công nợ, cấu hình
 /// (quản trị bán hàng). Chạm một khách để mở sổ công nợ.
@@ -449,7 +450,7 @@ class _SettingsTabState extends State<_SettingsTab> with AutomaticKeepAliveClien
                       InputChip(
                         label: Text(scope.personName(id), style: const TextStyle(fontSize: 12.5)),
                         backgroundColor: CrmColors.primarySoft,
-                        side: const BorderSide(color: Color(0xFFBFDBFE)),
+                        side: const BorderSide(color: WebPalette.info200Xbfdbfe),
                         deleteButtonTooltipMessage: 'crm.receivables.remove_recipient'.tr(
                           args: {'name': scope.personName(id)},
                         ),

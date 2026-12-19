@@ -14,6 +14,7 @@ import 'correspondence_incoming_screen.dart';
 import 'correspondence_outgoing_screen.dart';
 import 'correspondence_archive_screen.dart';
 import 'correspondence_tracking_screen.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class CorrespondenceOverviewScreen extends StatefulWidget {
   const CorrespondenceOverviewScreen({super.key});
@@ -86,13 +87,13 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC), // Slate 50
+      backgroundColor: WebPalette.neutral50, // Slate 50
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1E293B)),
+          icon: const Icon(Icons.arrow_back_rounded, color: WebPalette.neutral800),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -103,16 +104,16 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
               style: const TextStyle(
                 fontSize: 16.5,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF0F172A),
+                color: WebPalette.neutral900,
               ),
             ),
             Row(
               children: [
-                const Icon(Icons.home_outlined, size: 12, color: Color(0xFF64748B)),
+                const Icon(Icons.home_outlined, size: 12, color: WebPalette.neutral500),
                 const SizedBox(width: 4),
                 Text(
                   'correspondence.overview.breadcrumb'.tr(),
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                 ),
               ],
             ),
@@ -122,12 +123,12 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
           // Cấu hình (quy trình duyệt, danh mục, sổ và đánh số): người có quyền cấu hình hay quản lý ủy quyền
           if (CorrespondenceConfigScreen.canOpen(_status))
             IconButton(
-              icon: const Icon(Icons.settings_outlined, color: Color(0xFF64748B)),
+              icon: const Icon(Icons.settings_outlined, color: WebPalette.neutral500),
               tooltip: 'correspondence.config.title'.tr(),
               onPressed: () => CorrespondenceConfigScreen.open(context, _status),
             ),
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF64748B)),
+            icon: const Icon(Icons.refresh_rounded, color: WebPalette.neutral500),
             onPressed: _loadData,
           ),
         ],
@@ -142,11 +143,11 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF0284C7)),
+            const CircularProgressIndicator(strokeWidth: 2.5, color: WebPalette.info700X0284c7),
             const SizedBox(height: 14),
             Text(
               'correspondence.overview.loading'.tr(),
-              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 13, color: WebPalette.neutral500),
             ),
           ],
         ),
@@ -160,12 +161,12 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline_rounded, size: 48, color: Color(0xFFEF4444)),
+              const Icon(Icons.error_outline_rounded, size: 48, color: WebPalette.danger400Xef4444),
               const SizedBox(height: 12),
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14, color: Color(0xFF475569)),
+                style: const TextStyle(fontSize: 14, color: WebPalette.neutral600),
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
@@ -173,7 +174,7 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
                 icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: Text('common.retry'.tr()),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0284C7),
+                  backgroundColor: WebPalette.info700X0284c7,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
@@ -185,7 +186,7 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
     }
 
     return RefreshIndicator(
-      color: const Color(0xFF0284C7),
+      color: WebPalette.info700X0284c7,
       onRefresh: _loadData,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -287,17 +288,17 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
           if (canCreateOutgoing) ...[
             OutlinedButton.icon(
               onPressed: () => _onActionTap('Soạn công văn đi'),
-              icon: const Icon(Icons.edit_document, size: 16, color: Color(0xFF0284C7)),
+              icon: const Icon(Icons.edit_document, size: 16, color: WebPalette.info700X0284c7),
               label: Text(
                 'correspondence.overview.action_compose_outgoing'.tr(),
                 style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF0284C7),
+                  color: WebPalette.info700X0284c7,
                 ),
               ),
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Color(0xFF0284C7)),
+                side: const BorderSide(color: WebPalette.info700X0284c7),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 backgroundColor: Colors.white,
@@ -320,7 +321,7 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0284C7),
+                backgroundColor: WebPalette.info700X0284c7,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 elevation: 0,

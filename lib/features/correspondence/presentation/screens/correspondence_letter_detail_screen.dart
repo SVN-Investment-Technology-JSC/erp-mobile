@@ -18,6 +18,7 @@ import '../widgets/dialogs/remind_letter_dialog.dart';
 import '../../utils/correspondence_letter_logic.dart';
 import '../utils/correspondence_error.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Full-detail screen for an Incoming or Outgoing Letter with 3 sub-tabs matching Savina Web
 class CorrespondenceLetterDetailScreen extends StatefulWidget {
@@ -570,12 +571,12 @@ class _CorrespondenceLetterDetailScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: Color(0xFF1E293B)),
+          icon: const Icon(Icons.close_rounded, color: WebPalette.neutral800),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -583,12 +584,12 @@ class _CorrespondenceLetterDetailScreenState
           style: const TextStyle(
             fontSize: 16.5,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF0F172A),
+            color: WebPalette.neutral900,
           ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF64748B)),
+            icon: const Icon(Icons.refresh_rounded, color: WebPalette.neutral500),
             onPressed: _loadData,
           ),
         ],
@@ -603,9 +604,9 @@ class _CorrespondenceLetterDetailScreenState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF0284C7)),
+            const CircularProgressIndicator(strokeWidth: 2.5, color: WebPalette.info700X0284c7),
             const SizedBox(height: 14),
-            Text('correspondence.detail_screen.loading'.tr(), style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+            Text('correspondence.detail_screen.loading'.tr(), style: const TextStyle(fontSize: 13, color: WebPalette.neutral500)),
           ],
         ),
       );
@@ -618,12 +619,12 @@ class _CorrespondenceLetterDetailScreenState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline_rounded, size: 48, color: Color(0xFFEF4444)),
+              const Icon(Icons.error_outline_rounded, size: 48, color: WebPalette.danger400Xef4444),
               const SizedBox(height: 12),
               Text(
                 _errorMessage ?? 'correspondence.detail_screen.not_found'.tr(),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14, color: Color(0xFF475569)),
+                style: const TextStyle(fontSize: 14, color: WebPalette.neutral600),
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
@@ -631,7 +632,7 @@ class _CorrespondenceLetterDetailScreenState
                 icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: Text('common.retry'.tr()),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0284C7),
+                  backgroundColor: WebPalette.info700X0284c7,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
@@ -645,7 +646,7 @@ class _CorrespondenceLetterDetailScreenState
     final letter = _letter!;
 
     return RefreshIndicator(
-      color: const Color(0xFF0284C7),
+      color: WebPalette.info700X0284c7,
       onRefresh: _loadData,
       child: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) {
@@ -683,8 +684,8 @@ class _CorrespondenceLetterDetailScreenState
                   ),
                   indicatorSize: TabBarIndicatorSize.tab,
                   dividerColor: Colors.transparent,
-                  labelColor: const Color(0xFF0284C7),
-                  unselectedLabelColor: const Color(0xFF64748B),
+                  labelColor: WebPalette.info700X0284c7,
+                  unselectedLabelColor: WebPalette.neutral500,
                   labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                   unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
                   tabs: [
@@ -701,7 +702,7 @@ class _CorrespondenceLetterDetailScreenState
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF0284C7),
+                                color: WebPalette.info700X0284c7,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
@@ -870,11 +871,11 @@ class _LetterDetailTabBarDelegate extends SliverPersistentHeaderDelegate {
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
     return Container(
-      color: const Color(0xFFF8FAFC),
+      color: WebPalette.neutral50,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFFE2E8F0),
+          color: WebPalette.neutral200,
           borderRadius: BorderRadius.circular(10),
         ),
         padding: const EdgeInsets.all(3),

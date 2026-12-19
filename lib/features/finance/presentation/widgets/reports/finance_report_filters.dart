@@ -5,6 +5,7 @@ import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
 import 'finance_select_sheet.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Kiểu báo cáo (web `ReportTab`): sổ thu chi hoặc phân tích.
 enum FinanceReportTab { ledger, analysis }
@@ -91,7 +92,7 @@ class FinanceReportFilters extends StatelessWidget {
           _TabSwitch(tab: tab, onChanged: onTabChanged),
           const SizedBox(height: 12),
           Text('finance.reports.period'.tr(),
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
           const SizedBox(height: 6),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -183,7 +184,7 @@ class _TabSwitch extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
-                    color: sel ? FinanceColors.primary : const Color(0xFF475569),
+                    color: sel ? FinanceColors.primary : WebPalette.neutral600,
                   )),
             ),
           ),
@@ -195,11 +196,11 @@ class _TabSwitch extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('finance.reports.report_type'.tr(),
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
         const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(10)),
           child: Row(
             children: [
               item(FinanceReportTab.ledger, 'finance.reports.tab_ledger'.tr()),

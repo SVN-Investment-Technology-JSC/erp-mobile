@@ -8,6 +8,7 @@ import '../../domain/assets/inventory_asset_models.dart';
 import '../../domain/inventory_capabilities.dart';
 import '../utils/inventory_scope.dart';
 import 'inventory_asset_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Sổ tài sản — tab "Tài sản" (web `CustodyPanel`): mọi tài sản kèm tình trạng đang sử dụng / bảo trì / tồn kho,
 /// khai báo tài sản mới và cấp phát cho nhân viên.
@@ -212,9 +213,9 @@ class InventoryCustodyTabState extends State<InventoryCustodyTab> with Automatic
                                 )),
                             selected: sel,
                             showCheckmark: false,
-                            selectedColor: const Color(0xFF1D4ED8),
+                            selectedColor: WebPalette.info600X1d4ed8,
                             backgroundColor: AppColors.slate100,
-                            side: BorderSide(color: sel ? const Color(0xFF1D4ED8) : AppColors.slate200),
+                            side: BorderSide(color: sel ? WebPalette.info600X1d4ed8 : AppColors.slate200),
                             onSelected: (_) => setState(() => _filter = f),
                           ),
                         );
@@ -297,7 +298,7 @@ class InventoryCustodyTabState extends State<InventoryCustodyTab> with Automatic
               ),
               if (canManage && state == InvCustodyState.inStock)
                 OutlinedButton.icon(
-                  style: invOutlineStyle(color: const Color(0xFF1D4ED8)),
+                  style: invOutlineStyle(color: WebPalette.info600X1d4ed8),
                   icon: const Icon(Icons.assignment_ind_outlined, size: 15),
                   label: Text('inventory.assets.assign'.tr()),
                   onPressed: () => _openAssign(a.code),

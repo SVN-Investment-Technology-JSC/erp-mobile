@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 Widget buildDecisionFieldLabel(String label) {
   return Padding(
@@ -8,7 +9,7 @@ Widget buildDecisionFieldLabel(String label) {
       style: const TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        color: Color(0xFF334155),
+        color: WebPalette.neutral700,
       ),
     ),
   );

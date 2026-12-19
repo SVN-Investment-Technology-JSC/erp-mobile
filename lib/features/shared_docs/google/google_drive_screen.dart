@@ -12,6 +12,7 @@ import 'google_drive_models.dart';
 import 'google_drive_repository.dart';
 import 'google_drive_return.dart';
 import 'google_shortcut_widgets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// "Google Drive của tôi" (khu Tài liệu, ngay cạnh Kho NAS): kết nối/ngắt kết nối, danh sách lối tắt của tôi, xem/tải/nhập bản sao/gỡ.
 /// Tệp VẪN Ở GOOGLE: app chỉ giữ lối tắt và xem bằng tài khoản Google của chính người xem.
@@ -246,7 +247,7 @@ class _GoogleDriveScreenState extends State<GoogleDriveScreen> with WidgetsBindi
         ],
       ),
       floatingActionButton: connected
-          ? FloatingActionButton.extended(key: const Key('gdriveAdd'), backgroundColor: const Color(0xFFFBBF24), foregroundColor: const Color(0xFF1E293B), onPressed: _add, icon: const Icon(Icons.add), label: Text('shared.add'.tr()))
+          ? FloatingActionButton.extended(key: const Key('gdriveAdd'), backgroundColor: WebPalette.primary500Xfbbf24, foregroundColor: WebPalette.neutral800, onPressed: _add, icon: const Icon(Icons.add), label: Text('shared.add'.tr()))
           : null,
       body: _body(),
     );
@@ -260,11 +261,11 @@ class _GoogleDriveScreenState extends State<GoogleDriveScreen> with WidgetsBindi
         child: Padding(
           padding: const EdgeInsets.all(28),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(kGoogleDriveIcon, size: 56, color: Color(0xFF1A56C4)),
+            const Icon(kGoogleDriveIcon, size: 56, color: WebPalette.info600X1a56c4),
             const SizedBox(height: 14),
             if (_notice != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_notice!, key: const Key('gdriveNotice'), textAlign: TextAlign.center)),
-            if (_status.lastError != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_status.lastError!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13))),
-            if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13))),
+            if (_status.lastError != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_status.lastError!, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger600Xb91c1c, fontSize: 13))),
+            if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger600Xb91c1c, fontSize: 13))),
             FilledButton.icon(
               key: const Key('gdriveConnect'),
               style: FilledButton.styleFrom(minimumSize: const Size(220, 48)),
@@ -277,10 +278,10 @@ class _GoogleDriveScreenState extends State<GoogleDriveScreen> with WidgetsBindi
       );
     }
     return Column(children: [
-      if (_notice != null) Container(width: double.infinity, color: const Color(0xFFECFDF5), padding: const EdgeInsets.all(10), child: Text(_notice!, key: const Key('gdriveNotice'), style: const TextStyle(fontSize: 13))),
+      if (_notice != null) Container(width: double.infinity, color: WebPalette.success50Xecfdf5, padding: const EdgeInsets.all(10), child: Text(_notice!, key: const Key('gdriveNotice'), style: const TextStyle(fontSize: 13))),
       if (_status.mode == GoogleDriveMode.browse && _status.needsMorePermission)
         ListTile(key: const Key('gdriveMorePermission'), minTileHeight: 52, leading: const Icon(Icons.lock_open_rounded), title: Text('gdrive.more_permission'.tr()), onTap: () => connectGoogleDrive(context, _repo, readonly: true)),
-      if (_error != null) Padding(padding: const EdgeInsets.all(10), child: Text(_error!, key: const Key('gdriveError'), style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13))),
+      if (_error != null) Padding(padding: const EdgeInsets.all(10), child: Text(_error!, key: const Key('gdriveError'), style: const TextStyle(color: WebPalette.danger600Xb91c1c, fontSize: 13))),
       Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
         child: TextField(

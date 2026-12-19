@@ -15,6 +15,7 @@ import '../dialogs/workspace_edit_task_dialog.dart';
 import '../dialogs/workspace_move_task_dialog.dart';
 
 export '../task_detail/task_detail_text_prompt.dart' show showWorkspaceTextPromptDialog;
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Thao tác nhanh trên khối đầu công việc (web `quickActionFor`).
 typedef TaskQuickAction = ({String label, VoidCallback onTap});
@@ -208,7 +209,7 @@ mixin WorkspaceTaskActionsMixin<T extends StatefulWidget> on State<T> {
         hint: k('reason_hint'),
         maxLines: 3,
         confirmLabel: returning ? k('return_ok') : k('cancel_ok'),
-        accent: returning ? const Color(0xFFD97706) : const Color(0xFFDC2626),
+        accent: returning ? WebPalette.warning600Xd97706 : WebPalette.danger500,
         onSubmit: (reason) async {
           final done = await _patchStatus(to, note: reason);
           return done ? null : (actionService.lastError ?? 'workspace.task_detail.status.update_failed'.tr());
@@ -235,7 +236,7 @@ mixin WorkspaceTaskActionsMixin<T extends StatefulWidget> on State<T> {
       maxLines: 5,
       maxLength: 1000,
       confirmLabel: 'workspace.task_detail.blocked.confirm'.tr(),
-      accent: const Color(0xFFDC2626),
+      accent: WebPalette.danger500,
       icon: Icons.warning_amber_rounded,
       onSubmit: (reason) async {
         final done = await _patchStatus('blocked', note: reason);
@@ -398,11 +399,11 @@ mixin WorkspaceTaskActionsMixin<T extends StatefulWidget> on State<T> {
                 descendants > 0
                     ? 'workspace.task_detail.delete.message_branch'.tr(args: {'count': descendants})
                     : 'workspace.task_detail.delete.message'.tr(),
-                style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+                style: const TextStyle(fontSize: 13, color: WebPalette.neutral600),
               ),
               if (error != null) ...[
                 const SizedBox(height: 10),
-                Text(error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626))),
+                Text(error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
               ],
             ],
           ),
@@ -413,7 +414,7 @@ mixin WorkspaceTaskActionsMixin<T extends StatefulWidget> on State<T> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFEF4444), foregroundColor: Colors.white),
+                  backgroundColor: WebPalette.danger400Xef4444, foregroundColor: Colors.white),
               onPressed: busy
                   ? null
                   : () async {
@@ -520,24 +521,24 @@ mixin WorkspaceTaskActionsMixin<T extends StatefulWidget> on State<T> {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
           color: Colors.white,
         ),
-        child: const Icon(Icons.more_horiz_rounded, size: 18, color: Color(0xFF334155)),
+        child: const Icon(Icons.more_horiz_rounded, size: 18, color: WebPalette.neutral700),
       ),
     );
   }
 
   PopupMenuItem<String> _menuItem(String id, IconData icon, bool enabled, bool danger) {
     final color = !enabled
-        ? const Color(0xFF94A3B8)
-        : (danger ? const Color(0xFFDC2626) : const Color(0xFF0F172A));
+        ? WebPalette.neutral400
+        : (danger ? WebPalette.danger500 : WebPalette.neutral900);
     return PopupMenuItem(
       value: id,
       enabled: enabled,
       child: Row(
         children: [
-          Icon(icon, size: 16, color: enabled ? (danger ? color : const Color(0xFF475569)) : color),
+          Icon(icon, size: 16, color: enabled ? (danger ? color : WebPalette.neutral600) : color),
           const SizedBox(width: 10),
           Text(
             'workspace.task_detail.menu.$id'.tr(),

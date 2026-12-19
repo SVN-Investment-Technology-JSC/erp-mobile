@@ -12,6 +12,7 @@ import '../../stocktake/stocktake_ui.dart';
 import '../../utils/inventory_sheet_io.dart';
 import '../../utils/inventory_scope.dart';
 import '../../../../../core/theme/colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Chi tiết một đợt kiểm kê (phần "Detail workspace" của web `stocktake-hub.tsx`):
 /// thao tác theo trạng thái/quyền, chỉ số tổng hợp, lọc và nhập số đếm từng dòng, Lô/Sê-ri.
@@ -580,7 +581,7 @@ class _StocktakeDetailSheetState extends State<StocktakeDetailSheet> {
         _actionButton(
           label: 'inventory.stocktake.action_cancel'.tr(),
           icon: null,
-          outline: const Color(0xFFFCA5A5),
+          outline: WebPalette.danger200Xfca5a5,
           fg: StocktakeUi.red600,
           onPressed: disabled ? null : _cancelSession,
         ),
@@ -710,7 +711,7 @@ class _StocktakeDetailSheetState extends State<StocktakeDetailSheet> {
       decoration: BoxDecoration(
         color: isDiff ? StocktakeUi.amber50 : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDiff ? const Color(0xFFFDE68A) : AppColors.slate200),
+        border: Border.all(color: isDiff ? WebPalette.primary300Xfde68a : AppColors.slate200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -723,7 +724,7 @@ class _StocktakeDetailSheetState extends State<StocktakeDetailSheet> {
                 if (line.isLotTracked)
                   StocktakeUi.tag('inventory.stocktake.tag_lot'.tr(), StocktakeUi.indigo100, StocktakeUi.indigo800),
                 if (line.isSerialized)
-                  StocktakeUi.tag('inventory.stocktake.tag_serial'.tr(), const Color(0xFFDCFCE7), const Color(0xFF166534)),
+                  StocktakeUi.tag('inventory.stocktake.tag_serial'.tr(), WebPalette.success50Xdcfce7, WebPalette.success700X166534),
               ]),
             ),
             if (lotSerial)

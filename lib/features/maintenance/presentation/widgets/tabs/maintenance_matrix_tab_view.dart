@@ -10,6 +10,7 @@ import '../../../domain/maintenance_plan.dart';
 import '../../screens/maintenance_matrix_asset_screen.dart';
 import '../maintenance_matrix_controller.dart';
 import '../maintenance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Ma trận bảo trì (web `MaintenanceMatrixBoard`) gọn cho điện thoại: mỗi thiết bị một thẻ, chạm ô chu kỳ để bật hoặc
 /// tắt (bản nháp), "Lưu thay đổi" ghi một lần; chạm thẻ mở chi tiết thiết bị (ưu tiên, người phụ trách, quy trình,
@@ -300,7 +301,7 @@ class _MaintenanceMatrixTabViewState extends State<MaintenanceMatrixTabView> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
                 children: [
-                  Text('maintenance.plan.mx_title'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                  Text('maintenance.plan.mx_title'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                   const SizedBox(height: 4),
                   Text('maintenance.plan.mx_intro'.tr(), style: const TextStyle(fontSize: 12.5, color: AppColors.slate500, height: 1.4)),
                   const SizedBox(height: 12),
@@ -309,8 +310,8 @@ class _MaintenanceMatrixTabViewState extends State<MaintenanceMatrixTabView> {
                       width: double.infinity,
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFFDE68A))),
-                      child: Text('maintenance.plan.mx_no_directory'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E), height: 1.35)),
+                      decoration: BoxDecoration(color: WebPalette.primary50, borderRadius: BorderRadius.circular(10), border: Border.all(color: WebPalette.primary300Xfde68a)),
+                      child: Text('maintenance.plan.mx_no_directory'.tr(), style: const TextStyle(fontSize: 12.5, color: WebPalette.warning800X92400e, height: 1.35)),
                     ),
                   MaintChoiceChips(
                     options: [
@@ -440,7 +441,7 @@ class _MaintenanceMatrixTabViewState extends State<MaintenanceMatrixTabView> {
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(row.asset.name, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+              Text(row.asset.name, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
               Text([row.asset.code, ?unit].join(' · '),
                   style: const TextStyle(fontSize: 11.5, color: AppColors.slate500)),
             ]),
@@ -477,14 +478,14 @@ class _MaintenanceMatrixTabViewState extends State<MaintenanceMatrixTabView> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(
-          color: on ? const Color(0xFFECFDF5) : const Color(0xFFF8FAFC),
+          color: on ? WebPalette.success50Xecfdf5 : WebPalette.neutral50,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: on ? const Color(0xFF10B981) : maintBorder),
+          border: Border.all(color: on ? WebPalette.success500X10b981 : maintBorder),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(on ? Icons.check_circle : Icons.radio_button_unchecked, size: 15, color: on ? const Color(0xFF059669) : AppColors.slate400),
+          Icon(on ? Icons.check_circle : Icons.radio_button_unchecked, size: 15, color: on ? WebPalette.success600X059669 : AppColors.slate400),
           const SizedBox(width: 4),
-          Text(label, style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.bold : FontWeight.normal, color: on ? const Color(0xFF065F46) : AppColors.slate600)),
+          Text(label, style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.bold : FontWeight.normal, color: on ? WebPalette.success800X065f46 : AppColors.slate600)),
           if (dueText != null) ...[
             const SizedBox(width: 5),
             Text(dueText, style: const TextStyle(fontSize: 10.5, color: AppColors.slate500)),

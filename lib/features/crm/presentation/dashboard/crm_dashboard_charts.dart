@@ -6,19 +6,20 @@ import '../../domain/dashboard/crm_dashboard_models.dart';
 import '../common/crm_format.dart';
 import '../common/crm_ui.dart';
 import 'crm_dashboard_model.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Màu hai chuỗi của biểu đồ xu hướng (web `REVENUE_COLOR`, `ORDERS_COLOR`).
-const Color _revenueColor = Color(0xFF3B82F6);
-const Color _ordersColor = Color(0xFFF59E0B);
+const Color _revenueColor = WebPalette.info400X3b82f6;
+const Color _ordersColor = WebPalette.warning500;
 const double _chartHeight = 180;
 
 /// Màu thanh theo thứ tự giai đoạn, nhạt tới đậm (web `STAGE_SHADES`).
 const List<Color> _stageShades = [
-  Color(0xFF94A3B8),
-  Color(0xFF93C5FD),
-  Color(0xFF60A5FA),
-  Color(0xFF3B82F6),
-  Color(0xFF1D4ED8),
+  WebPalette.neutral400,
+  WebPalette.info300X93c5fd,
+  WebPalette.info400X60a5fa,
+  WebPalette.info400X3b82f6,
+  WebPalette.info600X1d4ed8,
 ];
 
 /// Web `stageShade`.

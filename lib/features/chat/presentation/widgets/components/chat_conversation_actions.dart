@@ -1,6 +1,7 @@
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hàng hội thoại hỗ trợ vuốt sang trái kiểu iPhone để lộ nút Xóa ở bên phải,
 /// và nhấn giữ (long-press) để mở menu tùy chọn kiểu Messenger.
@@ -76,7 +77,7 @@ class _SwipeableConversationRowState extends State<SwipeableConversationRow> {
                   width: _actionWidth - 6,
                   height: double.infinity,
                   child: Material(
-                    color: const Color(0xFFEF4444),
+                    color: WebPalette.danger400Xef4444,
                     borderRadius: BorderRadius.circular(14),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(14),
@@ -162,13 +163,13 @@ Future<ConversationMenuAction?> showMessengerConversationMenu({
                         title,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              const Divider(height: 1, color: WebPalette.neutral100),
               if (detailLabel != null)
                 _MenuActionTile(
                   icon: Icons.open_in_new_rounded,
@@ -213,11 +214,11 @@ Future<ConversationMenuAction?> showMessengerConversationMenu({
                 label: 'Ẩn hội thoại',
                 onTap: () => Navigator.pop(ctx, ConversationMenuAction.hide),
               ),
-              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              const Divider(height: 1, color: WebPalette.neutral100),
               _MenuActionTile(
                 icon: Icons.delete_outline_rounded,
                 label: 'Xóa hội thoại phía mình',
-                color: const Color(0xFFEF4444),
+                color: WebPalette.danger400Xef4444,
                 onTap: () => Navigator.pop(ctx, ConversationMenuAction.delete),
               ),
               const SizedBox(height: 6),
@@ -277,12 +278,12 @@ Future<({bool selected, String? mutedUntil})> showMuteDurationSheet(BuildContext
                   children: [
                     Text(
                       'Tắt thông báo trong bao lâu?',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                     ),
                   ],
                 ),
               ),
-              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              const Divider(height: 1, color: WebPalette.neutral100),
               _MenuActionTile(
                 icon: Icons.schedule_rounded,
                 label: 'Trong 1 giờ',
@@ -349,7 +350,7 @@ class _ChatGroupRenameDialogState extends State<_ChatGroupRenameDialog> {
         children: [
           const Text(
             'Mọi thành viên trong nhóm đều thấy tên mới.',
-            style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+            style: TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
           ),
           const SizedBox(height: 10),
           TextField(
@@ -370,7 +371,7 @@ class _ChatGroupRenameDialogState extends State<_ChatGroupRenameDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
         ElevatedButton(
           onPressed: () => Navigator.pop(context, _ctrl.text.trim()),
-          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2563EB), foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info500, foregroundColor: Colors.white),
           child: const Text('Lưu'),
         ),
       ],
@@ -420,7 +421,7 @@ class _ChatAliasDialogState extends State<_ChatAliasDialog> {
         children: [
           Text(
             'Chỉ riêng bạn thấy tên gợi nhớ này cho ${widget.personName}. Để trống để xoá tên gợi nhớ.',
-            style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -458,7 +459,7 @@ class _MenuActionTile extends StatelessWidget {
   const _MenuActionTile({
     required this.icon,
     required this.label,
-    this.color = const Color(0xFF0F172A),
+    this.color = WebPalette.neutral900,
     required this.onTap,
   });
 

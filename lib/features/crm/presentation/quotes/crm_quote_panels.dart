@@ -15,6 +15,7 @@ import '../common/crm_state_views.dart';
 import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
 import 'crm_quote_logic.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Mở hồ sơ Quy trình (web: sang `/modules/procedure#workspace/<id>` kèm `returnTo`); mobile mở sheet chi tiết hồ sơ
 /// của module Quy trình, đóng sheet là quay lại màn báo giá. [onClosed] để tải lại báo giá sau khi duyệt.
@@ -84,21 +85,21 @@ class CrmQuoteAwaitingNotice extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
+        color: WebPalette.primary50,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFFDE68A)),
+        border: Border.all(color: WebPalette.primary300Xfde68a),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(Icons.assignment_turned_in_outlined, size: 18, color: Color(0xFF92400E)),
+              const Icon(Icons.assignment_turned_in_outlined, size: 18, color: WebPalette.warning800X92400e),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   (target.isPlan ? 'crm.quotes.awaiting.plan' : 'crm.quotes.awaiting.quote').tr(),
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: WebPalette.warning800X92400e),
                 ),
               ),
             ],
@@ -313,9 +314,9 @@ class _ProgressRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (IconData icon, Color color) = switch (state) {
-      'done' => (Icons.check_circle, const Color(0xFF16A34A)),
-      'current' => (Icons.schedule, const Color(0xFF2563EB)),
-      'rejected' => (Icons.cancel, const Color(0xFFB91C1C)),
+      'done' => (Icons.check_circle, WebPalette.success500),
+      'current' => (Icons.schedule, WebPalette.info500),
+      'rejected' => (Icons.cancel, WebPalette.danger600Xb91c1c),
       'skipped' => (Icons.remove_circle_outline, CrmColors.muted),
       _ => (Icons.radio_button_unchecked, CrmColors.muted),
     };

@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Một lựa chọn trong ô lọc (web `SearchableSelect` option).
 typedef VoucherFilterOption = ({String id, String label});
@@ -80,7 +81,7 @@ class _VoucherFilterSheetState extends State<_VoucherFilterSheet> {
             const SizedBox(height: 8),
             for (final field in widget.fields) ...[
               Text(field.label,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
               const SizedBox(height: 6),
               _selectBox(field),
               const SizedBox(height: 12),

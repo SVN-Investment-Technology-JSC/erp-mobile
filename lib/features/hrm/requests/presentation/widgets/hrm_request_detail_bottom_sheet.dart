@@ -18,6 +18,7 @@ import 'hrm_request_revise_sheet.dart';
 import 'hrm_post_approval_edit_action.dart';
 import 'hrm_post_approval_history_section.dart';
 import '../../../../attendance/data/services/linkable_projects.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class HrmRequestDetailBottomSheet extends StatefulWidget {
   final HrmRequestItem request;
@@ -153,7 +154,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('hrm_approval.reverse_desc'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
+              Text('hrm_approval.reverse_desc'.tr(), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600)),
               const SizedBox(height: 10),
               TextField(
                 maxLines: 3,
@@ -175,7 +176,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
               if (text.isEmpty) return;
               Navigator.pop(ctx, text);
             },
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
             child: Text('hrm_approval.reverse_confirm'.tr()),
           ),
         ],
@@ -198,7 +199,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
         messenger.showSnackBar(
           SnackBar(
             content: Text('hrm_approval.reverse_done'.tr()),
-            backgroundColor: const Color(0xFF059669),
+            backgroundColor: WebPalette.success600X059669,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -228,7 +229,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('hrm_approval.withdraw_desc'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
+              Text('hrm_approval.withdraw_desc'.tr(), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600)),
               const SizedBox(height: 10),
               TextField(
                 maxLines: 3,
@@ -250,7 +251,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
               if (text.isEmpty) return;
               Navigator.pop(ctx, text);
             },
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD97706), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.warning600Xd97706, foregroundColor: Colors.white),
             child: Text('hrm_approval.withdraw_confirm'.tr()),
           ),
         ],
@@ -277,7 +278,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
     messenger.showSnackBar(
       SnackBar(
         content: Text(error ?? 'hrm_approval.withdraw_done'.tr()),
-        backgroundColor: error == null ? const Color(0xFF059669) : Colors.redAccent,
+        backgroundColor: error == null ? WebPalette.success600X059669 : Colors.redAccent,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -323,12 +324,12 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
         children: [
           SizedBox(
             width: 110,
-            child: Text(label, style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+            child: Text(label, style: const TextStyle(fontSize: 13, color: WebPalette.neutral500)),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
             ),
           ),
         ],
@@ -405,7 +406,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                       height: 4,
                       margin: const EdgeInsets.only(bottom: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
+                        color: WebPalette.neutral300,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -415,7 +416,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                     children: [
                       Text(
                         'hrm_requests.detail_title'.tr(),
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       Row(
                         mainAxisSize: MainAxisSize.min,
@@ -426,7 +427,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                               targets: [ErpShareTarget(label: 'share_link.label_request'.tr(), url: ErpShareLink.hrmRequest(_request.id))],
                             ),
                           IconButton(
-                            icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                            icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
                             onPressed: () => Navigator.pop(context),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
@@ -438,7 +439,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                 ],
               ),
             ),
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            const Divider(height: 1, color: WebPalette.neutral100),
 
             // Scrollable Content
             Flexible(
@@ -453,9 +454,9 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                     Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFFBEB),
+                  color: WebPalette.primary50,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFFEF3C7)),
+                  border: Border.all(color: WebPalette.primary100Xfef3c7),
                 ),
                 child: Row(
                   children: [
@@ -466,12 +467,12 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                         children: [
                           Text(
                             _request.typeLabel,
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             'hrm_requests.request_id'.tr(args: {'id': shortId}),
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                           ),
                         ],
                       ),
@@ -480,13 +481,13 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
                         color: isPending
-                            ? const Color(0xFFFFF7ED)
-                            : (isApproved ? const Color(0xFFECFDF5) : const Color(0xFFF1F5F9)),
+                            ? WebPalette.warning50Xfff7ed
+                            : (isApproved ? WebPalette.success50Xecfdf5 : WebPalette.neutral100),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: isPending
-                              ? const Color(0xFFFFEDD5)
-                              : (isApproved ? const Color(0xFFA7F3D0) : const Color(0xFFE2E8F0)),
+                              ? WebPalette.warning100Xffedd5
+                              : (isApproved ? WebPalette.success200Xa7f3d0 : WebPalette.neutral200),
                         ),
                       ),
                       child: Text(
@@ -499,8 +500,8 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: isPending
-                              ? const Color(0xFFEA580C)
-                              : (isApproved ? const Color(0xFF059669) : const Color(0xFF64748B)),
+                              ? WebPalette.warning500Xea580c
+                              : (isApproved ? WebPalette.success600X059669 : WebPalette.neutral500),
                         ),
                       ),
                     ),
@@ -512,17 +513,17 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
               // Section: Thông tin nhân viên
               Text(
                 'hrm_requests.sec_employee'.tr(),
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
               ),
               const SizedBox(height: 10),
               Row(
                 children: [
                   CircleAvatar(
                     radius: 20,
-                    backgroundColor: const Color(0xFFE2E8F0),
+                    backgroundColor: WebPalette.neutral200,
                     child: Text(
                       widget.getEmployeeInitials(_request.employeeName),
-                      style: const TextStyle(color: Color(0xFF475569), fontWeight: FontWeight.bold, fontSize: 13),
+                      style: const TextStyle(color: WebPalette.neutral600, fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -532,12 +533,12 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                       children: [
                         Text(
                           _request.employeeName,
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           _request.department.isNotEmpty ? '${_request.employeeCode} · ${_request.department}' : _request.employeeCode,
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                         ),
                       ],
                     ),
@@ -547,17 +548,17 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
               const SizedBox(height: 12),
 
               // Details Key-Value Table matching Web
-              const Divider(color: Color(0xFFF1F5F9), height: 1),
+              const Divider(color: WebPalette.neutral100, height: 1),
               _buildDetailRow('hrm_requests.filter_type'.tr(), _request.typeLabel),
-              const Divider(color: Color(0xFFF1F5F9), height: 1),
+              const Divider(color: WebPalette.neutral100, height: 1),
               _buildDetailRow('hrm_requests.row_time'.tr(), timeDisplay),
-              const Divider(color: Color(0xFFF1F5F9), height: 1),
+              const Divider(color: WebPalette.neutral100, height: 1),
               _buildDetailRow('hrm_requests.row_reason'.tr(), _request.reason.isNotEmpty ? _request.reason : '—'),
-              const Divider(color: Color(0xFFF1F5F9), height: 1),
+              const Divider(color: WebPalette.neutral100, height: 1),
               _buildDetailRow('common.description'.tr(), (_request.note != null && _request.note!.isNotEmpty) ? _request.note! : '—'),
-              const Divider(color: Color(0xFFF1F5F9), height: 1),
+              const Divider(color: WebPalette.neutral100, height: 1),
               _buildDetailRow(quantityLabel, quantityValue),
-              const Divider(color: Color(0xFFF1F5F9), height: 1),
+              const Divider(color: WebPalette.neutral100, height: 1),
               if (_request.type == HrmRequestType.overtime) ...[
                 Builder(builder: (_) {
                   final restText = formatNextDayRestLabel(
@@ -568,7 +569,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                   return Column(
                     children: [
                       _buildDetailRow('Sáng hôm sau', restText),
-                      const Divider(color: Color(0xFFF1F5F9), height: 1),
+                      const Divider(color: WebPalette.neutral100, height: 1),
                     ],
                   );
                 }),
@@ -579,9 +580,9 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: WebPalette.neutral50,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -593,13 +594,13 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                             _request.type == HrmRequestType.overtime
                                 ? 'Số khoảng làm thêm'
                                 : 'Chi tiết các khoản nghỉ',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral800),
                           ),
                           Text(
                             _request.type == HrmRequestType.overtime
                                 ? '${_request.groupRanges!.length} khoảng'
                                 : '${_request.groupRanges!.length} khoản',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: WebPalette.info500),
                           ),
                         ],
                       ),
@@ -616,7 +617,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFF1F5F9)),
+                              border: Border.all(color: WebPalette.neutral100),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -624,13 +625,13 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text('${row.dayLabel} • ${row.timeLabel}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
-                                    Text(row.hoursLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF059669))),
+                                    Text('${row.dayLabel} • ${row.timeLabel}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
+                                    Text(row.hoursLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.success600X059669)),
                                   ],
                                 ),
                                 if (row.nextDayRestLabel != null) ...[
                                   const SizedBox(height: 3),
-                                  Text('Sáng hôm sau: ${row.nextDayRestLabel}', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                                  Text('Sáng hôm sau: ${row.nextDayRestLabel}', style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                                 ],
                               ],
                             ),
@@ -643,7 +644,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFFF1F5F9)),
+                            border: Border.all(color: WebPalette.neutral100),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -652,15 +653,15 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Khoản ${idx + 1}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
+                                    Text('Khoản ${idx + 1}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500)),
                                     const SizedBox(height: 2),
-                                    Text(periodStr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
+                                    Text(periodStr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
                                   ],
                                 ),
                               ),
                               Text(
                                 formatLeaveDuration(r.duration, _request.leaveUnit),
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                               ),
                             ],
                           ),
@@ -671,8 +672,8 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('Tổng thời gian làm thêm', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
-                            Text(formatOtHours(_request.totalOtHours!), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF059669))),
+                            const Text('Tổng thời gian làm thêm', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
+                            Text(formatOtHours(_request.totalOtHours!), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: WebPalette.success600X059669)),
                           ],
                         ),
                       ],
@@ -680,7 +681,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Divider(color: Color(0xFFF1F5F9), height: 1),
+                const Divider(color: WebPalette.neutral100, height: 1),
               ],
               if (_request.projectName != null || _request.projectCode != null || _request.projectId != null) ...[
                 const SizedBox(height: 10),
@@ -688,9 +689,9 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: WebPalette.neutral100Xeff6ff,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFBFDBFE)),
+                    border: Border.all(color: WebPalette.info200Xbfdbfe),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -698,11 +699,11 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Dự án liên quan:', style: TextStyle(fontSize: 12, color: Color(0xFF475569))),
+                          const Text('Dự án liên quan:', style: TextStyle(fontSize: 12, color: WebPalette.neutral600)),
                           Flexible(
                             child: Text(
                               _request.projectName ?? _request.projectCode ?? _request.projectId!,
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A)),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.info800X1e3a8a),
                               textAlign: TextAlign.right,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -714,8 +715,8 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('Mã dự án:', style: TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
-                            Text(_request.projectCode!, style: const TextStyle(fontSize: 11.5, fontFamily: 'monospace', fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
+                            const Text('Mã dự án:', style: TextStyle(fontSize: 11.5, color: WebPalette.neutral600)),
+                            Text(_request.projectCode!, style: const TextStyle(fontSize: 11.5, fontFamily: 'monospace', fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
                           ],
                         ),
                       ],
@@ -724,8 +725,8 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('Trạng thái dự án:', style: TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
-                            Text(hrmProjectStatusLabel(_request.projectStatus), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
+                            const Text('Trạng thái dự án:', style: TextStyle(fontSize: 11.5, color: WebPalette.neutral600)),
+                            Text(hrmProjectStatusLabel(_request.projectStatus), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
                           ],
                         ),
                       ],
@@ -734,13 +735,13 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('Ghi nhận ở Workspace:', style: TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
+                            const Text('Ghi nhận ở Workspace:', style: TextStyle(fontSize: 11.5, color: WebPalette.neutral600)),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
                                 color: _request.projectLinkStatus == 'REJECTED'
-                                    ? const Color(0xFFFEF2F2)
-                                    : const Color(0xFFECFDF5),
+                                    ? WebPalette.danger50Xfef2f2
+                                    : WebPalette.success50Xecfdf5,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
@@ -748,7 +749,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: _request.projectLinkStatus == 'REJECTED' ? const Color(0xFFB91C1C) : const Color(0xFF047857),
+                                  color: _request.projectLinkStatus == 'REJECTED' ? WebPalette.danger600Xb91c1c : WebPalette.success700X047857,
                                 ),
                               ),
                             ),
@@ -761,12 +762,12 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('Lý do từ chối:', style: TextStyle(fontSize: 11.5, color: Color(0xFFB91C1C))),
+                            const Text('Lý do từ chối:', style: TextStyle(fontSize: 11.5, color: WebPalette.danger600Xb91c1c)),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 _request.projectLinkRejectionReason!,
-                                style: const TextStyle(fontSize: 11.5, color: Color(0xFFB91C1C)),
+                                style: const TextStyle(fontSize: 11.5, color: WebPalette.danger600Xb91c1c),
                                 textAlign: TextAlign.right,
                               ),
                             ),
@@ -782,7 +783,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
               // Section: Quy trình phê duyệt matching Web
               Text(
                 'hrm_requests.sec_flow'.tr(),
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
               ),
               const SizedBox(height: 14),
               Row(
@@ -794,19 +795,19 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                       children: [
                         const CircleAvatar(
                           radius: 13,
-                          backgroundColor: Color(0xFF10B981),
+                          backgroundColor: WebPalette.success500X10b981,
                           child: Icon(Icons.check, size: 16, color: Colors.white),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           'hrm_requests.flow_sender'.tr(),
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         const SizedBox(height: 2),
                         if (_request.employeeName.isNotEmpty) ...[
                           Text(
                             _request.employeeName,
-                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 2),
@@ -818,7 +819,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                             final dm = '${senderDt.day.toString().padLeft(2, '0')}/${senderDt.month.toString().padLeft(2, '0')}';
                             return Text(
                               '$hm $dm',
-                              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                              style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                             );
                           },
                         ),
@@ -831,7 +832,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                     child: Container(
                       width: 40,
                       height: 2.5,
-                      color: const Color(0xFF10B981),
+                      color: WebPalette.success500X10b981,
                     ),
                   ),
                   // Step 2: Người duyệt
@@ -841,8 +842,8 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                         CircleAvatar(
                           radius: 13,
                           backgroundColor: isPending
-                              ? const Color(0xFFEA580C)
-                              : (isApproved ? const Color(0xFF10B981) : const Color(0xFF64748B)),
+                              ? WebPalette.warning500Xea580c
+                              : (isApproved ? WebPalette.success500X10b981 : WebPalette.neutral500),
                           child: isApproved
                               ? const Icon(Icons.check, size: 16, color: Colors.white)
                               : const Text('2', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
@@ -850,12 +851,12 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                         const SizedBox(height: 6),
                         Text(
                           'hrm_requests.flow_approver'.tr(),
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           _resolveApproverName(_request),
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 2),
@@ -869,8 +870,8 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: isPending
-                                ? const Color(0xFFEA580C)
-                                : (isApproved ? const Color(0xFF059669) : const Color(0xFF64748B)),
+                                ? WebPalette.warning500Xea580c
+                                : (isApproved ? WebPalette.success600X059669 : WebPalette.neutral500),
                           ),
                         ),
                       ],
@@ -881,7 +882,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
               const SizedBox(height: 10),
               Text(
                 'hrm_requests.flow_direct_note'.tr(),
-                style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
               ),
               HrmMultiApproverSection(
                 hrmService: widget.hrmService,
@@ -926,11 +927,11 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(color: WebPalette.success50Xecfdf5, borderRadius: BorderRadius.circular(8)),
                   child: Text(
                     _waitingNotice(),
                     key: const Key('hrm-my-part-done'),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF047857)),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.success700X047857),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -940,11 +941,11 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                   child: OutlinedButton.icon(
                     key: const Key('hrm-withdraw-approval'),
                     onPressed: _isActionBusy ? null : _handleWithdrawApproval,
-                    icon: const Icon(Icons.undo_rounded, size: 16, color: Color(0xFFB45309)),
+                    icon: const Icon(Icons.undo_rounded, size: 16, color: WebPalette.warning700Xb45309),
                     label: Text('hrm_approval.withdraw'.tr(),
-                        style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.bold, fontSize: 13)),
+                        style: const TextStyle(color: WebPalette.warning700Xb45309, fontWeight: FontWeight.bold, fontSize: 13)),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFFFCD34D)),
+                      side: const BorderSide(color: WebPalette.primary400Xfcd34d),
                       padding: const EdgeInsets.symmetric(vertical: 11),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -955,7 +956,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                   width: double.infinity,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0F172A),
+                      backgroundColor: WebPalette.neutral900,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -975,20 +976,20 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                   maxLines: 2,
                   decoration: InputDecoration(
                     hintText: 'hrm_requests.opinion_hint'.tr(),
-                    hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                    hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                     errorText: _opinionError,
-                    errorStyle: const TextStyle(fontSize: 11, color: Color(0xFFDC2626), fontWeight: FontWeight.w600),
+                    errorStyle: const TextStyle(fontSize: 11, color: WebPalette.danger500, fontWeight: FontWeight.w600),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: _opinionError != null ? const Color(0xFFDC2626) : const Color(0xFFE2E8F0)),
+                      borderSide: BorderSide(color: _opinionError != null ? WebPalette.danger500 : WebPalette.neutral200),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: _opinionError != null ? const Color(0xFFDC2626) : const Color(0xFFE2E8F0)),
+                      borderSide: BorderSide(color: _opinionError != null ? WebPalette.danger500 : WebPalette.neutral200),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: _opinionError != null ? const Color(0xFFDC2626) : const Color(0xFF2563EB), width: 1.5),
+                      borderSide: BorderSide(color: _opinionError != null ? WebPalette.danger500 : WebPalette.info500, width: 1.5),
                     ),
                     contentPadding: const EdgeInsets.all(12),
                   ),
@@ -1046,7 +1047,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                           'hrm_requests.reject_success'.tr(),
                                           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                                         ),
-                                        backgroundColor: const Color(0xFFDC2626),
+                                        backgroundColor: WebPalette.danger500,
                                         behavior: SnackBarBehavior.floating,
                                         margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1063,7 +1064,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                         'hrm_requests.reject_failed'.tr(),
                                         style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                                       ),
-                                      backgroundColor: const Color(0xFF1E293B),
+                                      backgroundColor: WebPalette.neutral800,
                                       behavior: SnackBarBehavior.floating,
                                       margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1072,10 +1073,10 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                   );
                                 }
                               },
-                        icon: const Icon(Icons.close, size: 16, color: Color(0xFFF43F5E)),
-                        label: Text('common.reject'.tr(), style: TextStyle(color: Color(0xFFF43F5E), fontWeight: FontWeight.bold, fontSize: 13)),
+                        icon: const Icon(Icons.close, size: 16, color: WebPalette.danger400Xf43f5e),
+                        label: Text('common.reject'.tr(), style: TextStyle(color: WebPalette.danger400Xf43f5e, fontWeight: FontWeight.bold, fontSize: 13)),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFFFECDD3)),
+                          side: const BorderSide(color: WebPalette.danger100Xfecdd3),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         ),
@@ -1114,7 +1115,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                         outcome.failure?.message ?? 'hrm_approval.already_approved'.tr(),
                                         style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                                       ),
-                                      backgroundColor: const Color(0xFF1E293B),
+                                      backgroundColor: WebPalette.neutral800,
                                       behavior: SnackBarBehavior.floating,
                                       margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1159,7 +1160,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                             : (failure?.message ?? 'hrm_requests.approve_failed'.tr()),
                                         style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                                       ),
-                                      backgroundColor: ok ? const Color(0xFF00A86B) : const Color(0xFF1E293B),
+                                      backgroundColor: ok ? WebPalette.success600X00a86b : WebPalette.neutral800,
                                       behavior: SnackBarBehavior.floating,
                                       margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1171,7 +1172,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                         icon: const Icon(Icons.check_circle_outline, size: 16, color: Colors.white),
                         label: Text('common.approve'.tr(), style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF00A86B),
+                          backgroundColor: WebPalette.success600X00a86b,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -1202,13 +1203,13 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: _isActionBusy ? null : _handleReverseApprovedRequest,
-                      icon: const Icon(Icons.undo_rounded, size: 16, color: Color(0xFFDC2626)),
+                      icon: const Icon(Icons.undo_rounded, size: 16, color: WebPalette.danger500),
                       label: Text(
                         'hrm_approval.reverse'.tr(),
-                        style: const TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold, fontSize: 13),
+                        style: const TextStyle(color: WebPalette.danger500, fontWeight: FontWeight.bold, fontSize: 13),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFFECACA)),
+                        side: const BorderSide(color: WebPalette.danger100Xfecaca),
                         padding: const EdgeInsets.symmetric(vertical: 11),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
@@ -1220,7 +1221,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                   width: double.infinity,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0F172A),
+                      backgroundColor: WebPalette.neutral900,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

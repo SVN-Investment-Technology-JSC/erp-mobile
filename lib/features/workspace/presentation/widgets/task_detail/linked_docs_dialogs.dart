@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_documents_api.dart';
 import 'linked_docs_shared.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Web `UploadDialog` với `linkedTo={work_item}` và `autoPath={projectId, workItemId}`:
 /// chọn thư mục gốc → server dọn `<gốc>/<dự án>/<công việc>` → tạo tài liệu kèm `linkTo` → PUT → complete.
@@ -198,7 +199,7 @@ class _UploadDialogState extends State<_UploadDialog> {
 
   @override
   Widget build(BuildContext context) {
-    const muted = TextStyle(fontSize: 12, color: Color(0xFF64748B));
+    const muted = TextStyle(fontSize: 12, color: WebPalette.neutral500);
     final progress = _progress;
     return AlertDialog(
       title: Text('workspace.linked_docs.upload_title'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
@@ -249,7 +250,7 @@ class _UploadDialogState extends State<_UploadDialog> {
           if (_problem != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(_problem!, style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626))),
+              child: Text(_problem!, style: const TextStyle(fontSize: 12, color: WebPalette.danger500)),
             ),
           const SizedBox(height: 4),
           Text(
@@ -296,7 +297,7 @@ class _UploadDialogState extends State<_UploadDialog> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFDC2626))),
+              child: Text(_error!, style: const TextStyle(fontSize: 13, color: WebPalette.danger500)),
             ),
         ]),
       ),
@@ -402,7 +403,7 @@ class _AttachDialogState extends State<_AttachDialog> {
         Text('workspace.linked_docs.attach_existing'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         Text('workspace.linked_docs.attach_subtitle'.tr(),
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w400, color: Color(0xFF64748B))),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w400, color: WebPalette.neutral500)),
       ]),
       content: SizedBox(
         width: 420,
@@ -431,7 +432,7 @@ class _AttachDialogState extends State<_AttachDialog> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFDC2626))),
+              child: Text(_error!, style: const TextStyle(fontSize: 13, color: WebPalette.danger500)),
             ),
         ]),
       ),

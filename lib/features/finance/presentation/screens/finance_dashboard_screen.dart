@@ -8,6 +8,7 @@ import '../widgets/common/finance_page_guard.dart';
 import '../widgets/common/finance_ui.dart';
 import '../widgets/common/finance_cashflow_chart.dart';
 import '../widgets/dashboard/finance_dashboard_sections.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// "Tổng quan tài chính" (web `DashboardScreen`).
 class FinanceDashboardScreen extends StatefulWidget {
@@ -116,25 +117,25 @@ class _FinanceDashboardScreenState extends State<FinanceDashboardScreen> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C))),
+              child: Text(_error!, style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c)),
             ),
           if (showMoney)
             FinanceKpiGrid(tiles: [
               FinanceStatTile(
                 label: 'finance.dashboard.month_receipts'.tr(),
                 value: formatFinanceMoney(data.monthReceipts),
-                valueColor: const Color(0xFF047857),
+                valueColor: WebPalette.success700X047857,
                 hint: '${formatFinanceDate(data.monthFrom)} - ${formatFinanceDate(data.monthTo)}',
               ),
               FinanceStatTile(
                 label: 'finance.dashboard.month_payments'.tr(),
                 value: formatFinanceMoney(data.monthPayments),
-                valueColor: const Color(0xFFDC2626),
+                valueColor: WebPalette.danger500,
               ),
               FinanceStatTile(
                 label: 'finance.dashboard.month_net'.tr(),
                 value: formatFinanceMoney(data.monthNet),
-                valueColor: data.monthNet < 0 ? const Color(0xFFDC2626) : const Color(0xFF047857),
+                valueColor: data.monthNet < 0 ? WebPalette.danger500 : WebPalette.success700X047857,
               ),
               FinanceStatTile(
                 label: 'finance.dashboard.total_balance'.tr(),

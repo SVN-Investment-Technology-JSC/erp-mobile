@@ -7,6 +7,7 @@ import '../../utils/finance_labels.dart';
 import '../common/finance_ui.dart';
 import 'finance_bank_picker_sheet.dart';
 import 'finance_money_field.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Lưu tài khoản: [account] null = thêm mới. Ném lỗi để form hiện lời nhắn của server.
 typedef FinanceAccountSaver = Future<void> Function(String? id, Map<String, dynamic> body);
@@ -363,8 +364,8 @@ class _Labeled extends StatelessWidget {
         children: [
           Text.rich(TextSpan(children: [
             TextSpan(text: label),
-            if (required) const TextSpan(text: ' *', style: TextStyle(color: Color(0xFFEF4444))),
-          ]), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+            if (required) const TextSpan(text: ' *', style: TextStyle(color: WebPalette.danger400Xef4444)),
+          ]), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
           const SizedBox(height: 6),
           child,
           if (hint != null) ...[
@@ -423,11 +424,11 @@ class _ErrorBanner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: WebPalette.danger50Xfef2f2,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFFECACA)),
+        border: Border.all(color: WebPalette.danger100Xfecaca),
       ),
-      child: Text(message, style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C))),
+      child: Text(message, style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c)),
     );
   }
 }

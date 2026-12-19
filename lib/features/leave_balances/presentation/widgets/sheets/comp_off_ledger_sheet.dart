@@ -2,6 +2,7 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 void showCompOffLedgerSheet(
   BuildContext context, {
@@ -105,7 +106,7 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: const Color(0xFFCBD5E1),
+              color: WebPalette.neutral300,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -117,7 +118,7 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
               children: [
                 CircleAvatar(
                   radius: 18,
-                  backgroundColor: const Color(0xFF0F172A),
+                  backgroundColor: WebPalette.neutral900,
                   child: Text(
                     emp.avatarInitials,
                     style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
@@ -133,19 +134,19 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
                           Flexible(
                             child: Text(
                               emp.employeeName,
-                              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                             ),
                           ),
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
+                              color: WebPalette.neutral100,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
                               emp.employeeCode,
-                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
                             ),
                           ),
                         ],
@@ -153,36 +154,36 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
                       const SizedBox(height: 1),
                       Text(
                         'Sổ quỹ nghỉ bù · ${emp.department ?? 'Chưa phân phòng ban'}',
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, color: WebPalette.neutral200),
 
           // Content
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: Color(0xFF021E73)))
+                ? const Center(child: CircularProgressIndicator(color: WebPalette.info900X021e73))
                 : _errorMessage != null
                     ? Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.error_outline_rounded, size: 36, color: Color(0xFFDC2626)),
+                            const Icon(Icons.error_outline_rounded, size: 36, color: WebPalette.danger500),
                             const SizedBox(height: 8),
-                            Text(_errorMessage!, style: const TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+                            Text(_errorMessage!, style: const TextStyle(color: WebPalette.neutral500, fontSize: 13)),
                             const SizedBox(height: 12),
                             ElevatedButton(
                               onPressed: _loadDetail,
-                              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF021E73)),
+                              style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info900X021e73),
                               child: const Text('Thử lại', style: TextStyle(color: Colors.white)),
                             ),
                           ],
@@ -195,9 +196,9 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
                             margin: const EdgeInsets.fromLTRB(14, 12, 14, 8),
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: WebPalette.neutral50,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(color: WebPalette.neutral200),
                             ),
                             child: Row(
                               children: [
@@ -205,52 +206,52 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Text('Khả dụng', style: TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                                      const Text('Khả dụng', style: TextStyle(fontSize: 10, color: WebPalette.neutral500)),
                                       const SizedBox(height: 2),
                                       Text(
                                         '${_formatNumber(_detail?.available ?? emp.available)} ngày',
                                         style: const TextStyle(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w900,
-                                          color: Color(0xFF021E73),
+                                          color: WebPalette.info900X021e73,
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
-                                Container(width: 1, height: 30, color: const Color(0xFFE2E8F0)),
+                                Container(width: 1, height: 30, color: WebPalette.neutral200),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Text('Đang giữ chỗ', style: TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                                      const Text('Đang giữ chỗ', style: TextStyle(fontSize: 10, color: WebPalette.neutral500)),
                                       const SizedBox(height: 2),
                                       Text(
                                         '${_formatNumber(_detail?.reserved ?? emp.reserved)} ngày',
                                         style: const TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.bold,
-                                          color: Color(0xFFD97706),
+                                          color: WebPalette.warning600Xd97706,
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
-                                Container(width: 1, height: 30, color: const Color(0xFFE2E8F0)),
+                                Container(width: 1, height: 30, color: WebPalette.neutral200),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Text('Bước dùng', style: TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                                      const Text('Bước dùng', style: TextStyle(fontSize: 10, color: WebPalette.neutral500)),
                                       const SizedBox(height: 2),
                                       Text(
                                         '${_formatNumber(_detail?.usageStepDays ?? 0.5)} ngày',
                                         style: const TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.bold,
-                                          color: Color(0xFF0F172A),
+                                          color: WebPalette.neutral900,
                                         ),
                                       ),
                                     ],
@@ -263,14 +264,14 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
                           // Tab bar
                           Container(
                             decoration: const BoxDecoration(
-                              border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                              border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
                             ),
                             child: TabBar(
                               controller: _tabController,
-                              labelColor: const Color(0xFF021E73),
-                              unselectedLabelColor: const Color(0xFF64748B),
+                              labelColor: WebPalette.info900X021e73,
+                              unselectedLabelColor: WebPalette.neutral500,
                               labelStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
-                              indicatorColor: const Color(0xFF021E73),
+                              indicatorColor: WebPalette.info900X021e73,
                               indicatorWeight: 2.5,
                               tabs: [
                                 Tab(text: 'Sổ giao dịch (${_detail?.entries.length ?? 0})'),
@@ -301,7 +302,7 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
     final entries = _detail?.entries ?? [];
     if (entries.isEmpty) {
       return const Center(
-        child: Text('Chưa có lịch sử giao dịch quỹ nghỉ bù', style: TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+        child: Text('Chưa có lịch sử giao dịch quỹ nghỉ bù', style: TextStyle(color: WebPalette.neutral500, fontSize: 13)),
       );
     }
 
@@ -312,7 +313,7 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
       itemBuilder: (context, i) {
         final e = entries[i];
         final isPositive = e.days > 0;
-        final color = isPositive ? const Color(0xFF059669) : const Color(0xFFDC2626);
+        final color = isPositive ? WebPalette.success600X059669 : WebPalette.danger500;
         final prefix = isPositive ? '+' : '';
 
         String note = e.reason ?? '';
@@ -327,7 +328,7 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -338,7 +339,7 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                     decoration: BoxDecoration(
-                      color: isPositive ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
+                      color: isPositive ? WebPalette.success50Xecfdf5 : WebPalette.danger50Xfef2f2,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -356,7 +357,7 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
                 const SizedBox(height: 6),
                 Text(
                   note,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF334155), height: 1.3),
+                  style: const TextStyle(fontSize: 12, color: WebPalette.neutral700, height: 1.3),
                 ),
               ],
               const SizedBox(height: 6),
@@ -365,12 +366,12 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
                 children: [
                   Text(
                     e.occurredOn,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
                   ),
                   if (e.actorName != null && e.actorName!.isNotEmpty)
                     Text(
                       'Bởi: ${e.actorName}',
-                      style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500),
                     ),
                 ],
               ),
@@ -385,7 +386,7 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
     final lots = _detail?.lots ?? [];
     if (lots.isEmpty) {
       return const Center(
-        child: Text('Không có lô quỹ nghỉ bù nào còn số dư', style: TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+        child: Text('Không có lô quỹ nghỉ bù nào còn số dư', style: TextStyle(color: WebPalette.neutral500, fontSize: 13)),
       );
     }
 
@@ -402,7 +403,7 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -412,17 +413,17 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.layers_outlined, size: 15, color: Color(0xFF021E73)),
+                      const Icon(Icons.layers_outlined, size: 15, color: WebPalette.info900X021e73),
                       const SizedBox(width: 4),
                       Text(
                         'Lô #$lotCode',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                     ],
                   ),
                   Text(
                     'Còn ${_formatNumber(lot.remaining)} / ${_formatNumber(lot.granted)} ngày',
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF021E73)),
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: WebPalette.info900X021e73),
                   ),
                 ],
               ),
@@ -432,14 +433,14 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
                 children: [
                   Text(
                     'Ngày mở: ${lot.openedOn}',
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                   ),
                   Text(
                     lot.expiresOn != null ? 'Hạn dùng: ${lot.expiresOn}' : 'Không thời hạn',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
-                      color: lot.expiresOn != null ? const Color(0xFFD97706) : const Color(0xFF059669),
+                      color: lot.expiresOn != null ? WebPalette.warning600Xd97706 : WebPalette.success600X059669,
                     ),
                   ),
                 ],

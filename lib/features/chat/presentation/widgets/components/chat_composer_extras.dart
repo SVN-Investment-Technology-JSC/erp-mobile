@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/chat_models.dart';
 import '../../thread/chat_composer_menu_logic.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Thanh hiển thị trạng thái "Đang nhập..." phía trên ô soạn tin nhắn.
 class ChatTypingIndicatorBar extends StatelessWidget {
@@ -22,13 +23,13 @@ class ChatTypingIndicatorBar extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      color: const Color(0xFFF8FAFC),
+      color: WebPalette.neutral50,
       child: Row(
         children: [
           const SizedBox(
             width: 12,
             height: 12,
-            child: CircularProgressIndicator(strokeWidth: 1.8, color: Color(0xFF2563EB)),
+            child: CircularProgressIndicator(strokeWidth: 1.8, color: WebPalette.info500),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -36,7 +37,7 @@ class ChatTypingIndicatorBar extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11.5, fontStyle: FontStyle.italic, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 11.5, fontStyle: FontStyle.italic, color: WebPalette.neutral500),
             ),
           ),
         ],
@@ -59,13 +60,13 @@ class ChatMentionSuggestionsBar extends StatelessWidget {
       constraints: const BoxConstraints(maxHeight: 160),
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+        border: Border(top: BorderSide(color: WebPalette.neutral200)),
       ),
       child: ListView.separated(
         shrinkWrap: true,
         padding: const EdgeInsets.symmetric(vertical: 4),
         itemCount: suggestions.length,
-        separatorBuilder: (_, _) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+        separatorBuilder: (_, _) => const Divider(height: 1, color: WebPalette.neutral100),
         itemBuilder: (context, index) {
           final person = suggestions[index];
           return ListTile(
@@ -74,14 +75,14 @@ class ChatMentionSuggestionsBar extends StatelessWidget {
             leading: UserAvatar(userId: person.id, name: person.fullName, size: 28, fontSize: 11),
             title: Text(
               person.fullName,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
             ),
             subtitle: person.email.isNotEmpty
                 ? Text(
                     person.email,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                   )
                 : null,
             onTap: () => onSelect(person),
@@ -121,8 +122,8 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
-        border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+        color: WebPalette.neutral50,
+        border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -136,7 +137,7 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -144,11 +145,11 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
                     Container(
                       width: 36,
                       height: 36,
-                      decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(8)),
+                      decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(8)),
                       child: Icon(
                         att.isImage ? Icons.image_outlined : Icons.attach_file_rounded,
                         size: 18,
-                        color: const Color(0xFF2563EB),
+                        color: WebPalette.info500,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -161,12 +162,12 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
                             att.fileName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                           ),
                           if (att.sizeBytes > 0)
                             Text(
                               chatPendingFileSize(att.sizeBytes),
-                              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                              style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                             ),
                         ],
                       ),
@@ -180,7 +181,7 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
                       child: const SizedBox(
                         width: 32,
                         height: 32,
-                        child: Icon(Icons.close_rounded, size: 18, color: Color(0xFF64748B)),
+                        child: Icon(Icons.close_rounded, size: 18, color: WebPalette.neutral500),
                       ),
                     ),
                   ],
@@ -195,7 +196,7 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
                   children: [
                     SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
                     SizedBox(width: 6),
-                    Text('Đang tải tệp...', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    Text('Đang tải tệp...', style: TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                   ],
                 ),
               ),
@@ -249,8 +250,8 @@ class ChatComposerMenuSheet extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: 22,
-                        backgroundColor: const Color(0xFFEFF6FF),
-                        child: Icon(_iconOf(action), color: const Color(0xFF2563EB), size: 22),
+                        backgroundColor: WebPalette.neutral100Xeff6ff,
+                        child: Icon(_iconOf(action), color: WebPalette.info500, size: 22),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -258,7 +259,7 @@ class ChatComposerMenuSheet extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                       ),
                     ],
                   ),

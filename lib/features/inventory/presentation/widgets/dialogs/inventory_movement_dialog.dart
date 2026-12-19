@@ -16,6 +16,7 @@ import '../../../data/models/inventory_models.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../utils/inventory_number.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Phiếu nhập / xuất / chuyển kho đa vật tư — web movement-form.tsx (MovementForm, isDialog)
 /// + cách ghi sổ của inventory-screen.tsx (`runMovement`).
@@ -547,7 +548,7 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
       Navigator.of(context).pop();
       messenger.showSnackBar(SnackBar(
         content: Text(_outcomeMessage(input, outcome)),
-        backgroundColor: const Color(0xFF15803D),
+        backgroundColor: WebPalette.success600X15803d,
       ));
       if (outcome.workOrderCode != null) {
         messenger.showSnackBar(SnackBar(
@@ -689,13 +690,13 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
+                color: WebPalette.danger50Xfef2f2,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFFECACA)),
+                border: Border.all(color: WebPalette.danger100Xfecaca),
               ),
               child: Row(children: [
                 Expanded(
-                    child: Text(perm ?? block!, style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B)))),
+                    child: Text(perm ?? block!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger700X991b1b))),
                 if (perm == null && _live?.status == 'error')
                   TextButton(onPressed: _refreshLiveStock, child: Text('inventory.ledger.retry'.tr())),
               ]),
@@ -705,11 +706,11 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
+                color: WebPalette.danger50Xfef2f2,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFFECACA)),
+                border: Border.all(color: WebPalette.danger100Xfecaca),
               ),
-              child: Text(_submitError!, style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B))),
+              child: Text(_submitError!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger700X991b1b)),
             ),
           Text(
             'inventory.ledger.form_footer_summary'.tr(args: {'n': _lines.length, 'qty': LedgerFormat.number(totalQty)}),
@@ -772,9 +773,9 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: AppColors.slate100, borderRadius: BorderRadius.circular(8)),
       child: Row(children: [
-        tab(MovementKind.receipt, 'inventory.ledger.kind_label_receipt'.tr(), const Color(0xFF166534)),
-        tab(MovementKind.issue, 'inventory.ledger.kind_label_issue'.tr(), const Color(0xFF1D4ED8)),
-        tab(MovementKind.transfer, 'inventory.ledger.form_tab_transfer'.tr(), const Color(0xFF7C2D12)),
+        tab(MovementKind.receipt, 'inventory.ledger.kind_label_receipt'.tr(), WebPalette.success700X166534),
+        tab(MovementKind.issue, 'inventory.ledger.kind_label_issue'.tr(), WebPalette.info600X1d4ed8),
+        tab(MovementKind.transfer, 'inventory.ledger.form_tab_transfer'.tr(), WebPalette.warning800X7c2d12),
       ]),
     );
   }
@@ -917,7 +918,7 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
             ),
             child: _file != null
                 ? Row(children: [
-                    const Icon(Icons.attach_file, size: 16, color: Color(0xFF2563EB)),
+                    const Icon(Icons.attach_file, size: 16, color: WebPalette.info500),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text('${_file!.name} (${(_fileSize / 1024).round()} KB)',
@@ -933,7 +934,7 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
                     const Icon(Icons.upload_outlined, size: 18, color: AppColors.slate500),
                     const SizedBox(height: 4),
                     Text('inventory.ledger.form_attachment_pick'.tr(),
-                        style: const TextStyle(fontSize: 13, color: Color(0xFF2563EB), fontWeight: FontWeight.w600)),
+                        style: const TextStyle(fontSize: 13, color: WebPalette.info500, fontWeight: FontWeight.w600)),
                     Text('inventory.ledger.form_attachment_hint'.tr(),
                         style: const TextStyle(fontSize: 11.5, color: AppColors.slate400)),
                   ]),
@@ -1002,9 +1003,9 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
           icon: const Icon(Icons.table_view_outlined, size: 16),
           label: Text('inventory.stock_import.open_direct'.tr()),
           style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xFF15803D),
-            backgroundColor: const Color(0xFFF0FDF4),
-            side: const BorderSide(color: Color(0xFFBBF7D0)),
+            foregroundColor: WebPalette.success600X15803d,
+            backgroundColor: WebPalette.neutral100Xf0fdf4,
+            side: const BorderSide(color: WebPalette.success100Xbbf7d0),
           ),
         ),
         OutlinedButton.icon(
@@ -1018,9 +1019,9 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
           margin: const EdgeInsets.only(top: 8),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFFBEB),
+            color: WebPalette.primary50,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFFDE68A)),
+            border: Border.all(color: WebPalette.primary300Xfde68a),
           ),
           child: Text(
             'inventory.ledger.form_reserved_alert'.tr(args: {
@@ -1030,13 +1031,13 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
                       .tr(args: {'name': a.name, 'n': LedgerFormat.number(a.reserved)}))
                   .join(', '),
             }),
-            style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E)),
+            style: const TextStyle(fontSize: 12.5, color: WebPalette.warning800X92400e),
           ),
         ),
       if (_warehouseNotice != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(_warehouseNotice!, style: const TextStyle(fontSize: 12.5, color: Color(0xFF1D4ED8))),
+          child: Text(_warehouseNotice!, style: const TextStyle(fontSize: 12.5, color: WebPalette.info600X1d4ed8)),
         ),
       const SizedBox(height: 10),
       if (_lines.isEmpty)
@@ -1065,23 +1066,23 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
                 style: const TextStyle(fontSize: 12.5, color: AppColors.slate600)),
             if (_kind == MovementKind.receipt)
               Text('inventory.ledger.form_sum_value'.tr(args: {'n': LedgerFormat.number(totalCost)}),
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF166534), fontWeight: FontWeight.w600)),
+                  style: const TextStyle(fontSize: 12.5, color: WebPalette.success700X166534, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             if (block != null)
               Text(block,
                   style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: _live == null || _live!.status == 'loading' ? const Color(0xFFB45309) : Colors.red.shade600))
+                      color: _live == null || _live!.status == 'loading' ? WebPalette.warning700Xb45309 : Colors.red.shade600))
             else if (_invalidLot)
               Text('inventory.ledger.form_lot_warning'.tr(),
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFB45309)))
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.warning700Xb45309))
             else if (_invalidSerial)
               Text('inventory.ledger.form_serial_warning'.tr(),
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFB45309)))
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.warning700Xb45309))
             else
               Text('inventory.ledger.form_valid'.tr(),
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF166534))),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.success700X166534)),
           ]),
         ),
       ],
@@ -1125,9 +1126,9 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
     final decimals = LedgerFormat.unitAllowsDecimals(l.unit);
     final type = l.materialType ?? material?.type ?? '—';
     final (bg, fg) = switch (a.badgeType) {
-      'ok' => (const Color(0xFFECFDF5), const Color(0xFF059669)),
-      'shared' => (const Color(0xFFFFFBEB), const Color(0xFFD97706)),
-      _ => (const Color(0xFFFEF2F2), const Color(0xFFDC2626)),
+      'ok' => (WebPalette.success50Xecfdf5, WebPalette.success600X059669),
+      'shared' => (WebPalette.primary50, WebPalette.warning600Xd97706),
+      _ => (WebPalette.danger50Xfef2f2, WebPalette.danger500),
     };
     final lotCount = l.lotAllocations.isNotEmpty ? l.lotAllocations.length : (l.receiptLot != null ? 1 : 0);
     final allocated = l.lotAllocations.fold<double>(0, (s, x) => s + x.quantity);
@@ -1136,9 +1137,9 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: a.overdraw ? const Color(0xFFFEF2F2) : Colors.white,
+        color: a.overdraw ? WebPalette.danger50Xfef2f2 : Colors.white,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: a.overdraw ? const Color(0xFFFECACA) : AppColors.slate200),
+        border: Border.all(color: a.overdraw ? WebPalette.danger100Xfecaca : AppColors.slate200),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1150,9 +1151,9 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
                 if (l.newMaterial != null)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                    decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(4)),
+                    decoration: BoxDecoration(color: WebPalette.success50Xdcfce7, borderRadius: BorderRadius.circular(4)),
                     child: Text('inventory.ledger.form_new_tag'.tr(),
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF15803D))),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: WebPalette.success600X15803d)),
                   ),
               ]),
               Text(l.materialName, style: const TextStyle(fontSize: 12.5, color: AppColors.slate600)),
@@ -1243,7 +1244,7 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
                   ? 'inventory.ledger.form_serial_count'.tr(args: {'n': l.serialNumbers.length})
                   : 'inventory.ledger.form_serial'.tr()),
               style: OutlinedButton.styleFrom(
-                foregroundColor: l.serialNumbers.isNotEmpty ? const Color(0xFF1D4ED8) : AppColors.slate500,
+                foregroundColor: l.serialNumbers.isNotEmpty ? WebPalette.info600X1d4ed8 : AppColors.slate500,
                 minimumSize: const Size(0, 32),
                 textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               ),
@@ -1254,7 +1255,7 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
         if (mode == 'LOT' && _outbound && lotCount > 0 && allocated != l.quantity)
           Text('inventory.ledger.form_lot_partial'
                   .tr(args: {'a': LedgerFormat.number(allocated), 'q': LedgerFormat.number(l.quantity)}),
-              style: const TextStyle(fontSize: 12, color: Color(0xFFB45309))),
+              style: const TextStyle(fontSize: 12, color: WebPalette.warning700Xb45309)),
         const SizedBox(height: 8),
         TextField(
           controller: _lineNoteCtrls[l.id],

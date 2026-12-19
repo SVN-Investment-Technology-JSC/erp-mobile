@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Màu và kích thước dùng chung của giao diện kênh khách (gọn, tối thiểu, vùng chạm >= 44).
 class ConnectStyle {
   ConnectStyle._();
 
-  static const Color brand = Color(0xFF0D9488);
-  static const Color brandDark = Color(0xFF0F766E);
-  static const Color ink = Color(0xFF0F172A);
-  static const Color muted = Color(0xFF64748B);
-  static const Color line = Color(0xFFE2E8F0);
-  static const Color surface = Color(0xFFF8FAFC);
-  static const Color danger = Color(0xFFDC2626);
+  static const Color brand = WebPalette.info800X0d9488;
+  static const Color brandDark = WebPalette.info800X0f766e;
+  static const Color ink = WebPalette.neutral900;
+  static const Color muted = WebPalette.neutral500;
+  static const Color line = WebPalette.neutral200;
+  static const Color surface = WebPalette.neutral50;
+  static const Color danger = WebPalette.danger500;
 
   /// Vùng chạm tối thiểu.
   static const double touch = 48;
@@ -78,34 +79,34 @@ class ConnectPalette {
 
   static const ConnectPalette light = ConnectPalette._(
     dark: false,
-    bg: Color(0xFFF8FAFC),
+    bg: WebPalette.neutral50,
     card: Colors.white,
-    ink: Color(0xFF0F172A),
-    muted: Color(0xFF64748B),
-    line: Color(0xFFE2E8F0),
-    brand: Color(0xFF0D9488),
-    brandSoft: Color(0xFFCCFBF1),
+    ink: WebPalette.neutral900,
+    muted: WebPalette.neutral500,
+    line: WebPalette.neutral200,
+    brand: WebPalette.info800X0d9488,
+    brandSoft: WebPalette.success100Xccfbf1,
     onBrand: Colors.white,
-    danger: Color(0xFFDC2626),
-    ok: Color(0xFF16A34A),
-    warn: Color(0xFFD97706),
-    field: Color(0xFFF1F5F9),
+    danger: WebPalette.danger500,
+    ok: WebPalette.success500,
+    warn: WebPalette.warning600Xd97706,
+    field: WebPalette.neutral100,
   );
 
   static const ConnectPalette darkPalette = ConnectPalette._(
     dark: true,
-    bg: Color(0xFF0B1220),
-    card: Color(0xFF111A2B),
-    ink: Color(0xFFE2E8F0),
-    muted: Color(0xFF94A3B8),
-    line: Color(0xFF1E293B),
-    brand: Color(0xFF2DD4BF),
-    brandSoft: Color(0xFF134E4A),
-    onBrand: Color(0xFF042F2E),
-    danger: Color(0xFFF87171),
-    ok: Color(0xFF4ADE80),
-    warn: Color(0xFFFBBF24),
-    field: Color(0xFF1E293B),
+    bg: WebPalette.info950X0b1220,
+    card: WebPalette.neutral900X111a2b,
+    ink: WebPalette.neutral200,
+    muted: WebPalette.neutral400,
+    line: WebPalette.neutral800,
+    brand: WebPalette.info500X2dd4bf,
+    brandSoft: WebPalette.info900X134e4a,
+    onBrand: WebPalette.info950X042f2e,
+    danger: WebPalette.danger300Xf87171,
+    ok: WebPalette.success400X4ade80,
+    warn: WebPalette.primary500Xfbbf24,
+    field: WebPalette.neutral800,
   );
 
   static ConnectPalette of(BuildContext context) {

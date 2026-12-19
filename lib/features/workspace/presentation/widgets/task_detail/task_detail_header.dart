@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
 import 'task_detail_format.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Một mắt của đường dẫn: dự án hoặc một cấp cha "CODE · tiêu đề".
 class TaskDetailCrumb {
@@ -57,7 +58,7 @@ class TaskDetailHeader extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Text('›', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
+                const Text('›', style: TextStyle(fontSize: 12, color: WebPalette.neutral400)),
               ],
             ],
           ),
@@ -72,14 +73,14 @@ class TaskDetailHeader extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: Text(
                   kindLabel!.toUpperCase(),
                   style: const TextStyle(
-                      fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF334155), letterSpacing: 0.5),
+                      fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700, letterSpacing: 0.5),
                 ),
               ),
             Text.rich(
@@ -143,7 +144,7 @@ class TaskActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = danger ? (filled ? Colors.white : kTaskDanger) : (filled ? kTaskInk : const Color(0xFF334155));
+    final fg = danger ? (filled ? Colors.white : kTaskDanger) : (filled ? kTaskInk : WebPalette.neutral700);
     final child = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -165,7 +166,7 @@ class TaskActionButton extends StatelessWidget {
       return ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: danger ? kTaskDanger : const Color(0xFFEAB308),
+          backgroundColor: danger ? kTaskDanger : WebPalette.primary600Xeab308,
           elevation: 0,
           padding: padding,
           minimumSize: const Size(0, kTaskActionHeight),
@@ -178,7 +179,7 @@ class TaskActionButton extends StatelessWidget {
     return OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        side: BorderSide(color: danger ? const Color(0xFFFECACA) : const Color(0xFFCBD5E1)),
+        side: BorderSide(color: danger ? WebPalette.danger100Xfecaca : WebPalette.neutral300),
         padding: padding,
         minimumSize: const Size(0, kTaskActionHeight),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -201,7 +202,7 @@ class TaskDetailTopBar extends StatelessWidget {
     return Container(
       height: scaledExtent(context, 48),
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      color: const Color(0xFF1D4ED8),
+      color: WebPalette.info600X1d4ed8,
       child: Row(
         children: [
           if (backLabel != null && onBack != null) ...[

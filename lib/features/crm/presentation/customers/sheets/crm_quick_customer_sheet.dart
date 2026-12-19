@@ -8,6 +8,7 @@ import '../../../domain/customers/crm_customer_models.dart';
 import '../../common/crm_dialogs.dart';
 import '../../common/crm_ui.dart';
 import '../../utils/crm_scope.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Gọi `POST /customers` (mặc định dùng [CrmCustomersRepository]); tách ra để kiểm thử.
 typedef CrmCreateCustomer = Future<CrmCustomerDetail> Function(Map<String, dynamic> body);
@@ -112,8 +113,8 @@ class _CrmQuickCustomerSheetState extends State<CrmQuickCustomerSheet> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
-        border: Border.all(color: const Color(0xFFFDE68A)),
+        color: WebPalette.primary50,
+        border: Border.all(color: WebPalette.primary300Xfde68a),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
@@ -121,7 +122,7 @@ class _CrmQuickCustomerSheetState extends State<CrmQuickCustomerSheet> {
         children: [
           Text(
             'crm.customers.quick.duplicate'.tr(),
-            style: const TextStyle(fontSize: 13, color: Color(0xFF92400E), fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 13, color: WebPalette.warning800X92400e, fontWeight: FontWeight.w600),
           ),
           for (final m in _matches)
             Row(

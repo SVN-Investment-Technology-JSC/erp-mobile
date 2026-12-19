@@ -5,6 +5,7 @@ import '../../../domain/models/correspondence_models.dart';
 import 'internal_units_picker.dart';
 import 'letter_action_buttons.dart';
 import '../dialogs/return_letter_dialog.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Panel "Văn thư ban hành, lưu trữ" công văn đi đồng bộ 1:1 với Savina Web PublishForm
 class PublishLetterPanel extends StatefulWidget {
@@ -115,7 +116,7 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('correspondence.panel.publish.recipient_required'.tr()),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -161,7 +162,7 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 1.0),
+        border: Border.all(color: WebPalette.neutral300, width: 1.0),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -180,7 +181,7 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
             style: const TextStyle(
               fontSize: 15.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF2563EB),
+              color: WebPalette.info500,
             ),
           ),
           const SizedBox(height: 12),
@@ -191,13 +192,13 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
               padding: const EdgeInsets.all(10),
               margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEB),
+                color: WebPalette.primary50,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFFDE68A)),
+                border: Border.all(color: WebPalette.primary300Xfde68a),
               ),
               child: Text(
                 'correspondence.panel.publish.no_signed_copy'.tr(),
-                style: const TextStyle(fontSize: 12, color: Color(0xFFB45309)),
+                style: const TextStyle(fontSize: 12, color: WebPalette.warning700Xb45309),
               ),
             ),
 
@@ -213,9 +214,9 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
                     RichText(
                       text: TextSpan(
                         text: 'correspondence.panel.publish.recipient_label'.tr(),
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                         children: const [
-                          TextSpan(text: ' *', style: TextStyle(color: Color(0xFFEF4444), fontWeight: FontWeight.bold)),
+                          TextSpan(text: ' *', style: TextStyle(color: WebPalette.danger400Xef4444, fontWeight: FontWeight.bold)),
                         ],
                       ),
                     ),
@@ -231,18 +232,18 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
                       decoration: InputDecoration(
                         hintText: 'correspondence.panel.publish.recipient_hint'.tr(),
                         errorText: _recipientError,
-                        errorStyle: const TextStyle(fontSize: 11, color: Color(0xFFDC2626)),
+                        errorStyle: const TextStyle(fontSize: 11, color: WebPalette.danger500),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide: BorderSide(
-                            color: _recipientError != null ? const Color(0xFFDC2626) : const Color(0xFFCBD5E1),
+                            color: _recipientError != null ? WebPalette.danger500 : WebPalette.neutral300,
                           ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide: BorderSide(
-                            color: _recipientError != null ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
+                            color: _recipientError != null ? WebPalette.danger500 : WebPalette.info500,
                             width: 1.5,
                           ),
                         ),
@@ -260,7 +261,7 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
                   children: [
                     Text(
                       'correspondence.panel.publish.issue_date'.tr(),
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                     ),
                     const SizedBox(height: 6),
                     InkWell(
@@ -281,16 +282,16 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                          border: Border.all(color: WebPalette.neutral300),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
                               CorrespondenceDateUtils.formatDay(_publishedOn),
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: Color(0xFF1E293B)),
+                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: WebPalette.neutral800),
                             ),
-                            const Icon(Icons.calendar_today_outlined, size: 15, color: Color(0xFF64748B)),
+                            const Icon(Icons.calendar_today_outlined, size: 15, color: WebPalette.neutral500),
                           ],
                         ),
                       ),
@@ -310,7 +311,7 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('correspondence.panel.publish.delivery_method'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                    Text('correspondence.panel.publish.delivery_method'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                     const SizedBox(height: 6),
                     TextField(
                       controller: _deliveryMethodController,
@@ -329,7 +330,7 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('common.note'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                    Text('common.note'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                     const SizedBox(height: 6),
                     TextField(
                       controller: _noteController,
@@ -348,7 +349,7 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
           const SizedBox(height: 12),
 
           // 3. Người ký, Chức vụ người ký, Số bản
-          Text('correspondence.panel.publish.signer'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+          Text('correspondence.panel.publish.signer'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
           const SizedBox(height: 6),
           SearchableDropdownField<CorrespondencePerson>(
             value: selectedSigner,
@@ -377,7 +378,7 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('correspondence.panel.publish.signer_position'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                    Text('correspondence.panel.publish.signer_position'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                     const SizedBox(height: 6),
                     TextField(
                       controller: _signerTitleController,
@@ -397,7 +398,7 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('correspondence.panel.publish.copies'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                    Text('correspondence.panel.publish.copies'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                     const SizedBox(height: 6),
                     TextField(
                       controller: _copyCountController,
@@ -418,7 +419,7 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
 
           // 4. Sổ đăng ký (cấp số đi) nếu có từ 2 sổ trở lên
           if (outgoingRegisters.length > 1) ...[
-            Text('correspondence.panel.publish.register'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+            Text('correspondence.panel.publish.register'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
             const SizedBox(height: 6),
             SearchableDropdownField<RegisterBookModel>(
               value: selectedRegister,
@@ -450,10 +451,10 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
             returnButton: widget.letter.actions.returnTargets.isNotEmpty
                 ? OutlinedButton.icon(
                     onPressed: _isSubmitting ? null : _handleReturn,
-                    icon: const Icon(Icons.undo_rounded, size: 15, color: Color(0xFFD97706)),
-                    label: Text('correspondence.panel.reject_return'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Color(0xFFD97706))),
+                    icon: const Icon(Icons.undo_rounded, size: 15, color: WebPalette.warning600Xd97706),
+                    label: Text('correspondence.panel.reject_return'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: WebPalette.warning600Xd97706)),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFFF59E0B)),
+                      side: const BorderSide(color: WebPalette.warning500),
                       backgroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     ),
@@ -462,7 +463,7 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
             primaryButton: ElevatedButton(
               onPressed: _isSubmitting ? null : _submitPublish,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0284C7),
+                backgroundColor: WebPalette.info700X0284c7,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

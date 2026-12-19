@@ -4,6 +4,7 @@ import '../../../data/repositories/correspondence_repository_impl.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../domain/repositories/i_correspondence_repository.dart';
 import '../../../utils/correspondence_letter_logic.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Trạng thái chọn người duyệt cho bước sắp tới (web `useStepChoice` + `ChoiceField`):
 /// tải ứng viên từ `GET /letters/:id/step-choice`; không cần chọn thì [choice] là null.
@@ -90,15 +91,15 @@ class StepChoiceField extends StatelessWidget {
               Text.rich(
                 TextSpan(
                   text: 'correspondence.step_choice.label'.tr(args: {'step': choice.stepName}),
-                  children: const [TextSpan(text: ' *', style: TextStyle(color: Color(0xFFDC2626)))],
+                  children: const [TextSpan(text: ' *', style: TextStyle(color: WebPalette.danger500))],
                 ),
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
               ),
               const SizedBox(height: 6),
               if (choice.candidates.isEmpty)
                 Text(
                   'correspondence.step_choice.empty'.tr(),
-                  style: const TextStyle(fontSize: 12, color: Color(0xFFB45309), height: 1.4),
+                  style: const TextStyle(fontSize: 12, color: WebPalette.warning700Xb45309, height: 1.4),
                 )
               else
                 DropdownButtonFormField<String>(

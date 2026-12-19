@@ -4,6 +4,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/utils/money_input_formatter.dart';
 import '../../domain/ledger/purchase_receipt_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 const _k = 'inventory.purchase';
 
@@ -31,7 +32,7 @@ class LedgerPurchaseReceiptsCard extends StatefulWidget {
 
 class _LedgerPurchaseReceiptsCardState extends State<LedgerPurchaseReceiptsCard> {
   bool _open = false;
-  static const _green = Color(0xFF059669);
+  static const _green = WebPalette.success600X059669;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +57,7 @@ class _LedgerPurchaseReceiptsCardState extends State<LedgerPurchaseReceiptsCard>
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(999)),
+                decoration: BoxDecoration(color: WebPalette.success50Xecfdf5, borderRadius: BorderRadius.circular(999)),
                 child: Text(
                   widget.loading ? '$_k.loading'.tr() : '$_k.count'.tr(args: {'n': widget.orders.length}),
                   style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: _green),
@@ -70,19 +71,19 @@ class _LedgerPurchaseReceiptsCardState extends State<LedgerPurchaseReceiptsCard>
           for (final order in widget.orders)
             Container(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFF1F5F9)))),
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: WebPalette.neutral100))),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(order.orderCode,
-                        style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8), fontSize: 13)),
+                        style: const TextStyle(fontWeight: FontWeight.w700, color: WebPalette.info600X1d4ed8, fontSize: 13)),
                     Text(order.title, style: const TextStyle(fontSize: 13, color: AppColors.slate800)),
                     const SizedBox(height: 2),
                     Text(
                       '${order.approvalsComplete ? '$_k.approved'.tr() : '$_k.pending'.tr()} · '
                       '${'$_k.progress'.tr(args: {'received': _qty(order.receivedTotal), 'ordered': _qty(order.orderedTotal)})}',
                       style: TextStyle(
-                          fontSize: 12, color: order.approvalsComplete ? const Color(0xFF047857) : const Color(0xFFB45309)),
+                          fontSize: 12, color: order.approvalsComplete ? WebPalette.success700X047857 : WebPalette.warning700Xb45309),
                     ),
                     if (order.documentCodes.isNotEmpty)
                       Text(order.documentCodes.join(', '), style: const TextStyle(fontSize: 11.5, color: AppColors.slate500)),
