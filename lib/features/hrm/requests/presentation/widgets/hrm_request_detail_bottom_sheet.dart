@@ -12,6 +12,7 @@ import 'hrm_request_comments_section.dart';
 import 'hrm_multi_approver_section.dart';
 import '../../data/approval_hidden_store.dart';
 import '../../data/hrm_approval_progress_service.dart';
+import '../../domain/approval_done_tab_logic.dart';
 import '../../domain/approval_progress_logic.dart';
 import 'hrm_request_formatters.dart';
 import 'hrm_request_revise_sheet.dart';
@@ -1194,12 +1195,15 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                       if (mounted) Navigator.pop(context);
                     },
                   ),
-                if (_request.status == HrmRequestStatus.approved &&
-                    _request.type != HrmRequestType.shiftChange &&
-                    HrmCapabilities.instance.canAny(const [
-                      'hrm.request.approve',
-                      'hrm.request.approve.all',
-                    ])) ...[
+                // Web `canReverse`: đơn đã duyệt thuộc nghỉ phép, làm thêm, công tác, giải trình công, tạm ứng và có quyền duyệt.
+                if (canReverseApproved(
+                  status: _request.status,
+                  type: _request.type,
+                  canApprove: HrmCapabilities.instance.canAny(const [
+                    'hrm.request.approve',
+                    'hrm.request.approve.all',
+                  ]),
+                )) ...[
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
