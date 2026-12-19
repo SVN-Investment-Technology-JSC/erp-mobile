@@ -5,6 +5,7 @@ import '../../../data/services/hrm_service.dart';
 import '../widgets/hrm_request_detail_bottom_sheet.dart';
 import '../../data/approval_hidden_store.dart';
 import '../../data/hrm_approval_progress_service.dart';
+import '../../domain/approval_done_tab_logic.dart';
 import '../../domain/approval_progress_logic.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
@@ -178,7 +179,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
     return '${parts[0][0]}${parts[parts.length - 1][0]}'.toUpperCase();
   }
 
-  /// Thẻ đang chọn ở đầu màn: 'PENDING' (Chờ tôi duyệt, mặc định), 'PROCESSING' (Đang xử lý), 'PROCESSED' (Đã xử lý tháng này).
+  /// Thẻ đang chọn ở đầu màn: 'PENDING' (Chờ tôi duyệt, mặc định), 'PROCESSING' (Đang xử lý), 'PROCESSED' (Đã xử lý, như web).
   String _approvalTab = 'PENDING';
   String _approvalTypeFilter = 'ALL';
   String _approvalDeptFilter = 'ALL';
@@ -444,20 +445,12 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
       'hrm.request.approve',
       'hrm.request.approve.all',
     ]);
-    final now = DateTime.now();
     final pendingCount = _requests.where(_isMine).length;
     final processingCount = _requests.where(_isProcessing).length;
-    bool isProcessedThisMonth(HrmRequestItem r) {
-      if (r.status != HrmRequestStatus.approved &&
-          r.status != HrmRequestStatus.rejected &&
-          r.status != HrmRequestStatus.cancelled) {
-        return false;
-      }
-      final dt = r.approvedAt ?? r.requestDate;
-      return dt.year == now.year && dt.month == now.month;
-    }
+    // Web tab "Đã xử lý": mọi đơn không còn chờ trong dữ liệu đã nạp theo tháng đang chọn (không theo tháng hiện tại).
+    bool isDone(HrmRequestItem r) => isDoneRequest(r.status);
 
-    final processedThisMonth = _requests.where(isProcessedThisMonth).length;
+    final doneCount = _requests.where(isDone).length;
     // Filter list
     var filteredList = List<HrmRequestItem>.from(_requests);
 
@@ -467,7 +460,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
     } else if (_approvalTab == 'PROCESSING') {
       filteredList = filteredList.where(_isProcessing).toList();
     } else if (_approvalTab == 'PROCESSED') {
-      filteredList = filteredList.where(isProcessedThisMonth).toList();
+      filteredList = filteredList.where(isDone).toList();
     }
 
     // 2. Type filter
@@ -531,6 +524,19 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
     }
 
     final hasMonthPicker = widget.selectedMonth != null && widget.onMonthChanged != null;
+    // Web: "Đã xử lý" theo tháng, không lọc gì mà trống thì báo "Không có đơn nào trong tháng MM/YYYY."
+    final filtering = _approvalTypeFilter != 'ALL' ||
+        _approvalDeptFilter != 'ALL' ||
+        _approvalStepFilter != 'ALL' ||
+        _approvalStatusFilter != 'ALL' ||
+        _approvalStartDateFilter != null ||
+        _approvalEndDateFilter != null ||
+        _approvalSearchQuery.trim().isNotEmpty;
+    final emptyMonth = _approvalTab == 'PROCESSED'
+        ? doneEmptyMonthLabel(month: hasMonthPicker ? widget.selectedMonth : null, filtering: filtering)
+        : null;
+    final emptyText =
+        emptyMonth != null ? 'hrm_requests.empty_month'.tr(args: {'month': emptyMonth}) : 'hrm_requests.empty'.tr();
     final showBulk = _approvalTab == 'PENDING' && canApprove;
     final bulkButton = ElevatedButton.icon(
       onPressed: _selectedApprovalIds.isNotEmpty ? _handleBulkApprove : null,
@@ -732,11 +738,11 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
             const SizedBox(height: 8),
             Row(
               children: [
-                // Web 2026-12-01: bỏ thẻ "Quá hạn"; còn "Đã xử lý tháng này".
+                // Web: tab "Đã xử lý" (đơn đã duyệt / từ chối của tháng đang chọn); mở chi tiết để Hoàn duyệt / Chỉnh sửa.
                 Expanded(
                   child: _buildApprovalStatCard(
-                    title: 'hrm_requests.stat_processed_month'.tr(),
-                    value: '$processedThisMonth',
+                    title: 'hrm_requests.stat_done'.tr(),
+                    value: '$doneCount',
                     tabKey: 'PROCESSED',
                     icon: Icons.check_circle_outline_rounded,
                     bgColor: const Color(0xFFF0FDF4),
@@ -845,7 +851,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                     children: [
                       const Icon(Icons.assignment_turned_in_outlined, size: 32, color: Color(0xFFCBD5E1)),
                       const SizedBox(height: 8),
-                      Text('hrm_requests.empty'.tr(), style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13)),
+                      Text(emptyText, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13), textAlign: TextAlign.center),
                     ],
                   ),
                 ),
