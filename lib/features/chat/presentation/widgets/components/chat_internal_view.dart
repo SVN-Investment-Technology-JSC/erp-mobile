@@ -1,6 +1,7 @@
 import '../sheets/chat_settings_sheet.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 import '../../../data/models/chat_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
@@ -23,6 +24,11 @@ import 'chat_conversation_actions.dart';
 import '../../screens/chat_thread_screen.dart';
 import '../dialogs/create_group_dialog.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import '../../../../connect/domain/connect_models.dart';
+import '../../../../connect/presentation/chat_list/connect_chat_list.dart';
+import '../../../../connect/presentation/inbox/connect_invite_sheet.dart';
+import '../../../../connect/presentation/inbox/connect_staff_thread.dart';
+import '../../thread/chat_list_entries.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -39,13 +45,22 @@ class _ChatInternalViewState extends State<ChatInternalView> {
   String _searchQuery = '';
   String? _swipedConversationId;
 
+  /// Khách CỦA MÌNH (SVN Connect) xen vào danh sách "Gần đây", nhãn "Khách"; chỉ chạy khi đủ quyền và công ty bật tính năng.
+  final ConnectChatListController _customers = ConnectChatListController();
+
+  void _onCustomers() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
     _drafts.addListener(_onDraftsChanged);
+    _customers.addListener(_onCustomers);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         final auth = context.read<AuthProvider>();
+        unawaited(_customers.start(auth));
         _drafts.bind(userId: auth.userId, tenantId: auth.tenantId);
         unawaited(_drafts.ensureLoaded());
         final chat = context.read<ChatProvider>();
@@ -60,7 +75,23 @@ class _ChatInternalViewState extends State<ChatInternalView> {
   final ChatDraftStore _drafts = ChatDraftStore.instance;
 
   void _onDraftsChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    // Màn chat mở đè lên (nhất là chat với khách: kho nháp đổi sang phạm vi của kênh khách) có thể báo đổi ngay trong lúc dựng khung: vẽ lại ở khung sau.
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    } else {
+      setState(() {});
+    }
+  }
+
+  /// Sau khi đóng khung chat với khách: kho nháp về lại phạm vi chat nội bộ của mình (khung khách gắn kho vào phạm vi kênh khách).
+  void _rebindDrafts() {
+    if (!mounted) return;
+    final auth = context.read<AuthProvider>();
+    _drafts.bind(userId: auth.userId, tenantId: auth.tenantId);
+    unawaited(_drafts.ensureLoaded());
   }
 
   /// Nháp chưa gửi của hội thoại (dòng xem trước một dòng), null nếu không có.
@@ -68,6 +99,8 @@ class _ChatInternalViewState extends State<ChatInternalView> {
 
   @override
   void dispose() {
+    _customers.removeListener(_onCustomers);
+    _customers.dispose();
     _drafts.removeListener(_onDraftsChanged);
     _searchController.dispose();
     _searchFocus.dispose();
@@ -81,6 +114,28 @@ class _ChatInternalViewState extends State<ChatInternalView> {
         builder: (_) => ChatThreadScreen(conversation: conversation, title: title, subtitle: subtitle),
       ),
     );
+  }
+
+  /// Mở trò chuyện với khách (khung chat Connect phía nhân viên); đóng màn thì danh sách tải lại.
+  Future<void> _openCustomer(ConnectInboxItem item) async {
+    await openConnectStaffThread(context, item, inbox: _customers.inbox, chat: _customers.chat, onChanged: () => unawaited(_customers.reload()));
+    _rebindDrafts();
+  }
+
+  /// "Mời khách": nhập SĐT -> link/QR (Zalo OA tự gửi khi đã cấu hình); khách vào là hiện trong danh sách này.
+  Future<void> _inviteCustomer() async {
+    final tenant = context.read<AuthProvider>().tenantSlug ?? '';
+    await showConnectInviteSheet(
+      context,
+      tenantName: tenant,
+      onOpenConversation: (id) async {
+        await _customers.reload();
+        if (!mounted) return;
+        await openConnectStaffThreadById(context, id, inbox: _customers.inbox, chat: _customers.chat, onChanged: () => unawaited(_customers.reload()));
+        _rebindDrafts();
+      },
+    );
+    await _customers.reload();
   }
 
   Future<void> _startDirectChat(ChatPerson person) async {
@@ -170,6 +225,15 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       // Đang tìm: giữ thứ tự xếp hạng khớp tên; không tìm: cuộc có tin mới nhất lên trước.
       byTime: q.isEmpty,
     );
+    // Khách của mình (nhãn "Khách") xen theo thời gian; đang tìm thì lọc theo tên/số và nối sau kết quả nội bộ.
+    final needle = foldVietnamese(q);
+    final customerItems = q.isEmpty
+        ? _customers.items
+        : [
+            for (final i in _customers.items)
+              if (foldVietnamese(i.conversation.title).contains(needle) || (i.customer?.phone ?? '').contains(q)) i,
+          ];
+    final entries = mergeChatListEntries(recentConversations, customerItems, byTime: q.isEmpty);
 
     // Thanh tìm kiếm (và nút tạo nhóm) GHIM ở trên: lướt danh sách xuống vẫn tìm được ngay, như tab Nội bộ / Công việc phía trên.
     final searchBar = Padding(
@@ -234,6 +298,19 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               ),
             ),
           ],
+          if (_customers.canInvite) ...[
+            const SizedBox(width: 8),
+            Container(
+              height: 40,
+              decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(12)),
+              child: IconButton(
+                key: const Key('chatInviteCustomerButton'),
+                icon: const Icon(LucideIcons.userPlus, color: WebPalette.neutral900, size: 20),
+                tooltip: 'connect.chat.list_invite'.tr(),
+                onPressed: _inviteCustomer,
+              ),
+            ),
+          ],
           const SizedBox(width: 8),
           Container(
             height: 40,
@@ -269,6 +346,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
           child: RefreshIndicator(
       onRefresh: () async {
         await Future.wait([
+          _customers.reload(),
           chatProvider.loadConversations(),
           chatProvider.loadUnreadCount(),
           chatProvider.loadAliases(),
@@ -302,7 +380,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
           ),
 
           // 3. Section: Conversations List (virtualized)
-          if (recentConversations.isNotEmpty) ...[
+          if (entries.isNotEmpty) ...[
             const SliverPadding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
               sliver: SliverToBoxAdapter(
@@ -320,9 +398,19 @@ class _ChatInternalViewState extends State<ChatInternalView> {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               sliver: SliverList.builder(
-                itemCount: recentConversations.length,
-                itemBuilder: (context, index) =>
-                    _buildConversationRow(recentConversations[index], myUserId, chatProvider),
+                itemCount: entries.length,
+                itemBuilder: (context, index) => switch (entries[index]) {
+                  InternalChatEntry(:final conversation) => _buildConversationRow(conversation, myUserId, chatProvider),
+                  CustomerChatEntry(:final item) => Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: ConnectChatListRow(
+                      item: item,
+                      selfId: myUserId,
+                      timeText: item.conversation.lastMessageAt == null ? null : _formatTime(item.conversation.lastMessageAt!.toIso8601String()),
+                      onTap: () => _openCustomer(item),
+                    ),
+                  ),
+                },
               ),
             ),
           ] else if (_searchQuery.isEmpty)

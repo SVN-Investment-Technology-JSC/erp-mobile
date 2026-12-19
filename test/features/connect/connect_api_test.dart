@@ -390,6 +390,38 @@ void main() {
       expect(erp.requests.last.body['shared'], true);
     });
 
+    test('mời khách nhanh (khung chat): POST customers/quick-invite, đọc kết quả/Zalo; khách của tôi: GET chat-list; quyền chat theo canChat', () async {
+      final invite = ApiConnectInviteRepository(api, selfIdProvider: () => 'staff-1');
+      final conv = {
+        'id': 'k1', 'kind': 'direct', 'title': '0912 345 678', 'status': 'open', 'assignedUserId': 'staff-1', 'assignedName': 'Tôi', 'labels': [], 'people': [], 'memberIds': [], 'memberCount': 1,
+        'unreadCount': 0, 'unreadMentionCount': 0, 'lastMessage': null, 'lastMessageAt': null, 'createdAt': '2026-12-20T01:00:00Z', 'muted': false,
+        'customer': {'id': 'c1', 'displayName': '0912 345 678', 'phone': '+84912345678', 'status': 'active', 'phoneVerified': false, 'verification': 'guest', 'pending': true, 'createdAt': '2026-12-20T01:00:00Z'},
+      };
+      erp.reply('POST /api/platform/v1/connect/customers/quick-invite', {'outcome': 'created', 'conversationId': 'k1', 'conversation': conv, 'path': '/abc/moi/KH9', 'zalo': 'sent'});
+      final q = await invite.quickInvite(phone: ' 0912 345 678 ', name: ' ');
+      expect(erp.requests.last.body, {'phone': '0912 345 678'});
+      expect(q.outcome, ConnectQuickInviteOutcome.created);
+      expect(q.link, 'https://connect.svndts.com/abc/moi/KH9');
+      expect(q.zalo, ConnectZaloSend.sent);
+      expect(q.title, '0912 345 678');
+      expect(q.phone, '+84912345678');
+      expect(q.item!.customer!.pending, isTrue);
+      erp.reply('POST /api/platform/v1/connect/customers/quick-invite', {'outcome': 'existing', 'conversationId': 'k1', 'conversation': conv, 'path': null, 'zalo': 'off'});
+      final again = await invite.quickInvite(name: 'Chị Mai');
+      expect(erp.requests.last.body, {'displayName': 'Chị Mai'});
+      expect(again.outcome, ConnectQuickInviteOutcome.existing);
+      expect(again.link, isNull);
+
+      final inbox = ApiConnectInboxRepository(api, selfIdProvider: () => 'staff-1');
+      erp.reply('GET /api/platform/v1/connect/chat-list', {'items': [conv], 'unreadTotal': 0});
+      expect((await inbox.chatList()).single.conversation.id, 'k1');
+      erp.reply('GET /api/platform/v1/connect/chat/conversations/k1', conv);
+      expect((await inbox.conversation('k1')).assigneeId, 'staff-1');
+      erp.reply('GET /api/platform/v1/connect/capabilities', {'enabled': true, 'canView': false, 'canChat': true});
+      expect(await inbox.isChatEnabled(), isTrue);
+      expect(await inbox.isFeatureEnabled(), isFalse, reason: 'không có tab Khách hàng khi thiếu connect.inbox.view');
+    });
+
     test('danh bạ khách: tìm + nút hiện theo capabilities THẬT của máy chủ', () async {
       final dir = ApiConnectDirectoryRepository(api);
       expect(dir.caps.create, isFalse, reason: 'chưa tải capabilities thì khoá hết');

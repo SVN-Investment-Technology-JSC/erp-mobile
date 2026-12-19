@@ -826,6 +826,26 @@ class MockConnectInboxRepository implements ConnectInboxRepository {
   @override
   Future<bool> isFeatureEnabled() => backend.run('inbox.enabled', () => backend.featureEnabled);
 
+  @override
+  Future<bool> isChatEnabled() => backend.run('inbox.chatEnabled', () => backend.featureEnabled);
+
+  /// Khách CỦA MÌNH (mình phụ trách hoặc là thành viên hội thoại riêng), mới nhất trước.
+  @override
+  Future<List<ConnectInboxItem>> chatList() => backend.run('inbox.chatList', () {
+    final list = _t.inbox.values
+        .where((i) => !i.conversation.isGroup && (i.assigneeId == MockConnectBackend.staffId || i.conversation.participants.any((p) => p.id == MockConnectBackend.staffId)))
+        .toList()
+      ..sort((a, b) => (b.conversation.lastMessageAt ?? DateTime(2000)).compareTo(a.conversation.lastMessageAt ?? DateTime(2000)));
+    return list;
+  });
+
+  @override
+  Future<ConnectInboxItem> conversation(String conversationId) => backend.run('inbox.conversation', () {
+    final i = _t.inbox[conversationId];
+    if (i == null) throw StateError('not found');
+    return i;
+  });
+
   ConnectCompanySettings _settings = const ConnectCompanySettings();
 
   @override
@@ -941,6 +961,70 @@ class MockConnectInviteRepository implements ConnectInviteRepository {
     backend.invites[code] = inv;
     backend.inviteTenant[code] = MockConnectBackend.staffTenant;
     return inv;
+  });
+
+  MockTenantData get _t => backend.tenant(MockConnectBackend.staffTenant);
+
+  /// Giống máy chủ: SĐT đã là khách thì không tạo trùng (chưa vào -> link mới; đã vào -> chỉ mở trò chuyện); khách mới do mình phụ trách.
+  @override
+  Future<ConnectQuickInvite> quickInvite({String? phone, String? name}) => backend.run('invite.quick', () {
+    final p = (phone ?? '').replaceAll(RegExp(r'[\s.\-()]'), '');
+    final n = (name ?? '').trim();
+    if (p.isEmpty && n.isEmpty) throw StateError('phone or name required');
+    if (p.isNotEmpty && !RegExp(r'^(0|\+?84)[35789]\d{8}$').hasMatch(p)) throw StateError('invalid phone');
+    final local = p.isEmpty ? '' : '0${p.replaceFirst(RegExp(r'^(\+?84|0)'), '')}';
+    String newLink(String label) {
+      final code = backend.nextId('KH');
+      final link = '${AppEnvironment.connectBaseUrl}/${MockConnectBackend.staffTenant}/moi/$code';
+      backend.invites[code] = ConnectInvite(id: code, link: link, inviteeName: label, phone: local.isEmpty ? null : local);
+      backend.inviteTenant[code] = MockConnectBackend.staffTenant;
+      return link;
+    }
+
+    if (local.isNotEmpty) {
+      for (final i in _t.inbox.values) {
+        if (i.customer?.phone == local) {
+          final pending = i.customer!.pending;
+          return ConnectQuickInvite(
+            outcome: pending ? ConnectQuickInviteOutcome.relinked : ConnectQuickInviteOutcome.existing,
+            conversationId: i.conversation.id,
+            title: i.conversation.title,
+            item: i,
+            link: pending ? newLink(i.conversation.title) : null,
+            zalo: pending && backend.zaloAutoAvailable ? ConnectZaloSend.sent : ConnectZaloSend.off,
+            phone: local,
+          );
+        }
+      }
+    }
+    final title = n.isNotEmpty ? n : '${local.substring(0, 4)} ${local.substring(4, 7)} ${local.substring(7)}';
+    final id = backend.nextId('cust');
+    final convId = backend.nextId('conv');
+    final link = newLink(title);
+    _t.conversations[convId] = ConnectConversation(
+      id: convId,
+      kind: ConnectConversationKind.direct,
+      title: title,
+      participants: [MockConnectBackend.staffAn, ConnectParticipant(id: id, displayName: title)],
+    );
+    _t.messages[convId] = [];
+    final item = ConnectInboxItem(
+      conversation: _t.conversations[convId]!,
+      status: ConnectInboxStatus.open,
+      assigneeId: MockConnectBackend.staffId,
+      assigneeName: MockConnectBackend.staffAn.displayName,
+      customer: ConnectCustomerInfo(id: id, displayName: title, phone: local.isEmpty ? null : local, pending: true, ownerName: MockConnectBackend.staffAn.displayName, canShare: true),
+    );
+    _t.inbox[convId] = item;
+    return ConnectQuickInvite(
+      outcome: ConnectQuickInviteOutcome.created,
+      conversationId: convId,
+      title: title,
+      item: item,
+      link: link,
+      zalo: local.isNotEmpty && backend.zaloAutoAvailable ? ConnectZaloSend.sent : ConnectZaloSend.off,
+      phone: local.isEmpty ? null : local,
+    );
   });
 
   @override

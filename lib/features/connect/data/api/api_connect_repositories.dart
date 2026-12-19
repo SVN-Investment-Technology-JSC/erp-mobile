@@ -645,6 +645,26 @@ class ApiConnectInboxRepository implements ConnectInboxRepository {
   }
 
   @override
+  Future<bool> isChatEnabled() async {
+    try {
+      final j = asMap(await api.call('GET', 'capabilities'));
+      return j['enabled'] == true && j['canChat'] == true;
+    } on ConnectApiException {
+      return false;
+    }
+  }
+
+  @override
+  Future<List<ConnectInboxItem>> chatList() async {
+    final j = asMap(await api.call('GET', 'chat-list'));
+    return [for (final c in asList(j['items'])) parseStaffConversation(c, selfId: selfIdProvider())];
+  }
+
+  @override
+  Future<ConnectInboxItem> conversation(String conversationId) async =>
+      parseStaffConversation(await api.call('GET', 'chat/conversations/${Uri.encodeComponent(conversationId)}'), selfId: selfIdProvider());
+
+  @override
   Future<int> unreadTotal() async {
     final j = asMap(await api.call('GET', 'unread'));
     return j['unread'] is num ? (j['unread'] as num).toInt() : 0;
@@ -730,9 +750,18 @@ class ApiConnectInboxRepository implements ConnectInboxRepository {
 }
 
 class ApiConnectInviteRepository implements ConnectInviteRepository {
-  ApiConnectInviteRepository(this.api);
+  ApiConnectInviteRepository(this.api, {String Function()? selfIdProvider}) : selfIdProvider = selfIdProvider ?? (() => '');
   final StaffConnectApi api;
+  final String Function() selfIdProvider;
   ConnectOrgInvite? _org;
+
+  @override
+  Future<ConnectQuickInvite> quickInvite({String? phone, String? name}) async {
+    final p = (phone ?? '').trim();
+    final n = (name ?? '').trim();
+    final j = asMap(await api.call('POST', 'customers/quick-invite', data: {if (p.isNotEmpty) 'phone': p, if (n.isNotEmpty) 'displayName': n}));
+    return parseQuickInvite(j, selfId: selfIdProvider(), linkOf: linkOf);
+  }
 
   static String linkOf(String path) {
     if (path.startsWith('http')) return path;

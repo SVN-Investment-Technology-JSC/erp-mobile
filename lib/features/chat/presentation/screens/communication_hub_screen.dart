@@ -10,6 +10,7 @@ import '../widgets/components/workspace_chat_inbox_view.dart';
 import '../../../../core/theme/text_scale.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../connect/data/connect_inbox_access.dart';
+import '../../../connect/presentation/chat_list/connect_chat_list.dart';
 import '../../../connect/presentation/inbox/connect_inbox_view.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -196,14 +197,19 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
               padding: const EdgeInsets.all(3),
               tabs: [
                 Tab(
-                  child: FittedBox(fit: BoxFit.scaleDown, child: Row(
+                  // Chưa đọc của tab Nội bộ gồm cả khách của mình hiện trong danh sách (nhãn "Khách").
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: ConnectChatListController.unread,
+                    builder: (_, customers, _) {
+                      final total = unreadTotal + customers;
+                      return FittedBox(fit: BoxFit.scaleDown, child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(LucideIcons.messageCircle, size: 16),
                       const SizedBox(width: 6),
                       const Text('Nội bộ', style: TextStyle(fontSize: 12.5)),
-                      if (unreadTotal > 0) ...[
+                      if (total > 0) ...[
                         const SizedBox(width: 5),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
@@ -212,7 +218,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            unreadTotal > 99 ? '99+' : '$unreadTotal',
+                            total > 99 ? '99+' : '$total',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 9.5,
@@ -223,7 +229,9 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                         ),
                       ],
                     ],
-                  )),
+                  ));
+                    },
+                  ),
                 ),
                 Tab(
                   child: FittedBox(fit: BoxFit.scaleDown, child: Row(

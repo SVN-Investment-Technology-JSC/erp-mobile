@@ -6,21 +6,17 @@ import 'package:provider/provider.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
-import '../../../chat/presentation/screens/chat_thread_screen.dart';
-import '../../call/connect_call_buttons.dart';
-import '../../data/connect_chat_mapper.dart';
 import '../../data/connect_inbox_access.dart';
 import '../../data/connect_services.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
-import '../chat/connect_chat_thread_backend.dart';
 import '../connect_list_tile.dart';
 import '../connect_style.dart';
 import 'connect_case_banner.dart';
 import 'connect_customers_screen.dart';
-import 'connect_inbox_detail_sheet.dart';
 import 'connect_invite_sheet.dart';
 import 'connect_settings_screen.dart';
+import 'connect_staff_thread.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -110,7 +106,7 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
       case ConnectStaffView.customers:
         _openCustomers();
       case ConnectStaffView.invite:
-        if (ConnectInboxAccess.canInvite(auth)) showConnectInviteSheet(context, tenantName: _tenantLabel);
+        if (ConnectInboxAccess.canInvite(auth)) showConnectInviteSheet(context, tenantName: _tenantLabel, onOpenConversation: _openById);
       case ConnectStaffView.settings:
         _openSettings();
       case ConnectStaffView.inbox:
@@ -188,51 +184,12 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
     for (final i in _items) {
       if (i.conversation.id == id) return _open(i);
     }
+    // Không có trong danh sách đang lọc (vừa mời xong, ngoài trang đầu): tải đúng hội thoại đó rồi mở.
+    if (mounted) await openConnectStaffThreadById(context, id, inbox: _inbox, chat: _chat, onChanged: () => unawaited(_load(silent: true)));
   }
 
-  Future<void> _open(ConnectInboxItem item) async {
-    final auth = context.read<AuthProvider>();
-    final selfId = auth.userId ?? '';
-    final c = item.conversation;
-    final backend = ConnectChatThreadBackend(
-      repository: _chat,
-      conversationId: c.id,
-      title: c.title,
-      selfId: selfId,
-      participants: c.participants,
-      isGroup: c.isGroup,
-    );
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => ChatThreadScreen(
-          conversation: connectConversationToChat(c),
-          title: c.title,
-          subtitle: c.isGroup ? 'connect.chat.members'.tr(args: {'n': c.participants.length}) : null,
-          backend: backend,
-          toolsInMenu: true,
-          topBanner: ConnectCaseBanner(
-            item: item,
-            inbox: _inbox,
-            selfId: selfId,
-            onChanged: () => _load(silent: true),
-            trailing: Builder(
-              builder: (ctx) => IconButton(
-                key: const Key('inboxDetailButton'),
-                tooltip: 'connect.inbox.detail'.tr(),
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                icon: const Icon(LucideIcons.info, size: 22, color: WebPalette.neutral600),
-                onPressed: () => showConnectInboxDetailSheet(ctx, item: item, inbox: _inbox, canManage: ConnectInboxAccess.canManage(auth), onChanged: () => _load(silent: true), directory: ConnectServices.instance.directory, onOpenConversation: _openById),
-              ),
-            ),
-          ),
-          trailingActions: [
-            if (!c.isGroup) ConnectCallButtons(conversationId: c.id, title: c.title, staffSide: true),
-          ],
-        ),
-      ),
-    );
-    if (mounted) unawaited(_load(silent: true));
-  }
+  Future<void> _open(ConnectInboxItem item) =>
+      openConnectStaffThread(context, item, inbox: _inbox, chat: _chat, onChanged: () => unawaited(_load(silent: true)), onOpenConversation: _openById);
 
   @override
   Widget build(BuildContext context) {
@@ -270,7 +227,10 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
                 shape: const StadiumBorder(),
                 icon: const Icon(LucideIcons.userPlus),
                 label: Text('connect.inbox.invite'.tr(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                onPressed: () => showConnectInviteSheet(context, tenantName: _tenantLabel),
+                onPressed: () => showConnectInviteSheet(context, tenantName: _tenantLabel, onOpenConversation: (id) {
+                  unawaited(_load(silent: true));
+                  return _openById(id);
+                }),
               ),
             ),
         ],

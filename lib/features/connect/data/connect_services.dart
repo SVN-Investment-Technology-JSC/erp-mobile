@@ -84,7 +84,7 @@ class ConnectServices {
     staffChat = ApiConnectChatRepository(StaffChatTransport(staff, selfIdProvider: selfId));
     inbox = ApiConnectInboxRepository(staff, selfIdProvider: selfId);
     push = ApiConnectPushRepository(client, wallet: () => AuthProvider.instance?.customerWallet ?? const []);
-    invite = ApiConnectInviteRepository(staff);
+    invite = ApiConnectInviteRepository(staff, selfIdProvider: selfId);
     directory = ApiConnectDirectoryRepository(staff);
     mockBackend = null;
     _customerChats.clear();

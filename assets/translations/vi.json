@@ -13093,5 +13093,18 @@
   "connect.invite.qr.title": "Mời {name}",
   "connect.invite.qr.shared_title": "QR chung",
   "connect.invite.qr.once": "Dùng 1 lần · {h} giờ",
-  "connect.invite.qr.once_days": "Dùng 1 lần · {d} ngày"
+  "connect.invite.qr.once_days": "Dùng 1 lần · {d} ngày",
+  "connect.invite.sheet.invite": "Mời",
+  "connect.invite.sheet.need_phone_or_name": "Nhập số điện thoại hoặc tên khách.",
+  "connect.invite.sheet.bad_phone": "Số điện thoại chưa đúng.",
+  "connect.invite.sheet.hint": "Nhập SĐT khách rồi gửi link hoặc cho quét QR. Khách mở link (hoặc đăng ký đúng số này) là vào thẳng trò chuyện với bạn, hiện ngay trong tab Nội bộ. Tên không bắt buộc: để trống thì khách tự nhập tên khi vào. Khi công ty bật Zalo OA, hệ thống tự gửi lời mời qua Zalo.",
+  "connect.invite.existing": "Khách đã có trong kênh chat. Mở trò chuyện.",
+  "connect.invite.qr.relinked": "Link mới, link cũ hết hiệu lực · {h} giờ",
+  "connect.invite.qr.zalo_sent": "Đã gửi lời mời qua Zalo tới {phone}",
+  "connect.invite.qr.zalo_failed": "Zalo chưa tự gửi được. Hãy gửi link bên dưới.",
+  "connect.invite.qr.open_chat": "Mở trò chuyện",
+  "connect.chat.list_tag": "Khách",
+  "connect.chat.list_invite": "Mời khách",
+  "connect.chat.list_pending": "Chưa mở link mời",
+  "connect.chat.list_joined": "Khách đã vào, nhắn trước nhé"
 }

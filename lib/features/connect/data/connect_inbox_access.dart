@@ -22,10 +22,16 @@ class ConnectInboxAccess {
   /// Nút "Mời khách" (quyền cấu hình trên web).
   static bool canInvite(AuthProvider auth) => auth.isLoggedIn && auth.hasTenantAction(invitePermission);
 
+  /// Chat với khách CỦA MÌNH ngay trong tab Nội bộ (khách mình mời/phụ trách): quyền `connect.inbox.view` HOẶC `connect.invite.manage`.
+  /// Người chỉ có quyền mời thì máy chủ chỉ trả khách của chính họ (không có tab Khách hàng).
+  static bool canChat(AuthProvider auth) =>
+      auth.isLoggedIn && !auth.isCustomerSession && (auth.hasTenantAction(viewPermission) || auth.hasTenantAction(invitePermission));
+
   static bool canManage(AuthProvider auth) => auth.isLoggedIn && auth.hasTenantAction(managePermission);
 
   static final Map<String, bool> _featureCache = {};
   static final Map<String, bool> _configureCache = {};
+  static final Map<String, bool> _chatCache = {};
 
   /// Số hội thoại khách chưa đọc (chấm báo ở mục Khách hàng và tab Khách hàng); cập nhật bởi [refreshUnread].
   static final ValueNotifier<int> unread = ValueNotifier<int>(0);
@@ -34,6 +40,7 @@ class ConnectInboxAccess {
   static void resetCache() {
     _featureCache.clear();
     _configureCache.clear();
+    _chatCache.clear();
     unread.value = 0;
   }
 
@@ -53,6 +60,23 @@ class ConnectInboxAccess {
       final enabled = await repo.isFeatureEnabled();
       _featureCache[_key(auth)] = enabled;
       return enabled;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Kết quả đã biết của [resolveChat] (đồng bộ, để vẽ ngay lần mở sau); null là chưa biết.
+  static bool? cachedChat(AuthProvider auth) {
+    if (!AppEnvironment.connectEnabled || !canChat(auth)) return false;
+    return _chatCache[_key(auth)];
+  }
+
+  /// Khách của mình có hiện trong tab Nội bộ không: đủ quyền VÀ máy chủ bật tính năng (`capabilities.canChat`). Lỗi mạng -> false (không làm vỡ chat).
+  static Future<bool> resolveChat(AuthProvider auth, {ConnectInboxRepository? repository}) async {
+    if (!AppEnvironment.connectEnabled || !canChat(auth)) return false;
+    try {
+      final repo = repository ?? (ConnectServices.instance..ensureReady()).inbox;
+      return _chatCache[_key(auth)] = await repo.isChatEnabled();
     } catch (_) {
       return false;
     }
