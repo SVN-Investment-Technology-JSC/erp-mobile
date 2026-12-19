@@ -167,6 +167,15 @@ abstract class ConnectInboxRepository {
   /// Máy chủ đã bật kênh khách cho tenant này chưa (ẩn tab nếu chưa).
   Future<bool> isFeatureEnabled();
 
+  /// Được chat với khách CỦA MÌNH trong danh sách chat nội bộ (`capabilities.enabled && canChat`: quyền `connect.inbox.view` hoặc `connect.invite.manage`).
+  Future<bool> isChatEnabled();
+
+  /// Hội thoại khách hiện trong danh sách chat nội bộ (`GET chat-list`): khách mình mời/phụ trách, hội thoại mình là thành viên.
+  Future<List<ConnectInboxItem>> chatList();
+
+  /// Một hội thoại theo mã (`GET chat/conversations/:id`), đã kiểm phạm vi ở máy chủ.
+  Future<ConnectInboxItem> conversation(String conversationId);
+
   Future<List<ConnectInboxItem>> listConversations({ConnectInboxFilter filter = const ConnectInboxFilter()});
 
   Future<ConnectCustomerInfo> getCustomer(String customerId);
@@ -206,6 +215,10 @@ abstract class ConnectPushRepository {
 abstract class ConnectInviteRepository {
   /// Tạo lời mời cá nhân (tên + số điện thoại tuỳ chọn).
   Future<ConnectInvite> createInvite({required String name, String? phone});
+
+  /// "Mời khách nhanh" (`POST customers/quick-invite`): SĐT và/hoặc tên -> khách do mình phụ trách + link 1 lần. Zalo OA tự gửi khi đã cấu hình.
+  /// SĐT đã là khách: chưa vào -> link mới; đã vào -> chỉ mở trò chuyện; của đồng nghiệp khác -> lỗi 409 (thông báo của máy chủ).
+  Future<ConnectQuickInvite> quickInvite({String? phone, String? name});
 
   /// "Gửi qua Zalo tự động" có dùng được không (false khi OA chưa cấu hình / hết hạn mức): nút bị khoá/ẩn.
   Future<bool> isZaloAutoAvailable();
