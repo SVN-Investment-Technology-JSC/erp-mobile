@@ -195,7 +195,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                           onCleared: () => setState(() => _searchQuery = ''),
                         )
                       : null,
-                  hintText: 'Tìm theo tên hoặc email...',
+                  hintText: 'Tìm theo tên...',
                   hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(vertical: 9),
@@ -235,7 +235,6 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                               });
                             },
                             title: Text(person.fullName, style: const TextStyle(fontSize: 13.5)),
-                            subtitle: Text(person.email, style: const TextStyle(fontSize: 11.5)),
                             secondary: UserAvatar(
                               userId: person.id,
                               name: person.fullName,

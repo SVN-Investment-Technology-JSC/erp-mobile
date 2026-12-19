@@ -235,7 +235,7 @@ class _AddPeoplePanelState extends State<_AddPeoplePanel> {
             focusNode: _searchFocus,
             onChanged: (v) => setState(() => _query = v),
             decoration: InputDecoration(
-              hintText: 'Tìm theo tên hoặc email',
+              hintText: 'Tìm theo tên',
               suffixIcon: _query.isNotEmpty
                   ? ChatSearchClearButton(
                       controller: _searchCtrl,
@@ -270,7 +270,6 @@ class _AddPeoplePanelState extends State<_AddPeoplePanel> {
                       onChanged: full ? null : (v) => setState(() => v == true ? _selected.add(p.id) : _selected.remove(p.id)),
                       secondary: UserAvatar(userId: p.id, name: p.fullName, size: 36),
                       title: Text(p.fullName),
-                      subtitle: p.email.isEmpty ? null : Text(p.email, maxLines: 1, overflow: TextOverflow.ellipsis),
                     );
                   },
                 ),

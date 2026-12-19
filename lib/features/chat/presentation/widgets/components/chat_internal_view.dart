@@ -330,7 +330,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               borderRadius: BorderRadius.circular(12),
             ),
             child: IconButton(
-              icon: const Icon(LucideIcons.userPlus, color: AppColors.emerald, size: 20),
+              icon: const Icon(LucideIcons.usersRound, color: AppColors.emerald, size: 20),
               tooltip: 'Tạo nhóm',
               onPressed: () => _openCreateGroup(people),
             ),

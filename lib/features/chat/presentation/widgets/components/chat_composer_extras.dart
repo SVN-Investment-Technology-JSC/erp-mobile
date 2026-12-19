@@ -78,14 +78,6 @@ class ChatMentionSuggestionsBar extends StatelessWidget {
               person.fullName,
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
             ),
-            subtitle: person.email.isNotEmpty
-                ? Text(
-                    person.email,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
-                  )
-                : null,
             onTap: () => onSelect(person),
           );
         },

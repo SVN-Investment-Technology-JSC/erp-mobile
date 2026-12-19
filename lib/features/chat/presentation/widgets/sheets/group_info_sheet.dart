@@ -1132,7 +1132,7 @@ class _AddMembersDialogState extends State<_AddMembersDialog> {
                           onCleared: () => setState(() => _query = ''),
                         )
                       : null,
-                  hintText: 'Tìm theo tên hoặc email...',
+                  hintText: 'Tìm theo tên...',
                   hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(vertical: 9),
@@ -1166,7 +1166,6 @@ class _AddMembersDialogState extends State<_AddMembersDialog> {
                               });
                             },
                             title: Text(p.fullName, style: const TextStyle(fontSize: 13.5)),
-                            subtitle: Text(p.email, style: const TextStyle(fontSize: 11.5)),
                             secondary: UserAvatar(userId: p.id, name: p.fullName, size: 28, fontSize: 11),
                             dense: true,
                             contentPadding: EdgeInsets.zero,
