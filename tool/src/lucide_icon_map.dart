@@ -162,6 +162,7 @@ const Map<String, String> kMaterialToLucide = {
   'clear_rounded': 'x',
   'close': 'x', // web X
   'close_rounded': 'x', // web X
+  'cloud': 'cloud',
   'cloud_off_outlined': 'cloudOff',
   'cloud_off_rounded': 'cloudOff',
   'cloud_upload_outlined': 'cloudUpload', // web UploadCloud

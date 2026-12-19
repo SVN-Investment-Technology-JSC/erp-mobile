@@ -35,6 +35,7 @@ import 'app_root.dart';
 import 'core/share/incoming_share_service.dart';
 import 'features/connect/domain/connect_links.dart';
 import 'features/connect/call/connect_call_binding.dart';
+import 'features/auth/data/services/login_theme_service.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKey;
 
@@ -47,6 +48,7 @@ Future<void> main() async {
   // Giao diện công ty (màu, font, cỡ chữ) đã lưu lần trước: áp trước màn đầu tiên, rồi hỏi máy chủ khi đăng nhập.
   await WebThemeController.instance.init();
   await BrandSlotService.instance.init();
+  await LoginThemeService.instance.init();
 
   // 1. Initialize Firebase Core safely
   try {
