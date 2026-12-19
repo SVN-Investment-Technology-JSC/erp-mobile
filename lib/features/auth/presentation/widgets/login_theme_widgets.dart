@@ -143,13 +143,13 @@ class LoginCard extends StatelessWidget {
   }
 }
 
-/// Phần đầu thẻ: logo + thương hiệu, nhãn nhỏ, tiêu đề.
+/// Phần đầu thẻ: logo + thương hiệu và nhãn nhỏ, căn giữa; tiêu đề lớn chỉ hiện khi truyền [title].
 class LoginCardHeader extends StatelessWidget {
-  const LoginCardHeader({super.key, required this.theme, required this.eyebrow, required this.title, this.subtitle});
+  const LoginCardHeader({super.key, required this.theme, required this.eyebrow, this.title, this.subtitle});
 
   final LoginThemeData theme;
   final String eyebrow;
-  final String title;
+  final String? title;
   final String? subtitle;
 
   @override
@@ -158,30 +158,33 @@ class LoginCardHeader extends StatelessWidget {
     final screenW = MediaQuery.sizeOf(context).width;
     final titleSize = screenW >= kLoginRoomyBreakpoint ? t.titleSize : math.min(t.titleSize, 28.0);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         LoginBrand(theme: t),
-        const SizedBox(height: 22),
+        const SizedBox(height: 18),
         Text(
           eyebrow,
           key: const Key('login.eyebrow'),
+          textAlign: TextAlign.center,
           style: TextStyle(color: t.label, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.52),
         ),
-        const SizedBox(height: 6),
-        LoginBalancedText(
-          title,
-          key: const Key('login.title'),
-          style: TextStyle(
-            color: t.title,
-            fontSize: titleSize,
-            fontWeight: FontWeight.w800,
-            height: 1.15,
-            letterSpacing: -0.01 * titleSize,
+        if (title != null) ...[
+          const SizedBox(height: 6),
+          LoginBalancedText(
+            title!,
+            key: const Key('login.title'),
+            style: TextStyle(
+              color: t.title,
+              fontSize: titleSize,
+              fontWeight: FontWeight.w800,
+              height: 1.15,
+              letterSpacing: -0.01 * titleSize,
+            ),
           ),
-        ),
+        ],
         if (subtitle != null) ...[
           const SizedBox(height: 8),
-          Text(subtitle!, style: TextStyle(color: t.muted, fontSize: 14, height: 1.5)),
+          Text(subtitle!, textAlign: TextAlign.center, style: TextStyle(color: t.muted, fontSize: 14, height: 1.5)),
         ],
       ],
     );
