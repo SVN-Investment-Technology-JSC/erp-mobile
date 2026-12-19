@@ -151,7 +151,6 @@ class _LoginScreenState extends State<LoginScreen> {
             LoginCardHeader(
               theme: t,
               eyebrow: loginThemeText(t.texts.eyebrow, d.eyebrow, 'login.theme.eyebrow'),
-              title: loginThemeText(t.texts.title, d.title, 'login.theme.title'),
             ),
             const SizedBox(height: 24),
             LoginInput(

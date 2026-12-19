@@ -91,7 +91,8 @@ void main() {
   testWidgets('mặc định: chữ và màu giống trang đăng nhập web', (tester) async {
     await pumpLogin(tester, FakeLoginAuth());
     expect(find.text('ĐĂNG NHẬP DOANH NGHIỆP'), findsOneWidget);
-    expect(find.text('Không gian làm việc số'), findsOneWidget);
+    // Tiêu đề lớn đã bỏ khỏi thẻ đăng nhập (user 20/12).
+    expect(find.text('Không gian làm việc số'), findsNothing);
     expect(find.text('SVN ERP', findRichText: true), findsOneWidget);
     expect(find.text('Chưa có tài khoản? Liên hệ quản trị viên doanh nghiệp.'), findsOneWidget);
     expect(find.text('Đăng nhập'), findsOneWidget);
@@ -112,7 +113,7 @@ void main() {
     final card = tester.widget<Container>(find.byKey(const Key('login.card')));
     expect((card.decoration! as BoxDecoration).borderRadius, BorderRadius.circular(12));
     expect(find.text('ACME Cloud', findRichText: true), findsOneWidget);
-    expect(find.text('Chào mừng trở lại'), findsOneWidget);
+    expect(find.text('Chào mừng trở lại'), findsNothing);
     expect(find.text('CỔNG NHÂN VIÊN'), findsOneWidget);
     expect(find.text('Cần hỗ trợ? Gọi IT.'), findsOneWidget);
     // Lần mở sau dùng ngay bản đã lưu.
@@ -184,11 +185,11 @@ void main() {
     await pumpLogin(tester, FakeLoginAuth());
     await tester.tap(find.text('EN'));
     await settle(tester);
-    expect(find.text('Digital workspace'), findsOneWidget);
+    expect(find.text('Digital workspace'), findsNothing);
     expect(find.text('login.form.submit'.tr()), findsOneWidget);
     await AppI18n.instance.setLocale(const Locale('vi'));
     await settle(tester);
-    expect(find.text('Không gian làm việc số'), findsOneWidget);
+    expect(find.text('Không gian làm việc số'), findsNothing);
   });
 
   group('bố cục', () {
