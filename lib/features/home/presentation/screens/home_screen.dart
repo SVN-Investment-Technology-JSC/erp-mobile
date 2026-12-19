@@ -59,6 +59,7 @@ import '../../../../shared/widgets/user_avatar.dart';
 import '../../../../core/app_update/app_update_service.dart';
 import '../../../../core/app_update/app_update_widgets.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -482,8 +483,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 children: [
                   // Tab 0: Trang chủ
                   _buildBottomNavItem(
-                    icon: Icons.home_outlined,
-                    activeIcon: Icons.home,
+                    icon: LucideIcons.house,
+                    activeIcon: LucideIcons.house,
                     label: 'home_shell.nav.home'.tr(),
                     isSelected: _mobileNavIndex == 0,
                     onTap: () => setState(() => _mobileNavIndex = 0),
@@ -491,8 +492,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
                   // Tab 1: Phân hệ
                   _buildBottomNavItem(
-                    icon: Icons.apps_outlined,
-                    activeIcon: Icons.apps,
+                    icon: LucideIcons.layoutGrid,
+                    activeIcon: LucideIcons.layoutGrid,
                     label: 'home_shell.nav.modules'.tr(),
                     isSelected: _mobileNavIndex == 1,
                     onTap: () => setState(() => _mobileNavIndex = 1),
@@ -507,8 +508,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
                   // Tab 2: Mạng nội bộ (Social Feed - Enterprise Social Network)
                   _buildBottomNavItem(
-                    icon: Icons.newspaper_outlined,
-                    activeIcon: Icons.newspaper_rounded,
+                    icon: LucideIcons.newspaper,
+                    activeIcon: LucideIcons.newspaper,
                     label: 'home_shell.nav.social'.tr(),
                     isSelected: _mobileNavIndex == 2,
                     onTap: () => setState(() => _mobileNavIndex = 2),
@@ -516,8 +517,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
                   // Tài khoản
                   _buildBottomNavItem(
-                    icon: Icons.person_outline,
-                    activeIcon: Icons.person,
+                    icon: LucideIcons.user,
+                    activeIcon: LucideIcons.user,
                     label: 'home_shell.nav.account'.tr(),
                     isSelected: _mobileNavIndex == 3,
                     onTap: () => setState(() => _mobileNavIndex = 3),
@@ -768,7 +769,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   _buildDrawerSectionTitle('TỔNG QUAN & ỨNG DỤNG'),
                   _buildDrawerItem(
                     title: 'Bảng điều khiển',
-                    icon: Icons.grid_view_outlined,
+                    icon: LucideIcons.layoutGrid,
                     isSelected: _mobileNavIndex == 0,
                     onTap: () {
                       Navigator.pop(context);
@@ -777,7 +778,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   _buildDrawerItem(
                     title: 'Mạng nội bộ',
-                    icon: Icons.newspaper_outlined,
+                    icon: LucideIcons.newspaper,
                     isSelected: _mobileNavIndex == 2,
                     onTap: () {
                       Navigator.pop(context);
@@ -786,7 +787,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   _buildDrawerItem(
                     title: 'Ứng dụng phân hệ',
-                    icon: Icons.inventory_2_outlined,
+                    icon: LucideIcons.package,
                     isSelected: _mobileNavIndex == 1,
                     onTap: () {
                       Navigator.pop(context);
@@ -801,7 +802,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     _buildDrawerSectionTitle('TỔ CHỨC & BỘ MÁY'),
                     _buildDrawerItem(
                       title: 'Sơ đồ tổ chức',
-                      icon: Icons.alt_route_rounded,
+                      icon: LucideIcons.workflow,
                       onTap: () {
                         Navigator.pop(context);
                         if (_orgSnapshot != null) {
@@ -834,7 +835,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     if (auth.canViewUsers)
                       _buildDrawerItem(
                         title: 'Tài khoản người dùng',
-                        icon: Icons.people_outline,
+                        icon: LucideIcons.users,
                         onTap: () {
                           Navigator.pop(context);
                           Navigator.push(context, MaterialPageRoute(builder: (_) => const UserManagementScreen()));
@@ -843,7 +844,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     if (auth.canViewRoles)
                       _buildDrawerItem(
                         title: 'Vai trò & phân quyền',
-                        icon: Icons.shield_outlined,
+                        icon: LucideIcons.shield,
                         onTap: () {
                           Navigator.pop(context);
                           Navigator.push(context, MaterialPageRoute(builder: (_) => const RolePermissionScreen()));
@@ -879,7 +880,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   child: const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.logout, color: Colors.white60, size: 18),
+                      Icon(LucideIcons.logOut, color: Colors.white60, size: 18),
                       SizedBox(width: 8),
                       Text(
                         'Đăng xuất',
@@ -1057,11 +1058,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               children: [
-                _buildDesktopMenuItem('Dashboard', Icons.dashboard_outlined),
-                _buildDesktopMenuItem('Ứng dụng', Icons.apps_outlined),
-                if (auth.canViewOrganization) _buildDesktopMenuItem('Sơ đồ tổ chức', Icons.account_tree_outlined),
-                if (auth.canViewUsers) _buildDesktopMenuItem('Người dùng', Icons.people_outline),
-                if (auth.canViewRoles) _buildDesktopMenuItem('Vai trò & Phân quyền', Icons.verified_user_outlined),
+                _buildDesktopMenuItem('Dashboard', LucideIcons.layoutDashboard),
+                _buildDesktopMenuItem('Ứng dụng', LucideIcons.layoutGrid),
+                if (auth.canViewOrganization) _buildDesktopMenuItem('Sơ đồ tổ chức', LucideIcons.network),
+                if (auth.canViewUsers) _buildDesktopMenuItem('Người dùng', LucideIcons.users),
+                if (auth.canViewRoles) _buildDesktopMenuItem('Vai trò & Phân quyền', LucideIcons.shieldCheck),
 
                 const SizedBox(height: 8),
                 Padding(
@@ -1071,18 +1072,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     style: TextStyle(color: AppColors.slate500, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                   ),
                 ),
-                if (_hasModule('workspace')) _buildModuleShortcut('home_shell.shortcut.workspace'.tr(), Icons.work_outline, 'workspace'),
-                if (_hasModule('procedure-engine') || _hasModule('procedure')) _buildModuleShortcut('home_shell.shortcut.procedure'.tr(), Icons.account_tree, 'procedure'),
-                if (_hasModule('inventory')) _buildModuleShortcut('home_shell.shortcut.inventory'.tr(), Icons.inventory_2, 'inventory'),
-                if (_hasModule('maintenance')) _buildModuleShortcut('home_shell.shortcut.maintenance'.tr(), Icons.build, 'maintenance'),
-                _buildModuleShortcut('home_shell.shortcut.analysis'.tr(), Icons.analytics, 'power-quality'),
+                if (_hasModule('workspace')) _buildModuleShortcut('home_shell.shortcut.workspace'.tr(), LucideIcons.briefcase, 'workspace'),
+                if (_hasModule('procedure-engine') || _hasModule('procedure')) _buildModuleShortcut('home_shell.shortcut.procedure'.tr(), LucideIcons.network, 'procedure'),
+                if (_hasModule('inventory')) _buildModuleShortcut('home_shell.shortcut.inventory'.tr(), LucideIcons.package, 'inventory'),
+                if (_hasModule('maintenance')) _buildModuleShortcut('home_shell.shortcut.maintenance'.tr(), LucideIcons.wrench, 'maintenance'),
+                _buildModuleShortcut('home_shell.shortcut.analysis'.tr(), LucideIcons.chartColumn, 'power-quality'),
 
                 const SizedBox(height: 8),
                 const Divider(color: AppColors.slate800, height: 1),
                 const SizedBox(height: 8),
 
-                _buildDesktopMenuItem('Báo cáo', Icons.assessment_outlined),
-                _buildDesktopMenuItem('Cài đặt', Icons.settings_outlined),
+                _buildDesktopMenuItem('Báo cáo', LucideIcons.chartColumn),
+                _buildDesktopMenuItem('Cài đặt', LucideIcons.settings),
               ],
             ),
           ),
@@ -1110,7 +1111,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.logout, color: Colors.white60, size: 18),
+                    Icon(LucideIcons.logOut, color: Colors.white60, size: 18),
                     SizedBox(width: 8),
                     Text(
                       'home_shell.logout'.tr(),
@@ -1177,7 +1178,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         dense: true,
         leading: Icon(icon, color: AppColors.emerald, size: 18),
         title: Text(title, style: const TextStyle(color: AppColors.slate300, fontSize: 12.5)),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 10, color: AppColors.slate500),
+        trailing: const Icon(LucideIcons.chevronRight, size: 10, color: AppColors.slate500),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         onTap: () => _openModule(moduleKey),
       ),
@@ -1207,7 +1208,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           Row(
             children: [
               IconButton(
-                icon: const Icon(Icons.refresh, color: AppColors.slate600, size: 20),
+                icon: const Icon(LucideIcons.refreshCw, color: AppColors.slate600, size: 20),
                 tooltip: 'home_shell.reload_data'.tr(),
                 onPressed: _loadAllPlatformData,
               ),
@@ -1271,7 +1272,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const SizedBox(height: 40),
-          Icon(Icons.settings_outlined, size: 48, color: AppColors.slate300),
+          Icon(LucideIcons.settings, size: 48, color: AppColors.slate300),
           const SizedBox(height: 12),
           Text('home_shell.settings.title'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.slate800)),
           const SizedBox(height: 4),

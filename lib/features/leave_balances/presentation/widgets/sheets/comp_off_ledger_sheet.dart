@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 void showCompOffLedgerSheet(
   BuildContext context, {
@@ -160,7 +161,7 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -177,7 +178,7 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.error_outline_rounded, size: 36, color: WebPalette.danger500),
+                            const Icon(LucideIcons.circleAlert, size: 36, color: WebPalette.danger500),
                             const SizedBox(height: 8),
                             Text(_errorMessage!, style: const TextStyle(color: WebPalette.neutral500, fontSize: 13)),
                             const SizedBox(height: 12),
@@ -413,7 +414,7 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.layers_outlined, size: 15, color: WebPalette.info900X021e73),
+                      const Icon(LucideIcons.layers, size: 15, color: WebPalette.info900X021e73),
                       const SizedBox(width: 4),
                       Text(
                         'Lô #$lotCode',

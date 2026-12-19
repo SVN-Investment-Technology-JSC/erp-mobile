@@ -3,6 +3,7 @@ import '../../../core/i18n/app_i18n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../data/models/hrm_attendance_models.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Top Overview Metric Banner for Monthly Attendance Summary
 class AttendanceMetricBanner extends StatelessWidget {
@@ -78,7 +79,7 @@ class AttendanceMetricBanner extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.timer_outlined, size: 14, color: AppColors.emerald),
+                    const Icon(LucideIcons.timer, size: 14, color: AppColors.emerald),
                     const SizedBox(width: 5),
                     Text(
                       'att_widgets.banner.work_hours'.tr(args: {'hours': summary.totalWorkHours}),

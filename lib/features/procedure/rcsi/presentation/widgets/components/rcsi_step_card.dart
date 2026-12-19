@@ -10,6 +10,7 @@ import '../../../domain/rcsi_definition_models.dart';
 import '../../rcsi_editor_hooks.dart';
 import 'rcsi_common.dart';
 import 'rcsi_flow_rows.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mở một trình sửa cho bước này (tuỳ chọn kèm cột).
 typedef RcsiStepOpen = void Function(RcsiEditorHook hook, {MatrixColumn? column});
@@ -105,7 +106,7 @@ class RcsiStepCard extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
                         onPressed: busy ? null : () => onOpen(hooks.cellEditor!),
-                        icon: const Icon(Icons.grid_on_rounded, size: 16),
+                        icon: const Icon(LucideIcons.grid3x3, size: 16),
                         label: Text('procedure.rcsi.step.assign_roles'.tr()),
                       ),
                     ),
@@ -158,7 +159,7 @@ class RcsiStepCard extends StatelessWidget {
             message: 'procedure.rcsi.step.linked'.tr(args: {'name': linkedName}),
             child: const Padding(
               padding: EdgeInsets.only(left: 4, top: 2),
-              child: Icon(Icons.link_rounded, size: 16, color: AppColors.primary),
+              child: Icon(LucideIcons.link2, size: 16, color: AppColors.primary),
             ),
           ),
         if (actions.isNotEmpty)
@@ -166,7 +167,7 @@ class RcsiStepCard extends StatelessWidget {
             height: 28,
             child: PopupMenuButton<String>(
               padding: EdgeInsets.zero,
-              icon: const Icon(Icons.more_vert_rounded, size: 20, color: AppColors.slate500),
+              icon: const Icon(LucideIcons.ellipsisVertical, size: 20, color: AppColors.slate500),
               tooltip: 'procedure.rcsi.step.menu'.tr(),
               enabled: !busy,
               onSelected: (id) {

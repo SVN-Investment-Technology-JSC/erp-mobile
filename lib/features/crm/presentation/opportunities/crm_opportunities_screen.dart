@@ -17,6 +17,7 @@ import 'widgets/crm_my_stage_tasks.dart';
 import 'widgets/crm_opportunity_board.dart';
 import 'widgets/crm_opportunity_lists.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 enum _Mode { board, table, customers }
 
@@ -235,7 +236,7 @@ class _CrmOpportunitiesScreenState extends State<CrmOpportunitiesScreen> {
               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: CrmColors.primary),
             ),
           ),
-          const Icon(Icons.expand_more_rounded, size: 18, color: CrmColors.primary),
+          const Icon(LucideIcons.chevronDown, size: 18, color: CrmColors.primary),
         ],
       ),
       onPressed: () async {

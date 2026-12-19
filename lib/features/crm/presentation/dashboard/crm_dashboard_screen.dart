@@ -13,6 +13,7 @@ import '../utils/crm_scope.dart';
 import 'crm_dashboard_charts.dart';
 import 'crm_dashboard_model.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tổng quan Bán hàng (web `dashboard/dashboard-page.tsx`): thẻ chỉ số so với kỳ trước, xu hướng doanh thu và đơn
 /// mới, dự án bán hàng theo giai đoạn, khách hàng và sản phẩm doanh thu cao nhất, các việc cần chú ý.
@@ -109,7 +110,7 @@ class _CrmDashboardScreenState extends State<CrmDashboardScreen> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2, color: CrmColors.primary),
                   )
-                : const Icon(Icons.refresh_rounded),
+                : const Icon(LucideIcons.refreshCw),
             onPressed: _loading ? null : _reload,
           ),
         ],
@@ -194,7 +195,7 @@ class _CrmDashboardScreenState extends State<CrmDashboardScreen> {
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ),
-    icon: const Icon(Icons.event_outlined, size: 16),
+    icon: const Icon(LucideIcons.calendar, size: 16),
     label: Text('$label ${value == null ? '—' : formatCrmDay(value)}', overflow: TextOverflow.ellipsis),
   );
 

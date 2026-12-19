@@ -15,6 +15,7 @@ import '../../../domain/procedure_steps_model.dart';
 import 'task_detail_format.dart';
 import '../../../../../core/lifecycle/polling_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nút "Quy trình" của một công việc trong dự án (web `ProcedureActions` + `ProcedureRetryDialog`):
 /// Tạo quy trình / Thử mở lại / Đổi quy trình. Workspace chỉ ghi yêu cầu, module Quy trình tự mở hồ sơ rồi báo về,
@@ -218,14 +219,14 @@ class _WorkspaceProcedureActionsState extends State<WorkspaceProcedureActions> {
           children: [
             ListTile(
               enabled: startReason == null,
-              leading: const Icon(Icons.play_circle_outline),
+              leading: const Icon(LucideIcons.circlePlay),
               title: Text(retry ? 'Thử mở lại quy trình' : 'Tạo quy trình'),
               subtitle: startReason == null ? null : Text(startReason),
               onTap: startReason == null ? () => Navigator.of(ctx).pop('start') : null,
             ),
             ListTile(
               enabled: changeReason == null,
-              leading: const Icon(Icons.swap_horiz),
+              leading: const Icon(LucideIcons.arrowLeftRight),
               title: const Text('Đổi quy trình'),
               subtitle: changeReason == null ? null : Text(changeReason),
               onTap: changeReason == null ? () => Navigator.of(ctx).pop('change') : null,
@@ -300,7 +301,7 @@ class _WorkspaceProcedureActionsState extends State<WorkspaceProcedureActions> {
         children: [
           isPending
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : Icon(Icons.account_tree_outlined, size: 18, color: tone),
+              : Icon(LucideIcons.network, size: 18, color: tone),
           const SizedBox(width: 8),
           Expanded(
             child: Column(

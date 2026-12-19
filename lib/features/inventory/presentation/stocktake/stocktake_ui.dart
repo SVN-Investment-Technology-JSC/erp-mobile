@@ -6,6 +6,7 @@ import '../../../../core/theme/colors.dart';
 import '../../domain/stocktake/stocktake_models.dart';
 import '../utils/inventory_number.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tiện ích hiển thị dùng chung cho khu vực kiểm kê.
 class StocktakeUi {
@@ -171,7 +172,7 @@ class StocktakeUi {
                   Expanded(child: Padding(padding: const EdgeInsets.only(top: 6), child: title)),
                   IconButton(
                     onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.close, color: AppColors.slate500),
+                    icon: const Icon(LucideIcons.x, color: AppColors.slate500),
                     tooltip: 'inventory.stocktake.close'.tr(),
                   ),
                 ],
@@ -252,7 +253,7 @@ class _PickerSheetState extends State<_PickerSheet> {
               onChanged: (v) => setState(() => _q = v),
               decoration: StocktakeUi.input(
                 hint: 'inventory.stocktake.search_hint'.tr(),
-                prefix: const Icon(Icons.search, size: 20, color: AppColors.slate400),
+                prefix: const Icon(LucideIcons.search, size: 20, color: AppColors.slate400),
               ),
             ),
           ),
@@ -281,7 +282,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                         subtitle: o.description == null || o.description!.isEmpty
                             ? null
                             : Text(o.description!, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
-                        trailing: sel ? const Icon(Icons.check, color: StocktakeUi.blue600, size: 18) : null,
+                        trailing: sel ? const Icon(LucideIcons.check, color: StocktakeUi.blue600, size: 18) : null,
                         onTap: () => Navigator.pop(context, o.value),
                       );
                     },
@@ -328,11 +329,11 @@ class StocktakeSelectField extends StatelessWidget {
                 onTap: onClear,
                 child: const Padding(
                   padding: EdgeInsets.only(left: 4),
-                  child: Icon(Icons.close, size: 16, color: AppColors.slate400),
+                  child: Icon(LucideIcons.x, size: 16, color: AppColors.slate400),
                 ),
               )
             else
-              const Icon(Icons.expand_more, size: 18, color: AppColors.slate400),
+              const Icon(LucideIcons.chevronDown, size: 18, color: AppColors.slate400),
           ],
         ),
       ),

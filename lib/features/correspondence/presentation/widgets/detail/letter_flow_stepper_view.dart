@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Section 1: Tiến trình xử lý (FlowStepper matching Savina Web 1:1)
 class LetterFlowStepperView extends StatelessWidget {
@@ -83,7 +84,7 @@ class LetterFlowStepperView extends StatelessWidget {
 
     if (node.state == 'done') {
       iconBg = WebPalette.success500X10b981; // Emerald
-      iconChild = const Icon(Icons.check, size: 14, color: Colors.white);
+      iconChild = const Icon(LucideIcons.check, size: 14, color: Colors.white);
     } else if (node.state == 'current') {
       iconBg = WebPalette.info500; // Blue
       iconChild = Text(

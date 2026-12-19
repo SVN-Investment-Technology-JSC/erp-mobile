@@ -16,6 +16,7 @@ import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
 import 'crm_quote_logic.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mở hồ sơ Quy trình (web: sang `/modules/procedure#workspace/<id>` kèm `returnTo`); mobile mở sheet chi tiết hồ sơ
 /// của module Quy trình, đóng sheet là quay lại màn báo giá. [onClosed] để tải lại báo giá sau khi duyệt.
@@ -94,7 +95,7 @@ class CrmQuoteAwaitingNotice extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.assignment_turned_in_outlined, size: 18, color: WebPalette.warning800X92400e),
+              const Icon(LucideIcons.clipboardCheck, size: 18, color: WebPalette.warning800X92400e),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -314,11 +315,11 @@ class _ProgressRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (IconData icon, Color color) = switch (state) {
-      'done' => (Icons.check_circle, WebPalette.success500),
-      'current' => (Icons.schedule, WebPalette.info500),
-      'rejected' => (Icons.cancel, WebPalette.danger600Xb91c1c),
-      'skipped' => (Icons.remove_circle_outline, CrmColors.muted),
-      _ => (Icons.radio_button_unchecked, CrmColors.muted),
+      'done' => (LucideIcons.circleCheck, WebPalette.success500),
+      'current' => (LucideIcons.clock, WebPalette.info500),
+      'rejected' => (LucideIcons.circleX, WebPalette.danger600Xb91c1c),
+      'skipped' => (LucideIcons.circleMinus, CrmColors.muted),
+      _ => (LucideIcons.circle, CrmColors.muted),
     };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -1063,13 +1064,13 @@ class _CrmQuoteDocumentReferencesState extends State<CrmQuoteDocumentReferences>
                   ),
                   IconButton(
                     tooltip: 'crm.quotes.docs.download'.tr(),
-                    icon: const Icon(Icons.download_rounded, color: CrmColors.primary),
+                    icon: const Icon(LucideIcons.download, color: CrmColors.primary),
                     onPressed: () => _download(r),
                   ),
                   if (widget.canWrite)
                     IconButton(
                       tooltip: 'crm.quotes.docs.remove'.tr(),
-                      icon: const Icon(Icons.link_off_rounded, color: CrmColors.danger),
+                      icon: const Icon(LucideIcons.unlink, color: CrmColors.danger),
                       onPressed: () => _remove(r),
                     ),
                 ],

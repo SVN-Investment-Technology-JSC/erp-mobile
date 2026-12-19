@@ -7,6 +7,7 @@ import '../../data/models/assistant_insight_models.dart';
 import '../../data/services/assistant_service.dart';
 import 'assistant_message_view.dart' show openAssistantLink;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _amber = WebPalette.primary500Xfbbf24;
 
@@ -82,10 +83,10 @@ class _AssistantReportCardState extends State<AssistantReportCard> {
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 6, 4),
           child: Row(children: [
-            const Icon(Icons.auto_awesome, size: 18, color: WebPalette.warning600Xd97706),
+            const Icon(LucideIcons.sparkles, size: 18, color: WebPalette.warning600Xd97706),
             const SizedBox(width: 8),
             Expanded(child: Text('assistant.report.title'.tr(), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14))),
-            IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 18), onPressed: _close),
+            IconButton(visualDensity: VisualDensity.compact, icon: const Icon(LucideIcons.x, size: 18), onPressed: _close),
           ]),
         ),
         if (first != null && first.isNotEmpty)
@@ -120,7 +121,7 @@ class _AssistantReportCardState extends State<AssistantReportCard> {
                   ]),
                 ),
                 Text('${r.count} ${r.unit}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
-                const Icon(Icons.chevron_right, size: 18, color: WebPalette.neutral400X9ca3af),
+                const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400X9ca3af),
               ]),
             ),
           ),
@@ -188,7 +189,7 @@ class _AssistantBriefButtonState extends State<AssistantBriefButton> {
     _seen.addAll(widget.items.map((i) => i.id));
     if (!_enabled || !_available) return const SizedBox.shrink();
     return ActionChip(
-      avatar: _loading ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.auto_awesome, size: 16, color: WebPalette.warning600Xd97706),
+      avatar: _loading ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.sparkles, size: 16, color: WebPalette.warning600Xd97706),
       label: Text('assistant.brief.label'.tr()),
       backgroundColor: WebPalette.primary50,
       side: const BorderSide(color: _amber),
@@ -241,7 +242,7 @@ class _BriefSheetState extends State<_BriefSheet> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.auto_awesome, size: 18, color: WebPalette.warning600Xd97706),
+            const Icon(LucideIcons.sparkles, size: 18, color: WebPalette.warning600Xd97706),
             const SizedBox(width: 8),
             Expanded(child: Text(brief?.title.isNotEmpty == true ? brief!.title : 'assistant.brief.label'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
             Text(assistantBriefTotals(items), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500X6b7280)),
@@ -273,7 +274,7 @@ class _BriefSheetState extends State<_BriefSheet> {
                   ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.warning_amber_rounded, color: WebPalette.warning600Xd97706),
+                    leading: const Icon(LucideIcons.triangleAlert, color: WebPalette.warning600Xd97706),
                     title: Text(f.row.label, style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text([
                       if (f.row.minutes != null) 'assistant.brief.stated_actual'.tr(args: {'stated': assistantHours(f.flag.stated), 'actual': assistantHours(f.flag.actual)}),
@@ -359,7 +360,7 @@ class _AssistantSummaryButtonState extends State<AssistantSummaryButton> {
   Widget build(BuildContext context) {
     if (!_enabled || !_available) return const SizedBox.shrink();
     return ActionChip(
-      avatar: _loading ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.auto_awesome, size: 16, color: WebPalette.warning600Xd97706),
+      avatar: _loading ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.sparkles, size: 16, color: WebPalette.warning600Xd97706),
       label: Text('assistant.summary.label'.tr()),
       backgroundColor: WebPalette.primary50,
       side: const BorderSide(color: _amber),
@@ -418,7 +419,7 @@ class _SummarySheetState extends State<_SummarySheet> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.auto_awesome, size: 18, color: WebPalette.warning600Xd97706),
+            const Icon(LucideIcons.sparkles, size: 18, color: WebPalette.warning600Xd97706),
             const SizedBox(width: 8),
             Expanded(child: Text(s.widget.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
           ]),

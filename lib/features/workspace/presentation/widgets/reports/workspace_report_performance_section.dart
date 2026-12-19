@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/workspace_report_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bảng Hiệu suất theo người phụ trách
 /// Đồng bộ 1:1 với Web React `reports-view.tsx`
@@ -231,7 +232,7 @@ class _WorkspaceReportPerformanceSectionState extends State<WorkspaceReportPerfo
               ),
               const SizedBox(width: 8),
               IconButton(
-                icon: const Icon(Icons.chevron_left, size: 18),
+                icon: const Icon(LucideIcons.chevronLeft, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: _page > 1 ? () => setState(() => _page--) : null,
@@ -241,7 +242,7 @@ class _WorkspaceReportPerformanceSectionState extends State<WorkspaceReportPerfo
                 style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
               ),
               IconButton(
-                icon: const Icon(Icons.chevron_right, size: 18),
+                icon: const Icon(LucideIcons.chevronRight, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: _page < totalPages ? () => setState(() => _page++) : null,

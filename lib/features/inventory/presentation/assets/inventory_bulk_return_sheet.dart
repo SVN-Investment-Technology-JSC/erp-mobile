@@ -5,6 +5,7 @@ import '../../domain/assets/inventory_asset_models.dart';
 import '../utils/inventory_scope.dart';
 import 'inventory_asset_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một dòng gỡ hàng loạt (web `BulkReturnItemEntry`).
 class InvBulkReturnEntry {
@@ -101,7 +102,7 @@ class _InventoryBulkReturnSheetState extends State<InventoryBulkReturnSheet> {
               ),
               if (missing && _items.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                InvNoticeBox('inventory.assets.bulk_missing_wh'.tr(), icon: Icons.warning_amber_rounded),
+                InvNoticeBox('inventory.assets.bulk_missing_wh'.tr(), icon: LucideIcons.triangleAlert),
               ],
             ],
           ),
@@ -177,7 +178,7 @@ class _InventoryBulkReturnSheetState extends State<InventoryBulkReturnSheet> {
               IconButton(
                 visualDensity: VisualDensity.compact,
                 tooltip: 'inventory.assets.bulk_remove_row'.tr(),
-                icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.slate400),
+                icon: const Icon(LucideIcons.trash2, size: 18, color: AppColors.slate400),
                 onPressed: _busy
                     ? null
                     : () {

@@ -8,6 +8,7 @@ import '../thread/chat_thread_parts.dart' show chatSenderName;
 import '../widgets/components/chat_attachment_widgets.dart';
 import '../widgets/components/chat_image_gallery_source.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình Kho lưu trữ chung phong cách Messenger:
 /// - Thanh tab đáy 3 mục: File phương tiện | File | Liên kết
@@ -100,7 +101,7 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
         scrolledUnderElevation: 0.5,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
+          icon: const Icon(LucideIcons.chevronLeft, size: 19),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
@@ -141,18 +142,18 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
           items: const [
             BottomNavigationBarItem(
-              icon: Icon(Icons.perm_media_outlined),
-              activeIcon: Icon(Icons.perm_media_rounded),
+              icon: Icon(LucideIcons.images),
+              activeIcon: Icon(LucideIcons.images),
               label: 'File phương tiện',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.description_outlined),
-              activeIcon: Icon(Icons.description_rounded),
+              icon: Icon(LucideIcons.fileText),
+              activeIcon: Icon(LucideIcons.fileText),
               label: 'File',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.link_rounded),
-              activeIcon: Icon(Icons.link_rounded),
+              icon: Icon(LucideIcons.link2),
+              activeIcon: Icon(LucideIcons.link2),
               label: 'Liên kết',
             ),
           ],
@@ -163,8 +164,8 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
 
   Widget _buildEmptyState() {
     final icon = _tabIndex == 0
-        ? Icons.photo_library_outlined
-        : (_tabIndex == 1 ? Icons.folder_open_outlined : Icons.link_off_rounded);
+        ? LucideIcons.images
+        : (_tabIndex == 1 ? LucideIcons.folderOpen : LucideIcons.unlink);
     final label = _tabIndex == 0
         ? 'Chưa có ảnh hoặc video nào được chia sẻ'
         : (_tabIndex == 1 ? 'Chưa có tệp nào được chia sẻ' : 'Chưa có liên kết nào được chia sẻ');
@@ -259,7 +260,7 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
             width: 42,
             height: 42,
             decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(10)),
-            child: const Icon(Icons.insert_drive_file_rounded, color: WebPalette.info500, size: 22),
+            child: const Icon(LucideIcons.file, color: WebPalette.info500, size: 22),
           ),
           title: Text(
             att.fileName,
@@ -272,7 +273,7 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
             style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
           ),
           trailing: IconButton(
-            icon: const Icon(Icons.download_rounded, size: 20, color: WebPalette.neutral500),
+            icon: const Icon(LucideIcons.download, size: 20, color: WebPalette.neutral500),
             tooltip: 'Tải về',
             onPressed: () => downloadAndShareChatAttachment(context, att),
           ),
@@ -302,7 +303,7 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
             width: 42,
             height: 42,
             decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(10)),
-            child: const Icon(Icons.link_rounded, color: WebPalette.info500, size: 22),
+            child: const Icon(LucideIcons.link2, color: WebPalette.info500, size: 22),
           ),
           title: Text(
             url,
@@ -310,7 +311,7 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: WebPalette.info500),
           ),
-          trailing: const Icon(Icons.open_in_new_rounded, size: 18, color: WebPalette.neutral400),
+          trailing: const Icon(LucideIcons.externalLink, size: 18, color: WebPalette.neutral400),
           onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
         );
       },
@@ -357,10 +358,10 @@ class _SharedMediaGridTileState extends State<_SharedMediaGridTile> {
                 _url!,
                 fit: BoxFit.cover,
                 cacheWidth: 320,
-                errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, color: WebPalette.neutral400),
+                errorBuilder: (_, _, _) => const Icon(LucideIcons.imageOff, color: WebPalette.neutral400),
               )
             else if (widget.isVideo)
-              const Center(child: Icon(Icons.play_circle_fill_rounded, size: 32, color: WebPalette.neutral600))
+              const Center(child: Icon(LucideIcons.circlePlay, size: 32, color: WebPalette.neutral600))
             else
               const SizedBox.shrink(),
           ],

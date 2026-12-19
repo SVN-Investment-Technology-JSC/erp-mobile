@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _MentionQuery {
   final int start;
@@ -355,7 +356,7 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: const Icon(
-                                  Icons.alternate_email_rounded,
+                                  LucideIcons.atSign,
                                   size: 13,
                                   color: WebPalette.info500,
                                 ),
@@ -421,7 +422,7 @@ class _LetterCommentsViewState extends State<LetterCommentsView> {
                             height: 16,
                             child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.info700X0284c7),
                           )
-                        : const Icon(Icons.send_rounded, size: 18, color: WebPalette.info700X0284c7),
+                        : const Icon(LucideIcons.send, size: 18, color: WebPalette.info700X0284c7),
                   ),
                 ),
               ],

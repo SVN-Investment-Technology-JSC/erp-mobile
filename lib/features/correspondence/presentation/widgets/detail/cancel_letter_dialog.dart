@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hộp thoại xác nhận huỷ công văn đồng bộ 1:1 với Savina Web ReasonDialog
 class CancelLetterDialog extends StatefulWidget {
@@ -58,7 +59,7 @@ class _CancelLetterDialogState extends State<CancelLetterDialog> {
               color: WebPalette.danger50Xfee2e2,
               borderRadius: BorderRadius.circular(6),
             ),
-            child: const Icon(Icons.block_outlined, size: 18, color: WebPalette.danger500),
+            child: const Icon(LucideIcons.ban, size: 18, color: WebPalette.danger500),
           ),
           const SizedBox(width: 10),
           Text(

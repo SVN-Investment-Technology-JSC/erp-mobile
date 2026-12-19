@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Reusable section widget for HRM Configuration Overview categories.
 /// Follows Single Responsibility Principle (SRP) by encapsulating the
@@ -176,7 +177,7 @@ class ConfigItemTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(Icons.chevron_right, size: 16, color: WebPalette.neutral400),
+            const Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.neutral400),
           ],
         ),
       ),

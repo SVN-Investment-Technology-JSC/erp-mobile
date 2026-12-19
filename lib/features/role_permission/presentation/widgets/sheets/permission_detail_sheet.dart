@@ -59,7 +59,7 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(ctx),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
@@ -86,7 +86,7 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                           color: WebPalette.primary100Xfef3c7,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.vpn_key_outlined, color: WebPalette.warning600Xd97706, size: 24),
+                        child: const Icon(LucideIcons.keyRound, color: WebPalette.warning600Xd97706, size: 24),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -196,7 +196,7 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.check, size: 14, color: WebPalette.success500),
+                                      const Icon(LucideIcons.check, size: 14, color: WebPalette.success500),
                                       const SizedBox(width: 6),
                                       Text(
                                         _getActionName(actionKey),
@@ -257,7 +257,7 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.info_outline, size: 16, color: WebPalette.warning600Xd97706),
+                          const Icon(LucideIcons.info, size: 16, color: WebPalette.warning600Xd97706),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -284,7 +284,7 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.shield_outlined, size: 14, color: WebPalette.info500),
+                              const Icon(LucideIcons.shield, size: 14, color: WebPalette.info500),
                               const SizedBox(width: 6),
                               Text(
                                 r.name,
@@ -338,7 +338,7 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                         Navigator.pop(ctx);
                         _showEditPermissionSheet(context, perm);
                       },
-                      icon: const Icon(Icons.edit_outlined, size: 16),
+                      icon: const Icon(LucideIcons.pencil, size: 16),
                       label: Text('common.edit'.tr()),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: WebPalette.info500,
@@ -366,7 +366,7 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                       Navigator.pop(ctx);
                       _confirmDeletePermission(perm);
                     },
-                    icon: const Icon(Icons.delete_outline, color: WebPalette.danger500),
+                    icon: const Icon(LucideIcons.trash2, color: WebPalette.danger500),
                     tooltip: 'Xóa permission',
                     style: IconButton.styleFrom(
                       backgroundColor: WebPalette.danger50Xfee2e2,
@@ -402,7 +402,7 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                   const SnackBar(
                     content: Row(
                       children: [
-                        Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                        Icon(LucideIcons.circleCheck, color: Colors.white, size: 20),
                         SizedBox(width: 8),
                         Text('Xóa permission thành công!'),
                       ],

@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class LeaveAdjustmentCard extends StatelessWidget {
   final HrmLeaveTransactionItem tx;
@@ -129,7 +130,7 @@ class LeaveAdjustmentCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.access_time_rounded, size: 12, color: WebPalette.neutral500),
+                  const Icon(LucideIcons.clock, size: 12, color: WebPalette.neutral500),
                   const SizedBox(width: 4),
                   Text(
                     formatDateTime(tx.safeCreatedAt),
@@ -194,7 +195,7 @@ class LeaveAdjustmentCard extends StatelessWidget {
             // Row 4: Người thực hiện
             Row(
               children: [
-                const Icon(Icons.account_circle_outlined, size: 14, color: WebPalette.neutral500),
+                const Icon(LucideIcons.circleUser, size: 14, color: WebPalette.neutral500),
                 const SizedBox(width: 5),
                 Text(
                   'leave.adj.performed_by'.tr(),
@@ -274,10 +275,10 @@ class LeaveAdjustmentsView extends StatelessWidget {
               decoration: InputDecoration(
                 hintText: 'leave.adj.search_hint'.tr(),
                 hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
-                prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                 suffixIcon: searchQuery.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear, size: 16),
+                        icon: const Icon(LucideIcons.x, size: 16),
                         onPressed: onClearSearch,
                       )
                     : null,
@@ -304,7 +305,7 @@ class LeaveAdjustmentsView extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.history_rounded, size: 20, color: WebPalette.neutral900),
+                        Icon(LucideIcons.history, size: 20, color: WebPalette.neutral900),
                         SizedBox(width: 8),
                         Text(
                           'leave.adj.title'.tr(),
@@ -342,7 +343,7 @@ class LeaveAdjustmentsView extends StatelessWidget {
                           isExpanded: true,
                           menuMaxHeight: 280,
                           borderRadius: BorderRadius.circular(10),
-                          icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
+                          icon: const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
                           style: const TextStyle(fontSize: 12, color: WebPalette.neutral900, fontWeight: FontWeight.w600),
                           items: [
                             DropdownMenuItem<int>(
@@ -379,7 +380,7 @@ class LeaveAdjustmentsView extends StatelessWidget {
                           isExpanded: true,
                           menuMaxHeight: 280,
                           borderRadius: BorderRadius.circular(10),
-                          icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
+                          icon: const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
                           style: const TextStyle(fontSize: 12, color: WebPalette.neutral900, fontWeight: FontWeight.w600),
                           items: [
                             DropdownMenuItem(value: 'ALL', child: Text('leave.adj.all_types'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis)),
@@ -439,7 +440,7 @@ class LeaveAdjustmentsView extends StatelessWidget {
             alignment: Alignment.center,
             child: Column(
               children: [
-                const Icon(Icons.history_toggle_off_rounded, size: 48, color: WebPalette.neutral400),
+                const Icon(LucideIcons.history, size: 48, color: WebPalette.neutral400),
                 const SizedBox(height: 10),
                 Text(
                   'leave.adj.empty_title'.tr(),

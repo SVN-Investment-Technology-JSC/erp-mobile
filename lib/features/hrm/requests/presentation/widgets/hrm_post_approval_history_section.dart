@@ -6,6 +6,7 @@ import '../../domain/post_approval_edit_logic.dart';
 import '../../domain/post_approval_edit_models.dart';
 import 'hrm_post_approval_changes_view.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mục "Đã chỉnh sửa sau duyệt (n)" trong chi tiết đơn (duyệt và đơn của tôi): danh sách các lần chỉnh sửa mới nhất
 /// trước; bấm một lần để xem từng trường cũ -> mới, hậu quả, lý do, người sửa và căn cứ thẩm quyền.
@@ -76,7 +77,7 @@ class _HrmPostApprovalHistorySectionState extends State<HrmPostApprovalHistorySe
         children: [
           Row(
             children: [
-              const Icon(Icons.history_rounded, size: 16, color: WebPalette.info500X4338ca),
+              const Icon(LucideIcons.history, size: 16, color: WebPalette.info500X4338ca),
               const SizedBox(width: 6),
               Text(
                 'hrm_post_edit.history_title'.tr(args: {'count': _edits.length}),

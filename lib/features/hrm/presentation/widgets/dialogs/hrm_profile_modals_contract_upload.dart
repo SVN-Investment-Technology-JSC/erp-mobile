@@ -74,7 +74,7 @@ void _showCreateContractModal(
                       style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                      icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -98,7 +98,7 @@ void _showCreateContractModal(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.error_outline, color: WebPalette.danger500, size: 18),
+                        const Icon(LucideIcons.circleAlert, color: WebPalette.danger500, size: 18),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -208,7 +208,7 @@ void _showCreateContractModal(
                                 style: const TextStyle(fontSize: 13),
                                 decoration: InputDecoration(
                                   hintText: 'dd/mm/yyyy',
-                                  suffixIcon: const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
+                                  suffixIcon: const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
@@ -237,7 +237,7 @@ void _showCreateContractModal(
                                 style: const TextStyle(fontSize: 13),
                                 decoration: InputDecoration(
                                   hintText: 'dd/mm/yyyy',
-                                  suffixIcon: const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
+                                  suffixIcon: const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
@@ -273,7 +273,7 @@ void _showCreateContractModal(
                                 style: const TextStyle(fontSize: 13),
                                 decoration: InputDecoration(
                                   hintText: 'dd/mm/yyyy',
-                                  suffixIcon: const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
+                                  suffixIcon: const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
@@ -493,7 +493,7 @@ void _showUploadDocumentModal(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('hrm_modals.profile.tai_len_title'.tr(args: {'title': title}), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
-                  IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                  IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                 ],
               ),
               const SizedBox(height: 12),
@@ -527,7 +527,7 @@ void _showUploadDocumentModal(
                   ),
                   child: Column(
                     children: [
-                      Icon(pickedName != null ? Icons.check_circle_outline : Icons.cloud_upload_outlined, size: 36, color: pickedName != null ? WebPalette.success600X059669 : WebPalette.info500),
+                      Icon(pickedName != null ? LucideIcons.circleCheck : LucideIcons.cloudUpload, size: 36, color: pickedName != null ? WebPalette.success600X059669 : WebPalette.info500),
                       const SizedBox(height: 8),
                       Text(
                         pickedName != null ? 'hrm_modals.profile.da_chon_tep_picked_name'.tr(args: {'picked_name': pickedName}) : 'hrm_modals.profile.cham_de_chon_anh_tep_pdf'.tr(),

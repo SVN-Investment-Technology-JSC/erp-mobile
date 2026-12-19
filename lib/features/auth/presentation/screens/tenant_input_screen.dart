@@ -6,6 +6,7 @@ import 'login_screen.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class TenantInputScreen extends StatefulWidget {
   const TenantInputScreen({super.key});
@@ -182,7 +183,7 @@ class _TenantInputScreenState extends State<TenantInputScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Icon(
-        Icons.chevron_right,
+        LucideIcons.chevronRight,
         color: AppColors.slate500.withValues(alpha: 0.5),
         size: 16,
       ),
@@ -237,7 +238,7 @@ class _TenantInputScreenState extends State<TenantInputScreen> {
                 floatingLabelBehavior: FloatingLabelBehavior.always,
                 fillColor: AppColors.slate900.withValues(alpha: 0.5),
                 filled: true,
-                prefixIcon: const Icon(Icons.business, color: AppColors.slate400),
+                prefixIcon: const Icon(LucideIcons.building2, color: AppColors.slate400),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: AppColors.slate700.withValues(alpha: 0.7)),
@@ -295,7 +296,7 @@ class _TenantInputScreenState extends State<TenantInputScreen> {
                       ),
                     ),
                     SizedBox(width: 8),
-                    Icon(Icons.arrow_forward, size: 18),
+                    Icon(LucideIcons.arrowRight, size: 18),
                   ],
                 ),
               ),

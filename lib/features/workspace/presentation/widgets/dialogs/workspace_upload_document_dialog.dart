@@ -10,6 +10,7 @@ import '../../../data/models/workspace_models.dart';
 import '../../../domain/models/document_explorer_models.dart';
 import '../sheets/workspace_folder_picker_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Số tệp tối đa trong một lượt tải lên (web `UPLOAD_BATCH_MAX`).
 const int kWorkspaceUploadBatchMax = 10;
@@ -438,7 +439,7 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
                 border: Border.all(color: WebPalette.neutral300),
               ),
               child: Row(children: [
-                const Icon(Icons.folder, size: 16, color: WebPalette.warning500),
+                const Icon(LucideIcons.folder, size: 16, color: WebPalette.warning500),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -447,7 +448,7 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
                     style: TextStyle(fontSize: 13, color: (_pickedLabel ?? '').isNotEmpty ? WebPalette.neutral900 : WebPalette.neutral400),
                   ),
                 ),
-                const Icon(Icons.search, size: 16, color: WebPalette.neutral500),
+                const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral500),
               ]),
             ),
           ),
@@ -470,7 +471,7 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
           items: items,
           hintText: 'workspace.upload.folder_hint'.tr(),
           itemLabel: (f) => f.id == _projectOwnId ? f.name : (_pathLabels[f.id] ?? f.name),
-          icon: Icons.folder,
+          icon: LucideIcons.folder,
           maxHeight: 240,
           showClear: false,
           onChanged: (f) => setState(() => _folderId = f.id),
@@ -480,9 +481,9 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
   }
 
   IconData _iconFor(String type) {
-    if (type.startsWith('image/')) return Icons.image_outlined;
-    if (type == 'application/zip') return Icons.folder_zip_outlined;
-    return Icons.description_outlined;
+    if (type.startsWith('image/')) return LucideIcons.image;
+    if (type == 'application/zip') return LucideIcons.folderArchive;
+    return LucideIcons.fileText;
   }
 
   Widget _fileCard(_PickedFile f) {
@@ -519,7 +520,7 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
           ),
           IconButton(
             tooltip: 'workspace.upload.remove_file'.tr(args: {'name': f.file.name}),
-            icon: const Icon(Icons.close, size: 16, color: WebPalette.neutral500),
+            icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral500),
             visualDensity: VisualDensity.compact,
             onPressed: _submitting ? null : () => _removeFile(f),
           ),
@@ -554,7 +555,7 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.cloud_upload_outlined, size: compact ? 18 : 24, color: WebPalette.neutral500),
+                  Icon(LucideIcons.cloudUpload, size: compact ? 18 : 24, color: WebPalette.neutral500),
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
@@ -620,7 +621,7 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
                         color: WebPalette.primary100Xfef3c7,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.file_upload_outlined, color: WebPalette.warning600Xd97706, size: 22),
+                      child: const Icon(LucideIcons.upload, color: WebPalette.warning600Xd97706, size: 22),
                     ),
                     const SizedBox(width: 12),
                     Expanded(

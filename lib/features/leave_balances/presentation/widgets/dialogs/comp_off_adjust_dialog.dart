@@ -4,6 +4,7 @@ import '../../../data/models/hrm_leave_balance_models.dart';
 import '../../../../hrm/data/models/hrm_models.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hộp thoại/BottomSheet điều chỉnh tay quỹ nghỉ bù (đồng bộ 1:1 với Web CompOffAdjustDialog)
 class CompOffAdjustSheet extends StatefulWidget {
@@ -174,7 +175,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close, size: 20),
+                          icon: const Icon(LucideIcons.x, size: 20),
                           onPressed: () => Navigator.pop(ctx),
                         ),
                       ],
@@ -189,7 +190,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                       decoration: InputDecoration(
                         hintText: 'Tìm theo tên, mã hoặc phòng ban...',
                         hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-                        prefixIcon: const Icon(Icons.search, size: 18),
+                        prefixIcon: const Icon(LucideIcons.search, size: 18),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                           borderSide: const BorderSide(color: WebPalette.neutral300),
@@ -231,7 +232,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                                       style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                     ),
                                     trailing: isSel
-                                        ? const Icon(Icons.check_circle_rounded, size: 20, color: WebPalette.info500)
+                                        ? const Icon(LucideIcons.circleCheck, size: 20, color: WebPalette.info500)
                                         : null,
                                     onTap: () {
                                       setState(() {
@@ -291,7 +292,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                     color: WebPalette.primary100Xfef3c7,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.tune_rounded, size: 20, color: WebPalette.warning600Xd97706),
+                  child: const Icon(LucideIcons.slidersHorizontal, size: 20, color: WebPalette.warning600Xd97706),
                 ),
                 const SizedBox(width: 10),
                 const Expanded(
@@ -328,7 +329,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.person_outline_rounded, size: 18, color: WebPalette.neutral500),
+                    const Icon(LucideIcons.user, size: 18, color: WebPalette.neutral500),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -343,7 +344,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                       ),
                     ),
                     if (widget.initialEmployee == null)
-                      const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: WebPalette.neutral500),
+                      const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
                   ],
                 ),
               ),
@@ -410,7 +411,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.calendar_today_rounded, size: 16, color: WebPalette.neutral500),
+                      const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -426,7 +427,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                       if (_expiresOn != null)
                         GestureDetector(
                           onTap: () => setState(() => _expiresOn = null),
-                          child: const Icon(Icons.clear, size: 16, color: WebPalette.neutral500),
+                          child: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral500),
                         ),
                     ],
                   ),
@@ -464,7 +465,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline, size: 16, color: WebPalette.danger500),
+                    const Icon(LucideIcons.circleAlert, size: 16, color: WebPalette.danger500),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(

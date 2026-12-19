@@ -10,6 +10,7 @@ import '../../../domain/maintenance_plan.dart';
 import '../maintenance_ui.dart';
 import 'maintenance_occurrence_dialogs.dart' show pickMaintenanceAssignee;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mở khung biểu mẫu kéo lên từ dưới màn hình, cao gần hết màn.
 Future<T?> _showFormSheet<T>(BuildContext context, WidgetBuilder builder) => showAppModalBottomSheet<T>(
@@ -82,7 +83,7 @@ Widget _sheetHeader(BuildContext context, String title, String? subtitle) => Pad
               ),
           ]),
         ),
-        IconButton(onPressed: () => Navigator.pop(context, false), icon: const Icon(Icons.close)),
+        IconButton(onPressed: () => Navigator.pop(context, false), icon: const Icon(LucideIcons.x)),
       ]),
     );
 

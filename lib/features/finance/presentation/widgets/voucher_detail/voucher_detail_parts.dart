@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/finance_models.dart';
 import '../common/finance_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Trường lấy từ nguồn bị khoá (web `lockedLabel`): chỉ nguồn ngoài Quy trình (CRM) khoá nội dung, số tiền và các trường
 /// server liệt kê; phiếu từ hồ sơ Quy trình không khoá trường nào.
@@ -34,7 +35,7 @@ class VoucherDetailField extends StatelessWidget {
                 Tooltip(
                   message: 'finance.voucher_detail.locked_hint'.tr(),
                   triggerMode: TooltipTriggerMode.tap,
-                  child: const Icon(Icons.lock_outline_rounded, size: 12, color: FinanceColors.faint),
+                  child: const Icon(LucideIcons.lock, size: 12, color: FinanceColors.faint),
                 ),
               ],
             ],

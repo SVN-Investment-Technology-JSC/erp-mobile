@@ -8,6 +8,7 @@ import 'step_choice_field.dart';
 import 'next_step_units_section.dart';
 import '../../../utils/correspondence_letter_logic.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Panel "Phòng ban soạn thảo: gửi 'Văn thư kiểm tra'" đồng bộ 1:1 với Web SendToClerkForm
 class SendToClerkPanel extends StatefulWidget {
@@ -173,7 +174,7 @@ class _SendToClerkPanelState extends State<SendToClerkPanel> {
             cancelButton: widget.letter.actions.cancel
                 ? OutlinedButton.icon(
                     onPressed: _isSubmitting ? null : _handleCancel,
-                    icon: const Icon(Icons.block_outlined, size: 15, color: WebPalette.danger500),
+                    icon: const Icon(LucideIcons.ban, size: 15, color: WebPalette.danger500),
                     label: Text(
                       'correspondence.panel.cancel_letter'.tr(),
                       maxLines: 1,

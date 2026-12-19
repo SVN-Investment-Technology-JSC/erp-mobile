@@ -3,6 +3,7 @@ import '../../../data/models/social_extra_models.dart';
 import '../../../data/models/social_models.dart';
 import '../../../data/services/social_service.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hộp soạn bài (đăng mới) hoặc sửa bài.
 ///
@@ -204,7 +205,7 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(context),
                   splashRadius: 20,
                   padding: EdgeInsets.zero,

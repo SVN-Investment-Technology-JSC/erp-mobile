@@ -25,6 +25,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/permissions/hrm_permissions.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _AttendanceScreenCache {
   static DateTime? loadedAt;
@@ -415,7 +416,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.check_circle_outline, color: Colors.white),
+                const Icon(LucideIcons.circleCheck, color: Colors.white),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -517,7 +518,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.check_circle_outline, color: Colors.white),
+                const Icon(LucideIcons.circleCheck, color: Colors.white),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -601,7 +602,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
         actions: [
           if (canUseDevToolkit)
             IconButton(
-              icon: const Icon(Icons.developer_mode_rounded, size: 20, color: WebPalette.info400X38bdf8),
+              icon: const Icon(LucideIcons.codeXml, size: 20, color: WebPalette.info400X38bdf8),
               tooltip: 'Developer Toolkit',
               onPressed: _openDevToolkit,
             ),
@@ -611,7 +612,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                 clipBehavior: Clip.none,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.notifications_outlined, size: 21),
+                    icon: const Icon(LucideIcons.bell, size: 21),
                     tooltip: 'attendance.app_bar.notifications'.tr(),
                     onPressed: () => Navigator.push(
                       context,
@@ -645,7 +646,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
             },
           ),
           IconButton(
-            icon: const Icon(Icons.assignment_outlined, size: 20),
+            icon: const Icon(LucideIcons.clipboardList, size: 20),
             tooltip: 'attendance.app_bar.my_requests'.tr(),
             onPressed: () => Navigator.push(
               context,
@@ -653,7 +654,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, size: 20),
+            icon: const Icon(LucideIcons.refreshCw, size: 20),
             tooltip: 'common.refresh'.tr(),
             onPressed: _loadAllAttendanceData,
           ),
@@ -689,7 +690,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                           color: WebPalette.primary100Xfef3c7,
                           child: Row(
                             children: [
-                              const Icon(Icons.gps_fixed_rounded, size: 14, color: WebPalette.warning700Xb45309),
+                              const Icon(LucideIcons.crosshair, size: 14, color: WebPalette.warning700Xb45309),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
@@ -701,7 +702,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                                   style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.warning800X92400e),
                                 ),
                               ),
-                              const Icon(Icons.chevron_right_rounded, size: 16, color: WebPalette.warning800X92400e),
+                              const Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.warning800X92400e),
                             ],
                           ),
                         ),
@@ -830,7 +831,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.phone_android, size: 12, color: WebPalette.info400X38bdf8),
+                          const Icon(LucideIcons.smartphone, size: 12, color: WebPalette.info400X38bdf8),
                           const SizedBox(width: 4),
                           Text(
                             'attendance.today.mobile_direct'.tr(),
@@ -894,7 +895,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.schedule, size: 14, color: WebPalette.primary400Xfde047),
+                      const Icon(LucideIcons.clock, size: 14, color: WebPalette.primary400Xfde047),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
@@ -984,7 +985,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                         color: WebPalette.neutral100Xeff6ff,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.work_outline_rounded, size: 15, color: WebPalette.info500),
+                      child: const Icon(LucideIcons.briefcase, size: 15, color: WebPalette.info500),
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -1003,7 +1004,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.check_circle, size: 12, color: WebPalette.success600X059669),
+                      const Icon(LucideIcons.circleCheck, size: 12, color: WebPalette.success600X059669),
                       const SizedBox(width: 4),
                       Text(
                         'attendance.punch.in_shift'.tr(),
@@ -1030,7 +1031,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.schedule, size: 16, color: WebPalette.neutral500),
+                      const Icon(LucideIcons.clock, size: 16, color: WebPalette.neutral500),
                       const SizedBox(width: 6),
                       Text(
                         'attendance.punch.checkin_time'.tr(),
@@ -1082,7 +1083,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                       : Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.logout_rounded, color: Colors.white, size: 24),
+                            const Icon(LucideIcons.logOut, color: Colors.white, size: 24),
                             const SizedBox(width: 10),
                             Flexible(
                               child: Text(
@@ -1141,7 +1142,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                       color: WebPalette.success50Xecfdf5,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.login_rounded, size: 15, color: WebPalette.success600X059669),
+                    child: const Icon(LucideIcons.logIn, size: 15, color: WebPalette.success600X059669),
                   ),
                   const SizedBox(width: 6),
                   Text(
@@ -1182,7 +1183,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.history_rounded, size: 15, color: WebPalette.neutral500),
+                  const Icon(LucideIcons.history, size: 15, color: WebPalette.neutral500),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -1231,7 +1232,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                     : Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.fingerprint_rounded, color: Colors.white, size: 26),
+                          const Icon(LucideIcons.fingerprint, color: Colors.white, size: 26),
                           const SizedBox(width: 10),
                           Flexible(
                             child: Text(

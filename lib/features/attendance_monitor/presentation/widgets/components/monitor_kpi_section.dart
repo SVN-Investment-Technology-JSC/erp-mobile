@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/hrm_attendance_monitor_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class MonitorKpiCard extends StatelessWidget {
   final IconData icon;
@@ -74,7 +75,7 @@ class MonitorKpiCard extends StatelessWidget {
               ),
             ),
             if (onTap != null)
-              const Icon(Icons.chevron_right, size: 16, color: WebPalette.neutral300),
+              const Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.neutral300),
           ],
         ),
       ),
@@ -112,7 +113,7 @@ class MonitorAttentionQuickBanner extends StatelessWidget {
                 color: WebPalette.danger500,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.warning_amber_rounded, color: Colors.white, size: 16),
+              child: const Icon(LucideIcons.triangleAlert, color: Colors.white, size: 16),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -130,7 +131,7 @@ class MonitorAttentionQuickBanner extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.arrow_forward_ios, size: 14, color: WebPalette.danger700X991b1b),
+            const Icon(LucideIcons.chevronRight, size: 14, color: WebPalette.danger700X991b1b),
           ],
         ),
       ),
@@ -158,7 +159,7 @@ class MonitorKpiSection extends StatelessWidget {
           children: [
             Expanded(
               child: MonitorKpiCard(
-                icon: Icons.people_outline,
+                icon: LucideIcons.users,
                 iconBg: WebPalette.neutral100Xeff6ff,
                 iconColor: WebPalette.info500,
                 label: (isToday ? 'att_monitor.kpi.total_today' : 'att_monitor.kpi.total_day').tr(),
@@ -170,7 +171,7 @@ class MonitorKpiSection extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: MonitorKpiCard(
-                icon: Icons.check_circle_outline,
+                icon: LucideIcons.circleCheck,
                 iconBg: WebPalette.success50Xecfdf5,
                 iconColor: WebPalette.success600X059669,
                 label: 'att_monitor.kpi.checked_in'.tr(),
@@ -186,7 +187,7 @@ class MonitorKpiSection extends StatelessWidget {
           children: [
             Expanded(
               child: MonitorKpiCard(
-                icon: Icons.schedule_outlined,
+                icon: LucideIcons.clock,
                 iconBg: WebPalette.danger50Xfef2f2,
                 iconColor: WebPalette.danger500,
                 label: 'att_monitor.kpi.not_checked_in'.tr(),
@@ -198,7 +199,7 @@ class MonitorKpiSection extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: MonitorKpiCard(
-                icon: Icons.warning_amber_rounded,
+                icon: LucideIcons.triangleAlert,
                 iconBg: WebPalette.primary50,
                 iconColor: WebPalette.warning600Xd97706,
                 label: 'att_monitor.kpi.late'.tr(),
@@ -214,7 +215,7 @@ class MonitorKpiSection extends StatelessWidget {
           children: [
             Expanded(
               child: MonitorKpiCard(
-                icon: Icons.logout_rounded,
+                icon: LucideIcons.logOut,
                 iconBg: WebPalette.warning50Xfff7ed,
                 iconColor: WebPalette.warning500Xea580c,
                 label: 'att_monitor.kpi.early_leave'.tr(),
@@ -226,7 +227,7 @@ class MonitorKpiSection extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: MonitorKpiCard(
-                icon: Icons.calendar_month_outlined,
+                icon: LucideIcons.calendarDays,
                 iconBg: WebPalette.neutral50Xfaf5ff,
                 iconColor: const Color(0xFF7C3AED),
                 label: 'att_monitor.kpi.on_leave'.tr(),

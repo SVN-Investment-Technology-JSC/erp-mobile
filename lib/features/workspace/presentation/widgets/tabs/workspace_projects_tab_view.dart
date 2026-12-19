@@ -7,6 +7,7 @@ import '../../../domain/project_involvement.dart';
 import '../../controllers/workspace_controller.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class WorkspaceProjectsTabView extends StatefulWidget {
   final WorkspaceController controller;
@@ -232,10 +233,10 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                   decoration: InputDecoration(
                     hintText: 'Tìm dự án hoặc mã số...',
                     hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-                    prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                    prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                     suffixIcon: controller.projectSearch.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear, size: 16, color: WebPalette.neutral400),
+                            icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                             onPressed: () {
                               _searchCtrl.clear();
                               controller.setProjectSearch('');
@@ -262,7 +263,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
             children: [
               // Sắp xếp
               _buildDropdownFilter(
-                icon: Icons.swap_vert_rounded,
+                icon: LucideIcons.arrowDownUp,
                 label: controller.projectSort == 'name'
                     ? 'Sắp xếp: Theo tên'
                     : 'Sắp xếp: Theo mã',
@@ -276,7 +277,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
 
               // Trạng thái
               _buildDropdownFilter(
-                icon: Icons.filter_alt_outlined,
+                icon: LucideIcons.funnel,
                 label: 'Trạng thái: ${_getStatusLabel(controller.projectStatusFilter)}',
                 items: [
                   {'id': 'ALL', 'label': 'Tất cả trạng thái'},
@@ -293,7 +294,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
 
               // Vai trò của người xem (web: tab "Bạn quản trị", "Bạn thực hiện"...)
               _buildDropdownFilter(
-                icon: Icons.badge_outlined,
+                icon: LucideIcons.idCard,
                 label: 'Vai trò: ${_roleLabel(controller.projectRoleFilter)}',
                 items: [
                   for (final role in kProjectRoleFilters)
@@ -336,7 +337,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.folder_outlined,
+                        LucideIcons.folder,
                         size: 13,
                         color: controller.projectGroupFilter != 'ALL'
                             ? WebPalette.info600X1d4ed8
@@ -359,7 +360,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                       ),
                       const SizedBox(width: 3),
                       Icon(
-                        Icons.arrow_drop_down,
+                        LucideIcons.chevronDown,
                         size: 14,
                         color: controller.projectGroupFilter != 'ALL'
                             ? WebPalette.info600X1d4ed8
@@ -386,7 +387,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
             ),
             child: Column(
               children: [
-                const Icon(Icons.folder_off_outlined, size: 40, color: WebPalette.neutral400),
+                const Icon(LucideIcons.folderX, size: 40, color: WebPalette.neutral400),
                 const SizedBox(height: 8),
                 Text(
                   isArchived ? 'Không có dự án lưu trữ nào khớp với bộ lọc' : 'workspace.project.empty'.tr(),
@@ -522,7 +523,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                     turns: isExpanded ? 0.25 : 0.0,
                     duration: const Duration(milliseconds: 200),
                     child: const Icon(
-                      Icons.chevron_right_rounded,
+                      LucideIcons.chevronRight,
                       size: 20,
                       color: WebPalette.neutral500,
                     ),
@@ -639,7 +640,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                   style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.chevron_right, size: 16, color: WebPalette.neutral400),
+                const Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.neutral400),
               ],
             ),
             const SizedBox(height: 6),
@@ -660,7 +661,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
             Row(
               children: [
                 if (project.customerName != null && project.customerName!.isNotEmpty) ...[
-                  const Icon(Icons.business_outlined, size: 12, color: WebPalette.neutral500),
+                  const Icon(LucideIcons.building2, size: 12, color: WebPalette.neutral500),
                   const SizedBox(width: 3),
                   Flexible(
                     child: Text(
@@ -742,7 +743,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
             const SizedBox(width: 5),
             Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
             const SizedBox(width: 3),
-            const Icon(Icons.arrow_drop_down, size: 16, color: WebPalette.neutral500),
+            const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
           ],
         ),
       ),
@@ -839,7 +840,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Row(
                         children: [
-                          const Icon(Icons.folder_outlined, size: 20, color: WebPalette.neutral900),
+                          const Icon(LucideIcons.folder, size: 20, color: WebPalette.neutral900),
                           const SizedBox(width: 8),
                           const Text(
                             'Lọc theo Nhóm dự án',
@@ -851,7 +852,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                           ),
                           const Spacer(),
                           IconButton(
-                            icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                            icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                             onPressed: () => Navigator.pop(ctx),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
@@ -881,10 +882,10 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                           decoration: InputDecoration(
                             hintText: 'Tìm kiếm nhóm...',
                             hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
-                            prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                            prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                             suffixIcon: searchQuery.isNotEmpty
                                 ? IconButton(
-                                    icon: const Icon(Icons.clear, size: 16, color: WebPalette.neutral500),
+                                    icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral500),
                                     onPressed: () {
                                       setSheetState(() {
                                         searchQuery = '';
@@ -999,7 +1000,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
               const SizedBox(width: 8),
             ],
             if (isSelected)
-              const Icon(Icons.check_circle_rounded, size: 18, color: WebPalette.info600X1d4ed8)
+              const Icon(LucideIcons.circleCheck, size: 18, color: WebPalette.info600X1d4ed8)
             else
               const SizedBox(width: 18),
           ],

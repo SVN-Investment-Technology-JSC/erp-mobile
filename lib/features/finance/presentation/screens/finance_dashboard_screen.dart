@@ -9,6 +9,7 @@ import '../widgets/common/finance_ui.dart';
 import '../widgets/common/finance_cashflow_chart.dart';
 import '../widgets/dashboard/finance_dashboard_sections.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// "Tổng quan tài chính" (web `DashboardScreen`).
 class FinanceDashboardScreen extends StatefulWidget {
@@ -70,7 +71,7 @@ class _FinanceDashboardScreenState extends State<FinanceDashboardScreen> {
             builder: (context, caps, _) => FinancePage.settings.canOpen(caps)
                 ? IconButton(
                     tooltip: 'finance.settings.title'.tr(),
-                    icon: const Icon(Icons.tune_rounded),
+                    icon: const Icon(LucideIcons.slidersHorizontal),
                     onPressed: () => FinanceRoutes.openPage(context, FinancePage.settings),
                   )
                 : const SizedBox.shrink(),

@@ -28,7 +28,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
               Flexible(
                 child: Row(
                   children: [
-                    Icon(Icons.home_outlined, size: 14, color: WebPalette.warning600Xd97706),
+                    Icon(LucideIcons.house, size: 14, color: WebPalette.warning600Xd97706),
                     SizedBox(width: 4),
                     Text('›', style: TextStyle(fontSize: 12, color: WebPalette.neutral400)),
                     SizedBox(width: 4),
@@ -182,19 +182,19 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                   child: Row(
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.chevron_left_rounded, size: 18, color: WebPalette.neutral500),
+                        icon: const Icon(LucideIcons.chevronLeft, size: 18, color: WebPalette.neutral500),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                         onPressed: () => _shiftTimesheetMonth(-1),
                       ),
-                      const Icon(Icons.calendar_month_outlined, size: 14, color: WebPalette.warning600Xd97706),
+                      const Icon(LucideIcons.calendarDays, size: 14, color: WebPalette.warning600Xd97706),
                       const SizedBox(width: 4),
                       Text(
                         _timesheetMonthLabel,
                         style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.chevron_right_rounded, size: 18, color: WebPalette.neutral500),
+                        icon: const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral500),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                         onPressed: () => _shiftTimesheetMonth(1),
@@ -217,7 +217,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                       decoration: InputDecoration(
                         hintText: 'hrm_ops.timesheet.search.hint'.tr(),
                         hintStyle: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
-                        prefixIcon: const Icon(Icons.search, size: 16, color: WebPalette.neutral500),
+                        prefixIcon: const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral500),
                         filled: true,
                         fillColor: Colors.white,
                         border: OutlineInputBorder(
@@ -278,7 +278,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                     children: [
                       if (canCalc && isOpen) ...[
                         _buildLightActionButton(
-                          icon: Icons.lock_outline_rounded,
+                          icon: LucideIcons.lock,
                           label: 'hrm_ops.timesheet.action.close_requests'.tr(),
                           onTap: _showCloseRequestsModal,
                         ),
@@ -286,7 +286,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                       ],
                       if (canCalc && !isLocked) ...[
                         _buildLightActionButton(
-                          icon: _isCalculatingTimesheet ? Icons.hourglass_top_rounded : Icons.calculate_outlined,
+                          icon: _isCalculatingTimesheet ? LucideIcons.hourglass : LucideIcons.calculator,
                           label: _isCalculatingTimesheet
                               ? 'hrm_ops.timesheet.action.calculating'.tr()
                               : 'hrm_ops.timesheet.action.calculate'.tr(),
@@ -311,7 +311,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.lock_rounded, size: 14, color: Colors.white),
+                                const Icon(LucideIcons.lock, size: 14, color: Colors.white),
                                 const SizedBox(width: 4),
                                 Text(
                                   'hrm_ops.timesheet.action.close_timesheet'.tr(),
@@ -329,7 +329,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                       ],
                       if (canReopen && !isOpen) ...[
                         _buildLightActionButton(
-                          icon: Icons.lock_open_rounded,
+                          icon: LucideIcons.lockOpen,
                           label: 'hrm_ops.timesheet.action.reopen'.tr(),
                           onTap: _showReopenTimesheetModal,
                         ),
@@ -337,7 +337,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                       ],
                       if (canExport)
                         _buildLightActionButton(
-                          icon: Icons.file_download_outlined,
+                          icon: LucideIcons.download,
                           label: _selectedTimesheetEmpIds.isNotEmpty
                               ? 'hrm_ops.timesheet.export_csv_count'.tr(
                                   args: {'count': _selectedTimesheetEmpIds.length},
@@ -397,7 +397,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.swipe_left_rounded, size: 15, color: WebPalette.warning600Xd97706),
+                    Icon(LucideIcons.hand, size: 15, color: WebPalette.warning600Xd97706),
                     SizedBox(width: 5),
                     Text(
                       'hrm_ops.timesheet.swipe_hint'.tr(),
@@ -460,8 +460,8 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                     },
                                     child: Icon(
                                       _selectedTimesheetEmpIds.length == pagedList.length && pagedList.isNotEmpty
-                                          ? Icons.check_box_rounded
-                                          : Icons.check_box_outline_blank_rounded,
+                                          ? LucideIcons.squareCheckBig
+                                          : LucideIcons.square,
                                       size: 16,
                                       color: _selectedTimesheetEmpIds.isNotEmpty
                                           ? WebPalette.warning500
@@ -522,7 +522,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                         });
                                       },
                                       child: Icon(
-                                        isSelected ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                        isSelected ? LucideIcons.squareCheckBig : LucideIcons.square,
                                         size: 15,
                                         color: isSelected ? WebPalette.warning500 : WebPalette.neutral300,
                                       ),
@@ -835,7 +835,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                   borderRadius: BorderRadius.circular(4),
                                   border: Border.all(color: WebPalette.neutral300),
                                 ),
-                                child: const Icon(Icons.chevron_left_rounded, size: 15, color: WebPalette.neutral600),
+                                child: const Icon(LucideIcons.chevronLeft, size: 15, color: WebPalette.neutral600),
                               ),
                             ),
                             const SizedBox(width: 3),
@@ -881,7 +881,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
                                   borderRadius: BorderRadius.circular(4),
                                   border: Border.all(color: WebPalette.neutral300),
                                 ),
-                                child: const Icon(Icons.chevron_right_rounded, size: 15, color: WebPalette.neutral600),
+                                child: const Icon(LucideIcons.chevronRight, size: 15, color: WebPalette.neutral600),
                               ),
                             ),
                           ],

@@ -4,6 +4,7 @@ import '../../../domain/models/correspondence_models.dart';
 import '../../../utils/correspondence_flow_logic.dart';
 import 'units_picker_view.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Trạng thái phần "chọn cho bước kế tiếp" của một ô thao tác (web `useNextStep`): phòng ban xử lý (cả phòng hay
 /// một người xử lý), phòng giao cố định theo quy trình, thời hạn. Dùng cho ô gửi văn thư và ô văn thư kiểm tra;
@@ -167,7 +168,7 @@ class NextStepUnitsSection extends StatelessWidget {
                             style: TextStyle(fontSize: 13, color: controller.dueOn.isEmpty ? WebPalette.neutral400 : WebPalette.neutral800),
                           ),
                         ),
-                        const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
+                        const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                       ],
                     ),
                   ),

@@ -3,6 +3,7 @@ import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../controllers/workspace_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class WorkspaceOtherTasksTabView extends StatelessWidget {
   final WorkspaceController controller;
@@ -122,10 +123,10 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
                     decoration: InputDecoration(
                       hintText: 'Tìm theo mã hoặc tên',
                       hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-                      prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                       suffixIcon: controller.taskSearch.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear, size: 16, color: WebPalette.neutral400),
+                              icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                               onPressed: () => controller.setTaskSearch(''),
                             )
                           : null,
@@ -188,7 +189,7 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
                     shape: BoxShape.circle,
                     border: Border.all(color: WebPalette.neutral200),
                   ),
-                  child: const Icon(Icons.inbox_outlined, size: 26, color: WebPalette.neutral400),
+                  child: const Icon(LucideIcons.inbox, size: 26, color: WebPalette.neutral400),
                 ),
                 const SizedBox(height: 14),
                 Text(
@@ -294,7 +295,7 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.filter_alt_outlined, size: 13, color: isFiltered ? WebPalette.info500 : WebPalette.neutral500),
+            Icon(LucideIcons.funnel, size: 13, color: isFiltered ? WebPalette.info500 : WebPalette.neutral500),
             const SizedBox(width: 5),
             Text(
               label,
@@ -308,11 +309,11 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
               const SizedBox(width: 4),
               InkWell(
                 onTap: () => onSelected('ALL'),
-                child: const Icon(Icons.close, size: 13, color: WebPalette.info500),
+                child: const Icon(LucideIcons.x, size: 13, color: WebPalette.info500),
               ),
             ],
             const SizedBox(width: 3),
-            Icon(Icons.arrow_drop_down, size: 16, color: isFiltered ? WebPalette.info500 : WebPalette.neutral500),
+            Icon(LucideIcons.chevronDown, size: 16, color: isFiltered ? WebPalette.info500 : WebPalette.neutral500),
           ],
         ),
       ),
@@ -359,11 +360,11 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.swap_vert_rounded, size: 13, color: WebPalette.neutral500),
+            const Icon(LucideIcons.arrowDownUp, size: 13, color: WebPalette.neutral500),
             const SizedBox(width: 5),
             Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
             const SizedBox(width: 3),
-            const Icon(Icons.arrow_drop_down, size: 16, color: WebPalette.neutral500),
+            const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
           ],
         ),
       ),
@@ -446,7 +447,7 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Icon(Icons.chevron_right, size: 16, color: WebPalette.neutral400),
+                  const Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.neutral400),
                 ],
               ),
               const SizedBox(height: 7),

@@ -12,6 +12,7 @@ import '../../../../../core/theme/text_scale.dart';
 import '../../../../../core/app_update/app_update_service.dart';
 import '../../../../../core/app_update/app_update_widgets.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HomeMobileProfileView extends StatelessWidget {
   final String userName;
@@ -106,7 +107,7 @@ class HomeMobileProfileView extends StatelessWidget {
                       color: WebPalette.info500,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.key_rounded, color: Colors.white, size: 18),
+                    child: const Icon(LucideIcons.keyRound, color: Colors.white, size: 18),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -125,7 +126,7 @@ class HomeMobileProfileView extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: WebPalette.info500, size: 20),
+                  const Icon(LucideIcons.chevronRight, color: WebPalette.info500, size: 20),
                 ],
               ),
             ),
@@ -145,11 +146,11 @@ class HomeMobileProfileView extends StatelessWidget {
               children: [
                 Text('home.profile.sec_company'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.slate400)),
                 const SizedBox(height: 12),
-                _buildProfileItem(Icons.domain, 'home.profile.tenant_code'.tr(), tenantDisplay),
+                _buildProfileItem(LucideIcons.building, 'home.profile.tenant_code'.tr(), tenantDisplay),
                 const Divider(height: 1, color: AppColors.slate100),
-                _buildProfileItem(Icons.card_membership, 'home.profile.plan'.tr(), 'Enterprise Unlimited'),
+                _buildProfileItem(LucideIcons.badgeCheck, 'home.profile.plan'.tr(), 'Enterprise Unlimited'),
                 const Divider(height: 1, color: AppColors.slate100),
-                _buildProfileItem(Icons.security, 'home.profile.security_policy'.tr(), 'home.profile.auth_standard'.tr()),
+                _buildProfileItem(LucideIcons.shield, 'home.profile.security_policy'.tr(), 'home.profile.auth_standard'.tr()),
               ],
             ),
           ),
@@ -171,7 +172,7 @@ class HomeMobileProfileView extends StatelessWidget {
                 // Phiên bản thật (PackageInfo) + trạng thái cập nhật + nút "Kiểm tra cập nhật".
                 AppUpdateVersionTile(controller: AppUpdateService.instance.controller),
                 const Divider(height: 1, color: AppColors.slate100),
-                _buildProfileItem(Icons.support_agent, 'home.profile.tech_support'.tr(), 'support@savina.vn'),
+                _buildProfileItem(LucideIcons.headset, 'home.profile.tech_support'.tr(), 'support@savina.vn'),
               ],
             ),
           ),
@@ -187,10 +188,10 @@ class HomeMobileProfileView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
                 side: const BorderSide(color: AppColors.slate200),
               ),
-              leading: const Icon(Icons.text_fields_rounded, color: WebPalette.info500),
+              leading: const Icon(LucideIcons.type, color: WebPalette.info500),
               title: Text('personal.title'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
               subtitle: Text('account.personal_desc'.tr(), style: const TextStyle(fontSize: 12)),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(LucideIcons.chevronRight),
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PersonalizationScreen())),
             ),
           ),
@@ -215,7 +216,7 @@ class HomeMobileProfileView extends StatelessWidget {
                   );
                 }
               },
-              icon: const Icon(Icons.logout, size: 18),
+              icon: const Icon(LucideIcons.logOut, size: 18),
               label: Text('home.profile.logout'.tr(), style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red.shade50,

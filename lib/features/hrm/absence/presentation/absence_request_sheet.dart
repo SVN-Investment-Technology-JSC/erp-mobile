@@ -7,6 +7,7 @@ import '../data/hrm_absence_service.dart';
 import '../domain/absence_logic.dart';
 import '../domain/absence_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Khoá lưu lý do dùng gần nhất trên máy này (cùng tên với web `hrm.absence.lastReasonId`).
 const String kAbsenceLastReasonKey = 'hrm.absence.lastReasonId';
@@ -271,7 +272,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
               child: Row(
                 children: [
                   const Icon(
-                    Icons.person_off_outlined,
+                    LucideIcons.userX,
                     size: 20,
                     color: WebPalette.danger500Xe11d48,
                   ),
@@ -288,7 +289,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
                   ),
                   IconButton(
                     icon: const Icon(
-                      Icons.close,
+                      LucideIcons.x,
                       size: 22,
                       color: WebPalette.neutral500,
                     ),
@@ -311,7 +312,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
                     _fieldLabel('hrm_absence.form.date'.tr()),
                     _PickerBox(
                       key: const ValueKey('absence-date'),
-                      icon: Icons.event_outlined,
+                      icon: LucideIcons.calendar,
                       text: _dateText(_date),
                       onTap: _submitting ? null : _pickDate,
                     ),
@@ -326,7 +327,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
                               _fieldLabel('hrm_absence.form.from'.tr()),
                               _PickerBox(
                                 key: const ValueKey('absence-from'),
-                                icon: Icons.schedule_rounded,
+                                icon: LucideIcons.clock,
                                 text: _from,
                                 onTap: _submitting
                                     ? null
@@ -343,7 +344,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
                               _fieldLabel('hrm_absence.form.to'.tr()),
                               _PickerBox(
                                 key: const ValueKey('absence-to'),
-                                icon: Icons.schedule_rounded,
+                                icon: LucideIcons.clock,
                                 text: _to,
                                 onTap: _submitting
                                     ? null
@@ -391,7 +392,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Icon(
-                              Icons.error_outline,
+                              LucideIcons.circleAlert,
                               size: 18,
                               color: WebPalette.danger500,
                             ),
@@ -484,7 +485,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Icon(
-              Icons.person_add_alt_1_outlined,
+              LucideIcons.userPlus,
               size: 18,
               color: WebPalette.warning700Xb45309,
             ),
@@ -712,8 +713,8 @@ class _ReasonTile extends StatelessWidget {
             children: [
               Icon(
                 selected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
+                    ? LucideIcons.circleDot
+                    : LucideIcons.circle,
                 size: 19,
                 color: selected
                     ? WebPalette.neutral900

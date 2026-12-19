@@ -7,6 +7,7 @@ import '../../domain/mail_models.dart';
 import '../mail_scope.dart';
 import 'mail_settings_screen.dart' show htmlToText;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chữ ký nhiều mẫu của một hộp thư (cùng API với web): thêm, sửa, xoá, đặt mặc định cho thư mới và cho thư trả lời.
 class MailSignaturesScreen extends StatefulWidget {
@@ -77,7 +78,7 @@ class _MailSignaturesScreenState extends State<MailSignaturesScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text('${'mail.settings.signatures'.tr()} · ${widget.account.email}', style: const TextStyle(fontSize: 15))),
-    floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add), label: Text('mail.signature.add'.tr())),
+    floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(LucideIcons.plus), label: Text('mail.signature.add'.tr())),
     body: _error.isNotEmpty
         ? Center(child: Text(_error))
         : ListView(
@@ -89,7 +90,7 @@ class _MailSignaturesScreenState extends State<MailSignaturesScreen> {
                   onTap: () => _edit(s),
                   trailing: IconButton(
                     tooltip: 'mail.delete_item'.tr(),
-                    icon: const Icon(Icons.delete_outline),
+                    icon: const Icon(LucideIcons.trash2),
                     onPressed: () async {
                       await _api.deleteSignature(s.id);
                       await _load();
@@ -187,7 +188,7 @@ class _MailRulesScreenState extends State<MailRulesScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text('${'mail.settings.rules'.tr()} · ${widget.account.email}', style: const TextStyle(fontSize: 15))),
-    floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add), label: Text('mail.rule.add'.tr())),
+    floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(LucideIcons.plus), label: Text('mail.rule.add'.tr())),
     body: ListView(
       children: [
         Padding(padding: const EdgeInsets.all(12), child: Text('mail.rule.note'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.neutral500))),
@@ -196,7 +197,7 @@ class _MailRulesScreenState extends State<MailRulesScreen> {
             title: Text(r.name),
             subtitle: Text(_describe(r)),
             trailing: IconButton(
-              icon: const Icon(Icons.delete_outline),
+              icon: const Icon(LucideIcons.trash2),
               tooltip: 'mail.delete_item'.tr(),
               onPressed: () async {
                 await _api.deleteRule(r.id);
@@ -206,7 +207,7 @@ class _MailRulesScreenState extends State<MailRulesScreen> {
           ),
         if (_items.isNotEmpty)
           ListTile(
-            leading: const Icon(Icons.play_arrow_rounded),
+            leading: const Icon(LucideIcons.play),
             title: Text('mail.rule.run'.tr()),
             onTap: () async {
               try {

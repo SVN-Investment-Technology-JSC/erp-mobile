@@ -5,6 +5,7 @@ import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một lựa chọn trong ô lọc (web `SearchableSelect` option).
 typedef VoucherFilterOption = ({String id, String label});
@@ -131,13 +132,13 @@ class _VoucherFilterSheetState extends State<_VoucherFilterSheet> {
               if (label != null)
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.close_rounded, size: 18, color: FinanceColors.muted),
+                  icon: const Icon(LucideIcons.x, size: 18, color: FinanceColors.muted),
                   onPressed: () => setState(() => _values[field.key] = ''),
                 )
               else
                 const Padding(
                   padding: EdgeInsets.only(right: 10),
-                  child: Icon(Icons.expand_more_rounded, color: FinanceColors.muted),
+                  child: Icon(LucideIcons.chevronDown, color: FinanceColors.muted),
                 ),
             ],
           ),
@@ -187,7 +188,7 @@ class _OptionPickerState extends State<_OptionPicker> {
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     hintText: 'common.search'.tr(),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    prefixIcon: const Icon(LucideIcons.search, size: 20),
                     isDense: true,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   ),
@@ -209,7 +210,7 @@ class _OptionPickerState extends State<_OptionPicker> {
                             fontWeight: sel ? FontWeight.w700 : FontWeight.w400,
                             color: o.id.isEmpty ? FinanceColors.muted : FinanceColors.text,
                           )),
-                      trailing: sel ? const Icon(Icons.check_rounded, color: FinanceColors.primary, size: 20) : null,
+                      trailing: sel ? const Icon(LucideIcons.check, color: FinanceColors.primary, size: 20) : null,
                       onTap: () => Navigator.pop(context, o.id),
                     );
                   },

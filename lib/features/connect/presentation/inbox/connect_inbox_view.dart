@@ -22,6 +22,7 @@ import 'connect_inbox_detail_sheet.dart';
 import 'connect_invite_sheet.dart';
 import 'connect_settings_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 String connectStatusLabel(ConnectInboxStatus s) => switch (s) {
   ConnectInboxStatus.open => 'connect.inbox.status.open'.tr(),
@@ -219,7 +220,7 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
                 key: const Key('inboxDetailButton'),
                 tooltip: 'connect.inbox.detail'.tr(),
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                icon: const Icon(Icons.info_outline_rounded, size: 22, color: WebPalette.neutral600),
+                icon: const Icon(LucideIcons.info, size: 22, color: WebPalette.neutral600),
                 onPressed: () => showConnectInboxDetailSheet(ctx, item: item, inbox: _inbox, canManage: ConnectInboxAccess.canManage(auth), onChanged: () => _load(silent: true), directory: ConnectServices.instance.directory, onOpenConversation: _openById),
               ),
             ),
@@ -267,7 +268,7 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
                 hoverElevation: 3,
                 highlightElevation: 4,
                 shape: const StadiumBorder(),
-                icon: const Icon(Icons.person_add_alt_1_rounded),
+                icon: const Icon(LucideIcons.userPlus),
                 label: Text('connect.inbox.invite'.tr(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                 onPressed: () => showConnectInviteSheet(context, tenantName: _tenantLabel),
               ),
@@ -334,7 +335,7 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
                         : IconButton(
                             key: const Key('inboxSearchClear'),
                             tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
-                            icon: Icon(Icons.close_rounded, color: p.muted, size: 20),
+                            icon: Icon(LucideIcons.x, color: p.muted, size: 20),
                             onPressed: () {
                               _searchCtl.clear();
                               _query = '';
@@ -351,7 +352,7 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
               PopupMenuButton<String>(
                 key: const Key('inboxMore'),
                 tooltip: '',
-                icon: Icon(Icons.more_vert_rounded, color: p.muted),
+                icon: Icon(LucideIcons.ellipsisVertical, color: p.muted),
                 onSelected: (v) => v == 'customers' ? _openCustomers() : _openSettings(),
                 itemBuilder: (_) => [
                   PopupMenuItem(key: const Key('inboxCustomers'), value: 'customers', child: Text('connect.customers.title'.tr())),

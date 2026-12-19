@@ -5,6 +5,7 @@ import '../../data/models/workspace_models.dart';
 import '../widgets/dialogs/workspace_create_folder_dialog.dart';
 import '../widgets/dialogs/workspace_upload_document_dialog.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình Chi tiết Thư mục Tài liệu (Chuẩn UX Mobile)
 /// Hỗ trợ điều hướng trượt trang, Back quay lại thư mục cha tự nhiên
@@ -304,7 +305,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
           foregroundColor: Colors.white,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+            icon: const Icon(LucideIcons.chevronLeft, size: 20),
             tooltip: 'Quay lại',
             onPressed: _handleBack,
           ),
@@ -327,13 +328,13 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, size: 20),
+            icon: const Icon(LucideIcons.refreshCw, size: 20),
             tooltip: 'Làm mới',
             onPressed: _reload,
           ),
           if (widget.canWrite)
             IconButton(
-              icon: const Icon(Icons.delete_outline, size: 20),
+              icon: const Icon(LucideIcons.trash2, size: 20),
               tooltip: 'Xoá thư mục',
               onPressed: () => _deleteFolder(_currentFolder),
             ),
@@ -357,10 +358,10 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                       decoration: InputDecoration(
                         hintText: 'Tìm tài liệu trong thư mục này...',
                         hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-                        prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                        prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.clear, size: 16),
+                                icon: const Icon(LucideIcons.x, size: 16),
                                 onPressed: () => setState(() => _searchQuery = ''),
                               )
                             : null,
@@ -401,7 +402,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: const [
-                                  Icon(Icons.home_outlined, size: 15, color: WebPalette.neutral600),
+                                  Icon(LucideIcons.house, size: 15, color: WebPalette.neutral600),
                                   SizedBox(width: 4),
                                   Text(
                                     'Tài liệu',
@@ -417,14 +418,14 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                           ),
                           const Padding(
                             padding: EdgeInsets.symmetric(horizontal: 2),
-                            child: Icon(Icons.chevron_right, size: 14, color: WebPalette.neutral400),
+                            child: Icon(LucideIcons.chevronRight, size: 14, color: WebPalette.neutral400),
                           ),
                           // 2. Các cấp thư mục
                           for (int i = 0; i < breadcrumbs.length; i++) ...[
                             if (i > 0)
                               const Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 2),
-                                child: Icon(Icons.chevron_right, size: 14, color: WebPalette.neutral400),
+                                child: Icon(LucideIcons.chevronRight, size: 14, color: WebPalette.neutral400),
                               ),
                             InkWell(
                               onTap: i == breadcrumbs.length - 1
@@ -437,7 +438,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     if (i == 0) ...[
-                                      const Icon(Icons.folder, size: 14, color: WebPalette.warning500),
+                                      const Icon(LucideIcons.folder, size: 14, color: WebPalette.warning500),
                                       const SizedBox(width: 4),
                                     ],
                                     Text(
@@ -467,7 +468,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                     children: [
                       if (widget.canWrite) ...[
                       OutlinedButton.icon(
-                        icon: const Icon(Icons.create_new_folder_outlined, size: 15),
+                        icon: const Icon(LucideIcons.folderPlus, size: 15),
                         label: const Text('Thư mục con', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: WebPalette.neutral900,
@@ -489,7 +490,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                       ),
                       const SizedBox(width: 8),
                       ElevatedButton.icon(
-                        icon: const Icon(Icons.cloud_upload_outlined, size: 15),
+                        icon: const Icon(LucideIcons.cloudUpload, size: 15),
                         label: const Text('Tải lên', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: WebPalette.primary600Xd9ab00,
@@ -575,7 +576,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                       alignment: Alignment.center,
                       child: Column(
                         children: [
-                          const Icon(Icons.folder_open_outlined, size: 48, color: WebPalette.neutral300),
+                          const Icon(LucideIcons.folderOpen, size: 48, color: WebPalette.neutral300),
                           const SizedBox(height: 10),
                           Text(
                             _searchQuery.isNotEmpty ? 'Không tìm thấy tài liệu phù hợp' : 'Thư mục này chưa có tài liệu nào',
@@ -641,7 +642,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
             color: WebPalette.primary100Xfef3c7,
             borderRadius: BorderRadius.circular(8),
           ),
-          child: const Icon(Icons.folder, color: WebPalette.warning500, size: 22),
+          child: const Icon(LucideIcons.folder, color: WebPalette.warning500, size: 22),
         ),
         title: Text(
           folder.name,
@@ -668,13 +669,13 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
               ),
             if (widget.canWrite)
               IconButton(
-                icon: const Icon(Icons.delete_outline, size: 16, color: WebPalette.neutral400),
+                icon: const Icon(LucideIcons.trash2, size: 16, color: WebPalette.neutral400),
                 tooltip: 'Xoá',
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: () => _deleteFolder(folder),
               ),
-            const Icon(Icons.chevron_right, size: 18, color: WebPalette.neutral400),
+            const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
           ],
         ),
       ),
@@ -684,33 +685,33 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
   Widget _buildDocumentTile(WorkspaceDocumentItem doc) {
     Color typeBg = WebPalette.neutral100;
     Color typeColor = WebPalette.neutral600;
-    IconData typeIcon = Icons.insert_drive_file_outlined;
+    IconData typeIcon = LucideIcons.file;
 
     switch (doc.kind) {
       case 'PDF':
         typeBg = WebPalette.danger50Xfef2f2;
         typeColor = WebPalette.danger500;
-        typeIcon = Icons.picture_as_pdf_outlined;
+        typeIcon = LucideIcons.fileText;
         break;
       case 'WORD':
         typeBg = WebPalette.neutral100Xeff6ff;
         typeColor = WebPalette.info600X1d4ed8;
-        typeIcon = Icons.description_outlined;
+        typeIcon = LucideIcons.fileText;
         break;
       case 'EXCEL':
         typeBg = WebPalette.success50Xecfdf5;
         typeColor = WebPalette.success600X059669;
-        typeIcon = Icons.table_chart_outlined;
+        typeIcon = LucideIcons.table2;
         break;
       case 'IMAGE':
         typeBg = WebPalette.neutral50Xfaf5ff;
         typeColor = const Color(0xFF7C3AED);
-        typeIcon = Icons.image_outlined;
+        typeIcon = LucideIcons.image;
         break;
       case 'ARCHIVE':
         typeBg = WebPalette.primary50;
         typeColor = WebPalette.warning600Xd97706;
-        typeIcon = Icons.folder_zip_outlined;
+        typeIcon = LucideIcons.folderArchive;
         break;
     }
 
@@ -764,7 +765,7 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.download_rounded, size: 20, color: WebPalette.info500),
+            icon: const Icon(LucideIcons.download, size: 20, color: WebPalette.info500),
             tooltip: 'Tải về',
             onPressed: () => _download(doc),
           ),

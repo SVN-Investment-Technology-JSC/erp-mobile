@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import 'crm_paging.dart';
 import 'crm_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chân danh sách phân trang (web `ListPager`): "{total} {noun} · {n} trang", Trước, các số trang (dải ẩn là `…`),
 /// Sau, và "Đến trang" khi quá 7 trang. Ẩn khi chỉ có 1 trang và [alwaysShowSummary] = false.
@@ -182,7 +183,7 @@ class CrmLoadMoreButton extends StatelessWidget {
             )
           : OutlinedButton.icon(
               onPressed: onPressed,
-              icon: const Icon(Icons.expand_more_rounded, size: 18),
+              icon: const Icon(LucideIcons.chevronDown, size: 18),
               label: Text('crm.common.load_more'.tr()),
             ),
     ),

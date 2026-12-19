@@ -9,6 +9,7 @@ import '../../common/crm_dialogs.dart';
 import '../../common/crm_ui.dart';
 import '../../utils/crm_scope.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Gọi `POST /customers` (mặc định dùng [CrmCustomersRepository]); tách ra để kiểm thử.
 typedef CrmCreateCustomer = Future<CrmCustomerDetail> Function(Map<String, dynamic> body);
@@ -230,7 +231,7 @@ class CrmQuickAddCustomerButton extends StatelessWidget {
                         final created = await showCrmQuickCustomerSheet(context, create: create);
                         if (created != null) onCreated(created);
                       },
-                child: const SizedBox(width: 44, height: 44, child: Icon(Icons.add_rounded, color: Colors.white)),
+                child: const SizedBox(width: 44, height: 44, child: Icon(LucideIcons.plus, color: Colors.white)),
               ),
             ),
           ),

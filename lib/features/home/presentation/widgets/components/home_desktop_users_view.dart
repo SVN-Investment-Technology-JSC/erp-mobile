@@ -11,6 +11,7 @@ import '../../../../role_permission/presentation/widgets/dialogs/assign_role_mod
 import '../../../../organization/presentation/screens/org_chart_workspace_screen.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HomeDesktopUsersView extends StatefulWidget {
   final List<TenantUser> users;
@@ -65,7 +66,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
             if (canCreate)
               ElevatedButton.icon(
                 onPressed: _showAddUserDialog,
-                icon: const Icon(Icons.person_add_alt_1, size: 14),
+                icon: const Icon(LucideIcons.userPlus, size: 14),
                 label: Text('common.create'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.slate900,
@@ -93,7 +94,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                 decoration: InputDecoration(
                   hintText: 'home.users.search_hint'.tr(),
                   hintStyle: const TextStyle(fontSize: 12.5, color: AppColors.slate400),
-                  prefixIcon: const Icon(Icons.search, size: 18, color: AppColors.slate400),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: AppColors.slate400),
                   filled: true,
                   fillColor: AppColors.slate50,
                   contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 12),
@@ -128,7 +129,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                           isDense: true,
                           isExpanded: true,
                           icon: Icon(
-                            Icons.keyboard_arrow_down_rounded,
+                            LucideIcons.chevronDown,
                             size: 16,
                             color: _userStatusFilter != 'ALL' ? WebPalette.info500 : WebPalette.neutral500,
                           ),
@@ -145,7 +146,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.filter_list_rounded, size: 13, color: WebPalette.neutral500),
+                                  Icon(LucideIcons.listFilter, size: 13, color: WebPalette.neutral500),
                                   SizedBox(width: 5),
                                   Expanded(child: Text('home.users.filter.all_status'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral700), overflow: TextOverflow.ellipsis)),
                                 ],
@@ -156,7 +157,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.check_circle_rounded, size: 13, color: WebPalette.success500),
+                                  Icon(LucideIcons.circleCheck, size: 13, color: WebPalette.success500),
                                   SizedBox(width: 5),
                                   Expanded(child: Text('home.users.status.active'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.success500, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                 ],
@@ -167,7 +168,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.cancel_rounded, size: 13, color: WebPalette.danger500),
+                                  Icon(LucideIcons.circleX, size: 13, color: WebPalette.danger500),
                                   SizedBox(width: 5),
                                   Expanded(child: Text('home.users.status.disabled'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.danger500, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                 ],
@@ -202,7 +203,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                           isDense: true,
                           isExpanded: true,
                           icon: Icon(
-                            Icons.keyboard_arrow_down_rounded,
+                            LucideIcons.chevronDown,
                             size: 16,
                             color: _userRoleFilter != 'ALL' ? const Color(0xFF7E22CE) : WebPalette.neutral500,
                           ),
@@ -219,7 +220,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.shield_outlined, size: 13, color: WebPalette.neutral500),
+                                  Icon(LucideIcons.shield, size: 13, color: WebPalette.neutral500),
                                   SizedBox(width: 5),
                                   Expanded(child: Text('home.users.filter.all_roles'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral700), overflow: TextOverflow.ellipsis)),
                                 ],
@@ -230,7 +231,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.shield, size: 13, color: Color(0xFF7E22CE)),
+                                  Icon(LucideIcons.shield, size: 13, color: Color(0xFF7E22CE)),
                                   SizedBox(width: 5),
                                   Expanded(child: Text('home.users.role.admin_full'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF7E22CE), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                 ],
@@ -241,7 +242,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.person_outline, size: 13, color: WebPalette.info500),
+                                  Icon(LucideIcons.user, size: 13, color: WebPalette.info500),
                                   SizedBox(width: 5),
                                   Expanded(child: Text('home.users.role.member_full'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.info500, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                 ],
@@ -335,7 +336,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                       color: Colors.transparent,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: const Icon(Icons.more_vert, size: 16, color: AppColors.slate400),
+                                    child: const Icon(LucideIcons.ellipsisVertical, size: 16, color: AppColors.slate400),
                                   ),
                                   padding: EdgeInsets.zero,
                                   color: Colors.white,
@@ -417,7 +418,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                               color: WebPalette.neutral100Xf0fdf4,
                                               borderRadius: BorderRadius.circular(6),
                                             ),
-                                            child: const Icon(Icons.account_tree_outlined, size: 14, color: WebPalette.success600X059669),
+                                            child: const Icon(LucideIcons.network, size: 14, color: WebPalette.success600X059669),
                                           ),
                                           const SizedBox(width: 10),
                                           Text(
@@ -444,7 +445,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                                 color: WebPalette.neutral100Xeff6ff,
                                                 borderRadius: BorderRadius.circular(6),
                                               ),
-                                              child: const Icon(Icons.edit_outlined, size: 14, color: WebPalette.info500),
+                                              child: const Icon(LucideIcons.pencil, size: 14, color: WebPalette.info500),
                                             ),
                                             const SizedBox(width: 10),
                                             Text(
@@ -470,7 +471,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                                 color: WebPalette.neutral100Xf5f3ff,
                                                 borderRadius: BorderRadius.circular(6),
                                               ),
-                                              child: const Icon(Icons.shield_outlined, size: 14, color: Color(0xFF7C3AED)),
+                                              child: const Icon(LucideIcons.shield, size: 14, color: Color(0xFF7C3AED)),
                                             ),
                                             const SizedBox(width: 10),
                                             Text(
@@ -497,7 +498,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                                 borderRadius: BorderRadius.circular(6),
                                               ),
                                               child: Icon(
-                                                isActive ? Icons.block : Icons.check_circle_outline,
+                                                isActive ? LucideIcons.ban : LucideIcons.circleCheck,
                                                 size: 14,
                                                 color: isActive ? WebPalette.danger500 : WebPalette.success600X059669,
                                               ),
@@ -529,7 +530,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                                 color: WebPalette.danger50Xfef2f2,
                                                 borderRadius: BorderRadius.circular(6),
                                               ),
-                                              child: const Icon(Icons.delete_outline, size: 14, color: WebPalette.danger500),
+                                              child: const Icon(LucideIcons.trash2, size: 14, color: WebPalette.danger500),
                                             ),
                                             const SizedBox(width: 10),
                                             Text(
@@ -686,7 +687,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: WebPalette.success50Xdcfce7),
                         ),
-                        child: const Icon(Icons.account_tree_outlined, color: WebPalette.success600X059669, size: 22),
+                        child: const Icon(LucideIcons.network, color: WebPalette.success600X059669, size: 22),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -707,7 +708,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(ctx),
-                        icon: const Icon(Icons.close, color: WebPalette.neutral500, size: 20),
+                        icon: const Icon(LucideIcons.x, color: WebPalette.neutral500, size: 20),
                       ),
                     ],
                   ),
@@ -788,7 +789,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                       ),
                       child: Column(
                         children: [
-                          Icon(Icons.info_outline, color: WebPalette.warning600Xd97706, size: 32),
+                          Icon(LucideIcons.info, color: WebPalette.warning600Xd97706, size: 32),
                           SizedBox(height: 10),
                           Text(
                             'home.users.not_in_org'.tr(),
@@ -823,7 +824,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                           );
                         }
                       },
-                      icon: const Icon(Icons.account_tree_outlined, size: 18),
+                      icon: const Icon(LucideIcons.network, size: 18),
                       label: Text(
                         'home.users.open_tree'.tr(),
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
@@ -930,7 +931,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                         borderRadius: BorderRadius.circular(20),
                         child: const Padding(
                           padding: EdgeInsets.all(4),
-                          child: Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                          child: Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                         ),
                       ),
                     ],
@@ -1026,7 +1027,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         suffixIcon: IconButton(
                           icon: Icon(
-                            obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                            obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye,
                             size: 18,
                             color: WebPalette.neutral500,
                           ),

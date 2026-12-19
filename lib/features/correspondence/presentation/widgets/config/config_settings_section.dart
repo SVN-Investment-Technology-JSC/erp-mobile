@@ -5,6 +5,7 @@ import '../../../domain/repositories/i_correspondence_repository.dart';
 import '../../utils/correspondence_error.dart';
 import 'config_fields.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cấu hình sổ văn thư (web `SettingsView`): người làm văn thư, ký hiệu cơ quan / đơn vị, tiền tố số hồ sơ,
 /// hạn xử lý mặc định, ủy quyền duyệt, cách giao phòng ban. Đổi ký hiệu chỉ áp dụng cho số cấp sau khi lưu.
@@ -186,7 +187,7 @@ class _ConfigSettingsSectionState extends State<ConfigSettingsSection> {
                 onPressed: !widget.canManageDelegations || _busy || _form.delegations.length >= ConfigSettingsSection.maxDelegations
                     ? null
                     : () => setState(() => _form = _form.copyWith(delegations: [..._form.delegations, CorrespondenceDelegation(fromDate: today, toDate: today)])),
-                icon: const Icon(Icons.add, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: Text('correspondence.config.delegation_add'.tr()),
               ),
             ),
@@ -246,7 +247,7 @@ class _ConfigSettingsSectionState extends State<ConfigSettingsSection> {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.close, size: 18, color: WebPalette.danger500),
+                icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.danger500),
                 onPressed: enabled ? () => setState(() => _form = _form.copyWith(delegations: [..._form.delegations]..removeAt(index))) : null,
               ),
             ],
@@ -337,7 +338,7 @@ class _UnitCodes extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 18),
+                  icon: const Icon(LucideIcons.x, size: 18),
                   onPressed: enabled ? () => onChanged([for (var j = 0; j < codes.length; j++) if (j != i) codes[j]]) : null,
                 ),
               ],
@@ -347,7 +348,7 @@ class _UnitCodes extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: enabled ? () => onChanged([...codes, (unitId: '', code: '')]) : null,
-            icon: const Icon(Icons.add, size: 18),
+            icon: const Icon(LucideIcons.plus, size: 18),
             label: Text('correspondence.config.unit_code_add'.tr()),
           ),
         ),

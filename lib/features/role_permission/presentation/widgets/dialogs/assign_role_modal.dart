@@ -4,6 +4,7 @@ import '../../../../auth/data/models/platform_models.dart';
 import '../../../../auth/data/services/platform_service.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class AssignRoleModal extends StatefulWidget {
   final TenantUser user;
@@ -261,7 +262,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                             border: Border.all(color: WebPalette.info100Xdbeafe),
                           ),
                           child: const Icon(
-                            Icons.assignment_ind_rounded,
+                            LucideIcons.squareUser,
                             color: WebPalette.info500,
                             size: 22,
                           ),
@@ -301,7 +302,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
-                              Icons.close_rounded,
+                              LucideIcons.x,
                               size: 18,
                               color: WebPalette.neutral500,
                             ),
@@ -359,7 +360,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Icon(
-                                          allSelected ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                          allSelected ? LucideIcons.squareCheckBig : LucideIcons.square,
                                           size: 15,
                                           color: WebPalette.info500,
                                         ),
@@ -393,7 +394,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                 decoration: InputDecoration(
                                   hintText: 'widgets.assign_role.search_hint'.tr(args: {'count': _allRoles.length}),
                                   hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
-                                  prefixIcon: const Icon(Icons.search_rounded, size: 16, color: WebPalette.neutral400),
+                                  prefixIcon: const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral400),
                                   border: InputBorder.none,
                                   isDense: true,
                                   contentPadding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
@@ -526,7 +527,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                 children: [
                                   Row(
                                     children: [
-                                      const Icon(Icons.verified_user_outlined, size: 16, color: WebPalette.info500),
+                                      const Icon(LucideIcons.shieldCheck, size: 16, color: WebPalette.info500),
                                       const SizedBox(width: 6),
                                       Text(
                                         'widgets.assign_role.expected_permissions'.tr(),
@@ -544,7 +545,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                   Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Icon(Icons.layers_outlined, size: 14, color: WebPalette.neutral500),
+                                      const Icon(LucideIcons.layers, size: 14, color: WebPalette.neutral500),
                                       const SizedBox(width: 6),
                                       Text(
                                         'widgets.assign_role.modules_access'.tr(),
@@ -597,7 +598,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                   Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Icon(Icons.vpn_key_outlined, size: 14, color: WebPalette.neutral500),
+                                      const Icon(LucideIcons.keyRound, size: 14, color: WebPalette.neutral500),
                                       const SizedBox(width: 6),
                                       Text(
                                         'widgets.assign_role.actions_available'.tr(args: {'count': computedActions.length}),

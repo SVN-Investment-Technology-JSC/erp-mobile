@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/connect_links.dart';
 import '../connect_style.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Quét QR / nhập mã trong app. Giao diện cắm được: bản mặc định cho DÁN link hoặc gõ mã ngắn (dùng được mọi máy, không cần quyền camera);
 /// bản quét bằng camera (thư viện nhận QR) gắn vào đây khi đã kiểm tra build gốc trên máy thật. Khách quét QR mời bằng camera điện thoại
@@ -116,7 +117,7 @@ class _ConnectScanPageState extends State<ConnectScanPage> {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         title: Text(widget.title),
-        leading: IconButton(constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: const Icon(Icons.close_rounded), onPressed: () => _finish(null)),
+        leading: IconButton(constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: const Icon(LucideIcons.x), onPressed: () => _finish(null)),
       ),
       body: Stack(
         fit: StackFit.expand,
@@ -146,7 +147,7 @@ class _ConnectScanPageState extends State<ConnectScanPage> {
             child: FilledButton.icon(
               key: const Key('scanPaste'),
               style: FilledButton.styleFrom(backgroundColor: Colors.white24, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(ConnectStyle.touch)),
-              icon: const Icon(Icons.link_rounded),
+              icon: const Icon(LucideIcons.link2),
               label: Text('connect.scan.paste'.tr()),
               onPressed: _paste,
             ),
@@ -230,7 +231,7 @@ class _ConnectCameraViewState extends State<ConnectCameraView> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.no_photography_outlined, color: Colors.white70, size: 36),
+                const Icon(LucideIcons.cameraOff, color: Colors.white70, size: 36),
                 const SizedBox(height: 8),
                 Text('connect.scan.no_camera'.tr(), key: const Key('scanNoCamera'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 14)),
                 TextButton(

@@ -3,6 +3,7 @@ import '../../../../../core/services/module_business_service.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 import '../../utils/inventory_scope.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class InventoryMaterialCreateDialog extends StatefulWidget {
   final Future<void> Function()? onCreated;
@@ -167,7 +168,7 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                   ),
                   IconButton(
                     onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                    icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                   ),
@@ -343,21 +344,21 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                       const SizedBox(height: 8),
                       _buildTrackingCard(
                         id: 'SERIAL',
-                        icon: Icons.qr_code_2_rounded,
+                        icon: LucideIcons.qrCode,
                         title: 'Theo Sê-ri (SN)',
                         subtitle: 'Mỗi chiếc có số SN riêng biệt (thiết bị, rơ-le, máy biến áp, motor…).',
                       ),
                       const SizedBox(height: 8),
                       _buildTrackingCard(
                         id: 'LOT',
-                        icon: Icons.layers_outlined,
+                        icon: LucideIcons.layers,
                         title: 'Theo Lô (Lot/Batch)',
                         subtitle: 'Quản lý mẻ/kiện, hạn dùng FEFO, kiểm định (dầu, cáp, hoá chất…).',
                       ),
                       const SizedBox(height: 8),
                       _buildTrackingCard(
                         id: 'NONE',
-                        icon: Icons.inventory_2_outlined,
+                        icon: LucideIcons.package,
                         title: 'Thông thường',
                         subtitle: 'Quản lý tồn thuần túy theo số lượng, không cần định danh chi tiết.',
                       ),
@@ -374,7 +375,7 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: const [
-                            Icon(Icons.info_outline, size: 16, color: WebPalette.neutral500),
+                            Icon(LucideIcons.info, size: 16, color: WebPalette.neutral500),
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -511,7 +512,7 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
-              isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+              isSelected ? LucideIcons.circleDot : LucideIcons.circle,
               size: 18,
               color: isSelected ? WebPalette.info500 : WebPalette.neutral400,
             ),

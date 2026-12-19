@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Panel "Công văn đã huỷ" đồng bộ 1:1 với Savina Web CancelledPanel
 class CancelledLetterPanel extends StatefulWidget {
@@ -121,7 +122,7 @@ class _CancelledLetterPanelState extends State<CancelledLetterPanel> {
               alignment: Alignment.centerRight,
               child: OutlinedButton.icon(
                 onPressed: _isRemoving ? null : _handleRemove,
-                icon: const Icon(Icons.delete_outline_rounded, size: 15, color: WebPalette.danger500),
+                icon: const Icon(LucideIcons.trash2, size: 15, color: WebPalette.danger500),
                 label: Text('correspondence.panel.cancelled.delete_button'.tr(), style: const TextStyle(color: WebPalette.danger500, fontSize: 12.5)),
                 style: OutlinedButton.styleFrom(side: const BorderSide(color: WebPalette.danger200Xfca5a5)),
               ),

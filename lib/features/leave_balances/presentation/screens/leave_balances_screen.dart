@@ -13,6 +13,7 @@ import '../widgets/components/comp_off_conversion_view.dart';
 import '../widgets/components/comp_off_classify_view.dart';
 import '../widgets/components/comp_off_action_bar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class LeaveBalancesScreen extends StatefulWidget {
   static final Map<int, List<HrmLeaveBalanceItem>> _balancesCache = {};
@@ -338,7 +339,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: const Icon(LucideIcons.chevronLeft, size: 20),
           tooltip: 'common.back'.tr(),
           onPressed: () => Navigator.pop(context),
         ),
@@ -373,7 +374,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                     '$_selectedYear',
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
                   ),
-                  const Icon(Icons.arrow_drop_down, color: Colors.white, size: 20),
+                  const Icon(LucideIcons.chevronDown, color: Colors.white, size: 20),
                 ],
               ),
             ),
@@ -383,7 +384,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
             ],
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, size: 20),
+            icon: const Icon(LucideIcons.refreshCw, size: 20),
             tooltip: 'common.refresh'.tr(),
             onPressed: _loadData,
           ),
@@ -407,7 +408,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                     child: _buildSubTab(
                       index: 0,
                       label: 'leave.tab.balances'.tr(),
-                      icon: Icons.calendar_view_month_rounded,
+                      icon: LucideIcons.calendarDays,
                       count: _balances.length,
                     ),
                   ),
@@ -416,7 +417,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                     child: _buildSubTab(
                       index: 1,
                       label: 'Quỹ nghỉ bù',
-                      icon: Icons.more_time_rounded,
+                      icon: LucideIcons.clockPlus,
                       count: _compOffBalances.isNotEmpty ? _compOffBalances.length : null,
                     ),
                   ),
@@ -425,7 +426,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                     child: _buildSubTab(
                       index: 2,
                       label: 'leave.tab.adjustments'.tr(),
-                      icon: Icons.history_rounded,
+                      icon: LucideIcons.history,
                       count: _adjustments.isNotEmpty ? _adjustments.length : null,
                     ),
                   ),
@@ -556,10 +557,10 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
               decoration: InputDecoration(
                 hintText: 'leave.search_hint'.tr(),
                 hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-                prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear, size: 16),
+                        icon: const Icon(LucideIcons.x, size: 16),
                         onPressed: () {
                           _searchCtrl.clear();
                           setState(() {
@@ -601,7 +602,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                   child: Row(
                     children: [
                       Icon(
-                        Icons.business_rounded,
+                        LucideIcons.building2,
                         size: 15,
                         color: _selectedDept != 'ALL' ? WebPalette.info500 : WebPalette.neutral500,
                       ),
@@ -627,11 +628,11 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                           },
                           child: const Padding(
                             padding: EdgeInsets.symmetric(horizontal: 2),
-                            child: Icon(Icons.close, size: 14, color: WebPalette.info600X1d4ed8),
+                            child: Icon(LucideIcons.x, size: 14, color: WebPalette.info600X1d4ed8),
                           ),
                         ),
                       ] else ...[
-                        const Icon(Icons.arrow_drop_down, size: 18, color: WebPalette.neutral500),
+                        const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
                       ],
                     ],
                   ),
@@ -653,7 +654,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.swap_vert_rounded, size: 16, color: WebPalette.neutral500),
+                    const Icon(LucideIcons.arrowDownUp, size: 16, color: WebPalette.neutral500),
                     const SizedBox(width: 4),
                     Text(
                       sortLabel,
@@ -712,7 +713,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
             alignment: Alignment.center,
             child: Column(
               children: [
-                const Icon(Icons.person_search_outlined, size: 44, color: WebPalette.neutral400),
+                const Icon(LucideIcons.userSearch, size: 44, color: WebPalette.neutral400),
                 const SizedBox(height: 10),
                 Text('leave.empty_filtered'.tr(), style: TextStyle(color: WebPalette.neutral500, fontSize: 13)),
                 const SizedBox(height: 8),
@@ -726,7 +727,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                       _currentPage = 1;
                     });
                   },
-                  icon: const Icon(Icons.refresh, size: 14),
+                  icon: const Icon(LucideIcons.refreshCw, size: 14),
                   label: Text('leave.filter.reset'.tr(), style: TextStyle(fontSize: 12)),
                 ),
               ],
@@ -746,7 +747,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                       _currentPage++;
                     });
                   },
-                  icon: const Icon(Icons.expand_more_rounded, size: 18),
+                  icon: const Icon(LucideIcons.chevronDown, size: 18),
                   label: Text(
                     'leave.load_more'.tr(args: {'count': totalFiltered - displayed.length}),
                     style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
@@ -807,7 +808,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 20),
+                        icon: const Icon(LucideIcons.x, size: 20),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
@@ -826,7 +827,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                       style: const TextStyle(fontSize: 13),
                       decoration: InputDecoration(
                         hintText: 'leave.dept.search_hint'.tr(),
-                        prefixIcon: Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                        prefixIcon: Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                         border: InputBorder.none,
                         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       ),
@@ -850,7 +851,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                       return ListTile(
                         dense: true,
                         leading: Icon(
-                          dept == 'ALL' ? Icons.apps_rounded : Icons.business_rounded,
+                          dept == 'ALL' ? LucideIcons.layoutGrid : LucideIcons.building2,
                           size: 18,
                           color: isSelected ? WebPalette.info500 : WebPalette.neutral500,
                         ),
@@ -882,7 +883,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                             ),
                             if (isSelected) ...[
                               const SizedBox(width: 8),
-                              const Icon(Icons.check_rounded, size: 18, color: WebPalette.info500),
+                              const Icon(LucideIcons.check, size: 18, color: WebPalette.info500),
                             ],
                           ],
                         ),
@@ -907,11 +908,11 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
 
   void _showSortPickerSheet() {
     final options = [
-      {'key': 'NAME', 'label': 'leave.sort.name'.tr(), 'icon': Icons.sort_by_alpha_rounded},
-      {'key': 'REMAINING_DESC', 'label': 'leave.sort.remaining_desc'.tr(), 'icon': Icons.arrow_downward_rounded},
-      {'key': 'REMAINING_ASC', 'label': 'leave.sort.remaining_asc'.tr(), 'icon': Icons.arrow_upward_rounded},
-      {'key': 'USED_DESC', 'label': 'leave.sort.used_desc'.tr(), 'icon': Icons.event_busy_rounded},
-      {'key': 'CODE', 'label': 'leave.sort.code'.tr(), 'icon': Icons.tag_rounded},
+      {'key': 'NAME', 'label': 'leave.sort.name'.tr(), 'icon': LucideIcons.arrowDownAZ},
+      {'key': 'REMAINING_DESC', 'label': 'leave.sort.remaining_desc'.tr(), 'icon': LucideIcons.arrowDown},
+      {'key': 'REMAINING_ASC', 'label': 'leave.sort.remaining_asc'.tr(), 'icon': LucideIcons.arrowUp},
+      {'key': 'USED_DESC', 'label': 'leave.sort.used_desc'.tr(), 'icon': LucideIcons.calendarX},
+      {'key': 'CODE', 'label': 'leave.sort.code'.tr(), 'icon': LucideIcons.hash},
     ];
 
     showAppModalBottomSheet(
@@ -944,7 +945,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                     color: _sortBy == opt['key'] ? WebPalette.info500 : WebPalette.neutral900,
                   ),
                 ),
-                trailing: _sortBy == opt['key'] ? const Icon(Icons.check_rounded, size: 18, color: WebPalette.info500) : null,
+                trailing: _sortBy == opt['key'] ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500) : null,
                 onTap: () {
                   setState(() => _sortBy = opt['key'] as String);
                   Navigator.pop(ctx);
@@ -1132,7 +1133,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                     color: WebPalette.neutral100Xeff6ff,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.file_upload_outlined, size: 20, color: WebPalette.info500),
+                  child: const Icon(LucideIcons.upload, size: 20, color: WebPalette.info500),
                 ),
                 const SizedBox(width: 10),
                 const Text(
@@ -1196,10 +1197,10 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
               decoration: InputDecoration(
                 hintText: 'Tìm theo mã hoặc tên nhân viên',
                 hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-                prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                 suffixIcon: _compOffSearchQuery.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear, size: 16),
+                        icon: const Icon(LucideIcons.x, size: 16),
                         onPressed: () {
                           _compOffSearchCtrl.clear();
                           setState(() {
@@ -1231,7 +1232,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                 child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.info_outline_rounded, size: 18, color: WebPalette.info500),
+                    Icon(LucideIcons.info, size: 18, color: WebPalette.info500),
                     SizedBox(width: 8),
                     Expanded(
                       child: Column(
@@ -1324,7 +1325,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
               onSelected: (val) => setState(() => _compOffSortBy = val),
               child: Row(
                 children: [
-                  const Icon(Icons.sort_rounded, size: 14, color: WebPalette.neutral500),
+                  const Icon(LucideIcons.arrowUpDown, size: 14, color: WebPalette.neutral500),
                   const SizedBox(width: 4),
                   Text(
                     _compOffSortBy == 'AVAILABLE_DESC'
@@ -1366,7 +1367,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.event_available_outlined, size: 15, color: WebPalette.neutral600),
+                  const Icon(LucideIcons.calendarCheck, size: 15, color: WebPalette.neutral600),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text.rich(
@@ -1400,7 +1401,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
             ),
             child: const Column(
               children: [
-                Icon(Icons.more_time_rounded, size: 40, color: WebPalette.neutral400),
+                Icon(LucideIcons.clockPlus, size: 40, color: WebPalette.neutral400),
                 SizedBox(height: 10),
                 Text(
                   'Chưa có nhân viên nào phát sinh quỹ nghỉ bù',

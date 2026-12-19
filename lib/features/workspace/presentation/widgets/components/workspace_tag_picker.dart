@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bảng màu chuẩn từ Web (packages/features/workspace/src/lib/components/use-tags.ts)
 const List<Color> _tagPalette = [
@@ -236,7 +237,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                                     borderRadius: BorderRadius.circular(10),
                                     child: Padding(
                                       padding: const EdgeInsets.all(1.0),
-                                      child: Icon(Icons.close, size: 13, color: color),
+                                      child: Icon(LucideIcons.x, size: 13, color: color),
                                     ),
                                   ),
                                 ],
@@ -251,13 +252,13 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                     borderRadius: BorderRadius.circular(12),
                     child: const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                      child: Icon(Icons.clear, size: 14, color: WebPalette.neutral400),
+                      child: Icon(LucideIcons.x, size: 14, color: WebPalette.neutral400),
                     ),
                   ),
                   const SizedBox(width: 2),
                 ],
                 Icon(
-                  _isOpen ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                  _isOpen ? LucideIcons.chevronUp : LucideIcons.chevronDown,
                   size: 18,
                   color: _isOpen ? WebPalette.info500 : WebPalette.neutral500,
                 ),
@@ -299,7 +300,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.search, size: 15, color: WebPalette.neutral400),
+                      const Icon(LucideIcons.search, size: 15, color: WebPalette.neutral400),
                       const SizedBox(width: 8),
                       Expanded(
                         child: TextField(
@@ -327,7 +328,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                             _searchCtrl.clear();
                             setState(() => _searchQuery = '');
                           },
-                          child: const Icon(Icons.close, size: 14, color: WebPalette.neutral400),
+                          child: const Icon(LucideIcons.x, size: 14, color: WebPalette.neutral400),
                         ),
                     ],
                   ),
@@ -389,7 +390,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                                       ),
                                       if (isSelected)
                                         const Icon(
-                                          Icons.check,
+                                          LucideIcons.check,
                                           size: 16,
                                           color: WebPalette.info500,
                                         ),
@@ -430,7 +431,7 @@ class _WorkspaceTagPickerState extends State<WorkspaceTagPicker> {
                                   height: 12,
                                   child: CircularProgressIndicator(strokeWidth: 1.5),
                                 )
-                              : const Icon(Icons.add, size: 14),
+                              : const Icon(LucideIcons.plus, size: 14),
                           label: const Text('Thêm nhãn', style: TextStyle(fontSize: 12)),
                           style: TextButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

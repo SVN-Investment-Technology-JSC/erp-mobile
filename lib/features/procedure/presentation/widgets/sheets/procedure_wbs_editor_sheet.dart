@@ -4,6 +4,7 @@ import '../../../data/models/procedure_models.dart';
 import '../../../utils/procedure_wbs_logic.dart';
 import '../components/procedure_option_picker.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Kết quả trình sửa phân rã: danh sách đầu việc (đã lọc dòng bỏ dở) và cách chạy.
 class ProcedureWbsEditorResult {
@@ -254,7 +255,7 @@ class _WbsEditorPageState extends State<_WbsEditorPage> {
                       _sync();
                       _rows.add(_Row(ProcedureSubtaskDraft()));
                     }),
-                    icon: const Icon(Icons.add, size: 18),
+                    icon: const Icon(LucideIcons.plus, size: 18),
                     label: Text('procedure.wbs.add_task'.tr()),
                   ),
                 ),
@@ -302,9 +303,9 @@ class _WbsEditorPageState extends State<_WbsEditorPage> {
               if (sequential)
                 Column(
                   children: [
-                    InkWell(onTap: index == 0 ? null : () => _move(index, -1), child: Icon(Icons.keyboard_arrow_up, size: 22, color: index == 0 ? WebPalette.neutral300 : WebPalette.neutral700)),
+                    InkWell(onTap: index == 0 ? null : () => _move(index, -1), child: Icon(LucideIcons.chevronUp, size: 22, color: index == 0 ? WebPalette.neutral300 : WebPalette.neutral700)),
                     Text('${index + 1}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-                    InkWell(onTap: index == _rows.length - 1 ? null : () => _move(index, 1), child: Icon(Icons.keyboard_arrow_down, size: 22, color: index == _rows.length - 1 ? WebPalette.neutral300 : WebPalette.neutral700)),
+                    InkWell(onTap: index == _rows.length - 1 ? null : () => _move(index, 1), child: Icon(LucideIcons.chevronDown, size: 22, color: index == _rows.length - 1 ? WebPalette.neutral300 : WebPalette.neutral700)),
                   ],
                 ),
               if (sequential) const SizedBox(width: 6),
@@ -329,7 +330,7 @@ class _WbsEditorPageState extends State<_WbsEditorPage> {
               ),
               IconButton(
                 tooltip: 'procedure.wbs.remove_task'.tr(),
-                icon: const Icon(Icons.close, size: 18, color: WebPalette.danger500),
+                icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.danger500),
                 onPressed: () => setState(() {
                   _sync();
                   _rows.removeAt(index).dispose();
@@ -340,7 +341,7 @@ class _WbsEditorPageState extends State<_WbsEditorPage> {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => _pickAssignee(row),
-            icon: const Icon(Icons.person_outline, size: 16),
+            icon: const Icon(LucideIcons.user, size: 16),
             label: Text(
               (row.draft.assigneeName ?? '').isNotEmpty ? row.draft.assigneeName! : (row.draft.assigneeId != null ? 'procedure.wbs.assigned'.tr() : 'procedure.wbs.unassigned'.tr()),
               style: const TextStyle(fontSize: 12.5),
@@ -351,7 +352,7 @@ class _WbsEditorPageState extends State<_WbsEditorPage> {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: () => _addMaterial(row),
-              icon: const Icon(Icons.inventory_2_outlined, size: 16),
+              icon: const Icon(LucideIcons.package, size: 16),
               label: Text('procedure.wbs.add_material'.tr(), style: const TextStyle(fontSize: 12.5)),
             ),
           ),
@@ -393,7 +394,7 @@ class _WbsEditorPageState extends State<_WbsEditorPage> {
               decoration: InputDecoration(isDense: true, border: const OutlineInputBorder(), suffixText: known?.unit ?? line.unit ?? ''),
             ),
           ),
-          IconButton(icon: const Icon(Icons.close, size: 16, color: WebPalette.neutral400), onPressed: () => _removeMaterial(row, m)),
+          IconButton(icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400), onPressed: () => _removeMaterial(row, m)),
         ],
       ),
     );

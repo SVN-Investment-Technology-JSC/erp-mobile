@@ -2,6 +2,7 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../data/models/workspace_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// BottomSheet duyệt Cây Thư Mục tài liệu, đồng bộ 1:1 với Web React
 Future<String?> showWorkspaceFolderTreeSheet(
@@ -99,7 +100,7 @@ class _FolderTreeSheetState extends State<_FolderTreeSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               children: [
-                const Icon(Icons.account_tree_outlined, size: 20, color: WebPalette.neutral900),
+                const Icon(LucideIcons.network, size: 20, color: WebPalette.neutral900),
                 const SizedBox(width: 8),
                 const Text(
                   'Cây thư mục tài liệu',
@@ -165,7 +166,7 @@ class _FolderTreeSheetState extends State<_FolderTreeSheet> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: const Center(
-                            child: Icon(Icons.business_center, size: 14, color: Colors.white),
+                            child: Icon(LucideIcons.briefcase, size: 14, color: Colors.white),
                           ),
                         ),
                         title: Text(
@@ -229,7 +230,7 @@ class _FolderTreeSheetState extends State<_FolderTreeSheet> {
                       child: Padding(
                         padding: const EdgeInsets.only(right: 4),
                         child: Icon(
-                          isExpanded ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_right,
+                          isExpanded ? LucideIcons.chevronDown : LucideIcons.chevronRight,
                           size: 18,
                           color: WebPalette.neutral500,
                         ),
@@ -237,7 +238,7 @@ class _FolderTreeSheetState extends State<_FolderTreeSheet> {
                     )
                   else
                     const SizedBox(width: 22),
-                  const Icon(Icons.folder, size: 18, color: WebPalette.warning500),
+                  const Icon(LucideIcons.folder, size: 18, color: WebPalette.warning500),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(

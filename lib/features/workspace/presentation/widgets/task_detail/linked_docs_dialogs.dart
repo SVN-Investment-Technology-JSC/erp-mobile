@@ -5,6 +5,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_documents_api.dart';
 import 'linked_docs_shared.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Web `UploadDialog` với `linkedTo={work_item}` và `autoPath={projectId, workItemId}`:
 /// chọn thư mục gốc → server dọn `<gốc>/<dự án>/<công việc>` → tạo tài liệu kèm `linkTo` → PUT → complete.
@@ -229,7 +230,7 @@ class _UploadDialogState extends State<_UploadDialog> {
           const SizedBox(height: 6),
           OutlinedButton.icon(
             onPressed: _submitting ? null : _pick,
-            icon: const Icon(Icons.upload_file_rounded, size: 18),
+            icon: const Icon(LucideIcons.fileUp, size: 18),
             label: Text('workspace.linked_docs.pick_files'.tr()),
           ),
           for (final f in _files)
@@ -241,7 +242,7 @@ class _UploadDialogState extends State<_UploadDialog> {
               subtitle: Text(LinkedDocsUtils.formatBytes(_sizes[f] ?? 0), style: muted),
               trailing: IconButton(
                 tooltip: 'workspace.linked_docs.remove_file'.tr(args: {'name': f.name}),
-                icon: const Icon(Icons.close_rounded, size: 18),
+                icon: const Icon(LucideIcons.x, size: 18),
                 onPressed: _submitting ? null : () => setState(() => _files.remove(f)),
               ),
             ),

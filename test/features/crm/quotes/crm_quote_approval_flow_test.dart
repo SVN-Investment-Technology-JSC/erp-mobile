@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/crm/domain/quotes/crm_quote_models.dart';
 import 'package:power_quality_analysis/features/crm/presentation/quotes/crm_quote_panels.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 Map<String, dynamic> _detailJson({Object? approvalFlow, String status = 'DRAFT'}) => {
       'id': 'q1',
@@ -98,9 +99,9 @@ void main() {
       expect(find.text('Luồng A'), findsOneWidget);
       expect(find.text('Giám đốc duyệt'), findsOneWidget);
       expect(find.text('Kế toán 1'), findsOneWidget);
-      expect(find.byIcon(Icons.check_circle), findsNWidgets(2)); // Gửi duyệt + bước đã duyệt
-      expect(find.byIcon(Icons.schedule), findsOneWidget);
-      expect(find.byIcon(Icons.radio_button_unchecked), findsOneWidget); // kết quả chưa tới
+      expect(find.byIcon(LucideIcons.circleCheck), findsNWidgets(2)); // Gửi duyệt + bước đã duyệt
+      expect(find.byIcon(LucideIcons.clock), findsOneWidget);
+      expect(find.byIcon(LucideIcons.circle), findsOneWidget); // kết quả chưa tới
     });
 
     testWidgets('bị từ chối: bước và kết quả màu đỏ', (tester) async {
@@ -114,7 +115,7 @@ void main() {
           ],
         }),
       );
-      expect(find.byIcon(Icons.cancel), findsNWidgets(2));
+      expect(find.byIcon(LucideIcons.circleX), findsNWidgets(2));
     });
   });
 }

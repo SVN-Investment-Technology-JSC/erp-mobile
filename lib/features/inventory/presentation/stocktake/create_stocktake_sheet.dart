@@ -9,6 +9,7 @@ import '../utils/inventory_scope.dart';
 import 'stocktake_auditor_picker.dart';
 import 'stocktake_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tạo đợt kiểm kê (web `create-stocktake-dialog.tsx`): tạo rồi chốt snapshot và bắt đầu đếm ngay.
 /// Trả về đợt đã bắt đầu đếm, hoặc null khi đóng.
@@ -314,7 +315,7 @@ class _CreateStocktakeSheetState extends State<CreateStocktakeSheet> {
               icon: _submitting
                   ? const SizedBox(
                       width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.play_arrow_rounded, size: 18),
+                  : const Icon(LucideIcons.play, size: 18),
               label: Text(_submitting
                   ? 'inventory.stocktake.create_submitting'.tr()
                   : 'inventory.stocktake.create_submit'.tr()),
@@ -335,7 +336,7 @@ class _CreateStocktakeSheetState extends State<CreateStocktakeSheet> {
                 border: Border.all(color: WebPalette.danger200Xfca5a5),
               ),
               child: Row(children: [
-                const Icon(Icons.error_outline, size: 18, color: WebPalette.danger600Xb91c1c),
+                const Icon(LucideIcons.circleAlert, size: 18, color: WebPalette.danger600Xb91c1c),
                 const SizedBox(width: 8),
                 Expanded(
                     child: Text(_error!, style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c))),
@@ -366,13 +367,13 @@ class _CreateStocktakeSheetState extends State<CreateStocktakeSheet> {
           ),
           const SizedBox(height: 14),
           _label('inventory.stocktake.create_scope'.tr()),
-          _scopeCard('ALL', Icons.layers_outlined, 'inventory.stocktake.scope_all'.tr(),
+          _scopeCard('ALL', LucideIcons.layers, 'inventory.stocktake.scope_all'.tr(),
               'inventory.stocktake.scope_all_desc'.tr(), null),
           const SizedBox(height: 8),
-          _scopeCard('CATEGORY', Icons.inventory_2_outlined, 'inventory.stocktake.scope_category'.tr(),
+          _scopeCard('CATEGORY', LucideIcons.package, 'inventory.stocktake.scope_category'.tr(),
               'inventory.stocktake.scope_category_desc'.tr(), _selectedCategories.length),
           const SizedBox(height: 8),
-          _scopeCard('SPECIFIC_ITEMS', Icons.fact_check_outlined, 'inventory.stocktake.scope_items'.tr(),
+          _scopeCard('SPECIFIC_ITEMS', LucideIcons.clipboardCheck, 'inventory.stocktake.scope_items'.tr(),
               'inventory.stocktake.scope_items_desc'.tr(), _selectedItems.length),
           const SizedBox(height: 10),
           if (_scopeType == 'ALL') _scopeAllInfo(),
@@ -410,7 +411,7 @@ class _CreateStocktakeSheetState extends State<CreateStocktakeSheet> {
               border: Border.all(color: StocktakeUi.blue200),
             ),
             child: Row(children: [
-              const Icon(Icons.info_outline, size: 18, color: StocktakeUi.blue600),
+              const Icon(LucideIcons.info, size: 18, color: StocktakeUi.blue600),
               const SizedBox(width: 8),
               Expanded(
                 child: Text('inventory.stocktake.create_snapshot_info'.tr(),
@@ -490,7 +491,7 @@ class _CreateStocktakeSheetState extends State<CreateStocktakeSheet> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: _boxDeco,
         child: Row(children: [
-          const Icon(Icons.info_outline, size: 18, color: StocktakeUi.blue600),
+          const Icon(LucideIcons.info, size: 18, color: StocktakeUi.blue600),
           const SizedBox(width: 8),
           Expanded(
             child: Text('inventory.stocktake.scope_all_info'.tr(args: {'warehouse': _warehouseCode}),
@@ -570,7 +571,7 @@ class _CreateStocktakeSheetState extends State<CreateStocktakeSheet> {
           width: double.infinity,
           child: OutlinedButton.icon(
             onPressed: _pickMaterial,
-            icon: const Icon(Icons.add, size: 18),
+            icon: const Icon(LucideIcons.plus, size: 18),
             label: Text('inventory.stocktake.material_search_hint'.tr(), overflow: TextOverflow.ellipsis),
           ),
         ),
@@ -629,7 +630,7 @@ class _CreateStocktakeSheetState extends State<CreateStocktakeSheet> {
         IconButton(
           tooltip: 'inventory.stocktake.remove_item'.tr(),
           onPressed: () => setState(() => _selectedItems.removeAt(i)),
-          icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.slate400),
+          icon: const Icon(LucideIcons.trash2, size: 18, color: AppColors.slate400),
         ),
       ]),
     );

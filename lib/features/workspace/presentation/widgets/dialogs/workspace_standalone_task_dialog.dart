@@ -11,6 +11,7 @@ import '../../../../../core/utils/user_resolver.dart';
 import '../../../../../core/utils/app_toast.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Giá trị điền sẵn của form "Giao việc" (web `StandaloneTaskPrefill`); chỉ ô khác null mới được điền.
 class StandaloneTaskPrefill {
@@ -257,7 +258,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                       ),
                       const Spacer(),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 20),
+                        icon: const Icon(LucideIcons.x, size: 20),
                         onPressed: () => Navigator.pop(sheetCtx),
                       ),
                     ],
@@ -268,7 +269,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: TextField(
                     decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.search, size: 18),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18),
                       hintText: 'Tìm người theo tên, email...',
                       hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                       isDense: true,
@@ -515,7 +516,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(context),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
@@ -543,7 +544,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.error_outline_rounded, color: WebPalette.danger500, size: 20),
+                          const Icon(LucideIcons.circleAlert, color: WebPalette.danger500, size: 20),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -609,7 +610,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                                     value: _selectedAssignee,
                                     items: _allUsers,
                                     hintText: 'Chọn người',
-                                    icon: Icons.search,
+                                    icon: LucideIcons.search,
                                     itemLabel: (u) => u.fullName,
                                     itemSubtitle: (u) => u.email,
                                     onChanged: (u) {
@@ -634,7 +635,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                               isDense: true,
                               style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900),
                               decoration: _inputDecoration(),
-                              icon: const Icon(Icons.keyboard_arrow_down, size: 16, color: WebPalette.neutral500),
+                              icon: const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
                               items: const [
                                 DropdownMenuItem(value: 'low', child: Text('Thấp')),
                                 DropdownMenuItem(value: 'normal', child: Text('Bình thường')),
@@ -659,7 +660,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                     isDense: true,
                     style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900),
                     decoration: _inputDecoration(),
-                    icon: const Icon(Icons.keyboard_arrow_down, size: 16, color: WebPalette.neutral500),
+                    icon: const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
                     items: const [
                       DropdownMenuItem(value: 'manual', child: Text('Thủ công')),
                       DropdownMenuItem(value: 'procedure', child: Text('Quy trình')),
@@ -697,7 +698,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                             value: _selectedProcedure,
                             items: _procedureDefinitions,
                             hintText: 'Chọn quy trình áp dụng...',
-                            icon: Icons.account_tree_outlined,
+                            icon: LucideIcons.network,
                             itemLabel: (p) => p.name,
                             itemSubtitle: (p) => p.code,
                             onChanged: (p) {
@@ -796,7 +797,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                                         ),
                                       ),
                                     ),
-                                    const Icon(Icons.calendar_today_outlined, size: 15, color: WebPalette.neutral400),
+                                    const Icon(LucideIcons.calendar, size: 15, color: WebPalette.neutral400),
                                   ],
                                 ),
                               ),
@@ -832,7 +833,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                                         ),
                                       ),
                                     ),
-                                    const Icon(Icons.calendar_today_outlined, size: 15, color: WebPalette.neutral400),
+                                    const Icon(LucideIcons.calendar, size: 15, color: WebPalette.neutral400),
                                   ],
                                 ),
                               ),
@@ -859,7 +860,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline, size: 18, color: WebPalette.danger500),
+                  const Icon(LucideIcons.circleAlert, size: 18, color: WebPalette.danger500),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -873,7 +874,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                   ),
                   InkWell(
                     onTap: () => setState(() => _errorMessage = null),
-                    child: const Icon(Icons.close, size: 16, color: WebPalette.danger600Xb91c1c),
+                    child: const Icon(LucideIcons.x, size: 16, color: WebPalette.danger600Xb91c1c),
                   ),
                 ],
               ),
@@ -1022,7 +1023,7 @@ class _AssignStandaloneTaskSheetState extends State<_AssignStandaloneTaskSheet> 
                         const SizedBox(width: 4),
                         InkWell(
                           onTap: () => onRemove(u),
-                          child: const Icon(Icons.close, size: 13, color: WebPalette.neutral500),
+                          child: const Icon(LucideIcons.x, size: 13, color: WebPalette.neutral500),
                         ),
                       ],
                     ),

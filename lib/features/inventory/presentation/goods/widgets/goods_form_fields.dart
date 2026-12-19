@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/colors.dart';
 import 'goods_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ô nhập của form Hàng hóa: nhãn (dấu * khi bắt buộc), ô nhập, dòng lỗi hoặc gợi ý.
 class GoodsFormField extends StatelessWidget {
@@ -129,10 +130,10 @@ class GoodsSelectField extends StatelessWidget {
           if (has && clearable)
             GestureDetector(
               onTap: () => onChanged(''),
-              child: const Icon(Icons.close, size: 17, color: AppColors.slate400),
+              child: const Icon(LucideIcons.x, size: 17, color: AppColors.slate400),
             )
           else
-            const Icon(Icons.keyboard_arrow_down, size: 18, color: AppColors.slate500),
+            const Icon(LucideIcons.chevronDown, size: 18, color: AppColors.slate500),
         ]),
       ),
     );
@@ -192,7 +193,7 @@ class GoodsFormSheet extends StatelessWidget {
                       child: Text(title,
                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.slate900)),
                     ),
-                    IconButton(onPressed: () => _close(context), icon: const Icon(Icons.close, size: 20)),
+                    IconButton(onPressed: () => _close(context), icon: const Icon(LucideIcons.x, size: 20)),
                   ]),
                 ),
                 const Divider(height: 1, color: AppColors.slate200),

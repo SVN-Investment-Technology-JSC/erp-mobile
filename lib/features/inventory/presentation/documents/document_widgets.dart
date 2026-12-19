@@ -8,6 +8,7 @@ import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../domain/documents/stock_document_logic.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thành phần giao diện dùng chung của tab "Xuất/nhập kho" (web `stock-document-parts.tsx`).
 
@@ -376,10 +377,10 @@ class DocDateField extends StatelessWidget {
           if (has && clearable)
             InkWell(
               onTap: () => onChanged(null),
-              child: const Icon(Icons.close, size: 14, color: AppColors.slate400),
+              child: const Icon(LucideIcons.x, size: 14, color: AppColors.slate400),
             )
           else
-            const Icon(Icons.calendar_today_outlined, size: 14, color: AppColors.slate500),
+            const Icon(LucideIcons.calendar, size: 14, color: AppColors.slate500),
         ]),
       ),
     );
@@ -442,7 +443,7 @@ class DocSheetFrame extends StatelessWidget {
             child: Row(children: [
               Expanded(child: title),
               IconButton(
-                icon: const Icon(Icons.close, size: 20, color: AppColors.slate500),
+                icon: const Icon(LucideIcons.x, size: 20, color: AppColors.slate500),
                 onPressed: closable ? () => Navigator.of(context).maybePop() : null,
               ),
             ]),

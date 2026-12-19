@@ -23,7 +23,7 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                    icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
@@ -68,7 +68,7 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                     Navigator.pop(ctx);
                     widget.onNavigateToView('config');
                   },
-                  icon: const Icon(Icons.tune_rounded, size: 16),
+                  icon: const Icon(LucideIcons.slidersHorizontal, size: 16),
                   label: Text('hrm_ops.payroll.config.goto_center'.tr()),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: WebPalette.neutral900,
@@ -139,7 +139,7 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                          icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
                           onPressed: () => Navigator.pop(ctx),
@@ -200,7 +200,7 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.search, size: 17, color: WebPalette.neutral400),
+                            const Icon(LucideIcons.search, size: 17, color: WebPalette.neutral400),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -215,7 +215,7 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                                 ),
                               ),
                             ),
-                            const Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
+                            const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
                           ],
                         ),
                       ),
@@ -256,7 +256,7 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                                 color: paymentDate != null ? WebPalette.neutral900 : WebPalette.neutral400,
                               ),
                             ),
-                            const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral400),
+                            const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral400),
                           ],
                         ),
                       ),
@@ -411,7 +411,7 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                         style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                        icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                         onPressed: () => Navigator.pop(pickerCtx),
                       ),
                     ],
@@ -423,7 +423,7 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                     style: const TextStyle(fontSize: 13),
                     decoration: InputDecoration(
                       hintText: 'hrm_ops.payroll.picker.search_hint'.tr(),
-                      prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                       filled: true,
                       fillColor: WebPalette.neutral50,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -461,7 +461,7 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                             'hrm_ops.payroll.picker.code'.tr(args: {'code': item['code']}),
                             style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                           ),
-                          trailing: isChosen ? const Icon(Icons.check, size: 18, color: WebPalette.info500) : null,
+                          trailing: isChosen ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500) : null,
                           onTap: () {
                             onSelected(item['code']!, item['name']!);
                             Navigator.pop(pickerCtx);
@@ -501,7 +501,7 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                    icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],

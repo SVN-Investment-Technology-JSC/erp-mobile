@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HrmAnnualLeaveSummary {
   final double total;
@@ -204,7 +205,7 @@ class HrmDashboardHeroSection extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _kpiTile(
-                        icon: Icons.event_available_rounded,
+                        icon: LucideIcons.calendarCheck,
                         iconBg: WebPalette.success50Xecfdf5,
                         iconColor: WebPalette.success600X059669,
                         valueColor: WebPalette.success700X047857,
@@ -216,7 +217,7 @@ class HrmDashboardHeroSection extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: _kpiTile(
-                        icon: Icons.calendar_month_rounded,
+                        icon: LucideIcons.calendarDays,
                         iconBg: WebPalette.neutral100Xeff6ff,
                         iconColor: WebPalette.info500,
                         valueColor: WebPalette.info500,
@@ -234,7 +235,7 @@ class HrmDashboardHeroSection extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _kpiTile(
-                        icon: Icons.assignment_outlined,
+                        icon: LucideIcons.clipboardList,
                         iconBg: WebPalette.warning50Xfff7ed,
                         iconColor: WebPalette.warning500Xea580c,
                         valueColor: WebPalette.warning500Xea580c,
@@ -250,7 +251,7 @@ class HrmDashboardHeroSection extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: _kpiTile(
-                        icon: Icons.fact_check_outlined,
+                        icon: LucideIcons.clipboardCheck,
                         iconBg: WebPalette.neutral100Xf5f3ff,
                         iconColor: const Color(0xFF7C3AED),
                         valueColor: const Color(0xFF7C3AED),
@@ -502,7 +503,7 @@ class HrmDashboardMonthCalendarCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _cardHeader(
-            icon: const Icon(Icons.description_outlined, size: 17, color: WebPalette.info500),
+            icon: const Icon(LucideIcons.fileText, size: 17, color: WebPalette.info500),
             title: 'Bảng công tháng',
             actionLabel: 'Xem chi tiết',
             onAction: onViewDetail,
@@ -511,7 +512,7 @@ class HrmDashboardMonthCalendarCard extends StatelessWidget {
           // Month stepper
           Row(
             children: [
-              _stepBtn(Icons.chevron_left_rounded, () => onStepMonth(-1)),
+              _stepBtn(LucideIcons.chevronLeft, () => onStepMonth(-1)),
               const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -523,7 +524,7 @@ class HrmDashboardMonthCalendarCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.calendar_today_outlined, size: 13, color: WebPalette.neutral600),
+                    const Icon(LucideIcons.calendar, size: 13, color: WebPalette.neutral600),
                     const SizedBox(width: 6),
                     Text(
                       'Tháng ${month.toString().padLeft(2, '0')}/$year',
@@ -533,7 +534,7 @@ class HrmDashboardMonthCalendarCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              _stepBtn(Icons.chevron_right_rounded, () => onStepMonth(1)),
+              _stepBtn(LucideIcons.chevronRight, () => onStepMonth(1)),
               if (loading) ...[
                 const SizedBox(width: 10),
                 const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
@@ -700,7 +701,7 @@ class HrmDashboardMonthTotalsCard extends StatelessWidget {
                 child: _statBox(
                   bg: WebPalette.success50Xecfdf5,
                   color: WebPalette.success600X059669,
-                  icon: Icons.event_available_outlined,
+                  icon: LucideIcons.calendarCheck,
                   value: formatHrmUnits(workdays),
                   label: 'Ngày công',
                 ),
@@ -710,7 +711,7 @@ class HrmDashboardMonthTotalsCard extends StatelessWidget {
                 child: _statBox(
                   bg: WebPalette.warning50Xfff7ed,
                   color: WebPalette.warning500Xea580c,
-                  icon: Icons.access_time_rounded,
+                  icon: LucideIcons.clock,
                   value: '$lateDays',
                   label: 'Đi trễ',
                 ),
@@ -724,7 +725,7 @@ class HrmDashboardMonthTotalsCard extends StatelessWidget {
                 child: _statBox(
                   bg: WebPalette.danger50Xfef2f2,
                   color: WebPalette.danger500,
-                  icon: Icons.warning_amber_rounded,
+                  icon: LucideIcons.triangleAlert,
                   value: '$missingDays',
                   label: 'Thiếu công',
                 ),
@@ -734,7 +735,7 @@ class HrmDashboardMonthTotalsCard extends StatelessWidget {
                 child: _statBox(
                   bg: WebPalette.neutral100Xf5f3ff,
                   color: const Color(0xFF7C3AED),
-                  icon: Icons.calendar_today_outlined,
+                  icon: LucideIcons.calendar,
                   value: '$leaveDays',
                   label: 'Nghỉ phép',
                 ),
@@ -866,7 +867,7 @@ Widget _cardHeader({
                 actionLabel,
                 style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info500),
               ),
-              const Icon(Icons.chevron_right_rounded, size: 16, color: WebPalette.info500),
+              const Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.info500),
             ],
           ),
         ),

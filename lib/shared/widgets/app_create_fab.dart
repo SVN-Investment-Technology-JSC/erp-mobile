@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nút Tạo mới nổi chuẩn toàn app (đồng bộ 1:1 với nút "+ Tạo mới" màn hình Công việc của tôi).
 class AppCreateFab extends StatelessWidget {
@@ -12,7 +13,7 @@ class AppCreateFab extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPressed,
-    this.icon = Icons.add,
+    this.icon = LucideIcons.plus,
     this.heroTag,
   });
 

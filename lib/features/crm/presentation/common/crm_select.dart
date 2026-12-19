@@ -6,6 +6,7 @@ import 'crm_paging.dart';
 import 'crm_state_views.dart';
 import 'crm_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một lựa chọn (web `SearchableSelectOption`): [value], [label], [badge] (mã), [description] (dòng phụ).
 class CrmSelectOption {
@@ -198,7 +199,7 @@ class _CrmSelectSheetState extends State<_CrmSelectSheet> {
               ),
               IconButton(
                 tooltip: 'crm.common.close'.tr(),
-                icon: const Icon(Icons.close_rounded, color: CrmColors.muted),
+                icon: const Icon(LucideIcons.x, color: CrmColors.muted),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],
@@ -214,14 +215,14 @@ class _CrmSelectSheetState extends State<_CrmSelectSheet> {
               onChanged: _onQuery,
               decoration: crmInputDecoration(
                 hint: widget.searchHint ?? 'crm.common.search_placeholder'.tr(),
-                prefixIcon: const Icon(Icons.search_rounded, size: 20, color: CrmColors.muted),
+                prefixIcon: const Icon(LucideIcons.search, size: 20, color: CrmColors.muted),
               ).copyWith(counterText: ''),
             ),
           ),
         if (widget.clearable && widget.selected != null && widget.selected!.isNotEmpty)
           ListTile(
             dense: true,
-            leading: const Icon(Icons.clear_rounded, color: CrmColors.muted),
+            leading: const Icon(LucideIcons.x, color: CrmColors.muted),
             title: Text(
               widget.clearLabel ?? 'crm.common.clear_selection'.tr(),
               style: const TextStyle(fontSize: 13.5, color: CrmColors.muted),
@@ -277,7 +278,7 @@ class _CrmSelectSheetState extends State<_CrmSelectSheet> {
                       subtitle: option.description == null
                           ? null
                           : Text(option.description!, style: const TextStyle(fontSize: 12, color: CrmColors.muted)),
-                      trailing: isSelected ? const Icon(Icons.check_rounded, color: CrmColors.primary, size: 20) : null,
+                      trailing: isSelected ? const Icon(LucideIcons.check, color: CrmColors.primary, size: 20) : null,
                       onTap: () => Navigator.of(context).pop(CrmSelection(option.value, option)),
                     );
                   },
@@ -296,7 +297,7 @@ class _CrmSelectSheetState extends State<_CrmSelectSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 child: Row(
                   children: [
-                    const Icon(Icons.add_rounded, size: 18, color: CrmColors.primary),
+                    const Icon(LucideIcons.plus, size: 18, color: CrmColors.primary),
                     const SizedBox(width: 8),
                     Text(
                       widget.footerActionLabel!,
@@ -391,10 +392,10 @@ class CrmSelectField extends StatelessWidget {
           suffixIcon: hasValue && clearable && enabled
               ? IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.close_rounded, size: 18, color: CrmColors.faint),
+                  icon: const Icon(LucideIcons.x, size: 18, color: CrmColors.faint),
                   onPressed: () => onChanged(const CrmSelection(null)),
                 )
-              : const Icon(Icons.expand_more_rounded, color: CrmColors.muted),
+              : const Icon(LucideIcons.chevronDown, color: CrmColors.muted),
         ),
         child: Row(
           children: [
@@ -494,11 +495,11 @@ class CrmFilterChip extends StatelessWidget {
                   onTap: () => onChanged(null),
                   child: const Padding(
                     padding: EdgeInsets.all(2),
-                    child: Icon(Icons.close_rounded, size: 16, color: CrmColors.primary),
+                    child: Icon(LucideIcons.x, size: 16, color: CrmColors.primary),
                   ),
                 )
               else
-                const Icon(Icons.expand_more_rounded, size: 18, color: CrmColors.muted),
+                const Icon(LucideIcons.chevronDown, size: 18, color: CrmColors.muted),
             ],
           ),
         ),
@@ -568,11 +569,11 @@ class _CrmSearchFieldState extends State<CrmSearchField> {
       },
       decoration: crmInputDecoration(
         hint: widget.hint ?? 'crm.common.search_placeholder'.tr(),
-        prefixIcon: const Icon(Icons.search_rounded, size: 20, color: CrmColors.muted),
+        prefixIcon: const Icon(LucideIcons.search, size: 20, color: CrmColors.muted),
         suffixIcon: _ctrl.text.isEmpty
             ? null
             : IconButton(
-                icon: const Icon(Icons.close_rounded, size: 18, color: CrmColors.faint),
+                icon: const Icon(LucideIcons.x, size: 18, color: CrmColors.faint),
                 onPressed: () {
                   _ctrl.clear();
                   setState(() {});

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class RequestSubTabButton extends StatelessWidget {
   final int index;
@@ -176,10 +177,10 @@ class RequestFilterBar extends StatelessWidget {
                     decoration: InputDecoration(
                       hintText: 'requests.filter.search_hint'.tr(),
                       hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
-                      prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                       suffixIcon: searchKeyword.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear, size: 16, color: WebPalette.neutral400),
+                              icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                               onPressed: () {
                                 searchController.clear();
                                 onSearchChanged('');
@@ -210,7 +211,7 @@ class RequestFilterBar extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.tune_rounded,
+                        LucideIcons.slidersHorizontal,
                         size: 16,
                         color: showAdvancedFilters ? WebPalette.info500 : WebPalette.neutral500,
                       ),
@@ -388,7 +389,7 @@ class RequestFilterBar extends StatelessWidget {
                 ),
                 if (requestFromDate != null || requestToDate != null)
                   IconButton(
-                    icon: const Icon(Icons.clear, size: 16, color: WebPalette.danger400Xef4444),
+                    icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.danger400Xef4444),
                     tooltip: 'requests.filter.clear_dates'.tr(),
                     onPressed: () {
                       onFromDateChanged(null);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/maintenance_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class MaintenanceOverviewTabView extends StatelessWidget {
   final Map<String, dynamic> metrics;
@@ -36,7 +37,7 @@ class MaintenanceOverviewTabView extends StatelessWidget {
               child: _buildMetricTile(
                 title: 'Lịch đang chạy',
                 value: '$active',
-                icon: Icons.play_circle_outline_rounded,
+                icon: LucideIcons.circlePlay,
                 iconColor: WebPalette.info500,
                 bg: WebPalette.neutral100Xeff6ff,
                 onTap: () => onNavigate('schedules'),
@@ -47,7 +48,7 @@ class MaintenanceOverviewTabView extends StatelessWidget {
               child: _buildMetricTile(
                 title: 'Sắp đến hạn',
                 value: '$upcoming',
-                icon: Icons.alarm_outlined,
+                icon: LucideIcons.alarmClock,
                 iconColor: WebPalette.warning600Xd97706,
                 bg: WebPalette.primary50,
                 onTap: () => onNavigate('schedules'),
@@ -62,7 +63,7 @@ class MaintenanceOverviewTabView extends StatelessWidget {
               child: _buildMetricTile(
                 title: 'Đã sinh phiếu',
                 value: '$generated',
-                icon: Icons.receipt_long_outlined,
+                icon: LucideIcons.receiptText,
                 iconColor: WebPalette.info500X4f46e5,
                 bg: WebPalette.neutral100Xeef2ff,
                 onTap: () => onNavigate('occurrences'),
@@ -73,7 +74,7 @@ class MaintenanceOverviewTabView extends StatelessWidget {
               child: _buildMetricTile(
                 title: 'Đã hoàn thành',
                 value: '$completed',
-                icon: Icons.check_circle_outline_rounded,
+                icon: LucideIcons.circleCheck,
                 iconColor: WebPalette.success500,
                 bg: WebPalette.neutral100Xf0fdf4,
                 onTap: () => onNavigate('history'),
@@ -111,7 +112,7 @@ class MaintenanceOverviewTabView extends StatelessWidget {
                     color: WebPalette.danger50Xfee2e2,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.warning_amber_rounded, color: WebPalette.danger500, size: 20),
+                  child: const Icon(LucideIcons.triangleAlert, color: WebPalette.danger500, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -147,7 +148,7 @@ class MaintenanceOverviewTabView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.chevron_right, size: 18, color: WebPalette.neutral400),
+                const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
               ],
             ),
           ),

@@ -7,6 +7,7 @@ import 'calendar_fleet_history_view.dart';
 import '../../domain/calendar_fleet_request.dart';
 import '../../domain/calendar_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Đăng ký xe và duyệt trên mobile (cùng luồng với web, tab Điều xe): biểu mẫu đăng ký gọn, "Đăng ký của tôi" kèm trạng thái, và với người
 /// có quyền duyệt: danh sách chờ duyệt (ưu tiên cao trước), đăng ký trùng giờ xếp dọc để so sánh, duyệt (chọn xe, tài xế) một hoặc nhiều
@@ -100,7 +101,7 @@ Future<Set<String>?> _pickMany(
                     child: TextField(
                       decoration: InputDecoration(
                         hintText: 'Tìm',
-                        prefixIcon: const Icon(Icons.search, size: 20),
+                        prefixIcon: const Icon(LucideIcons.search, size: 20),
                         isDense: true,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                       ),
@@ -402,7 +403,7 @@ class _FleetRequestFormSheetState extends State<FleetRequestFormSheet> {
             ] else
               OutlinedButton.icon(
                 onPressed: _pickStartDay,
-                icon: const Icon(Icons.event_outlined, size: 18),
+                icon: const Icon(LucideIcons.calendar, size: 18),
                 label: Text('Ngày đi: ${fmtDay.format(_draft.start)} (${DateFormat('HH:mm').format(_draft.start)} - ${DateFormat('HH:mm').format(_draft.end)})', style: const TextStyle(fontSize: 12.5)),
               ),
             const SizedBox(height: 10),
@@ -414,7 +415,7 @@ class _FleetRequestFormSheetState extends State<FleetRequestFormSheet> {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _pickProjects,
-              icon: const Icon(Icons.folder_open_outlined, size: 18),
+              icon: const Icon(LucideIcons.folderOpen, size: 18),
               label: Text(_draft.projects.isEmpty ? 'Dự án liên quan' : 'Dự án liên quan (${_draft.projects.length})'),
             ),
             _chips<Map<String, String>>(_draft.projects, fleetProjectLabel, (p) => _draft.projects.remove(p)),
@@ -437,7 +438,7 @@ class _FleetRequestFormSheetState extends State<FleetRequestFormSheet> {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _people.isEmpty ? null : () => _pickPeople(passengers: true),
-              icon: const Icon(Icons.group_outlined, size: 18),
+              icon: const Icon(LucideIcons.users, size: 18),
               label: Text(_draft.passengerUserIds.isEmpty ? 'Người đi cùng (không bắt buộc)' : 'Người đi cùng (${_draft.passengerUserIds.length})'),
             ),
             _chips<String>(_draft.passengerUserIds, _personName, (id) => _draft.passengerUserIds.remove(id)),
@@ -454,7 +455,7 @@ class _FleetRequestFormSheetState extends State<FleetRequestFormSheet> {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _people.isEmpty ? null : () => _pickPeople(passengers: false),
-              icon: const Icon(Icons.notifications_none_rounded, size: 18),
+              icon: const Icon(LucideIcons.bell, size: 18),
               label: Text(_draft.notifyUserIds.isEmpty ? 'Báo thêm cho người khác (không bắt buộc)' : 'Báo thêm cho người khác (${_draft.notifyUserIds.length})'),
             ),
             _chips<String>(_draft.notifyUserIds, _personName, (id) => _draft.notifyUserIds.remove(id)),
@@ -502,7 +503,7 @@ class FleetRequestDetailSheet extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.assignment_outlined, color: WebPalette.info700X0284c7),
+                  const Icon(LucideIcons.clipboardList, color: WebPalette.info700X0284c7),
                   const SizedBox(width: 8),
                   const Expanded(child: Text('Đăng ký xe', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _ink))),
                   _chip(r.statusLabel, tone),
@@ -547,7 +548,7 @@ class FleetRequestDetailSheet extends StatelessWidget {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => Navigator.pop(context, 'cancel'),
-                        icon: const Icon(Icons.cancel_outlined, size: 18, color: WebPalette.danger500),
+                        icon: const Icon(LucideIcons.circleX, size: 18, color: WebPalette.danger500),
                         label: const Text('Huỷ đăng ký', style: TextStyle(color: WebPalette.danger500)),
                       ),
                     ),
@@ -555,7 +556,7 @@ class FleetRequestDetailSheet extends StatelessWidget {
                     Expanded(
                       child: FilledButton.icon(
                         onPressed: () => Navigator.pop(context, 'edit'),
-                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        icon: const Icon(LucideIcons.pencil, size: 18),
                         label: Text(r.status == 'RETURNED' ? 'Sửa, gửi lại' : 'Sửa'),
                       ),
                     ),
@@ -774,7 +775,7 @@ class _FleetRequestReviewSheetState extends State<FleetRequestReviewSheet> {
                   width: double.infinity,
                   child: FilledButton.icon(
                     onPressed: _busy ? null : _approve,
-                    icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.check_rounded, size: 18),
+                    icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(LucideIcons.check, size: 18),
                     label: const Text('Duyệt và xếp xe'),
                   ),
                 ),
@@ -1211,7 +1212,7 @@ class _FleetRequestsScreenState extends State<FleetRequestsScreen> with SingleTi
         floatingActionButton: widget.canRequest && widget.enabled && !showBatch
             ? FloatingActionButton.extended(
                 onPressed: () => _openForm(),
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(LucideIcons.plus),
                 label: const Text('Đăng ký xe', style: TextStyle(fontWeight: FontWeight.w700)),
               )
             : null,
@@ -1221,7 +1222,7 @@ class _FleetRequestsScreenState extends State<FleetRequestsScreen> with SingleTi
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
                   child: FilledButton.icon(
                     onPressed: _batchBusy ? null : _approveSelected,
-                    icon: _batchBusy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.done_all_rounded, size: 18),
+                    icon: _batchBusy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(LucideIcons.checkCheck, size: 18),
                     label: Text('Duyệt đã chọn (${_selected.length})'),
                   ),
                 ),

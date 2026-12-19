@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 import '../../../../../core/utils/payslip_view.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chi tiết từng lần bị trừ của khoản phạt theo bậc (web phiếu lương): mặc định thu gọn, bấm "Xem chi tiết (n lần)" mở
 /// bảng Ngày / Phút muộn / Lần / Số tiền; cột phút chỉ có khi máy chủ gửi số phút (đi muộn).
@@ -39,7 +40,7 @@ class _PayslipPenaltyEventsState extends State<PayslipPenaltyEvents> {
                   _open ? 'Thu gọn' : 'Xem chi tiết (${events.length} lần)',
                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.info500),
                 ),
-                Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 16, color: WebPalette.info500),
+                Icon(_open ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 16, color: WebPalette.info500),
               ],
             ),
           ),

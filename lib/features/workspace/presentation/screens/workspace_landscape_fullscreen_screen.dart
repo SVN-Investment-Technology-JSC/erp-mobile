@@ -12,6 +12,7 @@ import '../widgets/components/workspace_project_kanban_view.dart';
 import '../widgets/components/workspace_project_gantt_view.dart';
 import '../widgets/sheets/workspace_standalone_task_detail_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình xem toàn màn hình nằm ngang của tab Công việc: cùng ba kiểu xem Bảng (cây WBS) / Kanban / Gantt
 /// và cùng bộ lọc với tab Công việc (nhận bộ lọc đang áp từ trang dự án).
@@ -149,7 +150,7 @@ class _WorkspaceLandscapeFullscreenScreenState extends State<WorkspaceLandscapeF
                     IconButton(
                       tooltip: 'workspace.work_tab.exit_landscape'.tr(),
                       onPressed: _exitFullscreen,
-                      icon: const Icon(Icons.fullscreen_exit, size: 20, color: WebPalette.neutral700),
+                      icon: const Icon(LucideIcons.minimize2, size: 20, color: WebPalette.neutral700),
                     ),
                     Expanded(
                       child: Text(
@@ -171,7 +172,7 @@ class _WorkspaceLandscapeFullscreenScreenState extends State<WorkspaceLandscapeF
                         currentUserId: widget.currentUserId,
                         onChanged: (f) => setState(() => _filter = f),
                       ),
-                      icon: const Icon(Icons.filter_list, size: 15),
+                      icon: const Icon(LucideIcons.listFilter, size: 15),
                       label: Text(
                         _filter.facets > 0 ? '${'common.filter'.tr()} (${_filter.facets})' : 'common.filter'.tr(),
                         style: const TextStyle(fontSize: 12),
@@ -189,7 +190,7 @@ class _WorkspaceLandscapeFullscreenScreenState extends State<WorkspaceLandscapeF
                     const SizedBox(width: 8),
                     Text(count, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                     IconButton(
-                      icon: const Icon(Icons.refresh, size: 18, color: WebPalette.neutral500),
+                      icon: const Icon(LucideIcons.refreshCw, size: 18, color: WebPalette.neutral500),
                       onPressed: _reloadTasks,
                       tooltip: 'workspace.task_detail.menu.refresh'.tr(),
                     ),

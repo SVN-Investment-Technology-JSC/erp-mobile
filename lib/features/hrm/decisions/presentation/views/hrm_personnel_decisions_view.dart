@@ -9,6 +9,7 @@ import '../../../../../core/utils/user_resolver.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HrmPersonnelDecisionsView extends StatefulWidget {
   final List<HrmEmployeeItem> employees;
@@ -341,7 +342,7 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-                icon: const Icon(Icons.add_rounded, size: 16),
+                icon: const Icon(LucideIcons.plus, size: 16),
                 label: Text('hrm_decisions.create_decision'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
               ),
             ],
@@ -357,7 +358,7 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
                 title: 'hrm_decisions.stat_total'.tr(),
                 count: '$_totalCount',
                 subtitle: 'hrm_decisions.unit_count'.tr(args: {'count': _unitCount}),
-                icon: Icons.file_copy_outlined,
+                icon: LucideIcons.copy,
                 color: WebPalette.info500,
                 bgColor: WebPalette.neutral100Xeff6ff,
               ),
@@ -368,7 +369,7 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
                 title: 'hrm_decisions.stat_processing'.tr(),
                 count: '$_openCount',
                 subtitle: 'hrm_decisions.stat_processing_sub'.tr(),
-                icon: Icons.pending_actions_outlined,
+                icon: LucideIcons.clipboardClock,
                 color: WebPalette.warning600Xd97706,
                 bgColor: WebPalette.primary50,
               ),
@@ -383,7 +384,7 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
                 title: 'hrm_decisions.status_applied'.tr(),
                 count: '$_appliedCount',
                 subtitle: 'hrm_decisions.stat_applied_sub'.tr(),
-                icon: Icons.check_circle_outline,
+                icon: LucideIcons.circleCheck,
                 color: WebPalette.success600X059669,
                 bgColor: WebPalette.success50Xecfdf5,
               ),
@@ -394,7 +395,7 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
                 title: 'hrm_decisions.stat_rejected'.tr(),
                 count: '$_closedCount',
                 subtitle: 'hrm_decisions.stat_rejected_sub'.tr(),
-                icon: Icons.cancel_outlined,
+                icon: LucideIcons.circleX,
                 color: WebPalette.danger500,
                 bgColor: WebPalette.danger50Xfef2f2,
               ),
@@ -419,7 +420,7 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
                 decoration: InputDecoration(
                   hintText: 'hrm_decisions.search_hint'.tr(),
                   hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
-                  prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral400),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   filled: true,
@@ -519,7 +520,7 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
             ),
             child: Column(
               children: [
-                Icon(Icons.assignment_late_outlined, size: 40, color: WebPalette.neutral400),
+                Icon(LucideIcons.clipboardX, size: 40, color: WebPalette.neutral400),
                 SizedBox(height: 10),
                 Text('hrm_decisions.empty'.tr(), style: TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
               ],

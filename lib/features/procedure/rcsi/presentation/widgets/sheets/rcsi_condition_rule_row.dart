@@ -8,6 +8,7 @@ import '../../../domain/logic/rcsi_labels.dart';
 import '../../../domain/rcsi_flow_models.dart';
 import 'rcsi_option_picker_sheet.dart';
 import '../../../../../../core/utils/money_input_formatter.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mô tả một lựa chọn thuộc tính như web: "Thuộc tính quy trình · Lấy từ đơn HRM: …"
 /// hoặc "Bước 2 · Duyệt · Lấy từ đơn HRM: …".
@@ -153,7 +154,7 @@ class RcsiConditionRuleRow extends StatelessWidget {
             IconButton(
               visualDensity: VisualDensity.compact,
               tooltip: 'procedure.rcsi.gateway.remove_rule'.tr(),
-              icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.slate500),
+              icon: const Icon(LucideIcons.trash2, size: 20, color: AppColors.slate500),
               onPressed: onRemove,
             ),
         ],
@@ -197,7 +198,7 @@ class _PickerField extends StatelessWidget {
             trailing ??
                 (onTap == null
                     ? const SizedBox.shrink()
-                    : const Icon(Icons.expand_more_rounded, size: 18, color: AppColors.slate400)),
+                    : const Icon(LucideIcons.chevronDown, size: 18, color: AppColors.slate400)),
           ],
         ),
       ),
@@ -227,7 +228,7 @@ class _ValueInput extends StatelessWidget {
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
         tooltip: 'procedure.rcsi.gateway.clear_value'.tr(),
-        icon: const Icon(Icons.close_rounded, size: 16, color: AppColors.slate400),
+        icon: const Icon(LucideIcons.x, size: 16, color: AppColors.slate400),
         onPressed: () => onChange(null),
       );
 

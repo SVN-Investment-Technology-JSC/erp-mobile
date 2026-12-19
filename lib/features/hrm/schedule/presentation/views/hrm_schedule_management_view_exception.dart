@@ -46,7 +46,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                 color: WebPalette.neutral100Xeff6ff,
                                 borderRadius: BorderRadius.circular(18),
                               ),
-                              child: const Icon(Icons.flash_on_outlined, size: 20, color: WebPalette.info500),
+                              child: const Icon(LucideIcons.zap, size: 20, color: WebPalette.info500),
                             ),
                             const SizedBox(width: 10),
                             Column(
@@ -65,7 +65,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                             ),
                           ],
                         ),
-                        IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                        IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -140,7 +140,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                   ),
                                   child: Row(
                                     children: [
-                                      const Icon(Icons.person_search_outlined, size: 16, color: WebPalette.neutral500),
+                                      const Icon(LucideIcons.userSearch, size: 16, color: WebPalette.neutral500),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
@@ -156,7 +156,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                           ),
                                         ),
                                       ),
-                                      const Icon(Icons.arrow_drop_down, color: WebPalette.neutral500),
+                                      const Icon(LucideIcons.chevronDown, color: WebPalette.neutral500),
                                     ],
                                   ),
                                 ),
@@ -180,7 +180,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                   ),
                                   child: Row(
                                     children: [
-                                      const Icon(Icons.groups_outlined, size: 16, color: WebPalette.neutral500),
+                                      const Icon(LucideIcons.users, size: 16, color: WebPalette.neutral500),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
@@ -200,7 +200,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                           ),
                                         ),
                                       ),
-                                      const Icon(Icons.arrow_drop_down, color: WebPalette.neutral500),
+                                      const Icon(LucideIcons.chevronDown, color: WebPalette.neutral500),
                                     ],
                                   ),
                                 ),
@@ -258,7 +258,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.info_outline, size: 16, color: WebPalette.info500),
+                                    const Icon(LucideIcons.info, size: 16, color: WebPalette.info500),
                                     const SizedBox(width: 8),
                                     Text(
                                       'hrm_schedule.ap_dung_ngoai_le_cho_tat_ca_nhan_vien'.tr(
@@ -302,7 +302,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                           Row(
                                             children: [
                                               Icon(
-                                                Icons.beach_access_outlined,
+                                                LucideIcons.umbrella,
                                                 size: 16,
                                                 color: exceptionType == 'OFF'
                                                     ? WebPalette.danger500
@@ -354,7 +354,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                           Row(
                                             children: [
                                               Icon(
-                                                Icons.schedule_outlined,
+                                                LucideIcons.clock,
                                                 size: 16,
                                                 color: exceptionType == 'SHIFT'
                                                     ? WebPalette.info500
@@ -461,7 +461,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                             ),
                                             style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
                                           ),
-                                          const Icon(Icons.calendar_today_outlined, size: 14, color: WebPalette.neutral500),
+                                          const Icon(LucideIcons.calendar, size: 14, color: WebPalette.neutral500),
                                         ],
                                       ),
                                     ),
@@ -499,7 +499,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                             ),
                                             style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
                                           ),
-                                          const Icon(Icons.calendar_today_outlined, size: 14, color: WebPalette.neutral500),
+                                          const Icon(LucideIcons.calendar, size: 14, color: WebPalette.neutral500),
                                         ],
                                       ),
                                     ),
@@ -536,7 +536,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.shield_outlined, size: 16, color: WebPalette.info500),
+                                  const Icon(LucideIcons.shield, size: 16, color: WebPalette.info500),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Column(
@@ -819,7 +819,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                             color: WebPalette.primary50,
                             borderRadius: BorderRadius.circular(17),
                           ),
-                          child: const Icon(Icons.visibility_outlined, size: 18, color: WebPalette.warning600Xd97706),
+                          child: const Icon(LucideIcons.eye, size: 18, color: WebPalette.warning600Xd97706),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -1046,7 +1046,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                   children: [
                                     Row(
                                       children: [
-                                        const Icon(Icons.error_outline, size: 16, color: WebPalette.danger500),
+                                        const Icon(LucideIcons.circleAlert, size: 16, color: WebPalette.danger500),
                                         const SizedBox(width: 6),
                                         Text(
                                           'hrm_schedule.phat_hien_xung_dot_lich'.tr(
@@ -1241,7 +1241,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
         child: Row(
           children: [
             Icon(
-              isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+              isSelected ? LucideIcons.circleDot : LucideIcons.circle,
               size: 16,
               color: isSelected ? WebPalette.warning600Xd97706 : WebPalette.neutral400,
             ),

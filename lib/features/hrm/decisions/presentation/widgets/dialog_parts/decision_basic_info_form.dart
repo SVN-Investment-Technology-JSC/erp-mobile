@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'decision_dialog_helpers.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class DecisionBasicInfoForm extends StatelessWidget {
   final String decisionType;
@@ -122,7 +123,7 @@ class DecisionBasicInfoForm extends StatelessWidget {
                             '${effectiveDate.day.toString().padLeft(2, '0')}/${effectiveDate.month.toString().padLeft(2, '0')}/${effectiveDate.year}',
                             style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900),
                           ),
-                          const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
+                          const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                         ],
                       ),
                     ),
@@ -230,7 +231,7 @@ class DecisionBasicInfoForm extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline, size: 16, color: WebPalette.neutral500),
+              Icon(LucideIcons.info, size: 16, color: WebPalette.neutral500),
               SizedBox(width: 8),
               Expanded(
                 child: Text(

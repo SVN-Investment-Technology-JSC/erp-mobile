@@ -11,6 +11,7 @@ import '../../../../../core/utils/user_resolver.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Giá trị điền sẵn của form "Tạo sự cố" (web `IncidentFormValues`); chỉ ô khác null mới được điền.
 /// Mã thiết bị, quy trình, người phụ trách không có trong danh mục đang hiện thì bỏ qua, để người dùng tự chọn.
@@ -345,7 +346,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                      icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                       onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
@@ -542,7 +543,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.file_upload_outlined, size: 16, color: WebPalette.info500),
+                              Icon(LucideIcons.upload, size: 16, color: WebPalette.info500),
                               SizedBox(width: 4),
                               Text('Tải tệp lên', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.info500)),
                             ],
@@ -577,7 +578,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.attach_file, size: 16, color: WebPalette.neutral500),
+                          const Icon(LucideIcons.paperclip, size: 16, color: WebPalette.neutral500),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
@@ -590,7 +591,7 @@ class _MaintenanceIncidentDialogState extends State<MaintenanceIncidentDialog> {
                             onTap: () => _removeFile(idx),
                             child: const Padding(
                               padding: EdgeInsets.all(2),
-                              child: Icon(Icons.close, size: 16, color: WebPalette.danger500),
+                              child: Icon(LucideIcons.x, size: 16, color: WebPalette.danger500),
                             ),
                           ),
                         ],

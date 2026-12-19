@@ -10,6 +10,7 @@ import 'chat_sticker_widgets.dart';
 
 export '../../../domain/chat_emoji_logic.dart' show kChatEmojiRecentLimit, rememberEmojiIn;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chèn [insert] vào [value] tại vị trí con trỏ (thay vùng đang chọn), con trỏ đứng sau phần vừa chèn.
 TextEditingValue insertAtCursor(TextEditingValue value, String insert) {
@@ -220,7 +221,7 @@ class _ChatEmojiPickerState extends State<ChatEmojiPicker> {
         child: Row(
           children: [
             const SizedBox(width: 12),
-            const Icon(Icons.search_rounded, size: 20, color: _muted),
+            const Icon(LucideIcons.search, size: 20, color: _muted),
             const SizedBox(width: 6),
             Expanded(
               child: TextField(
@@ -235,7 +236,7 @@ class _ChatEmojiPickerState extends State<ChatEmojiPicker> {
             IconButton(
               tooltip: 'Đóng',
               visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.close_rounded, size: 20, color: _muted),
+              icon: const Icon(LucideIcons.x, size: 20, color: _muted),
               onPressed: () => setState(_closeSearch),
             ),
           ],
@@ -264,7 +265,7 @@ class _ChatEmojiPickerState extends State<ChatEmojiPicker> {
               key: const Key('pickerCredit'),
               tooltip: 'Nguồn',
               visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.info_outline_rounded, size: 20, color: _muted),
+              icon: const Icon(LucideIcons.info, size: 20, color: _muted),
               onPressed: () => showDialog<void>(
                 context: context,
                 builder: (ctx) => AlertDialog(
@@ -278,7 +279,7 @@ class _ChatEmojiPickerState extends State<ChatEmojiPicker> {
             key: const Key('pickerSearchButton'),
             tooltip: 'Tìm',
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.search_rounded, size: 22, color: _muted),
+            icon: const Icon(LucideIcons.search, size: 22, color: _muted),
             onPressed: _openSearch,
           ),
           const SizedBox(width: 2),
@@ -323,7 +324,7 @@ class _ChatEmojiPickerState extends State<ChatEmojiPicker> {
             child: Row(
               children: [
                 Text(_toneSwatch[i], style: const TextStyle(fontSize: 24)),
-                if (i == _tone) ...[const SizedBox(width: 10), const Icon(Icons.check_rounded, size: 18, color: _accent)],
+                if (i == _tone) ...[const SizedBox(width: 10), const Icon(LucideIcons.check, size: 18, color: _accent)],
               ],
             ),
           ),
@@ -342,7 +343,7 @@ class _ChatEmojiPickerState extends State<ChatEmojiPicker> {
     if (catalog == null) return const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)));
     if (_searching && _query.text.trim().isNotEmpty) {
       final found = searchEmoji(catalog, _query.text);
-      if (found.isEmpty) return const _EmptyNote(icon: Icons.search_off_rounded, text: 'Không có kết quả');
+      if (found.isEmpty) return const _EmptyNote(icon: LucideIcons.searchX, text: 'Không có kết quả');
       return _EmojiGrid(emoji: [for (final e in found) e.withTone(_tone)], onPick: _pickEmoji);
     }
     return _EmojiBrowser(catalog: catalog, recent: _recentEmoji, tone: _tone, onPick: _pickEmoji);
@@ -355,7 +356,7 @@ class _ChatEmojiPickerState extends State<ChatEmojiPicker> {
     if (catalog == null) return const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)));
     if (_searching && _query.text.trim().isNotEmpty) {
       final found = _searchStickers(catalog, _query.text);
-      if (found.isEmpty) return const _EmptyNote(icon: Icons.search_off_rounded, text: 'Không có kết quả');
+      if (found.isEmpty) return const _EmptyNote(icon: LucideIcons.searchX, text: 'Không có kết quả');
       return _StickerGrid(ids: found, favorites: _favoriteStickers, onPick: _pickSticker, onHold: _previewSticker, store: widget.store);
     }
     final ids = _pack == 'recent'
@@ -371,7 +372,7 @@ class _ChatEmojiPickerState extends State<ChatEmojiPicker> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 6),
             children: [
-              _packButton('recent', icon: Icons.history_rounded, label: 'Gần đây'),
+              _packButton('recent', icon: LucideIcons.history, label: 'Gần đây'),
               _packButton('fav', icon: Icons.star_rounded, label: 'Yêu thích'),
               for (final p in catalog.packs) _packButton(p.id, emoji: stickerEmoji(p.iconId), label: p.name),
             ],
@@ -380,7 +381,7 @@ class _ChatEmojiPickerState extends State<ChatEmojiPicker> {
         const Divider(height: 1, color: _line),
         Expanded(
           child: ids.isEmpty
-              ? _EmptyNote(icon: _pack == 'fav' ? Icons.star_border_rounded : Icons.history_rounded, text: _pack == 'fav' ? 'Chưa có nhãn dán yêu thích' : 'Chưa dùng nhãn dán nào')
+              ? _EmptyNote(icon: _pack == 'fav' ? LucideIcons.star : LucideIcons.history, text: _pack == 'fav' ? 'Chưa có nhãn dán yêu thích' : 'Chưa dùng nhãn dán nào')
               : _StickerGrid(key: ValueKey(_pack), ids: ids, favorites: _favoriteStickers, onPick: _pickSticker, onHold: _previewSticker, store: widget.store),
         ),
       ],
@@ -501,15 +502,15 @@ class _Section {
 }
 
 const Map<String, IconData> _groupIcons = {
-  'smileys': Icons.emoji_emotions_outlined,
-  'people': Icons.waving_hand_outlined,
-  'nature': Icons.eco_outlined,
-  'food': Icons.local_cafe_outlined,
-  'travel': Icons.directions_car_outlined,
-  'activity': Icons.sports_soccer_outlined,
-  'objects': Icons.lightbulb_outline_rounded,
-  'symbols': Icons.favorite_border_rounded,
-  'flags': Icons.flag_outlined,
+  'smileys': LucideIcons.smile,
+  'people': LucideIcons.hand,
+  'nature': LucideIcons.leaf,
+  'food': LucideIcons.coffee,
+  'travel': LucideIcons.car,
+  'activity': LucideIcons.volleyball,
+  'objects': LucideIcons.lightbulb,
+  'symbols': LucideIcons.heart,
+  'flags': LucideIcons.flag,
 };
 
 class _EmojiBrowserState extends State<_EmojiBrowser> {
@@ -532,8 +533,8 @@ class _EmojiBrowserState extends State<_EmojiBrowser> {
   }
 
   List<_Section> _buildSections() => [
-    if (widget.recent.isNotEmpty) _Section('recent', 'Gần đây', Icons.history_rounded, widget.recent),
-    for (final g in widget.catalog.groups) _Section(g.id, g.label, _groupIcons[g.id] ?? Icons.category_outlined, [for (final e in g.emoji) e.withTone(widget.tone)]),
+    if (widget.recent.isNotEmpty) _Section('recent', 'Gần đây', LucideIcons.history, widget.recent),
+    for (final g in widget.catalog.groups) _Section(g.id, g.label, _groupIcons[g.id] ?? LucideIcons.shapes, [for (final e in g.emoji) e.withTone(widget.tone)]),
   ];
 
   /// Số cột và cạnh ô, đúng như lưới `MaxCrossAxisExtent` tính, để tính vị trí nhảy tới nhóm.
@@ -717,7 +718,7 @@ class _StickerPreviewDialog extends StatelessWidget {
                 IconButton(
                   key: const Key('previewFav'),
                   tooltip: favorite ? 'Bỏ yêu thích' : 'Yêu thích',
-                  icon: Icon(favorite ? Icons.star_rounded : Icons.star_border_rounded, size: 28, color: WebPalette.warning500),
+                  icon: Icon(favorite ? Icons.star_rounded : LucideIcons.star, size: 28, color: WebPalette.warning500),
                   onPressed: () => Navigator.pop(context, 'fav'),
                 ),
                 FilledButton(key: const Key('previewSend'), onPressed: () => Navigator.pop(context, 'send'), child: const Text('Gửi')),

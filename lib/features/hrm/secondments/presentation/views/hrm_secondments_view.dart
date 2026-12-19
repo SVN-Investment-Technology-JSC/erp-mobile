@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/utils/app_toast.dart';
 import '../../data/hrm_secondment_api.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình Điều động nhân viên & QLTT cho HCNS (`hrm.secondment.manage`).
 class HrmSecondmentsView extends StatefulWidget {
@@ -142,10 +143,10 @@ class _HrmSecondmentsViewState extends State<HrmSecondmentsView> {
                   decoration: InputDecoration(
                     hintText: 'Tìm nhân viên, QLTT, nơi đến...',
                     hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                    prefixIcon: const Icon(LucideIcons.search, size: 18),
                     suffixIcon: _query.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear_rounded, size: 16),
+                            icon: const Icon(LucideIcons.x, size: 16),
                             onPressed: () {
                               _searchCtrl.clear();
                               setState(() => _query = '');
@@ -163,7 +164,7 @@ class _HrmSecondmentsViewState extends State<HrmSecondmentsView> {
               const SizedBox(width: 8),
               FilledButton.icon(
                 onPressed: _openCreateSheet,
-                icon: const Icon(Icons.add_rounded, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: const Text('Tạo lệnh', style: TextStyle(fontSize: 12.5)),
               ),
             ],
@@ -382,7 +383,7 @@ class _CreateSecondmentSheetState extends State<_CreateSecondmentSheet> {
                 side: const BorderSide(color: WebPalette.neutral200),
               ),
               title: Text(_employee?.fullName ?? 'Chọn nhân viên điều động *'),
-              trailing: const Icon(Icons.search_rounded, size: 18),
+              trailing: const Icon(LucideIcons.search, size: 18),
               onTap: () => _pickPerson(isActingManager: false),
             ),
             const SizedBox(height: 8),
@@ -393,7 +394,7 @@ class _CreateSecondmentSheetState extends State<_CreateSecondmentSheet> {
                 side: const BorderSide(color: WebPalette.neutral200),
               ),
               title: Text(_actingManager?.fullName ?? 'Chọn QLTT (Quản lý trực tiếp tạm thời) *'),
-              trailing: const Icon(Icons.search_rounded, size: 18),
+              trailing: const Icon(LucideIcons.search, size: 18),
               onTap: () => _pickPerson(isActingManager: true),
             ),
             const SizedBox(height: 8),
@@ -507,7 +508,7 @@ class _PersonSearchPickerSheetState extends State<_PersonSearchPickerSheet> {
               onChanged: (v) => setState(() => _q = v),
               decoration: InputDecoration(
                 hintText: 'Tìm theo tên hoặc phòng ban...',
-                prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                prefixIcon: const Icon(LucideIcons.search, size: 18),
                 isDense: true,
                 filled: true,
                 fillColor: WebPalette.neutral100,
@@ -610,7 +611,7 @@ class _SecondmentDetailSheetState extends State<_SecondmentDetailSheet> {
                 ),
               TextButton.icon(
                 onPressed: _busy ? null : () => _run(() => widget.api.sync(o.id), 'Đã đối soát trạng thái với Quy trình.'),
-                icon: const Icon(Icons.sync_rounded, size: 16),
+                icon: const Icon(LucideIcons.refreshCw, size: 16),
                 label: const Text('Đối soát'),
               ),
             ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/social_models.dart';
 import 'social_user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class SocialComposerBox extends StatelessWidget {
   final SocialUserRef user;
@@ -77,19 +78,19 @@ class SocialComposerBox extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _buildActionButton(
-                icon: Icons.image_outlined,
+                icon: LucideIcons.image,
                 color: WebPalette.success500X10b981,
                 label: 'Ảnh/Video/File',
                 onTap: onPhotoTap ?? onTap,
               ),
               _buildActionButton(
-                icon: Icons.poll_outlined,
+                icon: LucideIcons.vote,
                 color: WebPalette.info400X3b82f6,
                 label: 'Bình chọn',
                 onTap: onPollTap ?? onTap,
               ),
               _buildActionButton(
-                icon: Icons.campaign_outlined,
+                icon: LucideIcons.megaphone,
                 color: WebPalette.warning500,
                 label: 'Thông báo',
                 onTap: onAnnouncementTap ?? onTap,

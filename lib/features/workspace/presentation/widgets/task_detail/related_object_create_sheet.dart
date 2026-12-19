@@ -9,6 +9,7 @@ import '../../../data/datasources/workspace_related_objects_api.dart';
 import '../../../domain/models/related_object_create_models.dart';
 import '../../../domain/models/related_object_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _ink = WebPalette.neutral900;
 const _muted = WebPalette.neutral500;
@@ -204,7 +205,7 @@ class _RelatedCreateSheetState extends State<_RelatedCreateSheet> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
                 child: Row(children: [
                   Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _ink))),
-                  IconButton(onPressed: _submitting ? null : () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+                  IconButton(onPressed: _submitting ? null : () => Navigator.of(context).pop(), icon: const Icon(LucideIcons.x)),
                 ]),
               ),
               if (form?.subtitle != null)
@@ -318,9 +319,9 @@ class _RelatedCreateSheetState extends State<_RelatedCreateSheet> {
           child: InputDecorator(
             decoration: _deco(f,
                 suffix: value.isEmpty
-                    ? const Icon(Icons.calendar_today_outlined, size: 18)
+                    ? const Icon(LucideIcons.calendar, size: 18)
                     : IconButton(
-                        icon: const Icon(Icons.clear, size: 18),
+                        icon: const Icon(LucideIcons.x, size: 18),
                         onPressed: _submitting ? null : () => _set(f.key, ''),
                       )),
             child: Text(value.isEmpty ? '' : _displayDate(value)),
@@ -346,9 +347,9 @@ class _RelatedCreateSheetState extends State<_RelatedCreateSheet> {
           child: InputDecorator(
             decoration: _deco(f,
                 suffix: value.isEmpty
-                    ? const Icon(Icons.search, size: 18)
+                    ? const Icon(LucideIcons.search, size: 18)
                     : IconButton(
-                        icon: const Icon(Icons.clear, size: 18),
+                        icon: const Icon(LucideIcons.x, size: 18),
                         onPressed: _submitting ? null : () => _set(f.key, '', label: ''),
                       )),
             child: Text(value.isEmpty ? '' : (label.isEmpty ? value : label), maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -461,7 +462,7 @@ class _ReferencePickerState extends State<_ReferencePicker> {
                 autofocus: true,
                 decoration: InputDecoration(
                   isDense: true,
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   hintText: 'Gõ mã hoặc tên để tìm…',
                   border: const OutlineInputBorder(),
                   suffixIcon: _loading

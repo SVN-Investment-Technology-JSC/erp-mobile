@@ -10,6 +10,7 @@ import '../sheets/rcsi_columns_sheet.dart';
 import '../sheets/rcsi_org_pane_sheet.dart';
 import '../sheets/rcsi_tree_filter_sheet.dart';
 import 'rcsi_common.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thanh điều khiển cột của ma trận (toolbar phải của web) cho điện thoại: chọn
 /// sơ đồ, "Đang tham gia" / "Tất cả chức danh", tìm chức danh, xem cột, sơ đồ tổ chức.
@@ -65,7 +66,7 @@ class _RcsiColumnToolbarState extends State<RcsiColumnToolbar> {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     ),
                     onPressed: () => showRcsiTreeFilterSheet(context, store, widget.definition),
-                    icon: const Icon(Icons.layers_outlined, size: 18),
+                    icon: const Icon(LucideIcons.layers, size: 18),
                     label: Text(
                       rcsiTreeTriggerLabel(store, widget.definition),
                       maxLines: 1,
@@ -82,7 +83,7 @@ class _RcsiColumnToolbarState extends State<RcsiColumnToolbar> {
                 onPressed: () => showRcsiColumnsSheet(context, store, widget.definition),
                 icon: Badge(
                   label: Text('${widget.columnCount}'),
-                  child: const Icon(Icons.view_column_outlined, size: 20),
+                  child: const Icon(LucideIcons.columns3, size: 20),
                 ),
               ),
               IconButton.outlined(
@@ -97,7 +98,7 @@ class _RcsiColumnToolbarState extends State<RcsiColumnToolbar> {
                     store.setPositionQuery(name);
                   },
                 ),
-                icon: const Icon(Icons.account_tree_outlined, size: 20),
+                icon: const Icon(LucideIcons.network, size: 20),
               ),
             ],
           ),

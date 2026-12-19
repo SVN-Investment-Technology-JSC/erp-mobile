@@ -6,6 +6,7 @@ import '../../../../hrm/absence/domain/absence_logic.dart';
 import '../../../../hrm/absence/domain/absence_models.dart';
 import '../../../../hrm/absence/presentation/absence_day_section.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 part 'attendance_day_request_modals.dart';
 
@@ -404,7 +405,7 @@ void showAttendanceDayDetailModal(
                 color: WebPalette.primary200Xfef9c3, // Soft yellow background as on Web
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.calendar_month_rounded, size: 22, color: WebPalette.info500X4f46e5),
+              child: const Icon(LucideIcons.calendarDays, size: 22, color: WebPalette.info500X4f46e5),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -454,7 +455,7 @@ void showAttendanceDayDetailModal(
               child: _buildDayMetricTile(
                 label: 'attendance.day.metric.check_in'.tr(),
                 value: checkInTime,
-                icon: Icons.login_rounded,
+                icon: LucideIcons.logIn,
                 iconBg: checkInTime != '--:--'
                     ? (lateMinutes > 0 ? WebPalette.warning50Xfff7ed : WebPalette.success50Xecfdf5)
                     : WebPalette.neutral100,
@@ -468,7 +469,7 @@ void showAttendanceDayDetailModal(
               child: _buildDayMetricTile(
                 label: 'attendance.day.metric.check_out'.tr(),
                 value: checkOutTime,
-                icon: Icons.logout_rounded,
+                icon: LucideIcons.logOut,
                 iconBg: checkOutTime != '--:--'
                     ? (earlyMinutes > 0 ? WebPalette.warning50Xfff7ed : WebPalette.success50Xecfdf5)
                     : WebPalette.neutral100,
@@ -750,7 +751,7 @@ void showAttendanceDayDetailModal(
                       style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                     Icon(
-                      isShiftInfoOpen ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                      isShiftInfoOpen ? LucideIcons.chevronUp : LucideIcons.chevronDown,
                       size: 20,
                       color: WebPalette.neutral500,
                     ),
@@ -760,19 +761,19 @@ void showAttendanceDayDetailModal(
               if (isShiftInfoOpen) ...[
                 const SizedBox(height: 12),
                 _buildModalInfoRow(
-                  icon: Icons.calendar_month_outlined,
+                  icon: LucideIcons.calendarDays,
                   label: 'attendance.day.shift_info.shift'.tr(),
                   value: '$shiftName ($shiftStart - $shiftEnd)',
                 ),
                 const SizedBox(height: 10),
                 _buildModalInfoRow(
-                  icon: Icons.access_time_rounded,
+                  icon: LucideIcons.clock,
                   label: 'attendance.day.shift_info.work_time'.tr(),
                   value: 'attendance.day.shift_info.hours'.tr(args: {'count': scheduledHours}),
                 ),
                 const SizedBox(height: 10),
                 _buildModalInfoRow(
-                  icon: Icons.timelapse_outlined,
+                  icon: LucideIcons.timer,
                   label: 'attendance.day.shift_info.break'.tr(),
                   value: '$shiftBreakStart - $shiftBreakEnd (${(shiftBreakMinutes ~/ 60) > 0 ? "${'attendance.day.shift_info.hours_part'.tr(args: {'count': shiftBreakMinutes ~/ 60})} " : ""}${shiftBreakMinutes % 60 > 0 ? 'attendance.day.shift_info.minutes_part'.tr(args: {'count': shiftBreakMinutes % 60}) : ""})',
                 ),
@@ -808,7 +809,7 @@ void showAttendanceDayDetailModal(
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.chevron_right_rounded, size: 18, color: WebPalette.warning700Xb45309),
+                const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.warning700Xb45309),
               ],
             ),
           ),
@@ -821,7 +822,7 @@ void showAttendanceDayDetailModal(
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: onExplain,
-              icon: const Icon(Icons.edit_note_rounded, size: 18),
+              icon: const Icon(LucideIcons.notebookPen, size: 18),
               label: Text('attendance.day.explain_for_day'.tr()),
               style: ElevatedButton.styleFrom(
                 backgroundColor: WebPalette.neutral900,

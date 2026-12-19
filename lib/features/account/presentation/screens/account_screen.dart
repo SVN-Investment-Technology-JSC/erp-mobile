@@ -13,6 +13,7 @@ import '../../../../shared/widgets/user_avatar.dart';
 import '../../../../core/utils/avatar_image.dart';
 import '../../../../shared/widgets/avatar_crop_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
@@ -371,7 +372,7 @@ class _AccountScreenState extends State<AccountScreen> {
         elevation: 0,
         centerTitle: false,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: WebPalette.neutral900),
+          icon: const Icon(LucideIcons.chevronLeft, size: 18, color: WebPalette.neutral900),
           onPressed: () => Navigator.pop(context),
         ),
         bottom: const PreferredSize(
@@ -417,10 +418,10 @@ class _AccountScreenState extends State<AccountScreen> {
                     borderRadius: BorderRadius.circular(16),
                     side: const BorderSide(color: WebPalette.neutral200),
                   ),
-                  leading: const Icon(Icons.text_fields_rounded, color: WebPalette.info500),
+                  leading: const Icon(LucideIcons.type, color: WebPalette.info500),
                   title: Text('account.personal'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                   subtitle: Text('account.personal_desc'.tr(), style: const TextStyle(fontSize: 12)),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icon(LucideIcons.chevronRight),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PersonalizationScreen())),
                 ),
               ),
@@ -437,10 +438,10 @@ class _AccountScreenState extends State<AccountScreen> {
                     borderRadius: BorderRadius.circular(16),
                     side: const BorderSide(color: WebPalette.neutral200),
                   ),
-                  leading: const Icon(Icons.palette_outlined, color: WebPalette.info500),
+                  leading: const Icon(LucideIcons.palette, color: WebPalette.info500),
                   title: Text('account.home_hero'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                   subtitle: Text('account.home_hero_desc'.tr(), style: const TextStyle(fontSize: 12)),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icon(LucideIcons.chevronRight),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HomeHeroSettingsScreen())),
                 ),
               ),
@@ -527,7 +528,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                               height: 14,
                                               child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.info500),
                                             )
-                                          : const Icon(Icons.camera_alt_rounded, size: 16, color: WebPalette.info500),
+                                          : const Icon(LucideIcons.camera, size: 16, color: WebPalette.info500),
                                     ),
                                   ),
                                 ),
@@ -543,7 +544,7 @@ class _AccountScreenState extends State<AccountScreen> {
                           children: [
                             OutlinedButton.icon(
                               onPressed: _isAvatarBusy ? null : _chooseAvatar,
-                              icon: const Icon(Icons.camera_alt_outlined, size: 16),
+                              icon: const Icon(LucideIcons.camera, size: 16),
                               label: Text('account.avatar.update_btn'.tr()),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: WebPalette.info600X1d4ed8,
@@ -557,7 +558,7 @@ class _AccountScreenState extends State<AccountScreen> {
                             if (hasAvatar)
                               OutlinedButton.icon(
                                 onPressed: _isAvatarBusy ? null : _removeAvatar,
-                                icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                                icon: const Icon(LucideIcons.trash2, size: 16),
                                 label: Text('account.avatar.remove_btn'.tr()),
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: WebPalette.neutral600,
@@ -584,16 +585,16 @@ class _AccountScreenState extends State<AccountScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     child: Column(
                       children: [
-                        _buildProfileRow(Icons.person_outline_rounded, 'account.profile.full_name'.tr(), displayName),
+                        _buildProfileRow(LucideIcons.user, 'account.profile.full_name'.tr(), displayName),
                         const Divider(height: 16, color: WebPalette.neutral100),
-                        _buildProfileRow(Icons.email_outlined, 'account.profile.login_email'.tr(), email),
+                        _buildProfileRow(LucideIcons.mail, 'account.profile.login_email'.tr(), email),
                         if (tenantSlug.isNotEmpty) ...[
                           const Divider(height: 16, color: WebPalette.neutral100),
-                          _buildProfileRow(Icons.business_outlined, 'account.profile.enterprise'.tr(), tenantSlug.toUpperCase()),
+                          _buildProfileRow(LucideIcons.building2, 'account.profile.enterprise'.tr(), tenantSlug.toUpperCase()),
                         ],
                         const Divider(height: 16, color: WebPalette.neutral100),
                         _buildProfileRow(
-                          Icons.shield_outlined,
+                          LucideIcons.shield,
                           'account.profile.account_type'.tr(),
                           isPlatformAdmin ? 'account.profile.platform_admin'.tr() : 'account.profile.tenant_user'.tr(),
                         ),
@@ -615,7 +616,7 @@ class _AccountScreenState extends State<AccountScreen> {
                       children: [
                         const Padding(
                           padding: EdgeInsets.only(top: 2),
-                          child: Icon(Icons.info_outline_rounded, size: 16, color: WebPalette.info500),
+                          child: Icon(LucideIcons.info, size: 16, color: WebPalette.info500),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -661,7 +662,7 @@ class _AccountScreenState extends State<AccountScreen> {
                           color: WebPalette.neutral100Xeff6ff,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(Icons.key_rounded, size: 18, color: WebPalette.info500),
+                        child: const Icon(LucideIcons.keyRound, size: 18, color: WebPalette.info500),
                       ),
                       const SizedBox(width: 10),
                       Text(
@@ -687,7 +688,7 @@ class _AccountScreenState extends State<AccountScreen> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.error_outline_rounded, size: 16, color: WebPalette.danger500),
+                          const Icon(LucideIcons.circleAlert, size: 16, color: WebPalette.danger500),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -791,7 +792,7 @@ class _AccountScreenState extends State<AccountScreen> {
                             child: Row(
                               children: [
                                 Icon(
-                                  passed ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                                  passed ? LucideIcons.circleCheck : LucideIcons.circle,
                                   size: 14,
                                   color: passed
                                       ? WebPalette.success600X059669
@@ -898,7 +899,7 @@ class _AccountScreenState extends State<AccountScreen> {
             filled: true,
             suffixIcon: IconButton(
               icon: Icon(
-                obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                obscure ? LucideIcons.eye : LucideIcons.eyeOff,
                 size: 18,
                 color: WebPalette.neutral400,
               ),

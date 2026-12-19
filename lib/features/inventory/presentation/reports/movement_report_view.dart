@@ -9,6 +9,7 @@ import 'inventory_report_export.dart';
 import 'inventory_report_labels.dart';
 import 'inventory_report_widgets.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 String _t(String key, [Map<String, Object?>? args]) => 'inventory.reports.$key'.tr(args: args);
 
@@ -265,7 +266,7 @@ class _MovementReportViewState extends State<MovementReportView> {
           controller: _searchCtrl,
           onChanged: _onSearch,
           style: const TextStyle(fontSize: 13),
-          decoration: reportInputDecoration(hint: _t('movements.search_hint'), icon: Icons.search),
+          decoration: reportInputDecoration(hint: _t('movements.search_hint'), icon: LucideIcons.search),
         ),
         const SizedBox(height: 10),
         ReportActions(loading: _loading, exporting: _exporting, onReload: _load, onExport: _export),

@@ -16,6 +16,7 @@ import '../components/workspace_edit_task_payload.dart';
 import '../components/workspace_tag_picker.dart';
 import '../components/workspace_task_options_card.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Modal "Sửa CV..." (Edit Task Dialog)
 /// Đồng bộ 1:1 với Web React packages/features/workspace/src/lib/components/work-item-form.tsx (EditFields)
@@ -441,7 +442,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
               ),
             ),
           ),
-          if (isSelected) const Icon(Icons.check, size: 16, color: WebPalette.info500),
+          if (isSelected) const Icon(LucideIcons.check, size: 16, color: WebPalette.info500),
         ],
       ),
     );
@@ -486,7 +487,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                         ),
                         IconButton(
                           onPressed: () => Navigator.pop(ctx2),
-                          icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                          icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                         ),
                       ],
                     ),
@@ -496,7 +497,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                     child: TextField(
                       onChanged: (val) => setSheetState(() => query = val),
                       decoration: InputDecoration(
-                        prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                        prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                         hintText: 'Tìm người theo tên, chức danh hoặc bộ phận...',
                         hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -846,7 +847,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
   Widget _buildLockNote(String text) => Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.lock_outline, size: 14, color: WebPalette.neutral500),
+          const Icon(LucideIcons.lock, size: 14, color: WebPalette.neutral500),
           const SizedBox(width: 6),
           Expanded(child: Text(text, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500))),
         ],
@@ -945,7 +946,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                       color: WebPalette.danger50Xfee2e2,
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Icon(Icons.close, size: 16, color: WebPalette.danger400Xef4444),
+                    child: const Icon(LucideIcons.x, size: 16, color: WebPalette.danger400Xef4444),
                   ),
                 ),
               ],
@@ -1176,7 +1177,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                                   style: TextStyle(fontSize: 13, color: WebPalette.neutral400),
                                 ),
                               ),
-                              Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
+                              Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
                             ],
                           )
                         : Wrap(
@@ -1206,7 +1207,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                                       const SizedBox(width: 4),
                                       InkWell(
                                         onTap: () => setState(() => _participantUserIds.remove(uId)),
-                                        child: const Icon(Icons.close, size: 14, color: WebPalette.neutral500),
+                                        child: const Icon(LucideIcons.x, size: 14, color: WebPalette.neutral500),
                                       ),
                                     ],
                                   ),
@@ -1221,7 +1222,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                                 child: const Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.add, size: 12, color: WebPalette.info500),
+                                    Icon(LucideIcons.plus, size: 12, color: WebPalette.info500),
                                     SizedBox(width: 2),
                                     Text('Thêm', style: TextStyle(fontSize: 11, color: WebPalette.info500, fontWeight: FontWeight.w600)),
                                   ],
@@ -1282,7 +1283,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                                       ),
                                     ),
                                   ),
-                                  const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
+                                  const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                                 ],
                               ),
                             ),
@@ -1317,7 +1318,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                                       ),
                                     ),
                                   ),
-                                  const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
+                                  const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                                 ],
                               ),
                             ),
@@ -1389,7 +1390,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                           value: 'none',
                           child: Row(
                             children: [
-                              Icon(Icons.search, size: 15, color: WebPalette.neutral400),
+                              Icon(LucideIcons.search, size: 15, color: WebPalette.neutral400),
                               SizedBox(width: 8),
                               Text('Không cần phương tiện', style: TextStyle(color: WebPalette.neutral500)),
                             ],
@@ -1401,7 +1402,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                             value: 'company_car',
                             child: Row(
                               children: [
-                                Icon(Icons.directions_car_outlined, size: 16, color: WebPalette.neutral500),
+                                Icon(LucideIcons.car, size: 16, color: WebPalette.neutral500),
                                 SizedBox(width: 8),
                                 Text('Xe công ty (dữ liệu cũ)', style: TextStyle(color: WebPalette.neutral500)),
                               ],
@@ -1411,7 +1412,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                           value: 'personal',
                           child: Row(
                             children: [
-                              Icon(Icons.commute_outlined, size: 16, color: WebPalette.neutral600),
+                              Icon(LucideIcons.car, size: 16, color: WebPalette.neutral600),
                               SizedBox(width: 8),
                               Text('Phương tiện ngoài (tự sắp xếp)'),
                             ],

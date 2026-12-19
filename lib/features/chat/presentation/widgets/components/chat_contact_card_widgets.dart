@@ -78,13 +78,13 @@ class ChatContactCardView extends StatelessWidget {
             children: [
               TextButton.icon(
                 onPressed: () => _call(context),
-                icon: const Icon(Icons.call_rounded, size: 16),
+                icon: const Icon(LucideIcons.phone, size: 16),
                 label: const Text('Gọi'),
                 style: TextButton.styleFrom(foregroundColor: isMe ? ChatMine.fg(context) : WebPalette.info500),
               ),
               TextButton.icon(
                 onPressed: () => _copy(context),
-                icon: const Icon(Icons.copy_rounded, size: 16),
+                icon: const Icon(LucideIcons.copy, size: 16),
                 label: const Text('Sao chép'),
                 style: TextButton.styleFrom(foregroundColor: isMe ? ChatMine.fg(context) : WebPalette.info500),
               ),

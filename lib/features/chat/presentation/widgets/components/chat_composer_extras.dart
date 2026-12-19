@@ -4,6 +4,7 @@ import '../../../data/models/chat_models.dart';
 import '../../thread/chat_composer_menu_logic.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thanh hiển thị trạng thái "Đang nhập..." phía trên ô soạn tin nhắn.
 class ChatTypingIndicatorBar extends StatelessWidget {
@@ -147,7 +148,7 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
                       height: 36,
                       decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(8)),
                       child: Icon(
-                        att.isImage ? Icons.image_outlined : Icons.attach_file_rounded,
+                        att.isImage ? LucideIcons.image : LucideIcons.paperclip,
                         size: 18,
                         color: WebPalette.info500,
                       ),
@@ -181,7 +182,7 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
                       child: const SizedBox(
                         width: 32,
                         height: 32,
-                        child: Icon(Icons.close_rounded, size: 18, color: WebPalette.neutral500),
+                        child: Icon(LucideIcons.x, size: 18, color: WebPalette.neutral500),
                       ),
                     ),
                   ],
@@ -214,11 +215,11 @@ class ChatComposerMenuSheet extends StatelessWidget {
   const ChatComposerMenuSheet({super.key, required this.actions});
 
   static IconData _iconOf(ChatComposerAction action) => switch (action) {
-    ChatComposerAction.camera => Icons.photo_camera_outlined,
-    ChatComposerAction.image => Icons.image_outlined,
-    ChatComposerAction.file => Icons.attach_file_rounded,
-    ChatComposerAction.contact => Icons.contact_phone_outlined,
-    ChatComposerAction.location => Icons.location_on_outlined,
+    ChatComposerAction.camera => LucideIcons.camera,
+    ChatComposerAction.image => LucideIcons.image,
+    ChatComposerAction.file => LucideIcons.paperclip,
+    ChatComposerAction.contact => LucideIcons.contact,
+    ChatComposerAction.location => LucideIcons.mapPin,
   };
 
   static String _labelOf(ChatComposerAction action) => switch (action) {

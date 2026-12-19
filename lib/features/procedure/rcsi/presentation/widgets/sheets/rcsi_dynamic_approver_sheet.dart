@@ -7,6 +7,7 @@ import '../../../domain/rcsi_definition_models.dart';
 import '../../rcsi_editor_hooks.dart';
 import '../components/rcsi_common.dart';
 import 'rcsi_option_picker_sheet.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Vai gán được cho "Quản lý trực tiếp" (`DYNAMIC_ROLES`), đúng thứ tự web.
 const List<String> rcsiDynamicApproverRoles = ['A', 'C', 'R', 'I'];
@@ -169,7 +170,7 @@ class _DynamicApproverSheetState extends State<_DynamicApproverSheet> {
                   enabled: editable,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  suffixIcon: const Icon(Icons.expand_more_rounded, color: AppColors.slate500),
+                  suffixIcon: const Icon(LucideIcons.chevronDown, color: AppColors.slate500),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

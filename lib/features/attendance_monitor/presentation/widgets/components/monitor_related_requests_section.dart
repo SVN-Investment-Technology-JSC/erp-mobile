@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class MonitorRelatedRequestsSection extends StatelessWidget {
   final List<Map<String, dynamic>> requests;
@@ -52,7 +53,7 @@ class MonitorRelatedRequestsSection extends StatelessWidget {
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.info500),
                       ),
                       const SizedBox(width: 2),
-                      const Icon(Icons.chevron_right, size: 14, color: WebPalette.info500),
+                      const Icon(LucideIcons.chevronRight, size: 14, color: WebPalette.info500),
                     ],
                   ),
                 ),

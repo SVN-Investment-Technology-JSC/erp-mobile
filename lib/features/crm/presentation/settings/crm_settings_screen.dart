@@ -8,6 +8,7 @@ import '../common/crm_state_views.dart';
 import '../common/crm_ui.dart';
 import '../crm_nav.dart';
 import '../utils/crm_scope.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cấu hình bán hàng (web `settings/crm-settings.tsx`) — bản xem trên điện thoại: bảng giá (kèm dòng giá), chính sách chiết
 /// khấu, luồng bán hàng và giai đoạn, tổ chức bán hàng, loại tài liệu. Chỉnh sửa cấu hình làm trên web; máy chủ chỉ cho người có
@@ -161,7 +162,7 @@ Widget _card({required String title, String? subtitle, List<String> lines = cons
                 ),
             ]),
           ),
-          if (onTap != null) const Icon(Icons.chevron_right, color: CrmColors.faint),
+          if (onTap != null) const Icon(LucideIcons.chevronRight, color: CrmColors.faint),
         ]),
       ),
     ),
@@ -253,7 +254,7 @@ class _PriceListDetailScreenState extends State<_PriceListDetailScreen> {
                   Padding(
                     padding: const EdgeInsets.all(12),
                     child: TextField(
-                      decoration: InputDecoration(hintText: 'crm.settings.search_items'.tr(), prefixIcon: const Icon(Icons.search, size: 20), isDense: true, filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
+                      decoration: InputDecoration(hintText: 'crm.settings.search_items'.tr(), prefixIcon: const Icon(LucideIcons.search, size: 20), isDense: true, filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
                       onChanged: (v) => setState(() => _q = v),
                     ),
                   ),

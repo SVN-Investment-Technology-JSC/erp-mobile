@@ -8,6 +8,7 @@ import '../../utils/inventory_scope.dart';
 import '../../ledger/ledger_format.dart';
 import '../../../../../core/theme/colors.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chi tiết phiếu xuất nhập kho — web movement-detail-drawer.tsx (drawer → bottom sheet).
 class MovementDetailSheet extends StatefulWidget {
@@ -151,7 +152,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(children: [
-                        const Icon(Icons.receipt_long_outlined, size: 14, color: WebPalette.info500),
+                        const Icon(LucideIcons.receiptText, size: 14, color: WebPalette.info500),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text('inventory.ledger.detail_eyebrow'.tr().toUpperCase(),
@@ -201,7 +202,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close, color: AppColors.slate400),
+                  icon: const Icon(LucideIcons.x, color: AppColors.slate400),
                   tooltip: 'inventory.ledger.close'.tr(),
                 ),
               ],
@@ -216,7 +217,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                 _hero(kind, tone, isReceipt, tx.quantity, unit, unitCost, total, warehouse),
                 const SizedBox(height: 14),
                 _card(
-                  icon: Icons.inventory_2_outlined,
+                  icon: LucideIcons.package,
                   iconColor: WebPalette.info500,
                   title: 'inventory.ledger.detail_material_card'.tr(),
                   children: [
@@ -268,7 +269,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                 ),
                 const SizedBox(height: 12),
                 _card(
-                  icon: Icons.warehouse_outlined,
+                  icon: LucideIcons.warehouse,
                   iconColor: WebPalette.info700X0284c7,
                   title: 'inventory.ledger.detail_warehouse_card'.tr(),
                   children: [
@@ -280,7 +281,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                     _field(
                       'inventory.ledger.detail_bin'.tr(),
                       Row(children: [
-                        const Icon(Icons.place_outlined, size: 14, color: AppColors.slate500),
+                        const Icon(LucideIcons.mapPin, size: 14, color: AppColors.slate500),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
@@ -293,7 +294,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                 ),
                 const SizedBox(height: 12),
                 _card(
-                  icon: Icons.place_outlined,
+                  icon: LucideIcons.mapPin,
                   iconColor: WebPalette.success600X059669,
                   title: cpHeading,
                   children: hasCp
@@ -318,7 +319,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                 ),
                 const SizedBox(height: 12),
                 _card(
-                  icon: Icons.description_outlined,
+                  icon: LucideIcons.fileText,
                   iconColor: AppColors.slate600,
                   title: 'inventory.ledger.detail_doc_card'.tr(),
                   children: [
@@ -326,7 +327,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                       _field(
                         'inventory.ledger.detail_created_by'.tr(),
                         Row(children: [
-                          const Icon(Icons.person_outline, size: 14, color: AppColors.slate500),
+                          const Icon(LucideIcons.user, size: 14, color: AppColors.slate500),
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
@@ -338,7 +339,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                       _field(
                         'inventory.ledger.detail_created_at'.tr(),
                         Row(children: [
-                          const Icon(Icons.calendar_today_outlined, size: 14, color: AppColors.slate500),
+                          const Icon(LucideIcons.calendar, size: 14, color: AppColors.slate500),
                           const SizedBox(width: 4),
                           Expanded(child: Text(LedgerFormat.dateTime(tx.createdAt), style: _valueStyle)),
                         ]),
@@ -374,7 +375,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                 if (recent.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   _card(
-                    icon: Icons.schedule,
+                    icon: LucideIcons.clock,
                     iconColor: AppColors.slate500,
                     title: 'inventory.ledger.detail_recent'.tr(args: {'n': recent.length}),
                     children: recent.map(_recentRow).toList(),
@@ -391,7 +392,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _copy,
-                  icon: Icon(_copied ? Icons.check : Icons.copy, size: 15, color: _copied ? WebPalette.success500 : null),
+                  icon: Icon(_copied ? LucideIcons.check : LucideIcons.copy, size: 15, color: _copied ? WebPalette.success500 : null),
                   label: Text(_copied ? 'inventory.ledger.detail_copied_code'.tr() : 'inventory.ledger.detail_copy_code'.tr()),
                 ),
               ),
@@ -425,7 +426,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
             border: Border.all(color: _copied ? WebPalette.success300X86efac : AppColors.slate200),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(_copied ? Icons.check : Icons.copy, size: 12, color: _copied ? WebPalette.success600X15803d : AppColors.slate600),
+            Icon(_copied ? LucideIcons.check : LucideIcons.copy, size: 12, color: _copied ? WebPalette.success600X15803d : AppColors.slate600),
             const SizedBox(width: 4),
             Text(_copied ? 'inventory.ledger.detail_copied'.tr() : 'inventory.ledger.detail_copy'.tr(),
                 style: TextStyle(
@@ -450,7 +451,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
         : kind == 'out'
             ? 'inventory.ledger.detail_hero_out'.tr()
             : 'inventory.ledger.detail_hero_adjust'.tr();
-    final icon = kind == 'in' ? Icons.south_west : (kind == 'out' ? Icons.north_east : Icons.swap_vert);
+    final icon = kind == 'in' ? LucideIcons.arrowDownLeft : (kind == 'out' ? LucideIcons.arrowUpRight : LucideIcons.arrowDownUp);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(

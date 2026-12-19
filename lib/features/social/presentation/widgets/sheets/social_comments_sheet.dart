@@ -7,6 +7,7 @@ import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../components/social_user_avatar.dart';
 import 'social_report_dialog.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class SocialCommentsSheet extends StatefulWidget {
   final SocialPost post;
@@ -583,7 +584,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
             padding: const EdgeInsets.fromLTRB(14, 6, 8, 4),
             child: Row(
               children: [
-                const Icon(Icons.alternate_email_rounded, size: 14, color: WebPalette.info500),
+                const Icon(LucideIcons.atSign, size: 14, color: WebPalette.info500),
                 const SizedBox(width: 6),
                 const Expanded(
                   child: Text(
@@ -603,7 +604,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                   borderRadius: BorderRadius.circular(12),
                   child: const Padding(
                     padding: EdgeInsets.all(4),
-                    child: Icon(Icons.close_rounded, size: 16, color: WebPalette.neutral500),
+                    child: Icon(LucideIcons.x, size: 16, color: WebPalette.neutral500),
                   ),
                 ),
               ],
@@ -751,7 +752,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                                 style: const TextStyle(fontSize: 14),
                               )
                             : const Icon(
-                                Icons.thumb_up_alt_outlined,
+                                LucideIcons.thumbsUp,
                                 size: 14,
                                 color: WebPalette.neutral500,
                               ),
@@ -927,7 +928,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(context),
                   splashRadius: 20,
                   padding: EdgeInsets.zero,
@@ -972,7 +973,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
               color: WebPalette.neutral100Xeff6ff,
               child: Row(
                 children: [
-                  const Icon(Icons.reply_rounded, size: 16, color: WebPalette.info500),
+                  const Icon(LucideIcons.reply, size: 16, color: WebPalette.info500),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -986,7 +987,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                   ),
                   GestureDetector(
                     onTap: _cancelReply,
-                    child: const Icon(Icons.close_rounded, size: 16, color: WebPalette.neutral500),
+                    child: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral500),
                   ),
                 ],
               ),
@@ -1049,7 +1050,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                                 child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                               ),
                             )
-                          : const Icon(Icons.send_rounded, color: Colors.white, size: 18),
+                          : const Icon(LucideIcons.send, color: Colors.white, size: 18),
                     ),
                   ),
                 ],

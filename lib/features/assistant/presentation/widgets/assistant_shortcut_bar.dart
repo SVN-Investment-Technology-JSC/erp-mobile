@@ -6,24 +6,25 @@ import '../../data/models/assistant_models.dart';
 import '../../data/services/assistant_service.dart';
 import '../../../../core/utils/app_toast.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Biểu tượng của phím tắt (web `bB`, lucide → Material).
 const Map<String, IconData> assistantShortcutIcons = {
-  'calendar-days': Icons.calendar_month_outlined,
-  'alarm-clock': Icons.alarm,
-  'list-checks': Icons.checklist,
-  'hourglass': Icons.hourglass_empty,
-  'file-text': Icons.description_outlined,
-  'package-minus': Icons.inventory_2_outlined,
-  'wrench': Icons.build_outlined,
-  'calendar-plus': Icons.event_available_outlined,
-  'clock': Icons.schedule,
-  'plane': Icons.flight_takeoff,
-  'file-pen': Icons.edit_document,
-  'folder-plus': Icons.create_new_folder_outlined,
-  'calendar-clock': Icons.pending_actions_outlined,
-  'list-plus': Icons.playlist_add,
-  'triangle-alert': Icons.warning_amber_rounded,
+  'calendar-days': LucideIcons.calendarDays,
+  'alarm-clock': LucideIcons.alarmClock,
+  'list-checks': LucideIcons.listChecks,
+  'hourglass': LucideIcons.hourglass,
+  'file-text': LucideIcons.fileText,
+  'package-minus': LucideIcons.package,
+  'wrench': LucideIcons.wrench,
+  'calendar-plus': LucideIcons.calendarCheck,
+  'clock': LucideIcons.clock,
+  'plane': LucideIcons.plane,
+  'file-pen': LucideIcons.filePen,
+  'folder-plus': LucideIcons.folderPlus,
+  'calendar-clock': LucideIcons.clipboardClock,
+  'list-plus': LucideIcons.listPlus,
+  'triangle-alert': LucideIcons.triangleAlert,
 };
 
 const List<String> _groups = ['view', 'create'];
@@ -161,7 +162,7 @@ class _AssistantShortcutBarState extends State<AssistantShortcutBar> {
                 visualDensity: VisualDensity.compact,
                 tooltip: 'assistant.shortcuts.settings'.tr(),
                 onPressed: _openSettings,
-                icon: const Icon(Icons.settings_outlined, size: 18, color: WebPalette.neutral500X6b7280),
+                icon: const Icon(LucideIcons.settings, size: 18, color: WebPalette.neutral500X6b7280),
               ),
           ]),
           const SizedBox(height: 6),
@@ -192,7 +193,7 @@ class _AssistantShortcutBarState extends State<AssistantShortcutBar> {
               IconButton(
                 tooltip: 'assistant.cancel'.tr(),
                 onPressed: () => setState(() => _asking = null),
-                icon: const Icon(Icons.close, size: 18),
+                icon: const Icon(LucideIcons.x, size: 18),
               ),
             ])
           else
@@ -306,7 +307,7 @@ class _ShortcutSettingsSheetState extends State<_ShortcutSettingsSheet> {
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
               ),
               TextButton(onPressed: all == null || _saving ? null : _save, child: Text('assistant.save'.tr())),
-              IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close, size: 20)),
+              IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(LucideIcons.x, size: 20)),
             ]),
             if (all == null)
               const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))

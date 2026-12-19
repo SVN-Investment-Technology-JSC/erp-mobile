@@ -8,6 +8,7 @@ import '../../utils/correspondence_error.dart';
 import 'config_fields.dart';
 import 'config_settings_section.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Sổ và đánh số: cấu hình sổ văn thư (ký hiệu, hạn, cách giao, văn thư, uỷ quyền) và các sổ đăng ký công văn
 /// đến / đi (web `RegisterManager` + `SettingsView`).
@@ -88,7 +89,7 @@ class ConfigRegisterTab extends StatelessWidget {
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                   ),
                 ),
-                if (canConfigure) TextButton.icon(onPressed: () => _edit(context, direction, null), icon: const Icon(Icons.add, size: 18), label: Text('common.add'.tr())),
+                if (canConfigure) TextButton.icon(onPressed: () => _edit(context, direction, null), icon: const Icon(LucideIcons.plus, size: 18), label: Text('common.add'.tr())),
               ],
             ),
           ),
@@ -113,8 +114,8 @@ class ConfigRegisterTab extends StatelessWidget {
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(icon: const Icon(Icons.edit_outlined, size: 18), onPressed: () => _edit(context, direction, book)),
-                          if (!book.inUse && !book.isDefault) IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: WebPalette.danger500), onPressed: () => _delete(context, book)),
+                          IconButton(icon: const Icon(LucideIcons.pencil, size: 18), onPressed: () => _edit(context, direction, book)),
+                          if (!book.inUse && !book.isDefault) IconButton(icon: const Icon(LucideIcons.trash2, size: 18, color: WebPalette.danger500), onPressed: () => _delete(context, book)),
                         ],
                       )
                     : null,

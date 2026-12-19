@@ -16,6 +16,7 @@ import '../dialogs/workspace_move_task_dialog.dart';
 
 export '../task_detail/task_detail_text_prompt.dart' show showWorkspaceTextPromptDialog;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thao tác nhanh trên khối đầu công việc (web `quickActionFor`).
 typedef TaskQuickAction = ({String label, VoidCallback onTap});
@@ -237,7 +238,7 @@ mixin WorkspaceTaskActionsMixin<T extends StatefulWidget> on State<T> {
       maxLength: 1000,
       confirmLabel: 'workspace.task_detail.blocked.confirm'.tr(),
       accent: WebPalette.danger500,
-      icon: Icons.warning_amber_rounded,
+      icon: LucideIcons.triangleAlert,
       onSubmit: (reason) async {
         final done = await _patchStatus('blocked', note: reason);
         return done ? null : (actionService.lastError ?? 'workspace.task_detail.blocked.failed'.tr());
@@ -486,18 +487,18 @@ mixin WorkspaceTaskActionsMixin<T extends StatefulWidget> on State<T> {
     final hasParent = t.parentId != null && t.parentId!.isNotEmpty;
     // (id, icon, enabled, danger, separatorBefore, projectOnly)
     final all = <(String, IconData, bool, bool, bool, bool)>[
-      ('add_child', Icons.subdirectory_arrow_right, taskCanAddChild, false, false, false),
-      ('add_sibling', Icons.add_circle_outline, taskCanWrite, false, false, true),
-      ('edit', Icons.edit_outlined, taskCanEdit, false, true, false),
-      ('move', Icons.drive_file_move_outlined, taskCanManage, false, false, true),
-      ('move_to_root', Icons.account_tree_outlined, taskCanManage && hasParent, false, false, true),
-      ('chat', Icons.chat_bubble_outline, true, false, true, false),
-      ('refresh', Icons.refresh, true, false, false, false),
-      ('cancel', Icons.cancel_outlined, _canCancel, true, true, false),
-      ('delete', Icons.delete_outline, taskCanDelete, true, false, false),
+      ('add_child', LucideIcons.cornerDownRight, taskCanAddChild, false, false, false),
+      ('add_sibling', LucideIcons.circlePlus, taskCanWrite, false, false, true),
+      ('edit', LucideIcons.pencil, taskCanEdit, false, true, false),
+      ('move', LucideIcons.folderInput, taskCanManage, false, false, true),
+      ('move_to_root', LucideIcons.network, taskCanManage && hasParent, false, false, true),
+      ('chat', LucideIcons.messageCircle, true, false, true, false),
+      ('refresh', LucideIcons.refreshCw, true, false, false, false),
+      ('cancel', LucideIcons.circleX, _canCancel, true, true, false),
+      ('delete', LucideIcons.trash2, taskCanDelete, true, false, false),
       // Chỉ thêm khi đủ điều kiện (web thêm hẳn dòng, không hiện mờ).
-      if (taskCanReverse) ('reverse', Icons.undo, true, true, false, true),
-      if (_isProject && taskCanCreateAdjustment) ('adjust', Icons.playlist_add, true, false, false, true),
+      if (taskCanReverse) ('reverse', LucideIcons.undo2, true, true, false, true),
+      if (_isProject && taskCanCreateAdjustment) ('adjust', LucideIcons.listPlus, true, false, false, true),
     ];
     // Dự án lưu trữ: chỉ còn Mở trao đổi và Tải lại (web :845).
     final visible = all.where((a) {
@@ -524,7 +525,7 @@ mixin WorkspaceTaskActionsMixin<T extends StatefulWidget> on State<T> {
           border: Border.all(color: WebPalette.neutral300),
           color: Colors.white,
         ),
-        child: const Icon(Icons.more_horiz_rounded, size: 18, color: WebPalette.neutral700),
+        child: const Icon(LucideIcons.ellipsis, size: 18, color: WebPalette.neutral700),
       ),
     );
   }

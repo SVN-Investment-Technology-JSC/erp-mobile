@@ -5,6 +5,7 @@ import '../../utils/finance_format.dart';
 import '../../utils/finance_labels.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bộ khối giao diện dùng chung của module Tài chính, để mọi màn cùng một kiểu (đồng bộ công văn/workspace):
 /// nền slate-50, thẻ trắng bo 12 viền slate-200, chữ slate-900/500, nút chính xanh #2563EB.
@@ -266,7 +267,7 @@ class FinanceStateView extends StatelessWidget {
     this.loading = false,
     this.error,
     this.emptyText,
-    this.emptyIcon = Icons.inbox_outlined,
+    this.emptyIcon = LucideIcons.inbox,
     this.onRetry,
   });
 
@@ -287,7 +288,7 @@ class FinanceStateView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(isError ? Icons.error_outline_rounded : emptyIcon,
+            Icon(isError ? LucideIcons.circleAlert : emptyIcon,
                 size: 44, color: isError ? WebPalette.danger300Xf87171 : FinanceColors.faint),
             const SizedBox(height: 10),
             Text(
@@ -299,7 +300,7 @@ class FinanceStateView extends StatelessWidget {
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: onRetry,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
+                icon: const Icon(LucideIcons.refreshCw, size: 18),
                 label: Text('common.retry'.tr()),
               ),
             ],
@@ -330,7 +331,7 @@ class FinanceMonthBar extends StatelessWidget {
           IconButton(
             tooltip: 'finance.common.prev_month'.tr(),
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.chevron_left_rounded, color: FinanceColors.muted),
+            icon: const Icon(LucideIcons.chevronLeft, color: FinanceColors.muted),
             onPressed: () => onChanged(DateTime(month.year, month.month - 1)),
           ),
           Expanded(
@@ -355,7 +356,7 @@ class FinanceMonthBar extends StatelessWidget {
           IconButton(
             tooltip: 'finance.common.next_month'.tr(),
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.chevron_right_rounded, color: FinanceColors.muted),
+            icon: const Icon(LucideIcons.chevronRight, color: FinanceColors.muted),
             onPressed: () => onChanged(DateTime(month.year, month.month + 1)),
           ),
         ],
@@ -623,7 +624,7 @@ class FinanceNoticeView extends StatelessWidget {
           Center(
             child: OutlinedButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded, size: 18),
+              icon: const Icon(LucideIcons.refreshCw, size: 18),
               label: Text('common.retry'.tr()),
             ),
           ),

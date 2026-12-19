@@ -14,6 +14,7 @@ import 'requests/request_detail_sheet.dart';
 import 'requests/request_filter.dart';
 import 'requests/request_filter_sheet.dart';
 import 'requests/workday_sheets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Đơn từ" của dự án như web `tab-requests.tsx`.
 ///
@@ -179,7 +180,7 @@ class _WorkspaceProjectRequestsTabState extends State<WorkspaceProjectRequestsTa
             children: [
               TextButton.icon(
                 onPressed: _openFilter,
-                icon: Icon(Icons.filter_list, size: 16, color: active ? Theme.of(context).colorScheme.primary : null),
+                icon: Icon(LucideIcons.listFilter, size: 16, color: active ? Theme.of(context).colorScheme.primary : null),
                 label: Text(facets > 0 ? '${'common.filter'.tr()} ($facets)' : 'common.filter'.tr()),
               ),
               if (items != null)
@@ -196,12 +197,12 @@ class _WorkspaceProjectRequestsTabState extends State<WorkspaceProjectRequestsTa
                 const Spacer(),
               IconButton(
                 tooltip: 'workspace.requests.report_title'.tr(),
-                icon: const Icon(Icons.summarize_outlined, size: 20),
+                icon: const Icon(LucideIcons.clipboardList, size: 20),
                 onPressed: _openReport,
               ),
               IconButton(
                 tooltip: 'workspace.requests.priority_button'.tr(),
-                icon: const Icon(Icons.format_list_numbered, size: 20),
+                icon: const Icon(LucideIcons.listOrdered, size: 20),
                 onPressed: _openPriority,
               ),
             ],

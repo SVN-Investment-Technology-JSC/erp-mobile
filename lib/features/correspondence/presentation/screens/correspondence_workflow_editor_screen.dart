@@ -6,6 +6,7 @@ import '../../utils/correspondence_config_logic.dart';
 import '../utils/correspondence_error.dart';
 import '../widgets/config/config_fields.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thêm / sửa một quy trình duyệt công văn (web `WorkflowDialog`): tên, điều kiện áp dụng, ô đầu, các bước ở giữa
 /// (phòng ban xử lý, văn thư kiểm tra, lãnh đạo duyệt / bút phê) và ô cuối. Giữ nguyên mọi trường lạ của bước khi lưu.
@@ -225,7 +226,7 @@ class _CorrespondenceWorkflowEditorScreenState extends State<CorrespondenceWorkf
                 children: [
                   for (var i = 0; i < labels.length; i++) ...[
                     Text(labels[i], style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.info800X1e3a8a)),
-                    if (i < labels.length - 1) const Icon(Icons.arrow_forward, size: 13, color: WebPalette.neutral500),
+                    if (i < labels.length - 1) const Icon(LucideIcons.arrowRight, size: 13, color: WebPalette.neutral500),
                   ],
                 ],
               ),
@@ -260,7 +261,7 @@ class _CorrespondenceWorkflowEditorScreenState extends State<CorrespondenceWorkf
                     onPressed: _busy || _steps.length >= CorrespondenceConfigLogic.maxWorkflowSteps
                         ? null
                         : () => setState(() => _steps.add(CorrespondenceConfigLogic.blankStep(type, _steps.length))),
-                    icon: const Icon(Icons.add, size: 16),
+                    icon: const Icon(LucideIcons.plus, size: 16),
                     label: Text(CorrespondenceConfigLogic.stepTypeLabel(type), style: const TextStyle(fontSize: 12)),
                   ),
               ],
@@ -467,9 +468,9 @@ class _CorrespondenceWorkflowEditorScreenState extends State<CorrespondenceWorkf
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
                 ),
               ),
-              IconButton(icon: const Icon(Icons.arrow_upward, size: 18), onPressed: index == 0 || _busy ? null : () => _moveStep(index, -1)),
-              IconButton(icon: const Icon(Icons.arrow_downward, size: 18), onPressed: index == _steps.length - 1 || _busy ? null : () => _moveStep(index, 1)),
-              IconButton(icon: const Icon(Icons.close, size: 18, color: WebPalette.danger500), onPressed: _busy ? null : () => setState(() => _steps.removeAt(index))),
+              IconButton(icon: const Icon(LucideIcons.arrowUp, size: 18), onPressed: index == 0 || _busy ? null : () => _moveStep(index, -1)),
+              IconButton(icon: const Icon(LucideIcons.arrowDown, size: 18), onPressed: index == _steps.length - 1 || _busy ? null : () => _moveStep(index, 1)),
+              IconButton(icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.danger500), onPressed: _busy ? null : () => setState(() => _steps.removeAt(index))),
             ],
           ),
           ConfigSelectField(

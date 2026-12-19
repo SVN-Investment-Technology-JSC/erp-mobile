@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/finance_models.dart';
 import '../common/finance_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thanh dưới của chế độ "Duyệt hàng loạt": số phiếu đã chọn, Bỏ chọn, nút Duyệt N phiếu.
 class VoucherBulkBar extends StatelessWidget {
@@ -62,7 +63,7 @@ class VoucherBulkBar extends StatelessWidget {
                   icon: busy
                       ? const SizedBox(
                           width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.done_all_rounded, size: 20),
+                      : const Icon(LucideIcons.checkCheck, size: 20),
                   label: Text('finance.voucher_list.bulk_approve_btn'.tr(args: {'count': count})),
                 ),
               ),

@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../auth/data/models/platform_models.dart';
 import '../../../../auth/data/services/platform_service.dart';
 import '../../../../../core/theme/colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HomeDesktopDashboardView extends StatelessWidget {
   final String userName;
@@ -156,7 +157,7 @@ class HomeDesktopDashboardView extends StatelessWidget {
                   children: [
                     Text('home.view_all'.tr(), style: TextStyle(fontSize: 13, color: AppColors.slate500)),
                     SizedBox(width: 4),
-                    Icon(Icons.arrow_forward, size: 14, color: AppColors.slate500),
+                    Icon(LucideIcons.arrowRight, size: 14, color: AppColors.slate500),
                   ],
                 ),
               ),
@@ -185,14 +186,14 @@ class HomeDesktopDashboardView extends StatelessWidget {
                     children: [
                       Icon(
                         m.key == 'procedure'
-                            ? Icons.account_tree_outlined
+                            ? LucideIcons.network
                             : m.key == 'inventory'
-                                ? Icons.inventory_2_outlined
+                                ? LucideIcons.package
                                 : m.key == 'maintenance'
-                                    ? Icons.build_outlined
+                                    ? LucideIcons.wrench
                                     : m.key == 'power-quality'
-                                        ? Icons.analytics_outlined
-                                        : Icons.apps_outlined,
+                                        ? LucideIcons.chartColumn
+                                        : LucideIcons.layoutGrid,
                         color: AppColors.slate700,
                         size: 20,
                       ),
@@ -203,7 +204,7 @@ class HomeDesktopDashboardView extends StatelessWidget {
                           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.slate800),
                         ),
                       ),
-                      const Icon(Icons.arrow_forward_ios, size: 12, color: AppColors.slate400),
+                      const Icon(LucideIcons.chevronRight, size: 12, color: AppColors.slate400),
                     ],
                   ),
                 ),
@@ -246,7 +247,7 @@ class HomeDesktopDashboardView extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       dense: true,
       title: Text(title, style: const TextStyle(fontSize: 13, color: AppColors.slate700)),
-      trailing: const Icon(Icons.arrow_forward_ios, size: 12, color: AppColors.slate400),
+      trailing: const Icon(LucideIcons.chevronRight, size: 12, color: AppColors.slate400),
       onTap: onTap,
     );
   }
@@ -345,22 +346,22 @@ class HomeDesktopApplicationsView extends StatelessWidget {
 
   Widget _buildModuleCard(BuildContext context, ModuleCatalogItem m) {
     final isActive = m.isActive;
-    IconData icon = Icons.apps_outlined;
+    IconData icon = LucideIcons.layoutGrid;
     Color color = Colors.blue;
     if (m.key == 'procedure') {
-      icon = Icons.account_tree_outlined;
+      icon = LucideIcons.network;
       color = Colors.indigo;
     } else if (m.key == 'inventory') {
-      icon = Icons.inventory_2_outlined;
+      icon = LucideIcons.package;
       color = AppColors.emerald;
     } else if (m.key == 'maintenance') {
-      icon = Icons.build_outlined;
+      icon = LucideIcons.wrench;
       color = Colors.orange.shade700;
     } else if (m.key == 'power-quality') {
-      icon = Icons.analytics_outlined;
+      icon = LucideIcons.chartColumn;
       color = AppColors.amber;
     } else if (m.key == 'crm') {
-      icon = Icons.people_outline;
+      icon = LucideIcons.users;
       color = Colors.teal;
     }
 

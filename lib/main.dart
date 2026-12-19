@@ -12,6 +12,7 @@ import 'core/theme/web_theme/web_theme_controller.dart';
 import 'core/permissions/hrm_permissions.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'features/notifications/data/services/push_notification_service.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
 import 'features/analysis/presentation/providers/analysis_provider.dart';
@@ -39,6 +40,8 @@ final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKe
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Bản release chỉ gói những glyph Lucide app dùng (không kèm 6 font nét 100–600 của gói); lúc chạy không làm gì.
+  LucideIcons.forceCompileTimeTreeShaking();
   await AppI18n.instance.init();
   await PersonalizationController.instance.init();
   // Giao diện công ty (màu, font, cỡ chữ) đã lưu lần trước: áp trước màn đầu tiên, rồi hỏi máy chủ khi đăng nhập.

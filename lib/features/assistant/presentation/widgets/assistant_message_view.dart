@@ -16,6 +16,7 @@ import '../../../notifications/data/services/notification_router.dart';
 import '../../../../core/utils/app_toast.dart';
 import 'assistant_chart.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Logo của Trợ lý (web `/chatbot.png` của savina-agent); chưa tải được thì hiện biểu tượng.
 class AssistantAvatar extends StatelessWidget {
@@ -31,7 +32,7 @@ class AssistantAvatar extends StatelessWidget {
         shape: BoxShape.circle,
         gradient: LinearGradient(colors: [WebPalette.info400X6366f1, WebPalette.info500]),
       ),
-      child: Icon(Icons.auto_awesome, color: Colors.white, size: size * 0.55),
+      child: Icon(LucideIcons.sparkles, color: Colors.white, size: size * 0.55),
     );
     return ClipOval(
       child: Image.network(
@@ -361,7 +362,7 @@ class _AssistantQuestionCardState extends State<AssistantQuestionCard> {
                             border: Border.all(color: WebPalette.neutral400X9ca3af),
                           ),
                           child: selected.contains(o.label)
-                              ? const Icon(Icons.check, size: 11, color: Colors.white)
+                              ? const Icon(LucideIcons.check, size: 11, color: Colors.white)
                               : null,
                         ),
                         Expanded(
@@ -486,7 +487,7 @@ class AssistantMessageBubble extends StatelessWidget {
             const CircleAvatar(
               radius: 16,
               backgroundColor: WebPalette.neutral200Xe5e7eb,
-              child: Icon(Icons.person_outline, size: 16, color: WebPalette.neutral600X4b5563),
+              child: Icon(LucideIcons.user, size: 16, color: WebPalette.neutral600X4b5563),
             ),
           ],
         ],

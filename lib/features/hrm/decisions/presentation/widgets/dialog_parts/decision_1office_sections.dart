@@ -5,6 +5,7 @@ import '../../../../../../shared/widgets/search_pick_sheet.dart';
 import '../../../domain/decision_1office_rules.dart';
 import 'decision_dialog_helpers.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hàng nút chọn một (hình thức, kiểu chấm dứt, cách thanh toán): gọn, bấm một chạm.
 class DecisionChoicePills extends StatelessWidget {
@@ -124,7 +125,7 @@ class DecisionSaveModeSelector extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.info_outline, size: 16, color: WebPalette.neutral500),
+              const Icon(LucideIcons.info, size: 16, color: WebPalette.neutral500),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(_hint, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, height: 1.35)),
@@ -253,7 +254,7 @@ class _DecisionMemberSectionState extends State<DecisionMemberSection> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.group_add_outlined, size: 17, color: WebPalette.neutral500),
+                const Icon(LucideIcons.userPlus, size: 17, color: WebPalette.neutral500),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -265,7 +266,7 @@ class _DecisionMemberSectionState extends State<DecisionMemberSection> {
                     ),
                   ),
                 ),
-                const Icon(Icons.search_rounded, size: 17, color: WebPalette.neutral500),
+                const Icon(LucideIcons.search, size: 17, color: WebPalette.neutral500),
               ],
             ),
           ),
@@ -385,7 +386,7 @@ class _DecisionMemberSectionState extends State<DecisionMemberSection> {
           IconButton(
             tooltip: 'Bỏ người này',
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.close_rounded, size: 18, color: WebPalette.neutral400),
+            icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral400),
             onPressed: () {
               _amountCtrls.remove(m.employeeId)?.dispose();
               widget.onMembersChanged([...widget.members]..removeAt(index));

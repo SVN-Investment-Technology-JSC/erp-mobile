@@ -6,6 +6,7 @@ import '../../../../../core/utils/user_resolver.dart';
 import 'project_work_model.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bảng WBS dạng cây của tab Công việc (web tab-work.tsx, kiểu xem "Bảng"): mỗi dòng thụt theo cấp,
 /// nhóm có nút mở/thu nhánh; cột Người thực hiện, Ưu tiên (ẩn ở dòng cha), Trạng thái, Bắt đầu,
@@ -151,14 +152,14 @@ class _WorkRow extends StatelessWidget {
         customBorder: const CircleBorder(),
         child: Padding(
           padding: const EdgeInsets.all(2),
-          child: Icon(row.expanded ? Icons.expand_more : Icons.chevron_right, size: 20, color: WebPalette.neutral600),
+          child: Icon(row.expanded ? LucideIcons.chevronDown : LucideIcons.chevronRight, size: 20, color: WebPalette.neutral600),
         ),
       );
     }
     final IconData? icon = item.meta.isMilestone
-        ? Icons.diamond_outlined
+        ? LucideIcons.diamond
         : row.depth > 0
-            ? Icons.subdirectory_arrow_right
+            ? LucideIcons.cornerDownRight
             : null;
     return SizedBox(
       width: 24,
@@ -357,7 +358,7 @@ class _BlockedMark extends StatelessWidget {
       message: text.isNotEmpty ? text : 'workspace.work_tab.blocked_no_reason'.tr(),
       child: Padding(
         padding: const EdgeInsets.only(left: 3),
-        child: Icon(Icons.warning_amber_rounded,
+        child: Icon(LucideIcons.triangleAlert,
             size: 15, color: text.isNotEmpty ? WebPalette.danger600Xb91c1c : WebPalette.neutral400),
       ),
     );

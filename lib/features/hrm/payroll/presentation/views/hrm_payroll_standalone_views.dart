@@ -36,7 +36,7 @@ class HrmSalaryAdvancesStandaloneView extends StatelessWidget {
                     context,
                   ).showSnackBar(SnackBar(content: Text('hrm_ops.payroll.advances.create_hint'.tr())));
                 },
-                icon: const Icon(Icons.add, size: 16),
+                icon: const Icon(LucideIcons.plus, size: 16),
                 label: Text('hrm_ops.payroll.advances.create_btn'.tr(), style: TextStyle(fontSize: 12)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: WebPalette.neutral900,
@@ -60,7 +60,7 @@ class HrmSalaryAdvancesStandaloneView extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  Icon(Icons.price_check_outlined, size: 40, color: WebPalette.neutral400),
+                  Icon(LucideIcons.receiptText, size: 40, color: WebPalette.neutral400),
                   SizedBox(height: 10),
                   Text(
                     'hrm_ops.payroll.advances.empty_title'.tr(),
@@ -168,7 +168,7 @@ class HrmPersonalPayslipsView extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  Icon(Icons.receipt_long_outlined, size: 40, color: WebPalette.neutral400),
+                  Icon(LucideIcons.receiptText, size: 40, color: WebPalette.neutral400),
                   SizedBox(height: 10),
                   Text(
                     'hrm_ops.payroll.payslip.empty_title'.tr(),

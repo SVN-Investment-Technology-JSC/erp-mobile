@@ -5,6 +5,7 @@ import '../../../../../core/utils/user_resolver.dart';
 import '../components/workspace_tag_picker.dart' show getTagColor;
 import 'task_detail_format.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Dòng thông tin dưới khối đầu (web `node-header.tsx` › `nodeMeta`): phụ trách, cùng thực hiện,
 /// kế hoạch, nhãn, số việc lá đã xong trên nhánh, số quá hạn và ô tiến độ.
@@ -143,7 +144,7 @@ class TaskProgressCell extends StatelessWidget {
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: kTaskInk)),
         if (onTap != null) ...[
           const SizedBox(width: 2),
-          const Icon(Icons.edit_outlined, size: 13, color: WebPalette.info600X1d4ed8),
+          const Icon(LucideIcons.pencil, size: 13, color: WebPalette.info600X1d4ed8),
         ],
       ],
     );

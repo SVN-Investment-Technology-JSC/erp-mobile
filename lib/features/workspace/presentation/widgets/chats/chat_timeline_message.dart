@@ -5,6 +5,7 @@ import '../../../data/models/workspace_models.dart';
 import 'chat_message_box.dart';
 import 'chat_timeline_model.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một tin trên dòng thời gian (web chat-timeline-pane.tsx `TimelineMessage` + `NodeChip`).
 class ChatTimelineMessageTile extends StatelessWidget {
@@ -98,7 +99,7 @@ class ChatTimelineMessageTile extends StatelessWidget {
                   child: PopupMenuButton<String>(
                     padding: EdgeInsets.zero,
                     tooltip: 'workspace.chat_timeline.message_options'.tr(),
-                    icon: const Icon(Icons.more_horiz, size: 18, color: WebPalette.neutral500),
+                    icon: const Icon(LucideIcons.ellipsis, size: 18, color: WebPalette.neutral500),
                     onSelected: (id) {
                       if (id == 'reply') onReply();
                     },
@@ -135,7 +136,7 @@ class ChatTimelineMessageTile extends StatelessWidget {
                       border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.attach_file, size: 12, color: WebPalette.neutral500),
+                      const Icon(LucideIcons.paperclip, size: 12, color: WebPalette.neutral500),
                       const SizedBox(width: 3),
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 220),
@@ -207,7 +208,7 @@ class ChatTimelineMessageTile extends StatelessWidget {
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 2),
-            child: Icon(Icons.subdirectory_arrow_right, size: 12, color: WebPalette.neutral500),
+            child: Icon(LucideIcons.cornerDownRight, size: 12, color: WebPalette.neutral500),
           ),
           const SizedBox(width: 4),
           Expanded(

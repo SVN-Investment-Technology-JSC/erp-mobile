@@ -12,6 +12,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../connect/data/connect_inbox_access.dart';
 import '../../../connect/presentation/inbox/connect_inbox_view.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CommunicationHubScreen extends StatefulWidget {
   final int initialIndex;
@@ -121,7 +122,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 18, color: WebPalette.neutral900),
+          icon: const Icon(LucideIcons.chevronLeft, size: 18, color: WebPalette.neutral900),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
@@ -135,7 +136,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
         actions: [
           IconButton(
             tooltip: 'meeting.entry.tooltip'.tr(),
-            icon: const Icon(Icons.videocam_outlined, color: WebPalette.neutral900),
+            icon: const Icon(LucideIcons.video, color: WebPalette.neutral900),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MeetingHubScreen())),
           ),
           if (_tabController.index == 0)
@@ -199,7 +200,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.chat_bubble_outline_rounded, size: 16),
+                      const Icon(LucideIcons.messageCircle, size: 16),
                       const SizedBox(width: 6),
                       const Text('Nội bộ', style: TextStyle(fontSize: 12.5)),
                       if (unreadTotal > 0) ...[
@@ -229,7 +230,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.work_outline_rounded, size: 16),
+                      const Icon(LucideIcons.briefcase, size: 16),
                       const SizedBox(width: 6),
                       const Text('Công việc', style: TextStyle(fontSize: 13)),
                       if (_workspaceInboxUnread > 0) ...[
@@ -262,7 +263,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                         mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.support_agent_rounded, size: 16),
+                          const Icon(LucideIcons.headset, size: 16),
                           const SizedBox(width: 6),
                           const Text('Khách hàng', style: TextStyle(fontSize: 12.5)),
                           ValueListenableBuilder<int>(

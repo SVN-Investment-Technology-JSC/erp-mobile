@@ -4,14 +4,15 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 
 import '../../domain/call_audio_logic.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Biểu tượng của một đường âm thanh (dùng cho nút Loa và menu).
 IconData callAudioRouteIcon(CallAudioRoute route) => switch (route) {
-  CallAudioRoute.speaker => Icons.volume_up_rounded,
-  CallAudioRoute.earpiece => Icons.phone_in_talk_rounded,
-  CallAudioRoute.wiredHeadset => Icons.headphones_rounded,
-  CallAudioRoute.bluetooth => Icons.bluetooth_audio_rounded,
-  CallAudioRoute.off => Icons.volume_off_rounded,
+  CallAudioRoute.speaker => LucideIcons.volume2,
+  CallAudioRoute.earpiece => LucideIcons.phoneCall,
+  CallAudioRoute.wiredHeadset => LucideIcons.headphones,
+  CallAudioRoute.bluetooth => LucideIcons.bluetooth,
+  CallAudioRoute.off => LucideIcons.volumeX,
 };
 
 String _hintKey(CallAudioRoute route) => switch (route) {
@@ -95,7 +96,7 @@ class CallAudioRouteSheet extends StatelessWidget {
                   style: const TextStyle(fontSize: 12),
                 ),
                 trailing: route == current
-                    ? const Icon(Icons.check_rounded, color: WebPalette.info500)
+                    ? const Icon(LucideIcons.check, color: WebPalette.info500)
                     : null,
                 selected: route == current,
                 onTap: () => onSelect(route),

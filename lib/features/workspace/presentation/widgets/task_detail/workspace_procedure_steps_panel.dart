@@ -7,6 +7,7 @@ import '../../../data/datasources/workspace_links_api.dart';
 import '../../../domain/procedure_steps_model.dart';
 import '../../../../../core/lifecycle/polling_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Các bước hồ sơ quy trình gắn với một công việc (web `ProcedureStepsPanel` + `useProcedureSteps`).
 /// Không gắn hồ sơ thì không hiện gì; không đọc được module Quy trình thì báo tạm thời kèm nút thử lại.
@@ -157,8 +158,8 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
           showSelectedIcon: false,
           style: const ButtonStyle(visualDensity: VisualDensity.compact),
           segments: [
-            ButtonSegment(value: true, icon: const Icon(Icons.account_tree_outlined, size: 15), label: Text(_k('view_flow'))),
-            ButtonSegment(value: false, icon: const Icon(Icons.format_list_numbered, size: 15), label: Text(_k('view_list'))),
+            ButtonSegment(value: true, icon: const Icon(LucideIcons.network, size: 15), label: Text(_k('view_flow'))),
+            ButtonSegment(value: false, icon: const Icon(LucideIcons.listOrdered, size: 15), label: Text(_k('view_list'))),
           ],
           selected: {_flow},
           onSelectionChanged: (s) {
@@ -252,7 +253,7 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(children: [
-            Icon(open ? Icons.expand_more : Icons.chevron_right, size: 18),
+            Icon(open ? LucideIcons.chevronDown : LucideIcons.chevronRight, size: 18),
             const SizedBox(width: 4),
             Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           ]),
@@ -359,10 +360,10 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
   Widget _dot(StepDisplayState state, int order) {
     final color = _stateColor(state);
     final icon = switch (state) {
-      StepDisplayState.done => Icons.check,
-      StepDisplayState.returned => Icons.replay,
-      StepDisplayState.rejected => Icons.close,
-      StepDisplayState.cancelled => Icons.block,
+      StepDisplayState.done => LucideIcons.check,
+      StepDisplayState.returned => LucideIcons.rotateCcw,
+      StepDisplayState.rejected => LucideIcons.x,
+      StepDisplayState.cancelled => LucideIcons.ban,
       _ => null,
     };
     final filled = state == StepDisplayState.done || state == StepDisplayState.current;
@@ -435,7 +436,7 @@ class _WorkspaceProcedureStepsPanelState extends State<WorkspaceProcedureStepsPa
 
   Widget _arrow(bool done) => Padding(
         padding: const EdgeInsets.only(top: 28),
-        child: Icon(Icons.arrow_forward, size: 18, color: done ? WebPalette.success500X10b981 : WebPalette.neutral300Xd1d5db),
+        child: Icon(LucideIcons.arrowRight, size: 18, color: done ? WebPalette.success500X10b981 : WebPalette.neutral300Xd1d5db),
       );
 
   Widget _branchHeader(FlowBranch item) => Padding(

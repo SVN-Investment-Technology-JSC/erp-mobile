@@ -4,6 +4,7 @@ import '../../../../../core/utils/user_resolver.dart';
 import '../../../data/datasources/workspace_documents_api.dart';
 import 'linked_docs_shared.dart';
 import 'task_detail_format.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tài liệu đã gắn vào một Công việc khác (web `StandaloneTaskDocuments`): tên, dung lượng, người tải, thời điểm;
 /// xem trước và tải xuống như tài liệu của công việc trong dự án. Chỉ đọc: việc ngoài dự án chưa có chỗ tải tệp lên.
@@ -88,13 +89,13 @@ class _WorkspaceStandaloneDocumentsPanelState extends State<WorkspaceStandaloneD
         if (!pending && LinkedDocsUtils.isPreviewable(version?.contentType, fileName: version?.fileName))
           IconButton(
             tooltip: 'Xem trước',
-            icon: const Icon(Icons.visibility_outlined, size: 18),
+            icon: const Icon(LucideIcons.eye, size: 18),
             onPressed: () => LinkedDocsUtils.preview(context, _api,
                 documentId: doc.id, fileName: version?.fileName, contentType: version?.contentType),
           ),
         IconButton(
           tooltip: pending ? 'Chưa tải lên xong' : 'Tải xuống',
-          icon: const Icon(Icons.download_rounded, size: 18),
+          icon: const Icon(LucideIcons.download, size: 18),
           onPressed: pending
               ? null
               : () => LinkedDocsUtils.download(context, _api, documentId: doc.id, name: doc.name, fileName: doc.fileName),

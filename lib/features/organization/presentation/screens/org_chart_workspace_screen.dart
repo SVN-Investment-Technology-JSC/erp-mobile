@@ -5,6 +5,7 @@ import '../../../auth/data/services/platform_service.dart';
 import '../widgets/dialogs/org_chart_modals.dart';
 import '../widgets/components/org_tree_list_view.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class OrgChartWorkspaceScreen extends StatefulWidget {
   final OrganizationSnapshot snapshot;
@@ -153,7 +154,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
       elevation: 0,
       surfaceTintColor: Colors.transparent,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: WebPalette.neutral900, size: 20),
+        icon: const Icon(LucideIcons.arrowLeft, color: WebPalette.neutral900, size: 20),
         onPressed: () => Navigator.pop(context),
       ),
       titleSpacing: 0,
@@ -218,7 +219,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
       ),
       actions: [
         IconButton(
-          icon: const Icon(Icons.add_circle_outline, color: WebPalette.info500, size: 22),
+          icon: const Icon(LucideIcons.circlePlus, color: WebPalette.info500, size: 22),
           tooltip: 'org_chart.add_new_node'.tr(),
           onPressed: () => _showAddOrEditNodeDialog(),
         ),
@@ -252,8 +253,8 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
               ),
               child: Row(
                 children: [
-                  Expanded(child: _buildTabSegment(0, 'org_chart.graphic_view'.tr(), Icons.account_tree_outlined)),
-                  Expanded(child: _buildTabSegment(1, 'org_chart.tree_view'.tr(), Icons.format_list_bulleted_rounded)),
+                  Expanded(child: _buildTabSegment(0, 'org_chart.graphic_view'.tr(), LucideIcons.network)),
+                  Expanded(child: _buildTabSegment(1, 'org_chart.tree_view'.tr(), LucideIcons.list)),
                 ],
               ),
             ),
@@ -281,7 +282,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
                   border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: const Icon(
-                  Icons.auto_awesome_mosaic_outlined,
+                  LucideIcons.layoutDashboard,
                   size: 16,
                   color: WebPalette.neutral600,
                 ),
@@ -310,7 +311,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.add_rounded, size: 16, color: Colors.white),
+                  Icon(LucideIcons.plus, size: 16, color: Colors.white),
                   SizedBox(width: 3),
                   Text(
                     'common.add'.tr(),
@@ -431,11 +432,11 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _buildCanvasIconButton(Icons.add, 'org_chart.zoom_in'.tr(), _zoomIn),
+                _buildCanvasIconButton(LucideIcons.plus, 'org_chart.zoom_in'.tr(), _zoomIn),
                 const SizedBox(width: 2),
-                _buildCanvasIconButton(Icons.remove, 'org_chart.zoom_out'.tr(), _zoomOut),
+                _buildCanvasIconButton(LucideIcons.minus, 'org_chart.zoom_out'.tr(), _zoomOut),
                 const SizedBox(width: 2),
-                _buildCanvasIconButton(Icons.crop_free, 'org_chart.restore'.tr(), _resetZoom),
+                _buildCanvasIconButton(LucideIcons.scan, 'org_chart.restore'.tr(), _resetZoom),
               ],
             ),
           ),
@@ -454,7 +455,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.touch_app_outlined, size: 13, color: Colors.white70),
+                Icon(LucideIcons.pointer, size: 13, color: Colors.white70),
                 SizedBox(width: 5),
                 Text(
                   'org_chart.tap_node_props'.tr(),
@@ -651,7 +652,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
                                 ),
                               ),
                               const SizedBox(width: 3),
-                              const Icon(Icons.drag_indicator_rounded, size: 10, color: WebPalette.neutral400),
+                              const Icon(LucideIcons.gripVertical, size: 10, color: WebPalette.neutral400),
                             ],
                           ),
                         ],

@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../data/services/maintenance_incident_api.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hộp ghi nội dung bắt buộc rồi gửi (web `ResubmitDialog`, `OverrideCompleteDialog`): [onSubmit] ném lỗi thì hộp giữ
 /// nguyên nội dung và hiện lời lỗi do [describeError] trả. Trả `true` khi gửi xong.
@@ -196,7 +197,7 @@ class _AssigneeSheetState extends State<_AssigneeSheet> {
                 onChanged: (v) => setState(() => _q = v),
                 decoration: InputDecoration(
                   hintText: 'maintenance.occ.assignee_search'.tr(),
-                  prefixIcon: const Icon(Icons.search, size: 20),
+                  prefixIcon: const Icon(LucideIcons.search, size: 20),
                   isDense: true,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 ),
@@ -207,16 +208,16 @@ class _AssigneeSheetState extends State<_AssigneeSheet> {
               child: ListView(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.person_off_outlined, color: AppColors.slate500),
+                    leading: const Icon(LucideIcons.userX, color: AppColors.slate500),
                     title: Text('maintenance.occ.unassigned'.tr()),
-                    trailing: widget.currentId == null ? const Icon(Icons.check, color: WebPalette.info500) : null,
+                    trailing: widget.currentId == null ? const Icon(LucideIcons.check, color: WebPalette.info500) : null,
                     onTap: () => Navigator.of(context).pop(const MaintenanceMember(userId: '', displayName: '')),
                   ),
                   for (final m in list)
                     ListTile(
-                      leading: const Icon(Icons.person_outline, color: AppColors.slate500),
+                      leading: const Icon(LucideIcons.user, color: AppColors.slate500),
                       title: Text(m.displayName.isEmpty ? m.userId : m.displayName),
-                      trailing: m.userId == widget.currentId ? const Icon(Icons.check, color: WebPalette.info500) : null,
+                      trailing: m.userId == widget.currentId ? const Icon(LucideIcons.check, color: WebPalette.info500) : null,
                       onTap: () => Navigator.of(context).pop(m),
                     ),
                 ],

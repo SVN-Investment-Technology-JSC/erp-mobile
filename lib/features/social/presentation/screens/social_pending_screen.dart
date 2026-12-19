@@ -10,6 +10,7 @@ import '../widgets/components/social_report_queue.dart';
 import '../widgets/sheets/social_comments_sheet.dart';
 import '../widgets/sheets/social_create_post_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _kPrimary = WebPalette.info500;
 const _kMuted = WebPalette.neutral500;
@@ -396,7 +397,7 @@ class _PostQueueState extends State<_PostQueue> with AutomaticKeepAliveClientMix
                     ),
                     FilledButton.icon(
                       onPressed: () => _resubmit(post),
-                      icon: const Icon(Icons.edit_outlined, size: 16),
+                      icon: const Icon(LucideIcons.pencil, size: 16),
                       label: const Text('Sửa và gửi lại'),
                     ),
                   ],
@@ -453,14 +454,14 @@ class _ReviewActions extends StatelessWidget {
           ),
           OutlinedButton.icon(
             onPressed: busy ? null : onReject,
-            icon: const Icon(Icons.close_rounded, size: 16),
+            icon: const Icon(LucideIcons.x, size: 16),
             label: const Text('Từ chối'),
             style: OutlinedButton.styleFrom(foregroundColor: WebPalette.danger500),
           ),
           const SizedBox(width: 6),
           FilledButton.icon(
             onPressed: busy ? null : onApprove,
-            icon: const Icon(Icons.check_rounded, size: 16),
+            icon: const Icon(LucideIcons.check, size: 16),
             label: Text(busy ? 'Đang duyệt…' : 'Duyệt bài'),
           ),
         ],

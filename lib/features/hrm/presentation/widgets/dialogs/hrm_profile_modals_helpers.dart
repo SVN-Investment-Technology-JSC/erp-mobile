@@ -264,7 +264,7 @@ Widget _buildInteractiveTableSection({
                       child: Align(
                         alignment: Alignment.centerRight,
                         child: IconButton(
-                          icon: const Icon(Icons.delete_outline, size: 16, color: WebPalette.danger500),
+                          icon: const Icon(LucideIcons.trash2, size: 16, color: WebPalette.danger500),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
                           onPressed: () => onDelete(idx),

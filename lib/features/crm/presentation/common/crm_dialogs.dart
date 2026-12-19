@@ -4,6 +4,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import 'crm_state_views.dart';
 import 'crm_ui.dart';
 import '../utils/crm_scope.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mở bottom sheet chuẩn CRM (cao tối đa ~92% màn hình, bo góc trên, né bàn phím). Trả kết quả `Navigator.pop`.
 Future<T?> showCrmSheet<T>(BuildContext context, {required WidgetBuilder builder, bool isDismissible = true}) {
@@ -96,7 +97,7 @@ class CrmFormSheet extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: 'crm.common.close'.tr(),
-                  icon: const Icon(Icons.close_rounded, color: CrmColors.muted),
+                  icon: const Icon(LucideIcons.x, color: CrmColors.muted),
                   onPressed: submitting ? null : close,
                 ),
               ],
@@ -206,7 +207,7 @@ class CrmField extends StatelessWidget {
                   message: help!,
                   triggerMode: TooltipTriggerMode.tap,
                   showDuration: const Duration(seconds: 4),
-                  child: const Icon(Icons.help_outline_rounded, size: 15, color: CrmColors.faint),
+                  child: const Icon(LucideIcons.circleHelp, size: 15, color: CrmColors.faint),
                 ),
               ],
             ],

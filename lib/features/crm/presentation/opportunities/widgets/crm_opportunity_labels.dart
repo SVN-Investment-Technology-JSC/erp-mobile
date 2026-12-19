@@ -5,6 +5,7 @@ import '../../../domain/opportunities/crm_opportunity_models.dart';
 import '../../common/crm_format.dart';
 import '../../common/crm_ui.dart';
 import '../../utils/crm_scope.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nhãn, màu và lời nhắn dùng chung của Dự án bán hàng (web `sales.model.ts`, `promotions.model.ts`).
 
@@ -137,10 +138,10 @@ class CrmOppDateField extends StatelessWidget {
         decoration: _decoration(
           suffix: has && clearable
               ? IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 18, color: CrmColors.muted),
+                  icon: const Icon(LucideIcons.x, size: 18, color: CrmColors.muted),
                   onPressed: () => onChanged(''),
                 )
-              : const Icon(Icons.calendar_today_rounded, size: 18, color: CrmColors.muted),
+              : const Icon(LucideIcons.calendar, size: 18, color: CrmColors.muted),
         ),
         child: Text(
           has ? formatCrmDay(value) : 'crm.opportunities.pick_date'.tr(),

@@ -9,6 +9,7 @@ import '../../domain/post_approval_edit_logic.dart';
 import '../../domain/post_approval_edit_models.dart';
 import 'hrm_post_approval_edit_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nút "Chỉnh sửa đơn đã duyệt" trong chi tiết đơn của người duyệt. Hỏi máy chủ (`capability`) người dùng có sửa được
 /// đơn này không (phạm vi duyệt, công tắc loại đơn, kỳ khoá, không tự sửa đơn của mình); chỉ hiện nút khi `canEdit`.
@@ -103,7 +104,7 @@ class _HrmPostApprovalEditActionState extends State<HrmPostApprovalEditAction> {
           child: OutlinedButton.icon(
             key: const ValueKey('post-approval-edit-button'),
             onPressed: () => _open(cap),
-            icon: const Icon(Icons.edit_outlined, size: 16, color: WebPalette.info500),
+            icon: const Icon(LucideIcons.pencil, size: 16, color: WebPalette.info500),
             label: Text(
               'hrm_post_edit.action'.tr(),
               style: const TextStyle(color: WebPalette.info500, fontWeight: FontWeight.bold, fontSize: 13),

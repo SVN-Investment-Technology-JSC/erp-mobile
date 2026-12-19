@@ -21,6 +21,7 @@ import '../reports/workspace_report_projects_progress_section.dart';
 import '../reports/workspace_report_workload_overdue_section.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab Báo cáo Workspace đồng bộ 1:1 với Web React `reports-view.tsx`
 /// Phân rã theo chuẩn Senior Flutter Developer Architecture: Orchestrator < 300 lines
@@ -426,7 +427,7 @@ class _WorkspaceReportsTabViewState extends State<WorkspaceReportsTabView> {
               child: Center(
                 child: Column(
                   children: [
-                    const Icon(Icons.error_outline, size: 40, color: WebPalette.danger500),
+                    const Icon(LucideIcons.circleAlert, size: 40, color: WebPalette.danger500),
                     const SizedBox(height: 10),
                     Text(_error!, style: const TextStyle(color: WebPalette.danger500)),
                     const SizedBox(height: 12),

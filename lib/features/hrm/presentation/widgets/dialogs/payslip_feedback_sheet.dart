@@ -5,6 +5,7 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Phiếu có nút "Trao đổi với HR" khi còn hạn gửi hoặc đã có trao đổi (`feedback` của `GET my-payslips`).
 bool payslipFeedbackAvailable(Map<String, dynamic> item) {
@@ -151,7 +152,7 @@ class _PayslipFeedbackSheetState extends State<PayslipFeedbackSheet> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Row(
               children: [
-                const Icon(Icons.chat_bubble_outline, size: 18, color: WebPalette.info500),
+                const Icon(LucideIcons.messageCircle, size: 18, color: WebPalette.info500),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -253,7 +254,7 @@ class _PayslipFeedbackSheetState extends State<PayslipFeedbackSheet> {
                                     height: 18,
                                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                   )
-                                : const Icon(Icons.send, size: 18),
+                                : const Icon(LucideIcons.send, size: 18),
                           ),
                         ],
                       )

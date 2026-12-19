@@ -60,7 +60,7 @@ class _NasLinkCardState extends State<NasLinkCard> {
     final p = _preview;
     var title = 'Liên kết Kho NAS';
     String? detail = _loaded ? null : 'Đang kiểm tra…';
-    var icon = Icons.folder_rounded;
+    var icon = LucideIcons.folder;
     var dim = !_loaded;
     var warn = false;
     final last = widget.target.path.isEmpty ? '' : nasNameOf(widget.target.path);
@@ -69,10 +69,10 @@ class _NasLinkCardState extends State<NasLinkCard> {
       // Thư mục: các thư mục cha của chính nó; tệp: thư mục chứa nó.
       final folder = p.isDir ? nasLinkParent(p.folderPath ?? '') : (p.folderPath ?? '');
       detail = nasLinkTrail(p.shareLabel ?? widget.target.share, folder);
-      icon = p.isDir ? Icons.folder_rounded : Icons.insert_drive_file_outlined;
+      icon = p.isDir ? LucideIcons.folder : LucideIcons.file;
     } else if (p != null && p.status == 'no_access') {
       title = 'Liên kết Kho NAS (không có quyền xem)';
-      icon = Icons.lock_outline;
+      icon = LucideIcons.lock;
       dim = true;
     } else if (p != null && p.status == 'missing') {
       title = last.isEmpty ? 'Liên kết Kho NAS' : last;
@@ -100,7 +100,7 @@ class _NasLinkCardState extends State<NasLinkCard> {
             border: Border.all(color: warn ? WebPalette.primary400Xf0c36d : (widget.isMe ? ChatMine.fg(context).withValues(alpha: 0.25) : AppColors.slate200)),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 20, color: dim ? sub : (icon == Icons.folder_rounded ? WebPalette.warning500 : fg)),
+            Icon(icon, size: 20, color: dim ? sub : (icon == LucideIcons.folder ? WebPalette.warning500 : fg)),
             const SizedBox(width: 8),
             Flexible(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [

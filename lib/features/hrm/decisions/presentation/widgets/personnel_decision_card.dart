@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/hrm_personnel_decision_model.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class PersonnelDecisionCard extends StatelessWidget {
   final HrmPersonnelDecision decision;
@@ -120,7 +121,7 @@ class PersonnelDecisionCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: WebPalette.neutral200),
                       ),
-                      child: const Icon(Icons.person_outline, size: 18, color: WebPalette.neutral600),
+                      child: const Icon(LucideIcons.user, size: 18, color: WebPalette.neutral600),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -236,7 +237,7 @@ class PersonnelDecisionCard extends StatelessWidget {
                     side: const BorderSide(color: WebPalette.neutral300),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                   ),
-                  icon: const Icon(Icons.visibility_outlined, size: 14, color: WebPalette.neutral700),
+                  icon: const Icon(LucideIcons.eye, size: 14, color: WebPalette.neutral700),
                   label: Text(
                     'hrm_decisions.card_detail'.tr(),
                     style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),

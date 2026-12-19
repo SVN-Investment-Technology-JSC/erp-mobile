@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../../shared/widgets/app_bottom_sheet.dart';
 import '../../../domain/models/document_explorer_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hàm tìm thư mục ở máy chủ (`folders/search`) theo chữ đang gõ.
 typedef FolderSearchFn = Future<List<DocFolderHit>> Function(String text);
@@ -122,7 +123,7 @@ class _FolderPickerSheetState extends State<_FolderPickerSheet> {
                 onChanged: _onChanged,
                 decoration: InputDecoration(
                   isDense: true,
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   hintText: 'workspace.docs.pick_folder_hint'.tr(),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 ),
@@ -136,7 +137,7 @@ class _FolderPickerSheetState extends State<_FolderPickerSheet> {
                   if (root != null)
                     ListTile(
                       dense: true,
-                      leading: const Icon(Icons.home_outlined, size: 18),
+                      leading: const Icon(LucideIcons.house, size: 18),
                       title: Text(root, style: const TextStyle(fontSize: 13.5)),
                       onTap: () => Navigator.of(context).pop(FolderPick.root(root)),
                     ),
@@ -157,7 +158,7 @@ class _FolderPickerSheetState extends State<_FolderPickerSheet> {
                       ListTile(
                         key: ValueKey('folder-hit-${h.id}'),
                         dense: true,
-                        leading: const Icon(Icons.folder_outlined, size: 18),
+                        leading: const Icon(LucideIcons.folder, size: 18),
                         title: Text(h.path, style: const TextStyle(fontSize: 13.5)),
                         onTap: () => Navigator.of(context).pop(FolderPick(id: h.id, path: h.path, projectId: h.projectId)),
                       ),

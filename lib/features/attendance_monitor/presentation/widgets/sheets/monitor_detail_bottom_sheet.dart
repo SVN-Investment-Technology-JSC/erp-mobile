@@ -4,6 +4,7 @@ import '../../../data/models/hrm_attendance_monitor_models.dart';
 import '../../../../hrm/presentation/screens/hrm_hub_screen.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class MonitorMetricCard extends StatelessWidget {
   final String label;
@@ -131,7 +132,7 @@ void showMonitorDetailBottomSheet(
                           borderRadius: BorderRadius.circular(20),
                           child: const Padding(
                             padding: EdgeInsets.all(4),
-                            child: Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                            child: Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                           ),
                         ),
                       ],

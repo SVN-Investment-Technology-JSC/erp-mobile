@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/models/finance_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nhãn và màu theo loại phiếu (web `finance-kinds.ts` + `finance-navigation.ts`), dịch qua `finance.kind.<kind>.*`.
 ///
@@ -21,9 +22,9 @@ extension FinanceKindLabels on FinanceVoucherKind {
   String get name => 'finance.kind.$key.name'.tr();
 
   IconData get icon => switch (this) {
-        FinanceVoucherKind.receipt => Icons.south_west_rounded,
-        FinanceVoucherKind.payment => Icons.north_east_rounded,
-        FinanceVoucherKind.transfer => Icons.swap_horiz_rounded,
+        FinanceVoucherKind.receipt => LucideIcons.arrowDownLeft,
+        FinanceVoucherKind.payment => LucideIcons.arrowUpRight,
+        FinanceVoucherKind.transfer => LucideIcons.arrowLeftRight,
       };
 
   /// Thu xanh lá, chi đỏ, chuyển tiền xanh dương (như web).
@@ -63,7 +64,7 @@ extension FinanceAccountTypeLabels on FinanceAccountType {
   /// Nhãn ngắn: "Ngân hàng" / "Tiền mặt".
   String get shortLabel => 'finance.account_type.${api.toLowerCase()}_short'.tr();
 
-  IconData get icon => this == FinanceAccountType.cash ? Icons.payments_outlined : Icons.account_balance_outlined;
+  IconData get icon => this == FinanceAccountType.cash ? LucideIcons.banknote : LucideIcons.landmark;
 }
 
 /// Câu báo thiếu (web `financeMissingFieldsMessage`): "Còn thiếu: Tài khoản chi, Lý do chi." — rỗng khi không thiếu gì.

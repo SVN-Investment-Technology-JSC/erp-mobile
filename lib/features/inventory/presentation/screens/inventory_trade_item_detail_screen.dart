@@ -12,6 +12,7 @@ import '../../../../core/theme/colors.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../widgets/dialogs/inventory_trade_item_edit_dialog.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chi tiết một mặt hàng (web `TradeItemDrawer`): thông tin chung, lịch sử xuất nhập, tồn kho.
 /// Người có quyền quản lý: Sửa, Ngừng dùng, Dùng lại, Xóa.
@@ -197,12 +198,12 @@ class _InventoryTradeItemDetailScreenState extends State<InventoryTradeItemDetai
     if (!caps.canManage) return const SizedBox.shrink();
     final buttons = <Widget>[
       if (m.isActive)
-        _button('inventory.goods.edit'.tr(), Icons.edit_outlined, () => _edit(m)),
+        _button('inventory.goods.edit'.tr(), LucideIcons.pencil, () => _edit(m)),
       if (m.isActive)
-        _button('inventory.goods.retire'.tr(), Icons.block_outlined, () => _retire(m), danger: true),
+        _button('inventory.goods.retire'.tr(), LucideIcons.ban, () => _retire(m), danger: true),
       if (!m.isActive)
-        _button('inventory.goods.reactivate'.tr(), Icons.restore, () => _reactivate(m), primary: true),
-      _button('inventory.goods.delete'.tr(), Icons.delete_outline, () => _delete(m), danger: true),
+        _button('inventory.goods.reactivate'.tr(), LucideIcons.archiveRestore, () => _reactivate(m), primary: true),
+      _button('inventory.goods.delete'.tr(), LucideIcons.trash2, () => _delete(m), danger: true),
     ];
     return Wrap(spacing: 8, runSpacing: 8, children: buttons);
   }

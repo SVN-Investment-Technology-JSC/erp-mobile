@@ -6,6 +6,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_bottom_sheet.dart';
 import '../../domain/meeting_people.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bảng chọn người tham gia họp HÀNG LOẠT: theo cây phòng ban (tích phòng = mọi người trong phòng và phòng con, mở/thu nhánh), theo chức
 /// danh (tích chức danh = mọi người giữ chức danh), tìm không dấu, "Chọn tất cả" kết quả đang thấy, "Bỏ chọn tất cả", đếm số đã chọn.
@@ -91,7 +92,7 @@ class _MeetingPeopleSheetState extends State<MeetingPeopleSheet> {
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 isDense: true,
-                prefixIcon: const Icon(Icons.search, size: 18),
+                prefixIcon: const Icon(LucideIcons.search, size: 18),
                 hintText: 'meeting.people.search'.tr(),
                 border: const OutlineInputBorder(),
               ),
@@ -236,7 +237,7 @@ class _MeetingPeopleSheetState extends State<MeetingPeopleSheet> {
             child: expandable
                 ? IconButton(
                     key: Key('meetingGroupToggle-$key'),
-                    icon: Icon(open ? Icons.expand_more_rounded : Icons.chevron_right_rounded),
+                    icon: Icon(open ? LucideIcons.chevronDown : LucideIcons.chevronRight),
                     onPressed: () => setState(() => open ? _open.remove(key) : _open.add(key)),
                   )
                 : null,

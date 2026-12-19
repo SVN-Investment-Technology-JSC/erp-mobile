@@ -30,6 +30,7 @@ import 'workspace_sheet_registry.dart';
 import '../../../data/datasources/workspace_task_detail_api.dart';
 import '../components/workspace_tab_chats.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Trang chi tiết dự án (web projects-view.tsx): điều phối tải dữ liệu, tab, menu "⋯" và các lệnh cấp dự án.
 /// Phần hiển thị nằm trong `project_detail/` (header, tab Công việc, cây WBS, bộ lọc, menu).
@@ -542,14 +543,14 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
             ),
             IconButton(
               onPressed: _openMembers,
-              icon: const Icon(Icons.group_outlined, size: 18, color: WebPalette.neutral600),
+              icon: const Icon(LucideIcons.users, size: 18, color: WebPalette.neutral600),
               tooltip: 'Thành viên',
               visualDensity: VisualDensity.compact,
             ),
             if (showExpand)
               IconButton(
                 onPressed: () => setState(() => _headerCollapsed = false),
-                icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 22, color: WebPalette.neutral500),
+                icon: const Icon(LucideIcons.chevronDown, size: 22, color: WebPalette.neutral500),
                 visualDensity: VisualDensity.compact,
               ),
           ],
@@ -580,18 +581,18 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
               children: [
                 if (_tab != _kChatsTab && !_headerCollapsed)
                   IconButton(
-                    icon: const Icon(Icons.keyboard_arrow_up_rounded, size: 22, color: WebPalette.neutral500),
+                    icon: const Icon(LucideIcons.chevronUp, size: 22, color: WebPalette.neutral500),
                     onPressed: () => setState(() => _headerCollapsed = true),
                     visualDensity: VisualDensity.compact,
                   ),
                 IconButton(
-                  icon: const Icon(Icons.more_horiz, size: 20, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.ellipsis, size: 20, color: WebPalette.neutral500),
                   tooltip: 'workspace.project_menu.title'.tr(),
                   onPressed: _openMenu,
                   visualDensity: VisualDensity.compact,
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                   tooltip: 'common.close'.tr(),
                   onPressed: () => Navigator.pop(context),
                   visualDensity: VisualDensity.compact,
@@ -612,14 +613,14 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
   }
 
   static const Map<String, IconData> _tabIcons = {
-    'work': Icons.checklist_rounded,
-    'calendar': Icons.calendar_month_outlined,
-    'documents': Icons.folder_outlined,
-    'finance': Icons.account_balance_wallet_outlined,
-    'requests': Icons.description_outlined,
-    'related': Icons.link_rounded,
-    'activity': Icons.history_rounded,
-    _kChatsTab: Icons.chat_bubble_outline_rounded,
+    'work': LucideIcons.listChecks,
+    'calendar': LucideIcons.calendarDays,
+    'documents': LucideIcons.folder,
+    'finance': LucideIcons.wallet,
+    'requests': LucideIcons.fileText,
+    'related': LucideIcons.link2,
+    'activity': LucideIcons.history,
+    _kChatsTab: LucideIcons.messageCircle,
   };
 
   /// Mục luôn hiện trên hàng; các mục còn lại nằm trong ô "Thêm".
@@ -653,10 +654,10 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
         if (more.isNotEmpty)
           Expanded(
             child: _tabItem(
-              icon: inMore ? _tabIcons[_tab]! : Icons.more_horiz_rounded,
+              icon: inMore ? _tabIcons[_tab]! : LucideIcons.ellipsis,
               label: inMore ? _tabLabel(_tab) : 'workspace.work_tab.tab_more'.tr(),
               selected: inMore,
-              trailing: const Icon(Icons.arrow_drop_down_rounded, size: 16),
+              trailing: const Icon(LucideIcons.chevronDown, size: 16),
               onTap: _openMoreTabs,
             ),
           ),
@@ -681,7 +682,7 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
                   _tabLabel(id),
                   style: TextStyle(fontWeight: _tab == id ? FontWeight.w700 : FontWeight.w500),
                 ),
-                trailing: _tab == id ? const Icon(Icons.check_rounded, color: WebPalette.primary600Xeab308) : null,
+                trailing: _tab == id ? const Icon(LucideIcons.check, color: WebPalette.primary600Xeab308) : null,
                 onTap: () => Navigator.pop(ctx, id),
               ),
             const SizedBox(height: 8),

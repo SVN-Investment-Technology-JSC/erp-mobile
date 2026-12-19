@@ -13,6 +13,7 @@ import '../../domain/post_approval_edit_logic.dart';
 import '../../domain/post_approval_edit_models.dart';
 import 'hrm_post_approval_changes_view.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Kết quả đóng sheet: đã sửa được, hoặc bản đơn đã cũ (409 `HRM_STALE_VERSION`, cần nạp lại).
 enum PostApprovalEditOutcome { edited, stale }
@@ -361,7 +362,7 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
                   child: Row(
                     children: [
                       Expanded(child: Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700))),
-                      IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                      IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                     ],
                   ),
                 ),
@@ -372,7 +373,7 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
                     onChanged: (_) => setModal(() {}),
                     decoration: InputDecoration(
                       hintText: 'hrm_post_edit.search'.tr(),
-                      prefixIcon: const Icon(Icons.search, size: 18),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18),
                       isDense: true,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                     ),
@@ -391,7 +392,7 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
                           o.label,
                           style: TextStyle(fontSize: 13.5, fontWeight: active ? FontWeight.w700 : FontWeight.w500),
                         ),
-                        trailing: active ? const Icon(Icons.check, color: WebPalette.info500, size: 18) : null,
+                        trailing: active ? const Icon(LucideIcons.check, color: WebPalette.info500, size: 18) : null,
                         onTap: () {
                           onSelected(o.id);
                           Navigator.pop(ctx);
@@ -451,7 +452,7 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20),
+                  icon: const Icon(LucideIcons.x, size: 20),
                   onPressed: _saving ? null : () => Navigator.of(context).pop(_result == null ? null : PostApprovalEditOutcome.edited),
                 ),
               ],
@@ -478,7 +479,7 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
       children: [
         Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: WebPalette.success600X059669, size: 20),
+            const Icon(LucideIcons.circleCheck, color: WebPalette.success600X059669, size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -568,7 +569,7 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
               flex: 3,
               child: _box(
                 key: ValueKey('post-edit-$tag-date'),
-                icon: Icons.calendar_today_outlined,
+                icon: LucideIcons.calendar,
                 text: _dayText(dt),
                 onTap: _saving ? null : () => _pickRangeDate(isFrom),
               ),
@@ -578,7 +579,7 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
               flex: 2,
               child: _box(
                 key: ValueKey('post-edit-$tag-time'),
-                icon: Icons.access_time_rounded,
+                icon: LucideIcons.clock,
                 text: _timeText(dt),
                 onTap: _saving ? null : () => _pickRangeTime(isFrom),
               ),
@@ -597,7 +598,7 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
       children: [
         _label(label),
         _box(
-          icon: Icons.calendar_today_outlined,
+          icon: LucideIcons.calendar,
           text: _dayText(dt),
           onTap: _saving ? null : () => _pickShiftDate(isFrom),
         ),
@@ -619,7 +620,7 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
       children: [
         _label(label),
         _box(
-          icon: Icons.keyboard_arrow_down_rounded,
+          icon: LucideIcons.chevronDown,
           text: _loadingMeta ? 'hrm_post_edit.loading'.tr() : valueText,
           onTap: (_loadingMeta || _saving || options.isEmpty)
               ? null
@@ -747,7 +748,7 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
           const SizedBox(height: 10),
           _label('hrm_post_edit.punch_time'.tr()),
           _box(
-            icon: Icons.access_time_rounded,
+            icon: LucideIcons.clock,
             text: _form.punchTime.isEmpty ? 'hrm_post_edit.pick_time'.tr() : _form.punchTime,
             onTap: _saving ? null : _pickPunchTime,
           ),
@@ -846,7 +847,7 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
                 onPressed: (_previewing || _saving) ? null : _runPreview,
                 icon: _previewing
                     ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.visibility_outlined, size: 17),
+                    : const Icon(LucideIcons.eye, size: 17),
                 label: Text('hrm_post_edit.preview_btn'.tr(), style: const TextStyle(fontWeight: FontWeight.w700)),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -861,7 +862,7 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
                 onPressed: (_previewing || _saving) ? null : _save,
                 icon: _saving
                     ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Icon(Icons.save_outlined, size: 17),
+                    : const Icon(LucideIcons.save, size: 17),
                 label: Text('hrm_post_edit.save_btn'.tr(), style: const TextStyle(fontWeight: FontWeight.w700)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: WebPalette.info500,

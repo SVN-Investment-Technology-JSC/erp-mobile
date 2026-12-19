@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class MonitorDepartmentStatsSection extends StatelessWidget {
   final List<Map<String, dynamic>> departmentStats;
@@ -121,7 +122,7 @@ class MonitorDepartmentStatsSection extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                const Icon(Icons.access_time, size: 14, color: WebPalette.neutral400),
+                const Icon(LucideIcons.clock, size: 14, color: WebPalette.neutral400),
                 const SizedBox(width: 6),
                 Text(
                   'att_monitor.dept.updated_at'.tr(args: {'time': updatedTime}),

@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/report_center_models.dart';
 import 'report_tone_colors.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Độ rộng một cột (px): theo gợi ý `width` (số ký tự) hoặc theo định dạng, giới hạn 72-260.
 double reportColumnWidth(ReportColumn column) {
@@ -94,7 +95,7 @@ class _ReportTableViewState extends State<ReportTableView> {
               ),
             ),
             if (active)
-              Icon(_ascending ? Icons.arrow_upward : Icons.arrow_downward, size: 12, color: ReportToneColors.blue),
+              Icon(_ascending ? LucideIcons.arrowUp : LucideIcons.arrowDown, size: 12, color: ReportToneColors.blue),
           ],
         ),
       ),

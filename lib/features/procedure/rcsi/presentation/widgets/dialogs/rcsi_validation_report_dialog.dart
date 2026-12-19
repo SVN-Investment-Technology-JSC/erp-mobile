@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../../../core/theme/app_colors.dart';
 import '../../../domain/rcsi_flow_models.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Báo cáo kiểm tra trước khi công bố (popup `report` của web): liệt kê hết lỗi
 /// và cảnh báo. Chỉ có cảnh báo và người dùng được công bố thì có nút "Vẫn công bố".
@@ -79,7 +80,7 @@ class _IssueTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(isError ? Icons.error_outline_rounded : Icons.warning_amber_rounded, size: 16, color: fg),
+          Icon(isError ? LucideIcons.circleAlert : LucideIcons.triangleAlert, size: 16, color: fg),
           const SizedBox(width: 8),
           Expanded(child: Text(issue.message, style: TextStyle(fontSize: 13, color: fg))),
         ],

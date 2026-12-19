@@ -8,6 +8,7 @@ import '../../screens/social_post_screen.dart';
 import 'social_common_widgets.dart';
 import 'social_user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _kPrimary = WebPalette.info500;
 const _kMuted = WebPalette.neutral500;
@@ -311,14 +312,14 @@ class _ReportCard extends StatelessWidget {
                 if (onDismiss != null)
                   OutlinedButton.icon(
                     onPressed: onDismiss,
-                    icon: const Icon(Icons.close_rounded, size: 16),
+                    icon: const Icon(LucideIcons.x, size: 16),
                     label: const Text('Bỏ qua'),
                   ),
                 const SizedBox(width: 8),
                 if (onResolve != null)
                   FilledButton.icon(
                     onPressed: onResolve,
-                    icon: const Icon(Icons.check_rounded, size: 16),
+                    icon: const Icon(LucideIcons.check, size: 16),
                     label: const Text('Đã xử lý'),
                   ),
               ],

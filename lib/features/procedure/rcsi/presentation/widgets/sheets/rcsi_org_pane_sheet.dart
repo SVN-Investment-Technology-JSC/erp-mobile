@@ -5,6 +5,7 @@ import '../../../../../../core/theme/app_colors.dart';
 import '../../../domain/logic/vietnamese_text.dart';
 import '../../../domain/organization_snapshot.dart';
 import '../components/rcsi_common.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _UnitNode {
   final OrganizationUnit unit;
@@ -102,11 +103,11 @@ class _OrgPaneState extends State<_OrgPane> {
           child: Row(
             children: [
               Icon(
-                collapsed ? Icons.chevron_right_rounded : Icons.expand_more_rounded,
+                collapsed ? LucideIcons.chevronRight : LucideIcons.chevronDown,
                 size: 18,
                 color: AppColors.slate500,
               ),
-              const Icon(Icons.apartment_rounded, size: 16, color: AppColors.slate500),
+              const Icon(LucideIcons.building2, size: 16, color: AppColors.slate500),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -183,7 +184,7 @@ class _OrgPaneState extends State<_OrgPane> {
     return RcsiSheetFrame(
       leading: const Padding(
         padding: EdgeInsets.only(top: 2),
-        child: Icon(Icons.account_tree_outlined, size: 20, color: AppColors.slate600),
+        child: Icon(LucideIcons.network, size: 20, color: AppColors.slate600),
       ),
       title: 'procedure.rcsi.org.title'.tr(),
       subtitle: 'procedure.rcsi.org.subtitle'.tr(),

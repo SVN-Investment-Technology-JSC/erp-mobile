@@ -6,6 +6,7 @@ import '../../../utils/correspondence_config_logic.dart';
 import '../../screens/correspondence_workflow_editor_screen.dart';
 import '../../utils/correspondence_error.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Quy trình duyệt công văn đến và đi (web `WorkflowManager`): danh sách, thêm, sửa các bước, xoá.
 class ConfigWorkflowTab extends StatelessWidget {
@@ -78,7 +79,7 @@ class ConfigWorkflowTab extends StatelessWidget {
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                   ),
                 ),
-                if (canConfigure) TextButton.icon(onPressed: () => _open(context, direction, null), icon: const Icon(Icons.add, size: 18), label: Text('common.add'.tr())),
+                if (canConfigure) TextButton.icon(onPressed: () => _open(context, direction, null), icon: const Icon(LucideIcons.plus, size: 18), label: Text('common.add'.tr())),
               ],
             ),
           ),
@@ -110,7 +111,7 @@ class ConfigWorkflowTab extends StatelessWidget {
                       Expanded(child: Text(w.name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: w.isActive ? WebPalette.neutral900 : WebPalette.neutral400))),
                       if (w.isDefault) _badge('correspondence.config.workflow_default'.tr(), WebPalette.info600X1d4ed8),
                       if (!w.isActive) _badge('correspondence.config.inactive'.tr(), WebPalette.neutral500),
-                      if (canConfigure) IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: WebPalette.danger500), onPressed: () => _delete(context, w)),
+                      if (canConfigure) IconButton(icon: const Icon(LucideIcons.trash2, size: 18, color: WebPalette.danger500), onPressed: () => _delete(context, w)),
                     ],
                   ),
                   if ((w.description ?? '').isNotEmpty) Text(w.description!, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),

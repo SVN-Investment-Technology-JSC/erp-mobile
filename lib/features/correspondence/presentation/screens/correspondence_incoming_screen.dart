@@ -15,6 +15,7 @@ import '../../utils/correspondence_register_exporter.dart';
 import 'correspondence_tracking_screen.dart';
 import '../utils/correspondence_error.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Screen "Công văn đến" (Incoming Letters) matching Savina ERP Web 1:1
 class CorrespondenceIncomingScreen extends StatefulWidget {
@@ -297,7 +298,7 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
         elevation: 0.5,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: WebPalette.neutral800),
+          icon: const Icon(LucideIcons.arrowLeft, color: WebPalette.neutral800),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -313,7 +314,7 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
             ),
             Row(
               children: [
-                const Icon(Icons.home_outlined, size: 12, color: WebPalette.neutral500),
+                const Icon(LucideIcons.house, size: 12, color: WebPalette.neutral500),
                 const SizedBox(width: 4),
                 Text(
                   'correspondence.list.breadcrumb_registers'.tr(),
@@ -327,12 +328,12 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
           // Soạn công văn đi button
           if (canCreateOutgoing)
             IconButton(
-              icon: const Icon(Icons.edit_document, size: 20, color: WebPalette.info700X0284c7),
+              icon: const Icon(LucideIcons.filePen, size: 20, color: WebPalette.info700X0284c7),
               tooltip: 'correspondence.list.compose_outgoing'.tr(),
               onPressed: () => CorrespondenceOutgoingDialog.show(context, onCreated: _loadData),
             ),
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: WebPalette.neutral500),
+            icon: const Icon(LucideIcons.refreshCw, color: WebPalette.neutral500),
             onPressed: _loadData,
           ),
         ],
@@ -376,7 +377,7 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline_rounded, size: 48, color: WebPalette.danger400Xef4444),
+              const Icon(LucideIcons.circleAlert, size: 48, color: WebPalette.danger400Xef4444),
               const SizedBox(height: 12),
               Text(
                 _errorMessage!,
@@ -386,7 +387,7 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: _loadData,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
+                icon: const Icon(LucideIcons.refreshCw, size: 18),
                 label: Text('common.retry'.tr()),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: WebPalette.info700X0284c7,
@@ -492,7 +493,7 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.inbox_outlined,
+                  LucideIcons.inbox,
                   size: 32,
                   color: WebPalette.neutral400,
                 ),
@@ -527,7 +528,7 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
                       ),
                     );
                   },
-                  icon: const Icon(Icons.notifications_active_outlined, size: 16),
+                  icon: const Icon(LucideIcons.bellRing, size: 16),
                   label: Text('correspondence.list.view_all_overdue'.tr()),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: WebPalette.danger500,
@@ -549,7 +550,7 @@ class _CorrespondenceIncomingScreenState extends State<CorrespondenceIncomingScr
                     });
                     _loadData();
                   },
-                  icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
+                  icon: const Icon(LucideIcons.funnelX, size: 16),
                   label: Text('correspondence.list.clear_filters'.tr()),
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: WebPalette.neutral300),

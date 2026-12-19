@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/hrm_attendance_monitor_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class MonitorEmployeeAttentionCard extends StatelessWidget {
   final HrmMonitorRow row;
@@ -100,7 +101,7 @@ class MonitorEmployeeAttentionCard extends StatelessWidget {
                             style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: WebPalette.info500),
                           ),
                           const SizedBox(width: 1),
-                          const Icon(Icons.chevron_right, size: 13, color: WebPalette.info500),
+                          const Icon(LucideIcons.chevronRight, size: 13, color: WebPalette.info500),
                         ],
                       ),
                     ],
@@ -234,10 +235,10 @@ class MonitorAttentionSection extends StatelessWidget {
             decoration: InputDecoration(
               hintText: 'att_monitor.attention.search_hint'.tr(),
               hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-              prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral400),
+              prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
               suffixIcon: searchQuery.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear, size: 16),
+                      icon: const Icon(LucideIcons.x, size: 16),
                       onPressed: onClearSearch,
                     )
                   : null,
@@ -267,7 +268,7 @@ class MonitorAttentionSection extends StatelessWidget {
                       isExpanded: true,
                       menuMaxHeight: 260,
                       borderRadius: BorderRadius.circular(12),
-                      icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
+                      icon: const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
                       style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral900),
                       items: availableDepartments.map((dept) {
                         return DropdownMenuItem<String>(
@@ -297,7 +298,7 @@ class MonitorAttentionSection extends StatelessWidget {
                       isExpanded: true,
                       menuMaxHeight: 260,
                       borderRadius: BorderRadius.circular(12),
-                      icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
+                      icon: const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
                       style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral900),
                       items: [
                         DropdownMenuItem(value: 'ALL', child: Text('att_monitor.attention.all_statuses'.tr())),
@@ -347,7 +348,7 @@ class MonitorAttentionSection extends StatelessWidget {
               alignment: Alignment.center,
               child: Column(
                 children: [
-                  const Icon(Icons.check_circle_outline, size: 36, color: WebPalette.success500X10b981),
+                  const Icon(LucideIcons.circleCheck, size: 36, color: WebPalette.success500X10b981),
                   const SizedBox(height: 8),
                   Text(
                     'att_monitor.attention.empty_title'.tr(),
@@ -478,7 +479,7 @@ class MonitorAttentionSection extends StatelessWidget {
               // Nút "Trước"
               _buildPageActionButton(
                 label: 'att_monitor.attention.prev'.tr(),
-                icon: Icons.chevron_left,
+                icon: LucideIcons.chevronLeft,
                 enabled: currentPage > 1,
                 onTap: () => onGoToPage(currentPage - 1),
               ),
@@ -499,7 +500,7 @@ class MonitorAttentionSection extends StatelessWidget {
               // Nút "Sau"
               _buildPageActionButton(
                 label: 'att_monitor.attention.next'.tr(),
-                icon: Icons.chevron_right,
+                icon: LucideIcons.chevronRight,
                 iconAfter: true,
                 enabled: currentPage < totalPages,
                 onTap: () => onGoToPage(currentPage + 1),

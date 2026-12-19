@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/models/correspondence_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Reusable card displaying an Incoming or Outgoing Letter in list views
 class CorrespondenceLetterCard extends StatelessWidget {
@@ -140,7 +141,7 @@ class CorrespondenceLetterCard extends StatelessWidget {
                     children: [
                       const Padding(
                         padding: EdgeInsets.only(top: 2),
-                        child: Icon(Icons.send_rounded, size: 14, color: WebPalette.success600X059669),
+                        child: Icon(LucideIcons.send, size: 14, color: WebPalette.success600X059669),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -177,7 +178,7 @@ class CorrespondenceLetterCard extends StatelessWidget {
                     children: [
                       const Padding(
                         padding: EdgeInsets.only(top: 2),
-                        child: Icon(Icons.business_outlined, size: 14, color: WebPalette.neutral500),
+                        child: Icon(LucideIcons.building2, size: 14, color: WebPalette.neutral500),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -244,7 +245,7 @@ class CorrespondenceLetterCard extends StatelessWidget {
                             color: WebPalette.info700X0284c7,
                           ),
                         ),
-                        Icon(Icons.chevron_right_rounded, size: 16, color: WebPalette.info700X0284c7),
+                        Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.info700X0284c7),
                       ],
                     ),
                   ],

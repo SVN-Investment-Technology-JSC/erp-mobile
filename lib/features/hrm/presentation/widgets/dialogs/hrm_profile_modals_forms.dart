@@ -84,7 +84,7 @@ void _showAddQualificationModal(
                     editItem != null ? 'hrm_modals.profile.cap_nhat_bang_cap_chung_chi'.tr() : 'hrm_modals.profile.them_bang_cap_chung_chi'.tr(),
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
-                  IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close, size: 20)),
+                  IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(LucideIcons.x, size: 20)),
                 ],
               ),
               const Divider(color: WebPalette.neutral200, height: 1),
@@ -238,7 +238,7 @@ void _showAddQualificationModal(
                           child: Row(
                             children: [
                               Icon(
-                                attachedFileName != null ? Icons.attach_file_rounded : Icons.cloud_upload_outlined,
+                                attachedFileName != null ? LucideIcons.paperclip : LucideIcons.cloudUpload,
                                 size: 18,
                                 color: attachedFileName != null ? WebPalette.info500 : WebPalette.neutral500,
                               ),
@@ -255,7 +255,7 @@ void _showAddQualificationModal(
                                 ),
                               ),
                               if (attachedFileName != null)
-                                const Icon(Icons.check_circle_rounded, size: 16, color: WebPalette.success600X059669),
+                                const Icon(LucideIcons.circleCheck, size: 16, color: WebPalette.success600X059669),
                             ],
                           ),
                         ),
@@ -439,7 +439,7 @@ void _showAddDependentModal(
                     'hrm_modals.profile.them_nguoi_than_giam_tru_gia'.tr(),
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
-                  IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close, size: 20)),
+                  IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(LucideIcons.x, size: 20)),
                 ],
               ),
               const Divider(color: WebPalette.neutral200),

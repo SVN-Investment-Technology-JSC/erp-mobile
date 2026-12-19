@@ -5,6 +5,7 @@ import 'voucher_form_data.dart';
 import 'voucher_form_fields.dart';
 import 'voucher_select_field.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Khối "Đối tượng liên quan" (dự án chỉ tham chiếu); mở sẵn khi phiếu đã có dự án liên quan.
 class VoucherRelatedSection extends StatelessWidget {
@@ -76,7 +77,7 @@ class VoucherRelatedSection extends StatelessWidget {
                     backgroundColor: WebPalette.neutral50,
                     side: const BorderSide(color: FinanceColors.border),
                     shape: const StadiumBorder(),
-                    deleteIcon: const Icon(Icons.close_rounded, size: 15),
+                    deleteIcon: const Icon(LucideIcons.x, size: 15),
                     deleteButtonTooltipMessage:
                         'finance.voucher_form.remove_related'.tr(args: {'name': _labelOf(id)}),
                     onDeleted: () {

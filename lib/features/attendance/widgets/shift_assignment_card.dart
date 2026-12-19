@@ -6,6 +6,7 @@ import '../../../core/utils/formatters.dart';
 import '../data/models/hrm_attendance_models.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_status_badge.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Card for displaying individual Shift Assignment in the Roster / Timesheet
 class ShiftAssignmentCard extends StatelessWidget {
@@ -38,7 +39,7 @@ class ShiftAssignmentCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
-              Icons.schedule_rounded,
+              LucideIcons.clock,
               color: isAssigned ? AppColors.primary : AppColors.slate500,
               size: 20,
             ),

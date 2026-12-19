@@ -13,6 +13,7 @@ import '../dialogs/workspace_complete_work_item_dialog.dart';
 import '../dialogs/workspace_cancel_work_item_dialog.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chế độ xem bảng Kanban cho công việc dự án, đồng bộ 1:1 với Web React
 /// Hỗ trợ kéo thả (Drag and Drop) thẻ công việc giữa các cột trạng thái
@@ -498,7 +499,7 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.download_rounded, size: 16, color: color),
+          Icon(LucideIcons.download, size: 16, color: color),
           const SizedBox(width: 6),
           Text(
             'Thả vào "$columnTitle"',
@@ -675,7 +676,7 @@ class _WorkspaceProjectKanbanViewState extends State<WorkspaceProjectKanbanView>
           const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(Icons.calendar_today_outlined, size: 10.5, color: WebPalette.neutral400),
+              const Icon(LucideIcons.calendar, size: 10.5, color: WebPalette.neutral400),
               const SizedBox(width: 4),
               Text(
                 _formatDate(task.dueDate ?? task.plannedStart),

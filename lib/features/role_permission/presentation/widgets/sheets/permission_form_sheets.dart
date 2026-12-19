@@ -77,7 +77,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                 color: WebPalette.primary100Xfef3c7,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(Icons.vpn_key_outlined, color: WebPalette.warning600Xd97706, size: 20),
+                              child: const Icon(LucideIcons.keyRound, color: WebPalette.warning600Xd97706, size: 20),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -97,7 +97,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
+                              icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                               onPressed: () => Navigator.pop(ctx),
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(),
@@ -197,7 +197,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                 child: Row(
                                   children: [
                                     Icon(
-                                      selectedActions.length == allActions.length ? Icons.check_box : Icons.check_box_outline_blank,
+                                      selectedActions.length == allActions.length ? LucideIcons.squareCheckBig : LucideIcons.square,
                                       size: 16,
                                       color: WebPalette.warning600Xd97706,
                                     ),
@@ -218,7 +218,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                           decoration: InputDecoration(
                             hintText: 'Tìm kiếm trong ${allActions.length} hành động...',
                             hintStyle: TextStyle(fontSize: 12.5, color: Colors.grey.shade400),
-                            prefixIcon: Icon(Icons.search, size: 18, color: Colors.grey.shade400),
+                            prefixIcon: Icon(LucideIcons.search, size: 18, color: Colors.grey.shade400),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             isDense: true,
                             filled: true,
@@ -349,7 +349,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                 const SnackBar(
                                   content: Row(
                                     children: [
-                                      Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                                      Icon(LucideIcons.circleCheck, color: Colors.white, size: 20),
                                       SizedBox(width: 8),
                                       Text('Cập nhật permission thành công!'),
                                     ],
@@ -471,7 +471,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                 color: WebPalette.primary100Xfef3c7,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(Icons.vpn_key_outlined, color: WebPalette.warning600Xd97706, size: 20),
+                              child: const Icon(LucideIcons.keyRound, color: WebPalette.warning600Xd97706, size: 20),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -491,7 +491,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
+                              icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                               onPressed: () => Navigator.pop(ctx),
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(),
@@ -591,7 +591,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                 child: Row(
                                   children: [
                                     Icon(
-                                      selectedActions.length == allActions.length ? Icons.check_box : Icons.check_box_outline_blank,
+                                      selectedActions.length == allActions.length ? LucideIcons.squareCheckBig : LucideIcons.square,
                                       size: 16,
                                       color: WebPalette.warning600Xd97706,
                                     ),
@@ -612,7 +612,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                           decoration: InputDecoration(
                             hintText: 'Tìm kiếm trong ${allActions.length} hành động...',
                             hintStyle: TextStyle(fontSize: 12.5, color: Colors.grey.shade400),
-                            prefixIcon: Icon(Icons.search, size: 18, color: Colors.grey.shade400),
+                            prefixIcon: Icon(LucideIcons.search, size: 18, color: Colors.grey.shade400),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             isDense: true,
                             filled: true,
@@ -744,7 +744,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                 const SnackBar(
                                   content: Row(
                                     children: [
-                                      Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                                      Icon(LucideIcons.circleCheck, color: Colors.white, size: 20),
                                       SizedBox(width: 8),
                                       Text('Tạo permission thành công!'),
                                     ],

@@ -10,6 +10,7 @@ import '../../../domain/models/workspace_report_models.dart';
 import '../../utils/custom_report_excel.dart';
 import '../searchable_dropdown_field.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const Color _blue = WebPalette.info500;
 const Color _border = WebPalette.neutral200;
@@ -389,7 +390,7 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
           const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(Icons.calendar_month_outlined, size: 14, color: _muted),
+              const Icon(LucideIcons.calendarDays, size: 14, color: _muted),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(rangeText, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _muted)),
@@ -412,7 +413,7 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
         value: current,
         items: widget.projects,
         hintText: 'Tất cả dự án',
-        icon: Icons.business_center_outlined,
+        icon: LucideIcons.briefcase,
         itemLabel: (p) => '${p.code} · ${p.name}',
         onChanged: (p) {
           setState(() => _projectId = p.id);
@@ -430,7 +431,7 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
         value: _group,
         items: [..._groups, customReportNoGroup],
         hintText: 'Mọi phân loại dự án',
-        icon: Icons.folder_special_outlined,
+        icon: LucideIcons.folderHeart,
         itemLabel: (g) => g == customReportNoGroup ? 'Chưa phân loại' : g,
         onChanged: (g) {
           setState(() => _group = g);
@@ -448,7 +449,7 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
         value: _status,
         items: customReportProjectStatusLabels.keys.toList(),
         hintText: 'Mọi trạng thái',
-        icon: Icons.flag_outlined,
+        icon: LucideIcons.flag,
         itemLabel: (s) => customReportProjectStatusLabels[s] ?? s,
         onChanged: (s) {
           setState(() => _status = s);
@@ -470,7 +471,7 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
         value: current,
         items: _people,
         hintText: 'Mọi nhân viên',
-        icon: Icons.person_outline,
+        icon: LucideIcons.user,
         itemLabel: (p) => p.displayName,
         itemSubtitle: (p) {
           final parts = [if ((p.positionName ?? '').isNotEmpty) p.positionName!, if (p.unitNames.isNotEmpty) p.unitNames.join(', ')];
@@ -526,20 +527,20 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
             onPressed: _loading ? null : _load,
             icon: _loading
                 ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.refresh, size: 16),
+                : const Icon(LucideIcons.refreshCw, size: 16),
             label: const Text('Tải lại', style: TextStyle(fontSize: 12.5)),
           ),
           if (choices.length > 1)
             OutlinedButton.icon(
               onPressed: () => _openColumnPicker(choices),
-              icon: const Icon(Icons.view_column_outlined, size: 16),
+              icon: const Icon(LucideIcons.columns3, size: 16),
               label: Text('Cột hiển thị ($visible/${choices.length})', style: const TextStyle(fontSize: 12.5)),
             ),
           FilledButton.icon(
             onPressed: shown == null || _exporting ? null : () => _export(shown),
             icon: _exporting
                 ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Icon(Icons.download_outlined, size: 16),
+                : const Icon(LucideIcons.download, size: 16),
             label: const Text('Xuất Excel', style: TextStyle(fontSize: 12.5)),
           ),
         ],

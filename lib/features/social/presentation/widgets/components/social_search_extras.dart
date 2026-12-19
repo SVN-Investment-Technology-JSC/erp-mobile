@@ -4,6 +4,7 @@ import '../../../data/models/social_models.dart';
 import '../../../data/services/social_service.dart';
 import 'social_user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Kết quả tìm kiếm về người và nhóm, đặt phía trên danh sách bài khi đang tìm (web `search-view.tsx`: tìm tổng hợp
 /// gồm bài, người, nhóm; bài do bảng tin hiển thị). Bấm người mở trang cá nhân, bấm nhóm mở trang nhóm.
@@ -95,7 +96,7 @@ class _SocialSearchExtrasState extends State<SocialSearchExtras> {
             for (final group in _groups)
               ListTile(
                 dense: true,
-                leading: const Icon(Icons.groups_rounded, color: WebPalette.info500),
+                leading: const Icon(LucideIcons.users, color: WebPalette.info500),
                 title: Text(group.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                 subtitle: Text(
                   '${group.privacy == 'private' ? 'Riêng tư' : 'Công khai'} · ${group.memberCount} thành viên',

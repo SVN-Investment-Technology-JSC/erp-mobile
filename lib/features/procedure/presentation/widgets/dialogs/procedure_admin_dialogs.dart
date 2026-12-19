@@ -6,6 +6,7 @@ import '../../../../../core/services/module_business_service.dart';
 import '../../services/procedure_runtime_api.dart';
 import '../../services/procedure_workspace_api.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hộp thoại chọn bước cần trả lại khi `authorization.returnTargetStepIds` có nhiều lựa chọn.
 Future<String?> showProcedureReturnStepDialog({
@@ -67,7 +68,7 @@ Future<String?> showProcedureReturnStepDialog({
                         child: Row(
                           children: [
                             Icon(
-                              isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+                              isSelected ? LucideIcons.circleDot : LucideIcons.circle,
                               size: 18,
                               color: isSelected ? WebPalette.warning600Xd97706 : WebPalette.neutral400,
                             ),

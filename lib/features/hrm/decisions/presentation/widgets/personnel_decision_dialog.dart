@@ -17,6 +17,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 import '../../../../../core/utils/salary_raise.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class PersonnelDecisionDialog extends StatefulWidget {
   final HrmPersonnelDecision? decision;
@@ -505,7 +506,7 @@ class _PersonnelDecisionDialogState extends State<PersonnelDecisionDialog> {
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                 ),

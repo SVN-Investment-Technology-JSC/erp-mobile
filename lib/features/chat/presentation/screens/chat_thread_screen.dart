@@ -1328,7 +1328,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 18, color: WebPalette.neutral900),
+          icon: const Icon(LucideIcons.chevronLeft, size: 18, color: WebPalette.neutral900),
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
@@ -1337,7 +1337,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           ...?ChatThreadScreen.headerActionsHook?.call(context, _conv),
           if (_backend.supportsSearch && !widget.toolsInMenu)
             IconButton(
-              icon: const Icon(Icons.search_rounded, size: 22, color: WebPalette.neutral600),
+              icon: const Icon(LucideIcons.search, size: 22, color: WebPalette.neutral600),
               tooltip: 'Tìm tin nhắn',
               onPressed: () async {
                 final hitId = await _backend.openSearch(context);
@@ -1346,13 +1346,13 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             ),
           if (_backend.supportsReminders && !widget.toolsInMenu)
             IconButton(
-              icon: const Icon(Icons.alarm_rounded, size: 21, color: WebPalette.neutral600),
+              icon: const Icon(LucideIcons.alarmClock, size: 21, color: WebPalette.neutral600),
               tooltip: 'Nhắc hẹn',
               onPressed: () => _backend.openReminders(context),
             ),
           if (_backend.hasInfoScreen)
             IconButton(
-              icon: const Icon(Icons.info_outline_rounded, size: 22, color: WebPalette.neutral600),
+              icon: const Icon(LucideIcons.info, size: 22, color: WebPalette.neutral600),
               tooltip: _conv.kind == 'group' ? 'Thông tin nhóm' : 'Thông tin hội thoại',
               onPressed: () => _openGroupInfo(myUserId),
             ),
@@ -1361,7 +1361,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             PopupMenuButton<String>(
               key: const Key('chatToolsMenu'),
               tooltip: 'Thêm',
-              icon: const Icon(Icons.more_horiz_rounded, size: 24, color: WebPalette.neutral600),
+              icon: const Icon(LucideIcons.ellipsis, size: 24, color: WebPalette.neutral600),
               onSelected: (v) async {
                 if (v == 'search') {
                   final hitId = await _backend.openSearch(context);
@@ -1375,13 +1375,13 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                   const PopupMenuItem(
                     key: Key('chatToolsSearch'),
                     value: 'search',
-                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(Icons.search_rounded), title: Text('Tìm tin nhắn')),
+                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(LucideIcons.search), title: Text('Tìm tin nhắn')),
                   ),
                 if (_backend.supportsReminders)
                   const PopupMenuItem(
                     key: Key('chatToolsReminders'),
                     value: 'reminders',
-                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(Icons.alarm_rounded), title: Text('Nhắc hẹn')),
+                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(LucideIcons.alarmClock), title: Text('Nhắc hẹn')),
                   ),
               ],
             ),
@@ -1431,7 +1431,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                 ),
                 // Chat công việc: bấm tiêu đề để nhảy sang dự án; mũi tên báo là bấm được.
                 if (headerOpensTarget)
-                  const Icon(Icons.chevron_right_rounded, key: Key('chatThreadHeaderChevron'), size: 20, color: WebPalette.neutral500),
+                  const Icon(LucideIcons.chevronRight, key: Key('chatThreadHeaderChevron'), size: 20, color: WebPalette.neutral500),
               ],
             ),
           ),
@@ -1454,7 +1454,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.chat_bubble_outline_rounded, size: 48, color: AppColors.slate400),
+                              Icon(LucideIcons.messageCircle, size: 48, color: AppColors.slate400),
                               const SizedBox(height: 10),
                               Text(
                                 'Chưa có tin nhắn nào',
@@ -1525,7 +1525,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           child: Badge(
                             isLabelVisible: _unseenBelow,
                             smallSize: 9,
-                            child: const Icon(Icons.arrow_downward_rounded, size: 20, color: WebPalette.info500),
+                            child: const Icon(LucideIcons.arrowDown, size: 20, color: WebPalette.info500),
                           ),
                         ),
                       ),
@@ -1722,7 +1722,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.block_outlined, size: 13, color: Colors.grey.shade500),
+                Icon(LucideIcons.ban, size: 13, color: Colors.grey.shade500),
                 const SizedBox(width: 5),
                 Text(
                   'Tin nhắn đã được thu hồi',
@@ -2019,7 +2019,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             ChatComposerBanner(
               color: WebPalette.neutral100,
               accent: WebPalette.info500,
-              icon: Icons.reply_rounded,
+              icon: LucideIcons.reply,
               title: 'Trả lời ${chatSenderName(_replyTo!.senderId, people)}',
               snippet: chatStickerSafeText(_replyTo!.body, sticker: _replyTo!.sticker),
               snippetColor: WebPalette.neutral500,
@@ -2035,7 +2035,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             ChatComposerBanner(
               color: WebPalette.primary50,
               accent: WebPalette.warning600Xd97706,
-              icon: Icons.edit_outlined,
+              icon: LucideIcons.pencil,
               title: 'Chỉnh sửa tin nhắn',
               snippet: _editingMessage!.body,
               snippetColor: WebPalette.warning800X78350f,
@@ -2066,7 +2066,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                   IconButton(
                     icon: _isUploadingAttachments
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.more_horiz_rounded, color: WebPalette.neutral600, size: 24),
+                        : const Icon(LucideIcons.ellipsis, color: WebPalette.neutral600, size: 24),
                     tooltip: 'Thêm',
                     visualDensity: VisualDensity.compact,
                     onPressed: _isUploadingAttachments ? null : _openComposerMenu,
@@ -2097,7 +2097,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           visualDensity: VisualDensity.compact,
                           onPressed: _toggleEmoji,
                           icon: Icon(
-                            _showEmoji ? Icons.keyboard_alt_outlined : Icons.emoji_emotions_outlined,
+                            _showEmoji ? LucideIcons.keyboard : LucideIcons.smile,
                             size: 21,
                             color: _showEmoji ? WebPalette.info500 : WebPalette.neutral500,
                           ),
@@ -2154,7 +2154,7 @@ class _MessageMoreButton extends StatelessWidget {
         radius: 18,
         child: const Padding(
           padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          child: Icon(Icons.more_horiz, size: 18, color: WebPalette.neutral400),
+          child: Icon(LucideIcons.ellipsis, size: 18, color: WebPalette.neutral400),
         ),
       ),
     );

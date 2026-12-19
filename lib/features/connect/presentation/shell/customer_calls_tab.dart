@@ -5,6 +5,7 @@ import '../../call/connect_call_log.dart';
 import '../../domain/connect_links.dart';
 import '../connect_list_tile.dart';
 import '../connect_style.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Cuộc gọi" của khách: nhật ký cuộc gọi với nhân viên (đến / đi / nhỡ, thoại / video, thời lượng). Bấm một dòng để mở lại
 /// hội thoại (gọi lại bằng nút ở đầu khung chat). Nhật ký lưu trên máy.
@@ -51,7 +52,7 @@ class _CustomerCallsTabState extends State<CustomerCallsTab> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.call_outlined, size: 52, color: p.muted),
+                            Icon(LucideIcons.phone, size: 52, color: p.muted),
                             const SizedBox(height: 12),
                             Text('connect.calls.empty'.tr(), key: const Key('callsEmpty'), textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: p.muted, height: 1.4)),
                           ],
@@ -66,7 +67,7 @@ class _CustomerCallsTabState extends State<CustomerCallsTab> {
                     itemBuilder: (context, i) {
                       final e = list[i];
                       final color = e.missed ? p.danger : p.muted;
-                      final icon = e.missed ? Icons.call_missed_rounded : (e.outgoing ? Icons.call_made_rounded : Icons.call_received_rounded);
+                      final icon = e.missed ? LucideIcons.phoneMissed : (e.outgoing ? LucideIcons.phoneOutgoing : LucideIcons.phoneIncoming);
                       final kind = (e.video ? 'connect.calls.video' : 'connect.calls.audio').tr();
                       final status = e.missed
                           ? 'connect.calls.missed'.tr()

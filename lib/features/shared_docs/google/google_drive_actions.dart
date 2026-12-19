@@ -11,6 +11,7 @@ import '../../auth/presentation/providers/auth_provider.dart';
 import 'google_drive_models.dart';
 import 'google_drive_repository.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mở một liên kết bằng trình duyệt trong app (thay được khi test).
 typedef GoogleUrlOpener = Future<bool> Function(Uri url);
@@ -243,7 +244,7 @@ class _GoogleTransfersSheetState extends State<GoogleTransfersSheet> {
                         trailing: t.status == GoogleTransferStatus.failed
                             ? TextButton(key: Key('retry_${t.id}'), style: TextButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: () => _run(() => widget.repo.retryTransfer(t.id)), child: Text('common.retry'.tr()))
                             : (t.status == GoogleTransferStatus.done
-                                  ? IconButton(tooltip: 'common.close'.tr(), constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: const Icon(Icons.close_rounded, size: 18), onPressed: () => _run(() => widget.repo.dismissTransfer(t.id)))
+                                  ? IconButton(tooltip: 'common.close'.tr(), constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: const Icon(LucideIcons.x, size: 18), onPressed: () => _run(() => widget.repo.dismissTransfer(t.id)))
                                   : null),
                       ),
                   ],
@@ -255,8 +256,8 @@ class _GoogleTransfersSheetState extends State<GoogleTransfersSheet> {
   }
 
   Widget _icon(GoogleDriveTransfer t) => switch (t.status) {
-    GoogleTransferStatus.done => const Icon(Icons.check_circle_rounded, color: WebPalette.success500),
-    GoogleTransferStatus.failed => const Icon(Icons.error_outline_rounded, color: WebPalette.danger600Xb91c1c),
+    GoogleTransferStatus.done => const Icon(LucideIcons.circleCheck, color: WebPalette.success500),
+    GoogleTransferStatus.failed => const Icon(LucideIcons.circleAlert, color: WebPalette.danger600Xb91c1c),
     _ => const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5)),
   };
 

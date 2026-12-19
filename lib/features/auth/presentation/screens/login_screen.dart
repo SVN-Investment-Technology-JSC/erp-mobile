@@ -10,6 +10,7 @@ import '../../../../core/config/app_environment.dart';
 import '../../../connect/presentation/auth/customer_entry_screen.dart';
 import '../../../../core/app_update/app_update_service.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class LoginScreen extends StatefulWidget {
   final String initialPortal; // retained for backwards compatibility
@@ -222,7 +223,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.shield_outlined, size: 14, color: AppColors.slate500),
+                  Icon(LucideIcons.shield, size: 14, color: AppColors.slate500),
                   const SizedBox(width: 6),
                   Text(
                     'Bảo mật kết nối SSL/TLS 256-bit',
@@ -569,7 +570,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 fillColor: AppColors.slate900.withValues(alpha: 0.7),
                 filled: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                prefixIcon: const Icon(Icons.email_outlined, color: AppColors.slate400, size: 18),
+                prefixIcon: const Icon(LucideIcons.mail, color: AppColors.slate400, size: 18),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: AppColors.slate700.withValues(alpha: 0.8)),
@@ -618,10 +619,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 hintStyle: TextStyle(color: AppColors.slate500.withValues(alpha: 0.7), fontSize: 13),
                 fillColor: AppColors.slate900.withValues(alpha: 0.7),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                prefixIcon: const Icon(Icons.lock_outline, color: AppColors.slate400, size: 18),
+                prefixIcon: const Icon(LucideIcons.lock, color: AppColors.slate400, size: 18),
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                    _obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye,
                     color: AppColors.slate400,
                     size: 18,
                   ),
@@ -723,7 +724,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline, color: Colors.redAccent, size: 18),
+                    const Icon(LucideIcons.circleAlert, color: Colors.redAccent, size: 18),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -801,7 +802,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const Padding(
                     padding: EdgeInsets.only(top: 1.5),
                     child: Icon(
-                      Icons.info_outline_rounded,
+                      LucideIcons.info,
                       size: 15,
                       color: WebPalette.info400X38bdf8,
                     ),

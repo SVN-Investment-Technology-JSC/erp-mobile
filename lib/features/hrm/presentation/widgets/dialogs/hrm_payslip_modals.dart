@@ -8,6 +8,7 @@ import '../../../../../core/utils/payslip_view.dart';
 import 'payslip_feedback_sheet.dart';
 import '../components/payslip_penalty_events.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Reusable Modals for Payslip Breakdown and Employee Profile Corrections
 class HrmPayslipModals {
@@ -94,7 +95,7 @@ class HrmPayslipModals {
                     ],
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
+                    icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
@@ -216,7 +217,7 @@ class HrmPayslipModals {
                                   Row(
                                     children: [
                                       Icon(
-                                        isDeduction ? Icons.remove_circle_outline : Icons.add_circle_outline,
+                                        isDeduction ? LucideIcons.circleMinus : LucideIcons.circlePlus,
                                         size: 16,
                                         color: isDeduction ? WebPalette.danger500 : WebPalette.success600X059669,
                                       ),
@@ -260,7 +261,7 @@ class HrmPayslipModals {
                       width: double.infinity,
                       child: OutlinedButton.icon(
                         onPressed: () => showPayslipFeedbackSheet(ctx, item),
-                        icon: const Icon(Icons.chat_bubble_outline, size: 16, color: WebPalette.info500),
+                        icon: const Icon(LucideIcons.messageCircle, size: 16, color: WebPalette.info500),
                         label: Text(
                           ['payslip_feedback.button'.tr(), payslipFeedbackStatusText(item)].where((t) => t.isNotEmpty).join(' · '),
                           style: const TextStyle(color: WebPalette.info500, fontWeight: FontWeight.bold),
@@ -287,7 +288,7 @@ class HrmPayslipModals {
                               position: profile?['position']?.toString() ?? '—',
                             );
                           },
-                          icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
+                          icon: const Icon(LucideIcons.fileText, size: 16),
                           label: Text('hrm_modals.payslip.in_xuat_pdf_phieu_luong'.tr()),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: WebPalette.neutral900,
@@ -385,7 +386,7 @@ class HrmPayslipModals {
                             color: WebPalette.neutral100Xeff6ff,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(Icons.edit_note_rounded, size: 20, color: WebPalette.info500),
+                          child: const Icon(LucideIcons.notebookPen, size: 20, color: WebPalette.info500),
                         ),
                         const SizedBox(width: 8),
                         Text(
@@ -394,7 +395,7 @@ class HrmPayslipModals {
                         ),
                       ],
                     ),
-                    IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close, size: 20)),
+                    IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(LucideIcons.x, size: 20)),
                   ],
                 ),
                 const Divider(color: WebPalette.neutral200),
@@ -571,7 +572,7 @@ class HrmPayslipModals {
                   Padding(
                     padding: const EdgeInsets.only(top: 1),
                     child: Icon(
-                      line.isDeduction ? Icons.remove_circle_outline : Icons.add_circle_outline,
+                      line.isDeduction ? LucideIcons.circleMinus : LucideIcons.circlePlus,
                       size: 16,
                       color: line.isDeduction ? WebPalette.danger500 : WebPalette.success600X059669,
                     ),
@@ -631,7 +632,7 @@ class HrmPayslipModals {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 1),
-            child: Icon(up ? Icons.trending_up_rounded : Icons.trending_down_rounded, size: 16, color: color),
+            child: Icon(up ? LucideIcons.trendingUp : LucideIcons.trendingDown, size: 16, color: color),
           ),
           const SizedBox(width: 8),
           Expanded(

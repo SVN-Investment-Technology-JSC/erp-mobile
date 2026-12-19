@@ -4,6 +4,7 @@ import '../../../data/datasources/workspace_checklist_api.dart';
 import '../../../../../core/utils/app_toast.dart';
 import 'workspace_checklist_access.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Khác biệt giữa bản nháp trong hộp "Quản lý checklist" và danh sách đang lưu.
 class ChecklistDraftChanges {
@@ -191,7 +192,7 @@ class _WorkspaceChecklistManageDialogState extends State<WorkspaceChecklistManag
                   const SizedBox(width: 8),
                   OutlinedButton.icon(
                     onPressed: _title.text.trim().isEmpty ? null : () => _addDraft([_title.text]),
-                    icon: const Icon(Icons.add, size: 18),
+                    icon: const Icon(LucideIcons.plus, size: 18),
                     label: Text('common.add'.tr()),
                   ),
                 ],
@@ -243,7 +244,7 @@ class _WorkspaceChecklistManageDialogState extends State<WorkspaceChecklistManag
           ),
         ),
         IconButton(
-          icon: const Icon(Icons.delete_outline, size: 20, color: WebPalette.neutral400),
+          icon: const Icon(LucideIcons.trash2, size: 20, color: WebPalette.neutral400),
           tooltip: 'workspace.checklist.remove_item'.tr(),
           onPressed: () {
             setState(() => _rows.remove(row));

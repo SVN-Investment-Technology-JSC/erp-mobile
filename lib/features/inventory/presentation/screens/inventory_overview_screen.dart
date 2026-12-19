@@ -8,6 +8,7 @@ import '../utils/inventory_scope.dart';
 import '../../../../core/theme/colors.dart';
 import '../widgets/components/inventory_overview_view.dart';
 import 'inventory_items_screen.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn "Tổng quan" Kho (web tab `dashboard`).
 class InventoryOverviewScreen extends StatefulWidget {
@@ -123,7 +124,7 @@ class _InventoryOverviewScreenState extends State<InventoryOverviewScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(LucideIcons.refreshCw),
             tooltip: 'inventory.overview.refresh'.tr(),
             onPressed: _isLoading ? null : _refresh,
           ),
@@ -143,7 +144,7 @@ class _InventoryOverviewScreenState extends State<InventoryOverviewScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline, size: 40, color: AppColors.slate400),
+              const Icon(LucideIcons.circleAlert, size: 40, color: AppColors.slate400),
               const SizedBox(height: 10),
               Text(
                 _error ?? 'inventory.common.error_generic'.tr(),

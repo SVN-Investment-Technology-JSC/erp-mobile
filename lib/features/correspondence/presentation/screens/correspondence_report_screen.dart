@@ -11,6 +11,7 @@ import '../widgets/correspondence_outgoing_dialog.dart';
 import '../widgets/correspondence_intake_dialog.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình "Báo cáo Văn thư" (Correspondence Reports) đồng bộ 1:1 với Savina ERP Web
 class CorrespondenceReportScreen extends StatefulWidget {
@@ -108,7 +109,7 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
         elevation: 0.5,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: WebPalette.neutral800),
+          icon: const Icon(LucideIcons.arrowLeft, color: WebPalette.neutral800),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -124,7 +125,7 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
             ),
             Row(
               children: [
-                const Icon(Icons.home_outlined, size: 12, color: WebPalette.neutral500),
+                const Icon(LucideIcons.house, size: 12, color: WebPalette.neutral500),
                 const SizedBox(width: 4),
                 Text(
                   'correspondence.report.breadcrumb'.tr(),
@@ -138,7 +139,7 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
           // Nút Soạn công văn đi
           if (canCreateOutgoing)
             IconButton(
-              icon: const Icon(Icons.edit_document, color: WebPalette.info700X0284c7),
+              icon: const Icon(LucideIcons.filePen, color: WebPalette.info700X0284c7),
               tooltip: 'correspondence.overview.action_compose_outgoing'.tr(),
               onPressed: () => CorrespondenceOutgoingDialog.show(
                 context,
@@ -148,7 +149,7 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
           // Nút Tiếp nhận công văn đến
           if (canRegister)
             IconButton(
-              icon: const Icon(Icons.add_circle_outline_rounded, color: WebPalette.success600X059669),
+              icon: const Icon(LucideIcons.circlePlus, color: WebPalette.success600X059669),
               tooltip: 'correspondence.overview.action_register_incoming'.tr(),
               onPressed: () => CorrespondenceIntakeDialog.show(
                 context,
@@ -156,7 +157,7 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
               ),
             ),
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: WebPalette.neutral500),
+            icon: const Icon(LucideIcons.refreshCw, color: WebPalette.neutral500),
             tooltip: 'common.refresh'.tr(),
             onPressed: _loadData,
           ),
@@ -186,7 +187,7 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<int>(
                         value: _selectedYear,
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 16),
+                        icon: const Icon(LucideIcons.chevronDown, size: 16),
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -300,7 +301,7 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline_rounded, size: 40, color: WebPalette.danger400Xef4444),
+            const Icon(LucideIcons.circleAlert, size: 40, color: WebPalette.danger400Xef4444),
             const SizedBox(height: 10),
             Text(
               _errorMessage!,
@@ -310,7 +311,7 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
             const SizedBox(height: 12),
             ElevatedButton.icon(
               onPressed: _loadData,
-              icon: const Icon(Icons.refresh_rounded, size: 16),
+              icon: const Icon(LucideIcons.refreshCw, size: 16),
               label: Text('common.retry'.tr()),
               style: ElevatedButton.styleFrom(
                 backgroundColor: WebPalette.info700X0284c7,

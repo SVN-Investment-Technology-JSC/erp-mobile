@@ -135,7 +135,7 @@ extension _HrmScheduleManagementActionsExt on _HrmScheduleManagementViewState {
                           'hrm_schedule.tong_quan_nha_ca'.tr(),
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
-                        IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                        IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                       ],
                     ),
                     const SizedBox(height: 12),

@@ -8,6 +8,7 @@ import '../../features/chat/data/services/chat_draft_store.dart';
 
 import 'user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một tin/bình luận hiển thị trong [CommentThreadView].
 class CommentThreadEntry {
@@ -418,7 +419,7 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
                         padding: const EdgeInsets.all(2),
                         child: Tooltip(
                           message: widget.editTooltip,
-                          child: const Icon(Icons.edit_outlined, size: 14, color: WebPalette.neutral500),
+                          child: const Icon(LucideIcons.pencil, size: 14, color: WebPalette.neutral500),
                         ),
                       ),
                     ),
@@ -443,7 +444,7 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
                         Padding(
                           padding: EdgeInsets.only(top: e.body.isEmpty ? 0 : 6),
                           child: Row(children: [
-                            const Icon(Icons.attach_file_rounded, size: 13, color: WebPalette.neutral500),
+                            const Icon(LucideIcons.paperclip, size: 13, color: WebPalette.neutral500),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(name,
@@ -504,7 +505,7 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(children: [
-          const Icon(Icons.chat_bubble_outline_rounded, size: 16, color: WebPalette.info500),
+          const Icon(LucideIcons.messageCircle, size: 16, color: WebPalette.info500),
           const SizedBox(width: 6),
           Flexible(
             child: Text(widget.title,
@@ -588,7 +589,7 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
               ),
               if (widget.onAttach != null)
                 IconButton(
-                  icon: const Icon(Icons.attach_file_rounded, size: 18, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.paperclip, size: 18, color: WebPalette.neutral500),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
                   tooltip: widget.attachTooltip,
@@ -606,7 +607,7 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
                           height: 15,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF1A1A1A)),
                         )
-                      : const Icon(Icons.send_rounded, size: 15, color: Color(0xFF1A1A1A)),
+                      : const Icon(LucideIcons.send, size: 15, color: Color(0xFF1A1A1A)),
                 ),
               ),
             ]),

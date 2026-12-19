@@ -15,6 +15,7 @@ import 'correspondence_outgoing_screen.dart';
 import 'correspondence_archive_screen.dart';
 import 'correspondence_tracking_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CorrespondenceOverviewScreen extends StatefulWidget {
   const CorrespondenceOverviewScreen({super.key});
@@ -93,7 +94,7 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
         elevation: 0.5,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: WebPalette.neutral800),
+          icon: const Icon(LucideIcons.arrowLeft, color: WebPalette.neutral800),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -109,7 +110,7 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
             ),
             Row(
               children: [
-                const Icon(Icons.home_outlined, size: 12, color: WebPalette.neutral500),
+                const Icon(LucideIcons.house, size: 12, color: WebPalette.neutral500),
                 const SizedBox(width: 4),
                 Text(
                   'correspondence.overview.breadcrumb'.tr(),
@@ -123,12 +124,12 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
           // Cấu hình (quy trình duyệt, danh mục, sổ và đánh số): người có quyền cấu hình hay quản lý ủy quyền
           if (CorrespondenceConfigScreen.canOpen(_status))
             IconButton(
-              icon: const Icon(Icons.settings_outlined, color: WebPalette.neutral500),
+              icon: const Icon(LucideIcons.settings, color: WebPalette.neutral500),
               tooltip: 'correspondence.config.title'.tr(),
               onPressed: () => CorrespondenceConfigScreen.open(context, _status),
             ),
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: WebPalette.neutral500),
+            icon: const Icon(LucideIcons.refreshCw, color: WebPalette.neutral500),
             onPressed: _loadData,
           ),
         ],
@@ -161,7 +162,7 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline_rounded, size: 48, color: WebPalette.danger400Xef4444),
+              const Icon(LucideIcons.circleAlert, size: 48, color: WebPalette.danger400Xef4444),
               const SizedBox(height: 12),
               Text(
                 _errorMessage!,
@@ -171,7 +172,7 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: _loadData,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
+                icon: const Icon(LucideIcons.refreshCw, size: 18),
                 label: Text('common.retry'.tr()),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: WebPalette.info700X0284c7,
@@ -288,7 +289,7 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
           if (canCreateOutgoing) ...[
             OutlinedButton.icon(
               onPressed: () => _onActionTap('Soạn công văn đi'),
-              icon: const Icon(Icons.edit_document, size: 16, color: WebPalette.info700X0284c7),
+              icon: const Icon(LucideIcons.filePen, size: 16, color: WebPalette.info700X0284c7),
               label: Text(
                 'correspondence.overview.action_compose_outgoing'.tr(),
                 style: const TextStyle(
@@ -311,7 +312,7 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
           if (canRegister)
             ElevatedButton.icon(
               onPressed: () => _onActionTap('Tiếp nhận công văn đến'),
-              icon: const Icon(Icons.add_rounded, size: 18, color: Colors.white),
+              icon: const Icon(LucideIcons.plus, size: 18, color: Colors.white),
               label: Text(
                 'correspondence.overview.action_register_incoming'.tr(),
                 style: const TextStyle(

@@ -6,6 +6,7 @@ import '../../../data/models/chat_group_models.dart';
 import '../../../data/services/chat_group_service.dart';
 import '../../providers/chat_provider.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 String _personName(BuildContext context, String userId) {
   final p = context.read<ChatProvider>().personById(userId);
@@ -128,7 +129,7 @@ class _GroupNotesScreenState extends State<GroupNotesScreen> {
           if (widget.canWrite)
             IconButton(
               key: const Key('groupNoteAdd'),
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(LucideIcons.plus),
               tooltip: 'Tạo ghi chú',
               onPressed: () => _edit(),
             ),
@@ -170,7 +171,7 @@ class _GroupNotesScreenState extends State<GroupNotesScreen> {
                                     padding: EdgeInsets.only(bottom: 4),
                                     child: Row(
                                       children: [
-                                        Icon(Icons.push_pin_rounded, size: 13, color: WebPalette.info500),
+                                        Icon(LucideIcons.pin, size: 13, color: WebPalette.info500),
                                         SizedBox(width: 4),
                                         Text(
                                           'Đã ghim',
@@ -201,7 +202,7 @@ class _GroupNotesScreenState extends State<GroupNotesScreen> {
                         ),
                         if (widget.canWrite || _canDelete(note))
                           PopupMenuButton<String>(
-                            icon: const Icon(Icons.more_horiz_rounded, color: WebPalette.neutral500),
+                            icon: const Icon(LucideIcons.ellipsis, color: WebPalette.neutral500),
                             onSelected: (v) {
                               if (v == 'pin') _togglePin(note);
                               if (v == 'edit') _edit(note);
@@ -419,7 +420,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
         title: const Text('Bình chọn', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
         actions: [
           if (widget.canCreate)
-            IconButton(key: const Key('groupPollAdd'), icon: const Icon(Icons.add_rounded), tooltip: 'Tạo bình chọn', onPressed: _create),
+            IconButton(key: const Key('groupPollAdd'), icon: const Icon(LucideIcons.plus), tooltip: 'Tạo bình chọn', onPressed: _create),
         ],
       ),
       body: _loading
@@ -467,7 +468,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
               ),
               if (owner || widget.isAdmin)
                 PopupMenuButton<String>(
-                  icon: const Icon(Icons.more_horiz_rounded, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.ellipsis, color: WebPalette.neutral500),
                   onSelected: (v) {
                     if (v == 'close') _close(poll);
                     if (v == 'delete') _delete(poll);
@@ -515,8 +516,8 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
                         children: [
                           Icon(
                             poll.multiple
-                                ? (mine.contains(option.id) ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded)
-                                : (mine.contains(option.id) ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded),
+                                ? (mine.contains(option.id) ? LucideIcons.squareCheckBig : LucideIcons.square)
+                                : (mine.contains(option.id) ? LucideIcons.circleDot : LucideIcons.circle),
                             size: 19,
                             color: mine.contains(option.id) ? WebPalette.info500 : WebPalette.neutral400,
                           ),
@@ -704,7 +705,7 @@ class _GroupPollCreateScreenState extends State<GroupPollCreateScreen> {
                   ),
                   if (_options.length > 2)
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 20),
+                      icon: const Icon(LucideIcons.x, size: 20),
                       onPressed: () => setState(() => _options.removeAt(i).dispose()),
                     ),
                 ],
@@ -715,7 +716,7 @@ class _GroupPollCreateScreenState extends State<GroupPollCreateScreen> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: () => setState(() => _options.add(TextEditingController())),
-                icon: const Icon(Icons.add_rounded, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: const Text('Thêm lựa chọn'),
               ),
             ),
@@ -743,8 +744,8 @@ class _GroupPollCreateScreenState extends State<GroupPollCreateScreen> {
             title: const Text('Hạn bình chọn'),
             subtitle: Text(_endsAt == null ? 'Không có hạn' : _dateTime(_endsAt!.toIso8601String())),
             trailing: _endsAt == null
-                ? const Icon(Icons.chevron_right_rounded)
-                : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _endsAt = null)),
+                ? const Icon(LucideIcons.chevronRight)
+                : IconButton(icon: const Icon(LucideIcons.x), onPressed: () => setState(() => _endsAt = null)),
             onTap: _pickEnd,
           ),
         ],

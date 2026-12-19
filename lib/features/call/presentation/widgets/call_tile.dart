@@ -4,6 +4,7 @@ import 'package:livekit_client/livekit_client.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../domain/call_room.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ô của một người trong cuộc gọi: hình camera / màn hình chia sẻ, hoặc ảnh đại diện; viền xanh khi đang nói; biểu tượng mic tắt.
 class CallTile extends StatelessWidget {
@@ -85,15 +86,15 @@ class CallTile extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (!participant.micOn) ...[
-                              const Icon(Icons.mic_off_rounded, size: 13, color: WebPalette.danger200Xfca5a5),
+                              const Icon(LucideIcons.micOff, size: 13, color: WebPalette.danger200Xfca5a5),
                               const SizedBox(width: 3),
                             ],
                             if (pinned) ...[
-                              const Icon(Icons.push_pin_rounded, size: 12, color: Colors.white),
+                              const Icon(LucideIcons.pin, size: 12, color: Colors.white),
                               const SizedBox(width: 3),
                             ],
                             if (isScreen) ...[
-                              const Icon(Icons.screen_share_rounded, size: 12, color: Colors.white),
+                              const Icon(LucideIcons.screenShare, size: 12, color: Colors.white),
                               const SizedBox(width: 3),
                             ],
                             Flexible(

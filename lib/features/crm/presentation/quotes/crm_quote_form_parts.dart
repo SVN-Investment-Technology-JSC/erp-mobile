@@ -12,6 +12,7 @@ import 'crm_quote_extra_fields.dart';
 import 'crm_quote_logic.dart';
 import '../../../../core/utils/money_input_formatter.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mẫu, loại, trường tuỳ biến (web `useQuoteFormLookups`): tải lỗi thì để rỗng, báo giá vẫn lập, sửa được.
 class CrmQuoteLookups {
@@ -157,10 +158,10 @@ class CrmQuoteDateField extends StatelessWidget {
         decoration: crmInputDecoration().copyWith(
           suffixIcon: has && enabled
               ? IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 18, color: CrmColors.faint),
+                  icon: const Icon(LucideIcons.x, size: 18, color: CrmColors.faint),
                   onPressed: () => onChanged(''),
                 )
-              : const Icon(Icons.calendar_today_outlined, size: 18, color: CrmColors.muted),
+              : const Icon(LucideIcons.calendar, size: 18, color: CrmColors.muted),
         ),
         child: Text(
           has ? formatCrmDay(value) : (placeholder ?? 'crm.quotes.pick_date'.tr()),
@@ -477,7 +478,7 @@ class CrmQuoteFeesEditor extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: 'crm.quotes.remove'.tr(),
-                  icon: const Icon(Icons.delete_outline_rounded, color: CrmColors.danger),
+                  icon: const Icon(LucideIcons.trash2, color: CrmColors.danger),
                   onPressed: () => onChanged(rows.where((r) => r.key != rows[i].key).toList()),
                 ),
               ],
@@ -487,7 +488,7 @@ class CrmQuoteFeesEditor extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: () => onChanged([...rows, CrmFeeRow()]),
-            icon: const Icon(Icons.add_rounded, size: 18),
+            icon: const Icon(LucideIcons.plus, size: 18),
             label: Text('crm.quotes.details.add_fee'.tr()),
           ),
         ),
@@ -536,7 +537,7 @@ class CrmQuoteDetailsBlock extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
               children: [
-                Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: CrmColors.primary),
+                Icon(open ? LucideIcons.chevronUp : LucideIcons.chevronDown, color: CrmColors.primary),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Column(
@@ -831,7 +832,7 @@ class _CrmPriceListSyncBannerState extends State<CrmPriceListSyncBanner> {
               const SizedBox(width: 8),
               CrmButton(
                 label: _syncing ? 'crm.quotes.sync.syncing'.tr() : 'crm.quotes.sync.action'.tr(),
-                icon: Icons.sync_rounded,
+                icon: LucideIcons.refreshCw,
                 busy: _syncing,
                 onPressed: _sync,
               ),

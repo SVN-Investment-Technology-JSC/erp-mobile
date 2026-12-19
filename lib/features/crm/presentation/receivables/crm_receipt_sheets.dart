@@ -12,6 +12,7 @@ import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
 import 'crm_receivables_labels.dart';
 import '../../../../core/utils/money_input_formatter.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ô nhập phân bổ (web `AllocationTable`): mỗi khoản còn phân bổ được (hoặc đang có số) một ô số tiền.
 class CrmAllocationEditor extends StatefulWidget {
@@ -236,9 +237,9 @@ class _CrmReceiptCreateSheetState extends State<CrmReceiptCreateSheet> {
             child: InputDecorator(
               decoration: crmInputDecoration(
                 suffixIcon: _date == null
-                    ? const Icon(Icons.calendar_today_outlined, size: 18)
+                    ? const Icon(LucideIcons.calendar, size: 18)
                     : IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 18),
+                        icon: const Icon(LucideIcons.x, size: 18),
                         onPressed: () => setState(() => _date = null),
                       ),
               ),

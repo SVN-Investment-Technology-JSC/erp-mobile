@@ -7,6 +7,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Reusable Modals for HRM Employee Actions, Decisions, Quick Sheets, and Requests
 class HrmEmployeeActionModals {
@@ -82,7 +83,7 @@ class HrmEmployeeActionModals {
 
             // Action 1: Xem hồ sơ nhân sự
             _buildActionItem(
-              icon: Icons.badge_outlined,
+              icon: LucideIcons.idCard,
               title: 'hrm_modals.employee_action.xem_ho_so_nhan_su_chi'.tr(),
               subtitle: 'hrm_modals.employee_action.ho_so_8_muc_hop_dong'.tr(),
               iconColor: WebPalette.info500,
@@ -95,7 +96,7 @@ class HrmEmployeeActionModals {
             // Action 2: Tạo quyết định nhân sự (chỉ hiện với quyền hrm.appointment.manage)
             if (HrmCapabilities.instance.can('hrm.appointment.manage'))
               _buildActionItem(
-                icon: Icons.gavel_outlined,
+                icon: LucideIcons.gavel,
                 title: 'hrm_modals.employee_action.tao_quyet_dinh_nhan_su'.tr(),
                 subtitle: 'hrm_modals.employee_action.bo_nhiem_dieu_chuyen_nang_luong'.tr(),
                 iconColor: WebPalette.warning600Xd97706,
@@ -108,7 +109,7 @@ class HrmEmployeeActionModals {
             // Action 3 & 4: Sửa thông tin & Ngừng hoạt động (chỉ hiện với quyền hrm.employee.manage)
             if (HrmCapabilities.instance.can('hrm.employee.manage')) ...[
               _buildActionItem(
-                icon: Icons.edit_outlined,
+                icon: LucideIcons.pencil,
                 title: 'hrm_modals.employee_action.chinh_sua_thong_tin_co_ban'.tr(),
                 subtitle: 'hrm_modals.employee_action.cap_nhat_email_so_dien_thoai'.tr(),
                 iconColor: WebPalette.success600X059669,
@@ -118,7 +119,7 @@ class HrmEmployeeActionModals {
                 },
               ),
               _buildActionItem(
-                icon: Icons.block_outlined,
+                icon: LucideIcons.ban,
                 title: 'hrm_modals.employee_action.ngung_hoat_dong_tam_khoa_tai'.tr(),
                 subtitle: 'hrm_modals.employee_action.chuyen_trang_thai_nghi_viec_hoac'.tr(),
                 iconColor: WebPalette.danger500,
@@ -164,7 +165,7 @@ class HrmEmployeeActionModals {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('hrm_modals.employee_action.tao_quyet_dinh_nhan_su'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
-                    IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                    IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                   ],
                 ),
                 Text('hrm_modals.employee_action.ap_dung_cho_full_name_code'.tr(args: {'full_name': emp.fullName, 'code': emp.code}), style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
@@ -262,7 +263,7 @@ class HrmEmployeeActionModals {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('hrm_modals.employee_action.sua_thong_tin_code'.tr(args: {'code': emp.code}), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
-                  IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                  IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                 ],
               ),
               const SizedBox(height: 12),
@@ -325,7 +326,7 @@ class HrmEmployeeActionModals {
       builder: (ctx) => AlertDialog(
         title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: WebPalette.danger500, size: 22),
+            Icon(LucideIcons.triangleAlert, color: WebPalette.danger500, size: 22),
             SizedBox(width: 8),
             Text('hrm_modals.employee_action.ngung_hoat_dong_nhan_su'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
@@ -516,7 +517,7 @@ class HrmEmployeeActionModals {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 18, color: WebPalette.neutral400),
+            const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
           ],
         ),
       ),

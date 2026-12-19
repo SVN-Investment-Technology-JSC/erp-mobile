@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
 import 'calendar_grid_model.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nhãn thứ T2…CN như web.
 List<String> calendarWeekdayLabels() =>
@@ -194,7 +195,7 @@ class CalendarEntryTile extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 16, color: WebPalette.neutral400),
+            const Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.neutral400),
           ],
         ),
       ),

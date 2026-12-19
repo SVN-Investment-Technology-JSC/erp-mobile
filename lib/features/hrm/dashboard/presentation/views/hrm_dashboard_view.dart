@@ -19,6 +19,7 @@ import '../widgets/hrm_dashboard_personal_cards.dart';
 import '../../../../../core/lifecycle/polling_controller.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bàn làm việc HRM đồng bộ 1:1 với Web `dashboard-screen.tsx` + `my-dashboard.tsx`
 /// (theo đúng phân quyền `dashboardPlan`, bỏ khối "Thao tác nhanh" theo yêu cầu).
@@ -559,7 +560,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _sectionHeader(
-            icon: const Icon(Icons.payments_outlined, size: 17, color: WebPalette.success600X059669),
+            icon: const Icon(LucideIcons.banknote, size: 17, color: WebPalette.success600X059669),
             title: 'Phiếu lương gần nhất',
             actionLabel: 'Xem tất cả',
             onAction: widget.onOpenMyPayslips,
@@ -650,7 +651,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                       'Xem tất cả',
                       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info500),
                     ),
-                    Icon(Icons.chevron_right_rounded, size: 16, color: WebPalette.info500),
+                    Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.info500),
                   ],
                 ),
               ),
@@ -732,7 +733,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
               onPressed: _approvalsLoading ? null : _loadApprovalCounts,
               icon: _approvalsLoading
                   ? const SizedBox(width: 13, height: 13, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.refresh_rounded, size: 14),
+                  : const Icon(LucideIcons.refreshCw, size: 14),
               label: const Text('Làm mới', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
               style: OutlinedButton.styleFrom(
                 foregroundColor: WebPalette.neutral600,
@@ -760,7 +761,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(Icons.inbox_outlined, size: 16, color: WebPalette.warning600Xd97706),
+                    child: const Icon(LucideIcons.inbox, size: 16, color: WebPalette.warning600Xd97706),
                   ),
                   const SizedBox(width: 8),
                   const Text(
@@ -789,7 +790,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.account_tree_outlined, size: 14, color: WebPalette.info500X4f46e5),
+                        Icon(LucideIcons.network, size: 14, color: WebPalette.info500X4f46e5),
                         SizedBox(width: 4),
                         Text(
                           'Theo dõi quy trình',
@@ -899,7 +900,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(Icons.event_available_rounded, size: 16, color: WebPalette.success600X059669),
+                child: const Icon(LucideIcons.calendarCheck, size: 16, color: WebPalette.success600X059669),
               ),
               const SizedBox(width: 8),
               const Expanded(
@@ -921,7 +922,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.info500),
                     ),
                     SizedBox(width: 2),
-                    Icon(Icons.chevron_right_rounded, size: 16, color: WebPalette.info500),
+                    Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.info500),
                   ],
                 ),
               ),
@@ -1093,7 +1094,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                 actionLabel,
                 style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info500),
               ),
-              const Icon(Icons.chevron_right_rounded, size: 16, color: WebPalette.info500),
+              const Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.info500),
             ],
           ),
         ),

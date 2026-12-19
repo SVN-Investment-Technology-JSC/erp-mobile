@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 String _fold(String text) {
   return text
@@ -158,7 +159,7 @@ class _WorkspaceTitleInputState extends State<WorkspaceTitleInput> {
                               widget.controller.clear();
                               widget.onChanged?.call('');
                             },
-                            child: const Icon(Icons.clear, size: 16, color: WebPalette.neutral400),
+                            child: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                           )
                         : null,
                   ),
@@ -181,7 +182,7 @@ class _WorkspaceTitleInputState extends State<WorkspaceTitleInput> {
                       border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: const Icon(
-                      Icons.copy_outlined,
+                      LucideIcons.copy,
                       size: 16,
                       color: WebPalette.neutral500,
                     ),

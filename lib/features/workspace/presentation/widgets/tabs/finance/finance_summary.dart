@@ -3,6 +3,7 @@ import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../data/datasources/workspace_finance_api.dart';
 import 'finance_format.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const Color financePositive = WebPalette.success700X047857;
 const Color financeNegative = WebPalette.danger600Xb91c1c;
@@ -40,7 +41,7 @@ class FinanceSummary extends StatelessWidget {
           sub: contract == null ? 'workspace.finance.no_contract'.tr() : formatVnd(contract),
           action: TextButton.icon(
             onPressed: onEdit,
-            icon: const Icon(Icons.edit_outlined, size: 13),
+            icon: const Icon(LucideIcons.pencil, size: 13),
             label: Text('workspace.finance.edit'.tr(), style: const TextStyle(fontSize: 12)),
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 6),

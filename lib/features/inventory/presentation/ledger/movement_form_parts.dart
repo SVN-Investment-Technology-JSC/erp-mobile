@@ -10,6 +10,7 @@ import '../../domain/ledger/movement_models.dart';
 import 'ledger_format.dart';
 import '../utils/inventory_number.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Các hộp con của phiếu nhập/xuất/chuyển (web movement-form.tsx: modal Sê-ri, Lô, Vật tư mới).
 
@@ -81,7 +82,7 @@ Widget _sheetFrame(BuildContext context,
                   ),
               ]),
             ),
-            IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+            IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(LucideIcons.x)),
           ]),
         ),
         const Divider(height: 1),

@@ -10,6 +10,7 @@ import '../utils/crm_scope.dart';
 import 'crm_quote_extra_logic.dart';
 import 'crm_quote_form_parts.dart';
 import 'crm_quote_logic.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Trường thêm nhanh "Lưu dùng lại" của người đăng nhập (web `useMySavedFields`). [fields] null khi chưa tải xong hoặc
 /// tải lỗi (không quyền, mạng...): khi đó khoá ô tick.
@@ -205,7 +206,7 @@ class _CrmQuoteExtraFieldsEditorState extends State<CrmQuoteExtraFieldsEditor> {
           children: [
             TextButton.icon(
               onPressed: full ? null : _add,
-              icon: const Icon(Icons.add_rounded, size: 18),
+              icon: const Icon(LucideIcons.plus, size: 18),
               label: Text(
                 full ? 'crm.quotes.extra.full'.tr(args: {'max': kCrmExtraFieldsMax}) : 'crm.quotes.extra.add'.tr(),
               ),
@@ -330,7 +331,7 @@ class _ExtraRowTileState extends State<_ExtraRowTile> {
 
   Widget _menu() => PopupMenuButton<String>(
     tooltip: 'crm.quotes.extra.more'.tr(),
-    icon: const Icon(Icons.more_vert_rounded, color: CrmColors.muted),
+    icon: const Icon(LucideIcons.ellipsisVertical, color: CrmColors.muted),
     padding: EdgeInsets.zero,
     onSelected: (action) => switch (action) {
       'up' => widget.onMove(-1),
@@ -341,16 +342,16 @@ class _ExtraRowTileState extends State<_ExtraRowTile> {
       PopupMenuItem(
         value: 'up',
         enabled: widget.index > 0,
-        child: _menuItem(Icons.arrow_upward_rounded, 'crm.quotes.extra.move_up'.tr()),
+        child: _menuItem(LucideIcons.arrowUp, 'crm.quotes.extra.move_up'.tr()),
       ),
       PopupMenuItem(
         value: 'down',
         enabled: widget.index < widget.count - 1,
-        child: _menuItem(Icons.arrow_downward_rounded, 'crm.quotes.extra.move_down'.tr()),
+        child: _menuItem(LucideIcons.arrowDown, 'crm.quotes.extra.move_down'.tr()),
       ),
       PopupMenuItem(
         value: 'remove',
-        child: _menuItem(Icons.delete_outline_rounded, 'crm.quotes.remove'.tr(), color: CrmColors.danger),
+        child: _menuItem(LucideIcons.trash2, 'crm.quotes.remove'.tr(), color: CrmColors.danger),
       ),
     ],
   );

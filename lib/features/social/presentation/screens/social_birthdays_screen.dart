@@ -5,6 +5,7 @@ import '../../data/services/social_service.dart';
 import '../widgets/components/social_common_widgets.dart';
 import '../widgets/components/social_user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _kMuted = WebPalette.neutral500;
 const _kText = WebPalette.neutral900;
@@ -82,7 +83,7 @@ class _SocialBirthdaysScreenState extends State<SocialBirthdaysScreen> {
                   onSubmitted: (_) => _load(),
                   decoration: InputDecoration(
                     hintText: 'Tìm theo tên hoặc đơn vị',
-                    prefixIcon: const Icon(Icons.search, size: 18),
+                    prefixIcon: const Icon(LucideIcons.search, size: 18),
                     isDense: true,
                     filled: true,
                     fillColor: _kBg,

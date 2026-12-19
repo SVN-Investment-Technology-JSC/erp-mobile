@@ -15,6 +15,7 @@ import '../../utils/correspondence_register_exporter.dart';
 import 'correspondence_tracking_screen.dart';
 import '../utils/correspondence_error.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình "Công văn đi" (Outgoing Letters) đồng bộ 1:1 với Savina ERP Web
 class CorrespondenceOutgoingScreen extends StatefulWidget {
@@ -316,7 +317,7 @@ class _CorrespondenceOutgoingScreenState extends State<CorrespondenceOutgoingScr
         elevation: 0.5,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: WebPalette.neutral800),
+          icon: const Icon(LucideIcons.arrowLeft, color: WebPalette.neutral800),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -332,7 +333,7 @@ class _CorrespondenceOutgoingScreenState extends State<CorrespondenceOutgoingScr
             ),
             Row(
               children: [
-                const Icon(Icons.home_outlined, size: 12, color: WebPalette.neutral500),
+                const Icon(LucideIcons.house, size: 12, color: WebPalette.neutral500),
                 const SizedBox(width: 4),
                 Text(
                   'correspondence.list.breadcrumb_registers'.tr(),
@@ -346,7 +347,7 @@ class _CorrespondenceOutgoingScreenState extends State<CorrespondenceOutgoingScr
           // Nút Soạn công văn đi (Primary)
           if (canCreateOutgoing)
             IconButton(
-              icon: const Icon(Icons.edit_document, color: WebPalette.info700X0284c7),
+              icon: const Icon(LucideIcons.filePen, color: WebPalette.info700X0284c7),
               tooltip: 'correspondence.list.compose_outgoing'.tr(),
               onPressed: () => CorrespondenceOutgoingDialog.show(
                 context,
@@ -356,7 +357,7 @@ class _CorrespondenceOutgoingScreenState extends State<CorrespondenceOutgoingScr
           // Nút Tiếp nhận công văn đến
           if (canRegister)
             IconButton(
-              icon: const Icon(Icons.add_circle_outline_rounded, color: WebPalette.success600X059669),
+              icon: const Icon(LucideIcons.circlePlus, color: WebPalette.success600X059669),
               tooltip: 'correspondence.list.register_incoming'.tr(),
               onPressed: () => CorrespondenceIntakeDialog.show(
                 context,
@@ -364,7 +365,7 @@ class _CorrespondenceOutgoingScreenState extends State<CorrespondenceOutgoingScr
               ),
             ),
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: WebPalette.neutral500),
+            icon: const Icon(LucideIcons.refreshCw, color: WebPalette.neutral500),
             tooltip: 'common.refresh'.tr(),
             onPressed: _loadData,
           ),
@@ -485,7 +486,7 @@ class _CorrespondenceOutgoingScreenState extends State<CorrespondenceOutgoingScr
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.send_outlined,
+                  LucideIcons.send,
                   size: 34,
                   color: WebPalette.neutral400,
                 ),
@@ -520,7 +521,7 @@ class _CorrespondenceOutgoingScreenState extends State<CorrespondenceOutgoingScr
                       ),
                     );
                   },
-                  icon: const Icon(Icons.notifications_active_outlined, size: 16),
+                  icon: const Icon(LucideIcons.bellRing, size: 16),
                   label: Text('correspondence.list.view_all_overdue'.tr()),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: WebPalette.danger500,
@@ -544,7 +545,7 @@ class _CorrespondenceOutgoingScreenState extends State<CorrespondenceOutgoingScr
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline_rounded, size: 48, color: WebPalette.danger400Xef4444),
+            const Icon(LucideIcons.circleAlert, size: 48, color: WebPalette.danger400Xef4444),
             const SizedBox(height: 12),
             Text(
               _errorMessage ?? 'common.error_generic'.tr(),
@@ -554,7 +555,7 @@ class _CorrespondenceOutgoingScreenState extends State<CorrespondenceOutgoingScr
             const SizedBox(height: 16),
             ElevatedButton.icon(
               onPressed: _loadData,
-              icon: const Icon(Icons.refresh_rounded, size: 18),
+              icon: const Icon(LucideIcons.refreshCw, size: 18),
               label: Text('common.retry'.tr()),
               style: ElevatedButton.styleFrom(
                 backgroundColor: WebPalette.info700X0284c7,

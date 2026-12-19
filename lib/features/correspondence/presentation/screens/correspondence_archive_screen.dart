@@ -10,6 +10,7 @@ import '../widgets/correspondence_outgoing_dialog.dart';
 import '../widgets/correspondence_intake_dialog.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình "Kho lưu trữ" (Correspondence Archive) đồng bộ 1:1 với Savina ERP Web
 class CorrespondenceArchiveScreen extends StatefulWidget {
@@ -126,7 +127,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
         elevation: 0.5,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: WebPalette.neutral800),
+          icon: const Icon(LucideIcons.arrowLeft, color: WebPalette.neutral800),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -142,7 +143,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
             ),
             Row(
               children: [
-                const Icon(Icons.home_outlined, size: 12, color: WebPalette.neutral500),
+                const Icon(LucideIcons.house, size: 12, color: WebPalette.neutral500),
                 const SizedBox(width: 4),
                 Text(
                   'correspondence.archive.breadcrumb'.tr(),
@@ -156,7 +157,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
           // Nút Soạn công văn đi
           if (canCreateOutgoing)
             IconButton(
-              icon: const Icon(Icons.edit_document, color: WebPalette.info700X0284c7),
+              icon: const Icon(LucideIcons.filePen, color: WebPalette.info700X0284c7),
               tooltip: 'correspondence.overview.action_compose_outgoing'.tr(),
               onPressed: () => CorrespondenceOutgoingDialog.show(
                 context,
@@ -166,7 +167,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
           // Nút Tiếp nhận công văn đến
           if (canRegister)
             IconButton(
-              icon: const Icon(Icons.add_circle_outline_rounded, color: WebPalette.success600X059669),
+              icon: const Icon(LucideIcons.circlePlus, color: WebPalette.success600X059669),
               tooltip: 'correspondence.overview.action_register_incoming'.tr(),
               onPressed: () => CorrespondenceIntakeDialog.show(
                 context,
@@ -174,7 +175,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
               ),
             ),
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: WebPalette.neutral500),
+            icon: const Icon(LucideIcons.refreshCw, color: WebPalette.neutral500),
             tooltip: 'common.refresh'.tr(),
             onPressed: _loadData,
           ),
@@ -204,7 +205,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
                   isDense: true,
                   hintText: 'correspondence.archive.search_hint'.tr(),
                   hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
-                  prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? InkWell(
                           onTap: () {
@@ -213,7 +214,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
                               _searchQuery = '';
                             });
                           },
-                          child: const Icon(Icons.clear, size: 16, color: WebPalette.neutral400),
+                          child: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                         )
                       : null,
                   border: InputBorder.none,
@@ -290,7 +291,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.error_outline_rounded, size: 40, color: WebPalette.danger400Xef4444),
+                        const Icon(LucideIcons.circleAlert, size: 40, color: WebPalette.danger400Xef4444),
                         const SizedBox(height: 10),
                         Text(
                           _errorMessage!,
@@ -300,7 +301,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
                         const SizedBox(height: 12),
                         ElevatedButton.icon(
                           onPressed: _loadData,
-                          icon: const Icon(Icons.refresh_rounded, size: 16),
+                          icon: const Icon(LucideIcons.refreshCw, size: 16),
                           label: Text('common.retry'.tr()),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: WebPalette.info700X0284c7,

@@ -5,6 +5,7 @@ import '../../../../data/datasources/workspace_calendar_api.dart';
 import 'calendar_grid_model.dart';
 import 'calendar_people_picker.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Giá trị điền sẵn của form tạo sự kiện (web `EventPrefill`); chỉ ô khác null mới được điền.
 class CalendarEventPrefill {
@@ -389,7 +390,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                     ],
                   ),
                 ),
-                IconButton(icon: const Icon(Icons.close), onPressed: busy ? null : () => Navigator.pop(context)),
+                IconButton(icon: const Icon(LucideIcons.x), onPressed: busy ? null : () => Navigator.pop(context)),
               ],
             ),
           ),
@@ -426,14 +427,14 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                   decoration: _input('workspace.calendar.field_location_placeholder'.tr()),
                 ),
                 _label('workspace.calendar.field_date'.tr()),
-                _pickerBox(_date == null ? '' : calendarDate(_date!), edit ? _pickDate : null, Icons.event),
+                _pickerBox(_date == null ? '' : calendarDate(_date!), edit ? _pickDate : null, LucideIcons.calendar),
                 if (!_allDay) ...[
                   _label('workspace.calendar.field_time_range'.tr()),
                   Row(
                     children: [
-                      Expanded(child: _pickerBox(_hhmm(_start), edit ? () => _pickTime(true) : null, Icons.schedule)),
+                      Expanded(child: _pickerBox(_hhmm(_start), edit ? () => _pickTime(true) : null, LucideIcons.clock)),
                       const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('-')),
-                      Expanded(child: _pickerBox(_hhmm(_end), edit ? () => _pickTime(false) : null, Icons.schedule)),
+                      Expanded(child: _pickerBox(_hhmm(_end), edit ? () => _pickTime(false) : null, LucideIcons.clock)),
                     ],
                   ),
                 ],

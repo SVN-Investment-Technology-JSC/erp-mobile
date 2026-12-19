@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hộp thoại "Đề nghị huỷ công văn" đã ban hành hoặc lưu trữ đồng bộ 1:1 với Savina Web RevokeRequestButton
 class RevokeRequestDialog extends StatefulWidget {
@@ -67,7 +68,7 @@ class _RevokeRequestDialogState extends State<RevokeRequestDialog> {
               color: WebPalette.danger50Xfee2e2,
               borderRadius: BorderRadius.circular(6),
             ),
-            child: const Icon(Icons.shield_outlined, size: 18, color: WebPalette.danger500),
+            child: const Icon(LucideIcons.shield, size: 18, color: WebPalette.danger500),
           ),
           const SizedBox(width: 10),
           Text(
@@ -179,7 +180,7 @@ class _RevokeRequestDialogState extends State<RevokeRequestDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
-              isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+              isSelected ? LucideIcons.circleDot : LucideIcons.circle,
               size: 18,
               color: isSelected ? WebPalette.info500 : WebPalette.neutral400,
             ),

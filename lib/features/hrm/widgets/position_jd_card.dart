@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../data/models/hrm_models.dart';
 import '../../../shared/widgets/app_card.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Card for Position / Job Description Catalog
 class PositionJdCard extends StatelessWidget {
@@ -77,7 +78,7 @@ class PositionJdCard extends StatelessWidget {
           // Row 2: Department / Unit
           Row(
             children: [
-              const Icon(Icons.business_outlined, size: 13, color: AppColors.slate400),
+              const Icon(LucideIcons.building2, size: 13, color: AppColors.slate400),
               const SizedBox(width: 4),
               Text(
                 position.department,
@@ -95,7 +96,7 @@ class PositionJdCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.people_alt_outlined, size: 14, color: AppColors.slate500),
+                  const Icon(LucideIcons.users, size: 14, color: AppColors.slate500),
                   const SizedBox(width: 5),
                   Text(
                     'hrm_widgets.position.active_holders'.tr(args: {'count': position.activeEmployeeCount}),
@@ -106,7 +107,7 @@ class PositionJdCard extends StatelessWidget {
               Row(
                 children: [
                   Text('hrm_widgets.position.jd_detail'.tr(), style: AppTextStyles.caption.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold)),
-                  const Icon(Icons.chevron_right, size: 14, color: AppColors.primary),
+                  const Icon(LucideIcons.chevronRight, size: 14, color: AppColors.primary),
                 ],
               ),
             ],

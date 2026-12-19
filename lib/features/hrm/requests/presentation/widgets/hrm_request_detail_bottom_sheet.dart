@@ -19,6 +19,7 @@ import 'hrm_post_approval_edit_action.dart';
 import 'hrm_post_approval_history_section.dart';
 import '../../../../attendance/data/services/linkable_projects.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HrmRequestDetailBottomSheet extends StatefulWidget {
   final HrmRequestItem request;
@@ -310,7 +311,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                     onSuccess: widget.onRefreshData,
                   ),
                 ),
-        icon: const Icon(Icons.edit_outlined, size: 16),
+        icon: const Icon(LucideIcons.pencil, size: 16),
         label: const Text('Chỉnh sửa đơn', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
       ),
     );
@@ -427,7 +428,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                               targets: [ErpShareTarget(label: 'share_link.label_request'.tr(), url: ErpShareLink.hrmRequest(_request.id))],
                             ),
                           IconButton(
-                            icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
+                            icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                             onPressed: () => Navigator.pop(context),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
@@ -796,7 +797,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                         const CircleAvatar(
                           radius: 13,
                           backgroundColor: WebPalette.success500X10b981,
-                          child: Icon(Icons.check, size: 16, color: Colors.white),
+                          child: Icon(LucideIcons.check, size: 16, color: Colors.white),
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -845,7 +846,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                               ? WebPalette.warning500Xea580c
                               : (isApproved ? WebPalette.success500X10b981 : WebPalette.neutral500),
                           child: isApproved
-                              ? const Icon(Icons.check, size: 16, color: Colors.white)
+                              ? const Icon(LucideIcons.check, size: 16, color: Colors.white)
                               : const Text('2', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
                         ),
                         const SizedBox(height: 6),
@@ -941,7 +942,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                   child: OutlinedButton.icon(
                     key: const Key('hrm-withdraw-approval'),
                     onPressed: _isActionBusy ? null : _handleWithdrawApproval,
-                    icon: const Icon(Icons.undo_rounded, size: 16, color: WebPalette.warning700Xb45309),
+                    icon: const Icon(LucideIcons.undo2, size: 16, color: WebPalette.warning700Xb45309),
                     label: Text('hrm_approval.withdraw'.tr(),
                         style: const TextStyle(color: WebPalette.warning700Xb45309, fontWeight: FontWeight.bold, fontSize: 13)),
                     style: OutlinedButton.styleFrom(
@@ -1073,7 +1074,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                   );
                                 }
                               },
-                        icon: const Icon(Icons.close, size: 16, color: WebPalette.danger400Xf43f5e),
+                        icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.danger400Xf43f5e),
                         label: Text('common.reject'.tr(), style: TextStyle(color: WebPalette.danger400Xf43f5e, fontWeight: FontWeight.bold, fontSize: 13)),
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: WebPalette.danger100Xfecdd3),
@@ -1169,7 +1170,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                                   );
                                 }
                               },
-                        icon: const Icon(Icons.check_circle_outline, size: 16, color: Colors.white),
+                        icon: const Icon(LucideIcons.circleCheck, size: 16, color: Colors.white),
                         label: Text('common.approve'.tr(), style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: WebPalette.success600X00a86b,
@@ -1203,7 +1204,7 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: _isActionBusy ? null : _handleReverseApprovedRequest,
-                      icon: const Icon(Icons.undo_rounded, size: 16, color: WebPalette.danger500),
+                      icon: const Icon(LucideIcons.undo2, size: 16, color: WebPalette.danger500),
                       label: Text(
                         'hrm_approval.reverse'.tr(),
                         style: const TextStyle(color: WebPalette.danger500, fontWeight: FontWeight.bold, fontSize: 13),

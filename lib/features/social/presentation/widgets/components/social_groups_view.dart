@@ -5,6 +5,7 @@ import '../../../data/services/social_service.dart';
 import '../../screens/social_group_screen.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class SocialGroupsView extends StatefulWidget {
   final Function(String groupId, String groupName) onGroupSelected;
@@ -120,10 +121,10 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                   decoration: InputDecoration(
                     hintText: 'Tìm kiếm nhóm...',
                     hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-                    prefixIcon: const Icon(Icons.search, size: 16, color: WebPalette.neutral400),
+                    prefixIcon: const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral400),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear, size: 14, color: WebPalette.neutral400),
+                            icon: const Icon(LucideIcons.x, size: 14, color: WebPalette.neutral400),
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _searchQuery = '');
@@ -228,7 +229,7 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                                         color: WebPalette.neutral100Xeff6ff,
                                         borderRadius: BorderRadius.circular(10),
                                       ),
-                                      child: const Icon(Icons.groups_rounded, color: WebPalette.info500, size: 24),
+                                      child: const Icon(LucideIcons.users, color: WebPalette.info500, size: 24),
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(

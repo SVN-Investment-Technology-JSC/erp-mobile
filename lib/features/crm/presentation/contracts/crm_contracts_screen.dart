@@ -18,6 +18,7 @@ import '../crm_routes.dart';
 import '../utils/crm_scope.dart';
 import 'crm_contract_form_sheet.dart';
 import 'crm_fulfillment_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Danh sách hợp đồng trong phạm vi dữ liệu (web `contracts/contracts-page.tsx`, T4-15): tìm theo mã, tên hợp đồng,
 /// tên khách; lọc loại, trạng thái, người phụ trách, sắp hết hạn trong 30 ngày; "Lập hợp đồng" khi có quyền.
@@ -180,7 +181,7 @@ class _CrmContractsScreenState extends State<CrmContractsScreen> {
           if (list.error != null) CrmBanner(message: list.error!),
           if (list.loading) const LinearProgressIndicator(minHeight: 2),
           if (list.items.isEmpty && !list.loading)
-            CrmStateView(emptyText: 'crm.contracts.empty'.tr(), emptyIcon: Icons.description_outlined)
+            CrmStateView(emptyText: 'crm.contracts.empty'.tr(), emptyIcon: LucideIcons.fileText)
           else
             for (final row in list.items) _ContractTile(row: row, onTap: () => _open(row.id)),
           if (list.loaded) CrmPagerBar.of(list, noun: 'crm.contracts.noun'.tr()),
@@ -234,7 +235,7 @@ class _ContractTile extends StatelessWidget {
           const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(Icons.date_range_rounded, size: 14, color: CrmColors.faint),
+              const Icon(LucideIcons.calendarRange, size: 14, color: CrmColors.faint),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(

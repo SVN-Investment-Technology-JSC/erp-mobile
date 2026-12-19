@@ -6,6 +6,7 @@ import '../../utils/procedure_settings_logic.dart';
 import '../services/procedure_extras_api.dart';
 import '../widgets/components/procedure_option_picker.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cài đặt module Quy trình cho người quản trị (web: Quản trị → Cài đặt): danh mục nhóm quy trình và
 /// danh mục duyệt ngoại lệ. Mỗi mục lưu riêng với phiên bản đã đọc; máy chủ chặn xoá / tắt mục đang được dùng.
@@ -299,7 +300,7 @@ class _ProcedureSettingsScreenState extends State<ProcedureSettingsScreen> with 
                   padding: const EdgeInsets.all(24),
                   child: Center(child: Text('procedure.settings.groups_empty'.tr(), style: const TextStyle(color: WebPalette.neutral400))),
                 ),
-              Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _addGroup, icon: const Icon(Icons.add), label: Text('procedure.settings.group_add'.tr()))),
+              Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _addGroup, icon: const Icon(LucideIcons.plus), label: Text('procedure.settings.group_add'.tr()))),
             ],
           ),
         ),
@@ -336,7 +337,7 @@ class _ProcedureSettingsScreenState extends State<ProcedureSettingsScreen> with 
             if (inUse)
               Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Text('procedure.settings.in_use'.tr(), style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500)))
             else
-              IconButton(icon: const Icon(Icons.delete_outline, size: 20, color: WebPalette.danger500), onPressed: () => setState(() => _groups = _groups.withoutIndex(index))),
+              IconButton(icon: const Icon(LucideIcons.trash2, size: 20, color: WebPalette.danger500), onPressed: () => setState(() => _groups = _groups.withoutIndex(index))),
           ],
         ),
       ),
@@ -358,7 +359,7 @@ class _ProcedureSettingsScreenState extends State<ProcedureSettingsScreen> with 
                   padding: const EdgeInsets.all(24),
                   child: Center(child: Text('procedure.settings.exc_empty'.tr(), style: const TextStyle(color: WebPalette.neutral400))),
                 ),
-              Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _addException, icon: const Icon(Icons.add), label: Text('procedure.settings.exc_add'.tr()))),
+              Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _addException, icon: const Icon(LucideIcons.plus), label: Text('procedure.settings.exc_add'.tr()))),
             ],
           ),
         ),
@@ -387,9 +388,9 @@ class _ProcedureSettingsScreenState extends State<ProcedureSettingsScreen> with 
                     decoration: const InputDecoration(isDense: true, border: InputBorder.none),
                   ),
                 ),
-                IconButton(icon: const Icon(Icons.arrow_upward, size: 18), onPressed: index == 0 ? null : () => setState(() => _exceptions = _exceptions.moved(index, -1))),
-                IconButton(icon: const Icon(Icons.arrow_downward, size: 18), onPressed: index == _exceptions.items.length - 1 ? null : () => setState(() => _exceptions = _exceptions.moved(index, 1))),
-                IconButton(icon: const Icon(Icons.delete_outline, size: 20, color: WebPalette.danger500), onPressed: () => setState(() => _exceptions = _exceptions.withoutIndex(index))),
+                IconButton(icon: const Icon(LucideIcons.arrowUp, size: 18), onPressed: index == 0 ? null : () => setState(() => _exceptions = _exceptions.moved(index, -1))),
+                IconButton(icon: const Icon(LucideIcons.arrowDown, size: 18), onPressed: index == _exceptions.items.length - 1 ? null : () => setState(() => _exceptions = _exceptions.moved(index, 1))),
+                IconButton(icon: const Icon(LucideIcons.trash2, size: 20, color: WebPalette.danger500), onPressed: () => setState(() => _exceptions = _exceptions.withoutIndex(index))),
               ],
             ),
             Wrap(
@@ -414,7 +415,7 @@ class _ProcedureSettingsScreenState extends State<ProcedureSettingsScreen> with 
                       final picked = res?.value == null ? null : _subjects.where((s) => s.key == res!.value).firstOrNull;
                       if (picked != null && mounted) setState(() => _exceptions = _exceptions.withSubject(index, picked));
                     },
-                    icon: const Icon(Icons.person_outline, size: 16),
+                    icon: const Icon(LucideIcons.user, size: 16),
                     label: Text(item.subjectLabel, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5)),
                   ),
                 ),

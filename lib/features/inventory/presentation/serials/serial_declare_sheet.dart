@@ -7,6 +7,7 @@ import '../../domain/serials/serial_models.dart';
 import '../utils/inventory_scope.dart';
 import 'serial_labels.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Khai báo trước các số serial của một mã vật tư (web `SerialDeclareDialog`): chỉ ghi danh mục cá thể, chưa tính vào tồn.
 class SerialDeclareSheet extends StatefulWidget {
@@ -91,7 +92,7 @@ class _SerialDeclareSheetState extends State<SerialDeclareSheet> {
                   child: TextField(
                     decoration: InputDecoration(
                       hintText: 'inventory.serial.search_material'.tr(),
-                      prefixIcon: const Icon(Icons.search, size: 20),
+                      prefixIcon: const Icon(LucideIcons.search, size: 20),
                       isDense: true,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                     ),

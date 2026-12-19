@@ -151,7 +151,7 @@ class _LocationMapViewState extends State<LocationMapView> {
               Positioned(
                 left: pin.x - 16,
                 top: pin.y - 32,
-                child: const Icon(Icons.location_on_rounded, size: 32, color: WebPalette.danger500, shadows: [Shadow(blurRadius: 3, color: Colors.black38)]),
+                child: const Icon(LucideIcons.mapPin, size: 32, color: WebPalette.danger500, shadows: [Shadow(blurRadius: 3, color: Colors.black38)]),
               ),
               Positioned(
                 right: 0,
@@ -310,7 +310,7 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
             children: [
               _CardAction(
                 key: Key('locOpen-${widget.message.id}'),
-                icon: Icons.open_in_new_rounded,
+                icon: LucideIcons.externalLink,
                 label: 'Mở bản đồ',
                 isMe: widget.isMe,
                 onTap: () => _open(context, googleMapsLink(location.point)),
@@ -318,7 +318,7 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
               if (!widget.isMe)
                 _CardAction(
                   key: Key('locDirections-${widget.message.id}'),
-                  icon: Icons.navigation_outlined,
+                  icon: LucideIcons.navigation,
                   label: 'Chỉ đường',
                   isMe: widget.isMe,
                   onTap: () => _open(context, directionsLink(location.point)),
@@ -326,7 +326,7 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
               if (location.isLiveShare)
                 _CardAction(
                   key: Key('locTrail-${widget.message.id}'),
-                  icon: Icons.route_outlined,
+                  icon: LucideIcons.route,
                   label: 'Hành trình',
                   isMe: widget.isMe,
                   onTap: () => Navigator.of(context).push(
@@ -336,7 +336,7 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
                   ),
                 ),
               if (widget.isMe && live)
-                _CardAction(key: Key('locStop-${widget.message.id}'), icon: Icons.stop_circle_outlined, label: 'Dừng chia sẻ', isMe: widget.isMe, onTap: _stopping ? null : _stop),
+                _CardAction(key: Key('locStop-${widget.message.id}'), icon: LucideIcons.circleStop, label: 'Dừng chia sẻ', isMe: widget.isMe, onTap: _stopping ? null : _stop),
             ],
           ),
         ],
@@ -487,7 +487,7 @@ class _LocationTrailScreenState extends State<LocationTrailScreen> {
                 const SizedBox(height: 8),
                 Text('Vị trí mới nhất: ${coordinatesText(_location.point)}', style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
                 const SizedBox(height: 8),
-                OutlinedButton.icon(onPressed: () => _open(context, googleMapsLink(_location.point)), icon: const Icon(Icons.open_in_new_rounded, size: 18), label: const Text('Mở bản đồ')),
+                OutlinedButton.icon(onPressed: () => _open(context, googleMapsLink(_location.point)), icon: const Icon(LucideIcons.externalLink, size: 18), label: const Text('Mở bản đồ')),
               ],
             );
           },

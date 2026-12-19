@@ -19,6 +19,7 @@ import '../utils/crm_scope.dart';
 import 'crm_quote_form_parts.dart';
 import 'crm_quote_logic.dart';
 import 'crm_quote_panels.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Danh sách báo giá (web `quotes-page.tsx QuotesPage`): tìm theo mã, tên khách; lọc trạng thái, người phụ trách,
 /// "Cần tôi duyệt"; phân trang. Đầu danh sách: thông báo đồng bộ bảng giá (quản trị) và khối thu gọn "Cần tôi duyệt".
@@ -171,7 +172,7 @@ class _CrmQuotesScreenState extends State<CrmQuotesScreen> {
                   const CrmStateView(loading: true)
                 else if (_list.items.isEmpty && _list.loaded)
                   CrmStateView(
-                    emptyIcon: Icons.request_quote_outlined,
+                    emptyIcon: LucideIcons.fileText,
                     emptyText: (_awaitingMine ? 'crm.quotes.empty_awaiting' : 'crm.quotes.empty').tr(),
                   )
                 else

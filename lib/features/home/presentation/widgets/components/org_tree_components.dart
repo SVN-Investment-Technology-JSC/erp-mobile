@@ -4,6 +4,7 @@ import '../../../../auth/data/models/platform_models.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 // Tree Branch Painter for Hierarchy Lines
 class TreeBranchPainter extends CustomPainter {
@@ -72,7 +73,7 @@ Widget buildOrgTreeNodeItem(OrgNode node, int depth, OrganizationSnapshot snapsh
 
   Color cardBg = isRoot ? WebPalette.neutral100Xf0f9ff : (isLevel1 ? WebPalette.neutral50 : Colors.white);
   Color borderColor = isRoot ? WebPalette.info200Xbae6fd : WebPalette.neutral200;
-  IconData nodeIcon = isRoot ? Icons.corporate_fare : (isLevel1 ? Icons.business_outlined : Icons.group_work_outlined);
+  IconData nodeIcon = isRoot ? LucideIcons.building2 : (isLevel1 ? LucideIcons.building2 : LucideIcons.users);
   Color iconColor = isRoot ? WebPalette.info700X0284c7 : (isLevel1 ? WebPalette.neutral600 : WebPalette.neutral500);
   String levelBadge = isRoot ? 'home.org.level_leadership'.tr() : (isLevel1 ? 'home.org.level_department'.tr() : 'home.org.level_team'.tr());
 

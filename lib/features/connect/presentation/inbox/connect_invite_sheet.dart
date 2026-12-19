@@ -9,6 +9,7 @@ import '../../data/connect_services.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chia sẻ link mời (thay được khi test; mặc định bảng chia sẻ của hệ thống: Zalo, Messenger, SMS cá nhân...).
 typedef ConnectShareFn = Future<void> Function(String text, String subject);
@@ -156,7 +157,7 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
                 TextButton.icon(
                   key: const Key('inviteOrg'),
                   style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.brand),
-                  icon: const Icon(Icons.qr_code_2_rounded),
+                  icon: const Icon(LucideIcons.qrCode),
                   label: Text('connect.invite.sheet.org_show'.tr()),
                   onPressed: () => Navigator.of(context).pop(_InviteResult(link: org.link!)),
                 ),
@@ -238,7 +239,7 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
           key: const Key('inviteQrClose'),
           tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          icon: Icon(Icons.close_rounded, color: p.ink),
+          icon: Icon(LucideIcons.x, color: p.ink),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
       ),
@@ -269,7 +270,7 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                     FilledButton.icon(
                       key: const Key('inviteShare'),
                       style: p.primary(height: 52),
-                      icon: const Icon(Icons.send_rounded),
+                      icon: const Icon(LucideIcons.send),
                       label: Text('connect.invite.sheet.share'.tr()),
                       onPressed: () => widget.share(shareText, 'connect.invite.sheet.share_subject'.tr()),
                     ),
@@ -277,7 +278,7 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                     OutlinedButton.icon(
                       key: const Key('inviteCopy'),
                       style: p.secondary(height: 52),
-                      icon: Icon(_copied ? Icons.check_rounded : Icons.copy_rounded),
+                      icon: Icon(_copied ? LucideIcons.check : LucideIcons.copy),
                       label: Text((_copied ? 'connect.invite.sheet.copied' : 'connect.invite.sheet.copy').tr()),
                       onPressed: _copy,
                     ),

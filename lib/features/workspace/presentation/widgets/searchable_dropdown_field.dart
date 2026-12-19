@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../shared/utils/search_match.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Searchable & Scrollable Dropdown Menu matching 1:1 Savina ERP Web
 class SearchableDropdownField<T> extends StatefulWidget {
@@ -23,7 +24,7 @@ class SearchableDropdownField<T> extends StatefulWidget {
     required this.itemLabel,
     this.itemSubtitle,
     this.hintText,
-    this.icon = Icons.search,
+    this.icon = LucideIcons.search,
     this.onClear,
     this.showClear = true,
     this.maxHeight = 220,
@@ -133,12 +134,12 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
                     borderRadius: BorderRadius.circular(12),
                     child: const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Icon(Icons.close, size: 14, color: WebPalette.neutral400),
+                      child: Icon(LucideIcons.x, size: 14, color: WebPalette.neutral400),
                     ),
                   ),
                 const SizedBox(width: 2),
                 Icon(
-                  _isOpen ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                  _isOpen ? LucideIcons.chevronUp : LucideIcons.chevronDown,
                   size: 16,
                   color: WebPalette.neutral500,
                 ),
@@ -179,7 +180,7 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.search, size: 14, color: WebPalette.neutral400),
+                      const Icon(LucideIcons.search, size: 14, color: WebPalette.neutral400),
                       const SizedBox(width: 6),
                       Expanded(
                         child: TextField(
@@ -199,7 +200,7 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
                                       _searchCtrl.clear();
                                       setState(() => _searchQuery = '');
                                     },
-                                    child: const Icon(Icons.clear, size: 14, color: WebPalette.neutral400),
+                                    child: const Icon(LucideIcons.x, size: 14, color: WebPalette.neutral400),
                                   )
                                 : null,
                           ),
@@ -273,7 +274,7 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
                                         ),
                                       ),
                                       if (isSelected)
-                                        const Icon(Icons.check, size: 16, color: WebPalette.info500),
+                                        const Icon(LucideIcons.check, size: 16, color: WebPalette.info500),
                                     ],
                                   ),
                                 ),

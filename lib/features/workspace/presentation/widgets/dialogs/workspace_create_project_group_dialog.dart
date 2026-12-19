@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../data/services/workspace_service.dart';
 import '../../../../../core/utils/app_toast.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hộp thoại tạo nhanh Nhóm dự án từ Dropdown chọn nhóm
 /// Đồng bộ 1:1 với Web React create-option-footer.tsx và project-group-create.ts
@@ -137,7 +138,7 @@ class _CreateProjectGroupDialogState extends State<_CreateProjectGroupDialog> {
           children: [
             Row(
               children: [
-                const Icon(Icons.create_new_folder_outlined, size: 20, color: WebPalette.primary600Xeab308),
+                const Icon(LucideIcons.folderPlus, size: 20, color: WebPalette.primary600Xeab308),
                 const SizedBox(width: 8),
                 const Text(
                   'Thêm nhóm dự án mới',
@@ -145,7 +146,7 @@ class _CreateProjectGroupDialogState extends State<_CreateProjectGroupDialog> {
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 18, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(context),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),

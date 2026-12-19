@@ -19,6 +19,7 @@ import '../dialogs/inventory_movement_dialog.dart';
 import '../sheets/movement_detail_sheet.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Lịch sử xuất nhập" của trang Kho hàng — web transaction-hub.tsx (hideSubTabs):
 /// yêu cầu cấp vật tư từ Quy trình + Sổ cái giao dịch kho (lọc, phân trang, chi tiết).
@@ -431,10 +432,10 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
                 decoration: InputDecoration(
                   hintText: 'inventory.ledger.search_placeholder'.tr(),
                   hintStyle: const TextStyle(fontSize: 12.5, color: AppColors.slate400),
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18, color: AppColors.slate500),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: AppColors.slate500),
                   suffixIcon: _search.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear, size: 16, color: AppColors.slate400),
+                          icon: const Icon(LucideIcons.x, size: 16, color: AppColors.slate400),
                           onPressed: () {
                             _searchController.clear();
                             setState(() {
@@ -541,7 +542,7 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
   Widget _empty() => Padding(
         padding: const EdgeInsets.symmetric(vertical: 36),
         child: Column(children: [
-          const Icon(Icons.history_outlined, size: 44, color: AppColors.slate400),
+          const Icon(LucideIcons.history, size: 44, color: AppColors.slate400),
           const SizedBox(height: 10),
           Text('inventory.ledger.empty'.tr(),
               textAlign: TextAlign.center,
@@ -610,7 +611,7 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
           ]),
           const SizedBox(height: 8),
           Row(children: [
-            const Icon(Icons.warehouse_outlined, size: 13, color: AppColors.slate500),
+            const Icon(LucideIcons.warehouse, size: 13, color: AppColors.slate500),
             const SizedBox(width: 4),
             Expanded(
               child: Text(warehouse?.name ?? row.warehouseId,
@@ -628,7 +629,7 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
             alignment: Alignment.centerRight,
             child: OutlinedButton.icon(
               onPressed: () => _openDetail(row),
-              icon: const Icon(Icons.remove_red_eye_outlined, size: 13),
+              icon: const Icon(LucideIcons.eye, size: 13),
               label: Text('inventory.ledger.detail_button'.tr()),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.slate900,
@@ -671,7 +672,7 @@ class _InventoryHistoryViewState extends State<InventoryHistoryView> with Single
                     BoxDecoration(borderRadius: BorderRadius.circular(6), border: Border.all(color: AppColors.slate300)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Text('inventory.ledger.pager_size'.tr(args: {'n': _pageSize}), style: const TextStyle(fontSize: 12)),
-                  const Icon(Icons.arrow_drop_down, size: 18),
+                  const Icon(LucideIcons.chevronDown, size: 18),
                 ]),
               ),
             ),

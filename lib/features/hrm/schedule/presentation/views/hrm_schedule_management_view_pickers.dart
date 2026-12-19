@@ -48,7 +48,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                             : 'hrm_schedule.chon_nhan_vien_ap_dung'.tr(),
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                       ),
-                      IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                      IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -56,7 +56,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                     onChanged: (val) => setModalState(() => query = val),
                     decoration: InputDecoration(
                       hintText: 'hrm_schedule.tim_theo_ma_hoac_ten_nhan_vien'.tr(),
-                      prefixIcon: const Icon(Icons.search, size: 18),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -102,7 +102,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                           subtitle: Text('$empCode • $dept', style: const TextStyle(fontSize: 11)),
                           trailing: isSelected
                               ? Icon(
-                                  Icons.check_circle,
+                                  LucideIcons.circleCheck,
                                   color: isForRelease ? WebPalette.danger500 : WebPalette.info500,
                                 )
                               : null,
@@ -159,7 +159,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                         'hrm_schedule.chon_nhieu_nhan_vien_da_chon'.tr(args: {'length': currentSelection.length}),
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                       ),
-                      IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                      IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -167,7 +167,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                     onChanged: (val) => setModalState(() => query = val),
                     decoration: InputDecoration(
                       hintText: 'hrm_schedule.tim_theo_ma_hoac_ten_nhan_vien'.tr(),
-                      prefixIcon: const Icon(Icons.search, size: 18),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -277,7 +277,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                             ],
                           ),
                         ),
-                        IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                        IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                       ],
                     ),
                     const SizedBox(height: 14),
@@ -291,7 +291,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.history_toggle_off_rounded, size: 48, color: WebPalette.neutral300),
+                                  Icon(LucideIcons.history, size: 48, color: WebPalette.neutral300),
                                   SizedBox(height: 10),
                                   Text(
                                     'hrm_schedule.chua_co_lich_su_thay_doi_phan_ca'.tr(),
@@ -506,7 +506,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                         'hrm_schedule.chon_ca_cho'.tr(args: {'arg1': _weekdayName(weekday)}),
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
-                      IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                      IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -514,7 +514,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                     onChanged: (val) => setModalState(() => searchShift = val),
                     decoration: InputDecoration(
                       hintText: 'hrm_schedule.tim_theo_ma_hoac_ten_ca'.tr(),
-                      prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -556,7 +556,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                             ),
                           ),
                           subtitle: Text(item['time'] as String, style: const TextStyle(fontSize: 11)),
-                          trailing: isSelected ? const Icon(Icons.check, size: 18, color: WebPalette.info500) : null,
+                          trailing: isSelected ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500) : null,
                         );
                       },
                     ),

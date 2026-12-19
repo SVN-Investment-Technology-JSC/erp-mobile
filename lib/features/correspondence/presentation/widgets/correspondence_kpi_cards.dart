@@ -3,6 +3,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/models/correspondence_models.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CorrespondenceKpiCards extends StatelessWidget {
   final CorrespondenceOverview overview;
@@ -20,7 +21,7 @@ class CorrespondenceKpiCards extends StatelessWidget {
       _KpiItem(
         label: 'correspondence.kpi.awaiting_me'.tr(),
         value: overview.awaitingMe,
-        icon: Icons.assignment_ind_outlined,
+        icon: LucideIcons.squareUser,
         iconColor: WebPalette.warning600Xd97706,
         iconBg: WebPalette.primary100Xfef3c7,
         filterKey: 'mine',
@@ -29,7 +30,7 @@ class CorrespondenceKpiCards extends StatelessWidget {
       _KpiItem(
         label: 'correspondence.kpi.incoming_open'.tr(),
         value: overview.incomingOpen,
-        icon: Icons.move_to_inbox_rounded,
+        icon: LucideIcons.inbox,
         iconColor: WebPalette.info500,
         iconBg: WebPalette.neutral100Xeff6ff,
         filterKey: 'incoming',
@@ -37,7 +38,7 @@ class CorrespondenceKpiCards extends StatelessWidget {
       _KpiItem(
         label: 'correspondence.kpi.outgoing_open'.tr(),
         value: overview.outgoingOpen,
-        icon: Icons.send_rounded,
+        icon: LucideIcons.send,
         iconColor: WebPalette.info500X4f46e5,
         iconBg: WebPalette.neutral100Xeef2ff,
         filterKey: 'outgoing',
@@ -45,7 +46,7 @@ class CorrespondenceKpiCards extends StatelessWidget {
       _KpiItem(
         label: 'correspondence.kpi.awaiting_approval'.tr(),
         value: overview.awaitingApproval,
-        icon: Icons.hourglass_top_rounded,
+        icon: LucideIcons.hourglass,
         iconColor: WebPalette.warning500Xea580c,
         iconBg: WebPalette.warning100Xffedd5,
         filterKey: 'awaiting_approval',
@@ -53,7 +54,7 @@ class CorrespondenceKpiCards extends StatelessWidget {
       _KpiItem(
         label: 'correspondence.kpi.overdue'.tr(),
         value: overview.overdue,
-        icon: Icons.warning_amber_rounded,
+        icon: LucideIcons.triangleAlert,
         iconColor: WebPalette.danger500,
         iconBg: WebPalette.danger50Xfee2e2,
         filterKey: 'overdue',
@@ -62,7 +63,7 @@ class CorrespondenceKpiCards extends StatelessWidget {
       _KpiItem(
         label: 'correspondence.kpi.archived'.tr(),
         value: overview.archived,
-        icon: Icons.inventory_2_outlined,
+        icon: LucideIcons.package,
         iconColor: WebPalette.success500,
         iconBg: WebPalette.success50Xecfdf5,
         filterKey: 'archived',

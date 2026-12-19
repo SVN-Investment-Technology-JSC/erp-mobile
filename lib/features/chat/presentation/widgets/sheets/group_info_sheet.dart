@@ -28,6 +28,7 @@ import 'group_board_screens.dart';
 import 'group_manage_screen.dart';
 import 'group_members_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn "Thông tin hội thoại" kiểu Zalo (toàn màn hình): ảnh + tên, hàng nút nhanh (tắt thông báo, ghim, thêm thành viên, quản lý nhóm),
 /// Thành viên nhóm, Bảng tin nhóm (nhắc hẹn, ghi chú, bình chọn), Tin nhắn đã ghim, Ảnh/Video, File, Link, Thiết lập bảo mật.
@@ -510,7 +511,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
         elevation: 0,
         scrolledUnderElevation: 0,
         title: const Text('Thông tin hội thoại', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
-        leading: IconButton(icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19), onPressed: () => Navigator.of(context).pop()),
+        leading: IconButton(icon: const Icon(LucideIcons.chevronLeft, size: 19), onPressed: () => Navigator.of(context).pop()),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
@@ -533,7 +534,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
-                      child: const Icon(Icons.groups_rounded, color: Colors.white, size: 40),
+                      child: const Icon(LucideIcons.users, color: Colors.white, size: 40),
                     ),
                   if (_canEditMeta)
                     Positioned(
@@ -547,7 +548,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                           shape: BoxShape.circle,
                           border: Border.all(color: WebPalette.neutral200),
                         ),
-                        child: const Icon(Icons.camera_alt_rounded, size: 15, color: WebPalette.neutral900),
+                        child: const Icon(LucideIcons.camera, size: 15, color: WebPalette.neutral900),
                       ),
                     ),
                 ],
@@ -570,7 +571,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                         style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: WebPalette.neutral900),
                       ),
                     ),
-                    if (canRename) ...[const SizedBox(width: 6), const Icon(Icons.edit_outlined, size: 17, color: WebPalette.neutral500)],
+                    if (canRename) ...[const SizedBox(width: 6), const Icon(LucideIcons.pencil, size: 17, color: WebPalette.neutral500)],
                   ],
                 ),
               ),
@@ -590,7 +591,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
               children: [
                 _quickActionCircle(
                   key: 'quickMute',
-                  icon: _muted ? Icons.notifications_off_rounded : Icons.notifications_none_rounded,
+                  icon: _muted ? LucideIcons.bellOff : LucideIcons.bell,
                   label: _muted ? 'Bật thông báo' : 'Tắt thông báo',
                   isActive: _muted,
                   onTap: _isMutating ? null : () => _toggleMute(chatProvider),
@@ -598,7 +599,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                 if (!_isCompany) ...[
                   _quickActionCircle(
                     key: 'quickPin',
-                    icon: _pinnedChat ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                    icon: _pinnedChat ? LucideIcons.pin : LucideIcons.pin,
                     label: _pinnedChat ? 'Bỏ ghim' : 'Ghim hội thoại',
                     isActive: _pinnedChat,
                     onTap: _isMutating ? null : () => _togglePinChat(chatProvider),
@@ -607,14 +608,14 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                 if (_isGroup) ...[
                   _quickActionCircle(
                     key: 'quickAdd',
-                    icon: Icons.person_add_alt_1_outlined,
+                    icon: LucideIcons.userPlus,
                     label: 'Thêm thành viên',
                     onTap: _isMutating ? null : () => _openAddMembersDialog(chatProvider),
                   ),
                   if (_isAdmin) ...[
                     _quickActionCircle(
                       key: 'quickManage',
-                      icon: Icons.settings_outlined,
+                      icon: LucideIcons.settings,
                       label: 'Quản lý nhóm',
                       onTap: _isMutating ? null : _openManageScreen,
                     ),
@@ -623,7 +624,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                 if (_isDirect) ...[
                   _quickActionCircle(
                     key: 'quickCreateGroup',
-                    icon: Icons.group_add_outlined,
+                    icon: LucideIcons.userPlus,
                     label: 'Tạo nhóm trò chuyện',
                     onTap: _isMutating ? null : () => _openCreateGroupFromDirect(chatProvider),
                   ),
@@ -645,7 +646,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
               _groupedCard([
                 _menuTile(
                   key: 'infoMembers',
-                  icon: Icons.groups_outlined,
+                  icon: LucideIcons.users,
                   title: 'Thành viên nhóm',
                   trailingText: '$memberCount',
                   onTap: () => _openMembersScreen(chatProvider),
@@ -663,13 +664,13 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
               children: [
                 _menuTile(
                   key: 'infoReminders',
-                  icon: Icons.alarm_rounded,
+                  icon: LucideIcons.alarmClock,
                   title: 'Danh sách nhắc hẹn',
                   onTap: () => showChatRemindersSheet(context, conversationId: widget.conversationId),
                 ),
                 if (_isGroup) ...[
-                  _menuTile(key: 'infoNotes', icon: Icons.sticky_note_2_outlined, title: 'Ghi chú', onTap: _openNotes),
-                  _menuTile(key: 'infoPolls', icon: Icons.bar_chart_rounded, title: 'Bình chọn', onTap: _openPolls),
+                  _menuTile(key: 'infoNotes', icon: LucideIcons.stickyNote, title: 'Ghi chú', onTap: _openNotes),
+                  _menuTile(key: 'infoPolls', icon: LucideIcons.chartColumn, title: 'Bình chọn', onTap: _openPolls),
                 ],
               ],
             ),
@@ -691,17 +692,17 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
             _groupedCard([
               _menuTile(
                 key: 'infoMedia',
-                icon: Icons.photo_library_outlined,
+                icon: LucideIcons.images,
                 title: 'Ảnh/Video',
                 onTap: () => _openSharedMediaScreen(chatProvider, 0),
               ),
               _menuTile(
                 key: 'infoFiles',
-                icon: Icons.insert_drive_file_outlined,
+                icon: LucideIcons.file,
                 title: 'File',
                 onTap: () => _openSharedMediaScreen(chatProvider, 1),
               ),
-              _menuTile(key: 'infoLinks', icon: Icons.link_rounded, title: 'Link', onTap: () => _openSharedMediaScreen(chatProvider, 2)),
+              _menuTile(key: 'infoLinks', icon: LucideIcons.link2, title: 'Link', onTap: () => _openSharedMediaScreen(chatProvider, 2)),
             ]),
             const SizedBox(height: 18),
 
@@ -710,20 +711,20 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
             _groupedCard([
               _menuTile(
                 key: 'infoHide',
-                icon: Icons.visibility_off_outlined,
+                icon: LucideIcons.eyeOff,
                 title: 'Ẩn trò chuyện',
                 onTap: _isMutating ? null : () => _hideChat(chatProvider),
               ),
               if (_isGroup && _info?.inviteToken != null) _linkTile(),
               if (_canEditMeta && _conv?.avatarVersion != null)
                 _menuTile(
-                  icon: Icons.hide_image_outlined,
+                  icon: LucideIcons.imageOff,
                   title: _isGroup ? 'Gỡ ảnh đại diện nhóm' : 'Gỡ ảnh đại diện kênh',
                   onTap: _isMutating ? null : () => _handleRemoveGroupAvatar(chatProvider),
                 ),
               _menuTile(
                 key: 'infoClear',
-                icon: Icons.delete_outline_rounded,
+                icon: LucideIcons.trash2,
                 title: 'Xóa lịch sử trò chuyện',
                 isDanger: true,
                 showChevron: false,
@@ -732,7 +733,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
               if (_isGroup)
                 _menuTile(
                   key: 'infoLeave',
-                  icon: Icons.exit_to_app_rounded,
+                  icon: LucideIcons.logOut,
                   title: 'Rời nhóm',
                   isDanger: true,
                   showChevron: false,
@@ -741,7 +742,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
               if (_isOwner)
                 _menuTile(
                   key: 'infoDissolve',
-                  icon: Icons.group_off_rounded,
+                  icon: LucideIcons.userX,
                   title: 'Giải tán nhóm',
                   isDanger: true,
                   showChevron: false,
@@ -771,7 +772,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
         padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
         child: Row(
           children: [
-            const Icon(Icons.push_pin_rounded, size: 18, color: WebPalette.info500),
+            const Icon(LucideIcons.pin, size: 18, color: WebPalette.info500),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -793,7 +794,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
             if (widget.onUnpin != null && (!_isGroup || _canPin))
               IconButton(
                 key: Key('infoUnpin-${pin.message.id}'),
-                icon: const Icon(Icons.close_rounded, size: 18, color: WebPalette.neutral400),
+                icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral400),
                 tooltip: 'Bỏ ghim',
                 onPressed: () async {
                   await widget.onUnpin!(pin.message.id);
@@ -812,7 +813,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
       child: Row(
         key: const Key('infoInviteLink'),
         children: [
-          const Icon(Icons.link_rounded, size: 22, color: WebPalette.neutral700),
+          const Icon(LucideIcons.link2, size: 22, color: WebPalette.neutral700),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -833,7 +834,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
           ),
           IconButton(
             key: const Key('infoInviteCopy'),
-            icon: const Icon(Icons.copy_rounded, size: 19),
+            icon: const Icon(LucideIcons.copy, size: 19),
             tooltip: 'Sao chép link',
             onPressed: () {
               Clipboard.setData(ClipboardData(text: _inviteUrl));
@@ -926,7 +927,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                       style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                     ),
                   ),
-                  Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 22, color: WebPalette.neutral400),
+                  Icon(open ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 22, color: WebPalette.neutral400),
                 ],
               ),
             ),
@@ -986,7 +987,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
               Text(trailingText, style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral500)),
               const SizedBox(width: 4),
             ],
-            if (showChevron) const Icon(Icons.chevron_right_rounded, size: 20, color: WebPalette.neutral400),
+            if (showChevron) const Icon(LucideIcons.chevronRight, size: 20, color: WebPalette.neutral400),
           ],
         ),
       ),
@@ -1123,7 +1124,7 @@ class _AddMembersDialogState extends State<_AddMembersDialog> {
                 focusNode: _searchFocus,
                 onChanged: (v) => setState(() => _query = v.trim()),
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral400),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
                   suffixIcon: _query.isNotEmpty
                       ? ChatSearchClearButton(
                           controller: _searchController,

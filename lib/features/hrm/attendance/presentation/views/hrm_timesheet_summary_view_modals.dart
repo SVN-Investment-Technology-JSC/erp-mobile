@@ -130,7 +130,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                           borderRadius: BorderRadius.circular(20),
                           child: const Padding(
                             padding: EdgeInsets.all(2),
-                            child: Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral400),
+                            child: Icon(LucideIcons.x, size: 20, color: WebPalette.neutral400),
                           ),
                         ),
                       ],
@@ -227,7 +227,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.check_circle_outline_rounded, color: WebPalette.success500, size: 20),
+                            Icon(LucideIcons.circleCheck, color: WebPalette.success500, size: 20),
                             SizedBox(width: 10),
                             Expanded(
                               child: Text(
@@ -420,7 +420,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                             borderRadius: BorderRadius.circular(20),
                             child: const Padding(
                               padding: EdgeInsets.all(2),
-                              child: Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral400),
+                              child: Icon(LucideIcons.x, size: 20, color: WebPalette.neutral400),
                             ),
                           ),
                         ],
@@ -459,7 +459,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.error_outline_rounded, color: WebPalette.danger500, size: 18),
+                              const Icon(LucideIcons.circleAlert, color: WebPalette.danger500, size: 18),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -621,7 +621,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                           ),
                           child: Row(
                             children: [
-                              Icon(Icons.check_circle_outline_rounded, color: WebPalette.success500, size: 20),
+                              Icon(LucideIcons.circleCheck, color: WebPalette.success500, size: 20),
                               SizedBox(width: 10),
                               Expanded(
                                 child: Text(
@@ -775,7 +775,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                       borderRadius: BorderRadius.circular(20),
                       child: const Padding(
                         padding: EdgeInsets.all(2),
-                        child: Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral400),
+                        child: Icon(LucideIcons.x, size: 20, color: WebPalette.neutral400),
                       ),
                     ),
                   ],

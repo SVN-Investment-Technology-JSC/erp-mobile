@@ -15,6 +15,7 @@ import '../../common/crm_ui.dart';
 import '../../utils/crm_scope.dart';
 import 'crm_quick_group_sheet.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thêm hoặc sửa khách hàng (web `CustomerFormDialog`). Trả hồ sơ đã lưu; null khi đóng.
 Future<CrmCustomerDetail?> showCrmCustomerFormSheet(BuildContext context, {CrmCustomerDetail? customer}) =>
@@ -226,7 +227,7 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
         visualDensity: VisualDensity.compact,
       ),
       onPressed: onTap,
-      icon: const Icon(Icons.add_rounded, size: 18),
+      icon: const Icon(LucideIcons.plus, size: 18),
       label: Text(labelKey.tr()),
     ),
   );

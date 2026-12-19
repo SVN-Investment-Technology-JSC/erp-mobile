@@ -5,6 +5,7 @@ import '../../domain/models/correspondence_models.dart';
 import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Filter Bar for Incoming Letters (Stages pills, Date capsule, Catalog filter, Search & Export)
 class CorrespondenceIncomingFilterBar extends StatefulWidget {
@@ -154,7 +155,7 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
                         children: [
                           if (isOverdue) ...[
                             Icon(
-                              Icons.warning_amber_rounded,
+                              LucideIcons.triangleAlert,
                               size: 13,
                               color: isSelected ? Colors.white : WebPalette.danger500,
                             ),
@@ -202,7 +203,7 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
                     onChanged: (k) => widget.onKindChanged(k.code),
                     itemLabel: (k) => k.name,
                     hintText: 'correspondence.filter.all_kinds'.tr(),
-                    icon: Icons.search,
+                    icon: LucideIcons.search,
                     showClear: true,
                     onClear: () => widget.onKindChanged(null),
                     maxHeight: 200,
@@ -234,14 +235,14 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
                         isDense: true,
                         hintText: 'correspondence.filter.search_hint_incoming'.tr(),
                         hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
-                        prefixIcon: const Icon(Icons.search, size: 16, color: WebPalette.neutral500),
+                        prefixIcon: const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral500),
                         suffixIcon: widget.searchController.text.isNotEmpty
                             ? InkWell(
                                 onTap: () {
                                   widget.searchController.clear();
                                   widget.onSearchChanged('');
                                 },
-                                child: const Icon(Icons.clear, size: 15, color: WebPalette.neutral400),
+                                child: const Icon(LucideIcons.x, size: 15, color: WebPalette.neutral400),
                               )
                             : null,
                         border: InputBorder.none,
@@ -264,7 +265,7 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.assignment_outlined, size: 15, color: WebPalette.neutral600),
+                        const Icon(LucideIcons.clipboardList, size: 15, color: WebPalette.neutral600),
                         const SizedBox(width: 5),
                         Text(
                           'correspondence.filter.export_register'.tr(),
@@ -316,7 +317,7 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
                 ),
               ),
             ),
-            const Icon(Icons.keyboard_arrow_down, size: 16, color: WebPalette.neutral500),
+            const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
           ],
         ),
       ),
@@ -358,7 +359,7 @@ class _CorrespondenceIncomingFilterBarState extends State<CorrespondenceIncoming
                       ),
                     ),
                     trailing: isSelected
-                        ? const Icon(Icons.check_rounded, color: WebPalette.info500, size: 18)
+                        ? const Icon(LucideIcons.check, color: WebPalette.info500, size: 18)
                         : null,
                     onTap: () {
                       Navigator.pop(ctx);

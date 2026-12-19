@@ -4,6 +4,7 @@ import '../../../data/models/workspace_models.dart';
 import 'task_detail_format.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một mắt của đường dẫn: dự án hoặc một cấp cha "CODE · tiêu đề".
 class TaskDetailCrumb {
@@ -210,7 +211,7 @@ class TaskDetailTopBar extends StatelessWidget {
               message: 'workspace.task_detail.back_to'.tr(args: {'code': backLabel!}),
               child: TextButton.icon(
                 onPressed: onBack,
-                icon: const Icon(Icons.arrow_back, size: 15, color: Colors.white),
+                icon: const Icon(LucideIcons.arrowLeft, size: 15, color: Colors.white),
                 label: Text(backLabel!,
                     style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.white)),
                 style: TextButton.styleFrom(
@@ -230,7 +231,7 @@ class TaskDetailTopBar extends StatelessWidget {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.close, color: Colors.white, size: 20),
+            icon: const Icon(LucideIcons.x, color: Colors.white, size: 20),
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
             padding: EdgeInsets.zero,
             tooltip: 'workspace.task_detail.close'.tr(),

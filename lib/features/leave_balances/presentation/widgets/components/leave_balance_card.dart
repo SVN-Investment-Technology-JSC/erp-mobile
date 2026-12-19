@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 Widget buildLeaveStatCell(String label, String value, {Color? color}) {
   return Column(
@@ -120,7 +121,7 @@ class EmployeeLeaveBalanceCard extends StatelessWidget {
                         const SizedBox(height: 3),
                         Row(
                           children: [
-                            const Icon(Icons.business_outlined, size: 12, color: WebPalette.neutral500),
+                            const Icon(LucideIcons.building2, size: 12, color: WebPalette.neutral500),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
@@ -186,7 +187,7 @@ class EmployeeLeaveBalanceCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(width: 4),
-                    const Icon(Icons.chevron_right_rounded, size: 18, color: WebPalette.neutral400),
+                    const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
                   ],
                 ),
               ),

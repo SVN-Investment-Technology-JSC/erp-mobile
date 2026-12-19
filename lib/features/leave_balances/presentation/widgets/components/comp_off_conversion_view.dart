@@ -3,6 +3,7 @@ import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình/Tab Chuyển đổi tháng quỹ nghỉ bù (đồng bộ 1:1 với Web CompOffConversionPanel)
 class CompOffConversionView extends StatefulWidget {
@@ -152,7 +153,7 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.chevron_left_rounded, size: 22),
+                  icon: const Icon(LucideIcons.chevronLeft, size: 22),
                   onPressed: () => _shiftMonth(-1),
                 ),
                 Text(
@@ -160,7 +161,7 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.chevron_right_rounded, size: 22),
+                  icon: const Icon(LucideIcons.chevronRight, size: 22),
                   onPressed: () => _shiftMonth(1),
                 ),
               ],
@@ -180,7 +181,7 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, size: 18, color: WebPalette.warning600Xd97706),
+                  Icon(LucideIcons.triangleAlert, size: 18, color: WebPalette.warning600Xd97706),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -203,7 +204,7 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.lock_clock_rounded, size: 18, color: WebPalette.info500),
+                  Icon(LucideIcons.lockKeyhole, size: 18, color: WebPalette.info500),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -284,7 +285,7 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
               ),
               child: const Column(
                 children: [
-                  Icon(Icons.hourglass_empty_rounded, size: 36, color: WebPalette.neutral400),
+                  Icon(LucideIcons.hourglass, size: 36, color: WebPalette.neutral400),
                   SizedBox(height: 8),
                   Text(
                     'Không có nhân viên nào có giờ làm thêm trong tháng.',

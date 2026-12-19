@@ -5,6 +5,7 @@ import '../../../../core/theme/colors.dart';
 import '../../../../core/utils/money_input_formatter.dart';
 import '../../domain/ledger/purchase_receipt_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _k = 'inventory.purchase';
 
@@ -49,7 +50,7 @@ class _LedgerPurchaseReceiptsCardState extends State<LedgerPurchaseReceiptsCard>
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(children: [
-              const Icon(Icons.add_box_outlined, size: 18, color: _green),
+              const Icon(LucideIcons.squarePlus, size: 18, color: _green),
               const SizedBox(width: 8),
               Expanded(
                 child: Text('$_k.card_title'.tr(),
@@ -63,7 +64,7 @@ class _LedgerPurchaseReceiptsCardState extends State<LedgerPurchaseReceiptsCard>
                   style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: _green),
                 ),
               ),
-              Icon(_open ? Icons.expand_less : Icons.expand_more, color: _green),
+              Icon(_open ? LucideIcons.chevronUp : LucideIcons.chevronDown, color: _green),
             ]),
           ),
         ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../common/finance_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 enum VoucherActionStyle { primary, danger, outline }
 
@@ -60,7 +61,7 @@ class VoucherDetailActionBar extends StatelessWidget {
                     side: const BorderSide(color: FinanceColors.border),
                   ),
                   onPressed: busy ? null : () => _showMore(context, overflow),
-                  child: const Icon(Icons.more_horiz_rounded, color: FinanceColors.text),
+                  child: const Icon(LucideIcons.ellipsis, color: FinanceColors.text),
                 ),
               ),
               const SizedBox(width: 8),

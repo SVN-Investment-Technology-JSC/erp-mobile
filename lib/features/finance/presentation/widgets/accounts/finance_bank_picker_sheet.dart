@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/finance_models.dart';
 import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chọn ngân hàng từ danh sách cố định `kFinanceBanks` (web `FINANCE_BANKS`), có ô tìm kiếm.
 /// Trả tên ngân hàng; trả '' khi bấm "Bỏ chọn"; null khi đóng.
@@ -60,7 +61,7 @@ class _BankPickerSheetState extends State<_BankPickerSheet> {
                       onPressed: () => Navigator.of(context).pop(''),
                       child: Text('finance.accounts.bank_clear'.tr()),
                     ),
-                  IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.of(context).pop()),
+                  IconButton(icon: const Icon(LucideIcons.x), onPressed: () => Navigator.of(context).pop()),
                 ],
               ),
             ),
@@ -71,7 +72,7 @@ class _BankPickerSheetState extends State<_BankPickerSheet> {
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   isDense: true,
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  prefixIcon: const Icon(LucideIcons.search, size: 20),
                   hintText: 'common.search'.tr(),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 ),
@@ -93,7 +94,7 @@ class _BankPickerSheetState extends State<_BankPickerSheet> {
                                   fontSize: 14,
                                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                                   color: selected ? FinanceColors.primary : FinanceColors.text)),
-                          trailing: selected ? const Icon(Icons.check_rounded, color: FinanceColors.primary) : null,
+                          trailing: selected ? const Icon(LucideIcons.check, color: FinanceColors.primary) : null,
                           onTap: () => Navigator.of(context).pop(bank),
                         );
                       },

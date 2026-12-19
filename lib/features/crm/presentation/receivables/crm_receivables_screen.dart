@@ -18,6 +18,7 @@ import '../utils/crm_scope.dart';
 import 'crm_receivable_lists.dart';
 import 'crm_receivables_labels.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Công nợ (web `receivables/receivables-page.tsx`): tuổi nợ theo khách, lần thu tiền, điều chỉnh công nợ, cấu hình
 /// (quản trị bán hàng). Chạm một khách để mở sổ công nợ.
@@ -318,7 +319,7 @@ class _AgingCard extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: TextButton.icon(
               onPressed: onTap,
-              icon: const Icon(Icons.menu_book_outlined, size: 18),
+              icon: const Icon(LucideIcons.bookOpen, size: 18),
               label: Text('crm.receivables.open_ledger'.tr()),
             ),
           ),

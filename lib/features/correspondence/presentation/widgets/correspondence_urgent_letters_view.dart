@@ -3,6 +3,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/models/correspondence_models.dart';
 import 'correspondence_letter_detail_bottom_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CorrespondenceUrgentLettersView extends StatelessWidget {
   final List<LetterSummary> letters;
@@ -217,7 +218,7 @@ class CorrespondenceUrgentLettersView extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          Icons.schedule_rounded,
+                          LucideIcons.clock,
                           size: 13,
                           color: due.color,
                         ),

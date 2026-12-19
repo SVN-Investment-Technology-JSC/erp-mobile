@@ -61,7 +61,7 @@ extension _HrmScheduleManagementAssignExt on _HrmScheduleManagementViewState {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(19)),
-                child: const Icon(Icons.person_outline, size: 20, color: WebPalette.info500),
+                child: const Icon(LucideIcons.user, size: 20, color: WebPalette.info500),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -105,7 +105,7 @@ extension _HrmScheduleManagementAssignExt on _HrmScheduleManagementViewState {
                   keyId: 'ONE_EMPLOYEE',
                   title: 'hrm_schedule.mot_nhan_vien'.tr(),
                   desc: 'hrm_schedule.ap_dung_cho_dung_mot_nhan_vien'.tr(),
-                  icon: Icons.person_outline,
+                  icon: LucideIcons.user,
                 ),
               ),
               const SizedBox(width: 10),
@@ -114,7 +114,7 @@ extension _HrmScheduleManagementAssignExt on _HrmScheduleManagementViewState {
                   keyId: 'MULTI_EMPLOYEES',
                   title: 'hrm_schedule.nhieu_nhan_vien'.tr(),
                   desc: 'hrm_schedule.chon_danh_sach_nhieu_nhan_vien'.tr(),
-                  icon: Icons.group_outlined,
+                  icon: LucideIcons.users,
                 ),
               ),
             ],
@@ -127,7 +127,7 @@ extension _HrmScheduleManagementAssignExt on _HrmScheduleManagementViewState {
                   keyId: 'BY_DEPARTMENT',
                   title: 'hrm_schedule.theo_don_vi'.tr(),
                   desc: 'hrm_schedule.ap_dung_theo_phong_ban_don_vi'.tr(),
-                  icon: Icons.apartment_outlined,
+                  icon: LucideIcons.building2,
                 ),
               ),
               const SizedBox(width: 10),
@@ -136,7 +136,7 @@ extension _HrmScheduleManagementAssignExt on _HrmScheduleManagementViewState {
                   keyId: 'ALL_EMPLOYEES',
                   title: 'hrm_schedule.toan_bo_nhan_vien'.tr(),
                   desc: 'hrm_schedule.ap_dung_cho_toan_cong_ty'.tr(),
-                  icon: Icons.badge_outlined,
+                  icon: LucideIcons.idCard,
                 ),
               ),
             ],
@@ -163,7 +163,7 @@ extension _HrmScheduleManagementAssignExt on _HrmScheduleManagementViewState {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.search, size: 16, color: WebPalette.neutral400),
+                    const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral400),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -177,7 +177,7 @@ extension _HrmScheduleManagementAssignExt on _HrmScheduleManagementViewState {
                         ),
                       ),
                     ),
-                    const Icon(Icons.arrow_drop_down, color: WebPalette.neutral500),
+                    const Icon(LucideIcons.chevronDown, color: WebPalette.neutral500),
                   ],
                 ),
               ),
@@ -231,7 +231,7 @@ extension _HrmScheduleManagementAssignExt on _HrmScheduleManagementViewState {
                     label: Text(name, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500)),
                     backgroundColor: WebPalette.neutral100Xeff6ff,
                     side: const BorderSide(color: WebPalette.info200Xbfdbfe),
-                    deleteIcon: const Icon(Icons.close, size: 13, color: WebPalette.info500),
+                    deleteIcon: const Icon(LucideIcons.x, size: 13, color: WebPalette.info500),
                     onDeleted: () {
                       _setState(() => _scheduleSelectedEmployeeIds.remove(id));
                     },
@@ -316,7 +316,7 @@ extension _HrmScheduleManagementAssignExt on _HrmScheduleManagementViewState {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.check_circle_outline, size: 16, color: WebPalette.success500),
+                  Icon(LucideIcons.circleCheck, size: 16, color: WebPalette.success500),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -363,7 +363,7 @@ extension _HrmScheduleManagementAssignExt on _HrmScheduleManagementViewState {
                     '${_scheduleEffectiveDate.day.toString().padLeft(2, '0')}/${_scheduleEffectiveDate.month.toString().padLeft(2, '0')}/${_scheduleEffectiveDate.year}',
                     style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                   ),
-                  const Icon(Icons.calendar_today_outlined, size: 15, color: WebPalette.neutral500),
+                  const Icon(LucideIcons.calendar, size: 15, color: WebPalette.neutral500),
                 ],
               ),
             ),
@@ -457,7 +457,7 @@ extension _HrmScheduleManagementAssignExt on _HrmScheduleManagementViewState {
                         color: _scheduleEndDate != null ? WebPalette.neutral900 : WebPalette.neutral400,
                       ),
                     ),
-                    const Icon(Icons.calendar_today_outlined, size: 15, color: WebPalette.neutral500),
+                    const Icon(LucideIcons.calendar, size: 15, color: WebPalette.neutral500),
                   ],
                 ),
               ),
@@ -585,7 +585,7 @@ extension _HrmScheduleManagementAssignExt on _HrmScheduleManagementViewState {
                     runSpacing: 6,
                     children: [
                       ActionChip(
-                        avatar: const Icon(Icons.flash_on, size: 14, color: WebPalette.info500),
+                        avatar: const Icon(LucideIcons.zap, size: 14, color: WebPalette.info500),
                         label: Text(
                           'hrm_schedule.t2_t6_cung_ca'.tr(),
                           style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.info500),
@@ -729,7 +729,7 @@ extension _HrmScheduleManagementAssignExt on _HrmScheduleManagementViewState {
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
-                                      const Icon(Icons.arrow_drop_down, size: 16, color: WebPalette.neutral500),
+                                      const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
                                     ],
                                   ),
                                 ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../data/services/hrm_service.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HrmEmployeeCustodySection extends StatefulWidget {
   final String employeeId;
@@ -234,7 +235,7 @@ class _HrmEmployeeCustodySectionState extends State<HrmEmployeeCustodySection> {
               if (HrmCapabilities.instance.can('hrm.custody.manage'))
                 ElevatedButton.icon(
                   onPressed: _showAssignModal,
-                  icon: const Icon(Icons.add, size: 14),
+                  icon: const Icon(LucideIcons.plus, size: 14),
                   label: const Text('Cấp tài sản', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: WebPalette.info500,
@@ -294,7 +295,7 @@ class _HrmEmployeeCustodySectionState extends State<HrmEmployeeCustodySection> {
                           color: WebPalette.neutral100Xeff6ff,
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Icon(Icons.devices_other_outlined, size: 16, color: WebPalette.info500),
+                        child: const Icon(LucideIcons.hardDrive, size: 16, color: WebPalette.info500),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -322,7 +323,7 @@ class _HrmEmployeeCustodySectionState extends State<HrmEmployeeCustodySection> {
                       ),
                       if (HrmCapabilities.instance.can('hrm.custody.manage'))
                         IconButton(
-                          icon: const Icon(Icons.undo_outlined, size: 18, color: WebPalette.danger500),
+                          icon: const Icon(LucideIcons.undo2, size: 18, color: WebPalette.danger500),
                           tooltip: 'Thu hồi',
                           onPressed: () => _revokeAsset(code, name),
                         ),

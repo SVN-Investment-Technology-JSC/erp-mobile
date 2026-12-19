@@ -10,6 +10,7 @@ import '../../rcsi_editor_hooks.dart';
 import '../components/rcsi_common.dart';
 import '../dialogs/rcsi_confirm_dialog.dart';
 import 'rcsi_condition_rule_row.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hook `gatewayEditor`: mở trình sửa điểm rẽ nhánh (`GatewayEditor` của web),
 /// lưu qua `saveGateway` hoặc xoá qua `deleteGateway`.
@@ -233,7 +234,7 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: _addBranch,
-                icon: const Icon(Icons.add_rounded, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: Text('procedure.rcsi.gateway.add_branch'.tr()),
               ),
             ),
@@ -311,11 +312,11 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
               ),
             const Spacer(),
             if (_editable) ...[
-              _iconButton(Icons.arrow_upward_rounded, 'procedure.rcsi.gateway.move_up'.tr(),
+              _iconButton(LucideIcons.arrowUp, 'procedure.rcsi.gateway.move_up'.tr(),
                   position == 0 ? null : () => _move(branch.id, -1)),
-              _iconButton(Icons.arrow_downward_rounded, 'procedure.rcsi.gateway.move_down'.tr(),
+              _iconButton(LucideIcons.arrowDown, 'procedure.rcsi.gateway.move_down'.tr(),
                   position == count - 1 ? null : () => _move(branch.id, 1)),
-              _iconButton(Icons.delete_outline_rounded, 'procedure.rcsi.gateway.remove_branch'.tr(),
+              _iconButton(LucideIcons.trash2, 'procedure.rcsi.gateway.remove_branch'.tr(),
                   () => _removeBranch(branch)),
             ],
           ],
@@ -339,7 +340,7 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: _choices.isEmpty ? null : () => _addRule(branch.id),
-              icon: const Icon(Icons.add_rounded, size: 16),
+              icon: const Icon(LucideIcons.plus, size: 16),
               label: Text('procedure.rcsi.gateway.add_rule'.tr()),
             ),
           ),

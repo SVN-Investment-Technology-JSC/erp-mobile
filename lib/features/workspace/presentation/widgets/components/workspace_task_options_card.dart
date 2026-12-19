@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Card cấu hình: Điều kiện hoàn thành & Hoàn tác sau khi hoàn thành
 /// Đồng bộ 1:1 với Web React packages/features/workspace/src/lib/components/completion-conditions-editor.tsx
@@ -73,7 +74,7 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
               ),
             ),
           ),
-          if (isSelected) const Icon(Icons.check, size: 16, color: WebPalette.info500),
+          if (isSelected) const Icon(LucideIcons.check, size: 16, color: WebPalette.info500),
         ],
       ),
     );
@@ -102,7 +103,7 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                   color: WebPalette.primary200Xfef9c3,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.checklist_rounded, size: 18, color: WebPalette.primary700Xca8a04),
+                child: const Icon(LucideIcons.listChecks, size: 18, color: WebPalette.primary700Xca8a04),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -159,7 +160,7 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.add, size: 13, color: WebPalette.neutral900),
+                      Icon(LucideIcons.plus, size: 13, color: WebPalette.neutral900),
                       SizedBox(width: 3),
                       Text(
                         'Thêm điều kiện',
@@ -199,7 +200,7 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                         style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900, fontWeight: FontWeight.w500),
                       ),
                     ),
-                    const Icon(Icons.keyboard_arrow_down, size: 16, color: WebPalette.neutral500),
+                    const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
                   ],
                 ),
               ),
@@ -285,7 +286,7 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(4),
                       child: const Padding(
                         padding: EdgeInsets.all(4),
-                        child: Icon(Icons.close, size: 16, color: WebPalette.danger400Xef4444),
+                        child: Icon(LucideIcons.x, size: 16, color: WebPalette.danger400Xef4444),
                       ),
                     ),
                   ],
@@ -307,7 +308,7 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                   color: WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.restart_alt_rounded, size: 18, color: WebPalette.neutral600),
+                child: const Icon(LucideIcons.rotateCcw, size: 18, color: WebPalette.neutral600),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -348,7 +349,7 @@ class WorkspaceTaskOptionsCard extends StatelessWidget {
                                 style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900),
                               ),
                             ),
-                            const Icon(Icons.keyboard_arrow_down, size: 16, color: WebPalette.neutral500),
+                            const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
                           ],
                         ),
                       ),

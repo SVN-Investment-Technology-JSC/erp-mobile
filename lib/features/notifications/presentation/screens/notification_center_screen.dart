@@ -8,6 +8,7 @@ import '../../data/services/notification_router.dart';
 import '../../../call/presentation/widgets/call_push_guide.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class NotificationCenterScreen extends StatefulWidget {
   const NotificationCenterScreen({super.key});
@@ -196,7 +197,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(ctx),
-                        icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                        icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
@@ -380,7 +381,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
             padding: const EdgeInsets.all(6),
             constraints: const BoxConstraints(),
             onPressed: () => _showPreferencesDialog(context),
-            icon: const Icon(Icons.tune_rounded, color: WebPalette.neutral600, size: 20),
+            icon: const Icon(LucideIcons.slidersHorizontal, color: WebPalette.neutral600, size: 20),
           ),
           if (notiProvider.unreadCount > 0)
             TextButton(
@@ -419,10 +420,10 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                 decoration: InputDecoration(
                   hintText: 'notif.search_hint'.tr(),
                   hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-                  prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral400),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
                   suffixIcon: _searchKeyword.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear, size: 16, color: WebPalette.neutral400),
+                          icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                           onPressed: () {
                             _searchController.clear();
                             setState(() => _searchKeyword = '');
@@ -492,7 +493,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                         child: Row(
                           children: [
                             Icon(
-                              Icons.search_rounded,
+                              LucideIcons.search,
                               size: 15,
                               color: _selectedGroupKey != null ? WebPalette.info500 : WebPalette.neutral400,
                             ),
@@ -520,11 +521,11 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                 },
                                 child: const Padding(
                                   padding: EdgeInsets.only(left: 4),
-                                  child: Icon(Icons.close_rounded, size: 15, color: WebPalette.info500),
+                                  child: Icon(LucideIcons.x, size: 15, color: WebPalette.info500),
                                 ),
                               )
                             else
-                              const Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: WebPalette.neutral500),
+                              const Icon(LucideIcons.chevronDown, size: 17, color: WebPalette.neutral500),
                           ],
                         ),
                       ),
@@ -709,7 +710,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                             style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: n.module.color),
                           ),
                           const SizedBox(width: 2),
-                          Icon(Icons.arrow_forward_ios, size: 10, color: n.module.color),
+                          Icon(LucideIcons.chevronRight, size: 10, color: n.module.color),
                         ],
                       ),
                     ],
@@ -736,7 +737,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                 color: WebPalette.neutral100,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.notifications_off_outlined, size: 44, color: WebPalette.neutral400),
+              child: const Icon(LucideIcons.bellOff, size: 44, color: WebPalette.neutral400),
             ),
             const SizedBox(height: 16),
             Text(
@@ -816,7 +817,7 @@ class _NotificationGroupPickerSheetState extends State<_NotificationGroupPickerS
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
+                    icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -831,10 +832,10 @@ class _NotificationGroupPickerSheetState extends State<_NotificationGroupPickerS
                 decoration: InputDecoration(
                   hintText: 'Tìm nhóm...',
                   hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18, color: WebPalette.neutral400),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 16),
+                          icon: const Icon(LucideIcons.x, size: 16),
                           onPressed: () {
                             _queryCtrl.clear();
                             setState(() => _query = '');
@@ -860,10 +861,10 @@ class _NotificationGroupPickerSheetState extends State<_NotificationGroupPickerS
                   children: [
                     ListTile(
                       dense: true,
-                      leading: const Icon(Icons.all_inbox_rounded, size: 18, color: WebPalette.neutral600),
+                      leading: const Icon(LucideIcons.inbox, size: 18, color: WebPalette.neutral600),
                       title: const Text('Tất cả nhóm', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                       trailing: widget.selectedKey == null
-                          ? const Icon(Icons.check_rounded, size: 18, color: WebPalette.info500)
+                          ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500)
                           : null,
                       onTap: () => Navigator.pop(context, (key: null, label: '')),
                     ),
@@ -906,7 +907,7 @@ class _NotificationGroupPickerSheetState extends State<_NotificationGroupPickerS
                                 ),
                               if (selected) ...[
                                 const SizedBox(width: 6),
-                                const Icon(Icons.check_rounded, size: 18, color: WebPalette.info500),
+                                const Icon(LucideIcons.check, size: 18, color: WebPalette.info500),
                               ],
                             ],
                           ),

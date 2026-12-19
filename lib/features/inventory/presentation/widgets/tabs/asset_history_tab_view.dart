@@ -5,6 +5,7 @@ import '../../assets/inventory_asset_ui.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _TimelineItem {
   final String id;
@@ -157,7 +158,7 @@ class AssetHistoryTabView extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(hasMaintenanceModule ? Icons.link : Icons.folder_outlined, size: 16, color: modeTone.fg),
+                  Icon(hasMaintenanceModule ? LucideIcons.link2 : LucideIcons.folder, size: 16, color: modeTone.fg),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -205,7 +206,7 @@ class AssetHistoryTabView extends StatelessWidget {
           subtitle: 'inventory.assets.timeline_subtitle'.tr(),
           trailing: OutlinedButton.icon(
             style: invOutlineStyle(),
-            icon: const Icon(Icons.add, size: 16),
+            icon: const Icon(LucideIcons.plus, size: 16),
             label: Text('inventory.assets.record_incident'.tr()),
             onPressed: canManage ? onRecordIncident : null,
           ),

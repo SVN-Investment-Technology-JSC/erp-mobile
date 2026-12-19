@@ -5,6 +5,7 @@ import '../../../auth/data/models/platform_models.dart';
 import '../../data/user_security_service.dart';
 import '../../domain/user_security_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bổ sung quyền hạn ngoài vai trò cho một người dùng (web `UserPermissionGrantsDialog`).
 /// Quyền đã có từ vai trò đang gán bị khoá; quyền bổ sung trùng vai trò vẫn bỏ chọn được để gỡ.
@@ -149,7 +150,7 @@ class _UserGrantsSheetState extends State<UserGrantsSheet> {
               TextField(
                 decoration: InputDecoration(
                   hintText: 'users.sec.grants_search'.tr(),
-                  prefixIcon: const Icon(Icons.search, size: 20),
+                  prefixIcon: const Icon(LucideIcons.search, size: 20),
                   isDense: true,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 ),
@@ -181,7 +182,7 @@ class _UserGrantsSheetState extends State<UserGrantsSheet> {
                                   child: Padding(
                                     padding: const EdgeInsets.all(10),
                                     child: Row(children: [
-                                      Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 20),
+                                      Icon(expanded ? LucideIcons.chevronDown : LucideIcons.chevronRight, size: 20),
                                       const SizedBox(width: 6),
                                       Expanded(child: Text(s.role.name, style: const TextStyle(fontWeight: FontWeight.w700))),
                                       if (assigned.contains(s.role.id))

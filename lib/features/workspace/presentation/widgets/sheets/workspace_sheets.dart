@@ -9,6 +9,7 @@ import '../dialogs/workspace_cancel_work_item_dialog.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 export 'workspace_project_detail_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 void showWorkspaceProjectDetailSheet(
   BuildContext context, {
@@ -148,7 +149,7 @@ class _CustomerContractsSheetState extends State<CustomerContractsSheet> {
                     ],
                   ),
                 ),
-                IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(context)),
+                IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(context)),
               ],
             ),
           ),
@@ -162,7 +163,7 @@ class _CustomerContractsSheetState extends State<CustomerContractsSheet> {
               children: [
                 Text('workspace.contract.list_title'.tr(args: {'count': _contracts.length}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                 TextButton.icon(
-                  icon: const Icon(Icons.add, size: 16),
+                  icon: const Icon(LucideIcons.plus, size: 16),
                   label: Text('workspace.action.add_contract'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   onPressed: _showCreateContractDialog,
                 ),
@@ -341,20 +342,20 @@ class TaskStatusSheet extends StatelessWidget {
             children: [
               if (task.status == 'todo')
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.play_arrow, size: 16),
+                  icon: const Icon(LucideIcons.play, size: 16),
                   style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info700X0284c7, foregroundColor: Colors.white),
                   onPressed: () => _updateStatus(context, 'in_progress'),
                   label: Text('workspace.task.start'.tr()),
                 ),
               if (task.status == 'in_progress') ...[
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.rate_review_outlined, size: 16),
+                  icon: const Icon(LucideIcons.messageSquareText, size: 16),
                   style: ElevatedButton.styleFrom(backgroundColor: WebPalette.warning600Xd97706, foregroundColor: Colors.white),
                   onPressed: () => _updateStatus(context, 'review'),
                   label: Text('workspace.task.submit_review'.tr()),
                 ),
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.check_circle_outline, size: 16),
+                  icon: const Icon(LucideIcons.circleCheck, size: 16),
                   style: ElevatedButton.styleFrom(backgroundColor: WebPalette.success600X059669, foregroundColor: Colors.white),
                   onPressed: () async {
                     final completed = await showCompleteWorkItemDialog(
@@ -372,7 +373,7 @@ class TaskStatusSheet extends StatelessWidget {
                   label: Text('workspace.status.done'.tr()),
                 ),
                 OutlinedButton.icon(
-                  icon: const Icon(Icons.warning_amber_rounded, size: 16, color: WebPalette.danger500),
+                  icon: const Icon(LucideIcons.triangleAlert, size: 16, color: WebPalette.danger500),
                   style: OutlinedButton.styleFrom(foregroundColor: WebPalette.danger500),
                   onPressed: () => _updateStatus(context, 'blocked'),
                   label: const Text('Báo vướng mắc'),
@@ -380,7 +381,7 @@ class TaskStatusSheet extends StatelessWidget {
               ],
               if (task.status == 'blocked') ...[
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.play_arrow, size: 16),
+                  icon: const Icon(LucideIcons.play, size: 16),
                   style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info700X0284c7, foregroundColor: Colors.white),
                   onPressed: () => _updateStatus(context, 'in_progress'),
                   label: const Text('Tiếp tục thực hiện'),
@@ -388,7 +389,7 @@ class TaskStatusSheet extends StatelessWidget {
               ],
               if (task.status == 'review')
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.check_circle_outline, size: 16),
+                  icon: const Icon(LucideIcons.circleCheck, size: 16),
                   style: ElevatedButton.styleFrom(backgroundColor: WebPalette.success600X059669, foregroundColor: Colors.white),
                   onPressed: () async {
                     final completed = await showCompleteWorkItemDialog(
@@ -407,21 +408,21 @@ class TaskStatusSheet extends StatelessWidget {
                 ),
               if (task.status == 'done')
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.replay, size: 16),
+                  icon: const Icon(LucideIcons.rotateCcw, size: 16),
                   style: ElevatedButton.styleFrom(backgroundColor: WebPalette.neutral600, foregroundColor: Colors.white),
                   onPressed: () => _updateStatus(context, 'in_progress'),
                   label: const Text('Mở lại công việc'),
                 ),
               if (task.status == 'cancelled' || task.status == 'canceled' || task.status == 'da_huy')
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.replay, size: 16),
+                  icon: const Icon(LucideIcons.rotateCcw, size: 16),
                   style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info700X0284c7, foregroundColor: Colors.white),
                   onPressed: () => _updateStatus(context, 'todo'),
                   label: const Text('Khôi phục công việc'),
                 ),
               if (task.status != 'cancelled' && task.status != 'canceled' && task.status != 'da_huy' && task.status != 'done')
                 TextButton.icon(
-                  icon: const Icon(Icons.cancel_outlined, size: 15, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.circleX, size: 15, color: WebPalette.neutral500),
                   label: const Text('Huỷ công việc', style: TextStyle(color: WebPalette.neutral500, fontSize: 12)),
                   onPressed: () async {
                     final cancelled = await showCancelWorkItemDialog(

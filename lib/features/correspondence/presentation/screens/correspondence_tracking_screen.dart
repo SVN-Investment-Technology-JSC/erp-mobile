@@ -8,6 +8,7 @@ import '../widgets/correspondence_letter_detail_bottom_sheet.dart';
 import '../widgets/dialogs/remind_letter_dialog.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Screen "Theo dõi đôn đốc" (Tracking View) matching Savina ERP Web 1:1
 /// Hiển thị toàn bộ công văn có hạn xử lý, quá hạn và đôn đốc nhắc việc.
@@ -164,7 +165,7 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
         elevation: 0.5,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: WebPalette.neutral800),
+          icon: const Icon(LucideIcons.arrowLeft, color: WebPalette.neutral800),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -186,7 +187,7 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: WebPalette.neutral600),
+            icon: const Icon(LucideIcons.refreshCw, color: WebPalette.neutral600),
             onPressed: _loadData,
           ),
         ],
@@ -243,14 +244,14 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
                       isDense: true,
                       hintText: 'correspondence.tracking.search_hint'.tr(),
                       hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
-                      prefixIcon: const Icon(Icons.search, size: 16, color: WebPalette.neutral500),
+                      prefixIcon: const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral500),
                       suffixIcon: _searchController.text.isNotEmpty
                           ? InkWell(
                               onTap: () {
                                 _searchController.clear();
                                 setState(() => _searchQuery = '');
                               },
-                              child: const Icon(Icons.clear, size: 15, color: WebPalette.neutral400),
+                              child: const Icon(LucideIcons.x, size: 15, color: WebPalette.neutral400),
                             )
                           : null,
                       border: InputBorder.none,
@@ -403,7 +404,7 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          isIncoming ? Icons.move_to_inbox_rounded : Icons.send_rounded,
+                          isIncoming ? LucideIcons.inbox : LucideIcons.send,
                           size: 12,
                           color: isIncoming ? WebPalette.info500 : WebPalette.info500X4f46e5,
                         ),
@@ -509,7 +510,7 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
                   if (canRemind)
                     OutlinedButton.icon(
                       onPressed: () => _showRemindDialog(letter),
-                      icon: const Icon(Icons.notifications_active_outlined, size: 14),
+                      icon: const Icon(LucideIcons.bellRing, size: 14),
                       label: Text('correspondence.tracking.remind'.tr()),
                       style: OutlinedButton.styleFrom(
                         visualDensity: VisualDensity.compact,
@@ -549,7 +550,7 @@ class _CorrespondenceTrackingScreenState extends State<CorrespondenceTrackingScr
               shape: BoxShape.circle,
             ),
             child: const Icon(
-              Icons.check_circle_outline_rounded,
+              LucideIcons.circleCheck,
               size: 32,
               color: WebPalette.success500,
             ),

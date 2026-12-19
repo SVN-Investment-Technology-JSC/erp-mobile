@@ -10,6 +10,7 @@ import '../widgets/dialogs/maintenance_occurrence_dialogs.dart' show pickMainten
 import '../widgets/maintenance_matrix_controller.dart';
 import '../widgets/maintenance_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Các thao tác của một thiết bị trên ma trận mà màn chi tiết nhờ danh sách thực hiện (để nạp lại đúng một chỗ).
 class MatrixAssetActions {
@@ -206,7 +207,7 @@ class _MaintenanceMatrixAssetScreenState extends State<MaintenanceMatrixAssetScr
                     child: InkWell(
                       onTap: editable ? () => widget.actions.changeStart(row, f) : null,
                       child: Row(children: [
-                        const Icon(Icons.event, size: 16, color: AppColors.slate500),
+                        const Icon(LucideIcons.calendar, size: 16, color: AppColors.slate500),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
@@ -214,7 +215,7 @@ class _MaintenanceMatrixAssetScreenState extends State<MaintenanceMatrixAssetScr
                             style: const TextStyle(fontSize: 12.5, color: AppColors.slate700),
                           ),
                         ),
-                        if (editable) const Icon(Icons.edit_calendar_outlined, size: 18, color: maintBlue),
+                        if (editable) const Icon(LucideIcons.calendarCog, size: 18, color: maintBlue),
                       ]),
                     ),
                   ),
@@ -283,7 +284,7 @@ class _MaintenanceMatrixAssetScreenState extends State<MaintenanceMatrixAssetScr
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: _busy ? null : () => _run(() => widget.actions.runNow(row)),
-                        icon: const Icon(Icons.play_circle_outline, size: 18),
+                        icon: const Icon(LucideIcons.circlePlay, size: 18),
                         label: Text('maintenance.plan.act_run'.tr()),
                       ),
                     ),
@@ -293,7 +294,7 @@ class _MaintenanceMatrixAssetScreenState extends State<MaintenanceMatrixAssetScr
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(foregroundColor: maintRed),
                           onPressed: _busy ? null : () => _remove(row),
-                          icon: const Icon(Icons.delete_outline, size: 18),
+                          icon: const Icon(LucideIcons.trash2, size: 18),
                           label: Text('maintenance.plan.mx_remove'.tr()),
                         ),
                       ),

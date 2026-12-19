@@ -13,6 +13,7 @@ import 'workspace_related_objects_panel.dart';
 import '../../../data/datasources/workspace_related_objects_api.dart';
 import '../../../data/datasources/workspace_transport_api.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Các tab phụ của công việc (web `overview-tabs.ts`).
 enum TaskOverviewTab { detail, progress, dependencies, documents, related }
@@ -334,7 +335,7 @@ class _TransportSummaryState extends State<_TransportSummary> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.commute_outlined, size: 18, color: kTaskMuted),
+          const Icon(LucideIcons.car, size: 18, color: kTaskMuted),
           const SizedBox(width: 8),
           Expanded(
             child: Text.rich(

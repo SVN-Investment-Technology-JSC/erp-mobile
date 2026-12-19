@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../auth/data/models/platform_models.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class OrgHierarchyTreeListView extends StatelessWidget {
   final OrganizationSnapshot snapshot;
@@ -92,7 +93,7 @@ class OrgHierarchyTreeListView extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.only(right: 4),
                       child: Icon(
-                        isCollapsed ? Icons.chevron_right : Icons.keyboard_arrow_down,
+                        isCollapsed ? LucideIcons.chevronRight : LucideIcons.chevronDown,
                         size: 16,
                         color: WebPalette.neutral500,
                       ),
@@ -109,7 +110,7 @@ class OrgHierarchyTreeListView extends StatelessWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Icon(
-                    isUnit ? Icons.business_outlined : Icons.badge_outlined,
+                    isUnit ? LucideIcons.building2 : LucideIcons.idCard,
                     size: 13,
                     color: isUnit ? WebPalette.danger500 : WebPalette.info700X0284c7,
                   ),
@@ -141,21 +142,21 @@ class OrgHierarchyTreeListView extends StatelessWidget {
 
                 // Quick Action Buttons on hover/row: Add child (+), Edit, Delete
                 IconButton(
-                  icon: const Icon(Icons.add, size: 15, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.plus, size: 15, color: WebPalette.neutral500),
                   tooltip: 'org_chart.add_child_node'.tr(),
                   constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                   padding: EdgeInsets.zero,
                   onPressed: () => onAddChild(node.id),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.edit_outlined, size: 14, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.pencil, size: 14, color: WebPalette.neutral500),
                   tooltip: 'common.edit'.tr(),
                   constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                   padding: EdgeInsets.zero,
                   onPressed: () => onEditNode(node),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 14, color: WebPalette.danger400Xef4444),
+                  icon: const Icon(LucideIcons.trash2, size: 14, color: WebPalette.danger400Xef4444),
                   tooltip: 'common.delete'.tr(),
                   constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                   padding: EdgeInsets.zero,
@@ -205,10 +206,10 @@ class OrgHierarchyTreeListView extends StatelessWidget {
                   decoration: InputDecoration(
                     hintText: 'org_chart.search_node_hint'.tr(),
                     hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
-                    prefixIcon: const Icon(Icons.search, size: 17, color: WebPalette.neutral400),
+                    prefixIcon: const Icon(LucideIcons.search, size: 17, color: WebPalette.neutral400),
                     suffixIcon: searchQuery.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear, size: 15, color: WebPalette.neutral400),
+                            icon: const Icon(LucideIcons.x, size: 15, color: WebPalette.neutral400),
                             onPressed: onClearSearch,
                           )
                         : null,

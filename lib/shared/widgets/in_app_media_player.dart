@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../features/auth/presentation/providers/auth_provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Phát video / âm thanh ngay trong app (dùng `video_player` đã có sẵn, ExoPlayer/AVPlayer phát được cả tệp âm thanh).
 /// URL cùng máy chủ ERP thì gắn cookie phiên; URL ký sẵn của kho (S3/MinIO) thì không gắn gì.
@@ -169,7 +170,7 @@ class _InAppMediaPlayerState extends State<InAppMediaPlayer> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.audiotrack_rounded, size: 72, color: Colors.white70),
+              const Icon(LucideIcons.music, size: 72, color: Colors.white70),
               const SizedBox(height: 14),
               Text(
                 widget.fileName,
@@ -213,7 +214,7 @@ class _InAppMediaPlayerState extends State<InAppMediaPlayer> {
         IconButton(
           tooltip: value.isPlaying ? 'Tạm dừng' : 'Phát',
           onPressed: _togglePlay,
-          icon: Icon(value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white, size: 30),
+          icon: Icon(value.isPlaying ? LucideIcons.pause : LucideIcons.play, color: Colors.white, size: 30),
         ),
         Text(InAppMediaPlayer.formatPosition(pos), style: const TextStyle(color: Colors.white70, fontSize: 12)),
         Expanded(

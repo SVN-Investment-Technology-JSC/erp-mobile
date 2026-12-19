@@ -19,6 +19,7 @@ import '../widgets/dialogs/request_form_dialog.dart';
 import '../../../hrm/requests/presentation/widgets/hrm_custom_request_sheet.dart';
 import '../../../hrm/absence/presentation/absence_request_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class MyRequestsScreen extends StatefulWidget {
   final int initialSubTab; // 0: Tạo đơn mới (Catalog), 1: Tất cả, 2: Chờ duyệt, 3: Đã duyệt, 4: Từ chối
@@ -284,7 +285,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, size: 20),
+            icon: const Icon(LucideIcons.refreshCw, size: 20),
             tooltip: 'my_requests.refresh_tooltip'.tr(),
             onPressed: _loadAllRequestsData,
           ),
@@ -337,7 +338,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            icon: const Icon(Icons.chevron_left_rounded, size: 22, color: WebPalette.neutral700),
+            icon: const Icon(LucideIcons.chevronLeft, size: 22, color: WebPalette.neutral700),
             onPressed: () {
               setState(() {
                 _filterByMonth = true;
@@ -355,7 +356,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.calendar_month_outlined, size: 15, color: WebPalette.info500),
+                  const Icon(LucideIcons.calendarDays, size: 15, color: WebPalette.info500),
                   const SizedBox(width: 6),
                   Text(
                     _filterByMonth ? monthLabel : 'Tất cả các tháng',
@@ -369,7 +370,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            icon: const Icon(Icons.chevron_right_rounded, size: 22, color: WebPalette.neutral700),
+            icon: const Icon(LucideIcons.chevronRight, size: 22, color: WebPalette.neutral700),
             onPressed: () {
               setState(() {
                 _filterByMonth = true;
@@ -501,7 +502,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             // SUB-TAB 0: 4 REQUEST CATALOG CARDS (COMPACT UI)
             // ====================================================
             _buildCatalogCard(
-              icon: Icons.calendar_today_outlined,
+              icon: LucideIcons.calendar,
               iconBgColor: WebPalette.success50Xecfdf5,
               iconColor: WebPalette.success600X059669,
               title: 'requests.type.leave'.tr(),
@@ -511,7 +512,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             const SizedBox(height: 10),
 
             _buildCatalogCard(
-              icon: Icons.access_time_filled_rounded,
+              icon: LucideIcons.clock,
               iconBgColor: WebPalette.neutral100Xf5f3ff,
               iconColor: const Color(0xFF7C3AED),
               title: 'requests.type.ot'.tr(),
@@ -521,7 +522,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             const SizedBox(height: 10),
 
             _buildCatalogCard(
-              icon: Icons.business_center_outlined,
+              icon: LucideIcons.briefcase,
               iconBgColor: WebPalette.warning50Xfff7ed,
               iconColor: WebPalette.warning500Xea580c,
               title: 'requests.type.trip'.tr(),
@@ -531,7 +532,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             const SizedBox(height: 10),
 
             _buildCatalogCard(
-              icon: Icons.article_outlined,
+              icon: LucideIcons.fileText,
               iconBgColor: WebPalette.danger50Xfff1f2,
               iconColor: WebPalette.danger500Xe11d48,
               title: 'my_requests.explain_title'.tr(),
@@ -540,7 +541,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             ),
             const SizedBox(height: 10),
             _buildCatalogCard(
-              icon: Icons.person_off_outlined,
+              icon: LucideIcons.userX,
               iconBgColor: WebPalette.danger50Xfff1f2,
               iconColor: WebPalette.danger500Xe11d48,
               title: 'hrm_absence.catalog.title'.tr(),
@@ -554,7 +555,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
               return Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: _buildCatalogCard(
-                  icon: isRemote ? Icons.home_work_outlined : Icons.description_outlined,
+                  icon: isRemote ? LucideIcons.house : LucideIcons.fileText,
                   iconBgColor: isRemote ? WebPalette.info100Xe0f2fe : WebPalette.neutral100,
                   iconColor: isRemote ? WebPalette.info700X0284c7 : WebPalette.neutral600,
                   title: (ct['name'] ?? 'Đơn tuỳ chỉnh').toString(),
@@ -585,7 +586,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                 children: [
                   if (filtered.isEmpty)
                     _buildEmptyState(
-                      icon: Icons.folder_open_outlined,
+                      icon: LucideIcons.folderOpen,
                       title: 'my_requests.all_empty_title'.tr(),
                       desc: 'my_requests.all_empty_desc'.tr(),
                     )
@@ -607,7 +608,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                 children: [
                   if (filtered.isEmpty)
                     _buildEmptyState(
-                      icon: Icons.inbox_outlined,
+                      icon: LucideIcons.inbox,
                       title: 'my_requests.pending_empty_title'.tr(),
                       desc: 'my_requests.pending_empty_desc'.tr(),
                     )
@@ -629,7 +630,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                 children: [
                   if (filtered.isEmpty)
                     _buildEmptyState(
-                      icon: Icons.check_circle_outline_rounded,
+                      icon: LucideIcons.circleCheck,
                       title: 'my_requests.approved_empty_title'.tr(),
                       desc: 'my_requests.approved_empty_desc'.tr(),
                     )
@@ -651,7 +652,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                 children: [
                   if (filtered.isEmpty)
                     _buildEmptyState(
-                      icon: Icons.cancel_outlined,
+                      icon: LucideIcons.circleX,
                       title: 'my_requests.rejected_empty_title'.tr(),
                       desc: 'my_requests.rejected_empty_desc'.tr(),
                     )

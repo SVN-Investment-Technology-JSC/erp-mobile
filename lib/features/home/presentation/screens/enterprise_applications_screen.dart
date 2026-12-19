@@ -4,6 +4,7 @@ import '../../../auth/data/models/platform_models.dart';
 import '../../../auth/data/services/platform_service.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ModuleAppMetadata {
   final String code;
@@ -330,7 +331,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                           ],
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
+                          icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                           onPressed: () => Navigator.pop(ctx),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
@@ -365,7 +366,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  m.isActive ? Icons.check_circle : Icons.pause_circle_outline,
+                                  m.isActive ? LucideIcons.circleCheck : LucideIcons.circlePause,
                                   size: 13,
                                   color: m.isActive ? WebPalette.success600X15803d : WebPalette.neutral500,
                                 ),
@@ -424,7 +425,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                             children: [
                               Row(
                                 children: const [
-                                  Icon(Icons.auto_awesome, size: 16, color: WebPalette.warning600Xd97706),
+                                  Icon(LucideIcons.sparkles, size: 16, color: WebPalette.warning600Xd97706),
                                   SizedBox(width: 6),
                                   Text(
                                     'Giá trị mang lại cho doanh nghiệp',
@@ -458,7 +459,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                               children: [
                                 const Padding(
                                   padding: EdgeInsets.only(top: 2),
-                                  child: Icon(Icons.check_circle_outline, size: 15, color: WebPalette.success500X10b981),
+                                  child: Icon(LucideIcons.circleCheck, size: 15, color: WebPalette.success500X10b981),
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
@@ -541,7 +542,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                               );
                               _loadCatalog();
                             },
-                            icon: const Icon(Icons.send_rounded, size: 15, color: WebPalette.info500),
+                            icon: const Icon(LucideIcons.send, size: 15, color: WebPalette.info500),
                             label: const Text('Gửi yêu cầu kích hoạt', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: WebPalette.info500)),
                             style: OutlinedButton.styleFrom(
                               side: const BorderSide(color: WebPalette.info300X93c5fd),
@@ -615,7 +616,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: WebPalette.neutral900),
+          icon: const Icon(LucideIcons.chevronLeft, size: 18, color: WebPalette.neutral900),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
@@ -634,7 +635,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: const [
-                Icon(Icons.workspace_premium_rounded, size: 14, color: WebPalette.warning600Xd97706),
+                Icon(LucideIcons.award, size: 14, color: WebPalette.warning600Xd97706),
                 SizedBox(width: 4),
                 Text(
                   'Enterprise',
@@ -667,10 +668,10 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                       decoration: InputDecoration(
                         hintText: 'Tìm kiếm theo tên, chức năng...',
                         hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
-                        prefixIcon: const Icon(Icons.search, size: 20, color: WebPalette.neutral500),
+                        prefixIcon: const Icon(LucideIcons.search, size: 20, color: WebPalette.neutral500),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.clear, size: 18, color: WebPalette.neutral400),
+                                icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral400),
                                 onPressed: () {
                                   _searchCtrl.clear();
                                   setState(() => _searchQuery = '');
@@ -765,7 +766,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                       child: Center(
                         child: Column(
                           children: const [
-                            Icon(Icons.inventory_2_outlined, size: 36, color: WebPalette.neutral400),
+                            Icon(LucideIcons.package, size: 36, color: WebPalette.neutral400),
                             SizedBox(height: 10),
                             Text(
                               'Không tìm thấy ứng dụng phù hợp',

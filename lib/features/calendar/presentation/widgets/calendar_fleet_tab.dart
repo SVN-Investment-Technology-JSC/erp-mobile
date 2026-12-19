@@ -11,6 +11,7 @@ import 'calendar_fleet_history_view.dart';
 import 'calendar_fleet_requests_view.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Điều xe" trong Lịch biểu (`/api/platform/v1/calendar/fleet...` — Mục 2).
 class CalendarFleetTab extends StatefulWidget {
@@ -195,7 +196,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.directions_car_rounded, color: WebPalette.info700X0284c7),
+                  const Icon(LucideIcons.car, color: WebPalette.info700X0284c7),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -231,7 +232,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => Navigator.pop(ctx, 'cancel'),
-                        icon: const Icon(Icons.cancel_outlined, size: 18, color: WebPalette.danger500),
+                        icon: const Icon(LucideIcons.circleX, size: 18, color: WebPalette.danger500),
                         label: const Text('Huỷ lịch', style: TextStyle(color: WebPalette.danger500)),
                       ),
                     ),
@@ -239,7 +240,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                     Expanded(
                       child: FilledButton.icon(
                         onPressed: () => Navigator.pop(ctx, 'edit'),
-                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        icon: const Icon(LucideIcons.pencil, size: 18),
                         label: const Text('Sửa'),
                       ),
                     ),
@@ -423,7 +424,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: 'Tháng trước',
-            icon: const Icon(Icons.chevron_left_rounded),
+            icon: const Icon(LucideIcons.chevronLeft),
             onPressed: widget.onMonthChanged == null ? null : () => _changeMonth(-1),
           ),
           Expanded(
@@ -436,13 +437,13 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: 'Tháng sau',
-            icon: const Icon(Icons.chevron_right_rounded),
+            icon: const Icon(LucideIcons.chevronRight),
             onPressed: widget.onMonthChanged == null ? null : () => _changeMonth(1),
           ),
           if (widget.canDispatch)
             FilledButton.icon(
               onPressed: _vehicles.isEmpty ? null : () => _openDispatchForm(),
-              icon: const Icon(Icons.directions_car_filled_outlined, size: 16),
+              icon: const Icon(LucideIcons.car, size: 16),
               label: const Text('Xếp lịch xe', style: TextStyle(fontSize: 12.5)),
             ),
         ],
@@ -460,7 +461,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
           Expanded(
             child: OutlinedButton.icon(
               onPressed: () => _openRequests(),
-              icon: const Icon(Icons.assignment_outlined, size: 16),
+              icon: const Icon(LucideIcons.clipboardList, size: 16),
               label: Text(listLabel, style: const TextStyle(fontSize: 12.5)),
             ),
           ),
@@ -469,7 +470,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
             Expanded(
               child: FilledButton.icon(
                 onPressed: _openRequestForm,
-                icon: const Icon(Icons.add_rounded, size: 16),
+                icon: const Icon(LucideIcons.plus, size: 16),
                 label: const Text('Đăng ký xe', style: TextStyle(fontSize: 12.5)),
               ),
             ),
@@ -706,12 +707,12 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                           ),
                           if (!cancelled && widget.canDispatch) ...[
                             IconButton(
-                              icon: const Icon(Icons.edit_outlined, size: 18, color: WebPalette.neutral600),
+                              icon: const Icon(LucideIcons.pencil, size: 18, color: WebPalette.neutral600),
                               visualDensity: VisualDensity.compact,
                               onPressed: () => _openDispatchForm(editing: d),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.cancel_outlined, size: 18, color: WebPalette.danger500),
+                              icon: const Icon(LucideIcons.circleX, size: 18, color: WebPalette.danger500),
                               visualDensity: VisualDensity.compact,
                               onPressed: () => _confirmCancel(d),
                             ),
@@ -1087,7 +1088,7 @@ class _FleetDispatchFormSheetState extends State<_FleetDispatchFormSheet> {
                     ),
                     if (_periods.length > 1)
                       IconButton(
-                        icon: const Icon(Icons.close, size: 18, color: WebPalette.danger500),
+                        icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.danger500),
                         onPressed: () => setState(() => _periods.removeAt(i)),
                       ),
                   ],
@@ -1104,7 +1105,7 @@ class _FleetDispatchFormSheetState extends State<_FleetDispatchFormSheet> {
                     ));
                   });
                 },
-                icon: const Icon(Icons.add_rounded, size: 16),
+                icon: const Icon(LucideIcons.plus, size: 16),
                 label: const Text('Thêm khoảng thời gian (xếp nhiều lượt)'),
               ),
             const SizedBox(height: 6),

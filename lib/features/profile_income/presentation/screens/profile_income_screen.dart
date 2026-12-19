@@ -19,6 +19,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/permissions/hrm_permissions.dart';
 import '../../../../core/utils/app_toast.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ProfileIncomeScreen extends StatefulWidget {
   final int initialTabIndex;
@@ -606,12 +607,12 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
         actions: [
           IconButton(
             tooltip: 'profile.screen.export_pdf_tooltip'.tr(),
-            icon: const Icon(Icons.picture_as_pdf_outlined, size: 20, color: WebPalette.info800X1e3a8a),
+            icon: const Icon(LucideIcons.fileText, size: 20, color: WebPalette.info800X1e3a8a),
             onPressed: _exportProfilePdf,
           ),
           IconButton(
             tooltip: 'profile.screen.reload_tooltip'.tr(),
-            icon: const Icon(Icons.refresh_rounded, size: 20, color: WebPalette.neutral600),
+            icon: const Icon(LucideIcons.refreshCw, size: 20, color: WebPalette.neutral600),
             onPressed: _loadData,
           ),
         ],
@@ -641,9 +642,9 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                       children: [
                         Icon(
                           switch (tab) {
-                            ProfileIncomeTab.profile => Icons.badge_outlined,
-                            ProfileIncomeTab.salary => Icons.account_balance_wallet_outlined,
-                            ProfileIncomeTab.payslips => Icons.receipt_long_rounded,
+                            ProfileIncomeTab.profile => LucideIcons.idCard,
+                            ProfileIncomeTab.salary => LucideIcons.wallet,
+                            ProfileIncomeTab.payslips => LucideIcons.receiptText,
                           },
                           size: 17,
                         ),
@@ -838,7 +839,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.mail_outline_rounded, size: 13, color: WebPalette.neutral500),
+                          const Icon(LucideIcons.mail, size: 13, color: WebPalette.neutral500),
                           const SizedBox(width: 4),
                           Text(userEmail, style: const TextStyle(fontSize: 11, color: WebPalette.neutral600)),
                         ],
@@ -846,7 +847,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.phone_outlined, size: 13, color: WebPalette.neutral500),
+                          const Icon(LucideIcons.phone, size: 13, color: WebPalette.neutral500),
                           const SizedBox(width: 4),
                           Text(_phoneCtrl.text.isNotEmpty ? _phoneCtrl.text : '----', style: const TextStyle(fontSize: 11, color: WebPalette.neutral600)),
                         ],
@@ -854,7 +855,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.admin_panel_settings_outlined, size: 13, color: WebPalette.neutral500),
+                          const Icon(LucideIcons.shieldCheck, size: 13, color: WebPalette.neutral500),
                           const SizedBox(width: 4),
                           Text('profile.screen.role_tenant_admin'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral600)),
                         ],
@@ -969,21 +970,21 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                 children: [
                   _buildSubTabButton(
                     index: 0,
-                    icon: Icons.person_outline_rounded,
+                    icon: LucideIcons.user,
                     label: 'profile.screen.subtab_personal'.tr(),
                     isSelected: _profileSubTab == 0,
                   ),
                   const SizedBox(width: 8),
                   _buildSubTabButton(
                     index: 1,
-                    icon: Icons.history_edu_rounded,
+                    icon: LucideIcons.fileSignature,
                     label: 'profile.screen.subtab_work_history'.tr(),
                     isSelected: _profileSubTab == 1,
                   ),
                   const SizedBox(width: 8),
                   _buildSubTabButton(
                     index: 2,
-                    icon: Icons.account_balance_outlined,
+                    icon: LucideIcons.landmark,
                     label: 'profile.screen.subtab_bank_tax'.tr(),
                     isSelected: _profileSubTab == 2,
                   ),

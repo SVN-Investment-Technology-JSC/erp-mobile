@@ -9,6 +9,7 @@ import '../common/crm_ui.dart';
 import 'crm_quote_form_parts.dart';
 import 'crm_quote_line_extras_logic.dart';
 import 'crm_quote_logic.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Dòng hàng ở màn báo giá (web `QuoteLinesTable`): bảng → thẻ. Nút + mở chọn mặt hàng; chạm thẻ để sửa (Nháp) hoặc
 /// xem; nhấn giữ mở menu Thêm / Hiệu chỉnh / Chèn / Xoá (không còn Nháp: chỉ Xem). Xoá có hỏi lại.
@@ -114,12 +115,12 @@ class CrmQuoteLinesSection extends StatelessWidget {
             for (final item in items)
               ListTile(
                 leading: Icon(switch (item) {
-                  'add' => Icons.add_rounded,
-                  'edit' => Icons.edit_outlined,
-                  'insert' => Icons.playlist_add_rounded,
-                  'cells' => Icons.view_column_outlined,
-                  'remove' => Icons.delete_outline_rounded,
-                  _ => Icons.visibility_outlined,
+                  'add' => LucideIcons.plus,
+                  'edit' => LucideIcons.pencil,
+                  'insert' => LucideIcons.listPlus,
+                  'cells' => LucideIcons.columns3,
+                  'remove' => LucideIcons.trash2,
+                  _ => LucideIcons.eye,
                 }, color: item == 'remove' ? CrmColors.danger : CrmColors.body),
                 title: Text(
                   'crm.quotes.lines.menu.$item'.tr(),
@@ -166,7 +167,7 @@ class CrmQuoteLinesSection extends StatelessWidget {
               tooltip: addBlockedText ?? 'crm.quotes.lines.add'.tr(),
               style: IconButton.styleFrom(backgroundColor: CrmColors.primary),
               onPressed: busy || blocked ? null : () => onAdd(''),
-              icon: const Icon(Icons.add_rounded, color: Colors.white),
+              icon: const Icon(LucideIcons.plus, color: Colors.white),
             ),
         ],
       ),
@@ -183,13 +184,13 @@ class CrmQuoteLinesSection extends StatelessWidget {
                   if (onFreeLine != null)
                     OutlinedButton.icon(
                       onPressed: busy || blocked ? null : onFreeLine,
-                      icon: const Icon(Icons.edit_note_rounded, size: 18),
+                      icon: const Icon(LucideIcons.notebookPen, size: 18),
                       label: Text('crm.quotes.free.button'.tr()),
                     ),
                   if (onColumns != null)
                     OutlinedButton.icon(
                       onPressed: busy ? null : onColumns,
-                      icon: const Icon(Icons.view_column_outlined, size: 18),
+                      icon: const Icon(LucideIcons.columns3, size: 18),
                       label: Text(
                         columns.isEmpty
                             ? 'crm.quotes.columns.button'.tr()
@@ -465,7 +466,7 @@ class _LineCard extends StatelessWidget {
                   ),
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.more_vert_rounded, color: CrmColors.muted),
+                    icon: const Icon(LucideIcons.ellipsisVertical, color: CrmColors.muted),
                     onPressed: onMenu,
                   ),
                 ],

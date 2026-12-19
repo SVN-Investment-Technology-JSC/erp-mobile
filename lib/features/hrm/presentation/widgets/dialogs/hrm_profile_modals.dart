@@ -10,6 +10,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 part 'hrm_profile_modals_forms.dart';
 part 'hrm_profile_modals_contract_upload.dart';
@@ -118,7 +119,7 @@ class HrmProfileModals {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 22, color: WebPalette.neutral500),
+                      icon: const Icon(LucideIcons.x, size: 22, color: WebPalette.neutral500),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -134,7 +135,7 @@ class HrmProfileModals {
                   child: Row(
                     children: [
                       Icon(
-                        feedbackIsError ? Icons.error_outline : Icons.check_circle_outline,
+                        feedbackIsError ? LucideIcons.circleAlert : LucideIcons.circleCheck,
                         color: feedbackIsError ? WebPalette.danger500 : WebPalette.success600X059669,
                         size: 20,
                       ),
@@ -161,7 +162,7 @@ class HrmProfileModals {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Section 1: HỒ SƠ CÁ NHÂN
-                      _buildSectionHeader(Icons.description_outlined, 'hrm_modals.profile.1_ho_so_ca_nhan'.tr()),
+                      _buildSectionHeader(LucideIcons.fileText, 'hrm_modals.profile.1_ho_so_ca_nhan'.tr()),
                       _buildSectionCard([
                         _buildDataRow('hrm_modals.profile.so_dien_thoai'.tr(), emp.phone.isNotEmpty ? emp.phone : '----'),
                         _buildDataRow('Email:', emp.email.isNotEmpty ? emp.email : '----'),
@@ -175,7 +176,7 @@ class HrmProfileModals {
                       const SizedBox(height: 14),
 
                       // Section 2: LIÊN HỆ KHẨN CẤP
-                      _buildSectionHeader(Icons.favorite_border_rounded, 'hrm_modals.profile.2_lien_he_khan_cap'.tr()),
+                      _buildSectionHeader(LucideIcons.heart, 'hrm_modals.profile.2_lien_he_khan_cap'.tr()),
                       _buildSectionCard([
                         _buildDataRow('hrm_modals.profile.nguoi_lien_he'.tr(), emp.emergencyContactName ?? 'hrm_modals.profile.chua_thiet_lap'.tr()),
                         _buildDataRow('hrm_modals.profile.moi_quan_he'.tr(), emp.emergencyContactRelationship ?? '----'),
@@ -184,7 +185,7 @@ class HrmProfileModals {
                       const SizedBox(height: 14),
 
                       // Section 3: QUAN HỆ LAO ĐỘNG
-                      _buildSectionHeader(Icons.business_center_outlined, 'hrm_modals.profile.3_quan_he_lao_dong'.tr()),
+                      _buildSectionHeader(LucideIcons.briefcase, 'hrm_modals.profile.3_quan_he_lao_dong'.tr()),
                       _buildSectionCard([
                         _buildDataRow('hrm_modals.profile.ngay_gia_nhap'.tr(), _formatDate(emp.joinDate)),
                         _buildDataRow('hrm_modals.profile.hop_dong'.tr(), emp.contractType ?? 'hrm_modals.profile.chinh_thuc'.tr(), valueColor: WebPalette.success600X059669),
@@ -198,7 +199,7 @@ class HrmProfileModals {
                       const SizedBox(height: 14),
 
                       // Section 4: TÀI CHÍNH NHÂN SỰ & THUẾ
-                      _buildSectionHeader(Icons.account_balance_wallet_outlined, 'hrm_modals.profile.4_tai_chinh_nhan_su_thue'.tr()),
+                      _buildSectionHeader(LucideIcons.wallet, 'hrm_modals.profile.4_tai_chinh_nhan_su_thue'.tr()),
                       _buildSectionCard([
                         _buildDataRow('hrm_modals.profile.ma_so_thue_tncn'.tr(), emp.taxCode ?? 'hrm_modals.profile.chua_cap_nhat'.tr()),
                         _buildDataRow('hrm_modals.profile.so_tai_khoan_nhan_luong'.tr(), emp.bankAccountNumber ?? 'hrm_modals.profile.chua_lien_ket'.tr(), valueColor: WebPalette.info500),
@@ -289,7 +290,7 @@ class HrmProfileModals {
                               ),
                               child: Row(
                                 children: [
-                                  Icon(Icons.warning_amber_rounded, size: 16, color: WebPalette.warning600Xd97706),
+                                  Icon(LucideIcons.triangleAlert, size: 16, color: WebPalette.warning600Xd97706),
                                   SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
@@ -648,7 +649,7 @@ class HrmProfileModals {
                                                   child: Row(
                                                     mainAxisSize: MainAxisSize.min,
                                                     children: [
-                                                      Icon(Icons.check_circle_outline, size: 12, color: WebPalette.success600X15803d),
+                                                      Icon(LucideIcons.circleCheck, size: 12, color: WebPalette.success600X15803d),
                                                       SizedBox(width: 4),
                                                       Text('hrm_modals.profile.ban_hanh'.tr(), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.success600X15803d)),
                                                     ],
@@ -697,7 +698,7 @@ class HrmProfileModals {
                                                     borderRadius: BorderRadius.circular(4),
                                                     border: Border.all(color: WebPalette.danger100Xfecaca),
                                                   ),
-                                                  child: const Icon(Icons.delete_outline, size: 14, color: WebPalette.danger500),
+                                                  child: const Icon(LucideIcons.trash2, size: 14, color: WebPalette.danger500),
                                                 ),
                                               ),
                                             ],
@@ -764,7 +765,7 @@ class HrmProfileModals {
                             dependents: dependents,
                           );
                         },
-                        icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
+                        icon: const Icon(LucideIcons.fileText, size: 16),
                         label: Text('hrm_modals.profile.in_xuat_pdf_ho_so'.tr()),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: WebPalette.neutral900,

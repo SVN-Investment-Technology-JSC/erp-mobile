@@ -6,6 +6,7 @@ import '../../../data/models/procedure_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../services/procedure_runtime_api.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab 3: Tệp & tài liệu của hồ sơ Quy trình (tải lên, xem trước và xoá tài liệu có lý do 1:1 Web).
 class ProcedureInstanceAttachmentsTab extends StatefulWidget {
@@ -100,7 +101,7 @@ class _ProcedureInstanceAttachmentsTabState extends State<ProcedureInstanceAttac
                 onPressed: widget.isUploading ? null : widget.onUploadTap,
                 icon: widget.isUploading
                     ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.upload_file_outlined, size: 16),
+                    : const Icon(LucideIcons.fileUp, size: 16),
                 label: Text(
                   'procedure.detail.upload_file'.tr(),
                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
@@ -149,7 +150,7 @@ class _ProcedureInstanceAttachmentsTabState extends State<ProcedureInstanceAttac
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.attach_file, color: WebPalette.info500, size: 20),
+                            const Icon(LucideIcons.paperclip, color: WebPalette.info500, size: 20),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
@@ -170,7 +171,7 @@ class _ProcedureInstanceAttachmentsTabState extends State<ProcedureInstanceAttac
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.visibility_outlined, size: 18, color: WebPalette.neutral600),
+                              icon: const Icon(LucideIcons.eye, size: 18, color: WebPalette.neutral600),
                               tooltip: 'Xem trực tiếp',
                               visualDensity: VisualDensity.compact,
                               onPressed: () => ProcedureRuntimeApi.openAttachmentPreview(
@@ -188,7 +189,7 @@ class _ProcedureInstanceAttachmentsTabState extends State<ProcedureInstanceAttac
                               )
                             else
                               IconButton(
-                                icon: const Icon(Icons.download_outlined, size: 18, color: WebPalette.info500),
+                                icon: const Icon(LucideIcons.download, size: 18, color: WebPalette.info500),
                                 tooltip: 'Tải về',
                                 visualDensity: VisualDensity.compact,
                                 onPressed: () => _downloadAttachment(att),
@@ -198,7 +199,7 @@ class _ProcedureInstanceAttachmentsTabState extends State<ProcedureInstanceAttac
                               const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
                             ] else if (att.canDelete) ...[
                               IconButton(
-                                icon: const Icon(Icons.delete_outline_rounded, size: 18, color: WebPalette.danger500),
+                                icon: const Icon(LucideIcons.trash2, size: 18, color: WebPalette.danger500),
                                 tooltip: 'Xoá tài liệu',
                                 visualDensity: VisualDensity.compact,
                                 onPressed: () => _promptDeleteAttachment(att),

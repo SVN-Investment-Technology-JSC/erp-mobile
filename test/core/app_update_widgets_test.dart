@@ -7,6 +7,7 @@ import 'package:power_quality_analysis/core/app_update/app_update_widgets.dart';
 import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
 
 import 'app_update_test.dart' show FakeConfig, FakeLauncher, FakeStore, playUrl;
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _longNotes = 'Cải thiện hiệu năng và tốc độ tải dữ liệu trên toàn ứng dụng. Tối ưu giao diện và trải nghiệm người dùng '
     'trên các phân hệ quản trị doanh nghiệp. Sửa lỗi chấm công, lịch, chat, họp trực tuyến và nhiều cải tiến nhỏ khác.';
@@ -152,7 +153,7 @@ void main() {
 
   testWidgets('Chấm đỏ ở biểu tượng tab Tài khoản khi có bản mới', (tester) async {
     final c = _controller()..debugSetOffer(null, phase: AppUpdatePhase.upToDate, banner: false);
-    await _pump(tester, AppUpdateDot(controller: c, child: const Icon(Icons.person)), 360);
+    await _pump(tester, AppUpdateDot(controller: c, child: const Icon(LucideIcons.user)), 360);
     expect(find.byKey(const Key('app_update.dot')), findsNothing);
     c.debugSetOffer(_optional);
     await tester.pump();

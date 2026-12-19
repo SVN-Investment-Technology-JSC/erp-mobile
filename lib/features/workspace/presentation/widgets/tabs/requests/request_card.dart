@@ -97,7 +97,7 @@ class RequestCard extends StatelessWidget {
               line(
                 'workspace.requests.col_procedure'.tr(),
                 Row(children: [
-                  Icon(Icons.account_tree_outlined, size: 13, color: theme.colorScheme.primary),
+                  Icon(LucideIcons.network, size: 13, color: theme.colorScheme.primary),
                   const SizedBox(width: 4),
                   Flexible(child: Text(procedure, style: TextStyle(fontSize: 13, color: WebPalette.info700))),
                 ]),

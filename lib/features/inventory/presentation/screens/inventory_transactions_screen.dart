@@ -4,6 +4,7 @@ import '../../../../core/services/module_business_service.dart';
 import '../../../../core/theme/colors.dart';
 import '../widgets/components/inventory_overview_view.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class InventoryTransactionsScreen extends StatefulWidget {
   final String title;
@@ -96,7 +97,7 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(LucideIcons.refreshCw),
             tooltip: 'Làm mới',
             onPressed: _loadData,
           ),
@@ -127,10 +128,10 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
                       decoration: InputDecoration(
                         hintText: 'Tìm kiếm mã phiếu, tên vật tư, người lập...',
                         hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-                        prefixIcon: const Icon(Icons.search_rounded, size: 20, color: WebPalette.neutral500),
+                        prefixIcon: const Icon(LucideIcons.search, size: 20, color: WebPalette.neutral500),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.clear, size: 16, color: WebPalette.neutral400),
+                                icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                                 onPressed: () => setState(() => _searchQuery = ''),
                               )
                             : null,
@@ -179,7 +180,7 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
                         ),
                         child: const Column(
                           children: [
-                            Icon(Icons.receipt_long_outlined, size: 40, color: WebPalette.neutral400),
+                            Icon(LucideIcons.receiptText, size: 40, color: WebPalette.neutral400),
                             SizedBox(height: 10),
                             Text(
                               'Không tìm thấy giao dịch nào',
@@ -253,7 +254,7 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
     final isPositive = tx.quantity > 0 || tx.isReceipt;
     final badgeBg = isPositive ? WebPalette.success50Xdcfce7 : WebPalette.danger50Xfee2e2;
     final badgeFg = isPositive ? WebPalette.success600X15803d : WebPalette.danger600Xb91c1c;
-    final typeIcon = isPositive ? Icons.arrow_downward : Icons.arrow_upward;
+    final typeIcon = isPositive ? LucideIcons.arrowDown : LucideIcons.arrowUp;
 
     return Container(
       padding: const EdgeInsets.all(15),
@@ -352,7 +353,7 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
                     if (tx.date.isNotEmpty)
                       Row(
                         children: [
-                          const Icon(Icons.access_time_rounded, size: 12, color: WebPalette.neutral400),
+                          const Icon(LucideIcons.clock, size: 12, color: WebPalette.neutral400),
                           const SizedBox(width: 4),
                           Text(
                             tx.date,
@@ -366,7 +367,7 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.person_outline, size: 12, color: WebPalette.neutral400),
+                      const Icon(LucideIcons.user, size: 12, color: WebPalette.neutral400),
                       const SizedBox(width: 4),
                       Text(
                         tx.createdBy,

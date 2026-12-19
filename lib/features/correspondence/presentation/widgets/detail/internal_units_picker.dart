@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../../domain/models/correspondence_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ô chọn phòng ban nhận nội bộ và hiển thị dạng danh sách chip
 class InternalUnitsPicker extends StatelessWidget {
@@ -34,7 +35,7 @@ class InternalUnitsPicker extends StatelessWidget {
           items: availableUnits,
           itemLabel: (u) => u.name,
           hintText: 'correspondence.picker.internal_units_hint'.tr(),
-          icon: Icons.search_rounded,
+          icon: LucideIcons.search,
           showClear: false,
           onChanged: (unit) {
             final next = List<String>.from(internalUnitIds);
@@ -71,7 +72,7 @@ class InternalUnitsPicker extends StatelessWidget {
                         final next = List<String>.from(internalUnitIds)..remove(uid);
                         onChanged(next);
                       },
-                      child: const Icon(Icons.close, size: 14, color: WebPalette.info600X1d4ed8),
+                      child: const Icon(LucideIcons.x, size: 14, color: WebPalette.info600X1d4ed8),
                     ),
                   ],
                 ),

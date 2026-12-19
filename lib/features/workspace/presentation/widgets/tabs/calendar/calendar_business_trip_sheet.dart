@@ -4,6 +4,7 @@ import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../data/datasources/workspace_calendar_api.dart';
 import 'calendar_grid_model.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chi tiết một đơn công tác hiện trên lịch dự án (web `business-trip-dialog.tsx`). Chỉ xem, dữ liệu có sẵn trong lần
 /// đọc lịch nên không gọi thêm API.
@@ -107,7 +108,7 @@ class _BusinessTripSheet extends StatelessWidget {
                       ],
                     ),
                   ),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                  IconButton(icon: const Icon(LucideIcons.x), onPressed: () => Navigator.pop(context)),
                 ],
               ),
             ),

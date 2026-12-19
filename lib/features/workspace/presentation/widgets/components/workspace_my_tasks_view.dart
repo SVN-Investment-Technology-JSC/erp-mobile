@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class WorkspaceMyTasksView extends StatefulWidget {
   final List<ProjectItem> projects;
@@ -160,7 +161,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
               decoration: InputDecoration(
                 hintText: 'workspace.task.search_hint'.tr(),
                 hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-                prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               ),
@@ -184,7 +185,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
             children: const [
               Padding(
                 padding: EdgeInsets.only(top: 2),
-                child: Icon(Icons.info_outline_rounded, color: WebPalette.primary700Xca8a04, size: 16),
+                child: Icon(LucideIcons.info, color: WebPalette.primary700Xca8a04, size: 16),
               ),
               SizedBox(width: 8),
               Expanded(
@@ -227,7 +228,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
               focusKey: 'open',
               count: totalOpenTasks,
               label: 'việc đang mở',
-              icon: Icons.radio_button_checked_rounded,
+              icon: LucideIcons.circleDot,
               activeColor: WebPalette.info500,
               bgColor: WebPalette.neutral100Xeff6ff,
               borderColor: WebPalette.info200Xbfdbfe,
@@ -236,7 +237,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
               focusKey: 'overdue',
               count: totalOverdueTasks,
               label: 'quá hạn',
-              icon: Icons.warning_amber_rounded,
+              icon: LucideIcons.triangleAlert,
               activeColor: WebPalette.danger500,
               bgColor: WebPalette.danger50Xfef2f2,
               borderColor: WebPalette.danger100Xfecaca,
@@ -245,7 +246,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
               focusKey: 'completed_week',
               count: totalDoneTasks,
               label: 'xong tuần này',
-              icon: Icons.check_circle_outline_rounded,
+              icon: LucideIcons.circleCheck,
               activeColor: WebPalette.success600X059669,
               bgColor: WebPalette.success50Xecfdf5,
               borderColor: WebPalette.success200Xa7f3d0,
@@ -268,7 +269,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
           child: Row(
             children: [
               _buildDropdownFilter(
-                icon: Icons.swap_vert_rounded,
+                icon: LucideIcons.arrowDownUp,
                 label: _sortOption == 'due_date'
                     ? 'Sắp xếp: Theo hạn (gấp trước)'
                     : (_sortOption == 'progress' ? 'Sắp xếp: Theo tiến độ' : 'Sắp xếp: Theo tên'),
@@ -281,7 +282,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
               ),
               const SizedBox(width: 6),
               _buildDropdownFilter(
-                icon: Icons.filter_alt_outlined,
+                icon: LucideIcons.funnel,
                 label: 'Trạng thái: ${_getStatusLabel(_statusFilter)}',
                 items: [
                   {'id': 'ALL', 'label': 'Tất cả trạng thái'},
@@ -294,7 +295,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
               ),
               const SizedBox(width: 6),
               _buildDropdownFilter(
-                icon: Icons.flag_outlined,
+                icon: LucideIcons.flag,
                 label: 'Ưu tiên: ${_getPriorityLabel(_priorityFilter)}',
                 items: [
                   {'id': 'ALL', 'label': 'Tất cả mức ưu tiên'},
@@ -307,7 +308,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
               ),
               const SizedBox(width: 6),
               _buildDropdownFilter(
-                icon: Icons.business_center_outlined,
+                icon: LucideIcons.briefcase,
                 label: _projectFilter == 'ALL' ? 'Dự án: Tất cả' : 'Dự án: $_projectFilter',
                 items: [
                   {'id': 'ALL', 'label': 'Tất cả dự án'},
@@ -363,7 +364,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
             alignment: Alignment.center,
             child: Column(
               children: [
-                const Icon(Icons.task_alt_rounded, size: 36, color: WebPalette.neutral400),
+                const Icon(LucideIcons.circleCheckBig, size: 36, color: WebPalette.neutral400),
                 const SizedBox(height: 8),
                 Text(_emptyMessageForFocus(), style: const TextStyle(fontSize: 13, color: WebPalette.neutral500)),
               ],
@@ -404,7 +405,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.alternate_email_rounded,
+              LucideIcons.atSign,
               size: 14,
               color: active ? Colors.white : WebPalette.info500,
             ),
@@ -437,7 +438,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
             ],
             const SizedBox(width: 2),
             Icon(
-              active ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+              active ? LucideIcons.chevronUp : LucideIcons.chevronDown,
               size: 16,
               color: active ? Colors.white : WebPalette.neutral500,
             ),
@@ -468,7 +469,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
           // 1. Có người nhắc bạn
           Row(
             children: [
-              const Icon(Icons.alternate_email_rounded, size: 15, color: WebPalette.info500),
+              const Icon(LucideIcons.atSign, size: 15, color: WebPalette.info500),
               const SizedBox(width: 6),
               const Expanded(
                 child: Text(
@@ -514,7 +515,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                     children: [
                       const Padding(
                         padding: EdgeInsets.only(top: 2),
-                        child: Icon(Icons.chat_bubble_outline_rounded, size: 13, color: WebPalette.neutral500),
+                        child: Icon(LucideIcons.messageCircle, size: 13, color: WebPalette.neutral500),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -542,7 +543,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
           // 2. Từ module khác
           Row(
             children: [
-              const Icon(Icons.open_in_new_rounded, size: 15, color: WebPalette.success600X059669),
+              const Icon(LucideIcons.externalLink, size: 15, color: WebPalette.success600X059669),
               const SizedBox(width: 6),
               const Expanded(
                 child: Text(
@@ -675,7 +676,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                     turns: isExpanded ? 0.25 : 0.0,
                     duration: const Duration(milliseconds: 200),
                     child: const Icon(
-                      Icons.chevron_right_rounded,
+                      LucideIcons.chevronRight,
                       size: 20,
                       color: WebPalette.neutral500,
                     ),
@@ -904,7 +905,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
               children: [
                 const Padding(
                   padding: EdgeInsets.only(top: 2),
-                  child: Icon(Icons.subdirectory_arrow_right_rounded, size: 15, color: WebPalette.neutral400),
+                  child: Icon(LucideIcons.cornerDownRight, size: 15, color: WebPalette.neutral400),
                 ),
                 const SizedBox(width: 5),
                 Expanded(
@@ -963,7 +964,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                           ),
                         ),
                         const SizedBox(width: 2),
-                        const Icon(Icons.arrow_drop_down, size: 13, color: WebPalette.neutral400),
+                        const Icon(LucideIcons.chevronDown, size: 13, color: WebPalette.neutral400),
                       ],
                     ),
                   ),
@@ -988,7 +989,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                           ),
                         ),
                         const SizedBox(width: 2),
-                        const Icon(Icons.arrow_drop_down, size: 13, color: WebPalette.neutral400),
+                        const Icon(LucideIcons.chevronDown, size: 13, color: WebPalette.neutral400),
                       ],
                     ),
                   ),
@@ -1005,7 +1006,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          Icons.calendar_today_outlined,
+                          LucideIcons.calendar,
                           size: 10,
                           color: isOverdue ? WebPalette.danger500 : WebPalette.neutral500,
                         ),
@@ -1107,12 +1108,12 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
               child: Row(
                 children: [
                   Icon(
-                    _standaloneExpanded ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_right_rounded,
+                    _standaloneExpanded ? LucideIcons.chevronDown : LucideIcons.chevronRight,
                     size: 20,
                     color: WebPalette.neutral600,
                   ),
                   const SizedBox(width: 6),
-                  const Icon(Icons.assignment_outlined, size: 17, color: WebPalette.info500),
+                  const Icon(LucideIcons.clipboardList, size: 17, color: WebPalette.info500),
                   const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
@@ -1231,7 +1232,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
             const SizedBox(width: 5),
             Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
             const SizedBox(width: 3),
-            const Icon(Icons.arrow_drop_down, size: 16, color: WebPalette.neutral500),
+            const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
           ],
         ),
       ),

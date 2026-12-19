@@ -6,6 +6,7 @@ import '../../common/crm_dialogs.dart';
 import '../../common/crm_state_views.dart';
 import '../../common/crm_ui.dart';
 import '../../utils/crm_scope.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Người liên hệ" (web `ContactsTab`): thêm, sửa, đặt làm chính, xoá (quyền ghi).
 class CrmCustomerContactsTab extends StatelessWidget {
@@ -66,12 +67,12 @@ class CrmCustomerContactsTab extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 10),
             child: CrmButton(
               label: 'crm.customers.contacts.add'.tr(),
-              icon: Icons.add_rounded,
+              icon: LucideIcons.plus,
               onPressed: () => _edit(context, null),
             ),
           ),
         if (contacts.isEmpty)
-          CrmStateView(emptyIcon: Icons.contact_phone_outlined, emptyText: 'crm.customers.contacts.empty'.tr())
+          CrmStateView(emptyIcon: LucideIcons.contact, emptyText: 'crm.customers.contacts.empty'.tr())
         else
           for (final contact in contacts) _contactCard(context, contact),
       ],

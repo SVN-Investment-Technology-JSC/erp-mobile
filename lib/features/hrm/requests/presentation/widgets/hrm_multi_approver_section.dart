@@ -4,6 +4,7 @@ import '../../../data/services/hrm_service.dart';
 import '../../data/hrm_approval_progress_service.dart';
 import '../../domain/approval_progress_logic.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Danh sách người duyệt của đơn duyệt trực tiếp "tất cả phải duyệt": từng người đã duyệt (kèm giờ, ý kiến) hay đang chờ,
 /// đánh dấu "bạn"; tiêu đề "1/2 đã duyệt". Kèm `procedureApprovalNotes` của đơn đi qua quy trình.
@@ -179,7 +180,7 @@ class _HrmMultiApproverSectionState extends State<HrmMultiApproverSection> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.info_outline_rounded, size: 14, color: WebPalette.info500),
+                      const Icon(LucideIcons.info, size: 14, color: WebPalette.info500),
                       const SizedBox(width: 6),
                       Expanded(child: Text(n, style: const TextStyle(fontSize: 12, color: WebPalette.neutral700))),
                     ],

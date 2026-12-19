@@ -6,6 +6,7 @@ import '../../../attendance/data/models/hrm_attendance_models.dart';
 import '../domain/absence_logic.dart';
 import '../domain/absence_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nút ngắn "Tạo đơn vắng mặt" ngay trên ngày có đi trễ, về sớm, khoảng trống giữa ca hoặc vắng cả ca mà chưa có
 /// đơn phủ. Bấm là mở biểu mẫu điền sẵn ngày và khoảng giờ; người dùng chỉ chọn lý do rồi gửi. Không tự tạo hay tự
@@ -42,7 +43,7 @@ class AbsenceSuggestionsBar extends StatelessWidget {
               child: OutlinedButton.icon(
                 key: ValueKey('absence-suggestion-$i'),
                 onPressed: () => onCreate(suggestions[i]),
-                icon: const Icon(Icons.add_circle_outline_rounded, size: 17),
+                icon: const Icon(LucideIcons.circlePlus, size: 17),
                 label: Text(
                   '${'hrm_absence.suggestion.create'.tr()} · ${absenceSuggestionLabel(suggestions[i])}',
                   maxLines: 2,

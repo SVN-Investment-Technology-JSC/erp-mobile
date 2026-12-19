@@ -5,6 +5,7 @@ import '../../../../core/theme/colors.dart';
 import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import 'stock_import_logic.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một lựa chọn mẫu liên kết cột (web `presetOptions`).
 class StockImportPresetOption {
@@ -71,7 +72,7 @@ class StockImportMappingStep extends StatelessWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const Icon(Icons.auto_awesome, size: 17, color: WebPalette.success500),
+          const Icon(LucideIcons.sparkles, size: 17, color: WebPalette.success500),
           const SizedBox(width: 8),
           Text('inventory.stock_import.preset_label'.tr(),
               style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.success700X166534)),
@@ -90,7 +91,7 @@ class StockImportMappingStep extends StatelessWidget {
         Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
           OutlinedButton.icon(
             onPressed: onRescan,
-            icon: const Icon(Icons.auto_awesome, size: 14, color: WebPalette.info500),
+            icon: const Icon(LucideIcons.sparkles, size: 14, color: WebPalette.info500),
             label: Text('inventory.stock_import.rescan'.tr()),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.slate700,
@@ -121,9 +122,9 @@ class StockImportMappingStep extends StatelessWidget {
 
   Widget _category(StockImportCategory cat) {
     final (icon, color) = switch (cat) {
-      StockImportCategory.identity => (Icons.inventory_2_outlined, WebPalette.info500),
-      StockImportCategory.stock => (Icons.apartment_outlined, WebPalette.info700X0891b2),
-      StockImportCategory.cost => (Icons.layers_outlined, WebPalette.warning600Xd97706),
+      StockImportCategory.identity => (LucideIcons.package, WebPalette.info500),
+      StockImportCategory.stock => (LucideIcons.building2, WebPalette.info700X0891b2),
+      StockImportCategory.cost => (LucideIcons.layers, WebPalette.warning600Xd97706),
     };
     final rules = stockImportFieldRules.where((r) => r.category == cat).toList();
     return Container(

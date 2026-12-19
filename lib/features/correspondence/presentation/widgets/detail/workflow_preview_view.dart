@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../utils/correspondence_flow_logic.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ô chọn quy trình và xem trước các bước theo thứ tự đồng bộ 1:1 với Savina Web WorkflowPicker
 class WorkflowPreviewView extends StatelessWidget {
@@ -84,7 +85,7 @@ class WorkflowPreviewView extends StatelessWidget {
               value: selectedWorkflowId.isNotEmpty ? selectedWorkflowId : null,
               hint: Row(
                 children: [
-                  const Icon(Icons.search, size: 16, color: WebPalette.neutral400),
+                  const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral400),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -103,10 +104,10 @@ class WorkflowPreviewView extends StatelessWidget {
                       onTap: () => onWorkflowChanged(''),
                       child: const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 4),
-                        child: Icon(Icons.close, size: 16, color: WebPalette.neutral400),
+                        child: Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                       ),
                     ),
-                  const Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
+                  const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
                 ],
               ),
               items: usable.map((w) {
@@ -114,7 +115,7 @@ class WorkflowPreviewView extends StatelessWidget {
                   value: w.id,
                   child: Row(
                     children: [
-                      const Icon(Icons.account_tree_outlined, size: 15, color: WebPalette.info700X0284c7),
+                      const Icon(LucideIcons.network, size: 15, color: WebPalette.info700X0284c7),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(

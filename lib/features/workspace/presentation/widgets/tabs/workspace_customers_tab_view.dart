@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../controllers/workspace_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class WorkspaceCustomersTabView extends StatelessWidget {
   final WorkspaceController controller;
@@ -46,7 +47,7 @@ class WorkspaceCustomersTabView extends StatelessWidget {
               decoration: InputDecoration(
                 hintText: 'workspace.customer.search_hint'.tr(),
                 hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-                prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
               ),
@@ -64,7 +65,7 @@ class WorkspaceCustomersTabView extends StatelessWidget {
             alignment: Alignment.center,
             child: Column(
               children: [
-                const Icon(Icons.business_outlined, size: 44, color: WebPalette.neutral400),
+                const Icon(LucideIcons.building2, size: 44, color: WebPalette.neutral400),
                 const SizedBox(height: 8),
                 Text('workspace.customer.empty'.tr(), style: const TextStyle(color: WebPalette.neutral500, fontSize: 13)),
               ],
@@ -151,7 +152,7 @@ class WorkspaceCustomersTabView extends StatelessWidget {
                     children: [
                       Text('workspace.customer.view_contracts'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.info500)),
                       const SizedBox(width: 3),
-                      const Icon(Icons.arrow_forward_ios, size: 10, color: WebPalette.info500),
+                      const Icon(LucideIcons.chevronRight, size: 10, color: WebPalette.info500),
                     ],
                   ),
                 ],

@@ -27,6 +27,7 @@ import '../../../data/models/home_hero_settings.dart';
 import '../../providers/home_hero_controller.dart';
 import '../home_hero_decoration.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HomeMobileDashboardView extends StatelessWidget {
   final String userName;
@@ -166,7 +167,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: WebPalette.neutral200),
                   ),
-                  child: const Icon(Icons.menu_rounded, size: 20, color: WebPalette.neutral800),
+                  child: const Icon(LucideIcons.menu, size: 20, color: WebPalette.neutral800),
                 ),
               ),
             ),
@@ -182,7 +183,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                     end: Alignment.bottomRight,
                   ),
                 ),
-                child: const Icon(Icons.auto_awesome, size: 14, color: Colors.white),
+                child: const Icon(LucideIcons.sparkles, size: 14, color: Colors.white),
               ),
               tooltip: 'home.mobile.ai_assistant'.tr(),
               onPressed: () => Navigator.push(
@@ -197,7 +198,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                   clipBehavior: Clip.none,
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.notifications_outlined, size: 21, color: WebPalette.neutral700),
+                      icon: const Icon(LucideIcons.bell, size: 21, color: WebPalette.neutral700),
                       tooltip: 'home.mobile.notification_center'.tr(),
                       onPressed: () => Navigator.push(
                         context,
@@ -313,7 +314,7 @@ class HomeMobileDashboardView extends StatelessWidget {
               children: [
                 _buildWelcomeActionButton(
                   hero: hero,
-                  icon: Icons.auto_awesome,
+                  icon: LucideIcons.sparkles,
                   label: 'home.mobile.ai_assistant'.tr(),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AssistantChatScreen())),
                 ),
@@ -321,7 +322,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                 if (_canAttend(context)) ...[
                   _buildWelcomeActionButton(
                     hero: hero,
-                    icon: Icons.fingerprint_rounded,
+                    icon: LucideIcons.fingerprint,
                     label: 'home.mobile.gps_attendance'.tr(),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendanceScreen())),
                   ),
@@ -330,7 +331,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                 if (_canRequests(context)) ...[
                   _buildWelcomeActionButton(
                     hero: hero,
-                    icon: Icons.assignment_outlined,
+                    icon: LucideIcons.clipboardList,
                     label: 'home.mobile.my_requests'.tr(),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyRequestsScreen())),
                   ),
@@ -339,28 +340,28 @@ class HomeMobileDashboardView extends StatelessWidget {
                 if (context.watch<AuthProvider>().canViewUsers)
                   _buildWelcomeActionButton(
                     hero: hero,
-                    icon: Icons.manage_accounts_outlined,
+                    icon: LucideIcons.userCog,
                     label: 'home.mobile.user_management'.tr(),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UserManagementScreen())),
                   ),
                 const SizedBox(width: 8),
                 _buildWelcomeActionButton(
                   hero: hero,
-                  icon: Icons.verified_user_outlined,
+                  icon: LucideIcons.shieldCheck,
                   label: 'home.mobile.roles_permissions'.tr(),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RolePermissionScreen())),
                 ),
                 const SizedBox(width: 8),
                 _buildWelcomeActionButton(
                   hero: hero,
-                  icon: Icons.account_tree_outlined,
+                  icon: LucideIcons.network,
                   label: 'home.mobile.org_setup'.tr(),
                   onTap: () => onNavigateTab(2),
                 ),
                 const SizedBox(width: 8),
                 _buildWelcomeActionButton(
                   hero: hero,
-                  icon: Icons.apps_outlined,
+                  icon: LucideIcons.layoutGrid,
                   label: 'home.mobile.app_management'.tr(),
                   onTap: () => onNavigateTab(1),
                 ),
@@ -433,7 +434,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                 label: 'home.mobile.active_users'.tr(),
                 value: userCount,
                 note: 'home.mobile.active_accounts'.tr(),
-                icon: Icons.people_outline,
+                icon: LucideIcons.users,
                 tone: 'blue',
               ),
             ),
@@ -443,7 +444,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                 label: 'home.mobile.enabled_apps'.tr(),
                 value: moduleCount,
                 note: 'home.mobile.per_entitlement'.tr(),
-                icon: Icons.layers_outlined,
+                icon: LucideIcons.layers,
                 tone: 'blue',
               ),
             ),
@@ -457,7 +458,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                 label: 'home.mobile.pending_records'.tr(),
                 value: pendingCount,
                 note: 'home.mobile.procedures_need_action'.tr(),
-                icon: Icons.assignment_outlined,
+                icon: LucideIcons.clipboardList,
                 tone: 'amber',
               ),
             ),
@@ -467,7 +468,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                 label: 'home.mobile.incidents_in_progress'.tr(),
                 value: incidentCount,
                 note: 'home.mobile.incidents_open'.tr(),
-                icon: Icons.shield_outlined,
+                icon: LucideIcons.shield,
                 tone: 'red',
               ),
             ),
@@ -615,7 +616,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.shield_outlined, color: WebPalette.warning500, size: 20),
+                const Icon(LucideIcons.shield, color: WebPalette.warning500, size: 20),
               ],
             ),
           ),
@@ -681,7 +682,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                 color: WebPalette.neutral100,
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: const Icon(Icons.arrow_forward, size: 14, color: AppColors.slate600),
+              child: const Icon(LucideIcons.arrowRight, size: 14, color: AppColors.slate600),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -777,7 +778,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: WebPalette.success200Xa7f3d0),
                   ),
-                  child: const Icon(Icons.assignment_turned_in_outlined, color: WebPalette.success600X059669, size: 20),
+                  child: const Icon(LucideIcons.clipboardCheck, color: WebPalette.success600X059669, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -839,7 +840,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                           style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.info700X0284c7),
                         ),
                         SizedBox(width: 2),
-                        Icon(Icons.chevron_right, size: 14, color: WebPalette.info700X0284c7),
+                        Icon(LucideIcons.chevronRight, size: 14, color: WebPalette.info700X0284c7),
                       ],
                     ),
                   ),
@@ -855,7 +856,7 @@ class HomeMobileDashboardView extends StatelessWidget {
               child: Center(
                 child: Column(
                   children: [
-                    Icon(Icons.check_circle_outline, size: 28, color: WebPalette.success500X10b981.withValues(alpha: 0.7)),
+                    Icon(LucideIcons.circleCheck, size: 28, color: WebPalette.success500X10b981.withValues(alpha: 0.7)),
                     const SizedBox(height: 8),
                     const Text(
                       'Không có đơn từ nào cần xử lý',

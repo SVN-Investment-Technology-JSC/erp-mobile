@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/features/call/domain/call_audio_logic.dart';
 import 'package:power_quality_analysis/features/call/presentation/widgets/call_audio_route_sheet.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -19,7 +20,7 @@ void main() {
           builder: (context) => Center(
             child: IconButton(
               key: const ValueKey('speaker'),
-              icon: const Icon(Icons.volume_up_rounded),
+              icon: const Icon(LucideIcons.volume2),
               // CHẠM (không giữ) mở ngay menu.
               onPressed: () => showCallAudioRouteSheet(context, headset: headset, current: current, onSelect: picked.add),
             ),

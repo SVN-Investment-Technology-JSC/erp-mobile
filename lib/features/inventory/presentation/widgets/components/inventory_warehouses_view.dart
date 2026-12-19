@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/inventory_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class InventoryWarehousesView extends StatefulWidget {
   final List<WarehouseItem> warehouses;
@@ -223,10 +224,10 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
         decoration: InputDecoration(
           hintText: 'Tìm theo mã, tên hoặc vị trí kho...',
           hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
-          prefixIcon: const Icon(Icons.search, size: 20, color: WebPalette.neutral400),
+          prefixIcon: const Icon(LucideIcons.search, size: 20, color: WebPalette.neutral400),
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.clear, size: 18, color: WebPalette.neutral400),
+                  icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral400),
                   onPressed: () => setState(() => _searchQuery = ''),
                 )
               : null,
@@ -333,7 +334,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
             const SizedBox(height: 6),
             Row(
               children: [
-                const Icon(Icons.location_on_outlined, size: 14, color: WebPalette.neutral500),
+                const Icon(LucideIcons.mapPin, size: 14, color: WebPalette.neutral500),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -404,7 +405,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: () => widget.onSelectWarehouse?.call(wh),
-              icon: const Icon(Icons.inventory_2_outlined, size: 16),
+              icon: const Icon(LucideIcons.package, size: 16),
               label: const Text('Xem hàng hóa trong kho này'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: WebPalette.info500,
@@ -425,7 +426,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
         padding: const EdgeInsets.symmetric(vertical: 36),
         child: Column(
           children: [
-            const Icon(Icons.warehouse_outlined, size: 48, color: WebPalette.neutral400),
+            const Icon(LucideIcons.warehouse, size: 48, color: WebPalette.neutral400),
             const SizedBox(height: 12),
             const Text(
               'Không tìm thấy nhà kho nào phù hợp.',

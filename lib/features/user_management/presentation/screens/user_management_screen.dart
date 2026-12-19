@@ -15,6 +15,7 @@ import '../../../../shared/widgets/user_avatar.dart';
 import 'user_security_screen.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
@@ -118,7 +119,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(LucideIcons.arrowLeft, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
@@ -136,13 +137,13 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, size: 20, color: Colors.white),
+            icon: const Icon(LucideIcons.refreshCw, size: 20, color: Colors.white),
             tooltip: 'common.refresh'.tr(),
             onPressed: _loadUsers,
           ),
           if (canCreate)
             IconButton(
-              icon: const Icon(Icons.person_add_alt_1, size: 20, color: Colors.white),
+              icon: const Icon(LucideIcons.userPlus, size: 20, color: Colors.white),
               tooltip: 'users.add_user'.tr(),
               onPressed: () => _showAddUserDialog(),
             ),
@@ -191,10 +192,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                     decoration: InputDecoration(
                                       hintText: 'users.search_hint'.tr(),
                                       hintStyle: const TextStyle(fontSize: 12, color: AppColors.slate400),
-                                      prefixIcon: const Icon(Icons.search, size: 18, color: AppColors.slate400),
+                                      prefixIcon: const Icon(LucideIcons.search, size: 18, color: AppColors.slate400),
                                       suffixIcon: _searchQuery.isNotEmpty
                                           ? IconButton(
-                                              icon: const Icon(Icons.clear, size: 16, color: AppColors.slate400),
+                                              icon: const Icon(LucideIcons.x, size: 16, color: AppColors.slate400),
                                               onPressed: () {
                                                 _searchController.clear();
                                                 setState(() => _searchQuery = '');
@@ -233,7 +234,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                       isExpanded: true,
                                       menuMaxHeight: 280,
                                       icon: Icon(
-                                        Icons.keyboard_arrow_down_rounded,
+                                        LucideIcons.chevronDown,
                                         size: 16,
                                         color: _statusFilter != 'ALL' ? WebPalette.info500 : WebPalette.neutral500,
                                       ),
@@ -250,7 +251,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(Icons.filter_list_rounded, size: 13, color: WebPalette.neutral500),
+                                              Icon(LucideIcons.listFilter, size: 13, color: WebPalette.neutral500),
                                               SizedBox(width: 5),
                                               Expanded(child: Text('users.filter_all_status'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral700), overflow: TextOverflow.ellipsis)),
                                             ],
@@ -261,7 +262,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(Icons.check_circle_rounded, size: 13, color: WebPalette.success500),
+                                              Icon(LucideIcons.circleCheck, size: 13, color: WebPalette.success500),
                                               SizedBox(width: 5),
                                               Expanded(child: Text('users.status_active'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.success500, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                             ],
@@ -272,7 +273,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(Icons.cancel_rounded, size: 13, color: WebPalette.danger500),
+                                              Icon(LucideIcons.circleX, size: 13, color: WebPalette.danger500),
                                               SizedBox(width: 5),
                                               Expanded(child: Text('users.status_disabled'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.danger500, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                             ],
@@ -308,7 +309,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                       isExpanded: true,
                                       menuMaxHeight: 280,
                                       icon: Icon(
-                                        Icons.keyboard_arrow_down_rounded,
+                                        LucideIcons.chevronDown,
                                         size: 16,
                                         color: _roleFilter != 'ALL' ? const Color(0xFF7E22CE) : WebPalette.neutral500,
                                       ),
@@ -325,7 +326,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(Icons.shield_outlined, size: 13, color: WebPalette.neutral500),
+                                              Icon(LucideIcons.shield, size: 13, color: WebPalette.neutral500),
                                               SizedBox(width: 5),
                                               Expanded(child: Text('users.filter_all_roles'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral700), overflow: TextOverflow.ellipsis)),
                                             ],
@@ -336,7 +337,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(Icons.shield, size: 13, color: Color(0xFF7E22CE)),
+                                              Icon(LucideIcons.shield, size: 13, color: Color(0xFF7E22CE)),
                                               SizedBox(width: 5),
                                               Expanded(child: Text('users.role_admin_full'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF7E22CE), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                             ],
@@ -347,7 +348,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(Icons.person_outline, size: 13, color: WebPalette.info500),
+                                              Icon(LucideIcons.user, size: 13, color: WebPalette.info500),
                                               SizedBox(width: 5),
                                               Expanded(child: Text('users.role_member_full'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.info500, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                             ],
@@ -399,7 +400,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                   child: _buildStatItem(
                                     label: 'users.stat_total'.tr(),
                                     val: '${_users.length}',
-                                    icon: Icons.people_outline,
+                                    icon: LucideIcons.users,
                                     color: WebPalette.info500,
                                   ),
                                 ),
@@ -408,7 +409,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                   child: _buildStatItem(
                                     label: 'users.status_active'.tr(),
                                     val: '$_activeCount',
-                                    icon: Icons.check_circle_outline,
+                                    icon: LucideIcons.circleCheck,
                                     color: WebPalette.success600X059669,
                                   ),
                                 ),
@@ -417,7 +418,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                   child: _buildStatItem(
                                     label: 'users.status_disabled'.tr(),
                                     val: '$_disabledCount',
-                                    icon: Icons.block_outlined,
+                                    icon: LucideIcons.ban,
                                     color: WebPalette.danger500,
                                   ),
                                 ),
@@ -438,7 +439,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         child: Center(
                           child: Column(
                             children: [
-                              Icon(Icons.person_off_outlined, size: 40, color: AppColors.slate300),
+                              Icon(LucideIcons.userX, size: 40, color: AppColors.slate300),
                               SizedBox(height: 10),
                               Text(
                                 'users.not_found'.tr(),
@@ -511,7 +512,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                   color: Colors.transparent,
                                                   borderRadius: BorderRadius.circular(6),
                                                 ),
-                                                child: const Icon(Icons.more_vert, size: 18, color: WebPalette.neutral500),
+                                                child: const Icon(LucideIcons.ellipsisVertical, size: 18, color: WebPalette.neutral500),
                                               ),
                                               tooltip: 'common.actions'.tr(),
                                               padding: EdgeInsets.zero,
@@ -563,7 +564,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                           color: WebPalette.danger50Xfef2f2,
                                                           borderRadius: BorderRadius.circular(6),
                                                         ),
-                                                        child: const Icon(Icons.admin_panel_settings_outlined, size: 14, color: WebPalette.danger500),
+                                                        child: const Icon(LucideIcons.shieldCheck, size: 14, color: WebPalette.danger500),
                                                       ),
                                                       const SizedBox(width: 10),
                                                       Text(
@@ -589,7 +590,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                           color: WebPalette.neutral100Xf0fdf4,
                                                           borderRadius: BorderRadius.circular(6),
                                                         ),
-                                                        child: const Icon(Icons.account_tree_outlined, size: 14, color: WebPalette.success600X059669),
+                                                        child: const Icon(LucideIcons.network, size: 14, color: WebPalette.success600X059669),
                                                       ),
                                                       const SizedBox(width: 10),
                                                       Text(
@@ -616,7 +617,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                             color: WebPalette.neutral100Xeff6ff,
                                                             borderRadius: BorderRadius.circular(6),
                                                           ),
-                                                          child: const Icon(Icons.edit_outlined, size: 14, color: WebPalette.info500),
+                                                          child: const Icon(LucideIcons.pencil, size: 14, color: WebPalette.info500),
                                                         ),
                                                         const SizedBox(width: 10),
                                                         Text(
@@ -642,7 +643,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                             color: WebPalette.neutral100Xf5f3ff,
                                                             borderRadius: BorderRadius.circular(6),
                                                           ),
-                                                          child: const Icon(Icons.shield_outlined, size: 14, color: Color(0xFF7C3AED)),
+                                                          child: const Icon(LucideIcons.shield, size: 14, color: Color(0xFF7C3AED)),
                                                         ),
                                                         const SizedBox(width: 10),
                                                         Text(
@@ -669,7 +670,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                             borderRadius: BorderRadius.circular(6),
                                                           ),
                                                           child: Icon(
-                                                            isActive ? Icons.block : Icons.check_circle_outline,
+                                                            isActive ? LucideIcons.ban : LucideIcons.circleCheck,
                                                             size: 14,
                                                             color: isActive ? WebPalette.danger500 : WebPalette.success600X059669,
                                                           ),
@@ -701,7 +702,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                             color: WebPalette.danger50Xfef2f2,
                                                             borderRadius: BorderRadius.circular(6),
                                                           ),
-                                                          child: const Icon(Icons.delete_outline, size: 14, color: WebPalette.danger500),
+                                                          child: const Icon(LucideIcons.trash2, size: 14, color: WebPalette.danger500),
                                                         ),
                                                         const SizedBox(width: 10),
                                                         Text(
@@ -745,7 +746,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
                                                 Icon(
-                                                  isAdmin ? Icons.shield_outlined : Icons.person_outline,
+                                                  isAdmin ? LucideIcons.shield : LucideIcons.user,
                                                   size: 11,
                                                   color: isAdmin ? const Color(0xFF7E22CE) : WebPalette.info500,
                                                 ),
@@ -876,7 +877,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: WebPalette.success50Xdcfce7),
                         ),
-                        child: const Icon(Icons.account_tree_outlined, color: WebPalette.success600X059669, size: 22),
+                        child: const Icon(LucideIcons.network, color: WebPalette.success600X059669, size: 22),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -897,7 +898,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(ctx),
-                        icon: const Icon(Icons.close, color: WebPalette.neutral500, size: 20),
+                        icon: const Icon(LucideIcons.x, color: WebPalette.neutral500, size: 20),
                       ),
                     ],
                   ),
@@ -978,7 +979,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       ),
                       child: Column(
                         children: [
-                          Icon(Icons.info_outline, color: WebPalette.warning600Xd97706, size: 32),
+                          Icon(LucideIcons.info, color: WebPalette.warning600Xd97706, size: 32),
                           SizedBox(height: 10),
                           Text(
                             'users.not_assigned'.tr(),
@@ -1013,7 +1014,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                           );
                         }
                       },
-                      icon: const Icon(Icons.account_tree_outlined, size: 18),
+                      icon: const Icon(LucideIcons.network, size: 18),
                       label: Text(
                         'users.open_org_chart'.tr(),
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
@@ -1052,7 +1053,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: WebPalette.danger500, size: 24),
+            Icon(LucideIcons.triangleAlert, color: WebPalette.danger500, size: 24),
             SizedBox(width: 8),
             Text('users.delete_user'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
@@ -1193,7 +1194,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         borderRadius: BorderRadius.circular(20),
                         child: const Padding(
                           padding: EdgeInsets.all(4),
-                          child: Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                          child: Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                         ),
                       ),
                     ],
@@ -1298,7 +1299,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         suffixIcon: IconButton(
                           icon: Icon(
-                            obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                            obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye,
                             size: 18,
                             color: WebPalette.neutral500,
                           ),
@@ -1329,7 +1330,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         children: [
                           const Padding(
                             padding: EdgeInsets.only(top: 1),
-                            child: Icon(Icons.error_outline, size: 16, color: WebPalette.danger500),
+                            child: Icon(LucideIcons.circleAlert, size: 16, color: WebPalette.danger500),
                           ),
                           const SizedBox(width: 8),
                           Expanded(

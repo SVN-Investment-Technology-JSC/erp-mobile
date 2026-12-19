@@ -12,6 +12,7 @@ import 'stock_import_logic.dart';
 import 'stock_import_mapping_step.dart';
 import 'stock_import_service.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hộp "Nhập Excel" vật tư & tồn kho — web components/excel-import-dialog.tsx (ExcelImportDialog).
 /// 3 bước: chọn tệp → liên kết cột → kiểm tra & xác nhận. Trả danh sách dòng phiếu (null khi huỷ).
@@ -335,7 +336,7 @@ class _StockImportSheetState extends State<StockImportSheet> {
           backgroundColor: Colors.white,
           foregroundColor: AppColors.slate900,
           elevation: 0.5,
-          leading: IconButton(icon: const Icon(Icons.close), onPressed: _close),
+          leading: IconButton(icon: const Icon(LucideIcons.x), onPressed: _close),
           titleSpacing: 0,
           title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(_title,
@@ -376,7 +377,7 @@ class _StockImportSheetState extends State<StockImportSheet> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.error_outline, size: 40, color: Colors.red),
+            const Icon(LucideIcons.circleAlert, size: 40, color: Colors.red),
             const SizedBox(height: 8),
             Text(_loadError!, textAlign: TextAlign.center),
             const SizedBox(height: 12),
@@ -433,7 +434,7 @@ class _StockImportSheetState extends State<StockImportSheet> {
             width: 50,
             height: 50,
             decoration: const BoxDecoration(color: WebPalette.neutral100Xeff6ff, shape: BoxShape.circle),
-            child: const Icon(Icons.upload_file, color: WebPalette.info500, size: 26),
+            child: const Icon(LucideIcons.fileUp, color: WebPalette.info500, size: 26),
           ),
           const SizedBox(height: 10),
           Text(
@@ -456,14 +457,14 @@ class _StockImportSheetState extends State<StockImportSheet> {
             Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
               ElevatedButton.icon(
                 onPressed: _reading ? null : _pickFile,
-                icon: const Icon(Icons.upload, size: 16),
+                icon: const Icon(LucideIcons.upload, size: 16),
                 label: Text('inventory.stock_import.file_pick'.tr()),
                 style: ElevatedButton.styleFrom(
                     elevation: 0),
               ),
               OutlinedButton.icon(
                 onPressed: _downloadTemplate,
-                icon: const Icon(Icons.download, size: 16),
+                icon: const Icon(LucideIcons.download, size: 16),
                 label: Text('inventory.stock_import.template'.tr()),
               ),
             ]),
@@ -508,12 +509,12 @@ class _StockImportSheetState extends State<StockImportSheet> {
               Text('inventory.stock_import.header_row_n'.tr(), style: const TextStyle(fontSize: 12.5)),
               IconButton(
                 onPressed: _headerRow > 0 ? () => _changeHeaderRow(_headerRow - 1) : null,
-                icon: const Icon(Icons.remove_circle_outline, size: 20),
+                icon: const Icon(LucideIcons.circleMinus, size: 20),
               ),
               Text('${_headerRow + 1}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
               IconButton(
                 onPressed: _headerRow + 1 < _rawRows.length.clamp(0, 50) ? () => _changeHeaderRow(_headerRow + 1) : null,
-                icon: const Icon(Icons.add_circle_outline, size: 20),
+                icon: const Icon(LucideIcons.circlePlus, size: 20),
               ),
             ]),
             Text('inventory.stock_import.header_row_hint'.tr(),

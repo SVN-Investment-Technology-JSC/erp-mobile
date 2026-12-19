@@ -8,6 +8,7 @@ import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
 import 'crm_quote_form_parts.dart';
 import 'crm_quote_logic.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mục "Tổ chức báo giá" đầu màn lập / sửa báo giá (web `QuoteSellerSection`). Thu gọn mặc định; chọn tổ chức thì chép
 /// thông tin và hiện chỉ xem; "Nhập thủ công" thì hiện ô nhập. Không còn Nháp hoặc không có quyền: chỉ xem.
@@ -188,7 +189,7 @@ class _CrmQuoteSellerSectionState extends State<CrmQuoteSellerSection> {
             onTap: () => setState(() => _expanded = !open),
             child: Row(
               children: [
-                Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: CrmColors.muted),
+                Icon(open ? LucideIcons.chevronUp : LucideIcons.chevronDown, color: CrmColors.muted),
                 const SizedBox(width: 6),
                 Text(
                   'crm.quotes.seller.title'.tr(),
@@ -235,13 +236,13 @@ class _CrmQuoteSellerSectionState extends State<CrmQuoteSellerSection> {
                 children: [
                   TextButton.icon(
                     onPressed: () => setState(() => _moreOpen = !showMore),
-                    icon: Icon(showMore ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 18),
+                    icon: Icon(showMore ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 18),
                     label: Text((showMore ? 'crm.quotes.seller.less' : 'crm.quotes.seller.more').tr()),
                   ),
                   if (canSaveOrganization)
                     OutlinedButton.icon(
                       onPressed: _saving ? null : _saveAsOrganization,
-                      icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                      icon: const Icon(LucideIcons.bookmarkPlus, size: 18),
                       label: Text('crm.quotes.seller.save_as_org'.tr()),
                     ),
                 ],
@@ -252,7 +253,7 @@ class _CrmQuoteSellerSectionState extends State<CrmQuoteSellerSection> {
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton.icon(
                   onPressed: _refreshing ? null : _recopy,
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  icon: const Icon(LucideIcons.refreshCw, size: 18),
                   label: Text('crm.quotes.seller.recopy'.tr()),
                 ),
               ),

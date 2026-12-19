@@ -5,6 +5,7 @@ import '../../../../../core/utils/user_resolver.dart';
 import 'task_detail_format.dart';
 import 'task_detail_notices.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Người tạo dòng nhật ký khi hồ sơ quy trình tự đổi trạng thái (contract `STANDALONE_TASK_SYSTEM_ACTOR_ID`).
 const kStandaloneSystemActorId = '00000000-0000-4000-8000-000000000004';
@@ -92,7 +93,7 @@ class StandaloneTaskNotices extends StatelessWidget {
                 const SizedBox(width: 6),
                 OutlinedButton.icon(
                   onPressed: onCreateAdjustment,
-                  icon: const Icon(Icons.add, size: 13),
+                  icon: const Icon(LucideIcons.plus, size: 13),
                   label: Text('workspace.task_detail.menu.adjust'.tr(), style: const TextStyle(fontSize: 12)),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

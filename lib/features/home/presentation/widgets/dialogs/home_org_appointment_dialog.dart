@@ -5,6 +5,7 @@ import '../../../../auth/data/models/platform_models.dart';
 import '../../../../auth/data/services/platform_service.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bottom Sheet: Tạo hoặc chỉnh sửa phân công / bổ nhiệm người dùng vào đơn vị tổ chức
 void showOrgAppointmentDialog({
@@ -90,7 +91,7 @@ void showOrgAppointmentDialog({
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                      icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -212,7 +213,7 @@ void showOrgAppointmentDialog({
                                       color: startDate != null ? WebPalette.neutral900 : WebPalette.neutral400,
                                     ),
                                   ),
-                                  const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
+                                  const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                                 ],
                               ),
                             ),
@@ -260,7 +261,7 @@ void showOrgAppointmentDialog({
                                       color: endDate != null ? WebPalette.neutral900 : WebPalette.neutral400,
                                     ),
                                   ),
-                                  const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
+                                  const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                                 ],
                               ),
                             ),

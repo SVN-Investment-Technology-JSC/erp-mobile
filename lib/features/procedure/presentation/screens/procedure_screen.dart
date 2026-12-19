@@ -17,6 +17,7 @@ import '../../../../shared/widgets/app_create_fab.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ProcedureScreen extends StatefulWidget {
   final int initialTab;
@@ -442,7 +443,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(LucideIcons.arrowLeft),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -463,18 +464,18 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
             IconButton(
               icon: _isExporting
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.file_download_outlined),
+                  : const Icon(LucideIcons.download),
               tooltip: 'procedure.export.tooltip'.tr(),
               onPressed: _isExporting || _filteredList.isEmpty ? null : _exportVisible,
             ),
           if (_permissions['canManageDefinitions'] == true)
             IconButton(
-              icon: const Icon(Icons.settings_outlined),
+              icon: const Icon(LucideIcons.settings),
               tooltip: 'procedure.settings.title'.tr(),
               onPressed: _openSettings,
             ),
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(LucideIcons.refreshCw),
             tooltip: 'common.refresh'.tr(),
             onPressed: _loadData,
           ),
@@ -596,7 +597,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.assignment_outlined, size: 18, color: WebPalette.info500),
+                const Icon(LucideIcons.clipboardList, size: 18, color: WebPalette.info500),
                 const SizedBox(width: 8),
                 Text(
                   'procedure.screen.view_all_instances'.tr(args: {'count': _instances.length}),
@@ -607,7 +608,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.arrow_forward_rounded, size: 16, color: WebPalette.info500),
+                const Icon(LucideIcons.arrowRight, size: 16, color: WebPalette.info500),
               ],
             ),
           ),
@@ -687,7 +688,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
               selected: _groupByProject,
               onSelected: (v) => setState(() => _groupByProject = v),
               avatar: Icon(
-                Icons.folder_outlined,
+                LucideIcons.folder,
                 size: 15,
                 color: _groupByProject ? WebPalette.info600X1d4ed8 : WebPalette.neutral500,
               ),
@@ -714,7 +715,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
                   if (!v) _selectedIds.clear();
                 }),
                 avatar: Icon(
-                  Icons.checklist_rounded,
+                  LucideIcons.listChecks,
                   size: 15,
                   color: _bulkMode ? WebPalette.warning700Xb45309 : WebPalette.neutral500,
                 ),
@@ -830,7 +831,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
           padding: const EdgeInsets.only(bottom: 10),
           child: Row(
             children: [
-              const Icon(Icons.history_rounded, size: 16, color: WebPalette.neutral600),
+              const Icon(LucideIcons.history, size: 16, color: WebPalette.neutral600),
               const SizedBox(width: 6),
               Text(
                 '$total hồ sơ lịch sử 1Office',
@@ -917,7 +918,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
           const Spacer(),
           IconButton(
             onPressed: (isLoading || currentPage <= 0) ? null : () => onPageChanged(currentPage - 1),
-            icon: const Icon(Icons.chevron_left_rounded, size: 20),
+            icon: const Icon(LucideIcons.chevronLeft, size: 20),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
             tooltip: 'Trang trước',
@@ -931,7 +932,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
           ),
           IconButton(
             onPressed: (isLoading || currentPage + 1 >= totalPages) ? null : () => onPageChanged(currentPage + 1),
-            icon: const Icon(Icons.chevron_right_rounded, size: 20),
+            icon: const Icon(LucideIcons.chevronRight, size: 20),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
             tooltip: 'Trang sau',
@@ -982,7 +983,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
                   child: Row(
                     children: [
                       Icon(
-                        isCollapsed ? Icons.keyboard_arrow_right : Icons.keyboard_arrow_down,
+                        isCollapsed ? LucideIcons.chevronRight : LucideIcons.chevronDown,
                         size: 16,
                         color: WebPalette.danger500,
                       ),

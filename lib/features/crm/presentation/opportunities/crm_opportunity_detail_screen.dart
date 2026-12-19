@@ -24,6 +24,7 @@ import 'widgets/crm_opportunity_labels.dart';
 import 'widgets/crm_opportunity_promotions_section.dart';
 import 'widgets/crm_opportunity_quotes_section.dart';
 import 'widgets/crm_stage_plan_section.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chi tiết dự án bán hàng (web `OpportunityDrawer`): thông tin, chuyển giai đoạn hợp lệ (kèm điều kiện), kế hoạch
 /// giai đoạn, hồ sơ thầu (luồng Chào thầu), dự toán, đối thủ, khuyến mãi, báo giá, lịch sử giai đoạn, hoạt động và tài liệu.
@@ -242,7 +243,7 @@ class _CrmOpportunityDetailScreenState extends State<CrmOpportunityDetailScreen>
           if (canEdit)
             IconButton(
               tooltip: 'crm.opportunities.detail.edit'.tr(),
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(LucideIcons.pencil),
               onPressed: _edit,
             ),
         ],

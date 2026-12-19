@@ -58,7 +58,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                             color: WebPalette.neutral100Xeff6ff,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.shield_outlined, color: WebPalette.info500, size: 22),
+                          child: const Icon(LucideIcons.shield, color: WebPalette.info500, size: 22),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -78,7 +78,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                          icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                           onPressed: () => Navigator.pop(ctx),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
@@ -181,8 +181,8 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                     children: [
                                       Icon(
                                         selectedPermIds.length == _permissions.length
-                                            ? Icons.check_box_outlined
-                                            : Icons.check_box_outline_blank,
+                                            ? LucideIcons.squareCheckBig
+                                            : LucideIcons.square,
                                         size: 16,
                                         color: WebPalette.info500,
                                       ),
@@ -212,7 +212,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                             decoration: InputDecoration(
                               hintText: 'Tìm kiếm trong ${_permissions.length} permission...',
                               hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade400),
-                              prefixIcon: Icon(Icons.search, size: 16, color: Colors.grey.shade400),
+                              prefixIcon: Icon(LucideIcons.search, size: 16, color: Colors.grey.shade400),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
                                 borderSide: const BorderSide(color: WebPalette.neutral200),
@@ -390,7 +390,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                 SnackBar(
                                   content: Row(
                                     children: [
-                                      const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                                      const Icon(LucideIcons.circleCheck, color: Colors.white, size: 20),
                                       const SizedBox(width: 8),
                                       Text(
                                         'roles.created'.tr(),
@@ -410,7 +410,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                 SnackBar(
                                   content: const Row(
                                     children: [
-                                      Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
+                                      Icon(LucideIcons.circleAlert, color: Colors.white, size: 20),
                                       SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
@@ -525,7 +525,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                             color: WebPalette.primary100Xfef3c7,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.shield_outlined, color: WebPalette.warning600Xd97706, size: 22),
+                          child: const Icon(LucideIcons.shield, color: WebPalette.warning600Xd97706, size: 22),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -545,7 +545,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                          icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                           onPressed: () => Navigator.pop(ctx),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
@@ -648,8 +648,8 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                     children: [
                                       Icon(
                                         selectedPermIds.length == _permissions.length
-                                            ? Icons.check_box_outlined
-                                            : Icons.check_box_outline_blank,
+                                            ? LucideIcons.squareCheckBig
+                                            : LucideIcons.square,
                                         size: 16,
                                         color: WebPalette.info500,
                                       ),
@@ -679,7 +679,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                             decoration: InputDecoration(
                               hintText: 'Tìm kiếm trong ${_permissions.length} permission...',
                               hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade400),
-                              prefixIcon: Icon(Icons.search, size: 16, color: Colors.grey.shade400),
+                              prefixIcon: Icon(LucideIcons.search, size: 16, color: Colors.grey.shade400),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
                                 borderSide: const BorderSide(color: WebPalette.neutral200),
@@ -858,7 +858,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                 SnackBar(
                                   content: Row(
                                     children: [
-                                      const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                                      const Icon(LucideIcons.circleCheck, color: Colors.white, size: 20),
                                       const SizedBox(width: 8),
                                       Text(
                                         'roles.updated'.tr(),
@@ -878,7 +878,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                 SnackBar(
                                   content: const Row(
                                     children: [
-                                      Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
+                                      Icon(LucideIcons.circleAlert, color: Colors.white, size: 20),
                                       SizedBox(width: 8),
                                       Expanded(
                                         child: Text(

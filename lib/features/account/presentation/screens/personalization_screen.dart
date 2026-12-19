@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/personalization.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cá nhân hoá: mỗi người tự chọn cỡ chữ và font chữ. Đổi là áp dụng ngay toàn app; lưu trên thiết bị theo tài khoản.
 class PersonalizationScreen extends StatelessWidget {
@@ -33,7 +34,7 @@ class PersonalizationScreen extends StatelessWidget {
             showDuration: const Duration(seconds: 4),
             child: const Padding(
               padding: EdgeInsets.all(12),
-              child: Icon(Icons.help_outline_rounded, size: 22, color: _muted),
+              child: Icon(LucideIcons.circleHelp, size: 22, color: _muted),
             ),
           ),
           const SizedBox(width: 4),
@@ -113,7 +114,7 @@ class PersonalizationScreen extends StatelessWidget {
                 OutlinedButton.icon(
                   key: const Key('personal.reset'),
                   onPressed: s.isDefault ? null : controller.reset,
-                  icon: const Icon(Icons.restart_alt_rounded, size: 20),
+                  icon: const Icon(LucideIcons.rotateCcw, size: 20),
                   label: Text('personal.reset'.tr()),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
@@ -199,7 +200,7 @@ class _FontRow extends StatelessWidget {
               ),
             ),
             Icon(
-              selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
+              selected ? LucideIcons.circleDot : LucideIcons.circle,
               size: 22,
               color: selected ? PersonalizationScreen._blue : WebPalette.neutral300,
             ),

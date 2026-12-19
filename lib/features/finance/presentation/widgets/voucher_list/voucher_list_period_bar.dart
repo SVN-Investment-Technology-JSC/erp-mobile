@@ -4,6 +4,7 @@ import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// "Kỳ xem" như web: Theo tháng (‹ tháng ›, Về tháng này) hoặc Tất cả (lọc Từ ngày / Đến ngày).
 /// [month] null = toàn bộ thời gian.
@@ -133,7 +134,7 @@ class _DateField extends StatelessWidget {
           child: Row(
             children: [
               const SizedBox(width: 10),
-              const Icon(Icons.event_outlined, size: 16, color: FinanceColors.muted),
+              const Icon(LucideIcons.calendar, size: 16, color: FinanceColors.muted),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -148,7 +149,7 @@ class _DateField extends StatelessWidget {
                   onTap: () => onChanged(null),
                   child: const Padding(
                     padding: EdgeInsets.all(8),
-                    child: Icon(Icons.close_rounded, size: 16, color: FinanceColors.muted),
+                    child: Icon(LucideIcons.x, size: 16, color: FinanceColors.muted),
                   ),
                 )
               else

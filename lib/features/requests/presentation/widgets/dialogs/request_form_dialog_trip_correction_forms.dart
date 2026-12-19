@@ -82,7 +82,7 @@ Widget _buildBusinessTripForm({
                 onTap: () => setModalState(() => intervals.removeAt(i)),
                 child: const Row(
                   children: [
-                    Icon(Icons.delete_outline_rounded, size: 16, color: WebPalette.danger500),
+                    Icon(LucideIcons.trash2, size: 16, color: WebPalette.danger500),
                     SizedBox(width: 3),
                     Text('Xoá', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WebPalette.danger500)),
                   ],
@@ -221,7 +221,7 @@ Widget _buildBusinessTripForm({
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.attach_money_rounded, size: 18, color: WebPalette.success600X059669),
+                      const Icon(LucideIcons.banknote, size: 18, color: WebPalette.success600X059669),
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
@@ -236,7 +236,7 @@ Widget _buildBusinessTripForm({
                 const SizedBox(width: 8),
                 OutlinedButton.icon(
                   onPressed: () {},
-                  icon: const Icon(Icons.add, size: 14, color: WebPalette.neutral800),
+                  icon: const Icon(LucideIcons.plus, size: 14, color: WebPalette.neutral800),
                   label: const Text('+ Thêm phụ phí', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: WebPalette.neutral300),
@@ -348,7 +348,7 @@ Widget _buildCorrectionForm({
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
               ),
               const Spacer(),
-              const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
+              const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
             ],
           ),
         ),
@@ -423,7 +423,7 @@ Widget _buildCorrectionForm({
                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                         ),
                         const Spacer(),
-                        const Icon(Icons.access_time_rounded, size: 16, color: WebPalette.neutral500),
+                        const Icon(LucideIcons.clock, size: 16, color: WebPalette.neutral500),
                       ],
                     ),
                   ),

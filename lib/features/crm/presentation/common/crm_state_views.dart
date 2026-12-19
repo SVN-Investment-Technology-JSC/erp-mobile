@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import 'crm_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Trạng thái tải / lỗi (kèm "Thử lại") / rỗng, đặt giữa vùng nội dung.
 class CrmStateView extends StatelessWidget {
@@ -16,7 +17,7 @@ class CrmStateView extends StatelessWidget {
     this.loading = false,
     this.error,
     this.emptyText,
-    this.emptyIcon = Icons.inbox_outlined,
+    this.emptyIcon = LucideIcons.inbox,
     this.onRetry,
   });
 
@@ -38,7 +39,7 @@ class CrmStateView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              isError ? Icons.error_outline_rounded : emptyIcon,
+              isError ? LucideIcons.circleAlert : emptyIcon,
               size: 44,
               color: isError ? WebPalette.danger300Xf87171 : CrmColors.faint,
             ),
@@ -52,7 +53,7 @@ class CrmStateView extends StatelessWidget {
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: onRetry,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
+                icon: const Icon(LucideIcons.refreshCw, size: 18),
                 label: Text('common.retry'.tr()),
               ),
             ],
@@ -153,7 +154,7 @@ class CrmNoticeView extends StatelessWidget {
           Center(
             child: OutlinedButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded, size: 18),
+              icon: const Icon(LucideIcons.refreshCw, size: 18),
               label: Text('common.retry'.tr()),
             ),
           ),

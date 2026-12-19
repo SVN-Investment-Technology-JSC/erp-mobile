@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
 import 'revoke_request_dialog.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Panel "Hồ sơ đã lưu trữ" đồng bộ 1:1 với Savina Web ArchivedPanel
 class ArchivedLetterPanel extends StatefulWidget {
@@ -209,7 +210,7 @@ class _ArchivedLetterPanelState extends State<ArchivedLetterPanel> {
                                 CorrespondenceDateUtils.formatDay(_deliveredOn),
                                 style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral800),
                               ),
-                              const Icon(Icons.calendar_today_outlined, size: 14, color: WebPalette.neutral500),
+                              const Icon(LucideIcons.calendar, size: 14, color: WebPalette.neutral500),
                             ],
                           ),
                         ),
@@ -275,7 +276,7 @@ class _ArchivedLetterPanelState extends State<ArchivedLetterPanel> {
               alignment: Alignment.centerRight,
               child: OutlinedButton.icon(
                 onPressed: _isUpdating ? null : _handleRequestRevoke,
-                icon: const Icon(Icons.shield_outlined, size: 15, color: WebPalette.danger500),
+                icon: const Icon(LucideIcons.shield, size: 15, color: WebPalette.danger500),
                 label: Text(
                   'correspondence.revoke.title'.tr(),
                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.danger500),

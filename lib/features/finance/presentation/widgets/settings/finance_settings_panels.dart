@@ -8,6 +8,7 @@ import '../../utils/finance_labels.dart';
 import '../../utils/finance_scope.dart';
 import '../common/finance_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _k = 'finance.settings';
 
@@ -97,7 +98,7 @@ class FinanceCatalogPanel extends StatelessWidget {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
         onPressed: () => _open(context, null),
-        icon: const Icon(Icons.add_rounded, size: 18),
+        icon: const Icon(LucideIcons.plus, size: 18),
         label: Text('common.add'.tr()),
       ),
       child: rows.isEmpty
@@ -152,7 +153,7 @@ class _CatalogTile extends StatelessWidget {
             const SizedBox(width: 8),
             _ActiveBadge(active: row.isActive),
             const SizedBox(width: 4),
-            const Icon(Icons.edit_outlined, size: 18, color: FinanceColors.muted),
+            const Icon(LucideIcons.pencil, size: 18, color: FinanceColors.muted),
           ],
         ),
       ),
@@ -419,7 +420,7 @@ class _FinanceApprovalPanelState extends State<FinanceApprovalPanel> {
                         title: Text(o.label),
                         subtitle: o.description == null ? null : Text(o.description!),
                         trailing: o.id == value.definitionId
-                            ? const Icon(Icons.check_rounded, color: FinanceColors.primary)
+                            ? const Icon(LucideIcons.check, color: FinanceColors.primary)
                             : null,
                         onTap: () => Navigator.pop(ctx, o.id),
                       ),
@@ -506,7 +507,7 @@ class _FinanceApprovalPanelState extends State<FinanceApprovalPanel> {
                             fontSize: 14, color: selected == null ? FinanceColors.faint : FinanceColors.text),
                       ),
                     ),
-                    const Icon(Icons.expand_more_rounded, color: FinanceColors.muted),
+                    const Icon(LucideIcons.chevronDown, color: FinanceColors.muted),
                   ],
                 ),
               ),
@@ -634,7 +635,7 @@ class _FinanceBooksPanelState extends State<FinanceBooksPanel> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _saving ? null : _pickDate,
-                    icon: const Icon(Icons.event_outlined, size: 18),
+                    icon: const Icon(LucideIcons.calendar, size: 18),
                     label: Text(_lock.isEmpty ? '$_k.not_locked'.tr() : formatFinanceDate(_lock)),
                   ),
                 ),
@@ -642,7 +643,7 @@ class _FinanceBooksPanelState extends State<FinanceBooksPanel> {
                   IconButton(
                     tooltip: '$_k.clear_lock'.tr(),
                     onPressed: _saving ? null : () => setState(() => _lock = ''),
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(LucideIcons.x),
                   ),
               ],
             ),

@@ -18,6 +18,7 @@ import '../crm_nav.dart';
 import '../crm_routes.dart';
 import '../utils/crm_scope.dart';
 import 'crm_order_create_sheet.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Danh sách đơn bán trong phạm vi dữ liệu (web `orders/orders-page.tsx`, T4-16): cờ giao trễ, bộ lọc "Chỉ đơn giao
 /// trễ" (ORD-06), trạng thái, người phụ trách; "Lập đơn bán" khi có quyền `crm.order.write`.
@@ -161,7 +162,7 @@ class _CrmOrdersScreenState extends State<CrmOrdersScreen> {
           if (list.error != null) CrmBanner(message: list.error!),
           if (list.loading) const LinearProgressIndicator(minHeight: 2),
           if (list.items.isEmpty && !list.loading)
-            CrmStateView(emptyText: 'crm.orders.empty'.tr(), emptyIcon: Icons.receipt_long_outlined)
+            CrmStateView(emptyText: 'crm.orders.empty'.tr(), emptyIcon: LucideIcons.receiptText)
           else
             for (final row in list.items) _OrderTile(row: row, onTap: () => _open(row.id)),
           if (list.loaded) CrmPagerBar.of(list, noun: 'crm.orders.noun'.tr()),

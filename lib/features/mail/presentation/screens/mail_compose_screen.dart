@@ -9,6 +9,7 @@ import '../../domain/mail_logic.dart';
 import '../../domain/mail_models.dart';
 import '../mail_scope.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Soạn thư: Gửi từ (chọn hộp thư), Đến/Cc/Bcc, chủ đề, nội dung, đính kèm từ máy, chữ ký của hộp thư, nháp tự lưu 30 giây.
 class MailComposeScreen extends StatefulWidget {
@@ -264,8 +265,8 @@ class _MailComposeScreenState extends State<MailComposeScreen> {
           foregroundColor: WebPalette.neutral900,
           elevation: 0.5,
           actions: [
-            IconButton(tooltip: 'mail.compose.attach'.tr(), icon: const Icon(Icons.attach_file), onPressed: _pick),
-            IconButton(tooltip: 'mail.compose.send'.tr(), icon: _sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send_rounded, color: WebPalette.info500), onPressed: _sending ? null : _send),
+            IconButton(tooltip: 'mail.compose.attach'.tr(), icon: const Icon(LucideIcons.paperclip), onPressed: _pick),
+            IconButton(tooltip: 'mail.compose.send'.tr(), icon: _sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.send, color: WebPalette.info500), onPressed: _sending ? null : _send),
           ],
         ),
         body: ListView(

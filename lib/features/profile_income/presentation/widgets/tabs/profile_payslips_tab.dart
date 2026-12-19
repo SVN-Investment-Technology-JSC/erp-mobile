@@ -4,6 +4,7 @@ import '../../../../hrm/presentation/widgets/dialogs/hrm_payslip_modals.dart';
 import '../../../../../shared/widgets/empty_state_view.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ProfilePayslipsTabContent extends StatelessWidget {
   final List<dynamic> payslips;
@@ -55,7 +56,7 @@ class ProfilePayslipsTabContent extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(Icons.receipt_long_rounded, size: 22, color: WebPalette.info500),
+                    child: const Icon(LucideIcons.receiptText, size: 22, color: WebPalette.info500),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -99,7 +100,7 @@ class ProfilePayslipsTabContent extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.refresh_rounded, size: 14, color: WebPalette.info500),
+                        const Icon(LucideIcons.refreshCw, size: 14, color: WebPalette.info500),
                         const SizedBox(width: 4),
                         Text('common.refresh'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.info500, fontWeight: FontWeight.w600)),
                       ],
@@ -112,7 +113,7 @@ class ProfilePayslipsTabContent extends StatelessWidget {
 
             if (payslips.isEmpty)
               EmptyStateView(
-                icon: Icons.receipt_outlined,
+                icon: LucideIcons.receiptText,
                 title: 'profile.payslips.empty_title'.tr(),
                 subtitle: 'profile.payslips.empty_subtitle'.tr(),
               )

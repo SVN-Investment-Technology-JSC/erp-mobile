@@ -7,6 +7,7 @@ import '../../domain/serials/serial_models.dart';
 import '../utils/inventory_scope.dart';
 import 'serial_labels.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chi tiết một serial (web `SerialLifecycleDrawer`): thông tin, vòng đời theo thời gian, đổi chất lượng, sửa, xoá.
 /// Trả `true` khi dữ liệu đã đổi để danh sách nạp lại.
@@ -255,7 +256,7 @@ class _SerialDetailSheetState extends State<SerialDetailSheet> {
                         style: const TextStyle(color: WebPalette.neutral500, fontSize: 13)),
                   ]),
                 ),
-                IconButton(onPressed: () => Navigator.pop(context, _changed), icon: const Icon(Icons.close)),
+                IconButton(onPressed: () => Navigator.pop(context, _changed), icon: const Icon(LucideIcons.x)),
               ]),
               const SizedBox(height: 10),
               Wrap(spacing: 6, runSpacing: 4, children: [
@@ -276,14 +277,14 @@ class _SerialDetailSheetState extends State<SerialDetailSheet> {
               const SizedBox(height: 10),
               Wrap(spacing: 8, children: [
                 if (caps.canWriteQuality)
-                  OutlinedButton.icon(onPressed: _busy ? null : _changeQuality, icon: const Icon(Icons.verified_outlined, size: 18), label: Text('inventory.serial.change_quality'.tr())),
+                  OutlinedButton.icon(onPressed: _busy ? null : _changeQuality, icon: const Icon(LucideIcons.badgeCheck, size: 18), label: Text('inventory.serial.change_quality'.tr())),
                 if (caps.canManage)
-                  OutlinedButton.icon(onPressed: _busy ? null : _edit, icon: const Icon(Icons.edit_outlined, size: 18), label: Text('inventory.serial.edit'.tr())),
+                  OutlinedButton.icon(onPressed: _busy ? null : _edit, icon: const Icon(LucideIcons.pencil, size: 18), label: Text('inventory.serial.edit'.tr())),
                 if (caps.canManage && !_s.locked)
                   OutlinedButton.icon(
                     onPressed: _busy ? null : _delete,
                     style: OutlinedButton.styleFrom(foregroundColor: WebPalette.danger600Xb91c1c),
-                    icon: const Icon(Icons.delete_outline, size: 18),
+                    icon: const Icon(LucideIcons.trash2, size: 18),
                     label: Text('common.delete'.tr()),
                   ),
               ]),

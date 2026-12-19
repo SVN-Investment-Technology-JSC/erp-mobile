@@ -7,6 +7,7 @@ import '../widgets/common/finance_ui.dart';
 import '../widgets/reports/finance_report_analysis_view.dart';
 import '../widgets/reports/finance_report_filters.dart';
 import '../widgets/reports/finance_report_ledger_view.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Báo cáo thu chi (web `ReportsScreen`): bộ lọc kỳ/tài khoản và hai kiểu báo cáo "Sổ thu chi" / "Phân tích".
 class FinanceReportsScreen extends StatefulWidget {
@@ -52,7 +53,7 @@ class _FinanceReportsScreenState extends State<FinanceReportsScreen> {
         actions: [
           IconButton(
             tooltip: 'common.refresh'.tr(),
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(LucideIcons.refreshCw),
             onPressed: () => setState(() => _refreshKey++),
           ),
         ],

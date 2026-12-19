@@ -17,6 +17,7 @@ import '../../../../workspace/data/services/workspace_service.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'chat_conversation_actions.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Công việc" trong khung chat nội bộ: Hộp thư trao đổi công việc (`/api/workspace/v1/chat-inbox`).
 class WorkspaceChatInboxView extends StatefulWidget {
@@ -402,7 +403,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                     decoration: InputDecoration(
                       hintText: 'Tìm trao đổi công việc, mã dự án...',
                       hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
-                      prefixIcon: const Icon(Icons.search_rounded, size: 18, color: WebPalette.neutral400),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
                       suffixIcon: _query.isNotEmpty
                           ? ChatSearchClearButton(
                               controller: _searchCtrl,
@@ -422,7 +423,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                   height: 40,
                   decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(10)),
                   child: IconButton(
-                    icon: const Icon(Icons.done_all_rounded, size: 20, color: WebPalette.neutral900),
+                    icon: const Icon(LucideIcons.checkCheck, size: 20, color: WebPalette.neutral900),
                     tooltip: 'Đánh dấu đã đọc tất cả',
                     onPressed: _markAllRead,
                   ),
@@ -545,11 +546,11 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                 height: 40,
                 decoration: BoxDecoration(color: WebPalette.warning50Xfff4e6, borderRadius: BorderRadius.circular(12)),
                 alignment: Alignment.center,
-                child: const Icon(Icons.folder_rounded, size: 20, color: WebPalette.warning500Xea7a1a),
+                child: const Icon(LucideIcons.folder, size: 20, color: WebPalette.warning500Xea7a1a),
               ),
               const SizedBox(width: 10),
               if (group.hasPinned) ...[
-                const Icon(Icons.push_pin_rounded, size: 12, color: WebPalette.info500),
+                const Icon(LucideIcons.pin, size: 12, color: WebPalette.info500),
                 const SizedBox(width: 4),
               ],
               // Tên dự án chỉ xuống dòng khi cần (tối đa 2 dòng); tên ngắn không nới chiều cao dòng.
@@ -575,7 +576,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
               AnimatedRotation(
                 turns: row.expanded ? 0.5 : 0,
                 duration: const Duration(milliseconds: 160),
-                child: const Icon(Icons.expand_more_rounded, size: 18, color: WebPalette.neutral400),
+                child: const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral400),
               ),
             ],
           ),
@@ -614,7 +615,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                 ),
                 alignment: Alignment.center,
                 child: Icon(
-                  item.isProject ? Icons.forum_outlined : Icons.work_outline_rounded,
+                  item.isProject ? LucideIcons.messagesSquare : LucideIcons.briefcase,
                   size: 20,
                   color: item.isProject ? const Color(0xFF7C3AED) : WebPalette.info500,
                 ),
@@ -628,7 +629,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (item.isPinned) ...[
-                          const Icon(Icons.push_pin_rounded, size: 12, color: WebPalette.info500),
+                          const Icon(LucideIcons.pin, size: 12, color: WebPalette.info500),
                           const SizedBox(width: 4),
                         ],
                         Expanded(
@@ -646,7 +647,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                         if (item.muted)
                           const Padding(
                             padding: EdgeInsets.only(left: 4),
-                            child: Icon(Icons.notifications_off_outlined, size: 13, color: WebPalette.neutral400),
+                            child: Icon(LucideIcons.bellOff, size: 13, color: WebPalette.neutral400),
                           ),
                         const SizedBox(width: 6),
                         Text(_fmtTime(item.lastMessageAt), style: const TextStyle(fontSize: 11, color: WebPalette.neutral400)),
@@ -729,18 +730,18 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
               ),
             ),
             ListTile(
-              leading: const Icon(Icons.open_in_new_rounded),
+              leading: const Icon(LucideIcons.externalLink),
               title: const Text('Xem chi tiết dự án'),
               onTap: () => Navigator.pop(ctx, 'detail'),
             ),
             ListTile(
-              leading: const Icon(Icons.done_all_rounded),
+              leading: const Icon(LucideIcons.checkCheck),
               title: const Text('Đánh dấu đọc cả dự án'),
               enabled: group.hasUnread,
               onTap: () => Navigator.pop(ctx, 'read'),
             ),
             ListTile(
-              leading: Icon(allMuted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined),
+              leading: Icon(allMuted ? LucideIcons.bellRing : LucideIcons.bellOff),
               title: Text(allMuted ? 'Bật thông báo cả dự án' : 'Tắt thông báo cả dự án'),
               onTap: () => Navigator.pop(ctx, 'mute'),
             ),
